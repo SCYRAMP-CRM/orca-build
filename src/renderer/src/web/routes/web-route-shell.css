@@ -1,5 +1,5 @@
 /* Why: the Orca root sizes itself to the whole viewport; inside the shell it fills the space above the bar. */
-.web-route-main > .app-layout {
+[data-web-route-main] > .app-layout {
   height: 100%;
   width: 100%;
 }

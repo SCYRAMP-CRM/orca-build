@@ -22168,6 +22168,7 @@
     "buildUpdate": {
       "build": "Build",
       "check": "Check for updates",
+      "checking": "Checking for updates…",
       "current": "Installed revision {{revision}}",
       "install": "Install update",
       "installing": "Updating Build…",
@@ -22175,7 +22176,8 @@
       "requestFailed": "Could not reach the update service. Try again.",
       "restart": "Installing restarts the shared Orca server and may interrupt active agent sessions.",
       "title": "Orca Build",
-      "update": "Update"
+      "available": "Update available",
+      "upToDate": "Build is up to date."
     }
   },
   "components": {

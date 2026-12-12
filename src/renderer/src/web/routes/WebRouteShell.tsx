@@ -1,6 +1,7 @@
 import './web-route-shell.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { WebBuildButton } from './WebBuildButton'
 import { WebHome } from './WebHome'
 import { WebRouteSearch } from './WebRouteSearch'
 import { useWebRoute } from './use-web-route'
@@ -12,15 +13,19 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   return (
     <TooltipProvider>
       <div className="flex h-full w-full flex-col">
-        <main className="web-route-main relative min-h-0 flex-1 overflow-y-auto">
+        <main
+          data-web-route-main=""
+          className="relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
+        >
           {route === 'orca' ? orca : <WebHome />}
         </main>
         <nav
           aria-label={t('web.routes.navLabel', 'Main')}
           className="relative flex shrink-0 justify-center border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="flex h-16 w-full min-w-0 items-center justify-evenly px-3 sm:h-14 sm:w-auto sm:max-w-full sm:px-4">
+          <div className="flex h-16 max-w-full items-center gap-3 px-3 sm:h-14">
             <WebRouteSearch route={route} onNavigate={navigate} />
+            <WebBuildButton />
           </div>
         </nav>
       </div>
