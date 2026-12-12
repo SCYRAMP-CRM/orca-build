@@ -112,7 +112,7 @@ function SpotlightBody({
           enterKeyHint="go"
           className="h-12 min-w-0 flex-1 bg-transparent text-[16px] leading-[1.55] text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
-        <Kbd className="pointer-coarse:hidden">esc</Kbd>
+        <Kbd className="pointer-coarse:hidden">{t('web.routes.escape', 'Esc')}</Kbd>
       </div>
       <div
         ref={listRef}
@@ -187,7 +187,10 @@ function SpotlightBody({
         </span>
       </div>
       <p role="status" className="sr-only">
-        {t('web.routes.searchCount', '{{count}} results', { count: results.length })}
+        {t('web.routes.searchCount', '{{count}} results', {
+          count: results.length,
+          defaultValue_one: '{{count}} result'
+        })}
       </p>
     </div>
   )

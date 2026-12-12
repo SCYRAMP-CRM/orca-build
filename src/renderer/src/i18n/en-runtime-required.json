@@ -4417,6 +4417,12 @@
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
     }
   },
+  "web": {
+    "routes": {
+      "searchCount_one": "{{count}} result",
+      "searchCount_other": "{{count}} results"
+    }
+  },
   "workspace": {
     "links": {
       "linkedCount_one": "{{count}} linked",
