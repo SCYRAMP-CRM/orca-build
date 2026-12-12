@@ -19,7 +19,6 @@ import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
-import { BrowserBuildUpdateSegment } from './updates/BrowserBuildUpdateSegment'
 
 const PetStatusSegment = lazyWithRetry(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -151,7 +150,6 @@ export function StatusBarSurface({
       {/* Why outside the scrolling strip: cleanup progress, resume and updates must stay in view at any width. */}
       <WorkspaceCleanupStatusChip />
       <StatusBarAttentionPill />
-      {isPairedWebClientWindow() ? <BrowserBuildUpdateSegment /> : null}
 
       <StatusBarVisibilityMenu controller={controller} />
     </div>

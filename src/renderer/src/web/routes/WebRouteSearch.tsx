@@ -42,8 +42,8 @@ export function WebRouteSearch({
           <Button
             ref={triggerRef}
             type="button"
-            variant="ghost"
-            size="icon"
+            variant="web-nav"
+            size="web-nav-icon"
             aria-label={label}
             aria-haspopup="dialog"
             aria-expanded={open}
@@ -52,7 +52,6 @@ export function WebRouteSearch({
               setOpenedByKey(event.detail === 0)
               setOpen(true)
             }}
-            className="size-12 shrink-0 rounded-[12px] border border-foreground/45 bg-card text-foreground sm:size-11 pointer-coarse:size-12"
           >
             <SearchIcon aria-hidden className="size-5" />
           </Button>
