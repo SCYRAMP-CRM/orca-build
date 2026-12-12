@@ -1,15 +1,17 @@
 import { ArrowDownToLine, Package } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 
-type BuildStatus = {
-  current: string | null
-  latest: string | null
-  phase: 'idle' | 'staging' | 'restarting' | 'failed'
-  message?: string
-}
+const buildStatusSchema = z.object({
+  current: z.string().nullable(),
+  latest: z.string().nullable(),
+  phase: z.enum(['idle', 'staging', 'restarting', 'failed']),
+  message: z.string().optional()
+})
+type BuildStatus = z.infer<typeof buildStatusSchema>
 
 async function requestBuildStatus(
   action: 'status' | 'check' | 'apply',
@@ -20,7 +22,7 @@ async function requestBuildStatus(
   if (commit) {
     query.set('commit', commit)
   }
-  const response = await fetch('/orca-update?' + query.toString(), {
+  const response = await fetch(`/orca-update?${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '{}',
@@ -33,7 +35,7 @@ async function requestBuildStatus(
   if (!response.ok) {
     throw new Error('Build update request failed')
   }
-  return (await response.json()) as BuildStatus
+  return buildStatusSchema.parse(await response.json())
 }
 
 export function BrowserBuildUpdateSegment(): React.JSX.Element | null {
@@ -60,21 +62,29 @@ export function BrowserBuildUpdateSegment(): React.JSX.Element | null {
     if (!installing || !lifetime) {
       return
     }
-    const timer = window.setInterval(() => {
-      void requestBuildStatus('status', lifetime.signal)
-        .then((next) => {
-          if (!next) {
-            return
-          }
-          if (next.phase === 'idle' && next.current !== current) {
-            window.location.reload()
-            return
-          }
-          setStatus(next)
-        })
-        .catch(() => {})
-    }, 2_000)
-    return () => window.clearInterval(timer)
+    const controller = new AbortController()
+    let delay = 1_000
+    let timer: number
+    const poll = async () => {
+      const next = await requestBuildStatus('status', controller.signal).catch(() => null)
+      if (controller.signal.aborted) {
+        return
+      }
+      if (next?.phase === 'idle' && next.current !== current) {
+        window.location.reload()
+        return
+      }
+      if (next) {
+        setStatus(next)
+      }
+      delay = Math.min(delay * 2, 8_000)
+      timer = window.setTimeout(() => void poll(), delay)
+    }
+    timer = window.setTimeout(() => void poll(), delay)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
   }, [installing, lifetime, current])
 
   if (!status || !lifetime) {
@@ -96,15 +106,14 @@ export function BrowserBuildUpdateSegment(): React.JSX.Element | null {
       }
     } catch {
       setRequestFailed(true)
-    } finally {
-      setWorking(false)
     }
+    setWorking(false)
   }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="xs" className="h-5 shrink-0 gap-1 px-1.5">
+        <Button type="button" variant="ghost" size="xs">
           {available ? <ArrowDownToLine aria-hidden /> : <Package aria-hidden />}
           {installing
             ? t('auto.buildUpdate.installing', 'Updating Build…')

@@ -22164,6 +22164,18 @@
         "title": "Orca refused this browser",
         "retry": "Try again"
       }
+    },
+    "buildUpdate": {
+      "build": "Build",
+      "check": "Check for updates",
+      "current": "Installed revision {{revision}}",
+      "install": "Install update",
+      "installing": "Updating Build…",
+      "legacy": "Original Build installation",
+      "requestFailed": "Could not reach the update service. Try again.",
+      "restart": "Installing restarts the shared Orca server and may interrupt active agent sessions.",
+      "title": "Orca Build",
+      "update": "Update"
     }
   },
   "components": {
@@ -34132,6 +34144,12 @@
       "needsProject": "Claude and Codex start inside a project. Add a project first.",
       "needsWorkspace": "Claude and Codex start in a workspace. Create or select one first.",
       "preview": "Agents start in connected Dev. This browser preview has no host to run them."
+    }
+  },
+  "web": {
+    "directEntry": {
+      "busy": "This Orca server is busy. Trying again in {{seconds}} s…",
+      "connecting": "Connecting to this Orca server…"
     }
   }
 }
