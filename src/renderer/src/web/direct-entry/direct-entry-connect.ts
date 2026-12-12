@@ -1,5 +1,4 @@
 import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { WebPairingOffer } from '../pairing/web-pairing'
 import {
   createStoredWebRuntimeEnvironment,
@@ -29,7 +28,12 @@ async function probeAndSave(offer: WebPairingOffer): Promise<ProbeResult> {
   const client = new WebRuntimeClient(pairedRuntimeConnectionFromOffer(offer))
   try {
     const response = await client.call('status.get', undefined, { timeoutMs: 15_000 })
-    if (!response.ok || (response.result as RuntimeStatus | null)?.deviceScope === 'mobile') {
+    if (
+      !response.ok ||
+      !response.result ||
+      typeof response.result !== 'object' ||
+      ('deviceScope' in response.result && response.result.deviceScope === 'mobile')
+    ) {
       return 'error'
     }
     saveStoredWebRuntimeEnvironment({

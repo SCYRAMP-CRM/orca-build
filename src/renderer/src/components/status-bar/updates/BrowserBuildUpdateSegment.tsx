@@ -122,54 +122,56 @@ export function BrowserBuildUpdateSegment(): React.JSX.Element | null {
               : t('auto.buildUpdate.build', 'Build')}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-72 space-y-3">
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{t('auto.buildUpdate.title', 'Orca Build')}</p>
-          <p className="text-xs text-muted-foreground" role="status">
-            {requestFailed
-              ? t(
-                  'auto.buildUpdate.requestFailed',
-                  'Could not reach the update service. Try again.'
-                )
-              : (status.message ??
-                (status.current
-                  ? t('auto.buildUpdate.current', 'Installed revision {{revision}}', {
-                      revision: status.current.slice(0, 8)
-                    })
-                  : t('auto.buildUpdate.legacy', 'Original Build installation')))}
-          </p>
-          {available && !installing ? (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'auto.buildUpdate.restart',
-                'Installing restarts the shared Orca server and may interrupt active agent sessions.'
-              )}
+      <PopoverContent side="top" align="end" className="w-72">
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{t('auto.buildUpdate.title', 'Orca Build')}</p>
+            <p className="text-xs text-muted-foreground" role="status">
+              {requestFailed
+                ? t(
+                    'auto.buildUpdate.requestFailed',
+                    'Could not reach the update service. Try again.'
+                  )
+                : (status.message ??
+                  (status.current
+                    ? t('auto.buildUpdate.current', 'Installed revision {{revision}}', {
+                        revision: status.current.slice(0, 8)
+                      })
+                    : t('auto.buildUpdate.legacy', 'Original Build installation')))}
             </p>
-          ) : null}
-        </div>
-        {!installing ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={working}
-              onClick={() => void run('check')}
-            >
-              {t('auto.buildUpdate.check', 'Check for updates')}
-            </Button>
-            {available && status.latest ? (
+            {available && !installing ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'auto.buildUpdate.restart',
+                  'Installing restarts the shared Orca server and may interrupt active agent sessions.'
+                )}
+              </p>
+            ) : null}
+          </div>
+          {!installing ? (
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
+                variant="outline"
                 disabled={working}
-                onClick={() => void run('apply', status.latest ?? undefined)}
+                onClick={() => void run('check')}
               >
-                {t('auto.buildUpdate.install', 'Install update')}
+                {t('auto.buildUpdate.check', 'Check for updates')}
               </Button>
-            ) : null}
-          </div>
-        ) : null}
+              {available && status.latest ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={working}
+                  onClick={() => void run('apply', status.latest ?? undefined)}
+                >
+                  {t('auto.buildUpdate.install', 'Install update')}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </PopoverContent>
     </Popover>
   )

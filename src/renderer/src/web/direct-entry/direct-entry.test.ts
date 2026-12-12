@@ -126,24 +126,25 @@ describe('direct entry response', () => {
 })
 
 describe('direct entry request', () => {
-  const respond = (text: string, headers: Record<string, string> = {}) =>
-    (async () =>
+  const respond =
+    (text: string, headers: Record<string, string> = {}): typeof fetch =>
+    async () =>
       new Response(text, {
         status: 200,
         headers: { 'content-type': 'application/json', ...headers }
-      })) as unknown as typeof fetch
+      })
   // Why a valid offer inside: only the size bounds, not the offer checks, may reject these.
   const body = (pad: string) => JSON.stringify({ pairing: encode(), pad })
 
   it('posts the agreed same-origin request', async () => {
-    let seen: { url: string; init: RequestInit } | null = null
-    const fetchImpl = (async (url: string, init: RequestInit) => {
+    let seen: { url: Parameters<typeof fetch>[0]; init?: RequestInit } | null = null
+    const fetchImpl: typeof fetch = async (url, init) => {
       seen = { url, init }
       return new Response(body(''), {
         status: 200,
         headers: { 'content-type': 'application/json' }
       })
-    }) as unknown as typeof fetch
+    }
     expect((await requestDirectEntryOffer(page, fetchImpl)).kind).toBe('offer')
     expect(seen).toMatchObject({
       url: `${page.origin}/orca-connect`,
@@ -164,9 +165,9 @@ describe('direct entry request', () => {
     expect(
       await requestDirectEntryOffer(page, respond(body(''), { 'content-length': '20000' }))
     ).toEqual({ kind: 'unavailable' })
-    const offline = (async () => {
+    const offline: typeof fetch = async () => {
       throw new TypeError('network')
-    }) as unknown as typeof fetch
+    }
     expect(await requestDirectEntryOffer(page, offline)).toEqual({ kind: 'unavailable' })
   })
 })
