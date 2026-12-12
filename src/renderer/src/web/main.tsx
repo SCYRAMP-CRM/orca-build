@@ -27,6 +27,7 @@ import { installAppKeyboardRouter } from '../lib/keyboard/app-keyboard-router'
 import { IS_LOCAL_WEB_PREVIEW } from './web-local-preview'
 import { WebRouteShell } from './routes/WebRouteShell'
 import { canonicalizeWebClientLocation } from './routes/web-route'
+import { WebDirectEntry } from './direct-entry/WebDirectEntry'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
 ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
@@ -79,6 +80,21 @@ function WebRoot(): React.JSX.Element {
     }
     return startupDecision.kind === 'use-stored-environment'
   })
+
+  // Why: an explicit link or a saved server always wins, so direct entry only fills the empty case.
+  // A host without the bootstrap answers 404/405, which drops straight to the normal card below.
+  const [directEntryDone, setDirectEntryDone] = useState(
+    () => startupDecision.kind !== 'show-connect' || initialPairingInput !== null
+  )
+
+  if (!hasEnvironment && !directEntryDone) {
+    return (
+      <WebDirectEntry
+        onConnected={() => setHasEnvironment(true)}
+        onFallback={() => setDirectEntryDone(true)}
+      />
+    )
+  }
 
   if (!hasEnvironment) {
     return (

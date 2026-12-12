@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { canonicalizeWebClientLocation, resolveWebRoute, webRoutePath } from './web-route'
+import {
+  canonicalizeWebClientLocation,
+  resolveWebRoute,
+  webRoutePath,
+  webRouteUrl
+} from './web-route'
 
 const offerHash = `#pairing=${encodeURIComponent(
   `orca://pair?code=${Buffer.from(
@@ -17,19 +22,29 @@ function canonicalize(pathname: string, search = '', hash = ''): string | null {
 }
 
 describe('web routes', () => {
-  it('resolves Home, Orca and legacy client paths', () => {
-    expect(resolveWebRoute({ pathname: '/', search: '', hash: '' })).toBe('home')
+  it('opens Orca at the site root, on its own path and on legacy client paths', () => {
+    expect(resolveWebRoute({ pathname: '/', search: '', hash: '' })).toBe('orca')
+    expect(resolveWebRoute({ pathname: '/', search: '', hash: '#section' })).toBe('orca')
+    expect(resolveWebRoute({ pathname: '/', search: '', hash: offerHash })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/orca', search: '', hash: '' })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/orca/', search: '', hash: '' })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/web-index.html', search: '', hash: '' })).toBe('orca')
-    expect(resolveWebRoute({ pathname: '/', search: '', hash: '#section' })).toBe('home')
-    expect(resolveWebRoute({ pathname: '/', search: '', hash: offerHash })).toBe('orca')
+  })
+
+  it('reaches Home only through its own address', () => {
+    expect(resolveWebRoute({ pathname: '/', search: '?page=home', hash: '' })).toBe('home')
+    expect(resolveWebRoute({ pathname: '/preview/', search: '?page=home', hash: '' })).toBe('home')
+    expect(resolveWebRoute({ pathname: '/', search: '?page=other', hash: '' })).toBe('orca')
+    expect(resolveWebRoute({ pathname: '/orca', search: '?page=home', hash: '' })).toBe('orca')
   })
 
   it('keeps routes under the mount the client is served from', () => {
     expect(webRoutePath('/preview/', 'orca')).toBe('/preview/orca')
     expect(webRoutePath('/preview/orca', 'home')).toBe('/preview/')
     expect(webRoutePath('/preview/web-index.html', 'home')).toBe('/preview/')
+    expect(webRouteUrl('/orca', 'home')).toBe('/?page=home')
+    expect(webRouteUrl('/preview/orca', 'home')).toBe('/preview/?page=home')
+    expect(webRouteUrl('/', 'orca')).toBe('/orca')
   })
 
   it('moves an old web-index.html link to /orca and keeps its query and pairing fragment', () => {
@@ -40,14 +55,15 @@ describe('web routes', () => {
     expect(canonicalize('/preview/web-index.html', '', offerHash)).toBe(`/preview/orca${offerHash}`)
   })
 
-  it('moves a pairing link opened on Home to /orca', () => {
+  it('moves the site root, with or without a pairing link, to /orca', () => {
     expect(canonicalize('/', '', offerHash)).toBe(`/orca${offerHash}`)
+    expect(canonicalize('/')).toBe('/orca')
+    expect(canonicalize('/', '', '#section')).toBe('/orca#section')
   })
 
-  it('leaves clean, Home and nested-orca locations alone', () => {
+  it('leaves clean Orca, Home and nested-orca locations alone', () => {
     expect(canonicalize('/orca', '', offerHash)).toBeNull()
-    expect(canonicalize('/', '', '#section')).toBeNull()
-    expect(canonicalize('/')).toBeNull()
+    expect(canonicalize('/', '?page=home')).toBeNull()
     expect(canonicalize('/orca/web-index.html', '', offerHash)).toBeNull()
   })
 })

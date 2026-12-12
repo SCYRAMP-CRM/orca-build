@@ -1,10 +1,10 @@
-import { parseWebPairingInput, readPairingInputFromLocation } from '../pairing/web-pairing'
-
 export type WebRoute = 'home' | 'orca'
 
 export const WEB_ROUTES: readonly WebRoute[] = ['home', 'orca']
 
 type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>
+
+const HOME_QUERY = '?page=home'
 
 const WEB_CLIENT_FILE = 'web-index.html'
 const ORCA_SEGMENT = 'orca'
@@ -25,9 +25,9 @@ export function resolveWebRoute(location: RouteLocation): WebRoute {
   if (isOrcaPath(location.pathname)) {
     return 'orca'
   }
-  // Why: a pairing link opened at the site root must still reach the pairing flow, not Home.
-  const pairingInput = readPairingInputFromLocation(location)
-  return pairingInput && parseWebPairingInput(pairingInput) ? 'orca' : 'home'
+  // Why: the site root opens Orca, so a visitor of the shared server never lands on the Home page;
+  // Home keeps its own address so refresh and Back still return to it.
+  return new URLSearchParams(location.search).get('page') === 'home' ? 'home' : 'orca'
 }
 
 function webRouteBase(pathname: string): string {
@@ -46,9 +46,16 @@ export function webRoutePath(pathname: string, route: WebRoute): string {
   return route === 'orca' ? `${base}${ORCA_SEGMENT}` : base
 }
 
+/** The address to push for a route: Orca is the mount's `orca` path, Home is the mount root marked `?page=home`. */
+export function webRouteUrl(pathname: string, route: WebRoute): string {
+  return route === 'home'
+    ? `${webRoutePath(pathname, 'home')}${HOME_QUERY}`
+    : webRoutePath(pathname, 'orca')
+}
+
 /**
- * Moves an old `/web-index.html` link, or a pairing link opened on Home, to the clean Orca path in
- * place. Query and fragment stay: the pairing flow reads the fragment next and clears it itself.
+ * Moves an old `/web-index.html` link, or the site root, to the clean Orca path in place.
+ * Query and fragment stay: the pairing flow reads the fragment next and clears it itself.
  */
 export function canonicalizeWebClientLocation(location: RouteLocation, history: History): void {
   const { pathname, search, hash } = location

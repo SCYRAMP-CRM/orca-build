@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { resolveWebRoute, webRoutePath, type WebRoute } from './web-route'
+import { resolveWebRoute, webRouteUrl, type WebRoute } from './web-route'
 
 export function useWebRoute(): { route: WebRoute; navigate: (route: WebRoute) => void } {
   const [route, setRoute] = useState<WebRoute>(() => resolveWebRoute(window.location))
@@ -15,7 +15,7 @@ export function useWebRoute(): { route: WebRoute; navigate: (route: WebRoute) =>
       if (next === route) {
         return
       }
-      window.history.pushState(null, '', webRoutePath(window.location.pathname, next))
+      window.history.pushState(null, '', webRouteUrl(window.location.pathname, next))
       setRoute(next)
     },
     [route]
