@@ -23,7 +23,7 @@ export function WebRouteSearch({
       {
         route: 'home',
         label: t('web.routes.home', 'Home'),
-        hint: t('web.routes.homeHint', 'Start page')
+        hint: t('web.routes.startPage', 'Start page')
       },
       {
         route: 'orca',

@@ -3149,6 +3149,10 @@
       "pluginCommandFailed": "Could not run the plugin command."
     },
     "web": {
+      "previewProject": {
+        "folderOnly": "The browser preview creates folder projects in this browser.",
+        "storage": "This project is saved in your browser."
+      },
       "WebConnect": {
         "b411ec0069": "Connect",
         "2cf9e5a294": "Clear saved server",
@@ -34152,6 +34156,27 @@
     "directEntry": {
       "busy": "This Orca server is busy. Trying again in {{seconds}} s…",
       "connecting": "Connecting to this Orca server…"
+    },
+    "routes": {
+      "escape": "Esc",
+      "home": "Home",
+      "homeHint": "Use Search below to open Orca.",
+      "homeTitle": "Home",
+      "navLabel": "Main",
+      "orca": "Orca",
+      "orcaHint": "Projects, terminals and agents",
+      "search": "Search",
+      "searchCount_one": "{{count}} result",
+      "searchCount_other": "{{count}} results",
+      "searchEmpty": "Nothing matches “{{query}}”.",
+      "searchGroup": "Pages",
+      "searchKind": "Page",
+      "searchLabel": "Search pages",
+      "searchMove": "move",
+      "searchOpen": "open",
+      "searchPlaceholder": "Search pages…",
+      "searchResults": "Results",
+      "startPage": "Start page"
     }
   }
 }

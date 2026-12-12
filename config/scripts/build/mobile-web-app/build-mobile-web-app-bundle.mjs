@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { readRouteSnapshot } from '../../mobile-web-app/mobile-web-app-route-snapshot.mjs'
 import { MOBILE_WEB_APP_DEPENDENCY_PATH } from '../../mobile-web-app/mobile-web-app-bundle-dependencies.mjs'
 import { existsSync, realpathSync } from 'node:fs'
@@ -6,6 +6,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
+import { compressedLocaleCatalogPlugin, readLocaleCatalogs } from './mobile-web-locale-catalogs.mjs'
 import {
   MOBILE_WEB_BUNDLE_ENTRYPOINT,
   contentAssetName,
@@ -318,6 +319,7 @@ export function mobileWebAppBuildOptions(
       lucideBarrelPlugin,
       reactNativeSvgWebPlugin,
       hairlineDevicePixelPlugin,
+      compressedLocaleCatalogPlugin,
       packageBuildPlugin,
       mobileReactCompilerPlugin
     ],
@@ -468,32 +470,7 @@ export async function mobileWebAppModuleClosure(entryModules, { absWorkingDir } 
 
 // One lazily imported chunk per UI language; the page fetches only the active one after init.
 const LOCALE_CATALOG_INPUT = /(^|\/)src\/i18n\/locales\/[^/]+\.json$/
-const localeCatalogDir = join(mobileDir, 'src', 'i18n', 'locales')
-
-// The same catalogs as JSON for the host to serve one at a time, to shells that skip the chunks;
-// English is the page's inline fallback, so it has none.
-export async function readLocaleCatalogs(directory = localeCatalogDir) {
-  const names = (await readdir(directory))
-    .filter((name) => name.endsWith('.json') && name !== 'en.json')
-    .sort()
-  return Promise.all(
-    names.map(async (name) => {
-      // Minify: the host sends and the phone keeps the parsed object, not the source layout.
-      const bytes = Buffer.from(
-        JSON.stringify(JSON.parse(await readFile(join(directory, name), 'utf8'))),
-        'utf8'
-      )
-      const sha256 = sha256Hex(bytes)
-      return {
-        locale: name.slice(0, -'.json'.length),
-        bytes,
-        path: `catalogs/${sha256}.json`,
-        sha256,
-        byteLength: bytes.byteLength
-      }
-    })
-  )
-}
+export { readLocaleCatalogs }
 
 function localeCatalogOutputs(metafile) {
   return new Set(

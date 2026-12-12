@@ -3,11 +3,13 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { DetectedWorktreeListResult } from '../../../../../shared/worktree/types'
 import type { DirEntry } from '../../../../../shared/file-listing/directory-entry'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../shared/repository/appearance/repo-badge-color'
 import { repoCreateFailure } from '../../../../../shared/repository/creation/repo-create-failure-copy'
 import { getRepoMainWorktreeId } from '../../../../../shared/worktree/id'
 import { readJson, writeJson } from '../web-storage'
 import { WEB_PREVIEW_PROJECTS_PATH } from '../../web-local-preview'
+import { translate } from '@/i18n/i18n'
 
 const PROJECTS_DIRECTORY = 'orca-preview-projects'
 const PROJECTS_KEY = 'orca.web.previewProjects.v1'
@@ -41,11 +43,21 @@ export const webPreviewProjectsApi: Pick<
     if (!displayName) {
       return repoCreateFailure('nameEmpty')
     }
-    if (/[\/\\\u0000-\u001f]/u.test(displayName) || displayName === '.' || displayName === '..') {
+    if (
+      displayName === '.' ||
+      displayName === '..' ||
+      /[/\\]/u.test(displayName) ||
+      Array.from(displayName).some((char) => char.charCodeAt(0) < 32)
+    ) {
       return repoCreateFailure('nameInvalid')
     }
     if (kind !== 'folder' || parentPath !== WEB_PREVIEW_PROJECTS_PATH) {
-      return { error: 'The browser preview creates folder projects in this browser.' }
+      return {
+        error: translate(
+          'auto.web.previewProject.folderOnly',
+          'The browser preview creates folder projects in this browser.'
+        )
+      }
     }
     return withProjectCatalogLock(async () => {
       const repos = listProjects()
@@ -54,7 +66,7 @@ export const webPreviewProjectsApi: Pick<
         return { repo: existing }
       }
 
-      const id = crypto.randomUUID()
+      const id = createNonSecureContextUuid()
       const repo: Repo = {
         id,
         kind: 'folder',
