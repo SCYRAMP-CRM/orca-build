@@ -81,8 +81,9 @@ export function interpretDirectEntryResponse(
     return { kind: 'unavailable' }
   }
   try {
-    const parsed = JSON.parse(bodyText) as { pairing?: unknown } | null
-    const offer = parseDirectEntryOffer(parsed?.pairing, page)
+    const parsed: unknown = JSON.parse(bodyText)
+    const code = parsed && typeof parsed === 'object' && 'pairing' in parsed ? parsed.pairing : null
+    const offer = parseDirectEntryOffer(code, page)
     return offer ? { kind: 'offer', offer } : { kind: 'unavailable' }
   } catch {
     return { kind: 'unavailable' }
