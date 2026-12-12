@@ -13,6 +13,7 @@ import { readWebDeviceKeySupport } from '../runtime/security/web-device-key-supp
 import { MIGRATED_DEVICE_TOKEN_PREFIX } from '../runtime/security/web-runtime-credential-source'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
+import { IS_LOCAL_WEB_PREVIEW } from '../web-local-preview'
 
 export type StoredWebRuntimeEnvironment = Omit<PublicKnownRuntimeEnvironment, 'endpoints'> & {
   /** Ids minted by re-pairs before re-pairing kept the id; read-only, never extended. */
@@ -37,6 +38,9 @@ const ENVIRONMENT_STORAGE_KEY = 'orca.web.runtimeEnvironment.v1'
 let sessionEnvironment: StoredWebRuntimeEnvironment | null = null
 
 export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment | null {
+  if (IS_LOCAL_WEB_PREVIEW) {
+    return null
+  }
   if (sessionEnvironment) {
     return sessionEnvironment
   }

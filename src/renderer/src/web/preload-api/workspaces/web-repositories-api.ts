@@ -14,6 +14,8 @@ import {
   requireActiveEnvironment
 } from '../../runtime/client/web-runtime-session'
 import { noopUnsubscribe } from '../web-storage'
+import { IS_LOCAL_WEB_PREVIEW } from '../../web-local-preview'
+import { webPreviewProjectsApi } from './web-preview-projects'
 
 export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
   return {
@@ -73,6 +75,7 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       return withRuntimeRepoMutationOwner(owned.result, owned.hostId)
     },
     isGitAvailable: async () =>
+      !IS_LOCAL_WEB_PREVIEW &&
       (await callRuntimeResult<{ available: boolean }>('repo.gitAvailable')).available,
     getDefaultCreateProjectParent: async () =>
       getRuntimeDefaultCreateProjectParent(requireActiveEnvironment().id, 15_000),
@@ -98,6 +101,7 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       })
       return result.refDetails ?? result.refs.map(legacyBaseRefSearchResult)
     },
-    onChanged: () => noopUnsubscribe
+    onChanged: () => noopUnsubscribe,
+    ...(IS_LOCAL_WEB_PREVIEW ? webPreviewProjectsApi : {})
   }
 }

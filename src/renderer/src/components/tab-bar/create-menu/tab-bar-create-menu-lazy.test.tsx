@@ -169,6 +169,11 @@ describe('TabBar lazy create-menu and hidden tab-bar isolation', () => {
     }
 
     render(<Harness />)
+    // The shown workspace's Claude and Codex buttons read the rows once on mount; batches must not repeat it.
+    await act(async () => {})
+    factsSpy.mockClear()
+    rowsSpy.mockClear()
+    hashSpy.mockClear()
 
     pushTitleBatches(worktree.id, terminalId, 20, 'Stream')
     expect(screen.getByText('Stream 20')).toBeTruthy()
@@ -300,8 +305,8 @@ describe('TabBar lazy create-menu and hidden tab-bar isolation', () => {
     expect(screen.getByText('Background 25')).toBeTruthy()
     expect(screen.getByText('notes.md')).toBeTruthy()
     expect(tabLookupSpy.mock.calls.length).toBeGreaterThanOrEqual(1)
-    expect(factsSpy).toHaveBeenCalledTimes(0)
-    expect(rowsSpy).toHaveBeenCalledTimes(0)
+    // Showing the workspace mounts its Claude and Codex buttons, which read the live rows.
+    expect(rowsSpy.mock.calls.length).toBeGreaterThanOrEqual(1)
 
     // Hiding again unmounts the strip so subsequent background title batches do zero strip work.
     rendered.rerender(renderLayout(false))

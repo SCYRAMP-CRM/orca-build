@@ -16,6 +16,7 @@ import { hasGitHubBackedProject, type PreflightIssue } from './landing-preflight
 import { useLandingPreflightRuntime } from './landing-preflight-runtime'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { LandingAgentChoices } from './LandingAgentChoices'
 import {
   LANDING_ACTION_BUTTON_CLASS,
   LandingBrand,
@@ -281,6 +282,8 @@ export default function Landing(): React.JSX.Element {
               {createActionLabel}
             </button>
           </div>
+
+          <LandingAgentChoices hasProjects={hasProjects} />
 
           <LandingShortcutList shortcuts={shortcuts} />
         </div>

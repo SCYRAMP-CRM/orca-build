@@ -13,6 +13,7 @@ import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session
 import { parseWebPairingInput } from '../../pairing/web-pairing'
 import { WebRuntimeClient } from '../../runtime/client/web-runtime-client'
 import { isWebRuntimeUnauthorizedError } from '../../runtime/client/web-runtime-client-error'
+import { IS_LOCAL_WEB_PREVIEW, LOCAL_WEB_PREVIEW_RUNTIME_MESSAGE } from '../../web-local-preview'
 import {
   createStoredWebRuntimeEnvironment,
   redactStoredWebRuntimeEnvironment,
@@ -46,6 +47,9 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
       return environment ? [redactStoredWebRuntimeEnvironment(environment)] : []
     },
     addFromPairingCode: async ({ name, pairingCode }) => {
+      if (IS_LOCAL_WEB_PREVIEW) {
+        throw new Error(LOCAL_WEB_PREVIEW_RUNTIME_MESSAGE)
+      }
       const offer = parseWebPairingInput(pairingCode)
       if (!offer) {
         throw new Error('Invalid Orca pairing code.')
@@ -62,6 +66,13 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
       return { environment: redactStoredWebRuntimeEnvironment(webRuntimeState.activeEnvironment) }
     },
     verifyAndAddFromPairingCode: async ({ name, pairingCode, allowLoopback }) => {
+      if (IS_LOCAL_WEB_PREVIEW) {
+        return {
+          ok: false,
+          kind: 'host-unreachable',
+          message: LOCAL_WEB_PREVIEW_RUNTIME_MESSAGE
+        }
+      }
       const parsed = parseHostAccessLink(pairingCode)
       if (!parsed.ok) {
         return {
@@ -215,6 +226,7 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
     call: callWebRuntimeEnvironment,
     // Explicit undefined keeps the web fallback proxy from claiming a browser can forward ports.
     portForwards: undefined,
+    ...(IS_LOCAL_WEB_PREVIEW ? { wslHosts: undefined } : {}),
     ...createWebRuntimeSubscriptionApiControl(pendingSubscriptions),
     subscribe: createWebRuntimeEnvironmentSubscriber(pendingSubscriptions)
   }

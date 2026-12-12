@@ -24,6 +24,8 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGroup } from '../../../../../shared/bots/bot-group'
 import type { TabBarNewTabMenuContentProps } from '../create-menu/TabBarNewTabMenuContent'
 import { PinnedHomeTabSlot } from './PinnedHomeTabSlot'
+import { TabBarAgentQuickLaunch } from './TabBarAgentQuickLaunch'
+import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import {
   newTabButtonHideClassName,
   type RenderedTabStrip,
@@ -102,6 +104,14 @@ export function renderTabBarSurface(
   } = strip
   const { tabStripRef, tabStripOverflowState, scrollTabStrip, subscribeToStripResize } =
     tabStripNavigation
+  // Mirrors where the + menu lists agents: not a bot's or group's home, not the floating panel.
+  const showAgentQuickLaunch =
+    !props.terminalOnly &&
+    (props.showAgentLaunchItems ?? true) &&
+    !bot &&
+    !botGroup &&
+    !sharedBot &&
+    !isFloatingWorkspaceId(worktreeId)
   const renderItems = (
     segments: readonly TabStripSegment[],
     itemOffset = pinnedCount
@@ -251,6 +261,9 @@ export function renderTabBarSurface(
           botGroup={botGroup}
         />
       </DropdownMenu>
+      {showAgentQuickLaunch ? (
+        <TabBarAgentQuickLaunch worktreeId={worktreeId} groupId={resolvedGroupId} />
+      ) : null}
     </div>
   )
 }

@@ -89,7 +89,8 @@ export function registerLinearLinkedIssueRefresh(unsubs: (() => void)[]) {
   const stopLocal = window.api.linear?.onLinkedIssueUpdated?.((event) =>
     owner.handle({ kind: 'local' }, event)
   )
-  if (stopLocal) {
+  // Why: the web client's generic runtime namespace answers any method with a Promise, not an unsubscribe.
+  if (typeof stopLocal === 'function') {
     unsubs.push(stopLocal)
   }
   return owner

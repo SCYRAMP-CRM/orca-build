@@ -35,6 +35,8 @@ import { emitWebWorkspaceSleep } from './web-workspace-sleep-notices'
 import { translate } from '@/i18n/i18n'
 import { webWorktreeAutoNameCalls } from './web-worktree-auto-name-calls'
 import type { WorkspaceSleepOutcome } from '../../../../../shared/workspace/lifecycle/workspace-sleep'
+import { IS_LOCAL_WEB_PREVIEW } from '../../web-local-preview'
+import { listWebPreviewProjectWorktrees } from './web-preview-projects'
 
 // Past the host's two-minute chat stop, so a slow stop answers rather than timing out.
 const WEB_WORKSPACE_SLEEP_TIMEOUT_MS = 150_000
@@ -52,7 +54,10 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
         return EMPTY_RETIRED_NAME_REGISTRY
       }
     },
-    listDetected: async ({ repoId }) => callRuntimeDetectedWorktrees(repoId),
+    listDetected: async ({ repoId }) =>
+      IS_LOCAL_WEB_PREVIEW
+        ? listWebPreviewProjectWorktrees(repoId)
+        : callRuntimeDetectedWorktrees(repoId),
     create: async (args) => {
       if (args.linkedItems !== undefined) {
         await assertAttachmentWriteSupported(args)

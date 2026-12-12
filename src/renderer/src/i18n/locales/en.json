@@ -33771,6 +33771,11 @@
       "featureOff": "Off",
       "turnOn": "Turned off. Show it to turn it back on.",
       "moreOptions": "More options"
+    },
+    "agentQuickLaunch": {
+      "label": "Start an agent",
+      "loading": "Checking which agents this host runs…",
+      "unavailable": "{{value0}} is not available on this host"
     }
   },
   "emulatorPane": {
@@ -34119,6 +34124,14 @@
       "detail": "Reopen Orca to finish.",
       "switchedTitle": "Profile switched",
       "movedTitle": "Project moved"
+    }
+  },
+  "landing": {
+    "agentChoices": {
+      "label": "Start an agent",
+      "needsProject": "Claude and Codex start inside a project. Add a project first.",
+      "needsWorkspace": "Claude and Codex start in a workspace. Create or select one first.",
+      "preview": "Agents start in connected Dev. This browser preview has no host to run them."
     }
   }
 }

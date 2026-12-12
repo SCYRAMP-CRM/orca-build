@@ -17,6 +17,7 @@ import {
   type StoredWebRuntimeEnvironment
 } from '../../pairing/web-runtime-environment'
 import { webRuntimeCredentialFor } from './web-runtime-credentials'
+import { IS_LOCAL_WEB_PREVIEW, LOCAL_WEB_PREVIEW_RUNTIME_MESSAGE } from '../../web-local-preview'
 
 import { translate } from '@/i18n/i18n'
 
@@ -197,7 +198,11 @@ export function requireActiveEnvironment(): StoredWebRuntimeEnvironment {
   webRuntimeState.activeEnvironment =
     webRuntimeState.activeEnvironment ?? readStoredWebRuntimeEnvironment()
   if (!webRuntimeState.activeEnvironment) {
-    throw new Error('Pair this web client with an Orca server first.')
+    throw new Error(
+      IS_LOCAL_WEB_PREVIEW
+        ? LOCAL_WEB_PREVIEW_RUNTIME_MESSAGE
+        : 'Pair this web client with an Orca server first.'
+    )
   }
   return webRuntimeState.activeEnvironment
 }

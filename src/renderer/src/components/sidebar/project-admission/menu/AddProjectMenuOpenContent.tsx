@@ -8,7 +8,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
+import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
 import type { AddRemoteHostMode } from '../../host-admission/ssh/AddRemoteHostDialog'
 import type {
   AddProjectMenuAction,
@@ -76,16 +80,19 @@ export function AddProjectMenuOpenContent({
 }): React.JSX.Element {
   const t = useTranslate()
   const [hostSubOpen, setHostSubOpen] = useState(false)
-  const browseItemRef = useRef<HTMLDivElement>(null)
+  const firstActionRef = useRef<HTMLDivElement>(null)
   const hostSelection = useAddRepoHostSelection({
     isOpen: true,
     setStep: NOOP_SET_STEP,
     defaultHostId
   })
+  const targetHostId = IS_LOCAL_WEB_PREVIEW ? LOCAL_EXECUTION_HOST_ID : hostSelection.selectedHostId
+  const actions = IS_LOCAL_WEB_PREVIEW
+    ? ACTION_ITEMS.filter(({ action }) => action === 'create')
+    : ACTION_ITEMS
 
   const handleSelectAction = useCallback(
     (action: AddProjectMenuAction) => {
-      const targetHostId = hostSelection.selectedHostId
       if (!targetHostId) {
         return
       }
@@ -96,10 +103,10 @@ export function AddProjectMenuOpenContent({
         (err: unknown) => toast.error(err instanceof Error ? err.message : String(err))
       )
     },
-    [hostSelection.selectedHostId, onBeforeLaunchAction, onCloseMenu, onOpenEntryRequest]
+    [targetHostId, onBeforeLaunchAction, onCloseMenu, onOpenEntryRequest]
   )
 
-  const actionsDisabled = !hostSelection.selectedHostId
+  const actionsDisabled = !targetHostId
   const isComboboxRows = rowVariant === 'combobox'
   const closeHostSubmenu = (): void => {
     if (hostSubOpen) {
@@ -120,7 +127,7 @@ export function AddProjectMenuOpenContent({
       onOpenAutoFocus={(event) => {
         event.preventDefault()
         if (autoFocusFirstItem) {
-          browseItemRef.current?.focus()
+          firstActionRef.current?.focus()
         }
       }}
       onKeyDown={(event) => {
@@ -144,24 +151,26 @@ export function AddProjectMenuOpenContent({
         <span className="shrink-0 text-2xs font-semibold text-muted-foreground select-none">
           {t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')}
         </span>
-        <AddProjectHostSubmenu
-          hostSelection={hostSelection}
-          subOpen={hostSubOpen}
-          onSubOpenChange={setHostSubOpen}
-          onOpenRemoteHostDialog={(mode) => {
-            onBeforeLaunchAction?.()
-            onOpenRemoteHostDialog(mode)
-          }}
-          onHostPicked={() => {
-            requestAnimationFrame(() => browseItemRef.current?.focus())
-          }}
-          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-        />
+        {!IS_LOCAL_WEB_PREVIEW && (
+          <AddProjectHostSubmenu
+            hostSelection={hostSelection}
+            subOpen={hostSubOpen}
+            onSubOpenChange={setHostSubOpen}
+            onOpenRemoteHostDialog={(mode) => {
+              onBeforeLaunchAction?.()
+              onOpenRemoteHostDialog(mode)
+            }}
+            onHostPicked={() => {
+              requestAnimationFrame(() => firstActionRef.current?.focus())
+            }}
+            preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+          />
+        )}
       </div>
-      {ACTION_ITEMS.map(({ action, Icon, label, showShortcut }) => (
+      {actions.map(({ action, Icon, label, showShortcut }, index) => (
         <DropdownMenuItem
           key={action}
-          ref={action === 'browse' ? browseItemRef : undefined}
+          ref={index === 0 ? firstActionRef : undefined}
           variant={isComboboxRows ? 'combobox' : 'default'}
           disabled={actionsDisabled}
           onPointerMove={closeHostSubmenu}

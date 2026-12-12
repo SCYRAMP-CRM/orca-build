@@ -1,0 +1,63 @@
+import { parseWebPairingInput, readPairingInputFromLocation } from '../pairing/web-pairing'
+
+export type WebRoute = 'home' | 'orca'
+
+export const WEB_ROUTES: readonly WebRoute[] = ['home', 'orca']
+
+type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>
+
+const WEB_CLIENT_FILE = 'web-index.html'
+const ORCA_SEGMENT = 'orca'
+
+function endsWithOrcaSegment(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '').split('/').pop() === ORCA_SEGMENT
+}
+
+function isOrcaPath(pathname: string): boolean {
+  return pathname.endsWith(`/${WEB_CLIENT_FILE}`) || endsWithOrcaSegment(pathname)
+}
+
+/**
+ * Why path-suffix rules: the client is also served under a proxy prefix (`/preview/`), and every
+ * pairing link the runtime issues ends in `/web-index.html`, so those paths stay the Orca route.
+ */
+export function resolveWebRoute(location: RouteLocation): WebRoute {
+  if (isOrcaPath(location.pathname)) {
+    return 'orca'
+  }
+  // Why: a pairing link opened at the site root must still reach the pairing flow, not Home.
+  const pairingInput = readPairingInputFromLocation(location)
+  return pairingInput && parseWebPairingInput(pairingInput) ? 'orca' : 'home'
+}
+
+function webRouteBase(pathname: string): string {
+  if (pathname.endsWith(`/${WEB_CLIENT_FILE}`)) {
+    return pathname.slice(0, -WEB_CLIENT_FILE.length)
+  }
+  if (endsWithOrcaSegment(pathname)) {
+    return pathname.replace(/\/+$/, '').slice(0, -ORCA_SEGMENT.length)
+  }
+  return pathname.endsWith('/') ? pathname : pathname.slice(0, pathname.lastIndexOf('/') + 1)
+}
+
+/** The path of a route next to where this client is mounted, so `/preview/` stays under `/preview/`. */
+export function webRoutePath(pathname: string, route: WebRoute): string {
+  const base = webRouteBase(pathname)
+  return route === 'orca' ? `${base}${ORCA_SEGMENT}` : base
+}
+
+/**
+ * Moves an old `/web-index.html` link, or a pairing link opened on Home, to the clean Orca path in
+ * place. Query and fragment stay: the pairing flow reads the fragment next and clears it itself.
+ */
+export function canonicalizeWebClientLocation(location: RouteLocation, history: History): void {
+  const { pathname, search, hash } = location
+  // Why: a client mounted under `/orca/` already is on the Orca path; `/orca/orca` would be a different page.
+  if (endsWithOrcaSegment(pathname) || endsWithOrcaSegment(webRouteBase(pathname))) {
+    return
+  }
+  if (resolveWebRoute(location) !== 'orca') {
+    return
+  }
+  history.replaceState(history.state, '', `${webRoutePath(pathname, 'orca')}${search}${hash}`)
+}

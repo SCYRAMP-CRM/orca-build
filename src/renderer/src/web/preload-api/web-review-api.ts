@@ -3,10 +3,16 @@ import { createFallbackProxy } from './web-fallback-api'
 import { callRuntimeResult } from '../runtime/client/web-runtime-calls'
 import { mapRepoPathArg } from '@/runtime/source-control/forge/runtime-repo-selector-params'
 import { repoHooksCheckWakeParams } from '../../../../shared/workspace-setup/hooks/repo-hooks-check-wake'
+import { IS_LOCAL_WEB_PREVIEW } from '../web-local-preview'
+import { noopUnsubscribe } from './web-storage'
 
 export function createRuntimeNamespaceApi(prefix: string): never {
   return createFallbackProxy([prefix], (path, args) => {
-    const method = `${prefix}.${path.at(-1) ?? ''}`
+    const name = path.at(-1) ?? ''
+    if (IS_LOCAL_WEB_PREVIEW && name.startsWith('on')) {
+      return noopUnsubscribe
+    }
+    const method = `${prefix}.${name}`
     return callRuntimeResult(method, mapRuntimeNamespaceArg(prefix, args[0]))
   }) as never
 }

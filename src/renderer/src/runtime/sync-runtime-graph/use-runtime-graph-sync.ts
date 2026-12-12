@@ -13,6 +13,7 @@ import {
 } from './graph-sync-scheduler'
 import { useAppStore } from '../../store/index'
 import { isPairedWebClientWindow } from '../../app-shell/chrome/desktop-window-chrome'
+import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
 
 /** Keeps the mobile runtime graph republished as the store's session-visible state changes. */
 export function useRuntimeGraphSync(): void {
@@ -78,7 +79,7 @@ export function useRuntimeGraphSync(): void {
       workspaceSessionReady && !isPairedWebClientWindow()
         ? startRendererStatusPublication(useAppStore, scheduleRuntimeGraphSync)
         : undefined
-    setRuntimeGraphSyncEnabled(workspaceSessionReady)
+    setRuntimeGraphSyncEnabled(workspaceSessionReady && !IS_LOCAL_WEB_PREVIEW)
     return () => {
       stopStatusPublication?.()
       setRuntimeGraphSyncEnabled(false)

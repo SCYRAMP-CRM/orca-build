@@ -24,6 +24,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { installOsFileDropCancellationGuard } from '../lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from '../lib/overlay-interaction/body-overlay-attributes'
 import { installAppKeyboardRouter } from '../lib/keyboard/app-keyboard-router'
+import { IS_LOCAL_WEB_PREVIEW } from './web-local-preview'
+import { WebRouteShell } from './routes/WebRouteShell'
+import { canonicalizeWebClientLocation } from './routes/web-route'
+
+// Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
+;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
+canonicalizeWebClientLocation(window.location, window.history)
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
@@ -31,6 +38,15 @@ const disposeBodyOverlayAttributes = installBodyOverlayAttributes()
 import.meta.hot?.dispose(disposeBodyOverlayAttributes)
 installAppKeyboardRouter()
 const App = lazy(() => import('../App'))
+
+function WebApp(): React.JSX.Element {
+  installWebPreloadApi()
+  return (
+    <Suspense fallback={<div className="min-h-full bg-background" />}>
+      <App />
+    </Suspense>
+  )
+}
 
 function WebRoot(): React.JSX.Element {
   const initialPairingInput = useMemo(() => readPairingInputFromLocation(window.location), [])
@@ -79,12 +95,9 @@ function WebRoot(): React.JSX.Element {
     )
   }
 
-  installWebPreloadApi()
   return (
     <>
-      <Suspense fallback={<div className="min-h-dvh bg-background" />}>
-        <App />
-      </Suspense>
+      <WebApp />
       <WebPairingSecurityNotice />
     </>
   )
@@ -103,13 +116,14 @@ function WebRootBoundary(): React.JSX.Element {
         'Retry the web client or reconnect to the paired runtime.'
       )}
     >
-      <WebRoot />
+      <WebRouteShell orca={IS_LOCAL_WEB_PREVIEW ? <WebApp /> : <WebRoot />} />
     </RecoverableRenderErrorBoundary>
   )
 }
 
 // Why await: where a new pairing may be stored depends on what this browser can keep secret.
-void initWebDeviceKeySupport()
+const startup = IS_LOCAL_WEB_PREVIEW ? Promise.resolve() : initWebDeviceKeySupport()
+void startup
   .catch((error: unknown) => console.warn('[web] Device key probe failed', error))
   .finally(() => {
     ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

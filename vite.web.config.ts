@@ -1,6 +1,6 @@
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
@@ -21,6 +21,22 @@ import {
 } from './config/build-plugins/layout-owner-switch-fold'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
 
+// Why: `vite preview` only falls back to index.html, but this build's page is web-index.html.
+function webClientRoutePreviewFallback(): Plugin {
+  return {
+    name: 'orca-web-client-route-preview-fallback',
+    configurePreviewServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        const [pathname, search = ''] = (request.url ?? '').split('?')
+        if (pathname === '/' || pathname === '/orca') {
+          request.url = `/web-index.html${search ? `?${search}` : ''}`
+        }
+        next()
+      })
+    }
+  }
+}
+
 export default defineConfig({
   root: resolve('src/renderer'),
   cacheDir: resolve('.cache/vite/web'),
@@ -37,7 +53,8 @@ export default defineConfig({
     // The 6.5 KB emitter stays inlined: a .wasm loader needs a top-level await, which splits every renderer chunk.
     createInlinedWasmAssetsPlugin({ keepInlined: ['pierre-highlights-emitter'] }),
     createPierreHighlightsCoreAliasPlugin(),
-    createViteCacheRetentionPlugin()
+    createViteCacheRetentionPlugin(),
+    webClientRoutePreviewFallback()
   ],
   define: {
     ORCA_BUILD_COMMIT: JSON.stringify(resolveBuildSourceCommit()),

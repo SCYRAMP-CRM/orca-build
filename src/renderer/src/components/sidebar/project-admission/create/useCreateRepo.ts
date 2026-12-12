@@ -11,6 +11,7 @@ import type { RepoCreateFailure } from '../../../../../../shared/repository/crea
 import { repoCreateErrorText } from './repo-create-error-copy'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
+import { IS_LOCAL_WEB_PREVIEW, WEB_PREVIEW_PROJECTS_PATH } from '@/web/web-local-preview'
 import { upsertAddedRepoWithProjectHostSetup } from '../completion/add-repo-store-upsert'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
@@ -83,7 +84,7 @@ export function useCreateRepo(
 
   const handleCreate = useCallback(async () => {
     const name = createName.trim()
-    const parentPath = createParent.trim()
+    const parentPath = IS_LOCAL_WEB_PREVIEW ? WEB_PREVIEW_PROJECTS_PATH : createParent.trim()
     // Block unresolved hosts so creation cannot silently fall back to this computer.
     if (!name || !parentPath || options.hostId === null) {
       return
@@ -98,7 +99,7 @@ export function useCreateRepo(
     setCreateError(null)
     try {
       const target = resolveAddRepoRuntimeTarget(options.runtimeEnvironmentId)
-      const createKind = 'git' as const
+      const createKind = IS_LOCAL_WEB_PREVIEW ? 'folder' : 'git'
       const result =
         target.kind === 'environment'
           ? await callRuntimeRpc<

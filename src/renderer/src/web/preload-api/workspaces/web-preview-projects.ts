@@ -1,0 +1,148 @@
+import type { RepositoryApi } from '../../../../../preload/api/projects/repository-api'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { DetectedWorktreeListResult } from '../../../../../shared/worktree/types'
+import type { DirEntry } from '../../../../../shared/file-listing/directory-entry'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../shared/repository/appearance/repo-badge-color'
+import { repoCreateFailure } from '../../../../../shared/repository/creation/repo-create-failure-copy'
+import { getRepoMainWorktreeId } from '../../../../../shared/worktree/id'
+import { readJson, writeJson } from '../web-storage'
+import { WEB_PREVIEW_PROJECTS_PATH } from '../../web-local-preview'
+
+const PROJECTS_DIRECTORY = 'orca-preview-projects'
+const PROJECTS_KEY = 'orca.web.previewProjects.v1'
+
+function listProjects(): Repo[] {
+  const { repos } = readJson<{ repos: Repo[] }>(PROJECTS_KEY, { repos: [] })
+  return Array.isArray(repos) ? repos : []
+}
+
+function saveProjects(repos: Repo[]): void {
+  writeJson(PROJECTS_KEY, { repos })
+}
+
+async function projectsDirectory(): Promise<FileSystemDirectoryHandle> {
+  const storage = await navigator.storage.getDirectory()
+  return storage.getDirectoryHandle(PROJECTS_DIRECTORY, { create: true })
+}
+
+function withProjectCatalogLock<T>(action: () => Promise<T>): Promise<T> {
+  return navigator.locks.request(PROJECTS_KEY, action)
+}
+
+export const webPreviewProjectsApi: Pick<
+  RepositoryApi,
+  'list' | 'create' | 'getDefaultCreateProjectParent' | 'removeForHost' | 'onChanged'
+> = {
+  list: async () => listProjects(),
+  getDefaultCreateProjectParent: async () => WEB_PREVIEW_PROJECTS_PATH,
+  create: async ({ name, kind, parentPath }) => {
+    const displayName = name.trim()
+    if (!displayName) {
+      return repoCreateFailure('nameEmpty')
+    }
+    if (/[\/\\\u0000-\u001f]/u.test(displayName) || displayName === '.' || displayName === '..') {
+      return repoCreateFailure('nameInvalid')
+    }
+    if (kind !== 'folder' || parentPath !== WEB_PREVIEW_PROJECTS_PATH) {
+      return { error: 'The browser preview creates folder projects in this browser.' }
+    }
+    return withProjectCatalogLock(async () => {
+      const repos = listProjects()
+      const existing = repos.find((repo) => repo.displayName === displayName)
+      if (existing) {
+        return { repo: existing }
+      }
+
+      const id = crypto.randomUUID()
+      const repo: Repo = {
+        id,
+        kind: 'folder',
+        path: `${WEB_PREVIEW_PROJECTS_PATH}/${id}`,
+        displayName,
+        badgeColor: DEFAULT_REPO_BADGE_COLOR,
+        addedAt: Date.now(),
+        executionHostId: LOCAL_EXECUTION_HOST_ID
+      }
+      const directory = await projectsDirectory()
+      await directory.getDirectoryHandle(id, { create: true })
+      try {
+        saveProjects([...repos, repo])
+      } catch (error) {
+        await directory.removeEntry(id).catch(() => {})
+        throw error
+      }
+      return { repo }
+    })
+  },
+  removeForHost: async ({ repoId, hostId }) => {
+    if (hostId !== LOCAL_EXECUTION_HOST_ID) {
+      throw new Error('The browser preview can only remove its own projects.')
+    }
+    await withProjectCatalogLock(async () => {
+      saveProjects(listProjects().filter((repo) => repo.id !== repoId))
+    })
+  },
+  onChanged: (callback) => {
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === PROJECTS_KEY) {
+        callback()
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }
+}
+
+export function listWebPreviewProjectWorktrees(repoId: string): DetectedWorktreeListResult {
+  const repo = listProjects().find((entry) => entry.id === repoId)
+  return {
+    repoId,
+    repoKind: 'folder',
+    authoritative: true,
+    source: 'metadata-fallback',
+    worktrees: repo
+      ? [
+          {
+            id: getRepoMainWorktreeId(repo),
+            repoId,
+            instanceId: repo.id,
+            hostId: LOCAL_EXECUTION_HOST_ID,
+            path: repo.path,
+            displayName: repo.displayName,
+            comment: '',
+            head: '',
+            branch: '',
+            isBare: false,
+            isMainWorktree: true,
+            linkedIssue: null,
+            linkedPR: null,
+            linkedLinearIssue: null,
+            isArchived: false,
+            isUnread: false,
+            isPinned: false,
+            sortOrder: 0,
+            createdAt: repo.addedAt,
+            lastActivityAt: repo.addedAt,
+            ownership: 'orca-managed',
+            selectedCheckout: true,
+            visible: true
+          }
+        ]
+      : []
+  }
+}
+
+export async function listWebPreviewProjectDirectory(path: string): Promise<DirEntry[]> {
+  const repo = listProjects().find((entry) => entry.path === path)
+  if (!repo) {
+    throw new Error('Browser project folder not found.')
+  }
+  const root = await projectsDirectory()
+  const directory = await root.getDirectoryHandle(repo.id)
+  const entries: DirEntry[] = []
+  for await (const entry of directory.values()) {
+    entries.push({ name: entry.name, isDirectory: entry.kind === 'directory', isSymlink: false })
+  }
+  return entries
+}

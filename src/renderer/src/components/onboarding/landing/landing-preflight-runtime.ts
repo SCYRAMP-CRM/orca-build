@@ -3,6 +3,7 @@ import { useAppStore } from '../../../store/index'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
+import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
 import { isConnectedRuntimeHostState } from '../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
 import {
   getLandingPreflightIssues,
@@ -33,7 +34,7 @@ export function useLandingPreflightRuntime(): { preflightIssues: PreflightIssue[
   const hasGitHubProject = useMemo(() => hasGitHubBackedProject(repos), [repos])
   const preflightIssues = useMemo(
     () =>
-      preflightStatus
+      !IS_LOCAL_WEB_PREVIEW && preflightStatus
         ? getLandingPreflightIssues(preflightStatus, {
             hasGitHubBackedProject: hasGitHubProject
           })
@@ -42,7 +43,10 @@ export function useLandingPreflightRuntime(): { preflightIssues: PreflightIssue[
   )
 
   useEffect(() => {
-    if (activeRuntimeState !== 'local' && !activeRuntimeState.endsWith(':reachable')) {
+    if (
+      IS_LOCAL_WEB_PREVIEW ||
+      (activeRuntimeState !== 'local' && !activeRuntimeState.endsWith(':reachable'))
+    ) {
       invalidatePreflightStatus()
       return
     }

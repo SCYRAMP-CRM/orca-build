@@ -24,8 +24,10 @@ import { useAddRepoEntryStepState, useApplyEntryRequest } from './use-add-repo-e
 import { useAddRepoWindowsDriveRefusal } from '../host-selection/use-add-repo-windows-drive-refusal'
 import { useAddRepoWslHostOffer } from '../host-selection/use-add-repo-wsl-host-offer'
 import { useManageHostsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
+import { BrowserPreviewProjectDialog } from './BrowserPreviewProjectDialog'
 
-export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps) {
+const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps) {
   const isOpen = useAppStore((s) => (hosted ? hosted.open : s.activeModal === 'add-repo'))
   const modalPaths = useAddRepoDialogModalPaths(Boolean(hosted), hosted?.entryRequest)
   const addRepoPath = useAppStore((s) => s.addRepoPath)
@@ -406,3 +408,5 @@ export default React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps)
     </AddRepoDialogChrome>
   )
 })
+
+export default IS_LOCAL_WEB_PREVIEW ? BrowserPreviewProjectDialog : AddRepoDialog
