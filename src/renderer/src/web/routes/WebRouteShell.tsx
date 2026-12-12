@@ -21,11 +21,15 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
         </main>
         <nav
           aria-label={t('web.routes.navLabel', 'Main')}
-          className="relative flex shrink-0 justify-center border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+          className="relative shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="flex h-16 max-w-full items-center gap-3 px-3 sm:h-14">
-            <WebRouteSearch route={route} onNavigate={navigate} />
-            <WebBuildButton />
+          <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 sm:h-14">
+            <div className="col-start-2 flex">
+              <WebRouteSearch route={route} onNavigate={navigate} />
+            </div>
+            <div className="flex justify-self-end">
+              <WebBuildButton />
+            </div>
           </div>
         </nav>
       </div>

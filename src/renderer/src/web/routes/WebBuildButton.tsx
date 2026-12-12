@@ -147,7 +147,7 @@ function BuildUpdateMenu(): React.JSX.Element {
           {t('auto.buildUpdate.build', 'Build')}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" sideOffset={10} collisionPadding={12} className="w-72">
+      <PopoverContent side="top" align="end" sideOffset={10} collisionPadding={12} className="w-72">
         <div className="space-y-3 p-4">
           <div className="space-y-1">
             <p className="text-sm font-medium">{t('auto.buildUpdate.title', 'Orca Build')}</p>
