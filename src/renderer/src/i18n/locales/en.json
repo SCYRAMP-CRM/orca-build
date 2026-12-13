@@ -2992,6 +2992,24 @@
           "startup": "startup"
         }
       }
+    },
+    "devices": {
+      "onlineDevices": "Online devices",
+      "onlineCount": "{{count}} online",
+      "onlineCount_one": "{{count}} online",
+      "onlineCount_other": "{{count}} online",
+      "onlineDescription": "Visible to this Orca host",
+      "refresh": "Refresh",
+      "loading": "Loading devices…",
+      "error": "Could not load Tailscale devices.",
+      "errorHint": "Check that Orca is connected and Tailscale is running on its host.",
+      "tryAgain": "Try again",
+      "empty": "No online devices are visible to this Orca host.",
+      "orcaHost": "Orca host",
+      "online": "Online",
+      "title": "Devices",
+      "description": "Online Tailscale devices visible to this Orca host.",
+      "searchDescription": "Online Tailscale devices"
     }
   },
   "menu": {
@@ -34160,28 +34178,13 @@
       "connecting": "Connecting to this Orca server…"
     },
     "routes": {
-      "devices": "Devices",
-      "devicesError": "Could not load Tailscale devices.",
-      "devicesErrorHint": "Check that Orca is connected and Tailscale is running on its host.",
-      "devicesHint": "Online Tailscale devices",
       "escape": "Esc",
       "home": "Home",
       "homeHint": "Use Search below to open Orca.",
       "homeTitle": "Home",
-      "loadingDevices": "Loading devices…",
       "navLabel": "Main",
-      "network": "Tailscale network",
-      "noOnlineDevices": "No online devices are visible to this Orca host.",
-      "online": "Online",
-      "onlineCount": "{{count}} online",
-      "onlineCount_one": "{{count}} online",
-      "onlineCount_other": "{{count}} online",
-      "onlineDescription": "Online devices visible to this Orca host",
-      "onlineDevices": "Online devices",
       "orca": "Orca",
-      "orcaHost": "Orca host",
       "orcaHint": "Projects, terminals and agents",
-      "refresh": "Refresh",
       "search": "Search",
       "searchCount_one": "{{count}} result",
       "searchCount_other": "{{count}} results",
@@ -34193,8 +34196,7 @@
       "searchOpen": "open",
       "searchPlaceholder": "Search pages…",
       "searchResults": "Results",
-      "startPage": "Start page",
-      "tryAgain": "Try again"
+      "startPage": "Start page"
     }
   }
 }

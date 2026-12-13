@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { onlineTailscaleDevices, TAILSCALE_DEVICE_METHODS } from './tailscale-devices'
+import { onlineTailscaleDevices } from '../../../../../shared/tailscale/online-tailscale-devices'
+import { TAILSCALE_DEVICE_METHODS } from './tailscale-devices'
 
 describe('online Tailscale device projection', () => {
   it('returns the online host and peers once each without network or diagnostic fields', () => {
@@ -40,6 +41,12 @@ describe('online Tailscale device projection', () => {
       Reflect.apply(method.handler, null, [
         undefined,
         { callerScope: { kind: 'bot-share', botId: 'b', accountId: 'a' } }
+      ])
+    ).rejects.toThrow('Only the Orca host owner can view devices.')
+    await expect(
+      Reflect.apply(method.handler, null, [
+        undefined,
+        { callerScope: { kind: 'runtime-paired', grants: [], browser: true } }
       ])
     ).rejects.toThrow('Only the Orca host owner can view devices.')
   })

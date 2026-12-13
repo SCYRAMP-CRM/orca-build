@@ -36,7 +36,7 @@ describe('web routes', () => {
     expect(resolveWebRoute({ pathname: '/preview/', search: '?page=home', hash: '' })).toBe('home')
     expect(resolveWebRoute({ pathname: '/', search: '?page=other', hash: '' })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/orca', search: '?page=home', hash: '' })).toBe('orca')
-    expect(resolveWebRoute({ pathname: '/', search: '?page=devices', hash: '' })).toBe('devices')
+    expect(resolveWebRoute({ pathname: '/', search: '?page=devices', hash: '' })).toBe('orca')
   })
 
   it('keeps routes under the mount the client is served from', () => {
@@ -46,8 +46,6 @@ describe('web routes', () => {
     expect(webRouteUrl('/orca', 'home')).toBe('/?page=home')
     expect(webRouteUrl('/preview/orca', 'home')).toBe('/preview/?page=home')
     expect(webRouteUrl('/', 'orca')).toBe('/orca')
-    expect(webRouteUrl('/orca', 'devices')).toBe('/?page=devices')
-    expect(webRouteUrl('/preview/orca', 'devices')).toBe('/preview/?page=devices')
   })
 
   it('moves an old web-index.html link to /orca and keeps its query and pairing fragment', () => {
@@ -67,7 +65,7 @@ describe('web routes', () => {
   it('leaves clean Orca, Home and nested-orca locations alone', () => {
     expect(canonicalize('/orca', '', offerHash)).toBeNull()
     expect(canonicalize('/', '?page=home')).toBeNull()
-    expect(canonicalize('/', '?page=devices')).toBeNull()
+    expect(canonicalize('/', '?page=devices')).toBe('/orca?page=devices')
     expect(canonicalize('/orca/web-index.html', '', offerHash)).toBeNull()
   })
 })

@@ -29,6 +29,7 @@ import {
   FlaskConical,
   FolderGit2,
   Lock,
+  MonitorSmartphone,
   Server,
   ShieldCheck,
   SlidersHorizontal,
@@ -75,6 +76,22 @@ export function buildRemoteSettingsSections(
           ),
       icon: Server,
       searchEntries: [runtimeEnvironmentsSearchEntry, ...getWslHostsSearchEntries()],
+      group: 'remote'
+    },
+    {
+      id: 'devices',
+      title: t('settings.devices.title', 'Devices'),
+      description: t(
+        'settings.devices.description',
+        'Online Tailscale devices visible to this Orca host.'
+      ),
+      icon: MonitorSmartphone,
+      searchEntries: [
+        {
+          title: t('settings.devices.title', 'Devices'),
+          description: t('settings.devices.searchDescription', 'Online Tailscale devices')
+        }
+      ],
       group: 'remote'
     },
     ...(showDesktopOnlySettings && isMac

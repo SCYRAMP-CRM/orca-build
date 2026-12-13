@@ -3904,6 +3904,10 @@
         "unknownOutcomeDetail": "Check again before retrying. Questions: <mail>help@stably.ai</mail>."
       }
     },
+    "devices": {
+      "onlineCount_one": "{{count}} online",
+      "onlineCount_other": "{{count}} online"
+    },
     "diagnostics": {
       "errors": {
         "creatingDisabled": "creating review files is disabled",

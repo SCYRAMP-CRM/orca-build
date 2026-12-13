@@ -1,4 +1,5 @@
 import { DeveloperPermissionsPane } from '../developer-permissions/DeveloperPermissionsPane'
+import { DevicesSettingsPane } from '../DevicesSettingsPane'
 import { PrivacyPane } from '../privacy/PrivacyPane'
 import { RuntimeEnvironmentsPane } from '../runtime-environments/catalog/RuntimeEnvironmentsPane'
 import { RuntimeServersPageProvider } from '../runtime-environments/runtime-servers-page-context'
@@ -42,6 +43,27 @@ export function renderServersSettingsSection(
         ) : null}
       </SettingsSection>
     </RuntimeServersPageProvider>
+  )
+}
+
+export function renderDevicesSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { navigation, view } = context
+  return (
+    <SettingsSection
+      id="devices"
+      title={t('settings.devices.title', 'Devices')}
+      description={t(
+        'settings.devices.description',
+        'Online Tailscale devices visible to this Orca host.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('devices')}
+      fullWidthDescriptionOnNarrow
+    >
+      {view.isSectionMounted('devices') ? <DevicesSettingsPane /> : null}
+    </SettingsSection>
   )
 }
 
