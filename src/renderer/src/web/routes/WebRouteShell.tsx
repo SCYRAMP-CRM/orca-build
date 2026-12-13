@@ -21,7 +21,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
         </main>
         <nav
           aria-label={t('web.routes.navLabel', 'Main')}
-          className="relative shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+          className="relative shrink-0 border-t border-border bg-shell-frame pb-[env(safe-area-inset-bottom)]"
         >
           <div className="flex h-16 items-center gap-3 px-3 sm:h-14">
             <WebRouteSearch route={route} onNavigate={navigate} />
