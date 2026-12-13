@@ -1,8 +1,9 @@
 // The long-chat list beside the rail: inline (no portal, no global Escape) so hover mode never owns focus or keys.
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Maximize2, Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { MENU_SURFACE_CLASS } from '@/components/ui/menu-surface'
 import { cn } from '@/lib/class-names'
 import { useWindowedCommandVirtualizer } from '@/lib/list-interaction/use-windowed-command-virtualizer'
@@ -18,6 +19,7 @@ import { nativeChatRailItemLabel } from './native-chat-rail-item-label'
 import type { NativeChatRailListMode } from './use-native-chat-rail-list-open'
 
 const ROW_PX = 28
+const EXPANDED_ROW_PX = 76
 const LIST_PAD_TOP_PX = 8
 const LIST_PAD_BOTTOM_PX = 8
 const TIME_CLASS = 'text-xs whitespace-nowrap tabular-nums'
@@ -31,8 +33,11 @@ export function NativeChatRailMessagePanel({
   positions,
   activeId,
   mode,
+  expanded,
   focusRequest,
   onPick,
+  onExpand,
+  onClose,
   onEscape,
   onPromote,
   onFocusLeave,
@@ -47,8 +52,11 @@ export function NativeChatRailMessagePanel({
   positions: ReadonlyMap<string, number>
   activeId: string | null
   mode: NativeChatRailListMode
+  expanded: boolean
   focusRequest: number
   onPick: (id: string) => void
+  onExpand: () => void
+  onClose: () => void
   onEscape: () => void
   onPromote: () => void
   onFocusLeave: () => void
@@ -59,6 +67,7 @@ export function NativeChatRailMessagePanel({
   const intlLocale = useIntlLocale()
   const today = useNowSnapshot(30_000, getNativeChatMessageDay)
   const focused = mode === 'focus'
+  const rowHeight = expanded ? EXPANDED_ROW_PX : ROW_PX
   const [query, setQuery] = useState('')
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const filterRef = useRef<HTMLInputElement | null>(null)
@@ -106,14 +115,19 @@ export function NativeChatRailMessagePanel({
   const optionId = (id: string): string => `${panelId}-opt-${encodeURIComponent(id)}`
 
   const resultIds = useMemo(() => results.map(({ item }) => item.id), [results])
-  const { virtualItems, viewportHeight, totalSize, scrollToIndex } = useWindowedCommandVirtualizer({
-    itemKeys: resultIds,
-    scrollElement: () => listRef.current,
-    estimateSize: () => ROW_PX,
-    activeIndex: highlightIndex,
-    overscan: 10,
-    padding: { start: LIST_PAD_TOP_PX, end: LIST_PAD_BOTTOM_PX }
-  })
+  const { virtualItems, viewportHeight, totalSize, measure, scrollToIndex } =
+    useWindowedCommandVirtualizer({
+      itemKeys: resultIds,
+      scrollElement: () => listRef.current,
+      estimateSize: () => rowHeight,
+      activeIndex: highlightIndex,
+      overscan: 10,
+      padding: { start: LIST_PAD_TOP_PX, end: LIST_PAD_BOTTOM_PX }
+    })
+
+  useLayoutEffect(() => {
+    measure()
+  }, [expanded, measure])
 
   // Keep the highlight in view when it or the results move; wheel browsing changes neither.
   useLayoutEffect(() => {
@@ -168,7 +182,7 @@ export function NativeChatRailMessagePanel({
   const noMatches =
     results.length === 0 ? t('components.native-chat.railNoMatches', 'No messages match') : null
   // The list keeps the full list's height while filtering, so the field never moves.
-  const listHeight = items.length * ROW_PX + LIST_PAD_TOP_PX + LIST_PAD_BOTTOM_PX
+  const listHeight = items.length * rowHeight + LIST_PAD_TOP_PX + LIST_PAD_BOTTOM_PX
   const filterLabel = t('components.native-chat.railFilterPlaceholder', 'Filter your messages')
   const listId = `${panelId}-list`
 
@@ -179,12 +193,13 @@ export function NativeChatRailMessagePanel({
       role={focused ? 'dialog' : undefined}
       aria-label={focused ? t('components.native-chat.railLabel', 'Your messages') : undefined}
       data-native-chat-rail-panel
+      data-expanded={expanded || undefined}
       data-native-chat-typing-redirect-ignore="true"
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       // A hover-opened list leaves focus where it was: only the filter takes it.
       onPointerDown={(event) => {
-        if (event.target !== filterRef.current) {
+        if (event.target !== filterRef.current && !expanded) {
           event.preventDefault()
         }
       }}
@@ -210,7 +225,7 @@ export function NativeChatRailMessagePanel({
         }
         event.preventDefault()
         event.stopPropagation()
-        if (query.length > 0) {
+        if (query.length > 0 && !expanded) {
           alignRef.current = 'center'
           setHighlightId(null)
           setQuery('')
@@ -220,9 +235,28 @@ export function NativeChatRailMessagePanel({
       }}
       className={cn(
         MENU_SURFACE_CLASS,
-        'absolute top-1/2 right-[44px] z-20 flex max-h-[60%] w-[300px] -translate-y-1/2 flex-col rounded-[10px] p-0'
+        'absolute z-20 flex flex-col rounded-[10px] p-0',
+        expanded
+          ? 'inset-y-3 right-3 w-[min(28rem,calc(100%-1.5rem))] min-h-0'
+          : 'top-1/2 right-[44px] max-h-[60%] w-[300px] -translate-y-1/2'
       )}
     >
+      {expanded ? (
+        <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-3">
+          <h2 className="text-sm font-semibold text-foreground">
+            {t('components.native-chat.railLabel', 'Your messages')}
+          </h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('components.native-chat.railClose', 'Close message list')}
+            onClick={onClose}
+          >
+            <X />
+          </Button>
+        </div>
+      ) : null}
       <div className="relative m-2 mb-0 flex shrink-0 items-center gap-2">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -262,14 +296,30 @@ export function NativeChatRailMessagePanel({
             {matchCount}
           </span>
         )}
+        {!expanded ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            tabIndex={-1}
+            aria-label={t('components.native-chat.railExpand', 'Expand message list')}
+            aria-keyshortcuts="Alt+P"
+            onClick={onExpand}
+          >
+            <Maximize2 />
+          </Button>
+        ) : null}
       </div>
       <div role="status" aria-hidden={!focused} className="sr-only">
         {noMatches ?? matchCount}
       </div>
       <div
         ref={listRef}
-        className="scrollbar-sleek relative min-h-0 shrink overflow-y-auto overscroll-contain px-2"
-        style={{ height: listHeight }}
+        className={cn(
+          'scrollbar-sleek relative min-h-0 overflow-y-auto overscroll-contain px-2',
+          expanded ? 'flex-1' : 'shrink'
+        )}
+        style={expanded ? undefined : { height: listHeight }}
       >
         {noMatches === null ? null : (
           <p aria-hidden className="px-2 pt-2 text-xs text-muted-foreground">
@@ -291,7 +341,10 @@ export function NativeChatRailMessagePanel({
             const { item } = result
             const selected = virtualItem.index === highlightIndex
             const current = item.id === activeId
-            const display = nativeChatRailRowDisplay(nativeChatRailItemLabel(item, t), result.match)
+            const label = nativeChatRailItemLabel(item, t)
+            const display = expanded
+              ? { text: label, mark: result.match }
+              : nativeChatRailRowDisplay(label, result.match)
             const { mark } = display
             return (
               <div
@@ -312,7 +365,8 @@ export function NativeChatRailMessagePanel({
                 }}
                 onClick={() => onPick(item.id)}
                 className={cn(
-                  'jump-palette-item absolute top-0 left-0 flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                  'jump-palette-item absolute top-0 left-0 flex w-full cursor-pointer gap-2 rounded-md px-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                  expanded ? 'h-19 items-start py-2.5 text-sm' : 'h-7 items-center text-xs',
                   // The reader's place: an accent bar and bold title, kept apart from the hover and keyboard fill.
                   'data-current:text-foreground data-current:before:absolute data-current:before:top-1/2 data-current:before:left-0.5 data-current:before:h-3.5 data-current:before:w-[3px] data-current:before:-translate-y-1/2 data-current:before:rounded-full data-current:before:bg-theme-accent'
                 )}
@@ -321,7 +375,13 @@ export function NativeChatRailMessagePanel({
                 <span className="min-w-6 shrink-0 text-right tabular-nums opacity-70">
                   {(positions.get(item.id) ?? 0) + 1}
                 </span>
-                <span className={cn('min-w-0 flex-1 truncate', current && 'font-semibold')}>
+                <span
+                  className={cn(
+                    'min-w-0 flex-1',
+                    expanded ? 'line-clamp-3 break-words leading-5' : 'truncate',
+                    current && 'font-semibold'
+                  )}
+                >
                   {mark === null ? (
                     display.text
                   ) : (
