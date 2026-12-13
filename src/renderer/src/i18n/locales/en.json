@@ -23090,6 +23090,8 @@
       "railImageMessage": "Image attachment",
       "railEmptyMessage": "Message",
       "railFilterPlaceholder": "Filter your messages",
+      "railExpand": "Expand message list",
+      "railClose": "Close message list",
       "railNoMatches": "No messages match",
       "railTickLabel": "Message {{index}} of {{count}}: {{text}}",
       "railMatchCount": "{{count}} of {{total}}",

@@ -12,6 +12,8 @@ import { NativeChatRailMessagePanel } from './NativeChatRailMessagePanel'
 import type { NativeChatMessageRailState } from './use-native-chat-message-rail'
 import { useNativeChatRailListOpen } from './use-native-chat-rail-list-open'
 import { useNativeChatTranscriptInteractive } from '../../conversation/projection/NativeChatContextClearFade'
+import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE } from '../../subagents/native-chat-open-subagent'
 
 const WHEEL_DELTA_LINE = 1
 const WHEEL_DELTA_PAGE = 2
@@ -61,19 +63,53 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
   const t = useTranslate()
   useUiLanguageRevision()
   const [target, setTarget] = useState<NativeChatRailPreviewTarget | null>(null)
+  const [expanded, setExpanded] = useState(false)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   /** A message an arrow key asked to focus, whose tick may not be drawn until the next render. */
   const focusRequest = useRef<string | null>(null)
   const { items, focusId, listMode } = rail
   const interactive = useNativeChatTranscriptInteractive()
   const panelRef = useRef<HTMLDivElement | null>(null)
   const panelId = useId()
-  const canOpenList = rail.visible && listMode && listEnabled && interactive
+  const canOpenList = rail.visible && listEnabled && interactive
   const list = useNativeChatRailListOpen({
     enabled: canOpenList,
     railRef,
     panelRef
   })
-  const { openerId } = list
+  const { openerId, openFromKeyboard } = list
+  useEffect(() => {
+    if (!canOpenList) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const root = railRef.current?.closest('[data-native-chat-root]')
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.code !== 'KeyP' ||
+        !(event.target instanceof Node) ||
+        !root?.contains(event.target) ||
+        root.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`)
+      ) {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      if (!expanded) {
+        returnFocusRef.current = event.target instanceof HTMLElement ? event.target : null
+      }
+      setExpanded(true)
+      openFromKeyboard(null)
+    }
+    addAppKeyListener('keydown', onKeyDown)
+    return () => removeAppKeyListener('keydown', onKeyDown)
+  }, [canOpenList, expanded, openFromKeyboard, railRef])
   const ticks = useMemo(
     () =>
       selectNativeChatRailTicks({
@@ -140,10 +176,25 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
     }
     const restoreTo = list.mode === 'focus' ? openerId : null
     list.close('pick')
+    setExpanded(false)
     if (restoreTo !== null) {
       focusTick(restoreTo)
+    } else if (expanded && returnFocusRef.current?.isConnected) {
+      returnFocusRef.current.focus({ preventScroll: true })
     }
+    returnFocusRef.current = null
     onSelect(item)
+  }
+  const closeExpanded = (): void => {
+    list.close('escape')
+    setExpanded(false)
+    const previous = returnFocusRef.current
+    returnFocusRef.current = null
+    if (previous?.isConnected) {
+      previous.focus({ preventScroll: true })
+    } else {
+      focusTick(openerId ?? restingTabId)
+    }
   }
 
   const show = (item: NativeChatRailItem, element: HTMLElement): void => {
@@ -175,8 +226,8 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
             aria-label={t('components.native-chat.railLabel', 'Your messages')}
             aria-orientation="vertical"
             data-list-open={list.open || undefined}
-            onPointerEnter={list.pointerEnter}
-            onPointerLeave={list.pointerLeave}
+            onPointerEnter={listMode ? list.pointerEnter : undefined}
+            onPointerLeave={listMode ? list.pointerLeave : undefined}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) {
                 rail.onFocusItem(null)
@@ -189,6 +240,7 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
               if (event.altKey && event.key === 'ArrowDown') {
                 if (
                   canOpenList &&
+                  listMode &&
                   !event.ctrlKey &&
                   !event.metaKey &&
                   !event.shiftKey &&
@@ -242,7 +294,7 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
               const lit = item.id === (previewedId ?? rail.activeId)
               const pending = item.id === pendingId
               const tabStop = item.id === tabId
-              const opensList = canOpenList && tabStop
+              const opensList = canOpenList && listMode && tabStop
               return (
                 <button
                   key={item.id}
@@ -319,7 +371,7 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
           ) : null}
         </HoverCardContent>
       </HoverCard>
-      {list.open && listMode ? (
+      {list.open && (listMode || expanded) ? (
         <NativeChatRailMessagePanel
           panelRef={panelRef}
           panelId={panelId}
@@ -327,15 +379,29 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
           positions={positions}
           activeId={rail.activeId}
           mode={list.mode}
+          expanded={expanded}
           focusRequest={list.focusRequest}
           onPick={pickListed}
+          onExpand={() => {
+            returnFocusRef.current = null
+            setExpanded(true)
+            list.openFromKeyboard(openerId)
+          }}
+          onClose={closeExpanded}
           onEscape={() => {
+            if (expanded) {
+              closeExpanded()
+              return
+            }
             const restoreTo = openerId
             list.close('escape')
             focusTick(restoreTo)
           }}
           onPromote={() => list.promote(restingTabId ?? null)}
-          onFocusLeave={() => list.close('blur')}
+          onFocusLeave={() => {
+            list.close('blur')
+            setExpanded(false)
+          }}
           onPointerEnter={list.pointerEnter}
           onPointerLeave={list.pointerLeave}
         />

@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import * as DialogPrimitive from 'radix-ui/dialog'
-import { CornerDownLeftIcon, HomeIcon, SearchIcon, TerminalSquareIcon } from 'lucide-react'
+import { CheckIcon, CornerDownLeftIcon, SearchIcon } from 'lucide-react'
 import { DialogOverlay } from '@/components/ui/dialog'
 import { usePortalContainer } from '@/components/ui/portal-container-context'
 import { OverlayFocusScope, useOverlayFocusScope } from '@/components/ui/use-overlay-focus-scope'
@@ -14,7 +14,6 @@ import type { WebRoute } from './web-route'
 const FIELD_ID = 'web-route-spotlight-field'
 const LIST_ID = 'web-route-spotlight-list'
 const optionId = (index: number): string => `web-route-spotlight-opt-${index}`
-const ROUTE_ICONS = { home: HomeIcon, orca: TerminalSquareIcon } as const
 
 function Kbd({ className, ...props }: React.ComponentProps<'kbd'>): React.JSX.Element {
   return (
@@ -29,17 +28,6 @@ function Kbd({ className, ...props }: React.ComponentProps<'kbd'>): React.JSX.El
   )
 }
 
-function isTypedCharacter(event: React.KeyboardEvent): boolean {
-  if (event.nativeEvent.isComposing || event.key === ' ') {
-    return false
-  }
-  const altGraph = event.getModifierState('AltGraph')
-  if ((event.ctrlKey || event.altKey) && !altGraph) {
-    return false
-  }
-  return !event.metaKey && Array.from(event.key).length === 1
-}
-
 function SpotlightBody({
   choices,
   current,
@@ -52,7 +40,6 @@ function SpotlightBody({
   const t = useTranslate()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const listRef = useRef<HTMLDivElement>(null)
   const results = useMemo(() => filterWebRouteChoices(choices, query), [choices, query])
   const activeIndex = Math.min(active, Math.max(0, results.length - 1))
   const activeOption = results[activeIndex] ? optionId(activeIndex) : undefined
@@ -61,14 +48,7 @@ function SpotlightBody({
     if (event.nativeEvent.isComposing) {
       return
     }
-    const field = document.getElementById(FIELD_ID) as HTMLInputElement | null
-    if (field && event.target === listRef.current && isTypedCharacter(event)) {
-      // Why: a letter typed while the list holds focus belongs to the search field.
-      field.focus({ preventScroll: true })
-      field.setSelectionRange(field.value.length, field.value.length)
-      return
-    }
-    const last = results.length - 1
+    const last = Math.max(0, results.length - 1)
     if (event.key === 'ArrowDown') {
       setActive(Math.min(activeIndex + 1, last))
     } else if (event.key === 'ArrowUp') {
@@ -115,13 +95,11 @@ function SpotlightBody({
         <Kbd className="pointer-coarse:hidden">{t('web.routes.escape', 'Esc')}</Kbd>
       </div>
       <div
-        ref={listRef}
         id={LIST_ID}
         role="listbox"
-        tabIndex={-1}
         aria-label={t('web.routes.searchResults', 'Results')}
         aria-activedescendant={activeOption}
-        className="max-h-[min(46dvh,420px)] overflow-y-auto overscroll-contain rounded-[12px] p-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="max-h-[min(46dvh,420px)] overflow-y-auto scrollbar-sleek overscroll-contain rounded-[12px] p-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {results.length === 0 ? (
           <p
@@ -132,7 +110,8 @@ function SpotlightBody({
           </p>
         ) : (
           results.map((choice, index) => {
-            const Icon = ROUTE_ICONS[choice.route]
+            const Icon = choice.icon
+            const isCurrent = choice.route === current
             const selected = index === activeIndex
             return (
               <div key={choice.route} role="presentation">
@@ -148,11 +127,12 @@ function SpotlightBody({
                   id={optionId(index)}
                   role="option"
                   aria-selected={selected}
-                  aria-current={choice.route === current ? 'page' : undefined}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  data-current={isCurrent}
                   data-selected={selected}
                   onMouseMove={() => index !== activeIndex && setActive(index)}
                   onClick={() => onChoose(choice.route)}
-                  className="jump-palette-item flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 transition-colors"
+                  className="jump-palette-item data-[current=true]:bg-accent flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 transition-colors"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-muted text-foreground">
                     <Icon aria-hidden className="size-[18px]" />
@@ -166,6 +146,7 @@ function SpotlightBody({
                       {choice.hint}
                     </span>
                   </span>
+                  {isCurrent ? <CheckIcon aria-hidden className="size-4 shrink-0" /> : null}
                   {selected ? (
                     <CornerDownLeftIcon
                       aria-hidden
@@ -199,7 +180,6 @@ function SpotlightBody({
 export function WebRouteSpotlight({
   open,
   onOpenChange,
-  openedByKey,
   choices,
   current,
   onChoose,
@@ -207,7 +187,6 @@ export function WebRouteSpotlight({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  openedByKey: boolean
   choices: readonly WebRouteChoice[]
   current: WebRoute
   onChoose: (route: WebRoute) => void
@@ -220,7 +199,7 @@ export function WebRouteSpotlight({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal container={portalContainer ?? undefined}>
-        <DialogOverlay className="bg-[#1a161166] dark:bg-[#0a0a0ab8]" />
+        <DialogOverlay />
         <OverlayFocusScope value={scope}>
           <DialogPrimitive.Content
             ref={focusScopeRef}
@@ -230,10 +209,7 @@ export function WebRouteSpotlight({
             onEscapeKeyDown={(event) => handleImeOverlayEscape(event)}
             onOpenAutoFocus={(event) => {
               event.preventDefault()
-              // Why: on a touch screen the list takes focus so the phone keyboard stays down until the field is tapped.
-              const coarse = window.matchMedia('(pointer: coarse)').matches
-              const target = coarse && !openedByKey ? LIST_ID : FIELD_ID
-              document.getElementById(target)?.focus({ preventScroll: true })
+              document.getElementById(FIELD_ID)?.focus({ preventScroll: true })
             }}
             onCloseAutoFocus={(event) =>
               handleOverlayCloseAutoFocus(event, (closeEvent) => {

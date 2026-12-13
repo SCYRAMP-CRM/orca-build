@@ -89,6 +89,7 @@ export function useWindowedCommandVirtualizer({
     virtualItems: virtualizer.getVirtualItems(),
     viewportHeight: virtualizer.scrollRect?.height ?? 0,
     totalSize: virtualizer.getTotalSize(),
+    measure: virtualizer.measure,
     scrollToIndex: virtualizer.scrollToIndex,
     scrollToOffset: virtualizer.scrollToOffset
   }

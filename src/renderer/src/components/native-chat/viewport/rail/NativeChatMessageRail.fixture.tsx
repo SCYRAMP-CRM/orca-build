@@ -85,7 +85,7 @@ function Chat({
   composer?: boolean
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col" style={{ height }}>
+    <div data-native-chat-root className="flex flex-col" style={{ height }}>
       <NativeChatMessageList
         session={sessionOf(chat(count))}
         isWorking={false}
@@ -110,6 +110,16 @@ export const longChatFiltering = defineFixture({
   width: 760,
   render: () => <Chat count={180} />,
   interact: (frame) => filterFor(frame, 'rail')
+})
+
+export const longChatExpanded = defineFixture({
+  width: 760,
+  render: () => <Chat count={180} />,
+  interact: async (frame) => {
+    await filterFor(frame, 'rail')
+    frame.querySelector<HTMLButtonElement>('[aria-label="Expand message list"]')?.click()
+    await pause(150)
+  }
 })
 
 // The match sits far into a long prompt, so the row starts at it.

@@ -1,6 +1,25 @@
-import type { WebRoute } from './web-route'
+import { HomeIcon, TerminalSquareIcon, type LucideIcon } from 'lucide-react'
+import type { Translate } from '@/i18n/use-translate'
+import { WEB_ROUTES, type WebRoute } from './web-route'
 
-export type WebRouteChoice = { route: WebRoute; label: string; hint: string }
+type PageDetails = { label: string; hint: string; icon: LucideIcon }
+export type WebRouteChoice = PageDetails & { route: WebRoute }
+
+export function webRouteChoices(t: Translate): WebRouteChoice[] {
+  const details: Record<WebRoute, PageDetails> = {
+    home: {
+      label: t('web.routes.home', 'Home'),
+      hint: t('web.routes.startPage', 'Start page'),
+      icon: HomeIcon
+    },
+    orca: {
+      label: t('web.routes.orca', 'Orca'),
+      hint: t('web.routes.orcaHint', 'Projects, terminals and agents'),
+      icon: TerminalSquareIcon
+    }
+  }
+  return WEB_ROUTES.map((route) => ({ route, ...details[route] }))
+}
 
 const fold = (value: string): string => value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
 const WORD_BREAKS = /[\s\-_/.:()]+/

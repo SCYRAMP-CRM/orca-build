@@ -1,10 +1,7 @@
-export type WebRoute = 'home' | 'orca'
-
-export const WEB_ROUTES: readonly WebRoute[] = ['home', 'orca']
+export const WEB_ROUTES = ['home', 'orca'] as const
+export type WebRoute = (typeof WEB_ROUTES)[number]
 
 type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>
-
-const HOME_QUERY = '?page=home'
 
 const WEB_CLIENT_FILE = 'web-index.html'
 const ORCA_SEGMENT = 'orca'
@@ -27,7 +24,8 @@ export function resolveWebRoute(location: RouteLocation): WebRoute {
   }
   // Why: the site root opens Orca, so a visitor of the shared server never lands on the Home page;
   // Home keeps its own address so refresh and Back still return to it.
-  return new URLSearchParams(location.search).get('page') === 'home' ? 'home' : 'orca'
+  const page = new URLSearchParams(location.search).get('page')
+  return WEB_ROUTES.find((route) => route === page) ?? 'orca'
 }
 
 function webRouteBase(pathname: string): string {
@@ -48,9 +46,8 @@ export function webRoutePath(pathname: string, route: WebRoute): string {
 
 /** The address to push for a route: Orca is the mount's `orca` path, Home is the mount root marked `?page=home`. */
 export function webRouteUrl(pathname: string, route: WebRoute): string {
-  return route === 'home'
-    ? `${webRoutePath(pathname, 'home')}${HOME_QUERY}`
-    : webRoutePath(pathname, 'orca')
+  const path = webRoutePath(pathname, route)
+  return route === 'orca' ? path : `${path}?page=${encodeURIComponent(route)}`
 }
 
 /**
