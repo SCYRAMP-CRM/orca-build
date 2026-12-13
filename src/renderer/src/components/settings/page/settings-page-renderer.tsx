@@ -48,6 +48,7 @@ export function renderSettingsPage(
       className="settings-view-shell flex min-h-0 flex-1 overflow-hidden bg-background"
     >
       <SettingsSidebar
+        className={model.activeSectionId === 'devices' ? 'max-sm:hidden' : undefined}
         settings={model.settings}
         activeSectionId={model.activeSectionId}
         activeCheckout={view.activeCheckout}

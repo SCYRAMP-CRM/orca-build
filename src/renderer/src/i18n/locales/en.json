@@ -2992,6 +2992,24 @@
           "startup": "startup"
         }
       }
+    },
+    "devices": {
+      "onlineDevices": "Online devices",
+      "onlineCount": "{{count}} online",
+      "onlineCount_one": "{{count}} online",
+      "onlineCount_other": "{{count}} online",
+      "onlineDescription": "Visible to this Orca host",
+      "refresh": "Refresh",
+      "loading": "Loading devices…",
+      "error": "Could not load Tailscale devices.",
+      "errorHint": "Check that Orca is connected and Tailscale is running on its host.",
+      "tryAgain": "Try again",
+      "empty": "No online devices are visible to this Orca host.",
+      "orcaHost": "Orca host",
+      "online": "Online",
+      "title": "Devices",
+      "description": "Online Tailscale devices visible to this Orca host.",
+      "searchDescription": "Online Tailscale devices"
     }
   },
   "menu": {

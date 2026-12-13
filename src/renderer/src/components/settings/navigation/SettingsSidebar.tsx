@@ -52,6 +52,7 @@ type NavGroup = {
 }
 
 type SettingsSidebarProps = {
+  className?: string
   activeSectionId: string
   activeCheckout?: ProjectHostSetup
   revealRequestTick?: number
@@ -81,6 +82,7 @@ function isVisibleInstallStatus(
 }
 
 export function SettingsSidebar({
+  className,
   activeSectionId,
   activeCheckout,
   revealRequestTick = 0,
@@ -223,7 +225,10 @@ export function SettingsSidebar({
   return (
     <aside
       data-settings-sidebar=""
-      className="flex w-[280px] shrink-0 flex-col border-r border-worktree-sidebar-border bg-worktree-sidebar"
+      className={cn(
+        'flex w-[280px] shrink-0 flex-col border-r border-worktree-sidebar-border bg-worktree-sidebar',
+        className
+      )}
       style={leftSidebarStyle}
     >
       {/* Match SettingsHeader's 48px height so Back to app aligns across the sidebar edge. */}
