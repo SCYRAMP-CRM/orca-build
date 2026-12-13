@@ -1,4 +1,5 @@
 import type { ModelManager } from './model-manager'
+import { hostSpeechGpuOff } from './speech-host-overrides'
 import type { SttService } from './stt-service'
 import type { VoiceSettings } from '../../shared/speech/speech-types'
 
@@ -80,7 +81,7 @@ export function getSpeechSttService(store: SpeechSettingsStore): SttService {
   if (!sttService) {
     sttService = requireFactories().createSttService(
       getSpeechModelManager(store),
-      () => store.getSettings().voice?.speechGpu !== 'off'
+      () => store.getSettings().voice?.speechGpu !== 'off' && !hostSpeechGpuOff()
     )
   }
   return sttService

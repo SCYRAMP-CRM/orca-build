@@ -1,4 +1,5 @@
 import { voiceModelUnloadDelayMs } from '../../shared/speech/models/voice-model-unload'
+import { hostUnloadDelayMs } from './speech-host-overrides'
 import type { ModelManager } from './model-manager'
 import type { OpenAiTranscriptionSession } from './openai-transcription-client'
 import type { SttEventSink } from './stt-service'
@@ -68,7 +69,7 @@ export function createSttSessionState(
     sessions: new Map(),
     nextStreamId: 0,
     idleTeardownTimer: null,
-    idleUnloadMs: voiceModelUnloadDelayMs(undefined),
+    idleUnloadMs: hostUnloadDelayMs() ?? voiceModelUnloadDelayMs(undefined),
     prewarmFailedModelId: null,
     prewarmGeneration: 0
   }

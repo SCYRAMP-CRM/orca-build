@@ -151,6 +151,28 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     sampleRate: 16000,
     streaming: false
   },
+  // Not in Orca's own speech bench yet, so no error rates here; voice mode shows its own measured
+  // results for these exact files.
+  ...(
+    [
+      ['whisper-base', 'Whisper Base'],
+      ['whisper-small', 'Whisper Small'],
+      ['whisper-medium', 'Whisper Medium']
+    ] as const
+  ).map(([id, label]): SpeechModelManifest => ({
+    id,
+    label,
+    type: 'whisper',
+    provider: 'local',
+    language: 'multilingual',
+    ...getGgufSpeechModelDownload(id),
+    dictationLanguages: DICTATION_LANGUAGES,
+    languages: WHISPER_LANGUAGES,
+    errorRates: [],
+    licence: 'Apache-2.0',
+    sampleRate: 16000,
+    streaming: false
+  })),
   {
     id: 'whisper-large-v3-turbo',
     label: 'Whisper Large v3 Turbo',
@@ -181,6 +203,21 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     suggestedFor: ['zh', 'ja', 'ko', 'yue'],
     sampleRate: 16000,
     streaming: false
+  },
+  {
+    id: 'nemotron-speech-streaming-en-0.6b',
+    label: 'Nemotron Speech Streaming EN',
+    type: 'transducer',
+    provider: 'local',
+    language: 'en',
+    ...getGgufSpeechModelDownload('nemotron-speech-streaming-en-0.6b'),
+    dictationLanguages: ['en'],
+    languages: ['en'],
+    // Not in Orca's own speech bench yet.
+    errorRates: [],
+    licence: 'NVIDIA-Open-Model-License',
+    sampleRate: 16000,
+    streaming: true
   },
   {
     id: 'nemotron-3.5-asr-streaming-0.6b',

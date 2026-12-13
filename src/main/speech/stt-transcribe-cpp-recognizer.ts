@@ -11,6 +11,7 @@ import {
   OFFLINE_DECODE_CHUNK_SECONDS
 } from './stt-offline-audio-chunker'
 import { LiveDecode, warmUpLiveDecode } from './stt-live-decode'
+import { withStreamRightContext } from './stt-stream-right-context'
 import { loadSileroVad, VadPauseSegmenter } from './stt-vad-pause-segmenter'
 import type { SttRecognizer, SttRecognizerInit, SttRecognizerPost } from './stt-recognizer'
 
@@ -101,7 +102,7 @@ export async function createTranscribeCppRecognizer(
       live: live
         ? new LiveDecode(
             session,
-            streamOptions(vocabulary),
+            withStreamRightContext(gguf, streamOptions(vocabulary)),
             modelRate,
             vad && vadModel && { vad, frameSamples: vadModel.vadInfo.frameSamples }
           )
@@ -294,7 +295,7 @@ export async function createTranscribeCppRecognizer(
 
   // The first decode compiles GPU pipelines (seconds on Metal); pay it while loading, not on the first stop.
   await (model.capabilities.supportsStreaming
-    ? warmUpLiveDecode(session, baseOptions, modelRate)
+    ? warmUpLiveDecode(session, withStreamRightContext(gguf, baseOptions), modelRate)
     : transcribeChunk(new Float32Array(Math.round(modelRate / 2)), baseOptions))
 
   return {

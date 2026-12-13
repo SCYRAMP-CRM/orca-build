@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { voiceModelUnloadDelayMs } from '../../shared/speech/models/voice-model-unload'
+import { hostUnloadDelayMs } from './speech-host-overrides'
 import {
   ensureSpeechServiceFactories,
   findSpeechSttService,
@@ -32,7 +33,7 @@ export function startSpeechModelWarmup(store: SpeechWarmupStore): () => void {
           return
         }
         const stt = getSpeechSttService(store)
-        stt.setIdleUnloadDelay(voiceModelUnloadDelayMs(latestVoice))
+        stt.setIdleUnloadDelay(hostUnloadDelayMs() ?? voiceModelUnloadDelayMs(latestVoice))
         const prewarm = (): void => {
           const current = store.getSettings().voice
           if (current?.enabled && current.sttModel) {
