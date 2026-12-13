@@ -3,6 +3,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { WebBuildButton } from './WebBuildButton'
 import { WebHome } from './WebHome'
+import { WebDevices } from './WebDevices'
 import { WebRouteSearch } from './WebRouteSearch'
 import { useWebRoute } from './use-web-route'
 
@@ -17,7 +18,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
           data-web-route-main=""
           className="relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
         >
-          {route === 'orca' ? orca : <WebHome />}
+          {route === 'orca' ? orca : route === 'devices' ? <WebDevices /> : <WebHome />}
         </main>
         <nav
           aria-label={t('web.routes.navLabel', 'Main')}
