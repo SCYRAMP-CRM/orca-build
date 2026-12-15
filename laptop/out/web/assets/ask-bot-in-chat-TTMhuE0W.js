@@ -1,0 +1,1 @@
+import{Yi as e}from"./delete-agent-history-search-D1YrQTku.js";import{br as t}from"./web-index-DlrMgXCh.js";function n(n,r){let{activeView:i,closeSettingsPage:a}=t.getState();i===`settings`&&a(),e(n,{draft:r})}export{n as t};

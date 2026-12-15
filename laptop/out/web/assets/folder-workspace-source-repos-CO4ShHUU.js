@@ -1,0 +1,1 @@
+import{AEt as e,Gpt as t,PEt as n,WEt as r,jct as i,srt as a}from"./web-index-DlrMgXCh.js";var o=[];function s(t){return r(t.executionHostId)||e(t.connectionId)}function c(e,r,c){if(!c?.parentPath)return o;let l=c.parentPath,u=a(r,c.id),d=s(c);return e.filter(e=>i(e)&&n(e)===d&&(typeof e.projectGroupId==`string`&&u.has(e.projectGroupId)||t(l,e.path)))}export{c as t};
