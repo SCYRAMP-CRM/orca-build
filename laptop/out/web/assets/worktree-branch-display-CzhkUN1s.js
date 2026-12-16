@@ -1,1 +1,0 @@
-import"./rolldown-runtime-9C0vUP4u.js";import{Ukt as e}from"./web-index-DnOlh0mY.js";import"./App-BYyf1ehL.js";e();function t(e){return e.replace(/^refs\/heads\//,``)}export{t};

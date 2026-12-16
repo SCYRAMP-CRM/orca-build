@@ -1,1 +1,0 @@
-import{Gx as e,RF as t,br as n}from"./web-index-DnOlh0mY.js";function r(r,i){let a=n.getState(),o=(a.tabsByWorktree[r]??[]).map(e=>e.id),s=t(a.openFiles,a.unifiedTabsByWorktree[r]).map(e=>e.id),c=(a.browserTabsByWorktree?.[r]??[]).map(e=>e.id),l=e(a.tabBarOrderByWorktree[r],o,s,c).filter(e=>e!==i);l.push(i),a.setTabBarOrder(r,l)}export{r as t};

@@ -1,1 +1,0 @@
-import{AOt as e,Hkt as t,IOt as n,dkt as r}from"./web-index-DnOlh0mY.js";var i=t(),a=e();function o(e){let t=(0,i.c)(2),{hasFailures:o}=e,s;return t[0]===o?s=t[1]:(s=o?(0,a.jsx)(n,{className:`size-4 shrink-0 text-status-warning-text`,"aria-hidden":`true`}):(0,a.jsx)(r,{className:`size-4 shrink-0 text-status-success`,"aria-hidden":`true`}),t[0]=o,t[1]=s),s}export{o as t};

@@ -1,1 +1,0 @@
-import{CDt as e,syt as t}from"./web-index-DnOlh0mY.js";function n(n){if(t(n))return e(`auto.lib.clipboardWriteFailure.tooLarge`,`The text is too large to copy.`)}export{n as t};

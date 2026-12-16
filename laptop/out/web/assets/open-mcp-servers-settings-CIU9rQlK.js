@@ -1,0 +1,1 @@
+import{br as e}from"./web-index-THnDcG6_.js";function t(t,n,r){let{openSettingsTarget:i,openSettingsPage:a}=e.getState();i({pane:`mcp-servers`,repoId:null,hostScope:t,...n?{sectionId:n}:{},...n&&r?.enterKey?{intent:`enter-mcp-key`}:{}}),a()}export{t};
