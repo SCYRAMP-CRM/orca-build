@@ -1,0 +1,1 @@
+import{AOt as e,IOt as t,Vkt as n,ukt as r}from"./web-index-THnDcG6_.js";var i=n(),a=e();function o(e){let n=(0,i.c)(2),{hasFailures:o}=e,s;return n[0]===o?s=n[1]:(s=o?(0,a.jsx)(t,{className:`size-4 shrink-0 text-status-warning-text`,"aria-hidden":`true`}):(0,a.jsx)(r,{className:`size-4 shrink-0 text-status-success`,"aria-hidden":`true`}),n[0]=o,n[1]=s),s}export{o as t};

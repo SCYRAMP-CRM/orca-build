@@ -1,1 +1,0 @@
-import{ad as e,id as t,nd as n,rd as r}from"./App-DMyKMKMs.js";function i(e){return e.filter(r).flatMap(r=>(r.newFiles??[]).map(i=>t(r,i,n(e))))}var a=e=>window.api?.plugins?.readNewFileTemplate?i(e):[];function o(){return e(a)}export{o as n,i as t};

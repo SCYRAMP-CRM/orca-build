@@ -1,0 +1,1 @@
+import{br as e}from"./web-index-THnDcG6_.js";function t(t){e.getState().openModal(`bot-templates`,t?{templateId:t}:{})}export{t};

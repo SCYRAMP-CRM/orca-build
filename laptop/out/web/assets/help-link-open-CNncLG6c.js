@@ -1,1 +1,0 @@
-import{Sr as e,br as t}from"./web-index-DlrMgXCh.js";function n(n,r={}){e(n,t.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};

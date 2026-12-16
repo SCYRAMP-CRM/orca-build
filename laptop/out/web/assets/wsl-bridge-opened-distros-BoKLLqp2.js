@@ -1,1 +1,0 @@
-import{utt as e}from"./web-index-DlrMgXCh.js";import{Im as t}from"./App-DMyKMKMs.js";import{b as n}from"./structured-agent-session-launch-prompt-outcome-CDl2qsl7.js";var r=e(()=>({opened:new Set,openedAt:0}));function i(e){let i=n(e);if(!i)return;let a=t(i),{opened:o}=r.getState();r.setState({opened:o.has(a)?o:new Set([...o,a]),openedAt:Date.now()})}export{r as n,i as t};
