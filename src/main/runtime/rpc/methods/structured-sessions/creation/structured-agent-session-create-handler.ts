@@ -38,6 +38,7 @@ import {
   structuredAgentSessionClosedBeforeCreate,
   structuredAgentSessionClosedBeforeCreateRefusal
 } from './structured-agent-session-close-before-create'
+import { assertWorkspaceTakesChat } from '../../../../workspaces/one-chat-per-workspace'
 
 /** Attach-shaped requests bypass workspace create-support; ask the execution host directly so client-supplied locations cannot forge support. */
 async function resolveClientSuppliedAttach(params: z.infer<typeof AttachParams>, ctx: RpcContext) {
@@ -88,6 +89,13 @@ export async function handleStructuredAgentSessionCreate(
   if (params.envelope.expectedRuntimeFence !== null) {
     throw agentSessionRefusalError('agent_session_operation_invalid', {
       reason: 'requestMalformed'
+    })
+  }
+  // A teammate's chats are their own list in a shared agent's Home, beside the owner's.
+  if ('worktree' in params && callerTabPerson(ctx.callerScope) === 'owner') {
+    await assertWorkspaceTakesChat(ctx.runtime, params.worktree, {
+      sessionId: params.envelope.sessionId,
+      paneKey: params.resumeFrom?.cliSource?.paneKey
     })
   }
   if ('worktree' in params && params.forkFrom) {

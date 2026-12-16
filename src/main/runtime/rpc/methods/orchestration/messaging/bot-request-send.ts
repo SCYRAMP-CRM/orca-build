@@ -20,6 +20,7 @@ import {
   botRequestRefusal,
   isBotRequestPurpose
 } from '../../../../../bots/bot-request-policy'
+import { assertBotTakesNewChat } from '../../../../workspaces/one-chat-per-workspace'
 import { generateId } from '../../../../orchestration/db/generated-id'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import type { RunRow } from '../../../../orchestration/db/orchestration-records'
@@ -298,6 +299,7 @@ async function admitBotRequestMail(
   }
   // Whoever the sending turn acts for, the request lands where it was addressed; its record says who asked.
   if (receiving.newChat) {
+    await assertBotTakesNewChat(runtime, target.folderWorkspaceId)
     return inNewChat()
   }
   // A chat whose last turn failed queues it like its owner's own follow-ups; the sender is told.

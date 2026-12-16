@@ -54,6 +54,7 @@ import {
 } from './agent-launch-tab-publication'
 import { legacyAgentLaunchCreateDedupeOptions } from '../../../workspaces/creation/worktree-create-idempotency'
 import { activeAgentLaunchesFor } from './agent-launch-active'
+import { workspaceForNewChat } from '../../../workspaces/one-chat-per-workspace'
 
 async function runAgentLaunch(
   { intent, decidedMode }: Awaited<ReturnType<typeof resolveUnlaunchedIntent>>,
@@ -92,6 +93,18 @@ async function runAgentLaunch(
   return withPlacement(result, view)
 }
 
+/** A new agent asked for in a workspace that has a chat opens in a new workspace instead. */
+async function inWorkspaceWithoutChat<P extends AgentLaunchParams>(
+  params: P,
+  context: HostLaunchContext
+): Promise<P> {
+  if (params.target.kind !== 'existing' || params.reuseTerminal) {
+    return params
+  }
+  const worktreeId = await workspaceForNewChat(context.runtime, params.target.worktree)
+  return { ...params, target: { kind: 'existing', worktree: `id:${worktreeId}` } }
+}
+
 /** Legacy unnamed launches retain the bounded create dedupe cache; named operations use durable admission. */
 function runLegacyAgentLaunch(
   params: AgentLaunchParams,
@@ -100,9 +113,14 @@ function runLegacyAgentLaunch(
   // No early tab, as before: only a replay-safe launch shows its tab before its agent exists.
   const execute = async () =>
     runAgentLaunch(
-      await resolveUnlaunchedIntent(params, context.runtime, null, {
-        callerRendersStructured: callerRendersLaunchedChat(context, params.agent)
-      }),
+      await resolveUnlaunchedIntent(
+        await inWorkspaceWithoutChat(params, context),
+        context.runtime,
+        null,
+        {
+          callerRendersStructured: callerRendersLaunchedChat(context, params.agent)
+        }
+      ),
       context,
       {
         early: null,
@@ -169,9 +187,13 @@ async function executeAdmittedAgentLaunch(
 ): Promise<AgentLaunchResult> {
   let resolved: Awaited<ReturnType<typeof resolveUnlaunchedIntent>>
   try {
-    resolved = await resolveUnlaunchedIntent(params, context.runtime, view.early, {
-      callerRendersStructured: callerRendersLaunchedChat(context, params.agent)
-    })
+    // Past admission, so a replay of a finished launch never makes a second workspace.
+    resolved = await resolveUnlaunchedIntent(
+      await inWorkspaceWithoutChat(params, context),
+      context.runtime,
+      view.early,
+      { callerRendersStructured: callerRendersLaunchedChat(context, params.agent) }
+    )
   } catch (error) {
     await settleQuietly(admission.fail(agentLaunchFailureCode(error), error))
     throw error

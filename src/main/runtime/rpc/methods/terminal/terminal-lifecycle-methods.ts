@@ -1,3 +1,4 @@
+import { newTerminalListHolder } from '../../../workspaces/one-chat-per-workspace'
 import { splitFocuses } from '../../../../bots/team-share/teammate-rules'
 import {
   windowTabCreateReply,
@@ -89,7 +90,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         return windowTabCreateReply(started)
       }
       // A teammate's create in their own Home runs there, in their own workspace.
-      const holder = await runtime.tabListHolderOf(params.worktree, context.callerScope)
+      const holder = await newTerminalListHolder(runtime, params, context.callerScope)
       const terminal = await runtime.dedupeTerminalCreate(
         pairedDeviceId ?? clientId ?? 'local',
         params.worktree,

@@ -27,6 +27,7 @@ import {
 import type { RpcContext } from '../../core'
 import type { AgentLaunchParams } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { agentLaunchOperationCallerKey } from './agent-launch-replay'
+import { workspaceHasChat } from '../../../workspaces/one-chat-per-workspace'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 
 /** Paired launches move only the caller's view; both early publication and spawn must obey this. */
@@ -140,6 +141,9 @@ export async function publishAgentLaunchTabEarly(
       return null
     }
     workspace = await runtime.showTerminalWorkspaceLaunchScope(params.target.worktree)
+    if (await workspaceHasChat(runtime, workspace.id)) {
+      return null
+    }
   } catch {
     // The launch resolves it again after admission and answers for it there.
     return null

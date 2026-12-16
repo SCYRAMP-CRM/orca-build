@@ -1,3 +1,4 @@
+import { assertWorkspaceTakesChat } from '../../../../workspaces/one-chat-per-workspace'
 import { assertBotLinkOpenAuthority } from '../../../../../bots/bot-link-open-authority'
 import { callerTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { holdAgentSessionPublicationFence } from '../../../../agent-session/agent-session-publication-fence'
@@ -59,6 +60,16 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
       try {
         const host = requireStructuredHost(ctx)
         requireStructuredAgentAudience(ctx, host.sessionAgent(params.sessionId) ?? '')
+        const closed =
+          callerTabPerson(ctx.callerScope) === 'owner' &&
+          !host.isSessionTabVisible(params.sessionId)
+            ? host.deps.store.getConversation(params.sessionId)
+            : null
+        if (closed) {
+          await assertWorkspaceTakesChat(ctx.runtime, `id:${closed.location.workspaceId}`, {
+            sessionId: params.sessionId
+          })
+        }
         revealed = await host.revealSession(params.sessionId)
       } catch (error) {
         // Translate only typed host refusal codes; genuine faults must not masquerade as missing chats.

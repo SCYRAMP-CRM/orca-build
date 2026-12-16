@@ -1,4 +1,5 @@
 import { isFolderRepo } from '../../../../../../../../shared/repository/repo-kind'
+import { workspaceForNewChatIn } from '../../../../../../workspaces/one-chat-per-workspace'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 
@@ -31,4 +32,19 @@ export async function resolveExistingWorkerWorkspace(
     existingPlacement: 'current or an exact existing folder workspace'
   })
   return undefined
+}
+
+/** The worker's workspace, or a new one of the same folder project when that one has a chat. */
+export async function workerWorkspaceWithoutChat<T extends { id: string }>(
+  runtime: OrcaRuntimeService,
+  workspace: T | undefined,
+  taskTitle: string | undefined
+): Promise<T | Awaited<ReturnType<typeof resolveExistingWorkerWorkspace>>> {
+  if (!workspace) {
+    return workspace
+  }
+  const free = await workspaceForNewChatIn(runtime, workspace.id, taskTitle?.slice(0, 60))
+  return free === workspace.id
+    ? workspace
+    : resolveExistingWorkerWorkspace(runtime, undefined, `id:${free}`)
 }

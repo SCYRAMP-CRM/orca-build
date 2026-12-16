@@ -162,7 +162,8 @@ const REASON_WORDS = {
     identityMismatch: codeWords('hostFinding'),
     sessionExists: codeWords('retry'),
     conversationHeldElsewhere: codeWords('retry'),
-    tabIdTaken: codeWords('retry')
+    tabIdTaken: codeWords('retry'),
+    workspaceHasChat: codeWords('retry')
   },
   execution_owner_reconciling: {
     hostReconciling: causeWords('hostReconciling', 'wait', 'waitMoment'),

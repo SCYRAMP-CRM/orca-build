@@ -139,7 +139,8 @@ export const AGENT_SESSION_REFUSAL_REASONS = {
     'identityMismatch',
     'sessionExists',
     'conversationHeldElsewhere',
-    'tabIdTaken'
+    'tabIdTaken',
+    'workspaceHasChat'
   ],
   execution_owner_reconciling: [
     'hostReconciling',

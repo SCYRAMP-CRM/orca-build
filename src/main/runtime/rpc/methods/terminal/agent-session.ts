@@ -1,3 +1,4 @@
+import { assertWorkspaceTakesChat } from '../../../workspaces/one-chat-per-workspace'
 import { ensureAgentSessionFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import {
@@ -67,6 +68,7 @@ export const AGENT_SESSION_METHODS = [
     params: CreateAgentSessionParams,
     handler: async (params, context) => {
       assertOperationTimestampWithinFutureSkew(params.clientOperationId)
+      await assertWorkspaceTakesChat(context.runtime, params.worktree)
       return context.runtime.createAgentSession(
         withExecutionHostAgentPresentation(params, context.clientKind),
         await callerContext(context, params.worktree)

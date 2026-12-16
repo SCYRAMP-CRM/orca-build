@@ -18,7 +18,10 @@ import {
 import { preflightWorkerLaunchMode } from './launch/worker-agent-host-preflight'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import { EXISTING_WORKTREE_SETUP, placeWorkerAgent } from './placement/worker-start-agent-placement'
-import { resolveExistingWorkerWorkspace } from './placement/folder-worktree-placement'
+import {
+  resolveExistingWorkerWorkspace,
+  workerWorkspaceWithoutChat
+} from './placement/folder-worktree-placement'
 import { resolveWorkerWorktreeCreationTarget } from './placement/worker-worktree-creation'
 import type { WorkerStartInput } from './worker-start-input'
 import type { CoordinatorChatPermission } from './worker-chat-permission'
@@ -131,6 +134,10 @@ export async function startLocalWorker(args: {
   })
   let { mode } = preflight
   const { launch, warning: retryLaunchWarning } = preflight
+  // A new worker chat never joins a workspace that already has one.
+  if (!creationTarget && !terminal && !followUp) {
+    resolvedWorktree = await workerWorkspaceWithoutChat(runtime, resolvedWorktree, params.taskTitle)
+  }
   if (followUp?.retainedChat) {
     await runtime.ensureStructuredAgentSessionHost()
   }

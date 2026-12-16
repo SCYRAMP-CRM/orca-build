@@ -1,3 +1,4 @@
+import { assertWorkspaceTakesAgentTerminal } from '../../../workspaces/one-chat-per-workspace'
 import { selectsInList } from '../../../../bots/team-share/teammate-rules'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -18,6 +19,7 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
   handler: async (params, context) => {
     const { runtime, signal, clientKind, clientCapabilities } = context
     const tabTarget = await resolveSessionTabTarget(params, context)
+    await assertWorkspaceTakesAgentTerminal(runtime, params.worktree, params)
     if (params.command) {
       await assertLegacyAiVaultResumeCommandAllowed(params.command, () =>
         runtime.ensureStructuredAgentSessionHost()
