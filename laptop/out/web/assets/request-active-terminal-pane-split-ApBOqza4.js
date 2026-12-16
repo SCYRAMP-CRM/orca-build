@@ -1,0 +1,1 @@
+import{hr as e}from"./delete-agent-history-search-BdUJ-uvc.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};

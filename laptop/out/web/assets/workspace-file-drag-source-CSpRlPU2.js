@@ -1,0 +1,1 @@
+import{JEt as e,KEt as t,Xt as n,br as r,fnt as i,ynt as a}from"./web-index-CDnJsbsc.js";function o(o,s){let c=r.getState(),l=a(c,{workspaceId:s});if(l.kind===`ambiguous`)return;let u=i(c,s),d=l.environmentId,f=u===`local`&&d?e(d):u;n(o,s,f,t(u)?.kind===`ssh`?d:void 0)}export{o as t};

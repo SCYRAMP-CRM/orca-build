@@ -1,0 +1,1 @@
+import{CDt as e,syt as t}from"./web-index-CDnJsbsc.js";function n(n){if(t(n))return e(`auto.lib.clipboardWriteFailure.tooLarge`,`The text is too large to copy.`)}export{n as t};

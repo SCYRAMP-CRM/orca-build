@@ -1,1 +1,0 @@
-import{XQ as e}from"./web-index-THnDcG6_.js";function t(t,n,r){if(!r||n!==`local`)return null;let i=e(t?.localWindowsRuntimeDefault);return i.kind===`wsl`&&i.distro||null}export{t};
