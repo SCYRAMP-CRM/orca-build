@@ -32,6 +32,7 @@ import { launchStructuredAgentFromNewTab } from '@/lib/agent-session/launch/new-
 import '@/lib/agent-session/launch/routing/agent-launch-route-input'
 import { workspaceKindForWorktreeId } from '../../../../../../shared/agent-launch/contracts/workspace-launch-kind'
 import { launchOnceHostAnswered, routeNewTabLaunch } from './launch-agent-in-new-tab-host-agents'
+import { launchInOwnWorkspaceIfTaken } from './launch-agent-one-chat-per-workspace'
 import type { AgentTabLaunchOutcome } from './launch-agent-in-new-tab-host-agents'
 
 /**
@@ -62,6 +63,15 @@ function openAgentInNewTab(
   notify: () => void
 ): AgentTabLaunchOutcome {
   args = snapshotAgentTabLaunchArgs(args)
+  const own = launchInOwnWorkspaceIfTaken(
+    args,
+    launchAgentInNewTabWithOutcome,
+    notifyFailure,
+    notify
+  )
+  if (own !== undefined) {
+    return own
+  }
   const {
     agent,
     worktreeId,

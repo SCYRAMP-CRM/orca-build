@@ -122,6 +122,15 @@ export function launchOnceHostAnswered(
       agentSessionLaunchPlan: route.replan()
     })
   )
+  return deferredAgentTabLaunch(opened, args, onFailure)
+}
+
+/** A launch still on its way: it opens once `opened` settles, and reports through this result. */
+export function deferredAgentTabLaunch(
+  opened: Promise<AgentTabLaunchOutcome>,
+  args: LaunchAgentInNewTabArgs,
+  onFailure?: () => void
+): LaunchAgentInNewTabResult {
   const structuredSettlement = opened
     .then(settleAgentTabLaunch)
     .catch((error: unknown): StructuredAgentLaunchSettlement => {
