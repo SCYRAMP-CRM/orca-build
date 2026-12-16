@@ -1,0 +1,1 @@
+import{DEt as e,Dnt as t,JEt as n,YEt as r}from"./web-index-DnOlh0mY.js";function i(t,i){return i?r(i):t===void 0?void 0:t?n(t):e}function a(e,t){let n=i(e,t);return{requireAuthoritative:!0,...n?{executionHostId:n}:{}}}function o(e){return t(e??null)}export{a as n,o as t};

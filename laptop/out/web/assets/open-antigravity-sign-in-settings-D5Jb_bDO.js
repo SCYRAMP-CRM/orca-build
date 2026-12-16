@@ -1,0 +1,1 @@
+import{br as e}from"./web-index-DnOlh0mY.js";function t(t){let{openSettingsTarget:n,openSettingsPage:r}=e.getState();n({pane:`accounts`,repoId:null,sectionId:`accounts-antigravity`,...t?{hostScope:t,intent:`native-accounts`}:{}}),r()}export{t};

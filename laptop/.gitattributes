@@ -4,3 +4,5 @@ out/** -text -diff
 /README.md text eol=lf
 /RELEASE.json text eol=lf
 /SHA256SUMS text eol=lf
+/*.mjs text eol=lf
+/crm-gate/*.mjs text eol=lf

@@ -1,1 +1,0 @@
-import{JU as e}from"./web-index-THnDcG6_.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

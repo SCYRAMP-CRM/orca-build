@@ -1,1 +1,0 @@
-import{hr as e}from"./delete-agent-history-search-j1NTeYLy.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};
