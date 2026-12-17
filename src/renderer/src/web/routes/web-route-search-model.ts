@@ -1,4 +1,4 @@
-import { HomeIcon, TerminalSquareIcon, type LucideIcon } from 'lucide-react'
+import { HomeIcon, MessagesSquareIcon, TerminalSquareIcon, type LucideIcon } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { WEB_ROUTES, type WebRoute } from './web-route'
 
@@ -16,6 +16,11 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
       label: t('web.routes.orca', 'Orca'),
       hint: t('web.routes.orcaHint', 'Projects, terminals and agents'),
       icon: TerminalSquareIcon
+    },
+    chats: {
+      label: t('web.routes.chats', 'All chats'),
+      hint: t('web.routes.chatsHint', 'Chat names from all your computers'),
+      icon: MessagesSquareIcon
     }
   }
   return WEB_ROUTES.map((route) => ({ route, ...details[route] }))

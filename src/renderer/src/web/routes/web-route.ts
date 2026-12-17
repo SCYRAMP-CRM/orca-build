@@ -1,4 +1,4 @@
-export const WEB_ROUTES = ['home', 'orca'] as const
+export const WEB_ROUTES = ['home', 'orca', 'chats'] as const
 export type WebRoute = (typeof WEB_ROUTES)[number]
 
 type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>

@@ -34196,7 +34196,33 @@
       "searchOpen": "open",
       "searchPlaceholder": "Search pages…",
       "searchResults": "Results",
-      "startPage": "Start page"
+      "startPage": "Start page",
+      "chats": "All chats",
+      "chatsHint": "Chat names from all your computers"
+    },
+    "chatNames": {
+      "thisComputer": "This computer",
+      "noChats": "No chats.",
+      "offline": "The CRM cannot be reached. This is the saved copy; new changes are sent when it can.",
+      "notSetUp": "The CRM does not keep chat names yet.",
+      "codeRefused": "The CRM did not accept this computer’s code. Connect it with a new one.",
+      "otherComputer": "This code belongs to another computer. Disconnect, then use a new code.",
+      "refused": "The CRM refused the list from this computer.",
+      "title": "All chats",
+      "intro": "Chat and workspace names from your computers. Only you can see them, and no messages are sent.",
+      "hostUnreachable": "This browser cannot reach Orca on the computer. Open Orca first.",
+      "connectTitle": "Connect this computer",
+      "connectSignedIn": "Connect with my CRM sign-in",
+      "getCodeElsewhere": "Make a code on a computer signed in to the CRM, then paste it here.",
+      "codeLabel": "One-time code",
+      "connect": "Connect",
+      "asOf": "List as of {{when}}.",
+      "notSentYet": "Not sent yet.",
+      "makeCode": "Make a code for another computer",
+      "disconnect": "Disconnect this computer",
+      "codeShownOnce": "Paste this on the other computer. It is shown once and lasts 24 hours.",
+      "codeFailed": "The CRM did not give a code. Sign in again.",
+      "connectFailed": "Could not connect. Check the code."
     }
   }
 }
