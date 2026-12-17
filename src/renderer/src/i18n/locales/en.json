@@ -34223,6 +34223,30 @@
       "codeShownOnce": "Paste this on the other computer. It is shown once and lasts 24 hours.",
       "codeFailed": "The CRM did not give a code. Sign in again.",
       "connectFailed": "Could not connect. Check the code."
+    },
+    "otherComputers": {
+      "unknownTime": "a while ago",
+      "justNow": "just now",
+      "minutesAgo": "{{minutes}} min ago",
+      "hoursAgo": "{{hours}} h ago",
+      "offlineDetail": "Offline, last active {{when}}",
+      "noAddressDetail": "Running · no address saved · {{when}}",
+      "activeDetail": "{{workspace}} · {{when}}",
+      "stateOpen": "Reachable",
+      "stateChecking": "Checking",
+      "stateNoAddress": "No address saved",
+      "stateOffline": "Offline",
+      "addressButton": "Address",
+      "addressLabel": "Address of {{name}}",
+      "addressInvalid": "That is not a web address.",
+      "addressSave": "Save address",
+      "title": "Other computers",
+      "notConnected": "Connect this computer to see the chats of your other computers here.",
+      "none": "No chats from other computers yet. Connect another computer with a code.",
+      "showFewer": "Show fewer",
+      "showAll": "Show all {{total}}",
+      "manage": "Connect or disconnect a computer",
+      "chatNotHere": "That chat is not open on this computer. Pick it from the list."
     }
   }
 }

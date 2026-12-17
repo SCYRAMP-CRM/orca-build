@@ -28,6 +28,7 @@ import { IS_LOCAL_WEB_PREVIEW } from './web-local-preview'
 import { WebRouteShell } from './routes/WebRouteShell'
 import { canonicalizeWebClientLocation } from './routes/web-route'
 import { WebDirectEntry } from './direct-entry/WebDirectEntry'
+import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
 ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
@@ -44,6 +45,7 @@ function WebApp(): React.JSX.Element {
   installWebPreloadApi()
   return (
     <Suspense fallback={<div className="min-h-full bg-background" />}>
+      <OpenChatFromLink />
       <App />
     </Suspense>
   )

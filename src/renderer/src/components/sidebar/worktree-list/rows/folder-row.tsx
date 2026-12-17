@@ -15,6 +15,7 @@ import {
   getFolderWorkspaceHostIdentity
 } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import WorktreeCard from '../../workspace-card/surface/WorktreeCard'
+import { DeviceTag } from '../../other-computers/DeviceTag'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import { getVirtualRowTransform } from '../viewport/virtual-rows'
 import {
@@ -181,6 +182,7 @@ export function renderFolderWorkspaceOption(args: {
               ctx.nativeLineageDropTargetIdentity === folderWorktreeIdentity)
           )}
         />
+        <DeviceTag />
         <div
           className="pointer-events-auto absolute right-3 top-1.5"
           style={frame ? { right: frame.right + 12 } : undefined}

@@ -28,3 +28,12 @@ export async function makeChatNamesCode(): Promise<string> {
   })
   return Code.parse(await json(response)).code
 }
+
+export const setChatNamesComputerAddress = (
+  deviceId: string,
+  address: string | null
+): Promise<ChatNamesStatus> =>
+  callRuntimeResult('chatNames.setComputerAddress', { deviceId, address }, 15_000)
+
+export const locateChatNamesChat = (chatId: string): Promise<{ workspaceId: string | null }> =>
+  callRuntimeResult('chatNames.locate', { chatId }, 15_000)
