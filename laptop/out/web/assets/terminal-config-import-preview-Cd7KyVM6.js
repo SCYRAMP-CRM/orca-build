@@ -1,0 +1,1 @@
+import{JU as e}from"./web-index-B_znoNqb.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

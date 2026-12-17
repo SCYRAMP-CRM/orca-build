@@ -1,0 +1,1 @@
+import{Ukt as e,jOt as t}from"./web-index-B_znoNqb.js";import{t as n}from"./jira-connect-dialog-CNkWfaaE.js";var r=e(),i=t();function a(e){let t=(0,r.c)(3),{model:a}=e,{jiraConnectOpen:o,setJiraConnectOpen:s}=a,c;return t[0]!==o||t[1]!==s?(c=(0,i.jsx)(n,{open:o,onOpenChange:s}),t[0]=o,t[1]=s,t[2]=c):c=t[2],c}export{a as TaskPageJiraConnectDialog};

@@ -1,0 +1,1 @@
+import"./rolldown-runtime-9C0vUP4u.js";import{Wkt as e}from"./web-index-B_znoNqb.js";import"./App-OPkW6oep.js";e();function t(e){return e.replace(/^refs\/heads\//,``)}export{t};

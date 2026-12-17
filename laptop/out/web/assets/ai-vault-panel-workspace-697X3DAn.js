@@ -1,0 +1,1 @@
+import{_v as e}from"./web-index-B_znoNqb.js";import{dT as t}from"./App-OPkW6oep.js";function n(n,r){let i=e(n,r.worktreeId,r.executionHostId),a=r.worktreeId===n.activeWorktreeId;return{worktree:i,repo:t(n,a?n.activeRepoId:i?.repoId??null)}}export{n as t};

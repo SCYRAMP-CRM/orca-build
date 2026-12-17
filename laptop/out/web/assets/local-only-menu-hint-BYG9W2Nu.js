@@ -1,0 +1,1 @@
+import{Ukt as e,jOt as t,twt as n}from"./web-index-B_znoNqb.js";var r=e(),i=t();function a(){let e=(0,r.c)(4),t=n(),a;e[0]===t?a=e[1]:(a=t(`auto.components.sidebar.WorktreeOpenInMenu.localOnly`,`Local only`),e[0]=t,e[1]=a);let o;return e[2]===a?o=e[3]:(o=(0,i.jsx)(`span`,{className:`ml-auto shrink-0 text-[11px] text-muted-foreground`,children:a}),e[2]=a,e[3]=o),o}export{a as t};

@@ -1,1 +1,0 @@
-import"./rolldown-runtime-9C0vUP4u.js";import{Hkt as e}from"./web-index-CDnJsbsc.js";import"./App-CzQG0nRt.js";e();function t(e){return e.replace(/^refs\/heads\//,``)}export{t};

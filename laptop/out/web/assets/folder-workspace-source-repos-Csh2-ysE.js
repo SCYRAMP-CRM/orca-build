@@ -1,0 +1,1 @@
+import{FEt as e,GEt as t,Gpt as n,jEt as r,jct as i,srt as a}from"./web-index-B_znoNqb.js";var o=[];function s(e){return t(e.executionHostId)||r(e.connectionId)}function c(t,r,c){if(!c?.parentPath)return o;let l=c.parentPath,u=a(r,c.id),d=s(c);return t.filter(t=>i(t)&&e(t)===d&&(typeof t.projectGroupId==`string`&&u.has(t.projectGroupId)||n(l,t.path)))}export{c as t};

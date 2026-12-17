@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{Ukt as t,Wkt as n,jOt as r}from"./web-index-B_znoNqb.js";import{t as i}from"./panel-DjCRm26T.js";import"./recipe-persistence-DovGO0ys.js";var a=t(),o=e(n()),s=r();function c(){let e=(0,a.c)(1),t;return e[0]===Symbol.for(`react.memo_cache_sentinel`)?(t=(0,s.jsx)(i,{}),e[0]=t):t=e[0],t}var l=o.memo(c);export{l as default};
