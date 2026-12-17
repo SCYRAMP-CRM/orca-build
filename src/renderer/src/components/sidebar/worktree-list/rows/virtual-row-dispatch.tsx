@@ -30,6 +30,7 @@ import {
   renderPendingCreationVirtualRow
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
+import { renderRemoteChatVirtualRow } from '../../other-computers/remote-chat-virtual-row'
 import { LineageGuides } from './lineage-guides'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -175,6 +176,14 @@ export function renderWorktreeVirtualRow(
       actionState: ctx.newExternalWorktreeInboxActionState.get(row.repo.id),
       onReview: ctx.onOpenWorktreeVisibility,
       onSuppress: ctx.onOpenSuppressExternalWorktreeInbox
+    })
+  }
+
+  if (row.type === 'remote-chat') {
+    return renderRemoteChatVirtualRow({
+      row,
+      vItem,
+      measureVirtualRowElement: ctx.measureVirtualRowElement
     })
   }
 

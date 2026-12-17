@@ -47,6 +47,7 @@ import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/u
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
 import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
+import { useRowsWithRemoteChats } from '../../other-computers/use-remote-chat-rows'
 import {
   areAllProjectsCollapsed,
   getRenderedProjectCollapseKeys,
@@ -170,6 +171,8 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
+  // Web only: the other computers' chats, inside the projects of the same name.
+  const listRows = useRowsWithRemoteChats(rowModel.sectionRows, groupBy, effectiveCollapsedGroups)
   const projectCollapseKeys = useMemo(
     () => (groupBy === 'repo' ? getRenderedProjectCollapseKeys(rowModel.sectionRows) : []),
     [groupBy, rowModel.sectionRows]
@@ -327,7 +330,7 @@ const WorktreeList = React.memo(function WorktreeList({
       <VirtualizedWorktreeViewport
         // Wake moves status headers; preserve viewport identity across those changes.
         key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
-        rows={rowModel.sectionRows}
+        rows={listRows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}
         visibleProjectRepoIdsBySection={visibleProjectRepoIdsBySection}

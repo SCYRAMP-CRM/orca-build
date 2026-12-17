@@ -34243,6 +34243,7 @@
       "title": "Other computers",
       "notConnected": "Connect this computer to see the chats of your other computers here.",
       "none": "No chats from other computers yet. Connect another computer with a code.",
+      "allInProjects": "The chats of your other computers are listed inside their projects below.",
       "showFewer": "Show fewer",
       "showAll": "Show all {{total}}",
       "manage": "Connect or disconnect a computer",

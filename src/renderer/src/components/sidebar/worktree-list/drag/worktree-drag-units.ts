@@ -23,6 +23,7 @@ type WorktreeDragUnitRow =
     }
   | { type: 'imported-worktrees-card' }
   | { type: 'new-external-worktrees-inbox' }
+  | { type: 'remote-chat' }
   | { type: 'pending-creation' }
   | { type: 'folder-workspace' }
 
@@ -94,6 +95,7 @@ export function getWorktreeDragUnitGroups(
       row.type === 'host-header' ||
       row.type === 'imported-worktrees-card' ||
       row.type === 'new-external-worktrees-inbox' ||
+      row.type === 'remote-chat' ||
       row.type === 'pending-creation' ||
       row.type === 'folder-workspace'
     ) {

@@ -124,6 +124,8 @@ export function serializeSidebarRow(
         field('hostLabel', row.hostContextLabel ? JSON.stringify(row.hostContextLabel) : undefined),
         field('hostId', row.hostContextHostId)
       ])
+    case 'remote-chat':
+      return line('REMOTE', [field('key', row.key)])
     case 'new-external-worktrees-inbox':
       return line('INBOX', [
         field('key', row.key),

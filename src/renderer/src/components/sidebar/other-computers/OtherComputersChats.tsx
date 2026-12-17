@@ -1,95 +1,41 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Monitor } from 'lucide-react'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { webRouteUrl } from '@/web/routes/web-route'
-import { computerOrcaUrl } from '../../../../../shared/chat-names/computer-address'
-import type {
-  OtherComputerChat,
-  OtherComputerGroup
+import {
+  placeOtherComputerChats,
+  type OtherComputerGroup
 } from '../../../../../shared/chat-names/other-computer-chats'
+import { OtherComputerChatRow } from './OtherComputerChatRow'
+import { useLocalProjectKeys } from './local-project-keys-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
 
 const FIRST_ROWS = 8
 
-function ago(iso: string | null, t: Translate): string {
-  const then = iso ? Date.parse(iso) : Number.NaN
-  if (!Number.isFinite(then)) {
-    return t('web.otherComputers.unknownTime', 'a while ago')
-  }
-  const minutes = Math.max(0, Math.round((Date.now() - then) / 60_000))
-  if (minutes < 1) {
-    return t('web.otherComputers.justNow', 'just now')
-  }
-  if (minutes < 60) {
-    return t('web.otherComputers.minutesAgo', '{{minutes}} min ago', { minutes })
-  }
-  const hours = Math.round(minutes / 60)
-  if (hours < 48) {
-    return t('web.otherComputers.hoursAgo', '{{hours}} h ago', { hours })
-  }
-  return new Date(then).toLocaleDateString()
-}
+const blockChatCount = (placement: ReturnType<typeof placeOtherComputerChats>): number =>
+  placement.withoutProject.length +
+  placement.otherProjects.reduce((total, group) => total + group.chats.length, 0)
 
-function ChatRow({ chat }: { chat: OtherComputerChat }): React.JSX.Element {
-  const t = useTranslate()
-  const offline = chat.state === 'offline'
-  const detail =
-    chat.state === 'offline'
-      ? t('web.otherComputers.offlineDetail', 'Offline, last active {{when}}', {
-          when: ago(chat.lastActiveAt, t)
-        })
-      : chat.state === 'no-address'
-        ? t('web.otherComputers.noAddressDetail', 'Running · no address saved · {{when}}', {
-            when: ago(chat.lastActiveAt, t)
-          })
-        : t('web.otherComputers.activeDetail', '{{workspace}} · {{when}}', {
-            workspace: chat.workspaceName,
-            when: ago(chat.lastActiveAt, t)
-          })
-  const body = (
-    <>
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{chat.chatName}</span>
-        <span
-          data-other-computer-tag=""
-          className="shrink-0 rounded bg-worktree-sidebar-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-        >
-          {chat.computerName}
-        </span>
-      </span>
-      <span className="block truncate text-[11px] text-worktree-sidebar-foreground/60">
-        {detail}
-      </span>
-    </>
-  )
-  const base =
-    'block min-h-11 w-full rounded-md px-2 py-1.5 text-left text-worktree-sidebar-foreground'
-  if (chat.state === 'open' && chat.address) {
-    return (
-      <a
-        data-other-computer-chat=""
-        data-state="open"
-        href={`${computerOrcaUrl(chat.address)}?openChat=${encodeURIComponent(chat.chatId)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(base, 'hover:bg-worktree-sidebar-accent focus-visible:outline-2')}
-      >
-        {body}
-      </a>
-    )
+/** The first `limit` chats of the block, in the order it shows them: the loose ones, then the project groups. */
+function firstRows(
+  placement: ReturnType<typeof placeOtherComputerChats>,
+  limit: number
+): {
+  loose: ReturnType<typeof placeOtherComputerChats>['withoutProject']
+  groups: ReturnType<typeof placeOtherComputerChats>['otherProjects']
+} {
+  const loose = placement.withoutProject.slice(0, limit)
+  let left = limit - loose.length
+  const groups: ReturnType<typeof placeOtherComputerChats>['otherProjects'] = []
+  for (const group of placement.otherProjects) {
+    if (left <= 0) {
+      break
+    }
+    groups.push({ ...group, chats: group.chats.slice(0, left) })
+    left -= group.chats.length
   }
-  return (
-    <div
-      data-other-computer-chat=""
-      data-state={chat.state}
-      aria-disabled={offline ? true : undefined}
-      className={cn(base, offline && 'cursor-not-allowed opacity-50')}
-    >
-      {body}
-    </div>
-  )
+  return { loose, groups }
 }
 
 function AddressEditor({
@@ -178,13 +124,22 @@ function AddressEditor({
 export function OtherComputersChats(): React.JSX.Element | null {
   const t = useTranslate()
   const model = useOtherComputerChats()
+  const localProjects = useLocalProjectKeys()
   const [collapsed, setCollapsed] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  // Chats whose project this computer's list shows sit inside that project; the rest stay here: the ones
+  // with no project name first (as before), then the others grouped under the project name they came with.
+  const placement = useMemo(
+    () => placeOtherComputerChats(model.chats, localProjects),
+    [model.chats, localProjects]
+  )
   if (!isWebClientLocation() || !model.ready) {
     return null
   }
   const manageHref = webRouteUrl(window.location.pathname, 'chats')
-  const shown = showAll ? model.chats : model.chats.slice(0, FIRST_ROWS)
+  const { loose: shownLoose, groups: shownGroups } = showAll
+    ? { loose: placement.withoutProject, groups: placement.otherProjects }
+    : firstRows(placement, FIRST_ROWS)
   const Chevron = collapsed ? ChevronRight : ChevronDown
   return (
     <section
@@ -202,7 +157,7 @@ export function OtherComputersChats(): React.JSX.Element | null {
         <span className="flex-1">{t('web.otherComputers.title', 'Other computers')}</span>
         {model.connected ? (
           <span className="text-[11px] font-normal text-worktree-sidebar-foreground/60">
-            {model.chats.length}
+            {blockChatCount(placement)}
           </span>
         ) : null}
       </button>
@@ -224,10 +179,34 @@ export function OtherComputersChats(): React.JSX.Element | null {
             </p>
           ) : (
             <div className="flex flex-col">
-              {shown.map((chat) => (
-                <ChatRow key={chat.key} chat={chat} />
+              {blockChatCount(placement) === 0 ? (
+                <p
+                  data-other-computers-all-placed=""
+                  className="px-2 py-1 text-[12px] text-worktree-sidebar-foreground/70"
+                >
+                  {t(
+                    'web.otherComputers.allInProjects',
+                    'The chats of your other computers are listed inside their projects below.'
+                  )}
+                </p>
+              ) : null}
+              {shownLoose.map((chat) => (
+                <OtherComputerChatRow key={chat.key} chat={chat} />
               ))}
-              {model.chats.length > FIRST_ROWS ? (
+              {shownGroups.map((group) => (
+                <div key={group.key} data-other-computers-project={group.projectName}>
+                  <div
+                    data-other-computers-project-name=""
+                    className="truncate px-2 pt-1.5 text-[11px] font-semibold text-worktree-sidebar-foreground/70"
+                  >
+                    {group.projectName}
+                  </div>
+                  {group.chats.map((chat) => (
+                    <OtherComputerChatRow key={chat.key} chat={chat} />
+                  ))}
+                </div>
+              ))}
+              {blockChatCount(placement) > FIRST_ROWS ? (
                 <button
                   type="button"
                   className="min-h-10 px-2 text-left text-[12px] underline-offset-2 hover:underline"
@@ -236,7 +215,7 @@ export function OtherComputersChats(): React.JSX.Element | null {
                   {showAll
                     ? t('web.otherComputers.showFewer', 'Show fewer')
                     : t('web.otherComputers.showAll', 'Show all {{total}}', {
-                        total: model.chats.length
+                        total: blockChatCount(placement)
                       })}
                 </button>
               ) : null}

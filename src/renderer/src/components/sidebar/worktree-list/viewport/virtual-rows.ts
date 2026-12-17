@@ -12,6 +12,8 @@ const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
 const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
 const PENDING_CREATION_ROW_HEIGHT = 56
 const FOLDER_WORKSPACE_ROW_HEIGHT = 64
+/** A chat of another computer inside a project: name line, then device and detail line (48 px, touch size). */
+export const REMOTE_CHAT_ROW_HEIGHT = 48
 
 export function shouldUseHeaderTopSpacing(args: {
   rows: readonly RenderRow[]
@@ -62,6 +64,9 @@ export function estimateRenderRowSize(
   }
   if (row?.type === 'pending-creation') {
     return PENDING_CREATION_ROW_HEIGHT + 6
+  }
+  if (row?.type === 'remote-chat') {
+    return REMOTE_CHAT_ROW_HEIGHT + 6
   }
   if (row?.type === 'folder-workspace') {
     return FOLDER_WORKSPACE_ROW_HEIGHT

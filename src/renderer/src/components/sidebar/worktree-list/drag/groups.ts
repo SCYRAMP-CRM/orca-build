@@ -29,6 +29,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       row.type === 'host-header' ||
       row.type === 'imported-worktrees-card' ||
       row.type === 'new-external-worktrees-inbox' ||
+      row.type === 'remote-chat' ||
       row.type === 'pending-creation' ||
       row.type === 'folder-workspace'
     ) {

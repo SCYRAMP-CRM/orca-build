@@ -310,6 +310,8 @@ export function projectParityRows(
       case 'pending-creation':
         return [`PENDING ${row.key}`]
       // Desktop-only cards: the feed never carries detected worktrees (see exclusions).
+      // A web-only row the planner never makes (item 77).
+      case 'remote-chat':
       case 'imported-worktrees-card':
       case 'new-external-worktrees-inbox':
         return []

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import {
   otherComputerChats,
   type OtherComputerChat,
@@ -6,7 +6,7 @@ import {
 } from '../../../../../shared/chat-names/other-computer-chats'
 import { setChatNamesComputerAddress } from '@/web/routes/web-chat-names-client'
 import { applyChatNamesStatus, refreshChatNames, useChatNamesStatus } from './chat-names-store'
-import { probeComputerAddress } from './probe-computer-address'
+import { forgetReachability, probeSavedAddresses, useReachability } from './reachability-store'
 
 export type OtherComputerChatsModel = {
   /** False until the first answer; the section stays hidden if this server cannot answer at all. */
@@ -22,25 +22,12 @@ export type OtherComputerChatsModel = {
  *  other computer is running. Whether one can be opened is found by trying its saved address. */
 export function useOtherComputerChats(): OtherComputerChatsModel {
   const status = useChatNamesStatus()
-  const [reachable, setReachable] = useState<Record<string, boolean | undefined>>({})
+  const reachable = useReachability()
 
-  // Each time the list is read again, each saved address is tried again.
+  // Each time the list is read again, each saved address is tried again (once for the page).
   useEffect(() => {
-    if (!status) {
-      return
-    }
-    let current = true
-    void Promise.all(
-      Object.entries(status.addresses ?? {}).map(
-        async ([deviceId, address]) => [deviceId, await probeComputerAddress(address)] as const
-      )
-    ).then((results) => {
-      if (current) {
-        setReachable(Object.fromEntries(results))
-      }
-    })
-    return () => {
-      current = false
+    if (status) {
+      probeSavedAddresses(status)
     }
   }, [status])
 
@@ -48,7 +35,7 @@ export function useOtherComputerChats(): OtherComputerChatsModel {
     async (deviceId: string, address: string | null): Promise<boolean> => {
       try {
         applyChatNamesStatus(await setChatNamesComputerAddress(deviceId, address))
-        setReachable((previous) => ({ ...previous, [deviceId]: undefined }))
+        forgetReachability(deviceId)
         void refreshChatNames()
         return true
       } catch {

@@ -6,6 +6,7 @@ import type { Repo } from '../repository/repo-types'
 import type { DetectedWorktree, WorkspaceStatus, Worktree } from '../worktree/types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { PRGroupKey } from '../workspace-view/workspace-pr-groups'
+import type { OtherComputerChat } from '../chat-names/other-computer-chats'
 
 /** A child workspace on its own host: worktree IDs can repeat across paired hosts. */
 export type LineageChildRef = { readonly id: string; readonly hostId: ExecutionHostId }
@@ -137,6 +138,14 @@ export type FolderWorkspaceRow = {
 /** Stable create/repo identity only: subscribing to full progress records would rebuild the list on phase/loader churn. */
 export type PendingCreationRef = { creationId: string; repoId: string }
 
+/** Item 77, web only: a chat of the owner's other computer, placed inside the project of this computer's list
+ *  that carries the same name. Never planned by the shared list builder: the web list adds it after the plan. */
+export type RemoteComputerChatRow = {
+  type: 'remote-chat'
+  key: string
+  chat: OtherComputerChat
+}
+
 export type Row =
   | GroupHeaderRow
   | WorktreeRow
@@ -144,6 +153,7 @@ export type Row =
   | NewExternalWorktreesInboxRow
   | PendingCreationRow
   | FolderWorkspaceRow
+  | RemoteComputerChatRow
 
 /** The registration a project header reorders by, or none for a repeated copy. */
 export function getHeaderDragRepo(row: GroupHeaderRow): Repo | undefined {
