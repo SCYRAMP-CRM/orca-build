@@ -20,15 +20,19 @@ export function chatNameSnapshot(args: {
   chats: readonly OpenChat[]
   ps: RuntimeWorktreePsResult
   workspaceName: (workspaceId: string) => string | undefined
+  /** The project's display name for a workspace the process list does not hold. */
+  projectName?: (workspaceId: string) => string | undefined
 }): ChatNameEntry[] {
   const workspaces = new Map(
     args.ps.worktrees.map((worktree) => [worktree.worktreeId, worktree.displayName])
   )
+  const projects = new Map(args.ps.worktrees.map((worktree) => [worktree.worktreeId, worktree.repo]))
   const entries = new Map<string, ChatNameEntry>()
   const add = (
     chatId: string,
     chatName: string | null | undefined,
     workspaceName: string,
+    projectName: string | undefined,
     updatedAt: number
   ): void => {
     const lastActiveAt = Number.isFinite(updatedAt) ? new Date(updatedAt).toISOString() : null
@@ -40,6 +44,7 @@ export function chatNameSnapshot(args: {
       chatId,
       chatName: chatName || workspaceName,
       workspaceName,
+      projectName: projectName?.trim() ? projectName : null,
       lastActiveAt
     })
   }
@@ -48,7 +53,13 @@ export function chatNameSnapshot(args: {
       workspaces.get(chat.workspaceId) ??
       args.workspaceName(chat.workspaceId) ??
       'Unnamed workspace'
-    add(chat.orcaSessionId, chat.conversationName, workspace, chat.updatedAt)
+    add(
+      chat.orcaSessionId,
+      chat.conversationName,
+      workspace,
+      projects.get(chat.workspaceId) ?? args.projectName?.(chat.workspaceId),
+      chat.updatedAt
+    )
   }
   for (const worktree of args.ps.worktrees) {
     for (const row of worktree.agents) {
@@ -61,6 +72,7 @@ export function chatNameSnapshot(args: {
         row.orcaSessionId,
         row.conversationName ?? row.displayName,
         worktree.displayName,
+        worktree.repo,
         row.updatedAt
       )
     }

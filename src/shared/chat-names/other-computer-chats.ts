@@ -13,6 +13,8 @@ export type OtherComputerChat = {
   chatId: string
   chatName: string
   workspaceName: string
+  /** The project the chat sat in on its own computer, by display name; null from an older computer. */
+  projectName: string | null
   deviceId: string
   /** The name the computer calls itself, shown as the row's tag. */
   computerName: string
@@ -95,6 +97,7 @@ export function otherComputerChats(args: {
       chatId: chat.chatId,
       chatName: chat.chatName,
       workspaceName: chat.workspaceName,
+      projectName: chat.projectName?.trim() ? chat.projectName.trim() : null,
       deviceId: chat.deviceId,
       computerName: owner.computerName,
       lastActiveAt: chat.lastActiveAt,
@@ -104,4 +107,57 @@ export function otherComputerChats(args: {
   }
   chats.sort((a, b) => time(b.lastActiveAt) - time(a.lastActiveAt) || a.key.localeCompare(b.key))
   return { chats, computers: [...groups.values()] }
+}
+
+/** How a project name is compared with another. Decided here, once: spaces at the ends and doubled spaces
+ *  do not count, upper and lower case do not count, and look-alike forms of a character (full-width
+ *  letters, a combined or a split accent) are one. Anything else is a different project: "App" and "App 2"
+ *  are two, so are "my-app" and "my_app". */
+export function projectNameKey(name: string): string {
+  return name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
+}
+
+export type OtherComputerChatPlacement = {
+  /** By projectNameKey: the chats that go inside that project of this computer's list, newest first. */
+  inProjects: Map<string, OtherComputerChat[]>
+  /** No project name at all (an older computer, or a send from before the column): the block, as before. */
+  withoutProject: OtherComputerChat[]
+  /** A project name this computer has no project of: the block, grouped under the name they came with.
+   *  Newest group first; the name is spelled as the group's newest chat spells it. */
+  otherProjects: { key: string; projectName: string; chats: OtherComputerChat[] }[]
+}
+
+/** Splits the other computers' chats (newest first, as otherComputerChats gives them) by where they go.
+ *  `localProjects` are the names of the projects this computer's list shows; two of them with the same name
+ *  (after projectNameKey) are one place, and the list puts the chats under the first. */
+export function placeOtherComputerChats(
+  chats: readonly OtherComputerChat[],
+  localProjects: Iterable<string>
+): OtherComputerChatPlacement {
+  const local = new Set<string>()
+  for (const name of localProjects) {
+    const key = projectNameKey(name)
+    if (key) {
+      local.add(key)
+    }
+  }
+  const inProjects = new Map<string, OtherComputerChat[]>()
+  const withoutProject: OtherComputerChat[] = []
+  const others = new Map<string, { key: string; projectName: string; chats: OtherComputerChat[] }>()
+  for (const chat of chats) {
+    const key = chat.projectName ? projectNameKey(chat.projectName) : ''
+    if (!chat.projectName || !key) {
+      withoutProject.push(chat)
+    } else if (local.has(key)) {
+      const list = inProjects.get(key) ?? []
+      list.push(chat)
+      inProjects.set(key, list)
+    } else {
+      const group = others.get(key) ?? { key, projectName: chat.projectName, chats: [] }
+      group.chats.push(chat)
+      others.set(key, group)
+    }
+  }
+  // Map order is the order of each group's newest chat, because the chats arrive newest first.
+  return { inProjects, withoutProject, otherProjects: [...others.values()] }
 }

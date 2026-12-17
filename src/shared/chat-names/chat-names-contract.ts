@@ -4,6 +4,10 @@ export type ChatNameEntry = {
   chatId: string
   chatName: string
   workspaceName: string
+  /** The display name of the chat's project (the name its sidebar group carries), so another computer can
+   *  place the chat inside the same project. Optional: an older computer, or a workspace with no
+   *  project, sends none. A name only: no path, no id. */
+  projectName?: string | null
   lastActiveAt: string | null
 }
 

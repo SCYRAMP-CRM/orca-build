@@ -16,6 +16,8 @@ const CODE = `00000000-0000-4000-8000-000000000001.${'a'.repeat(43)}`
 let server: Server
 let url = ''
 let answer = 200
+/** Answers 400 to a send that holds a projectName, as a backend from before item 77 would. */
+let refuseProject = false
 const received: { method: string; authorization?: string; body: unknown }[] = []
 
 beforeAll(async () => {
@@ -25,14 +27,22 @@ beforeAll(async () => {
     req.on('end', () => {
       const body = text ? JSON.parse(text) : undefined
       received.push({ method: req.method!, authorization: req.headers.authorization, body })
-      const chats = ((body?.chats ?? []) as ChatNameEntry[]).map((chat) => ({
-        ...chat,
-        deviceId: body.deviceId,
-        computerName: body.computerName
-      }))
+      const chats = ((body?.chats ?? []) as ChatNameEntry[]).map(
+        ({ projectName: _projectName, ...chat }) => ({
+          ...chat,
+          deviceId: body.deviceId,
+          computerName: body.computerName
+        })
+      )
+      const refused =
+        refuseProject &&
+        req.method === 'PUT' &&
+        ((body?.chats ?? []) as ChatNameEntry[]).some((chat) => 'projectName' in chat)
       res
-        .writeHead(answer, { 'content-type': 'application/json' })
-        .end(JSON.stringify(answer === 200 ? { computers: [], chats } : { error: 'no' }))
+        .writeHead(refused ? 400 : answer, { 'content-type': 'application/json' })
+        .end(
+          JSON.stringify(answer === 200 && !refused ? { computers: [], chats } : { error: 'no' })
+        )
     })
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -126,10 +136,118 @@ describe('what leaves the computer', () => {
   it('is the chat id, two names and a time, whatever else the row holds', () => {
     for (const chat of snapshot) {
       expect(Object.keys(chat).sort()).toEqual(
-        ['chatId', 'chatName', 'lastActiveAt', 'workspaceName'].sort()
+        ['chatId', 'chatName', 'lastActiveAt', 'projectName', 'workspaceName'].sort()
       )
     }
     expect(JSON.stringify(snapshot)).not.toContain('SECRET')
+  })
+})
+
+describe('the project name (item 77)', () => {
+  const at = Date.parse('2026-12-17T10:00:00.000Z')
+  const worktree = (worktreeId: string, repo: string | undefined, displayName: string) => ({
+    worktreeId,
+    displayName,
+    repo,
+    path: 'C:/secret/path',
+    branch: 'secret-branch',
+    agents: []
+  })
+  const ps = (...worktrees: ReturnType<typeof worktree>[]): RuntimeWorktreePsResult =>
+    ({ worktrees }) as unknown as RuntimeWorktreePsResult
+
+  it('is the display name of the project the workspace sits in, and nothing else of it', () => {
+    const snapshot = chatNameSnapshot({
+      ps: ps(worktree('w1', 'shared-project', 'feature-a'), worktree('w2', '  ', 'feature-b')),
+      chats: [
+        { orcaSessionId: 'a', workspaceId: 'w1', conversationName: 'A', updatedAt: at },
+        { orcaSessionId: 'b', workspaceId: 'w2', conversationName: 'B', updatedAt: at - 1 },
+        { orcaSessionId: 'c', workspaceId: 'gone', conversationName: 'C', updatedAt: at - 2 },
+        { orcaSessionId: 'd', workspaceId: 'unknown', conversationName: 'D', updatedAt: at - 3 }
+      ],
+      workspaceName: (id) => (id === 'gone' ? 'Gone workspace' : undefined),
+      projectName: (id) => (id === 'gone' ? 'late-project' : undefined)
+    })
+    expect(snapshot.map((chat) => [chat.chatId, chat.projectName])).toEqual([
+      ['a', 'shared-project'],
+      ['b', null],
+      ['c', 'late-project'],
+      ['d', null]
+    ])
+    const text = JSON.stringify(snapshot)
+    for (const secret of ['secret/path', 'secret-branch']) {
+      expect(text).not.toContain(secret)
+    }
+    for (const chat of snapshot) {
+      expect(Object.keys(chat).sort()).toEqual(
+        ['chatId', 'chatName', 'lastActiveAt', 'projectName', 'workspaceName'].sort()
+      )
+    }
+  })
+
+  it('also names the project of a terminal agent', () => {
+    const snapshot = chatNameSnapshot({
+      ps: {
+        worktrees: [
+          {
+            ...worktree('w1', 'shared-project', 'feature-a'),
+            agents: [
+              {
+                orcaSessionId: 'term-9',
+                paneKey: 'tab:leaf',
+                updatedAt: at,
+                conversationName: 'Term',
+                displayName: null,
+                taskTitle: 'SECRET task'
+              }
+            ]
+          }
+        ]
+      } as unknown as RuntimeWorktreePsResult,
+      chats: [],
+      workspaceName: () => undefined
+    })
+    expect(snapshot).toEqual([
+      {
+        chatId: 'term-9',
+        chatName: 'Term',
+        workspaceName: 'feature-a',
+        projectName: 'shared-project',
+        lastActiveAt: new Date(at).toISOString()
+      }
+    ])
+  })
+
+  it('is sent to the CRM; a backend that does not know it, and an answer without it, do not break the list', async () => {
+    chats = [{ ...entry('s-1', 'Lead Bot'), projectName: 'shared-project' }]
+    const names = service()
+    await names.connect(CODE)
+    expect(
+      (received[0].body as { chats: { projectName?: string }[] }).chats[0].projectName
+    ).toBe('shared-project')
+    // The stand-in's answer carries no projectName at all, as an older backend's would not.
+    expect(names.status().problem).toBeNull()
+    expect(names.status().chats[0].chatName).toBe('Lead Bot')
+    expect(names.status().chats[0].projectName).toBeUndefined()
+  })
+
+  it('is sent again without the project name when the CRM refuses the field, and stays that way', async () => {
+    chats = [{ ...entry('s-1', 'Lead Bot'), projectName: 'shared-project' }]
+    refuseProject = true
+    try {
+      const names = service()
+      await names.connect(CODE)
+      expect(received).toHaveLength(2)
+      expect((received[1].body as { chats: object[] }).chats[0]).not.toHaveProperty('projectName')
+      expect(names.status().problem).toBeNull()
+      received.length = 0
+      time += ASK_EVERY_MS + 1
+      await names.check()
+      expect(received).toHaveLength(1)
+      expect((received[0].body as { chats: object[] }).chats[0]).not.toHaveProperty('projectName')
+    } finally {
+      refuseProject = false
+    }
   })
 })
 

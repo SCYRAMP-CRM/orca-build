@@ -32,6 +32,8 @@ const Everything = z.object({
       chatId: z.string(),
       chatName: z.string(),
       workspaceName: z.string(),
+      // An older backend does not send it.
+      projectName: z.string().nullable().optional(),
       lastActiveAt: z.string().nullable()
     })
   )

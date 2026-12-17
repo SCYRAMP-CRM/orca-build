@@ -27,6 +27,11 @@ export const FIRST_CHECK_MS = 30_000
 
 export type ChatNamesSource = () => Promise<ChatNameEntry[]>
 
+function withoutProject(chat: ChatNameEntry): ChatNameEntry {
+  const { projectName: _projectName, ...rest } = chat
+  return rest
+}
+
 /** Keeps the CRM's rows for this computer equal to its chats, and this computer's copy of
  *  everyone of its person's chats. Nothing runs until a code is entered. */
 export class ChatNamesService {
@@ -34,6 +39,9 @@ export class ChatNamesService {
   private queue: Promise<unknown> = Promise.resolve()
   private lastSent: { key: string; at: number } | null = null
   private stopped = false
+  /** Set when the CRM refused a send that carried project names (a backend from before item 77): this
+   *  run then sends names without them, so the list keeps working. */
+  private withoutProjectNames = false
 
   constructor(
     private readonly userDataPath: string,
@@ -146,7 +154,9 @@ export class ChatNamesService {
     if (!state || state.problem === 'disconnected') {
       return
     }
-    const chats = await this.source()
+    const chats = (await this.source()).map((chat) =>
+      this.withoutProjectNames ? withoutProject(chat) : chat
+    )
     const key = JSON.stringify(chats)
     if (
       !state.problem &&
@@ -157,11 +167,26 @@ export class ChatNamesService {
     }
     let next: ChatNamesState
     try {
-      const answer = await sendChatNames(this.crmUrl(), state.code, {
-        deviceId: readOrCreateComputerId(this.userDataPath),
-        computerName: computerName(),
-        chats
-      })
+      const send = (list: ChatNameEntry[]): ReturnType<typeof sendChatNames> =>
+        sendChatNames(this.crmUrl(), state.code, {
+          deviceId: readOrCreateComputerId(this.userDataPath),
+          computerName: computerName(),
+          chats: list
+        })
+      let answer: Awaited<ReturnType<typeof sendChatNames>>
+      try {
+        answer = await send(chats)
+      } catch (error) {
+        if (
+          !(error instanceof ChatNamesCrmError && error.problem === 'refused') ||
+          chats.every((chat) => !chat.projectName)
+        ) {
+          throw error
+        }
+        // A backend from before item 77 refuses the field it does not know: send the names without it.
+        answer = await send(chats.map(withoutProject))
+        this.withoutProjectNames = true
+      }
       this.lastSent = { key, at: this.now() }
       next = {
         ...state,

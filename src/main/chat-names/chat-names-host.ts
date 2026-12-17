@@ -34,7 +34,8 @@ async function readChatNames(runtime: OrcaRuntimeService): Promise<ChatNameEntry
         conversationName: record.conversationName,
         updatedAt: record.updatedAt
       })),
-    workspaceName: (workspaceId) => runtime.getWorkspaceLabel(workspaceId, 'local')?.workspace
+    workspaceName: (workspaceId) => runtime.getWorkspaceLabel(workspaceId, 'local')?.workspace,
+    projectName: (workspaceId) => runtime.getWorkspaceLabel(workspaceId, 'local')?.repo
   })
 }
 
