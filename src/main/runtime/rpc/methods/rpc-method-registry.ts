@@ -94,6 +94,7 @@ import { TERMINAL_DAEMON_METHODS } from './terminal/terminal-daemon'
 import { CLIENT_UI_METHODS } from './client-state/client-ui'
 import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'
 import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
+import { CHAT_NAMES_METHODS } from './chat-names/chat-names-methods'
 
 const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
@@ -115,6 +116,7 @@ const CORE_RPC_METHODS = [
   ...WORKSPACE_CLEANUP_SCAN_METHODS,
   ...WORKTREE_ARCHIVE_METHODS,
   ...AGENT_CONVERSATION_METHODS,
+  ...CHAT_NAMES_METHODS,
   ...ORCAD_TERMINAL_CENSUS_METHODS,
   ...SESSION_TERMINAL_SCROLLBACK_METHODS,
   ...WORKTREE_AUTO_NAME_METHODS,

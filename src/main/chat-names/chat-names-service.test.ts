@@ -1,0 +1,219 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { ChatNameEntry } from '../../shared/chat-names/chat-names-contract'
+import type { RuntimeWorktreePsResult } from '../../shared/worktree/catalog/runtime-worktree-contracts'
+import { chatNamesCrmUrl } from './chat-names-crm'
+import { ASK_EVERY_MS, ChatNamesService } from './chat-names-service'
+import { chatNameSnapshot } from './chat-names-snapshot'
+import { readOrCreateComputerId } from './computer-identity'
+
+const CODE = `00000000-0000-4000-8000-000000000001.${'a'.repeat(43)}`
+
+/** A stand-in CRM: records what arrives and answers as the test says. */
+let server: Server
+let url = ''
+let answer = 200
+const received: { method: string; authorization?: string; body: unknown }[] = []
+
+beforeAll(async () => {
+  server = createServer((req, res) => {
+    let text = ''
+    req.on('data', (chunk) => (text += chunk))
+    req.on('end', () => {
+      const body = text ? JSON.parse(text) : undefined
+      received.push({ method: req.method!, authorization: req.headers.authorization, body })
+      const chats = ((body?.chats ?? []) as ChatNameEntry[]).map((chat) => ({
+        ...chat,
+        deviceId: body.deviceId,
+        computerName: body.computerName
+      }))
+      res
+        .writeHead(answer, { 'content-type': 'application/json' })
+        .end(JSON.stringify(answer === 200 ? { computers: [], chats } : { error: 'no' }))
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  url = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+})
+afterAll(() => {
+  server.close()
+})
+
+let dir = ''
+let chats: ChatNameEntry[] = []
+let time = 1_000_000
+const service = (crm = () => url): ChatNamesService =>
+  new ChatNamesService(
+    dir,
+    async () => chats,
+    crm,
+    () => time
+  )
+const entry = (chatId: string, chatName: string): ChatNameEntry => ({
+  chatId,
+  chatName,
+  workspaceName: 'Videos',
+  lastActiveAt: '2026-12-16T10:00:00.000Z'
+})
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'chat-names-'))
+  chats = [entry('s-1', 'Lead Bot')]
+  answer = 200
+  received.length = 0
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('the computer id', () => {
+  it('is made once and shared: an id another feature wrote is kept, never rewritten', () => {
+    const first = readOrCreateComputerId(dir)
+    expect(readOrCreateComputerId(dir)).toBe(first)
+    const file = join(dir, 'orca-computer.json')
+    writeFileSync(file, '{"deviceId":"usage-page-id","extra":1}')
+    expect(readOrCreateComputerId(dir)).toBe('usage-page-id')
+    expect(readFileSync(file, 'utf8')).toBe('{"deviceId":"usage-page-id","extra":1}')
+    writeFileSync(file, '{}')
+    expect(() => readOrCreateComputerId(dir)).toThrow('no usable deviceId')
+  })
+})
+
+describe('what leaves the computer', () => {
+  const at = Date.parse('2026-12-16T10:00:00.000Z')
+  const row = {
+    orcaSessionId: 'term-1',
+    paneKey: 'tab:leaf',
+    updatedAt: at,
+    conversationName: null,
+    displayName: null,
+    taskTitle: 'SECRET task instructions',
+    prompt: 'SECRET prompt',
+    lastAssistantMessage: 'SECRET reply',
+    toolInput: 'SECRET input'
+  }
+  const snapshot = chatNameSnapshot({
+    ps: {
+      worktrees: [
+        {
+          worktreeId: 'w',
+          displayName: 'Videos',
+          agents: [row, { ...row, orcaSessionId: undefined }]
+        }
+      ]
+    } as unknown as RuntimeWorktreePsResult,
+    chats: [
+      {
+        orcaSessionId: 'chat-1',
+        workspaceId: 'w',
+        conversationName: 'Lead Bot',
+        updatedAt: at + 1
+      },
+      { orcaSessionId: 'chat-2', workspaceId: 'gone', updatedAt: at - 1 }
+    ],
+    workspaceName: () => undefined
+  })
+
+  it('lists chats that have had no turn, and terminal agents', () => {
+    expect(snapshot.map((chat) => [chat.chatId, chat.chatName, chat.workspaceName])).toEqual([
+      ['chat-1', 'Lead Bot', 'Videos'],
+      ['term-1', 'Videos', 'Videos'],
+      ['chat-2', 'Unnamed workspace', 'Unnamed workspace']
+    ])
+  })
+
+  it('is the chat id, two names and a time, whatever else the row holds', () => {
+    for (const chat of snapshot) {
+      expect(Object.keys(chat).sort()).toEqual(
+        ['chatId', 'chatName', 'lastActiveAt', 'workspaceName'].sort()
+      )
+    }
+    expect(JSON.stringify(snapshot)).not.toContain('SECRET')
+  })
+})
+
+describe('sending and the saved copy', () => {
+  it('sends nothing until a code is entered', async () => {
+    await service().check()
+    expect(received).toEqual([])
+  })
+
+  it('sends on connect, then only on a change or once a minute', async () => {
+    const names = service()
+    const status = await names.connect(CODE)
+    expect(status).toMatchObject({ connected: true, problem: null })
+    expect(status.chats.map((chat) => chat.chatName)).toEqual(['Lead Bot'])
+    expect(received[0]).toMatchObject({ method: 'PUT', authorization: `Orca-Computer ${CODE}` })
+    expect(Object.keys(received[0].body as object).sort()).toEqual(
+      ['chats', 'computerName', 'deviceId'].sort()
+    )
+    expect(JSON.stringify(status)).not.toContain('a'.repeat(43))
+    await names.check()
+    expect(received).toHaveLength(1)
+    chats = [entry('s-1', 'Renamed')]
+    await names.check()
+    time += ASK_EVERY_MS
+    await names.check()
+    expect(received).toHaveLength(3)
+  })
+
+  it('keeps its copy while the CRM is away, and sends the latest list when it returns', async () => {
+    let address = url
+    const names = service(() => address)
+    await names.connect(CODE)
+    address = 'http://127.0.0.1:1'
+    chats = [entry('s-1', 'Changed offline'), entry('s-2', 'New offline')]
+    await names.check()
+    expect(names.status()).toMatchObject({ connected: true, problem: 'offline' })
+    expect(names.status().chats.map((chat) => chat.chatName)).toEqual(['Lead Bot'])
+    // A restart while offline loses nothing: the key and the copy are on disk.
+    const again = service(() => address)
+    expect(again.status().chats).toHaveLength(1)
+    address = url
+    await again.check()
+    expect(again.status()).toMatchObject({ problem: null })
+    expect(again.status().chats.map((chat) => chat.chatName)).toEqual([
+      'Changed offline',
+      'New offline'
+    ])
+  })
+
+  it('names why a send was refused, and stops sending with a dead code', async () => {
+    const names = service()
+    for (const [code, problem] of [
+      [503, 'not-set-up'],
+      [409, 'other-computer'],
+      [500, 'offline'],
+      [400, 'refused']
+    ] as const) {
+      answer = code
+      expect((await names.connect(CODE)).problem).toBe(problem)
+    }
+    answer = 401
+    expect(await names.connect(CODE)).toMatchObject({ connected: false, problem: 'disconnected' })
+    received.length = 0
+    await names.check()
+    expect(received).toEqual([])
+  })
+
+  it('removes the key and the copy on disconnect, but not while the CRM cannot be told', async () => {
+    let address = url
+    const names = service(() => address)
+    await names.connect(CODE)
+    address = 'http://127.0.0.1:1'
+    expect(await names.disconnect()).toMatchObject({ connected: true, problem: 'offline' })
+    address = url
+    received.length = 0
+    expect(await names.disconnect()).toMatchObject({ connected: false, chats: [] })
+    expect(received.map((request) => request.method)).toEqual(['DELETE'])
+  })
+})
+
+describe('the CRM address', () => {
+  it('is the live CRM unless a test or https says otherwise', () => {
+    expect(chatNamesCrmUrl('')).toBe('https://d3blj8n8yhvyjy.cloudfront.net')
+    expect(chatNamesCrmUrl('http://127.0.0.1:5000/x')).toBe('http://127.0.0.1:5000')
+    expect(() => chatNamesCrmUrl('http://example.test')).toThrow('https')
+  })
+})

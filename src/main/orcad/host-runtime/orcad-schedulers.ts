@@ -1,6 +1,7 @@
 import type { AutomationService } from '../../automations/automation-service'
 import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { chatNamesServiceFor } from '../../chat-names/chat-names-host'
 import { startWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-startup'
 import { getWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { orcadAutomationsKeepHostBusy, startOrcadAutomations } from './orcad-automations'
@@ -16,6 +17,10 @@ export function startOrcadSchedulers(
   const automations = startOrcadAutomations(runtime, store, usage, registerCleanup)
   const cleanupRunner = startWorkspaceCleanupRunner(runtime, store)
   registerCleanup(() => cleanupRunner?.stop())
+  // Sends nothing until this computer is connected with a code.
+  const chatNames = chatNamesServiceFor(runtime)
+  chatNames.start()
+  registerCleanup(() => chatNames.stop())
   return { automations }
 }
 

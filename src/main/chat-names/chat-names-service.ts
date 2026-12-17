@@ -1,0 +1,169 @@
+import { hostname } from 'node:os'
+import type {
+  ChatNameEntry,
+  ChatNamesProblem,
+  ChatNamesStatus
+} from '../../shared/chat-names/chat-names-contract'
+import {
+  ChatNamesCrmError,
+  chatNamesCrmUrl,
+  disconnectFromCrm,
+  sendChatNames
+} from './chat-names-crm'
+import {
+  readChatNamesState,
+  removeChatNamesState,
+  writeChatNamesState,
+  type ChatNamesState
+} from './chat-names-state-file'
+import { readOrCreateComputerId } from './computer-identity'
+
+/** How often this computer looks at its chats. */
+export const CHECK_EVERY_MS = 15_000
+/** With nothing new here it still asks this often, to see the other computers' changes. */
+export const ASK_EVERY_MS = 60_000
+/** Right after a start the chats are still being restored; an early list would be short. */
+export const FIRST_CHECK_MS = 30_000
+
+export type ChatNamesSource = () => Promise<ChatNameEntry[]>
+
+/** Keeps the CRM's rows for this computer equal to its chats, and this computer's copy of
+ *  everyone of its person's chats. Nothing runs until a code is entered. */
+export class ChatNamesService {
+  private timer: ReturnType<typeof setTimeout> | null = null
+  private queue: Promise<unknown> = Promise.resolve()
+  private lastSent: { key: string; at: number } | null = null
+  private stopped = false
+
+  constructor(
+    private readonly userDataPath: string,
+    private readonly source: ChatNamesSource,
+    private readonly crmUrl: () => string = chatNamesCrmUrl,
+    private readonly now: () => number = Date.now
+  ) {}
+
+  start(): void {
+    this.stopped = false
+    this.schedule(FIRST_CHECK_MS)
+  }
+
+  stop(): void {
+    this.stopped = true
+    if (this.timer) {
+      clearTimeout(this.timer)
+      this.timer = null
+    }
+  }
+
+  status(): ChatNamesStatus {
+    const state = readChatNamesState(this.userDataPath)
+    return {
+      connected: state !== null && state.problem !== 'disconnected',
+      thisDeviceId: state ? readOrCreateComputerId(this.userDataPath) : null,
+      lastSentAt: state?.lastSentAt ?? null,
+      problem: state?.problem ?? null,
+      computers: state?.computers ?? [],
+      chats: state?.chats ?? []
+    }
+  }
+
+  connect(code: string): Promise<ChatNamesStatus> {
+    return this.inTurn(async () => {
+      writeChatNamesState(this.userDataPath, {
+        code,
+        lastSentAt: null,
+        problem: null,
+        computers: [],
+        chats: []
+      })
+      this.lastSent = null
+      await this.send()
+      this.schedule(CHECK_EVERY_MS)
+      return this.status()
+    })
+  }
+
+  /** Forgets the key and the copy here, and asks the CRM to remove this computer's names. */
+  disconnect(): Promise<ChatNamesStatus> {
+    return this.inTurn(async () => {
+      const state = readChatNamesState(this.userDataPath)
+      if (state && state.problem !== 'disconnected') {
+        try {
+          await disconnectFromCrm(this.crmUrl(), state.code)
+        } catch (error) {
+          // A refused key has nothing left to remove; anything else must be tried again.
+          if (!(error instanceof ChatNamesCrmError && error.problem === 'disconnected')) {
+            const problem = error instanceof ChatNamesCrmError ? error.problem : 'offline'
+            writeChatNamesState(this.userDataPath, { ...state, problem })
+            return this.status()
+          }
+        }
+      }
+      removeChatNamesState(this.userDataPath)
+      this.lastSent = null
+      return this.status()
+    })
+  }
+
+  /** One look at the chats; sends when they changed, after a failure, or to hear the others. */
+  check(): Promise<void> {
+    return this.inTurn(() => this.send())
+  }
+
+  private inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(run, run)
+    this.queue = next.catch(() => {})
+    return next
+  }
+
+  private schedule(delay: number): void {
+    if (this.stopped) {
+      return
+    }
+    if (this.timer) {
+      clearTimeout(this.timer)
+    }
+    this.timer = setTimeout(() => {
+      void this.check()
+        .catch((error) => console.warn('[chat-names] check failed:', (error as Error).message))
+        .finally(() => this.schedule(CHECK_EVERY_MS))
+    }, delay)
+    this.timer.unref?.()
+  }
+
+  private async send(): Promise<void> {
+    const state = readChatNamesState(this.userDataPath)
+    if (!state || state.problem === 'disconnected') {
+      return
+    }
+    const chats = await this.source()
+    const key = JSON.stringify(chats)
+    if (
+      !state.problem &&
+      this.lastSent?.key === key &&
+      this.now() - this.lastSent.at < ASK_EVERY_MS
+    ) {
+      return
+    }
+    let next: ChatNamesState
+    try {
+      const answer = await sendChatNames(this.crmUrl(), state.code, {
+        deviceId: readOrCreateComputerId(this.userDataPath),
+        computerName: hostname() || 'Unnamed computer',
+        chats
+      })
+      this.lastSent = { key, at: this.now() }
+      next = {
+        ...state,
+        ...answer,
+        problem: null,
+        lastSentAt: new Date(this.now()).toISOString()
+      }
+    } catch (error) {
+      const problem: ChatNamesProblem =
+        error instanceof ChatNamesCrmError ? error.problem : 'offline'
+      next = { ...state, problem }
+    }
+    writeChatNamesState(this.userDataPath, next)
+  }
+}

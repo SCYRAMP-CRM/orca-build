@@ -1,0 +1,35 @@
+/** Step 5: the chat and workspace names this computer keeps in the CRM. Names and times only:
+ *  no field here can carry a message. */
+export type ChatNameEntry = {
+  chatId: string
+  chatName: string
+  workspaceName: string
+  lastActiveAt: string | null
+}
+
+export type ListedChatName = ChatNameEntry & { deviceId: string; computerName: string }
+
+export type ChatNamesComputer = {
+  id: string
+  deviceId: string
+  name: string
+  lastSyncAt: string | null
+}
+
+/** Why the last send did not go through; `disconnected` means a new code is needed. */
+export type ChatNamesProblem =
+  | 'offline'
+  | 'not-set-up'
+  | 'disconnected'
+  | 'other-computer'
+  | 'refused'
+
+export type ChatNamesStatus = {
+  connected: boolean
+  thisDeviceId: string | null
+  /** When the CRM last answered; the lists below are the copy from then. */
+  lastSentAt: string | null
+  problem: ChatNamesProblem | null
+  computers: ChatNamesComputer[]
+  chats: ListedChatName[]
+}
