@@ -1,1 +1,0 @@
-import{Xt as e,YEt as t,br as n,fnt as r,qEt as i,ynt as a}from"./web-index-B_znoNqb.js";function o(o,s){let c=n.getState(),l=a(c,{workspaceId:s});if(l.kind===`ambiguous`)return;let u=r(c,s),d=l.environmentId,f=u===`local`&&d?t(d):u;e(o,s,f,i(u)?.kind===`ssh`?d:void 0)}export{o as t};

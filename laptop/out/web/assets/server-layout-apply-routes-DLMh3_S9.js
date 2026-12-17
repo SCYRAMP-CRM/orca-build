@@ -1,1 +1,0 @@
-var e=new Map;function t(t,n){return e.get(t)?.(n)??null}function n(e,n){let r=t(e,n);return r?.redraw(),r!==null}export{t as n,n as t};

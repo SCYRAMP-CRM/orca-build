@@ -1,1 +1,0 @@
-import{br as e}from"./web-index-B_znoNqb.js";function t(t){e.getState().openModal(`bot-templates`,t?{templateId:t}:{})}export{t};

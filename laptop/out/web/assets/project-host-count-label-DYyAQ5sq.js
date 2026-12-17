@@ -1,1 +1,0 @@
-import{wDt as e}from"./web-index-B_znoNqb.js";function t(t,n=e){return n(`auto.components.task.project.source.combobox.hostCount`,`{{count}} hosts`,{count:t,defaultValue_one:`{{count}} host`})}export{t};

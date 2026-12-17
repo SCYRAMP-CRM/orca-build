@@ -1,1 +1,0 @@
-import{br as e,tbt as t}from"./web-index-B_znoNqb.js";function n(t){e.getState().openModal(`agent-cli-update-failed`,t)}function r(e){return typeof e==`function`}function i(e){let{hostKey:n,agent:i,tryAgain:a}=e;return typeof n==`string`&&typeof i==`string`&&t(i)&&r(a)?{hostKey:n,agent:i,tryAgain:a}:null}export{i as n,n as t};
