@@ -27,9 +27,13 @@ export type ChatNamesProblem =
 export type ChatNamesStatus = {
   connected: boolean
   thisDeviceId: string | null
+  /** The name this computer gives itself in the CRM list: the device name shown next to its own threads. */
+  thisComputerName: string
   /** When the CRM last answered; the lists below are the copy from then. */
   lastSentAt: string | null
   problem: ChatNamesProblem | null
   computers: ChatNamesComputer[]
   chats: ListedChatName[]
+  /** Where each other computer's Orca opens, by computer id. Kept on this computer only. */
+  addresses: Record<string, string>
 }

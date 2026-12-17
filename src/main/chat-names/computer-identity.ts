@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { hostname } from 'node:os'
 import { join } from 'node:path'
 
 /** One lasting id per Orca data folder, shared with the usage page: whichever feature runs first
@@ -25,4 +26,10 @@ export function readOrCreateComputerId(userDataPath: string): string {
     throw new Error(`${COMPUTER_IDENTITY_FILE} has no usable deviceId`)
   }
   return deviceId
+}
+
+/** The name this computer is listed under in the CRM and shown next to each of its threads: the
+ *  computer's own name, or the owner's `ORCA_COMPUTER_NAME` when set (for example "Laptop"). */
+export function computerName(env: NodeJS.ProcessEnv = process.env): string {
+  return env.ORCA_COMPUTER_NAME?.trim().slice(0, 80) || hostname() || 'Unnamed computer'
 }

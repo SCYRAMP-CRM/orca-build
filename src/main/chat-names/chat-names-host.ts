@@ -38,6 +38,35 @@ async function readChatNames(runtime: OrcaRuntimeService): Promise<ChatNameEntry
   })
 }
 
+/** The workspace that holds a chat the lists name, so a link from another computer can open it. Reads
+ *  this computer's own records only; nothing is sent anywhere. */
+export async function locateChat(
+  runtime: OrcaRuntimeService,
+  chatId: string
+): Promise<{ workspaceId: string } | null> {
+  await runtime.ensureStructuredAgentSessionHost()
+  const host = getStructuredAgentSessionHost()
+  if (!host) {
+    return null
+  }
+  const rootOf = createChatOrcaSessionIdResolver()
+  const record = host.deps.store
+    .listRecords()
+    .find(
+      (entry) => host.isSessionTabVisible(entry.sessionId) && rootOf(entry.sessionId) === chatId
+    )
+  if (record) {
+    return { workspaceId: record.location.workspaceId }
+  }
+  const ps = await runtime.getWorktreePs(WORKTREE_LIMIT, true, false, undefined, {
+    includeSidebarHidden: true
+  })
+  const worktree = ps.worktrees.find((entry) =>
+    entry.agents.some((row) => row.orcaSessionId === chatId)
+  )
+  return worktree ? { workspaceId: worktree.worktreeId } : null
+}
+
 /** This host's one chat-names service. */
 export function chatNamesServiceFor(runtime: OrcaRuntimeService): ChatNamesService {
   let service = services.get(runtime)

@@ -13,3 +13,16 @@ export const ChatNamesConnectParams = lazyZodSchema(() =>
       )
   })
 )
+
+/** Where another computer's Orca opens: its id, and a web address (`null` forgets it). */
+export const ChatNamesComputerAddressParams = lazyZodSchema(() =>
+  z.object({
+    deviceId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{3,99}$/),
+    address: z.string().trim().min(1).max(300).nullable()
+  })
+)
+
+/** The chat a link from another computer's list names. */
+export const ChatNamesLocateParams = lazyZodSchema(() =>
+  z.object({ chatId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{3,99}$/) })
+)

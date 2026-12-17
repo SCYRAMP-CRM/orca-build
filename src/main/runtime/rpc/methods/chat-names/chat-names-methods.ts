@@ -1,7 +1,11 @@
 import { defineMethod } from '../../core'
-import { chatNamesServiceFor } from '../../../../chat-names/chat-names-host'
+import { chatNamesServiceFor, locateChat } from '../../../../chat-names/chat-names-host'
 import type { ChatNamesStatus } from '../../../../../shared/chat-names/chat-names-contract'
-import { ChatNamesConnectParams } from '../../../../../shared/rpc-contract/chat-names/chat-names-params'
+import {
+  ChatNamesComputerAddressParams,
+  ChatNamesConnectParams,
+  ChatNamesLocateParams
+} from '../../../../../shared/rpc-contract/chat-names/chat-names-params'
 
 /** Step 5: connect this computer with a code, and read its copy of the list. The code is never
  *  returned. */
@@ -20,6 +24,23 @@ export const CHAT_NAMES_METHODS = [
     share: 'not-shared',
     params: ChatNamesConnectParams,
     handler: (params, { runtime }) => chatNamesServiceFor(runtime).connect(params.code)
+  }),
+  defineMethod({
+    name: 'chatNames.setComputerAddress',
+    permission: 'accounts-admin',
+    share: 'not-shared',
+    params: ChatNamesComputerAddressParams,
+    handler: (params, { runtime }) =>
+      chatNamesServiceFor(runtime).setComputerAddress(params.deviceId, params.address)
+  }),
+  defineMethod({
+    name: 'chatNames.locate',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ChatNamesLocateParams,
+    handler: async (params, { runtime }): Promise<{ workspaceId: string | null }> => ({
+      workspaceId: (await locateChat(runtime, params.chatId))?.workspaceId ?? null
+    })
   }),
   defineMethod({
     name: 'chatNames.disconnect',

@@ -1,4 +1,3 @@
-import { hostname } from 'node:os'
 import type {
   ChatNameEntry,
   ChatNamesProblem,
@@ -16,7 +15,8 @@ import {
   writeChatNamesState,
   type ChatNamesState
 } from './chat-names-state-file'
-import { readOrCreateComputerId } from './computer-identity'
+import { readComputerAddresses, writeComputerAddress } from './computer-addresses-file'
+import { computerName, readOrCreateComputerId } from './computer-identity'
 
 /** How often this computer looks at its chats. */
 export const CHECK_EVERY_MS = 15_000
@@ -60,11 +60,21 @@ export class ChatNamesService {
     return {
       connected: state !== null && state.problem !== 'disconnected',
       thisDeviceId: state ? readOrCreateComputerId(this.userDataPath) : null,
+      thisComputerName: computerName(),
       lastSentAt: state?.lastSentAt ?? null,
       problem: state?.problem ?? null,
       computers: state?.computers ?? [],
-      chats: state?.chats ?? []
+      chats: state?.chats ?? [],
+      addresses: readComputerAddresses(this.userDataPath)
     }
+  }
+
+  /** Saves where another computer's Orca opens (`null` forgets it). Nothing is sent to the CRM. */
+  setComputerAddress(deviceId: string, address: string | null): ChatNamesStatus {
+    if (!writeComputerAddress(this.userDataPath, deviceId, address)) {
+      throw new Error('That is not a web address')
+    }
+    return this.status()
   }
 
   connect(code: string): Promise<ChatNamesStatus> {
@@ -149,7 +159,7 @@ export class ChatNamesService {
     try {
       const answer = await sendChatNames(this.crmUrl(), state.code, {
         deviceId: readOrCreateComputerId(this.userDataPath),
-        computerName: hostname() || 'Unnamed computer',
+        computerName: computerName(),
         chats
       })
       this.lastSent = { key, at: this.now() }

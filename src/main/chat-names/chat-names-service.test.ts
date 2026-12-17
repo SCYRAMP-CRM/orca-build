@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
-import { tmpdir } from 'node:os'
+import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { ChatNameEntry } from '../../shared/chat-names/chat-names-contract'
@@ -8,7 +8,7 @@ import type { RuntimeWorktreePsResult } from '../../shared/worktree/catalog/runt
 import { chatNamesCrmUrl } from './chat-names-crm'
 import { ASK_EVERY_MS, ChatNamesService } from './chat-names-service'
 import { chatNameSnapshot } from './chat-names-snapshot'
-import { readOrCreateComputerId } from './computer-identity'
+import { computerName, readOrCreateComputerId } from './computer-identity'
 
 const CODE = `00000000-0000-4000-8000-000000000001.${'a'.repeat(43)}`
 
@@ -215,5 +215,36 @@ describe('the CRM address', () => {
     expect(chatNamesCrmUrl('')).toBe('https://d3blj8n8yhvyjy.cloudfront.net')
     expect(chatNamesCrmUrl('http://127.0.0.1:5000/x')).toBe('http://127.0.0.1:5000')
     expect(() => chatNamesCrmUrl('http://example.test')).toThrow('https')
+  })
+})
+
+describe('where the other computers open', () => {
+  it('is kept on this computer: in the status, across a new code, never sent to the CRM', async () => {
+    const names = service()
+    await names.connect(CODE)
+    expect(names.setComputerAddress('lap-id', 'lap.example.ts.net:16788').addresses).toEqual({
+      'lap-id': 'https://lap.example.ts.net:16788'
+    })
+    await names.disconnect()
+    await names.connect(CODE)
+    expect(names.status().addresses).toEqual({ 'lap-id': 'https://lap.example.ts.net:16788' })
+    expect(JSON.stringify(received)).not.toContain('lap.example.ts.net')
+  })
+  it('refuses an address that is not a web address', () => {
+    expect(() => service().setComputerAddress('lap-id', 'javascript:alert(1)')).toThrow(
+      'not a web address'
+    )
+    expect(service().status().addresses).toEqual({})
+  })
+})
+
+describe('the device name', () => {
+  it('is the computer’s own name, or the owner’s ORCA_COMPUTER_NAME, and is sent as the key’s computer name', async () => {
+    expect(computerName({ ORCA_COMPUTER_NAME: '  Laptop  ' })).toBe('Laptop')
+    expect(computerName({ ORCA_COMPUTER_NAME: '   ' })).toBe(hostname() || 'Unnamed computer')
+    const names = service()
+    expect(names.status().thisComputerName).toBe(computerName())
+    await names.connect(CODE)
+    expect((received[0].body as { computerName: string }).computerName).toBe(computerName())
   })
 })
