@@ -1,0 +1,1 @@
+import{t_ as e,uFt as t}from"./web-index-CnDesKrD.js";function n(n,r=t){return{label:r(`components.native-chat.install.openAgentSettings`,`Open Settings`),disabled:!1,onClick:()=>{let{openSettingsTarget:t,openSettingsPage:r}=e.getState();t({pane:`agents`,repoId:null,...n?{hostScope:n}:{}}),r()}}}export{n as t};

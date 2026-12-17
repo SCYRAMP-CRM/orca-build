@@ -1,0 +1,1 @@
+import{uFt as e}from"./web-index-CnDesKrD.js";function t(t,n=e){return n(`auto.components.task.project.source.combobox.hostCount`,`{{count}} hosts`,{count:t,defaultValue_one:`{{count}} host`})}export{t};

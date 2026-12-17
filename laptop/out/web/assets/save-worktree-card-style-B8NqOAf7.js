@@ -1,0 +1,1 @@
+import{HT as e,VT as t,t_ as n}from"./web-index-CnDesKrD.js";import{ip as r}from"./App-Cru8htGR.js";function i(i,a,o){let s=t(n.getState().settings);Promise.resolve(o(e(i))).then(()=>{let e=n.getState();t(e.settings)===i&&(e.setWorktreeCardsIntroChoice(null),i!==s&&r(i,a))})}export{i as t};

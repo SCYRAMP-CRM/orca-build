@@ -1,0 +1,1 @@
+import{r_ as e,t_ as t}from"./web-index-CnDesKrD.js";function n(n,r={}){e(n,t.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};

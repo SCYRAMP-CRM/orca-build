@@ -1,0 +1,1 @@
+import{pgt as e}from"./web-index-CnDesKrD.js";function t(t){let n=t.url?e(t.url):null;return n?{type:n.type,number:n.number}:{type:t.type,number:t.number}}export{t};

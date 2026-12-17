@@ -1,0 +1,1 @@
+import{CIt as e,_It as t,eLt as n,jLt as r}from"./web-index-CnDesKrD.js";var i=r(),a=t();function o(t){let r=(0,i.c)(2),{hasFailures:o}=t,s;return r[0]===o?s=r[1]:(s=o?(0,a.jsx)(e,{className:`size-4 shrink-0 text-status-warning-text`,"aria-hidden":`true`}):(0,a.jsx)(n,{className:`size-4 shrink-0 text-status-success`,"aria-hidden":`true`}),r[0]=o,r[1]=s),s}export{o as t};

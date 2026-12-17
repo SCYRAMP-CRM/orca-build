@@ -1,0 +1,1 @@
+import{Sdt as e,Tr as t}from"./web-index-CnDesKrD.js";import{Im as n}from"./App-Cru8htGR.js";var r=e(()=>({opened:new Set,openedAt:0}));function i(e){let i=t(e);if(!i)return;let a=n(i),{opened:o}=r.getState();r.setState({opened:o.has(a)?o:new Set([...o,a]),openedAt:Date.now()})}export{r as n,i as t};

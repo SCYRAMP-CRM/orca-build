@@ -1,0 +1,1 @@
+import{Aft as e,FPt as t,NPt as n,jh as r,t_ as i,wft as a}from"./web-index-CnDesKrD.js";function o(o,s){let c=i.getState(),l=e(c,{workspaceId:s});if(l.kind===`ambiguous`)return;let u=a(c,s),d=l.environmentId,f=u===`local`&&d?t(d):u;r(o,s,f,n(u)?.kind===`ssh`?d:void 0)}export{o as t};

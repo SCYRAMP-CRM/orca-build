@@ -1,0 +1,1 @@
+import{Sj as e,bc as t,yj as n}from"./web-index-CnDesKrD.js";function r(){return t(e,n,n)}export{r as t};

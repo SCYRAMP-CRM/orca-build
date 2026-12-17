@@ -1,0 +1,1 @@
+import{t_ as e}from"./web-index-CnDesKrD.js";function t(t){e.getState().openModal(`bot-templates`,t?{templateId:t}:{})}export{t};
