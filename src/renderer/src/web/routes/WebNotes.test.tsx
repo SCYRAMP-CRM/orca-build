@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebNotes } from './WebNotes'
 import { NotesError, type CrmNote, type NotesClient } from './web-notes-client'
@@ -155,7 +155,6 @@ describe('WebNotes', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 })
-
 
 describe('WebNotes sign-in on the Build web app', () => {
   it('shows a sign-in form when signed out, then loads the notes after a good sign-in', async () => {

@@ -170,6 +170,8 @@ describe('notes client', () => {
     await client.signOut()
     await client.remove('d')
     expect(issued).toBe(3)
-    expect(calls.some((c) => c.url === '/sam-crm/api/auth/logout' && c.method === 'POST')).toBe(true)
+    expect(calls.some((c) => c.url === '/sam-crm/api/auth/logout' && c.method === 'POST')).toBe(
+      true
+    )
   })
 })

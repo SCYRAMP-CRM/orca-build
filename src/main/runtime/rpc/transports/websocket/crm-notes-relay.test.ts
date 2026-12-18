@@ -94,7 +94,11 @@ describe('crm notes relay', () => {
     vi.restoreAllMocks()
   })
 
-  const post = (path: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> =>
+  const post = (
+    path: string,
+    body: unknown,
+    headers: Record<string, string> = {}
+  ): Promise<Response> =>
     fetch(base + path, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: base, ...headers },
@@ -115,7 +119,9 @@ describe('crm notes relay', () => {
     await start()
     enabled = false
     expect((await fetch(`${base}/sam-crm/api/auth/me`)).status).toBe(404)
-    expect((await post('/sam-crm/api/auth/login', { username: 'a', password: 'b' })).status).toBe(404)
+    expect((await post('/sam-crm/api/auth/login', { username: 'a', password: 'b' })).status).toBe(
+      404
+    )
     expect(crm.seen).toHaveLength(0)
   })
 
@@ -155,13 +161,17 @@ describe('crm notes relay', () => {
     expect(blocked.status).toBe(429)
     expect(crm.seen).toHaveLength(5)
     // another account name is a different bucket
-    expect((await post('/sam-crm/api/auth/login', { username: 'you', password: 'nope' })).status).toBe(401)
+    expect(
+      (await post('/sam-crm/api/auth/login', { username: 'you', password: 'nope' })).status
+    ).toBe(401)
   })
 
   it('rejects sign-in bodies that are not small JSON text', async () => {
     await start()
     expect((await post('/sam-crm/api/auth/login', { username: 1, password: 'x' })).status).toBe(400)
-    expect((await post('/sam-crm/api/auth/login', { username: 'a', password: 'x'.repeat(2000) })).status).toBe(400)
+    expect(
+      (await post('/sam-crm/api/auth/login', { username: 'a', password: 'x'.repeat(2000) })).status
+    ).toBe(400)
     const form = await fetch(`${base}/sam-crm/api/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'text/plain', origin: base },
@@ -194,7 +204,9 @@ describe('crm notes relay', () => {
       '?entity_type=user&entity_id=user-1&limit=9999',
       '?entity_type=user&entity_id=../x'
     ]) {
-      const response = await fetch(`${base}/sam-crm/api/org/notes${query}`, { headers: { cookie: cookies } })
+      const response = await fetch(`${base}/sam-crm/api/org/notes${query}`, {
+        headers: { cookie: cookies }
+      })
       expect(response.status).toBe(400)
     }
   })
@@ -209,7 +221,9 @@ describe('crm notes relay', () => {
   it('hands out a CSRF token and requires it, equal to the browser own cookie, for every write', async () => {
     await start()
     const cookies = await signedInCookies()
-    const csrf = await fetch(`${base}/sam-crm/api/auth/csrf-token`, { headers: { cookie: cookies } })
+    const csrf = await fetch(`${base}/sam-crm/api/auth/csrf-token`, {
+      headers: { cookie: cookies }
+    })
     expect(await csrf.json()).toEqual({ csrfToken: CSRF })
     const csrfCookie = csrf.headers.getSetCookie()[0]
     expect(csrfCookie).toMatch(/^orca_notes_csrf=/)
@@ -248,7 +262,12 @@ describe('crm notes relay', () => {
     const patch = await fetch(`${base}/sam-crm/api/org/notes/n1`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', origin: base, ...headers },
-      body: JSON.stringify({ title: 'A', content: 'B', organization_id: 'other-org', entity_id: 'x' })
+      body: JSON.stringify({
+        title: 'A',
+        content: 'B',
+        organization_id: 'other-org',
+        entity_id: 'x'
+      })
     })
     expect(patch.status).toBe(200)
     expect(JSON.parse(crm.seen[0].body)).toEqual({ title: 'A', content: 'B' })
@@ -342,10 +361,14 @@ describe('crm notes relay', () => {
       vi.spyOn(console, 'info')
     ]
     await start({ loginStatus: 503 })
-    expect((await post('/sam-crm/api/auth/login', { username: 'me', password: PASSWORD })).status).toBe(503)
+    expect(
+      (await post('/sam-crm/api/auth/login', { username: 'me', password: PASSWORD })).status
+    ).toBe(503)
     await new Promise<void>((resolve) => server.close(() => resolve()))
     await start({ loginStatus: 429 })
-    expect((await post('/sam-crm/api/auth/login', { username: 'me', password: PASSWORD })).status).toBe(429)
+    expect(
+      (await post('/sam-crm/api/auth/login', { username: 'me', password: PASSWORD })).status
+    ).toBe(429)
     for (const spy of logs) {
       expect(spy).not.toHaveBeenCalled()
     }

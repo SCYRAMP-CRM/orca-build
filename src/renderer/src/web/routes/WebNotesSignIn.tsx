@@ -86,7 +86,11 @@ export function WebNotesSignIn({
           {problem}
         </p>
       ) : null}
-      <Button type="submit" className="h-11 w-full" disabled={busy || !username.trim() || !password}>
+      <Button
+        type="submit"
+        className="h-11 w-full"
+        disabled={busy || !username.trim() || !password}
+      >
         {busy ? <Loader2Icon aria-hidden className="size-4 animate-spin" /> : null}
         {t('web.notes.signInButton', 'Sign in')}
       </Button>
