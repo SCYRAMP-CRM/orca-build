@@ -5,6 +5,7 @@ import type { HostSectionRow } from '../../../../../shared/sidebar-list/hosts/ho
 import type { WorktreeGroupBy } from '../../../../../shared/sidebar-list/row-types'
 import { injectRemoteChatRows, localProjectKeys } from './inject-remote-chat-rows'
 import { publishLocalProjectKeys } from './local-project-keys-store'
+import { useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
 
 const NO_PROJECTS: ReadonlySet<string> = new Set()
@@ -18,7 +19,14 @@ export function useRowsWithRemoteChats(
   collapsedGroups: ReadonlySet<string>
 ): HostSectionRow[] {
   const model = useOtherComputerChats()
-  const enabled = isWebClientLocation() && groupBy === 'repo' && model.ready && model.connected
+  // The Devices view draws the other computers' threads under their own device, never among this computer's.
+  const view = useChatListView()
+  const enabled =
+    isWebClientLocation() &&
+    view === 'projects' &&
+    groupBy === 'repo' &&
+    model.ready &&
+    model.connected
   const projects = useMemo(() => (enabled ? localProjectKeys(rows) : NO_PROJECTS), [enabled, rows])
   // The block reads the same names, so a chat is in exactly one of the two places.
   useEffect(() => {

@@ -19,7 +19,7 @@ import WorktreeList from './worktree-list/listing/WorktreeList'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
-import { OtherComputersChats } from './other-computers/OtherComputersChats'
+import { ChatListViewHead, ChatListViewTail } from './other-computers/ChatListViews'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/class-names'
@@ -281,7 +281,7 @@ function Sidebar({
               <WorktreeCardsIntroNotice />
             </>
           )}
-          {projectsCollapsed ? null : <OtherComputersChats />}
+          {projectsCollapsed ? null : <ChatListViewHead />}
           <SidebarProjectsListSlot botsShown={botsShown} collapsed={projectsCollapsed}>
             <WorktreeList
               scrollOffsetRef={worktreeScrollOffsetRef}
@@ -299,6 +299,7 @@ function Sidebar({
               projectsCollapseTarget={projectsCollapseTarget}
             />
           </SidebarProjectsListSlot>
+          {projectsCollapsed ? null : <ChatListViewTail />}
           {projectsCollapsed ? null : <WslMovedProjectsSection />}
           {projectsCollapsed ? null : <HiddenProjectsSection />}
         </>

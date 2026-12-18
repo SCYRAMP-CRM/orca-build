@@ -38,7 +38,7 @@ function firstRows(
   return { loose, groups }
 }
 
-function AddressEditor({
+export function AddressEditor({
   computer,
   onSave
 }: {
@@ -59,7 +59,7 @@ function AddressEditor({
           : t('web.otherComputers.stateOffline', 'Offline')
   return (
     <li className="px-2 py-1" data-other-computer={computer.deviceId}>
-      <div className="flex min-h-9 items-center gap-2 text-[12px]">
+      <div className="flex min-h-9 items-center gap-2 text-[12px] pointer-coarse:min-h-11">
         <Monitor aria-hidden className="size-3.5 shrink-0 text-worktree-sidebar-foreground/60" />
         <span className="min-w-0 flex-1 truncate">
           <span className="font-medium">{computer.computerName}</span>
@@ -67,7 +67,7 @@ function AddressEditor({
         </span>
         <button
           type="button"
-          className="min-h-9 shrink-0 rounded px-2 text-[12px] underline-offset-2 hover:underline"
+          className="min-h-9 shrink-0 rounded px-2 text-[12px] underline-offset-2 hover:underline pointer-coarse:min-h-11"
           aria-expanded={open}
           onClick={() => {
             setValue(computer.address ?? '')
@@ -100,7 +100,7 @@ function AddressEditor({
             autoCorrect="off"
             spellCheck={false}
             inputMode="url"
-            className="min-h-10 w-full rounded-md border border-worktree-sidebar-border bg-transparent px-2 text-[13px]"
+            className="min-h-10 w-full rounded-md border border-worktree-sidebar-border bg-transparent px-2 text-[13px] pointer-coarse:min-h-11"
           />
           {failed ? (
             <p role="alert" className="text-[11px] text-destructive">
@@ -109,7 +109,7 @@ function AddressEditor({
           ) : null}
           <button
             type="submit"
-            className="min-h-10 rounded-md bg-worktree-sidebar-foreground/10 px-2 text-[13px] font-medium"
+            className="min-h-10 rounded-md bg-worktree-sidebar-foreground/10 px-2 text-[13px] font-medium pointer-coarse:min-h-11"
           >
             {t('web.otherComputers.addressSave', 'Save address')}
           </button>
@@ -151,7 +151,7 @@ export function OtherComputersChats(): React.JSX.Element | null {
         type="button"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
-        className="flex min-h-10 w-full items-center gap-1.5 px-2 text-left text-[13px] font-semibold text-worktree-sidebar-foreground"
+        className="flex min-h-10 w-full items-center gap-1.5 px-2 text-left text-[13px] font-semibold text-worktree-sidebar-foreground pointer-coarse:min-h-11"
       >
         <Chevron aria-hidden className="size-3.5 shrink-0" />
         <span className="flex-1">{t('web.otherComputers.title', 'Other computers')}</span>
@@ -209,7 +209,7 @@ export function OtherComputersChats(): React.JSX.Element | null {
               {blockChatCount(placement) > FIRST_ROWS ? (
                 <button
                   type="button"
-                  className="min-h-10 px-2 text-left text-[12px] underline-offset-2 hover:underline"
+                  className="min-h-10 px-2 text-left text-[12px] underline-offset-2 hover:underline pointer-coarse:min-h-11"
                   onClick={() => setShowAll((current) => !current)}
                 >
                   {showAll
@@ -234,7 +234,7 @@ export function OtherComputersChats(): React.JSX.Element | null {
           ) : null}
           <a
             href={manageHref}
-            className="block min-h-10 px-2 py-2 text-[12px] underline-offset-2 hover:underline"
+            className="block min-h-10 px-2 py-2 text-[12px] underline-offset-2 hover:underline pointer-coarse:min-h-11"
           >
             {t('web.otherComputers.manage', 'Connect or disconnect a computer')}
           </a>
