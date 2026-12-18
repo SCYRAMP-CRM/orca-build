@@ -1,9 +1,31 @@
-import { HomeIcon, MessagesSquareIcon, TerminalSquareIcon, type LucideIcon } from 'lucide-react'
+import {
+  HomeIcon,
+  MessagesSquareIcon,
+  StickyNoteIcon,
+  TerminalSquareIcon,
+  type LucideIcon
+} from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { WEB_ROUTES, type WebRoute } from './web-route'
 
 type PageDetails = { label: string; hint: string; icon: LucideIcon }
 export type WebRouteChoice = PageDetails & { route: WebRoute }
+/** A Search pages entry: a page of the web app, or an action such as the CRM notes. */
+export type WebSearchChoice = PageDetails & { id: string; route?: WebRoute; action?: 'notes' }
+
+/** Every page, then the CRM notes (the touch way to Alt+N). */
+export function webSearchChoices(t: Translate): WebSearchChoice[] {
+  return [
+    ...webRouteChoices(t).map((choice): WebSearchChoice => ({ ...choice, id: choice.route })),
+    {
+      id: 'notes',
+      action: 'notes',
+      label: t('web.routes.notes', 'Notes'),
+      hint: t('web.routes.notesHint', 'Your private CRM notebook (Alt+N)'),
+      icon: StickyNoteIcon
+    }
+  ]
+}
 
 export function webRouteChoices(t: Translate): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
@@ -30,7 +52,7 @@ const fold = (value: string): string => value.toLowerCase().normalize('NFKD').re
 const WORD_BREAKS = /[\s\-_/.:()]+/
 
 /** Ranks a choice like the Shubham Agentic search: whole name, name start, word start, inside the name, then its hint. */
-function score(choice: WebRouteChoice, query: string): number {
+function score(choice: PageDetails, query: string): number {
   const name = fold(choice.label)
   const hint = fold(choice.hint)
   const terms = fold(query).split(/\s+/).filter(Boolean)
@@ -62,10 +84,10 @@ function score(choice: WebRouteChoice, query: string): number {
   return total / terms.length
 }
 
-export function filterWebRouteChoices(
-  choices: readonly WebRouteChoice[],
+export function filterWebRouteChoices<T extends PageDetails>(
+  choices: readonly T[],
   query: string
-): WebRouteChoice[] {
+): T[] {
   if (!query.trim()) {
     return [...choices]
   }

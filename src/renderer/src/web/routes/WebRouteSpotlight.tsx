@@ -8,7 +8,7 @@ import { cn } from '@/lib/class-names'
 import { handleImeOverlayEscape } from '@/lib/text-input/ime/ime-overlay-escape'
 import { handleOverlayCloseAutoFocus } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { useTranslate } from '@/i18n/use-translate'
-import { filterWebRouteChoices, type WebRouteChoice } from './web-route-search-model'
+import { filterWebRouteChoices, type WebSearchChoice } from './web-route-search-model'
 import type { WebRoute } from './web-route'
 
 const FIELD_ID = 'web-route-spotlight-field'
@@ -33,9 +33,9 @@ function SpotlightBody({
   current,
   onChoose
 }: {
-  choices: readonly WebRouteChoice[]
+  choices: readonly WebSearchChoice[]
   current: WebRoute
-  onChoose: (route: WebRoute) => void
+  onChoose: (choice: WebSearchChoice) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
@@ -59,7 +59,7 @@ function SpotlightBody({
       setActive(Math.max(activeIndex - 6, 0))
     } else if (event.key === 'Enter') {
       if (results[activeIndex]) {
-        onChoose(results[activeIndex].route)
+        onChoose(results[activeIndex])
       }
     } else {
       return
@@ -111,10 +111,10 @@ function SpotlightBody({
         ) : (
           results.map((choice, index) => {
             const Icon = choice.icon
-            const isCurrent = choice.route === current
+            const isCurrent = choice.route !== undefined && choice.route === current
             const selected = index === activeIndex
             return (
-              <div key={choice.route} role="presentation">
+              <div key={choice.id} role="presentation">
                 {!query.trim() && index === 0 ? (
                   <p
                     aria-hidden
@@ -131,7 +131,7 @@ function SpotlightBody({
                   data-current={isCurrent}
                   data-selected={selected}
                   onMouseMove={() => index !== activeIndex && setActive(index)}
-                  onClick={() => onChoose(choice.route)}
+                  onClick={() => onChoose(choice)}
                   className="jump-palette-item data-[current=true]:bg-accent flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 transition-colors"
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-muted text-foreground">
@@ -187,9 +187,9 @@ export function WebRouteSpotlight({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  choices: readonly WebRouteChoice[]
+  choices: readonly WebSearchChoice[]
   current: WebRoute
-  onChoose: (route: WebRoute) => void
+  onChoose: (choice: WebSearchChoice) => void
   restoreFocusTo: React.RefObject<HTMLElement | null>
 }): React.JSX.Element {
   const t = useTranslate()

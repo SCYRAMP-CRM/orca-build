@@ -3,20 +3,22 @@ import { SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { WebRouteSpotlight } from './WebRouteSpotlight'
-import { webRouteChoices } from './web-route-search-model'
+import { webSearchChoices, type WebSearchChoice } from './web-route-search-model'
 import type { WebRoute } from './web-route'
 
 export function WebRouteSearch({
   route,
-  onNavigate
+  onNavigate,
+  onOpenNotes
 }: {
   route: WebRoute
   onNavigate: (route: WebRoute) => void
+  onOpenNotes: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const choices = useMemo(() => webRouteChoices(t), [t])
+  const choices = useMemo(() => webSearchChoices(t), [t])
 
   return (
     <>
@@ -41,9 +43,13 @@ export function WebRouteSearch({
         choices={choices}
         current={route}
         restoreFocusTo={triggerRef}
-        onChoose={(next) => {
+        onChoose={(choice: WebSearchChoice) => {
           setOpen(false)
-          onNavigate(next)
+          if (choice.action === 'notes') {
+            onOpenNotes()
+          } else if (choice.route) {
+            onNavigate(choice.route)
+          }
         }}
       />
     </>
