@@ -4,15 +4,17 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const target = vi.hoisted(() => ({
-  pane: null as null | {
-    terminal: {
-      input: ReturnType<typeof vi.fn>
-      modes: { applicationCursorKeysMode: boolean }
-      textarea?: HTMLTextAreaElement
-      focus: () => void
-    }
-  },
+type FakePane = {
+  terminal: {
+    input: ReturnType<typeof vi.fn>
+    modes: { applicationCursorKeysMode: boolean }
+    textarea?: HTMLTextAreaElement
+    focus: () => void
+  }
+}
+
+const target = vi.hoisted((): { pane: FakePane | null; onScreen: boolean } => ({
+  pane: null,
   onScreen: true
 }))
 
@@ -51,7 +53,11 @@ function pointerDown(element: Element): PointerEvent {
 }
 
 function key(id: string): HTMLButtonElement {
-  return container.querySelector(`[data-terminal-touch-key="${id}"]`) as HTMLButtonElement
+  const button = container.querySelector(`[data-terminal-touch-key="${id}"]`)
+  if (!(button instanceof HTMLButtonElement)) {
+    throw new Error(`no ${id} key`)
+  }
+  return button
 }
 
 beforeEach(() => {
@@ -161,7 +167,10 @@ describe('the Tab and arrow key row', () => {
   it('Ctrl arms for the next typed character, which goes out as its control code', () => {
     setPointer(true)
     mount()
-    const ctrl = container.querySelector('[aria-pressed]') as HTMLButtonElement
+    const ctrl = container.querySelector('[aria-pressed]')
+    if (!(ctrl instanceof HTMLButtonElement)) {
+      throw new Error('no Ctrl key')
+    }
     act(() => ctrl.click())
     expect(ctrl.getAttribute('aria-pressed')).toBe('true')
     const helper = document.createElement('textarea')

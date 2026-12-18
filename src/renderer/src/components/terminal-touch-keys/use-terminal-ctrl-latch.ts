@@ -38,7 +38,7 @@ export function useTerminalCtrlLatch(send: (bytes: string) => void): {
     // Soft keyboards type through input events; a hardware keyboard sends key events.
     const onBeforeInput = (event: Event): void => {
       if (isTerminalInput(event.target)) {
-        consume((event as InputEvent).data, event)
+        consume(event instanceof InputEvent ? event.data : null, event)
       }
     }
     const onKeyDown = (event: KeyboardEvent): void => {

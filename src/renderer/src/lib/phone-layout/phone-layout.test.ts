@@ -17,12 +17,12 @@ function stubScreen(matches: Record<string, boolean>, webClient = true): void {
     addEventListener: () => undefined,
     removeEventListener: () => undefined
   }))
-  ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = webClient
+  Reflect.set(window, '__ORCA_WEB_CLIENT__', webClient)
 }
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  delete (window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__
+  Reflect.deleteProperty(window, '__ORCA_WEB_CLIENT__')
 })
 
 describe('phone layout rule', () => {

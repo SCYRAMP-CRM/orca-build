@@ -20,6 +20,14 @@ function setPointer(coarse: boolean): void {
 }
 
 let container: HTMLDivElement
+
+function firstButton(): HTMLButtonElement {
+  const button = container.querySelector('button')
+  if (!button) {
+    throw new Error('no button rendered')
+  }
+  return button
+}
 let root: ReturnType<typeof createRoot>
 
 beforeEach(() => {
@@ -40,7 +48,7 @@ describe('the suggestion accept button', () => {
     setPointer(true)
     const onAccept = vi.fn()
     act(() => root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={onAccept} />))
-    const button = container.querySelector('button') as HTMLButtonElement
+    const button = firstButton()
     expect(container.querySelector('[data-native-chat-prompt-suggestion-touch]')).not.toBeNull()
     expect(button.className).toContain('size-11')
     expect(button.getAttribute('aria-label')).toBe('Accept suggestion')
@@ -52,7 +60,7 @@ describe('the suggestion accept button', () => {
   it('keeps the message box focused when pressed', () => {
     setPointer(true)
     act(() => root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={() => {}} />))
-    const button = container.querySelector('button') as HTMLButtonElement
+    const button = firstButton()
     const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
     act(() => {
       button.dispatchEvent(down)

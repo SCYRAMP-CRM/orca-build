@@ -31,6 +31,12 @@ export const TERMINAL_TOUCH_KEYS: readonly TerminalTouchKey[] = [
   { id: 'shiftTab', label: '⇧Tab', ariaLabel: 'Shift Tab', repeatable: false }
 ]
 
+const FIXED_BYTES: Partial<Record<TerminalTouchKeyId, string>> = {
+  escape: '\x1b',
+  tab: '\t',
+  shiftTab: '\x1b[Z'
+}
+
 const ARROW_FINAL: Partial<Record<TerminalTouchKeyId, string>> = {
   arrowUp: 'A',
   arrowDown: 'B',
@@ -43,16 +49,11 @@ export function terminalTouchKeyBytes(
   id: TerminalTouchKeyId,
   options: { applicationCursorKeys?: boolean } = {}
 ): string {
-  switch (id) {
-    case 'escape':
-      return '\x1b'
-    case 'tab':
-      return '\t'
-    case 'shiftTab':
-      return '\x1b[Z'
-    default:
-      return `${options.applicationCursorKeys ? '\x1bO' : '\x1b['}${ARROW_FINAL[id]}`
+  const arrow = ARROW_FINAL[id]
+  if (arrow !== undefined) {
+    return `${options.applicationCursorKeys ? '\x1bO' : '\x1b['}${arrow}`
   }
+  return FIXED_BYTES[id] ?? ''
 }
 
 /** Ctrl applied to one typed character (Ctrl+C is 0x03); null when the character has no control code. */

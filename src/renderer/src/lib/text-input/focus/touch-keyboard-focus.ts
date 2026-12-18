@@ -29,15 +29,13 @@ export function shouldSkipProgrammaticTerminalFocus(now: number = performance.no
   return isSoftKeyboardDevice() && now - lastTerminalUserFocusAt > TERMINAL_TAP_GRACE_MS
 }
 
-type FocusableTerminal = { focus: (...args: never[]) => void }
-
 /** Makes `terminal.focus()` obey shouldSkipProgrammaticTerminalFocus, so no caller has to know. */
-export function installTouchTerminalFocusGuard(terminal: FocusableTerminal): void {
-  const original = terminal.focus.bind(terminal) as (...args: unknown[]) => void
-  terminal.focus = ((...args: unknown[]) => {
+export function installTouchTerminalFocusGuard(terminal: { focus: () => void }): void {
+  const original = terminal.focus.bind(terminal)
+  terminal.focus = () => {
     if (shouldSkipProgrammaticTerminalFocus()) {
       return
     }
-    original(...args)
-  }) as FocusableTerminal['focus']
+    original()
+  }
 }
