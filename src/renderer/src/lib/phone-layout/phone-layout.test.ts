@@ -2,15 +2,29 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  PHONE_LAYOUT_MEDIA,
+  PHONE_NARROW_MAX_WIDTH,
+  PHONE_POINTER_MEDIA,
+  PHONE_SHORT_MAX_HEIGHT,
   TOUCH_KEYS_MEDIA,
   isPhoneLayout,
+  isPhoneSize,
+  nextStableViewport,
   isTouchKeyDevice,
   shouldShowTouchKeys
 } from './phone-layout'
 import { omitPhoneLocalUiFields } from './phone-local-ui-fields'
 
-function stubScreen(matches: Record<string, boolean>, webClient = true): void {
+function setViewport(size: { width: number; height: number }): void {
+  Reflect.set(window, 'innerWidth', size.width)
+  Reflect.set(window, 'innerHeight', size.height)
+}
+
+function stubScreen(
+  matches: Record<string, boolean>,
+  webClient = true,
+  size = { width: 390, height: 844 }
+): void {
+  setViewport(size)
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: matches[query] === true,
     media: query,
@@ -27,23 +41,74 @@ afterEach(() => {
 
 describe('phone layout rule', () => {
   it('needs a finger as the main pointer and a narrow or short screen', () => {
-    expect(PHONE_LAYOUT_MEDIA).toContain('(pointer: coarse)')
-    expect(PHONE_LAYOUT_MEDIA).toContain('max-width: 700px')
-    expect(PHONE_LAYOUT_MEDIA).toContain('max-height: 500px')
+    expect(PHONE_POINTER_MEDIA).toBe('(pointer: coarse)')
+    expect(PHONE_NARROW_MAX_WIDTH).toBe(700)
+    expect(PHONE_SHORT_MAX_HEIGHT).toBe(500)
+    expect(isPhoneSize({ coarsePointer: true, width: 390, stableHeight: 844 })).toBe(true)
+    expect(isPhoneSize({ coarsePointer: true, width: 844, stableHeight: 390 })).toBe(true)
+    expect(isPhoneSize({ coarsePointer: true, width: 1280, stableHeight: 800 })).toBe(false)
+    expect(isPhoneSize({ coarsePointer: false, width: 390, stableHeight: 844 })).toBe(false)
   })
 
   it('is on for a phone in the web client', () => {
-    stubScreen({ [PHONE_LAYOUT_MEDIA]: true })
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, true, { width: 390, height: 844 })
     expect(isPhoneLayout()).toBe(true)
   })
 
   it('is off for a desktop or tablet screen', () => {
-    stubScreen({ [PHONE_LAYOUT_MEDIA]: false })
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, true, { width: 1280, height: 800 })
+    expect(isPhoneLayout()).toBe(false)
+    stubScreen({ [PHONE_POINTER_MEDIA]: false }, true, { width: 390, height: 844 })
     expect(isPhoneLayout()).toBe(false)
   })
 
   it('is never on in the desktop app, whatever the window size', () => {
-    stubScreen({ [PHONE_LAYOUT_MEDIA]: true }, false)
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, false, { width: 390, height: 844 })
+    expect(isPhoneLayout()).toBe(false)
+  })
+})
+
+describe('the soft keyboard does not change the layout', () => {
+  it('keeps the tallest height at one width', () => {
+    const open = nextStableViewport(null, { width: 1280, height: 800 })
+    expect(nextStableViewport(open, { width: 1280, height: 400 })).toEqual({ width: 1280, height: 800 })
+    expect(nextStableViewport(open, { width: 1280, height: 820 })).toEqual({ width: 1280, height: 820 })
+  })
+
+  it('starts over when the width changes (rotation)', () => {
+    const portrait = nextStableViewport(null, { width: 800, height: 1280 })
+    expect(nextStableViewport(portrait, { width: 1280, height: 800 })).toEqual({
+      width: 1280,
+      height: 800
+    })
+  })
+
+  it('stays a desktop layout on a wide touch screen while the keyboard shrinks the page', () => {
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, true, { width: 1280, height: 800 })
+    expect(isPhoneLayout()).toBe(false)
+    setViewport({ width: 1280, height: 400 })
+    expect(isPhoneLayout()).toBe(false)
+    setViewport({ width: 980, height: 1800 })
+    expect(isPhoneLayout()).toBe(false)
+    setViewport({ width: 980, height: 450 })
+    expect(isPhoneLayout()).toBe(false)
+  })
+
+  it('stays the phone layout on a phone while the keyboard shrinks the page', () => {
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, true, { width: 390, height: 844 })
+    expect(isPhoneLayout()).toBe(true)
+    setViewport({ width: 390, height: 420 })
+    expect(isPhoneLayout()).toBe(true)
+    setViewport({ width: 844, height: 390 })
+    expect(isPhoneLayout()).toBe(true)
+    setViewport({ width: 844, height: 190 })
+    expect(isPhoneLayout()).toBe(true)
+  })
+
+  it('turns the phone layout on for a really short wide screen, then off for a tall one', () => {
+    stubScreen({ [PHONE_POINTER_MEDIA]: true }, true, { width: 1000, height: 480 })
+    expect(isPhoneLayout()).toBe(true)
+    setViewport({ width: 1100, height: 900 })
     expect(isPhoneLayout()).toBe(false)
   })
 })
