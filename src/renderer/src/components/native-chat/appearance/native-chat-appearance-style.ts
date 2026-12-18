@@ -1,4 +1,5 @@
 import './native-chat-appearance.css'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -77,7 +78,10 @@ export function usesNativeChatSystemFont(
   settings: Partial<GlobalSettings> | null | undefined
 ): boolean {
   const appFont = settings?.appFontFamily?.trim() ?? ''
-  return !appFont || appFont.toLowerCase() === DEFAULT_APP_FONT_FAMILY.toLowerCase()
+  return (
+    !isWebClientLocation() &&
+    (!appFont || appFont.toLowerCase() === DEFAULT_APP_FONT_FAMILY.toLowerCase())
+  )
 }
 
 export function selectNativeChatAppearanceSettings(

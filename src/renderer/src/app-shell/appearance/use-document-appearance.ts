@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
+import { buildAppFontFamily, uiFamily } from '@/app-shell/appearance/app-font-family'
 import { applyCodeFontSmoothing } from '@/lib/editor/appearance/code-font-smoothing'
 import { applyMarkdownCodeFontFamily } from '@/lib/editor/appearance/markdown-code-font'
 import { useSplitDividerSetting } from '@/hooks/theme/use-split-divider-setting'
@@ -157,7 +157,7 @@ export function useDocumentAppearance(): void {
   useEffect(() => {
     document.documentElement.style.setProperty(
       '--app-font-family',
-      buildAppFontFamily(appFontFamily)
+      buildAppFontFamily(uiFamily(appFontFamily))
     )
   }, [appFontFamily])
 

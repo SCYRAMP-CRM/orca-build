@@ -1,3 +1,12 @@
+@import './space-grotesk/index.css';
+@import './page-picker.css';
+
+/* Before a host supplies appearance settings. The web entry owns this stylesheet. */
+:root {
+  --app-font-family:
+    'Space Grotesk', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
 /* Why: the Orca root sizes itself to the whole viewport; inside the shell it fills the space above the bar. */
 [data-web-route-main] > .app-layout {
   height: 100%;
@@ -6,19 +15,9 @@
 
 /* The Android wrapper locks the page scale and expands every button's pseudo-element.
  * These controls have their own full-size targets, so adjacent taps must not overlap. */
-[data-web-view-bar],
 [data-web-view-keys] {
   --key: var(--orca-touch-size, 44px);
 }
-[data-web-view-bar] {
-  gap: 4px;
-  padding: 4px;
-  height: auto !important;
-  padding-block: calc(8 * var(--orca-unit, 1px));
-  min-height: calc(var(--key) + 8px);
-}
-[data-web-view-bar] > a[target],
-[data-web-view-bar] > button,
 [data-web-view-keys] > button {
   height: var(--key);
   min-height: var(--key);
@@ -29,13 +28,6 @@
   gap: 2px;
   font-size: calc(var(--key) * 0.25);
 }
-[data-web-view-bar] > button:not(:first-of-type),
-[data-web-view-bar] > a[target],
-[data-web-view-bar] > button[data-web-view-action] {
-  flex-direction: column;
-}
-[data-web-view-bar] > a[target] svg,
-[data-web-view-bar] > button svg,
 [data-web-view-keys] > button svg {
   width: calc(var(--key) * 0.43);
   height: calc(var(--key) * 0.43);
@@ -66,22 +58,6 @@
   max-width: calc(var(--key) * 1.8);
   height: auto;
 }
-[data-web-view-bar] > button:first-of-type {
-  overflow: hidden;
-}
-
-[data-web-view-bar] > button[aria-expanded]:not([aria-haspopup]) {
-  max-width: calc(var(--key) * 1.3);
-  white-space: normal;
-}
-[data-web-view-bar] > a:not([target]) {
-  width: var(--key);
-  height: var(--key);
-}
-[data-web-view-bar] > button:first-of-type svg {
-  flex-shrink: 0;
-}
-
 /* Stop vertical chaining here. Nested code blocks and panels keep their own scroll axes. */
 html[data-orca-message-size],
 html[data-orca-message-size] body,

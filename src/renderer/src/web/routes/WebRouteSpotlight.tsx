@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import * as DialogPrimitive from 'radix-ui/dialog'
-import { CheckIcon, CornerDownLeftIcon, SearchIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  CornerDownLeftIcon,
+  SearchIcon,
+  SearchXIcon,
+  XIcon,
+  CircleXIcon
+} from 'lucide-react'
 import { DialogOverlay } from '@/components/ui/dialog'
 import { usePortalContainer } from '@/components/ui/portal-container-context'
 import { OverlayFocusScope, useOverlayFocusScope } from '@/components/ui/use-overlay-focus-scope'
@@ -44,8 +51,14 @@ function SpotlightBody({
   const activeIndex = Math.min(active, Math.max(0, results.length - 1))
   const activeOption = results[activeIndex] ? optionId(activeIndex) : undefined
 
+  useLayoutEffect(() => {
+    if (activeOption) {
+      document.getElementById(activeOption)?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [activeOption, query])
+
   const onKeyDown = (event: React.KeyboardEvent): void => {
-    if (event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.target !== document.getElementById(FIELD_ID)) {
       return
     }
     const last = Math.max(0, results.length - 1)
@@ -68,44 +81,60 @@ function SpotlightBody({
   }
 
   return (
-    <div onKeyDown={onKeyDown}>
-      <div className="flex items-center gap-2 border-b border-border px-4">
-        <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <input
-          id={FIELD_ID}
-          type="text"
-          role="combobox"
-          aria-expanded
-          aria-controls={LIST_ID}
-          aria-activedescendant={activeOption}
-          aria-label={t('web.routes.searchLabel', 'Search pages')}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setActive(0)
-          }}
-          placeholder={t('web.routes.searchPlaceholder', 'Search pages…')}
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          className="h-12 min-w-0 flex-1 bg-transparent text-[16px] leading-[1.55] text-foreground placeholder:text-muted-foreground focus:outline-none"
-        />
-        <Kbd className="pointer-coarse:hidden">{t('web.routes.escape', 'Esc')}</Kbd>
+    <div data-slot="page-picker" onKeyDown={onKeyDown}>
+      <div data-slot="page-picker-tools">
+        <div data-slot="page-picker-field">
+          <SearchIcon aria-hidden />
+          <input
+            id={FIELD_ID}
+            type="text"
+            role="combobox"
+            aria-expanded
+            aria-controls={LIST_ID}
+            aria-activedescendant={activeOption}
+            aria-label={t('web.routes.searchLabel', 'Search pages')}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
+            placeholder={t('web.routes.searchPlaceholder', 'Search pages…')}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            className="min-w-0 flex-1 bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label={t('agentPicker.clearSearch', 'Clear search')}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setActive(0)
+                setQuery('')
+                document.getElementById(FIELD_ID)?.focus({ preventScroll: true })
+              }}
+            >
+              <CircleXIcon aria-hidden />
+            </button>
+          )}
+        </div>
+        <DialogPrimitive.Close aria-label={t('auto.components.ui.dialog.f26c4baeda', 'Close')}>
+          <XIcon aria-hidden />
+        </DialogPrimitive.Close>
       </div>
       <div
         id={LIST_ID}
         role="listbox"
         aria-label={t('web.routes.searchResults', 'Results')}
         aria-activedescendant={activeOption}
-        className="max-h-[min(46dvh,420px)] overflow-y-auto scrollbar-sleek overscroll-contain rounded-[12px] p-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="min-h-0 overflow-y-auto scrollbar-sleek overscroll-contain outline-none"
       >
         {results.length === 0 ? (
-          <p
-            role="status"
-            className="px-3 py-8 text-center text-[14px] leading-[1.5] text-muted-foreground"
-          >
+          <p role="status" data-slot="page-picker-empty" className="text-muted-foreground">
+            <SearchXIcon aria-hidden />
             {t('web.routes.searchEmpty', 'Nothing matches “{{query}}”.', { query: query.trim() })}
           </p>
         ) : (
@@ -118,7 +147,8 @@ function SpotlightBody({
                 {!query.trim() && index === 0 ? (
                   <p
                     aria-hidden
-                    className="px-3 pt-0.5 pb-1 text-[13px] leading-[1.4] text-muted-foreground"
+                    data-slot="page-picker-label"
+                    className="font-semibold text-muted-foreground uppercase"
                   >
                     {t('web.routes.searchGroup', 'Pages')}
                   </p>
@@ -130,18 +160,18 @@ function SpotlightBody({
                   aria-current={isCurrent ? 'page' : undefined}
                   data-current={isCurrent}
                   data-selected={selected}
-                  onMouseMove={() => index !== activeIndex && setActive(index)}
+                  onPointerMove={(event) => {
+                    if (event.pointerType === 'mouse' && index !== activeIndex) {
+                      setActive(index)
+                    }
+                  }}
                   onClick={() => onChoose(choice)}
-                  className="jump-palette-item data-[current=true]:bg-accent flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 transition-colors"
+                  className="jump-palette-item flex cursor-pointer items-center motion-safe:transition-colors"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-muted text-foreground">
-                    <Icon aria-hidden className="size-[18px]" />
-                  </span>
+                  <Icon aria-hidden className="text-muted-foreground" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] leading-[1.4] font-medium text-foreground">
-                      {choice.label}
-                    </span>
-                    <span className="block truncate text-[13px] leading-[1.4] text-muted-foreground">
+                    <span className="block font-semibold text-foreground">{choice.label}</span>
+                    <span data-slot="page-picker-hint" className="block text-muted-foreground">
                       <span className="sr-only">{t('web.routes.searchKind', 'Page')}, </span>
                       {choice.hint}
                     </span>
@@ -165,6 +195,10 @@ function SpotlightBody({
         </span>
         <span>
           <Kbd>↵</Kbd> {t('web.routes.searchOpen', 'open')}
+        </span>
+        <span className="ml-auto">
+          <Kbd>{t('web.routes.escape', 'Esc')}</Kbd>{' '}
+          {t('auto.components.ui.dialog.f26c4baeda', 'Close')}
         </span>
       </div>
       <p role="status" className="sr-only">
@@ -205,7 +239,7 @@ export function WebRouteSpotlight({
             ref={focusScopeRef}
             data-slot="web-route-spotlight"
             aria-describedby={undefined}
-            className="fixed top-[max(env(safe-area-inset-top),12px)] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[24px] border border-floating-border bg-dialog-surface text-foreground shadow-[0_12px_32px_rgba(0,0,0,0.12)] outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:top-[12vh] dark:shadow-[0_16px_48px_rgba(0,0,0,0.6)]"
+            className="fixed left-1/2 z-50 -translate-x-1/2 overflow-hidden rounded-xl border border-floating-border bg-popover text-popover-foreground shadow-floating outline-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0"
             onEscapeKeyDown={(event) => handleImeOverlayEscape(event)}
             onOpenAutoFocus={(event) => {
               event.preventDefault()

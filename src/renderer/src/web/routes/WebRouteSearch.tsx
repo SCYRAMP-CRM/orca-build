@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchIcon } from 'lucide-react'
+import { androidBridge } from '@/lib/phone-layout/android-web-view'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { WebRouteSpotlight } from './WebRouteSpotlight'
@@ -20,10 +21,26 @@ export function WebRouteSearch({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const choices = useMemo(() => webSearchChoices(t), [t])
 
+  useEffect(() => {
+    const bridge = androidBridge()
+    if (!open || !bridge) {
+      return
+    }
+    const close = (): void => setOpen(false)
+    window.addEventListener('orca-close-search', close)
+    bridge.postMessage(JSON.stringify({ t: 'orca-search', open: true }))
+    return () => {
+      window.removeEventListener('orca-close-search', close)
+      bridge.postMessage(JSON.stringify({ t: 'orca-search', open: false }))
+    }
+  }, [open])
+
   return (
     <>
       <Button
         ref={triggerRef}
+        data-page-launch=""
+        aria-label={t('web.routes.searchLabel', 'Search pages')}
         type="button"
         variant="web-nav"
         size="web-nav"
@@ -33,7 +50,10 @@ export function WebRouteSearch({
         onClick={() => setOpen(true)}
       >
         <SearchIcon aria-hidden className="size-5" />
-        <span className="truncate font-normal text-muted-foreground">
+        <span data-slot="page-launch-compact" className="truncate">
+          {t('web.routes.search', 'Search')}
+        </span>
+        <span data-slot="page-launch-full" className="truncate">
           {t('web.routes.searchLabel', 'Search pages')}
         </span>
       </Button>
