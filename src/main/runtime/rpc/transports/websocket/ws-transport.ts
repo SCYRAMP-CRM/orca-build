@@ -4,6 +4,7 @@ import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
 import { answerWithoutWebClient, createStaticWebClientHandler } from './static-web-client-handler'
+import { createCrmNotesRelay, crmNotesRelayConfigured } from './crm-notes-relay'
 import {
   attachNodeWebSocketLifecycle,
   clearNodeWebSocketPreAuthTimer,
@@ -226,9 +227,20 @@ export class WebSocketTransport implements RpcTransport {
   private async tryListen(port: number): Promise<void> {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
-    const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
-    )
+    const webClient = this.staticRoot
+      ? createStaticWebClientHandler(this.staticRoot)
+      : answerWithoutWebClient
+    // The Notes relay answers only its own allow-listed routes, and only while its switch file exists in the profile.
+    const notesRelay = createCrmNotesRelay({
+      enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA)
+    })
+    const httpServer = createHttpServer((request, response) => {
+      if (notesRelay.handles(request.url)) {
+        void notesRelay.handle(request, response)
+        return
+      }
+      webClient(request, response)
+    })
 
     await new Promise<void>((resolve, reject) => {
       httpServer.once('error', reject)

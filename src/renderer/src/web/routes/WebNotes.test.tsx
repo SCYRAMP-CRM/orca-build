@@ -24,6 +24,8 @@ function fakeClient(
     update: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
     reorder: vi.fn(async () => {}),
+    signIn: vi.fn(async () => 'ok' as const),
+    signOut: vi.fn(async () => {}),
     ...over
   } as never
 }
@@ -147,25 +149,91 @@ describe('WebNotes', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('asks for the CRM sign-in, offers Try again, and reloads', async () => {
-    const load = vi
-      .fn()
-      .mockRejectedValueOnce(new NotesError('signed-out', 'x'))
-      .mockResolvedValue({ userId: 'u1', notes: [note('a', 'Alpha')] })
-    render(<WebNotes client={fakeClient({ load })} onClose={() => {}} />)
-    expect(await screen.findByText('Sign in to the CRM to see your notes.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open the CRM sign-in' }).getAttribute('href')).toBe(
-      '/?page=crm'
-    )
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  it('says notes are off when there is no client', async () => {
+    render(<WebNotes client={null} onClose={() => {}} />)
+    expect(await screen.findByText('Notes are not turned on for this computer.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+})
+
+
+describe('WebNotes sign-in on the Build web app', () => {
+  it('shows a sign-in form when signed out, then loads the notes after a good sign-in', async () => {
+    let signedIn = false
+    const client = fakeClient({
+      load: vi.fn(async () => {
+        if (!signedIn) {
+          throw new NotesError('signed-out', 'Sign in')
+        }
+        return { userId: 'u1', notes: [note('a', 'Alpha')] }
+      }),
+      signIn: vi.fn(async () => {
+        signedIn = true
+        return 'ok' as const
+      })
     })
-    await waitFor(() => expect(screen.getByDisplayValue('Alpha')).toBeTruthy())
+    render(<WebNotes client={client} onClose={() => {}} />)
+    const name = await screen.findByLabelText('CRM user name or email')
+    const password = screen.getByLabelText('Password') as HTMLInputElement
+    expect(password.type).toBe('password')
+    fireEvent.change(name, { target: { value: 'me@example.test' } })
+    fireEvent.change(password, { target: { value: 'secret words' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    })
+    expect(client.signIn).toHaveBeenCalledWith('me@example.test', 'secret words')
+    expect(await screen.findByDisplayValue('Alpha')).toBeTruthy()
   })
 
-  it('says notes need the Dev CRM sign-in when there is no CRM front', async () => {
-    render(<WebNotes client={null} onClose={() => {}} />)
-    expect(await screen.findByText(/need the CRM sign-in of Orca Dev/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  it('says why a sign-in failed, clears the password and keeps the form', async () => {
+    const client = fakeClient({
+      load: vi.fn(async () => {
+        throw new NotesError('signed-out', 'Sign in')
+      }),
+      signIn: vi.fn(async () => 'wrong' as const)
+    })
+    render(<WebNotes client={client} onClose={() => {}} />)
+    fireEvent.change(await screen.findByLabelText('CRM user name or email'), {
+      target: { value: 'me' }
+    })
+    const password = screen.getByLabelText('Password') as HTMLInputElement
+    fireEvent.change(password, { target: { value: 'nope' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    })
+    expect(screen.getByRole('alert').textContent).toContain('Sign-in failed')
+    expect(password.value).toBe('')
+  })
+
+  it('signs out from the header and returns to the form', async () => {
+    let out = false
+    const client = fakeClient({
+      load: vi.fn(async () => {
+        if (out) {
+          throw new NotesError('signed-out', 'Sign in')
+        }
+        return { userId: 'u1', notes: [note('a', 'Alpha')] }
+      }),
+      signOut: vi.fn(async () => {
+        out = true
+      })
+    })
+    render(<WebNotes client={client} onClose={() => {}} />)
+    await screen.findByDisplayValue('Alpha')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    })
+    expect(client.signOut).toHaveBeenCalled()
+    expect(await screen.findByLabelText('Password')).toBeTruthy()
+  })
+
+  it('says notes are off when the server has the relay switched off', async () => {
+    const client = fakeClient({
+      load: vi.fn(async () => {
+        throw new NotesError('unavailable', 'off')
+      })
+    })
+    render(<WebNotes client={client} onClose={() => {}} />)
+    expect(await screen.findByText('Notes are not turned on for this computer.')).toBeTruthy()
   })
 })

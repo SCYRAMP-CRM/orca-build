@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-// The CRM's personal notebook (entity type "user", entity id = the signed-in user), reached through the
-// Orca Dev CRM sign-in front: it keeps the CRM token on the server and passes only these routes
-// (`config/scripts/browser-crm-gate/sam-crm-api.mjs`). Nothing here reads, stores or logs a token.
+// The CRM's personal notebook (entity type "user", entity id = the signed-in user). On the Build web app the
+// Orca server answers these routes itself (`src/main/runtime/rpc/transports/websocket/crm-notes-relay.ts`): it
+// forwards only the sign-in and the notes routes to the CRM and keeps the CRM token in an HttpOnly cookie of this
+// browser. Nothing here reads, stores or logs a token; the password is sent once, never kept.
 
 export const NOTES_API = '/sam-crm/api'
 const ENTITY = 'user'
@@ -55,7 +56,12 @@ export type NotesClient = {
   remove(id: string): Promise<void>
   /** Saves the full list order: sort order becomes the index of each id. */
   reorder(ids: string[]): Promise<void>
+  /** Signs in to the CRM through the Orca server. The token stays in an HttpOnly cookie, never in the page. */
+  signIn(username: string, password: string): Promise<SignInResult>
+  signOut(): Promise<void>
 }
+
+export type SignInResult = 'ok' | 'wrong' | 'limited' | 'unavailable'
 
 export function createNotesClient(
   fetchImpl: typeof fetch = (input, init) => fetch(input, init)
@@ -104,6 +110,40 @@ export function createNotesClient(
   }
 
   return {
+    async signIn(username, password) {
+      let response: Response
+      try {
+        response = await fetchImpl(`${NOTES_API}/auth/login`, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        })
+      } catch {
+        return 'unavailable'
+      }
+      csrf = null
+      if (response.ok) {
+        return 'ok'
+      }
+      if (response.status === 401 || response.status === 400) {
+        return 'wrong'
+      }
+      return response.status === 429 ? 'limited' : 'unavailable'
+    },
+    async signOut() {
+      csrf = null
+      try {
+        await fetchImpl(`${NOTES_API}/auth/logout`, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: { 'content-type': 'application/json' },
+          body: '{}'
+        })
+      } catch {
+        // Closing the screen must never fail on a lost connection.
+      }
+    },
     async load() {
       const me = Me.safeParse(await get('/auth/me'))
       if (!me.success) {

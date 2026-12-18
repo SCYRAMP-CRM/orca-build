@@ -124,4 +124,52 @@ describe('notes client', () => {
     })
     expect(stuck.calls.filter((c) => c.method === 'DELETE')).toHaveLength(2)
   })
+
+  it('signs in with one POST of the typed details and tells apart wrong, limited and unavailable', async () => {
+    for (const [status, result] of [
+      [200, 'ok'],
+      [401, 'wrong'],
+      [400, 'wrong'],
+      [429, 'limited'],
+      [503, 'unavailable'],
+      [404, 'unavailable']
+    ] as const) {
+      const { fetchImpl, calls } = fakeCrm((call) =>
+        call.url === '/sam-crm/api/auth/login' ? { status, body: { ok: true } } : undefined
+      )
+      expect(await createNotesClient(fetchImpl).signIn('me', 'pw')).toBe(result)
+      expect(calls).toHaveLength(1)
+      expect(calls[0]).toMatchObject({
+        method: 'POST',
+        url: '/sam-crm/api/auth/login',
+        body: { username: 'me', password: 'pw' }
+      })
+    }
+    const failing = (async () => {
+      throw new TypeError('network')
+    }) as unknown as typeof fetch
+    expect(await createNotesClient(failing).signIn('a', 'b')).toBe('unavailable')
+  })
+
+  it('asks for a fresh CSRF token after signing in or out', async () => {
+    let issued = 0
+    const { fetchImpl, calls } = fakeCrm((call) => {
+      if (call.url === '/sam-crm/api/auth/csrf-token') {
+        issued += 1
+        return { body: { csrfToken: `t${issued}` } }
+      }
+      return { body: {} }
+    })
+    const client = createNotesClient(fetchImpl)
+    await client.remove('a')
+    await client.remove('b')
+    expect(issued).toBe(1)
+    await client.signIn('me', 'pw')
+    await client.remove('c')
+    expect(issued).toBe(2)
+    await client.signOut()
+    await client.remove('d')
+    expect(issued).toBe(3)
+    expect(calls.some((c) => c.url === '/sam-crm/api/auth/logout' && c.method === 'POST')).toBe(true)
+  })
 })
