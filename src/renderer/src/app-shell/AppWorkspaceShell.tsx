@@ -24,6 +24,10 @@ import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
+import './chrome/phone-layout.css'
+import { PhoneLayoutBackdrop } from './chrome/PhoneLayoutBackdrop'
+import { TerminalTouchKeys } from '../components/terminal-touch-keys/TerminalTouchKeys'
+import { usePhoneLayoutController } from './chrome/use-phone-layout-controller'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
 // Skips the shell render each workspace switch causes; its props only change on toggle.
@@ -182,6 +186,8 @@ export function AppWorkspaceShell(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
+  // Phone (web only): the chat list and the side panel are drawers over the chat; see phone-layout.css.
+  const phoneLayout = usePhoneLayoutController()
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -341,6 +347,7 @@ export function AppWorkspaceShell(props: {
             </div>
           </div>
         </div>
+        {phoneLayout.panel ? <PhoneLayoutBackdrop onClose={phoneLayout.closePanel} /> : null}
         {/* Retain the shell for stable layout while heavy panels disconnect; tasks can unmount it. */}
         {layout.showRightSidebarControls ? (
           <RecoverableRenderErrorBoundary
@@ -368,6 +375,8 @@ export function AppWorkspaceShell(props: {
           />
         ) : null}
       </div>
+      {/* Touch devices: Esc, Tab, Ctrl and arrows for the terminal on screen, above the status bar. */}
+      <TerminalTouchKeys />
     </RecoverableRenderErrorBoundary>
   )
 }

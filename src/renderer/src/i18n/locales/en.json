@@ -34249,5 +34249,15 @@
       "manage": "Connect or disconnect a computer",
       "chatNotHere": "That chat is not open on this computer. Pick it from the list."
     }
+  },
+  "phoneLayout": {
+    "closePanel": "Close panel"
+  },
+  "terminalTouchKeys": {
+    "tab": "Tab (auto-complete)",
+    "arrowRight": "Arrow right (accept suggestion)",
+    "label": "Terminal keys",
+    "ctrl": "Ctrl (applies to the next key)",
+    "keyboard": "Show or hide the keyboard"
   }
 }

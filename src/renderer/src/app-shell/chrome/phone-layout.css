@@ -1,0 +1,169 @@
+/*
+ * Phone layout (web client only). use-phone-layout-controller.ts sets data-phone-layout on <html> when the
+ * main pointer is a finger and the screen is narrow or short, and data-phone-panel to "list" or "right"
+ * while a drawer is open. Nothing here applies otherwise, so desktop and tablet layouts stay as they are.
+ * One pane at a time: the chat fills the screen; the chat list and the side panel slide over it.
+ */
+html[data-phone-layout] {
+  --app-header-height: 44px;
+  --workspace-tab-row-height: 44px;
+  --split-tab-strip-height: 44px;
+  --pill-height: 44px;
+  --tab-strip-gap: 2px;
+  --phone-drawer-width: min(88vw, 360px);
+}
+
+/* Keep the app clear of notches and the gesture bar (viewport-fit=cover is set in web-index.html). */
+html[data-phone-layout] .app-layout {
+  box-sizing: border-box;
+  width: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+/* The list drawer: the rail and the chat list in one column over the chat. */
+html[data-phone-layout]:not([data-phone-panel='list']) [data-app-left-column] > :not(.titlebar-left) {
+  display: none !important;
+}
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--phone-drawer-width);
+  max-width: 100%;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  box-sizing: border-box;
+  background: var(--worktree-sidebar);
+  box-shadow: 0 0 32px rgb(0 0 0 / 0.35);
+}
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] .titlebar-left {
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+}
+html[data-phone-layout][data-phone-panel='list'] [data-left-column-list] {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-top: calc(var(--app-header-height) + env(safe-area-inset-top));
+}
+html[data-phone-layout][data-phone-panel='list'] [data-left-column-list] > div,
+html[data-phone-layout][data-phone-panel='list'] #workspace-list-region {
+  width: 100% !important;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html[data-phone-layout] [data-sidebar-resize-handle] {
+  display: none;
+}
+
+/* A collapsed header holds only the list button; the name and the back/forward arrows show in the drawer. */
+html[data-phone-layout]:not([data-phone-panel='list']) :is(.titlebar, .titlebar-left) .titlebar-app-name,
+html[data-phone-layout]:not([data-phone-panel='list']) :is(.titlebar, .titlebar-left) [data-titlebar-history] {
+  display: none;
+}
+/* The collapsed header is the list button alone; the rail it normally overhangs is not in the row. */
+html[data-phone-layout] .app-layout {
+  --collapsed-sidebar-header-width: 52px !important;
+}
+
+/* The side panel: full screen over the chat. */
+html[data-phone-layout][data-phone-panel='right'] [data-right-sidebar-open] {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  width: 100% !important;
+  max-width: 100%;
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  box-sizing: border-box;
+  background: var(--app-canvas);
+}
+
+.phone-layout-backdrop {
+  position: fixed;
+  z-index: 55;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgb(0 0 0 / 0.4);
+}
+
+/* Touch targets of at least 44 px in the top bar. */
+html[data-phone-layout] :is(.sidebar-toggle, .titlebar-icon-button) {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+/* While the keyboard is up, the bottom bars give their room to the message box. */
+html[data-phone-layout][data-phone-keyboard] :is([data-orca-status-bar], [data-web-route-main] + nav) {
+  display: none;
+}
+
+/*
+ * Touch targets of at least 44 px for the controls that are smaller on desktop. Rows of small icons get
+ * their real size back; the vertical margin keeps the row's own height where it was.
+ */
+html[data-phone-layout] [data-tab-close-button]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+/* The tab strip scrolls by swipe, so its two scroll arrows give their room to the tabs. */
+html[data-phone-layout] .terminal-tab-strip ~ button,
+html[data-phone-layout] button[class~='h-pill'][class~='w-5'] {
+  display: none;
+}
+html[data-phone-layout] :is([data-agent-quick-launch], [data-pane-actions-menu-trigger], .pane-title-actions button, [data-native-chat-jump-latest]),
+html[data-phone-layout] [data-native-chat-root] :is(button, [role='button'])[class~='size-6'],
+html[data-phone-layout] :is([data-activity-item-id], [data-activity-overflow-trigger]) {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+html[data-phone-layout] .pane-title-actions button {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+html[data-phone-layout] :is(.pane-title-actions button, [data-native-chat-root] :is(button, [role='button'])[class~='size-6']) {
+  margin-block: -10px;
+}
+/* The bottom status bar and its buttons. */
+html[data-phone-layout] [data-orca-status-bar] {
+  height: 44px;
+  min-height: 44px;
+}
+html[data-phone-layout] [data-orca-status-bar] :is(button, [role='button']) {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+
+/* Landscape is short: the status bar waits for portrait and the bottom bar is slimmer. */
+@media (max-height: 500px) {
+  html[data-phone-layout] [data-orca-status-bar] {
+    display: none;
+  }
+  html[data-phone-layout] [data-web-route-main] + nav > div {
+    height: 48px;
+  }
+}
+
+/* The chat list drawer: every control is at least 44 px; section headers grow to fit. */
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] :is(button, [role='button'], a[href]):not([class~='absolute']):not([class*='group/grab']) {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] [data-sidebar-section-header] {
+  height: auto;
+  min-height: 44px;
+}
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] [data-worktree-id] {
+  min-height: 44px;
+}

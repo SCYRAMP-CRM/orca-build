@@ -11,6 +11,7 @@ import {
 } from '../clipboard/web-clipboard-paste-content'
 import { normalizeFeatureInteractions } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
+import { omitPhoneLocalUiFields } from '../../../lib/phone-layout/phone-local-ui-fields'
 import { omitPairingLocalUiFields } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PairedUiState } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import {
@@ -50,7 +51,8 @@ export function createWebUiApi(): WebUiApi {
   /** Captures the target host and strips browser-local or unsupported fields before sending a UI update. */
   const prepareHostUpdates = (updates: UIUpdates) => {
     const environmentId = requireActiveEnvironmentOrNull()?.id
-    const hostUpdates = omitPairingLocalUiFields(updates)
+    // Why: a phone opens and closes its side panel all the time; that must not move the desktop's panel.
+    const hostUpdates = omitPhoneLocalUiFields(omitPairingLocalUiFields(updates))
     explorerRoots.prepare(environmentId, hostUpdates)
     return { environmentId, hostUpdates }
   }
