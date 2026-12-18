@@ -62,7 +62,10 @@ export function AddressEditor({
             aria-label={t('web.otherComputers.addressLabel', 'Address of {{name}}', {
               name: computer.computerName
             })}
-            placeholder="https://name.tailnet.ts.net:16788"
+            placeholder={t(
+              'web.otherComputers.addressPlaceholder',
+              'https://name.tailnet.ts.net:16788'
+            )}
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}

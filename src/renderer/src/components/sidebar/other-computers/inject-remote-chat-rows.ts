@@ -114,7 +114,7 @@ export function remoteProjectGroupRows(
     }
   }
   for (const chat of placement.withoutProject) {
-    add('no-project-name', null, chat)
+    add('', null, chat)
   }
   const out: HostSectionRow[] = []
   // Named projects first (newest first, as placed), the groups with no project name last.

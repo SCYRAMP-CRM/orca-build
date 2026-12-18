@@ -34239,6 +34239,17 @@
       "codeFailed": "The CRM did not give a code. Sign in again.",
       "connectFailed": "Could not connect. Check the code."
     },
+    "chatListView": {
+      "collapseProject": "Collapse {{name}}",
+      "devices": "Devices",
+      "expandProject": "Expand {{name}}",
+      "label": "Arrange the chat list by",
+      "noProject": "No project name",
+      "noThreads": "No threads from this computer yet.",
+      "otherDevices": "Other devices",
+      "projects": "Projects",
+      "thisComputer": "This computer"
+    },
     "otherComputers": {
       "unknownTime": "a while ago",
       "justNow": "just now",
@@ -34255,14 +34266,11 @@
       "addressLabel": "Address of {{name}}",
       "addressInvalid": "That is not a web address.",
       "addressSave": "Save address",
-      "title": "Other computers",
       "notConnected": "Connect this computer to see the chats of your other computers here.",
       "none": "No chats from other computers yet. Connect another computer with a code.",
-      "allInProjects": "The chats of your other computers are listed inside their projects below.",
-      "showFewer": "Show fewer",
-      "showAll": "Show all {{total}}",
       "manage": "Connect or disconnect a computer",
-      "chatNotHere": "That chat is not open on this computer. Pick it from the list."
+      "chatNotHere": "That chat is not open on this computer. Pick it from the list.",
+      "addressPlaceholder": "https://name.tailnet.ts.net:16788"
     }
   },
   "phoneLayout": {

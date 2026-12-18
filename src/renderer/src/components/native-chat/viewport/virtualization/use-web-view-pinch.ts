@@ -75,7 +75,6 @@ export function useWebViewPinch(
       if (pinch) {
         gestureAnchor = delta
       }
-      let passes = 2
       const reconcile = () => {
         if (tail) {
           if (latest.current.following()) {
@@ -87,11 +86,11 @@ export function useWebViewPinch(
             latest.current.owner.restoreScrollOffset(scroll.scrollTop + dy)
           }
         }
-        if (--passes > 0) {
-          restore = requestAnimationFrame(reconcile)
-        }
       }
-      restore = requestAnimationFrame(reconcile)
+      restore = requestAnimationFrame(() => {
+        reconcile()
+        restore = requestAnimationFrame(reconcile)
+      })
     }
     function paint() {
       frame = 0

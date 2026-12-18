@@ -145,8 +145,7 @@ export function addHostSectionRows(args: {
     if (unused.length === 0) {
       return
     }
-    const hostScopedRow = unused.some((row) => row.hostWorktreeCounts)
-    if (!hostScopedRow) {
+    if (!unused.some((row) => row.hostWorktreeCounts)) {
       // Why: every group's path here is a prefix of one pending path, so each host draws only
       // the path to its deepest group; per-group draws were quadratic in nesting depth.
       const pathLengthByHostId = new Map<ExecutionHostId, number>()

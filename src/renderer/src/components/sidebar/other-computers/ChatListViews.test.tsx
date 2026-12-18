@@ -109,19 +109,21 @@ it('works when the browser refuses storage', () => {
   set.mockRestore()
 })
 
-it('draws Device, Project, Thread below the list in the Devices view and hides the per-thread tag', () => {
+it('keeps the project and unassigned thread links distinct in Devices', () => {
   setChatListView('devices')
   model.current = {
     ...model.current,
-    chats: [chat('a', 'App'), chat('b', null)],
+    chats: [chat('a', 'no-project-name'), chat('b', null)],
     computers: [laptop()]
   }
   render(<ChatListViewTail />)
   const device = found(document, '[data-device-section="lap"]')
   expect(device.textContent).toContain('LAPTOP')
-  expect(within(device).getByText('App')).toBeTruthy()
+  expect(within(device).getByText('no-project-name')).toBeTruthy()
   expect(within(device).getByText('No project name')).toBeTruthy()
-  const row = found(device, '[data-other-computer-chat]')
+  const row = found(device, '[data-device-project="no-project-name"] [data-other-computer-chat]')
+  const unnamed = found(device, '[data-device-project=""] [data-other-computer-chat]')
+  expect(unnamed.getAttribute('href')).toBe('https://lap.ts.net:16788/orca?openChat=b')
   expect(row.getAttribute('href')).toBe('https://lap.ts.net:16788/orca?openChat=a')
   // The device name stays on every thread in this view too.
   expect(device.querySelector('[data-other-computer-tag]')?.textContent).toBe('LAPTOP')

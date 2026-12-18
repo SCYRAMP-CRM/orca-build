@@ -141,7 +141,10 @@ function DeviceBlock({
         </p>
       ) : (
         section.projects.map((project) => (
-          <div key={project.key} data-device-project={project.projectName ?? ''}>
+          <div
+            key={project.projectName === null ? '' : project.key}
+            data-device-project={project.projectName ?? ''}
+          >
             <div
               data-device-project-name=""
               className="truncate px-3 pt-1 text-[11px] font-semibold text-worktree-sidebar-foreground/70"
