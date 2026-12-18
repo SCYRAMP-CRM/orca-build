@@ -1,5 +1,6 @@
 import { refreshTerminalImeInputContext } from '@/components/terminal-pane/input/ime/terminal-ime-input-context-refresh'
 import { UNCOVERED_TERMINAL_LEAF_SELECTOR } from '@/components/terminal-pane/chat/native-chat-covered-pane'
+import { shouldSkipProgrammaticTerminalFocus } from '@/lib/text-input/focus/touch-keyboard-focus'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 
 /** Wait two frames for a fresh tab’s xterm textarea to mount so focus cannot land on the menu/body/previous tab. */
@@ -19,6 +20,10 @@ type FocusTerminalTabSurfaceOptions = {
 }
 
 function focusTerminalHelper(helper: HTMLElement, options: FocusTerminalTabSurfaceOptions): void {
+  // Touch: opening a terminal tab or starting a quick launch must not open the software keyboard.
+  if (shouldSkipProgrammaticTerminalFocus()) {
+    return
+  }
   if (options.onlyIfFocusUnclaimed) {
     const active = document.activeElement
     if (active !== helper && active !== null && active !== document.body) {

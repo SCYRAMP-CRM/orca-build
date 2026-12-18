@@ -1,3 +1,7 @@
+import {
+  installTouchTerminalFocusGuard,
+  noteTerminalUserFocusIntent
+} from '@/lib/text-input/focus/touch-keyboard-focus'
 import { SearchAddon } from '@xterm/addon-search'
 import { SerializeAddon } from '@xterm/addon-serialize'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
@@ -64,6 +68,8 @@ export function createPaneDOM(
   }
 
   const terminal = new Terminal(terminalOpts)
+  // Touch: a tab opening or becoming active must not open the keyboard; a tap on the terminal still does.
+  installTouchTerminalFocusGuard(terminal)
   // Contain every provider’s synchronous provideLinks errors, including pathological web-links RangeError, before they reach window.onerror and terminate the renderer.
   installGuardedLinkProviderRegistration(terminal)
   installWindowsCtrlAltChordRepair(terminal)
@@ -123,6 +129,7 @@ export function createPaneDOM(
   })
 
   const panePointerDownHandler = (event: PointerEvent): void => {
+    noteTerminalUserFocusIntent()
     onPointerDown(id, {
       focusTerminal: shouldFocusTerminalFromPanePointerDown(event.target)
     })

@@ -1,3 +1,4 @@
+import { shouldSkipProgrammaticTerminalFocus } from '@/lib/text-input/focus/touch-keyboard-focus'
 import { isFocusKeepingPress } from '@/lib/overlay-interaction/focus-keeping-press'
 import {
   isDocumentBodyOrNull,
@@ -144,7 +145,10 @@ export function resyncTerminalFocusForWindowFocus(args: {
         active === reclaimedHelper ||
         isDocumentBodyOrNull(active, reclaimedHelper.ownerDocument)
       ) {
-        reclaimedHelper.focus()
+        // Touch: returning to the page must not reopen a keyboard the person closed.
+        if (!shouldSkipProgrammaticTerminalFocus()) {
+          reclaimedHelper.focus()
+        }
         // The reclaim's focusin may start an input-context refresh, which blurs until next frame.
         if (
           reclaimedHelper.ownerDocument.activeElement === reclaimedHelper ||
