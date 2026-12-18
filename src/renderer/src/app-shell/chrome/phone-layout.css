@@ -319,6 +319,7 @@ html[data-orca-window='wide'][data-orca-edge] [data-right-sidebar-open] {
 }
 
 [data-sidebar-bots-split]:has(> [data-web-view-height]) {
+  flex-shrink: 0;
   height: var(--orca-bots-height, auto) !important;
   max-height: var(--orca-bots-height, 40%) !important;
   min-height: calc(88px + var(--orca-touch-size, 44px));
@@ -365,4 +366,39 @@ html[data-orca-window] [data-chat-list-view-option] {
 
 html[data-orca-window='narrow'][data-phone-layout] {
   --phone-drawer-width: min(calc(100vw - 28px), calc(420 * var(--orca-unit)));
+}
+
+[data-sidebar-projects-list][data-web-view-slot] {
+  min-height: var(--orca-projects-floor) !important;
+}
+
+/* The quarter-width column can be narrower than the title and the three tools together. */
+html[data-orca-window='wide'] [data-sidebar-section-header] {
+  flex-wrap: wrap;
+  height: auto;
+  gap: 0;
+  padding-inline: 4px;
+}
+html[data-orca-window='wide'] [data-sidebar-section] {
+  flex: 1 0 max-content;
+  max-width: 100%;
+  height: var(--orca-touch-size);
+}
+html[data-orca-window='wide'] [data-sidebar-section-header] > :last-child {
+  margin-inline-start: auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 0;
+}
+html[data-orca-window='wide'] [data-sidebar-section-header] span:has(> button) {
+  width: auto;
+}
+html[data-orca-window='wide']
+  [data-sidebar-section-header]
+  button:not([data-sidebar-section-fold]) {
+  min-height: var(--orca-touch-size);
+  min-width: var(--orca-touch-size);
+}
+html[data-orca-window='wide'] [data-sidebar-section-header] button::after {
+  content: none !important;
 }
