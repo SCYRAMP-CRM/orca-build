@@ -82,10 +82,16 @@
   flex-shrink: 0;
 }
 
-/* The safe top is in CSS pixels at the current locked scale. The WebView itself starts at y=0. */
+/* Stop vertical chaining here. Nested code blocks and panels keep their own scroll axes. */
+html[data-orca-message-size],
+html[data-orca-message-size] body,
+html[data-orca-message-size] [data-native-chat-scroll] {
+  overscroll-behavior-y: none;
+}
+
+/* Older edge-to-edge wrappers pass the status inset in CSS pixels. */
 html[data-orca-edge] [data-web-route-main] {
   padding-top: var(--orca-safe-top);
-  margin-top: var(--orca-scroll-under, 0px);
   background: var(--background);
 }
 html[data-orca-edge] :is([data-web-notes], [data-crm-overlay]) {

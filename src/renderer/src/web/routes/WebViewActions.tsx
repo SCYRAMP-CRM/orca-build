@@ -1,4 +1,3 @@
-import { useWebViewTopEdge } from './use-web-view-top-edge'
 import { installWebViewScale } from '@/lib/phone-layout/web-view-scale'
 import { useLayoutEffect } from 'react'
 import { ContactRound, StickyNote, ArrowLeft } from 'lucide-react'
@@ -16,7 +15,6 @@ export function WebViewActions({
 }): React.JSX.Element {
   const t = useTranslate()
   useLayoutEffect(installWebViewScale, [])
-  useWebViewTopEdge()
   const CrmIcon = back ? ArrowLeft : ContactRound
   return (
     <>
