@@ -21,6 +21,8 @@ import {
   acceptNativeChatPromptSuggestion,
   insertNativeChatPromptSuggestion
 } from './native-chat-prompt-suggestion-accept'
+import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
+import { WebViewComposerKeys } from './WebViewComposerKeys'
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
@@ -220,6 +222,7 @@ export function NativeChatComposerField({
   const launch = launchPrompt !== undefined
   // A queued-message edit sits inside its queue row, so it skips the dock's strip, gutter and column.
   const docked = !launch && !editSession
+  const embedded = useAndroidWebView() !== null && docked
   const card = useRef<HTMLDivElement>(null)
   const joined = useNativeChatDockJoinedCard('composer')
   const joinedCard = docked ? joined : null
@@ -361,7 +364,15 @@ export function NativeChatComposerField({
                   '[&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50'
                 )}
               />
-              {placeholderSuggestion ? (
+              {embedded ? (
+                <WebViewComposerKeys
+                  inputRef={textareaRef}
+                  disabled={disabled}
+                  hasSuggestion={Boolean(placeholderSuggestion) && draft === ''}
+                  onAccept={acceptSuggestion}
+                  isComposing={imeEnterGesture.isComposing}
+                />
+              ) : placeholderSuggestion ? (
                 <NativeChatPromptSuggestionBadge
                   suggestion={placeholderSuggestion}
                   onAccept={acceptSuggestion}

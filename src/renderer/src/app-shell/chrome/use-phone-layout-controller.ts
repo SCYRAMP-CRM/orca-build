@@ -1,3 +1,4 @@
+import { useWebViewSplit } from './WebViewSplit'
 import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
@@ -32,11 +33,17 @@ export function resolveOneAtATime(
  * opening a chat, by any route, does not close it. The saved flags drive them, so everything else
  * that reads those flags keeps working.
  */
-export function usePhoneLayoutController(): { phone: boolean; panel: PhonePanel; closePanel: () => void } {
+export function usePhoneLayoutController(): {
+  phone: boolean
+  panel: PhonePanel
+  wide: boolean
+  closePanel: () => void
+} {
   const phone = usePhoneLayout()
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const ready = useAppStore((s) => s.persistedUIReady)
+  const wide = useWebViewSplit(ready)
   const previous = useRef({ sidebarOpen, rightSidebarOpen })
 
   useEffect(() => {
@@ -83,7 +90,8 @@ export function usePhoneLayoutController(): { phone: boolean; panel: PhonePanel;
     const isEditable = (el: Element | null): boolean =>
       !!el &&
       (el instanceof HTMLTextAreaElement ||
-        (el instanceof HTMLInputElement && !/^(button|checkbox|radio|submit|range|file)$/.test(el.type)) ||
+        (el instanceof HTMLInputElement &&
+          !/^(button|checkbox|radio|submit|range|file)$/.test(el.type)) ||
         (el instanceof HTMLElement && el.isContentEditable))
     const update = (): void => {
       if (isEditable(document.activeElement)) {
@@ -119,5 +127,5 @@ export function usePhoneLayoutController(): { phone: boolean; panel: PhonePanel;
     state.setSidebarOpen(false)
     state.setRightSidebarOpen(false)
   }
-  return { phone, panel, closePanel }
+  return { phone, wide, panel, closePanel }
 }

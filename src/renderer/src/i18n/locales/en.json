@@ -34177,7 +34177,22 @@
       "busy": "This Orca server is busy. Trying again in {{seconds}} s…",
       "connecting": "Connecting to this Orca server…"
     },
+    "composer": {
+      "tab": "Tab",
+      "tapAccept": "Tap to accept",
+      "showKeyboard": "Show keyboard",
+      "hideKeyboard": "Hide keyboard"
+    },
+    "notes": {
+      "title": "Notes"
+    },
+    "split": {
+      "width": "Chat list width"
+    },
     "routes": {
+      "back": "Back",
+      "crm": "CRM",
+      "crmBack": "Back to Orca",
       "escape": "Esc",
       "home": "Home",
       "homeHint": "Use Search below to open Orca.",

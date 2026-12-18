@@ -40,7 +40,7 @@ export function NativeChatUserMessageBody({
             content={text}
             variant="document"
             slackMentions={drawnMarkdown !== undefined}
-            className="text-sm"
+            className="text-sm native-chat-message-prose"
             renderCodeBlock={NativeChatCodeBlock}
           />
         )}

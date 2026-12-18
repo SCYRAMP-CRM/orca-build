@@ -220,3 +220,41 @@
 [data-native-chat-dock-fit~='card'] .native-chat-question-card-footer {
   animation-timeline: --native-chat-question-body;
 }
+
+/* Only message paragraphs use the phone's override. Code, tools and chrome keep their own tokens. */
+html[data-orca-message-size]
+  [data-native-chat-scroll]
+  .native-chat-markdown.native-chat-message-prose {
+  font-size: calc(var(--orca-message-size) * var(--orca-unit));
+  line-height: calc(24 / 17);
+}
+html[data-orca-message-size]
+  [data-native-chat-scroll]
+  .native-chat-message-prose
+  :is(pre, [data-native-chat-code-content]) {
+  font-size: var(--text-chat-code);
+  line-height: var(--text-chat-code--line-height);
+}
+
+html[data-orca-message-size] .native-chat-transcript-inset {
+  padding-top: calc(8 * var(--orca-unit));
+  padding-inline: max(0px, calc(16 * var(--orca-unit) - 5px));
+}
+html[data-orca-message-size] .native-chat-composer-gutter {
+  --composer-gutter: calc(16 * var(--orca-unit));
+  padding-top: calc(6 * var(--orca-unit));
+  padding-bottom: calc(8 * var(--orca-unit));
+}
+html[data-orca-message-size]
+  [data-composer-field]
+  .native-chat-composer-card
+  [contenteditable='true'] {
+  font-size: calc(16 * var(--orca-unit));
+  line-height: calc(22 * var(--orca-unit));
+  min-height: var(--orca-touch-size);
+  padding: calc(2 * var(--orca-unit)) calc(6 * var(--orca-unit));
+}
+html[data-orca-message-size] [data-native-chat-message-author='user'] .native-chat-user-bubble {
+  padding: calc(8 * var(--orca-unit)) calc(12 * var(--orca-unit));
+  max-width: 88%;
+}

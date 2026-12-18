@@ -23,6 +23,7 @@ import {
 } from '../../markdown/native-chat-reply-reveals'
 import { NativeChatImageGallery } from '../../media/images/gallery/NativeChatImageGallery'
 import type { NativeChatNavigationRequest } from '../navigation/use-native-chat-transcript-navigation'
+import { useWebViewPinch } from './use-web-view-pinch'
 import { NativeChatFindLayoutAnchor } from '../find/NativeChatFindLayoutAnchor'
 
 /** Mounted rows own their height; only unloaded gaps use cached measurements. */
@@ -66,6 +67,7 @@ export function NativeChatTranscriptItems({
   const { sizerRef, virtualItems, scrollMargin, measureRow, totalSize } = window
   const { railJump, revealIndex } = navigationRequest ?? {}
   const transcript = useRef<HTMLDivElement>(null)
+  useWebViewPinch(transcript, transcriptKey, window, isFollowingEnd)
   const setTranscript = useCallback(
     (node: HTMLDivElement | null) => {
       transcript.current = node

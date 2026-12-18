@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import { useBotForWorkspace } from './bot-workspace'
 
 import { useResetOtherBotConnectorPage } from './bot-connector-page'
+import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
 
 const CLOSED_KEY = 'orca.bots.panelClosed'
@@ -79,7 +80,8 @@ export function botPanelStep(
 
 export function useBotPanelMemory(): void {
   // On a phone the side panel is a full-screen drawer: opening a chat must not open or close it for the person.
-  const phone = usePhoneLayout()
+  const embedded = useAndroidWebView()
+  const phone = usePhoneLayout() || Boolean(embedded)
   const bot = useBotForWorkspace(useAppStore((s) => s.activeWorktreeId))
   useResetOtherBotConnectorPage(bot)
   const botId = bot?.id ?? null

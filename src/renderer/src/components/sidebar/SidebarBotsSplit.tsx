@@ -1,3 +1,5 @@
+import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
+import { WebViewBotsDivider } from './WebViewBotsDivider'
 import React, { useCallback, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
@@ -89,6 +91,7 @@ export function SidebarBotsSplit({
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const embedded = useAndroidWebView()
   const savedHeight = useAppStore((s) => s.sidebarBotsHeight)
   const setSidebarBotsHeight = useAppStore((s) => s.setSidebarBotsHeight)
   const collapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
@@ -180,7 +183,9 @@ export function SidebarBotsSplit({
       )}
     >
       {children}
-      {collapsed || projectsCollapsed ? null : (
+      {collapsed || projectsCollapsed ? null : embedded ? (
+        <WebViewBotsDivider first={!projectsFirst} />
+      ) : (
         <div
           role="separator"
           tabIndex={0}

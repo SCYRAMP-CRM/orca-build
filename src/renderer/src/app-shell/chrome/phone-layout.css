@@ -242,3 +242,127 @@ html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] {
     min-height: 44px;
   }
 }
+
+/* Android already pads all four edges of its WebView, including in landscape. */
+html[data-orca-window][data-phone-layout] .app-layout,
+html[data-orca-window][data-phone-layout][data-phone-panel='list'] [data-app-left-column],
+html[data-orca-window][data-phone-layout][data-phone-panel='right'] [data-right-sidebar-open] {
+  padding: 0;
+}
+html[data-orca-window][data-phone-layout][data-phone-panel='list']
+  [data-app-left-column]
+  .titlebar-left {
+  top: 0;
+  left: 0;
+}
+html[data-orca-window] [data-web-route-main] + nav {
+  padding-bottom: 0;
+}
+html[data-orca-window][data-orca-keyboard='1']
+  :is([data-orca-status-bar], [data-web-route-main] + nav) {
+  display: none;
+}
+html[data-orca-window='wide'] [data-app-left-column][data-list-visible],
+html[data-orca-window='wide']
+  [data-shell-card]
+  .scrollbar-sleek-parent:has(> [data-sidebar-resize-handle]):not([data-app-left-column] *) {
+  width: var(--orca-list-width, 25%);
+  min-width: 0;
+}
+html[data-orca-window='wide']
+  [data-app-left-column]
+  [data-left-column-list]:has([data-sidebar-resize-handle]) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+html[data-orca-window='wide']
+  [data-app-left-column]
+  .scrollbar-sleek-parent:has(> [data-sidebar-resize-handle]),
+html[data-orca-window='wide'] [data-sidebar-content-shell]:has(+ [data-sidebar-resize-handle]) {
+  width: 100% !important;
+  min-width: 0;
+}
+html[data-orca-window='wide'] [data-sidebar-resize-handle] {
+  display: none;
+}
+html[data-orca-window='wide'] [data-web-view-divider] {
+  touch-action: none;
+  width: var(--orca-touch-size, 44px);
+  height: calc(var(--orca-touch-size, 44px) * 1.35);
+}
+html[data-orca-window='wide'] [data-right-sidebar-open] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 40;
+  max-width: 90%;
+  background: var(--app-canvas);
+}
+html[data-orca-window='wide'] [data-shell-card] {
+  position: relative;
+}
+html[data-orca-window='wide'] .sidebar-toggle {
+  min-width: var(--orca-touch-size, 44px);
+}
+html[data-orca-window='wide'] .titlebar-left {
+  overflow: hidden;
+}
+
+html[data-orca-edge][data-phone-panel='list'] [data-app-left-column],
+html[data-orca-edge][data-phone-panel='right'] [data-right-sidebar-open] {
+  padding-top: var(--orca-safe-top);
+}
+html[data-orca-edge][data-phone-panel='list'] [data-app-left-column] .titlebar-left {
+  top: var(--orca-safe-top);
+}
+html[data-orca-window='wide'][data-orca-edge] [data-right-sidebar-open] {
+  top: 0;
+}
+
+[data-sidebar-bots-split]:has(> [data-web-view-height]) {
+  height: var(--orca-bots-height, auto) !important;
+  max-height: var(--orca-bots-height, 40%) !important;
+  min-height: calc(88px + var(--orca-touch-size, 44px));
+}
+[data-sidebar-bots-split]:has(> [data-web-view-height='below']) {
+  padding-bottom: var(--orca-touch-size, 44px);
+}
+[data-sidebar-bots-split]:has(> [data-web-view-height='above']) {
+  padding-top: var(--orca-touch-size, 44px);
+}
+[data-web-view-height] {
+  touch-action: none;
+  user-select: none;
+  left: 0;
+  right: 0;
+  height: var(--orca-touch-size, 44px);
+}
+[data-web-view-height='below'] {
+  bottom: 0;
+}
+[data-web-view-height='above'] {
+  top: 0;
+}
+[data-web-view-height][data-dragging] {
+  background: var(--accent);
+}
+[data-web-view-height][data-dragging] > span {
+  background: var(--foreground);
+}
+
+html[data-orca-window] {
+  --app-header-height: max(var(--orca-touch-size), calc(52 * var(--orca-unit)));
+}
+html[data-orca-window] [data-app-left-column] [data-chat-list-view-option]::after {
+  content: none !important;
+}
+html[data-orca-window] [data-chat-list-view-switch] {
+  flex-wrap: wrap;
+}
+html[data-orca-window] [data-chat-list-view-option] {
+  padding-inline: 2px;
+  min-height: var(--orca-touch-size);
+}
+
+html[data-orca-window='narrow'][data-phone-layout] {
+  --phone-drawer-width: min(calc(100vw - 28px), calc(420 * var(--orca-unit)));
+}

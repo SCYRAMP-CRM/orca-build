@@ -1,3 +1,5 @@
+import { useAndroidWebView } from './android-web-view'
+import { onWebViewWindowChange, webViewMode } from './web-view-window'
 import { useSyncExternalStore } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
@@ -35,7 +37,11 @@ export function nextStableViewport(previous: ViewportSize | null, now: ViewportS
 }
 
 /** The phone rule on plain numbers, so it can be tested without a browser. */
-export function isPhoneSize(env: { coarsePointer: boolean; width: number; stableHeight: number }): boolean {
+export function isPhoneSize(env: {
+  coarsePointer: boolean
+  width: number
+  stableHeight: number
+}): boolean {
   return (
     env.coarsePointer &&
     (env.width <= PHONE_NARROW_MAX_WIDTH || env.stableHeight <= PHONE_SHORT_MAX_HEIGHT)
@@ -57,6 +63,10 @@ function readStableViewport(): ViewportSize {
 export function isPhoneLayout(): boolean {
   if (!isWebClientLocation() || typeof window === 'undefined') {
     return false
+  }
+  const embedded = webViewMode()
+  if (embedded) {
+    return embedded === 'narrow'
   }
   const coarsePointer = window.matchMedia?.(PHONE_POINTER_MEDIA).matches === true
   const viewport = readStableViewport()
@@ -80,10 +90,10 @@ export function usePhoneLayout(): boolean {
       if (typeof window === 'undefined') {
         return stopMedia
       }
-      window.addEventListener('resize', onChange)
+      const stopWindow = onWebViewWindowChange(onChange)
       return () => {
         stopMedia()
-        window.removeEventListener('resize', onChange)
+        stopWindow()
       }
     },
     isPhoneLayout,
@@ -96,7 +106,10 @@ export function usePhoneLayout(): boolean {
  * a finger, in the browser or the installed app alike (`standalone` does not change the answer, so a
  * desktop PWA with a mouse never shows them and a phone always does).
  */
-export function shouldShowTouchKeys(env: { coarsePointer: boolean; standalone?: boolean }): boolean {
+export function shouldShowTouchKeys(env: {
+  coarsePointer: boolean
+  standalone?: boolean
+}): boolean {
   return env.coarsePointer
 }
 
@@ -112,9 +125,11 @@ export function isTouchKeyDevice(): boolean {
 
 /** Re-renders when the main pointer changes (a keyboard-and-mouse dock on a tablet). */
 export function useTouchKeyDevice(): boolean {
-  return useSyncExternalStore(
+  const embedded = useAndroidWebView()
+  const touch = useSyncExternalStore(
     (onChange) => subscribeMedia(TOUCH_KEYS_MEDIA, onChange),
     isTouchKeyDevice,
     () => false
   )
+  return touch || Boolean(embedded)
 }

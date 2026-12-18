@@ -3,6 +3,8 @@ import './web-route-shell.css'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-web-view'
+import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
 import { useNotesShortcut } from './web-notes-shortcut'
 import { WebHome } from './WebHome'
@@ -15,6 +17,7 @@ const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default
 export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.Element {
   const t = useTranslate()
   const { route, navigate } = useWebRoute()
+  const embedded = useAndroidWebView()
   // Alt+N opens the CRM notes (a native screen).
   const { open: notesOpen, setOpen: setNotesOpen } = useNotesShortcut()
 
@@ -39,12 +42,21 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
           aria-label={t('web.routes.navLabel', 'Main')}
           className="relative shrink-0 border-t border-border bg-shell-frame pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="flex h-16 items-center gap-3 px-3 sm:h-14">
+          <div
+            data-web-view-bar={embedded ? '' : undefined}
+            className="flex h-16 items-center gap-3 px-3 sm:h-14"
+          >
             <WebRouteSearch
               route={route}
               onNavigate={navigate}
               onOpenNotes={() => setNotesOpen(true)}
             />
+            {embedded ? (
+              <WebViewActions
+                onNotes={() => setNotesOpen(true)}
+                onCrm={embedded === 'actions' ? openAndroidCrm : undefined}
+              />
+            ) : null}
             <WebBuildButton />
           </div>
         </nav>

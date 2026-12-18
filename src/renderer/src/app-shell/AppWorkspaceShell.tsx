@@ -25,6 +25,7 @@ import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import './chrome/phone-layout.css'
+import { WebViewSplitDivider } from './chrome/WebViewSplit'
 import { PhoneLayoutBackdrop } from './chrome/PhoneLayoutBackdrop'
 import { TerminalTouchKeys } from '../components/terminal-touch-keys/TerminalTouchKeys'
 import { usePhoneLayoutController } from './chrome/use-phone-layout-controller'
@@ -270,6 +271,9 @@ export function AppWorkspaceShell(props: {
               }
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
             />
+            {phoneLayout.wide && layout.showSidebar && layout.sidebarOpen ? (
+              <WebViewSplitDivider />
+            ) : null}
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
               data-workspace-shell-content=""

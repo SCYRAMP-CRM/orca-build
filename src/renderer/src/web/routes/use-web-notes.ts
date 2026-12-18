@@ -1,3 +1,4 @@
+import { registerNotesBack } from '@/lib/phone-layout/android-web-view'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   KeyboardSensor,
@@ -124,6 +125,7 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
   // Escape and Alt+N close it (capture phase), unless a menu or dialog inside the notes owns it.
   const closeRef = useRef(requestClose)
   closeRef.current = requestClose
+  useEffect(() => registerNotesBack(() => void closeRef.current()), [])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (isNotesShortcut(event) && !event.repeat) {
