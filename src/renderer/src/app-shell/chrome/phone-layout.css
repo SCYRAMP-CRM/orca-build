@@ -10,7 +10,9 @@ html[data-phone-layout] {
   --split-tab-strip-height: 44px;
   --pill-height: 44px;
   --tab-strip-gap: 2px;
-  --phone-drawer-width: min(88vw, 360px);
+  /* The group pins one pixel above the bottom of the padded 44px host card. */
+  --sidebar-group-top: 47px;
+  --phone-drawer-width: min(100vw - 28px, 420px);
 }
 
 /* Keep the app clear of notches and the gesture bar (viewport-fit=cover is set in web-index.html). */
@@ -21,7 +23,9 @@ html[data-phone-layout] .app-layout {
 }
 
 /* The list drawer: the rail and the chat list in one column over the chat. */
-html[data-phone-layout]:not([data-phone-panel='list']) [data-app-left-column] > :not(.titlebar-left) {
+html[data-phone-layout]:not([data-phone-panel='list'])
+  [data-app-left-column]
+  > :not(.titlebar-left) {
   display: none !important;
 }
 html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] {
@@ -34,6 +38,7 @@ html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] {
   max-width: 100%;
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
+  padding-bottom: env(safe-area-inset-bottom);
   box-sizing: border-box;
   background: var(--worktree-sidebar);
   box-shadow: 0 0 32px rgb(0 0 0 / 0.35);
@@ -45,7 +50,7 @@ html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] .titleba
 html[data-phone-layout][data-phone-panel='list'] [data-left-column-list] {
   flex: 1 1 0;
   min-width: 0;
-  margin-top: calc(var(--app-header-height) + env(safe-area-inset-top));
+  margin-top: var(--app-header-height);
 }
 html[data-phone-layout][data-phone-panel='list'] [data-left-column-list] > div,
 html[data-phone-layout][data-phone-panel='list'] #workspace-list-region {
@@ -58,8 +63,12 @@ html[data-phone-layout] [data-sidebar-resize-handle] {
 }
 
 /* A collapsed header holds only the list button; the name and the back/forward arrows show in the drawer. */
-html[data-phone-layout]:not([data-phone-panel='list']) :is(.titlebar, .titlebar-left) .titlebar-app-name,
-html[data-phone-layout]:not([data-phone-panel='list']) :is(.titlebar, .titlebar-left) [data-titlebar-history] {
+html[data-phone-layout]:not([data-phone-panel='list'])
+  :is(.titlebar, .titlebar-left)
+  .titlebar-app-name,
+html[data-phone-layout]:not([data-phone-panel='list'])
+  :is(.titlebar, .titlebar-left)
+  [data-titlebar-history] {
   display: none;
 }
 /* The collapsed header is the list button alone; the rail it normally overhangs is not in the row. */
@@ -97,7 +106,8 @@ html[data-phone-layout] :is(.sidebar-toggle, .titlebar-icon-button) {
 }
 
 /* While the keyboard is up, the bottom bars give their room to the message box. */
-html[data-phone-layout][data-phone-keyboard] :is([data-orca-status-bar], [data-web-route-main] + nav) {
+html[data-phone-layout][data-phone-keyboard]
+  :is([data-orca-status-bar], [data-web-route-main] + nav) {
   display: none;
 }
 
@@ -119,7 +129,13 @@ html[data-phone-layout] .terminal-tab-strip ~ button,
 html[data-phone-layout] button[class~='h-pill'][class~='w-5'] {
   display: none;
 }
-html[data-phone-layout] :is([data-agent-quick-launch], [data-pane-actions-menu-trigger], .pane-title-actions button, [data-native-chat-jump-latest]),
+html[data-phone-layout]
+  :is(
+    [data-agent-quick-launch],
+    [data-pane-actions-menu-trigger],
+    .pane-title-actions button,
+    [data-native-chat-jump-latest]
+  ),
 html[data-phone-layout] [data-native-chat-root] :is(button, [role='button'])[class~='size-6'],
 html[data-phone-layout] :is([data-activity-item-id], [data-activity-overflow-trigger]) {
   min-width: 44px;
@@ -130,7 +146,11 @@ html[data-phone-layout] .pane-title-actions button {
   min-width: 44px !important;
   min-height: 44px !important;
 }
-html[data-phone-layout] :is(.pane-title-actions button, [data-native-chat-root] :is(button, [role='button'])[class~='size-6']) {
+html[data-phone-layout]
+  :is(
+    .pane-title-actions button,
+    [data-native-chat-root] :is(button, [role='button'])[class~='size-6']
+  ) {
   margin-block: -10px;
 }
 /* The bottom status bar and its buttons. */
@@ -155,15 +175,70 @@ html[data-phone-layout] [data-orca-status-bar] :is(button, [role='button']) {
 }
 
 /* The chat list drawer: every control is at least 44 px; section headers grow to fit. */
-html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] :is(button, [role='button'], a[href]):not([class~='absolute']):not([class*='group/grab']) {
+html[data-phone-layout][data-phone-panel='list']
+  [data-app-left-column]
+  :is(button, [role='button'], a[href]):not([class~='absolute']):not([class*='group/grab']) {
   min-height: 44px;
   min-width: 44px;
   justify-content: center;
 }
-html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] [data-sidebar-section-header] {
+html[data-phone-layout][data-phone-panel='list']
+  [data-app-left-column]
+  [data-sidebar-section-header] {
   height: auto;
   min-height: 44px;
 }
-html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] [data-worktree-id] {
-  min-height: 44px;
+html[data-phone-layout][data-phone-panel='list'] [data-app-left-column] {
+  & nav:has([data-app-rail-item]),
+  & div:has(> nav [data-app-rail-item]) {
+    min-width: 44px;
+  }
+
+  & [data-sidebar-header-actions] > div:has(button) {
+    width: auto;
+    height: auto;
+  }
+
+  & [data-sidebar-section-header='projects'] {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  & [data-sidebar-section='projects'] {
+    min-width: max-content;
+    height: 44px;
+  }
+
+  & [data-sidebar-section-header='projects'] > :last-child {
+    margin-left: auto;
+  }
+
+  & [data-contextual-tour-target='sidebar-navigation'] > button,
+  & [data-sidebar-section-title],
+  & [data-bot-sidebar-chat],
+  & [data-worktree-title-inline-rename=''] {
+    font-size: var(--text-sm);
+  }
+
+  & [data-worktree-card-surface] {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  & [data-worktree-title-inline-rename=''].truncate,
+  & [data-bot-sidebar-chat] > span.truncate {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & [data-bot-sidebar-chat] {
+    height: auto;
+  }
+
+  & [data-worktree-sticky-header] > div {
+    min-height: 44px;
+  }
 }

@@ -1,12 +1,18 @@
+import { isPhoneLayout } from '@/lib/phone-layout/phone-layout'
 import type { CSSProperties } from 'react'
 import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
 
-export const GROUP_HEADER_ROW_HEIGHT = 28
-// Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
-export const HOST_HEADER_ROW_HEIGHT = 36
+// The host card includes 4px of top padding. Phone controls are 44px tall.
+const desktopHeaders = { group: 28, host: 36 }
+const phoneHeaders = { group: 44, host: 48 }
+
+export function sidebarHeaderHeights(): typeof desktopHeaders {
+  return isPhoneLayout() ? phoneHeaders : desktopHeaders
+}
+
 export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 0
 const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
 const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
@@ -35,7 +41,7 @@ export function estimateRenderRowSize(
   const row = rows[index]
   if (row?.type === 'host-header') {
     return (
-      HOST_HEADER_ROW_HEIGHT +
+      sidebarHeaderHeights().host +
       6 +
       (shouldUseHeaderTopSpacing({
         rows,
@@ -48,7 +54,7 @@ export function estimateRenderRowSize(
   }
   if (row?.type === 'header') {
     return (
-      GROUP_HEADER_ROW_HEIGHT +
+      sidebarHeaderHeights().group +
       6 +
       (shouldUseHeaderTopSpacing({
         rows,
@@ -129,9 +135,6 @@ export function getStickyHeaderIndexes(rows: readonly RenderRow[]): number[] {
   return indexes
 }
 
-// Keep pinned host height in sync with HostSectionHeader; its group tier pins one pixel up.
-export const HOST_STICKY_PINNED_HEIGHT = HOST_HEADER_ROW_HEIGHT
-
 /** Scroll offsets over which the next sticky header pushes a pinned one out of its slot. */
 export type StickyPushRange = { start: number; end: number }
 
@@ -175,6 +178,7 @@ export function getActiveStickyIndexesForScroll(args: {
   stickyHeaderIndexes: readonly number[]
   virtualItems: readonly VirtualItem[]
 }): ActiveStickyIndexes {
+  const heights = sidebarHeaderHeights()
   const hostIndexes = getHostStickyIndexes(args.rows, args.stickyHeaderIndexes)
   const virtualItemsByIndex = new Map(args.virtualItems.map((item) => [item.index, item]))
 
@@ -235,7 +239,7 @@ export function getActiveStickyIndexesForScroll(args: {
   })
   const groupIndex = resolveWithHandoff(
     groupIndexes,
-    hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0,
+    hostIndex !== null ? heights.host : 0,
     hostIndex === null
   )
 
@@ -246,7 +250,7 @@ export function getActiveStickyIndexesForScroll(args: {
     const next = nextHost === null ? undefined : virtualItemsByIndex.get(nextHost)
     return next ? { start: next.start - pinnedBottom, end: next.start } : null
   }
-  const hostPush = pushBy(nextHostIndex, HOST_STICKY_PINNED_HEIGHT)
+  const hostPush = pushBy(nextHostIndex, heights.host)
   // Not nextHostIndex: a global group above the first host pins with no host, and that host still pushes it.
   const nextStickyAfterGroup =
     groupIndex === null
@@ -254,10 +258,7 @@ export function getActiveStickyIndexesForScroll(args: {
       : args.stickyHeaderIndexes[args.stickyHeaderIndexes.indexOf(groupIndex) + 1]
   const groupPush =
     nextStickyAfterGroup !== undefined && args.rows[nextStickyAfterGroup]?.type === 'host-header'
-      ? pushBy(
-          nextStickyAfterGroup,
-          (hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0) + GROUP_HEADER_ROW_HEIGHT
-        )
+      ? pushBy(nextStickyAfterGroup, (hostIndex !== null ? heights.host : 0) + heights.group)
       : null
 
   return { hostIndex, groupIndex, hostPush, groupPush }
