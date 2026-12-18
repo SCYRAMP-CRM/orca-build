@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { NATIVE_CHAT_ROOT_SELECTOR } from '@/components/native-chat/paste/native-chat-paste-request'
 import { replacesComposerMidDraft } from './native-chat-prompt-card-draft-handoff'
+import { isSoftKeyboardDevice } from '@/lib/text-input/focus/touch-keyboard-focus'
 
 const PROMPT_CARD_WANTS_FOCUS_SELECTOR = '[data-native-chat-prompt-card-focus]'
 export const PROMPT_CARD_FOCUS_TARGET_SELECTOR =
@@ -8,6 +9,11 @@ export const PROMPT_CARD_FOCUS_TARGET_SELECTOR =
 
 function focusPromptCard(card: HTMLElement): void {
   const target = card.querySelector<HTMLElement>(PROMPT_CARD_FOCUS_TARGET_SELECTOR)
+  // An answer field would open the phone keyboard before the person taps it: the card takes focus.
+  if (target && isSoftKeyboardDevice() && target.matches('input, textarea, [contenteditable]')) {
+    card.focus()
+    return
+  }
   // Keys typed into a draft the card replaced must not press an answer.
   if (target && !(target instanceof HTMLButtonElement && replacesComposerMidDraft(card))) {
     // A no-options card's answer field or an approval's default: show the ring even after a click.

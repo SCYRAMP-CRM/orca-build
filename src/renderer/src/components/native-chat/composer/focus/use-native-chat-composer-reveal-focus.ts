@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 
 import { focusNativeChatPromptCard } from '../../prompts/use-native-chat-prompt-card-focus'
 import { shouldPreserveEditableFocus } from '@/lib/text-input/focus/editable-focus-preservation'
+import { isSoftKeyboardDevice } from '@/lib/text-input/focus/touch-keyboard-focus'
 import { scheduleNextFrame } from '@/components/terminal-pane/input/ime/terminal-ime-input-context-refresh'
 import { getOverlayFocusOwners } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import type { NativeChatComposerHandle } from '../native-chat-composer-types'
@@ -87,7 +88,7 @@ export function useNativeChatComposerRevealFocus({
     ): void => {
       if (text && 'append' in text) {
         composerRef.current?.appendText(text.append, { glow: true })
-      } else if (text?.revealDraft) {
+      } else if (text?.revealDraft && !isSoftKeyboardDevice()) {
         composerRef.current?.focus({ caretAtEnd: true, glow: true })
       }
       if (getOverlayFocusOwners(rootRef.current ?? undefined).length > 0) {
@@ -108,6 +109,12 @@ export function useNativeChatComposerRevealFocus({
             root.focus({ preventScroll: true })
           }
         }
+        return
+      }
+      // Opening or re-selecting a chat must not open the phone keyboard; only a tap on the box does.
+      if (isSoftKeyboardDevice()) {
+        claimedRef.current = true
+        explicitRef.current = false
         return
       }
       if (onlyIfFocusUnclaimed) {
@@ -151,6 +158,11 @@ export function useNativeChatComposerRevealFocus({
       claimedRef.current = false
     }
     if (claimedRef.current) {
+      return
+    }
+    // The reveal claim is automatic focus: skip it where focus means the software keyboard.
+    if (isSoftKeyboardDevice()) {
+      claimedRef.current = true
       return
     }
     let cancelled = false

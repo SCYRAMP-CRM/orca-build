@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { isSoftKeyboardDevice } from '@/lib/text-input/focus/touch-keyboard-focus'
 
 /** After a pick, focus the composer unless an outside click already moved focus elsewhere. */
 export function useNativeChatPickerFocusReturn(
@@ -23,7 +24,7 @@ export function useNativeChatPickerFocusReturn(
     // The closed layout may have removed More after the pane expanded.
     if (trigger?.isConnected && !trigger.closest('[inert], [aria-hidden="true"]')) {
       trigger.focus()
-    } else {
+    } else if (!isSoftKeyboardDevice()) {
       focusComposer?.()
     }
   }, [returnAfterClose, focusComposer])
@@ -52,7 +53,8 @@ export function useNativeChatPickerFocusReturn(
         setReturnAfterClose(true)
         return
       }
-      if (!used || !focusComposer || focusedElsewhere) {
+      // On a phone the picker's own trigger gets focus back; the box would open the keyboard.
+      if (!used || !focusComposer || focusedElsewhere || isSoftKeyboardDevice()) {
         return
       }
       event.preventDefault()

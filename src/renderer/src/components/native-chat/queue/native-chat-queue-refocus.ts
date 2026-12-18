@@ -1,5 +1,6 @@
 import { NATIVE_CHAT_ROOT_SELECTOR } from '@/components/native-chat/paste/native-chat-paste-request'
 import { focusNativeChatPromptCard } from '../prompts/use-native-chat-prompt-card-focus'
+import { isSoftKeyboardDevice } from '@/lib/text-input/focus/touch-keyboard-focus'
 
 /** Once a queue action settles, focus left on the queue or dropped with a removed control goes to
  *  the active prompt card, else the composer. */
@@ -13,7 +14,7 @@ export function refocusAfterQueueAction(
   void action.then(() => {
     const active = document.activeElement
     if (!active || active === document.body || !active.isConnected || anchor?.contains(active)) {
-      if (!root || !focusNativeChatPromptCard(root, null)) {
+      if ((!root || !focusNativeChatPromptCard(root, null)) && !isSoftKeyboardDevice()) {
         focusComposer?.()
       }
     }
