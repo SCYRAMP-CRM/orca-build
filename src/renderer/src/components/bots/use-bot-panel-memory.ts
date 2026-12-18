@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import { useBotForWorkspace } from './bot-workspace'
 
 import { useResetOtherBotConnectorPage } from './bot-connector-page'
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
 
 const CLOSED_KEY = 'orca.bots.panelClosed'
 
@@ -77,6 +78,8 @@ export function botPanelStep(
 }
 
 export function useBotPanelMemory(): void {
+  // On a phone the side panel is a full-screen drawer: opening a chat must not open or close it for the person.
+  const phone = usePhoneLayout()
   const bot = useBotForWorkspace(useAppStore((s) => s.activeWorktreeId))
   useResetOtherBotConnectorPage(bot)
   const botId = bot?.id ?? null
@@ -87,6 +90,10 @@ export function useBotPanelMemory(): void {
   // Why an effect: the panel follows navigation, which arrives from many places outside this hook.
   useEffect(() => {
     const current = { botId, open, routeRequestId }
+    if (phone) {
+      last.current = current
+      return
+    }
     const beforeBots = useAppStore.getState().rightSidebarOpenBeforeBots
     const step = botPanelStep(last.current, current, beforeBots, readClosed())
     last.current = current
@@ -99,5 +106,5 @@ export function useBotPanelMemory(): void {
         ...(step.open !== undefined && { rightSidebarOpen: step.open })
       })
     }
-  }, [botId, open, routeRequestId])
+  }, [botId, open, routeRequestId, phone])
 }

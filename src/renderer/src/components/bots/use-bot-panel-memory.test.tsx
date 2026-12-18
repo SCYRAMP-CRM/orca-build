@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import type * as PhoneLayoutModule from '@/lib/phone-layout/phone-layout'
 import type { PersistedUIState } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 import {
   capturePersistedUIWriteBaseline,
@@ -12,6 +13,12 @@ import { makePersistedUI } from '@/store/slices/ui/ui-slice-test-harness'
 import { useBotPanelMemory } from './use-bot-panel-memory'
 
 const BOT_HOME = 'bot-home'
+const phoneState = vi.hoisted(() => ({ phone: false }))
+
+vi.mock('@/lib/phone-layout/phone-layout', async (importOriginal) => ({
+  ...(await importOriginal<typeof PhoneLayoutModule>()),
+  usePhoneLayout: () => phoneState.phone
+}))
 
 vi.mock('./bot-workspace', () => ({
   useBotForWorkspace: (workspaceId: string | null) =>
@@ -48,6 +55,7 @@ function pendingWrite(): Partial<PersistedUIState> {
 
 describe('useBotPanelMemory', () => {
   beforeEach(() => {
+    phoneState.phone = false
     window.localStorage.clear()
     vi.stubGlobal('api', { ui: { set: async () => {} } })
   })
@@ -101,5 +109,21 @@ describe('useBotPanelMemory', () => {
     expect(useAppStore.getState().rightSidebarOpen).toBe(false)
     expect(useAppStore.getState().rightSidebarOpenBeforeBots).toBeNull()
     expect(pendingWrite()).toEqual({})
+  })
+
+  it('on a phone, opening a bot chat leaves the side panel as the person had it', () => {
+    phoneState.phone = true
+    launch(makePersistedUI({ rightSidebarOpen: false }), 'ws')
+    navigate(BOT_HOME)
+    expect(useAppStore.getState().rightSidebarOpen).toBe(false)
+    navigate('ws')
+    expect(useAppStore.getState().rightSidebarOpen).toBe(false)
+
+    act(() => useAppStore.getState().setRightSidebarOpen(true))
+    navigate(BOT_HOME)
+    expect(useAppStore.getState().rightSidebarOpen).toBe(true)
+    navigate('ws')
+    expect(useAppStore.getState().rightSidebarOpen).toBe(true)
+    expect(useAppStore.getState().rightSidebarOpenBeforeBots).toBeNull()
   })
 })

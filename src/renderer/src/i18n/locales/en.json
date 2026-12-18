@@ -34251,7 +34251,9 @@
     }
   },
   "phoneLayout": {
-    "closePanel": "Close panel"
+    "closePanel": "Close panel",
+    "closeList": "Close chat list",
+    "closeListShort": "Close"
   },
   "terminalTouchKeys": {
     "tab": "Tab (auto-complete)",

@@ -25,31 +25,18 @@ export function resolveOneAtATime(
   return previous.rightSidebarOpen && !previous.sidebarOpen ? 'close-right' : 'close-list'
 }
 
-/** True when a tap landed on a chat row in the list, not on a menu or action button inside the row. */
-export function isChatRowSelection(target: Element, listRoot: Element | null): boolean {
-  const row = target.closest('[data-worktree-id]')
-  if (!row || !listRoot?.contains(row)) {
-    return false
-  }
-  const control = target.closest('button, a, [role="button"], [role="menuitem"], input')
-  if (!control || control === row) {
-    return true
-  }
-  // A button that only looks like the row (its main tap area) selects the chat; small actions do not.
-  return !control.matches('[aria-haspopup], [data-slot="dropdown-menu-trigger"], [data-row-action]')
-}
-
 /**
  * Phone layout controller, web only. On a phone the chat list and the side panel are drawers over
- * the chat: both start closed, only one is open at a time, and choosing a chat closes the list.
- * The saved flags drive them, so everything else that reads those flags keeps working.
+ * the chat: both start closed and only one is open at a time. A drawer the person opened stays open
+ * until they close it (its close button, the dimmed backdrop, or the list button): choosing or
+ * opening a chat, by any route, does not close it. The saved flags drive them, so everything else
+ * that reads those flags keeps working.
  */
 export function usePhoneLayoutController(): { phone: boolean; panel: PhonePanel; closePanel: () => void } {
   const phone = usePhoneLayout()
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const rightSidebarOpen = useAppStore((s) => s.rightSidebarOpen)
   const ready = useAppStore((s) => s.persistedUIReady)
-  const activeWorktreeId = useAppStore((s) => s.activeWorktreeId)
   const previous = useRef({ sidebarOpen, rightSidebarOpen })
 
   useEffect(() => {
@@ -86,35 +73,6 @@ export function usePhoneLayoutController(): { phone: boolean; panel: PhonePanel;
       useAppStore.getState().setRightSidebarOpen(false)
     }
   }, [phone, sidebarOpen, rightSidebarOpen])
-
-  // Opening another chat by any route (list, search, new chat) closes the list.
-  const lastWorktree = useRef(activeWorktreeId)
-  useEffect(() => {
-    const changed = lastWorktree.current !== activeWorktreeId
-    lastWorktree.current = activeWorktreeId
-    if (phone && changed && useAppStore.getState().sidebarOpen) {
-      useAppStore.getState().setSidebarOpen(false)
-    }
-  }, [phone, activeWorktreeId])
-
-  // Tapping the chat that is already open must close the list too.
-  useEffect(() => {
-    if (!phone) {
-      return
-    }
-    const onClick = (event: MouseEvent): void => {
-      const target = event.target
-      if (!(target instanceof Element) || !useAppStore.getState().sidebarOpen) {
-        return
-      }
-      const listRoot = document.querySelector('[data-app-left-column]')
-      if (isChatRowSelection(target, listRoot)) {
-        useAppStore.getState().setSidebarOpen(false)
-      }
-    }
-    document.addEventListener('click', onClick)
-    return () => document.removeEventListener('click', onClick)
-  }, [phone])
 
   // The software keyboard hides the bottom bars so the message box stays visible above it.
   useEffect(() => {

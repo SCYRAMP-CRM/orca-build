@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MoreHorizontal, X } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,6 +27,7 @@ import {
   unregisterTitlebarSidebarToggle
 } from './titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '../root-surfaces/use-latched-open'
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -89,6 +90,10 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
+  // On a phone the open chat list stays over the chat until it is closed, so its button says "Close".
+  const phone = usePhoneLayout()
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen)
+  const phoneListOpen = phone && sidebarOpen
   const updateSettings = useAppStore((s) => s.updateSettings)
   const canGoBackWorktree = useAppStore(canGoBackWorktreeHistory)
   const canGoForwardWorktree = useAppStore(canGoForwardWorktreeHistory)
@@ -198,14 +203,30 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
                 ref={sidebarToggleRef}
                 className="sidebar-toggle"
                 onClick={() => {
-                  if (!showWorkspaceListThen(useAppStore)) {
+                  if (phoneListOpen) {
+                    useAppStore.getState().setSidebarOpen(false)
+                  } else if (!showWorkspaceListThen(useAppStore)) {
                     toggleSidebar()
                   }
                 }}
                 {...keepPaneFocusPressProps}
-                aria-label={t('auto.App.e4b9e7dff7', 'Toggle sidebar')}
+                aria-label={
+                  phoneListOpen
+                    ? t('phoneLayout.closeList', 'Close chat list')
+                    : t('auto.App.e4b9e7dff7', 'Toggle sidebar')
+                }
+                data-phone-close-list={phoneListOpen ? '' : undefined}
               >
-                <SidebarToggleIcon side="left" size={16} />
+                {phoneListOpen ? (
+                  <>
+                    <X size={16} aria-hidden />
+                    <span className="ml-1 text-sm font-medium">
+                      {t('phoneLayout.closeListShort', 'Close')}
+                    </span>
+                  </>
+                ) : (
+                  <SidebarToggleIcon side="left" size={16} />
+                )}
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
