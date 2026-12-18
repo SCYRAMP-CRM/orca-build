@@ -5971,3 +5971,22 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* The Android Web view widens every touch target with `:where(button, ...) { position: relative }` in an unlayered
+ * style sheet, which beats Tailwind's layered `.absolute`, `.fixed` and `.sticky`. A button laid out as a full-row
+ * overlay (the fold buttons of the Bots and Projects headers are `absolute inset-0`) then collapses to nothing and
+ * taps do nothing. Say the positioning again, as important, for touch screens: with no injected sheet it changes
+ * nothing, and the page keeps working in the installed app, whatever its version. */
+@media (pointer: coarse) {
+  :is(button, [role='button'], [role='tab'], [role='menuitem'], summary).absolute {
+    position: absolute !important;
+  }
+
+  :is(button, [role='button'], [role='tab'], [role='menuitem'], summary).fixed {
+    position: fixed !important;
+  }
+
+  :is(button, [role='button'], [role='tab'], [role='menuitem'], summary).sticky {
+    position: sticky !important;
+  }
+}

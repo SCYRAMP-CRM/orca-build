@@ -33,7 +33,11 @@ export function getRenderRowSidebarKey(row: RenderRow): string | null {
   if (row.type === 'imported-worktrees-card') {
     return row.key
   }
-  if (row.type === 'new-external-worktrees-inbox' || row.type === 'remote-chat') {
+  if (
+    row.type === 'new-external-worktrees-inbox' ||
+    row.type === 'remote-chat' ||
+    row.type === 'remote-project-header'
+  ) {
     return row.key
   }
   return null

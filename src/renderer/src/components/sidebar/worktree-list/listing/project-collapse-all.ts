@@ -5,7 +5,7 @@ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts
 export function getRenderedProjectCollapseKeys(rows: readonly HostSectionRow[]): string[] {
   const keys = new Set<string>()
   for (const row of rows) {
-    if (row.type !== 'header') {
+    if (row.type !== 'header' && row.type !== 'remote-project-header') {
       continue
     }
     const key = row.collapseKey ?? row.key

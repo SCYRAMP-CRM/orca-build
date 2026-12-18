@@ -2,15 +2,12 @@ import React from 'react'
 import { Monitor } from 'lucide-react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useThisComputerName } from './chat-names-store'
-import { useChatListView } from './chat-list-view-store'
 
 /** The device a thread belongs to, under its card in the left-hand list. Every thread in this list
  *  runs on this computer, so every card names this computer; the other computers' threads name theirs. */
 export function DeviceTag(): React.JSX.Element | null {
   const name = useThisComputerName()
-  // In the Devices view the device header above the list already says it.
-  const view = useChatListView()
-  if (!name || view === 'devices' || !isWebClientLocation()) {
+  if (!name || !isWebClientLocation()) {
     return null
   }
   return (

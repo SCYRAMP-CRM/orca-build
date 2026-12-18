@@ -69,12 +69,13 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('starts on Projects with the Other computers block and remembers a change in this browser', () => {
+it('starts on Projects with no computers block and remembers a change in this browser', () => {
   model.current = { ...model.current, chats: [chat('a', 'App')], computers: [laptop()] }
   render(<ChatListViewHead />)
   const projects = screen.getByRole('radio', { name: 'Projects' })
   expect(projects.getAttribute('aria-checked')).toBe('true')
-  expect(document.querySelector('[data-other-computers]')).not.toBeNull()
+  expect(document.querySelector('[data-other-computers]')).toBeNull()
+  expect(document.querySelector('[data-device-section]')).toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: 'Devices' }))
   expect(window.localStorage.getItem('orca.web.chatListView')).toBe('devices')
   expect(document.querySelector('[data-other-computers]')).toBeNull()
@@ -122,7 +123,8 @@ it('draws Device, Project, Thread below the list in the Devices view and hides t
   expect(within(device).getByText('No project name')).toBeTruthy()
   const row = found(device, '[data-other-computer-chat]')
   expect(row.getAttribute('href')).toBe('https://lap.ts.net:16788/orca?openChat=a')
-  expect(device.className).toContain('[&_[data-other-computer-tag]]:hidden')
+  // The device name stays on every thread in this view too.
+  expect(device.querySelector('[data-other-computer-tag]')?.textContent).toBe('LAPTOP')
 })
 
 it('shows nothing in the tail in the Projects view', () => {
@@ -171,9 +173,7 @@ it('lets a device be folded and its address saved from the device header', () =>
   expect(saveAddress).toHaveBeenCalledWith('lap', 'https://lap.ts.net:16788')
 })
 
-it('hides the device line under this computer’s own threads in the Devices view', () => {
-  expect(render(<DeviceTag />).container.querySelector('[data-device-tag]')).not.toBeNull()
-  cleanup()
+it('keeps the device line under this computer’s own threads in the Devices view too', () => {
   setChatListView('devices')
-  expect(render(<DeviceTag />).container.innerHTML).toBe('')
+  expect(render(<DeviceTag />).container.querySelector('[data-device-tag]')).not.toBeNull()
 })

@@ -174,8 +174,8 @@ const WorktreeList = React.memo(function WorktreeList({
   // Web only: the other computers' chats, inside the projects of the same name.
   const listRows = useRowsWithRemoteChats(rowModel.sectionRows, groupBy, effectiveCollapsedGroups)
   const projectCollapseKeys = useMemo(
-    () => (groupBy === 'repo' ? getRenderedProjectCollapseKeys(rowModel.sectionRows) : []),
-    [groupBy, rowModel.sectionRows]
+    () => (groupBy === 'repo' ? getRenderedProjectCollapseKeys(listRows) : []),
+    [groupBy, listRows]
   )
   const projectSectionCount = useMemo(
     () =>

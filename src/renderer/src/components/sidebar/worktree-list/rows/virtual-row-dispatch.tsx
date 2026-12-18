@@ -31,6 +31,7 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { renderRemoteChatVirtualRow } from '../../other-computers/remote-chat-virtual-row'
+import { renderRemoteProjectHeaderVirtualRow } from '../../other-computers/remote-project-header-virtual-row'
 import { LineageGuides } from './lineage-guides'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -176,6 +177,16 @@ export function renderWorktreeVirtualRow(
       actionState: ctx.newExternalWorktreeInboxActionState.get(row.repo.id),
       onReview: ctx.onOpenWorktreeVisibility,
       onSuppress: ctx.onOpenSuppressExternalWorktreeInbox
+    })
+  }
+
+  if (row.type === 'remote-project-header') {
+    return renderRemoteProjectHeaderVirtualRow({
+      row,
+      vItem,
+      collapsed: ctx.header.collapsedGroups.has(row.collapseKey),
+      onToggle: ctx.toggleGroupWithScrollAnchor,
+      measureVirtualRowElement: ctx.measureVirtualRowElement
     })
   }
 

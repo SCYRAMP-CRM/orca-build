@@ -10,7 +10,7 @@ import {
   type DeviceSection
 } from '../../../../../shared/chat-names/devices-view'
 import { OtherComputerChatRow } from './OtherComputerChatRow'
-import { AddressEditor, OtherComputersChats } from './OtherComputersChats'
+import { AddressEditor } from './ComputerAddressEditor'
 import { useChatNamesStatus, useThisComputerName } from './chat-names-store'
 import { setChatListView, useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
@@ -79,8 +79,8 @@ function ThisPcHeader(): React.JSX.Element | null {
   )
 }
 
-/** Above the project list: the switch, then the "Other computers" block (Projects) or this computer's
- *  device header (Devices). The list below it is the same component in both views, so what is open,
+/** Above the project list: the switch, then (Devices only) this computer's device header. Projects has no
+ *  block of its own: the other computers' threads are in the list. The list below it is the same component in both views, so what is open,
  *  selected or scrolled stays. */
 export function ChatListViewHead(): React.JSX.Element {
   const view = useChatListView()
@@ -88,7 +88,7 @@ export function ChatListViewHead(): React.JSX.Element {
   return (
     <>
       <ChatListViewSwitch />
-      {web && view === 'devices' ? <ThisPcHeader /> : <OtherComputersChats />}
+      {web && view === 'devices' ? <ThisPcHeader /> : null}
     </>
   )
 }
@@ -107,7 +107,7 @@ function DeviceBlock({
     <div
       data-device-section={section.deviceId}
       data-device-state={section.state}
-      className="border-b border-worktree-sidebar-border pb-1 [&_[data-other-computer-tag]]:hidden"
+      className="border-b border-worktree-sidebar-border pb-1"
     >
       <div className="flex items-start">
         <button

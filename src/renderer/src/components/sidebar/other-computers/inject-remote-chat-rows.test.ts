@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { OtherComputerChat } from '../../../../../shared/chat-names/other-computer-chats'
 import type { HostSectionRow } from '../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { injectRemoteChatRows, localProjectKeys } from './inject-remote-chat-rows'
+import { placeOtherComputerChats } from '../../../../../shared/chat-names/other-computer-chats'
+import {
+  injectRemoteChatRows,
+  localProjectKeys,
+  remoteProjectCollapseKey,
+  remoteProjectGroupRows
+} from './inject-remote-chat-rows'
 
 const header = (key: string, name: string, extra: object = {}): HostSectionRow =>
   ({
@@ -33,9 +39,11 @@ const shape = (rows: readonly HostSectionRow[]): string[] =>
   rows.map((row) =>
     row.type === 'remote-chat'
       ? `remote:${row.chat.chatId}@${row.chat.computerName}`
-      : row.type === 'item'
-        ? `item:${row.rowKey}`
-        : `${row.type}:${row.key}`
+      : row.type === 'remote-project-header'
+        ? `remote-project:${row.label ?? '-'}@${row.computerName}:${row.count}`
+        : row.type === 'item'
+          ? `item:${row.rowKey}`
+          : `${row.type}:${row.key}`
   )
 
 describe('placing the other computers’ chats inside project groups', () => {
@@ -124,5 +132,86 @@ describe('placing the other computers’ chats inside project groups', () => {
   it('names the projects this computer draws, folded or not, by the comparison rule', () => {
     expect([...localProjectKeys([...rows, group('g'), item('x')])]).toEqual(['shared project', 'other'])
     expect([...localProjectKeys([header('z', '  ')])]).toEqual([])
+  })
+})
+
+describe('project groups for threads of projects only the other computers have', () => {
+  const withProject = (
+    chatId: string,
+    projectName: string | null,
+    deviceId = 'lap',
+    name = 'LAPTOP'
+  ): OtherComputerChat => ({ ...remote(chatId, deviceId, name), projectName })
+  const placed = (chats: OtherComputerChat[], local: string[]) =>
+    placeOtherComputerChats(chats, local)
+
+  it('makes one group per project name per computer, then one per computer for threads with no project name', () => {
+    const placement = placed(
+      [
+        withProject('1', 'Only Laptop'),
+        withProject('2', 'only laptop', 'tab', 'TABLET'),
+        withProject('3', 'Second'),
+        withProject('4', null),
+        withProject('5', 'Shared Project')
+      ],
+      ['Shared Project']
+    )
+    expect(shape(remoteProjectGroupRows(placement, new Set()))).toEqual([
+      'remote-project:Only Laptop@LAPTOP:1',
+      'remote:1@LAPTOP',
+      'remote-project:Only Laptop@TABLET:1',
+      'remote:2@TABLET',
+      'remote-project:Second@LAPTOP:1',
+      'remote:3@LAPTOP',
+      'remote-project:-@LAPTOP:1',
+      'remote:4@LAPTOP'
+    ])
+  })
+
+  it('never merges the same project name from two computers, and gives each its own fold key', () => {
+    const placement = placed(
+      [withProject('1', 'App'), withProject('2', 'App', 'tab', 'TABLET')],
+      []
+    )
+    const headers = remoteProjectGroupRows(placement, new Set()).flatMap((row) =>
+      row.type === 'remote-project-header' ? [row.collapseKey] : []
+    )
+    expect(new Set(headers).size).toBe(2)
+    expect(headers.every((key) => key.startsWith('project:'))).toBe(true)
+    // folding one leaves the other open
+    const folded = remoteProjectGroupRows(placement, new Set([headers[0] ?? '']))
+    expect(shape(folded).filter((line) => line.startsWith('remote:'))).toHaveLength(1)
+  })
+
+  it('keeps the header of a folded group and hides its threads', () => {
+    const placement = placed([withProject('1', 'Only Laptop'), withProject('2', 'Only Laptop')], [])
+    const [header] = remoteProjectGroupRows(placement, new Set())
+    const key = header?.type === 'remote-project-header' ? header.collapseKey : ''
+    expect(key).toBe(remoteProjectCollapseKey('lap:only laptop'))
+    expect(shape(remoteProjectGroupRows(placement, new Set([key])))).toEqual([
+      'remote-project:Only Laptop@LAPTOP:2'
+    ])
+  })
+
+  it('makes nothing when every thread went inside a project of this computer', () => {
+    const placement = placed([withProject('1', 'Shared Project')], ['Shared Project'])
+    expect(remoteProjectGroupRows(placement, new Set())).toEqual([])
+  })
+})
+
+describe('same-named projects of this computer', () => {
+  const named = (key: string, name: string, anchorId?: string): HostSectionRow =>
+    header(key, name, anchorId ? { anchorRepo: { id: anchorId } } : {})
+
+  it('leaves out a name that two different projects share, so no thread joins one of them silently', () => {
+    expect([
+      ...localProjectKeys([named('a', 'App'), named('b', 'App'), named('c', 'Other')])
+    ]).toEqual(['other'])
+  })
+
+  it('counts a project once when it is drawn for several hosts', () => {
+    expect([
+      ...localProjectKeys([named('a1', 'App', 'anchor'), named('a2', 'App', 'anchor')])
+    ]).toEqual(['app'])
   })
 })

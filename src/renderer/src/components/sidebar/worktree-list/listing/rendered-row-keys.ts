@@ -30,7 +30,8 @@ export function hasRenderedSidebarRowKey(
     } else if (
       (row.type === 'imported-worktrees-card' ||
         row.type === 'new-external-worktrees-inbox' ||
-        row.type === 'remote-chat') &&
+        row.type === 'remote-chat' ||
+        row.type === 'remote-project-header') &&
       row.key === rowKey
     ) {
       return true
@@ -53,7 +54,11 @@ export function collectRenderedSidebarRowKeys(sectionRows: readonly HostSectionR
       keys.add(`pending:${row.creationId}`)
     } else if (row.type === 'imported-worktrees-card') {
       keys.add(row.key)
-    } else if (row.type === 'new-external-worktrees-inbox' || row.type === 'remote-chat') {
+    } else if (
+      row.type === 'new-external-worktrees-inbox' ||
+      row.type === 'remote-chat' ||
+      row.type === 'remote-project-header'
+    ) {
       keys.add(row.key)
     }
   }

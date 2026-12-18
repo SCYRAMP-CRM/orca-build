@@ -126,6 +126,8 @@ export function serializeSidebarRow(
       ])
     case 'remote-chat':
       return line('REMOTE', [field('key', row.key)])
+    case 'remote-project-header':
+      return line('REMOTE-PROJECT', [field('key', row.key)])
     case 'new-external-worktrees-inbox':
       return line('INBOX', [
         field('key', row.key),

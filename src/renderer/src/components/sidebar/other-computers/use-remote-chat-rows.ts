@@ -1,44 +1,48 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useAppStore } from '@/store/index'
 import { placeOtherComputerChats } from '../../../../../shared/chat-names/other-computer-chats'
 import type { HostSectionRow } from '../../../../../shared/sidebar-list/hosts/host-section-rows'
 import type { WorktreeGroupBy } from '../../../../../shared/sidebar-list/row-types'
-import { injectRemoteChatRows, localProjectKeys } from './inject-remote-chat-rows'
-import { publishLocalProjectKeys } from './local-project-keys-store'
+import {
+  injectRemoteChatRows,
+  localProjectKeys,
+  remoteProjectGroupRows
+} from './inject-remote-chat-rows'
 import { useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
 
 const NO_PROJECTS: ReadonlySet<string> = new Set()
 
-/** The list's rows with the other computers' chats placed inside the projects that carry their project's
- *  name. Web client only, and only while projects are the grouping: with any other grouping there is no
- *  project group to sit in, so every chat stays in the "Other computers" block. Other rows are untouched. */
+/** The list's rows with the other computers' threads in them, once each (Projects view, web client only).
+ *  A thread goes inside the project of this computer's list that has the same name; every other thread goes in
+ *  a project group of its own at the end, one group per project name, and one more for threads that came with
+ *  no project name. Those groups fold like projects. While a project filter is on, only threads inside the
+ *  projects it leaves are shown. The Devices view draws these threads under their computers instead. */
 export function useRowsWithRemoteChats(
   rows: HostSectionRow[],
   groupBy: WorktreeGroupBy,
   collapsedGroups: ReadonlySet<string>
 ): HostSectionRow[] {
   const model = useOtherComputerChats()
-  // The Devices view draws the other computers' threads under their own device, never among this computer's.
   const view = useChatListView()
-  const enabled =
-    isWebClientLocation() &&
-    view === 'projects' &&
-    groupBy === 'repo' &&
-    model.ready &&
-    model.connected
-  const projects = useMemo(() => (enabled ? localProjectKeys(rows) : NO_PROJECTS), [enabled, rows])
-  // The block reads the same names, so a chat is in exactly one of the two places.
-  useEffect(() => {
-    publishLocalProjectKeys(projects)
-  }, [projects])
-  useEffect(() => () => publishLocalProjectKeys(NO_PROJECTS), [])
+  const filterRepoIds = useAppStore((s) => s.filterRepoIds)
+  const enabled = isWebClientLocation() && view === 'projects' && model.ready && model.connected
+  // Only a list grouped by project has project groups to sit inside.
+  const projects = useMemo(
+    () => (enabled && groupBy === 'repo' ? localProjectKeys(rows) : NO_PROJECTS),
+    [enabled, groupBy, rows]
+  )
   const placement = useMemo(
     () => placeOtherComputerChats(model.chats, projects),
     [model.chats, projects]
   )
-  return useMemo(
-    () => injectRemoteChatRows(rows, placement.inProjects, collapsedGroups),
-    [rows, placement.inProjects, collapsedGroups]
-  )
+  const filtered = filterRepoIds.length > 0
+  return useMemo(() => {
+    if (!enabled) {
+      return rows
+    }
+    const inside = injectRemoteChatRows(rows, placement.inProjects, collapsedGroups)
+    return filtered ? inside : [...inside, ...remoteProjectGroupRows(placement, collapsedGroups)]
+  }, [enabled, filtered, rows, placement, collapsedGroups])
 }

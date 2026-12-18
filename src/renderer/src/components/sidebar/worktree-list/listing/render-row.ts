@@ -19,7 +19,10 @@ export function getRenderRowKey(row: RenderRow): string {
   if (row.type === 'pending-creation') {
     return `pending:${row.creationId}`
   }
-  if (row.type === 'folder-workspace' || row.type === 'remote-chat') {
+  if (row.type === 'folder-workspace' ||
+    row.type === 'remote-chat' ||
+    row.type === 'remote-project-header'
+  ) {
     return row.key
   }
   return `wt:${row.rowKey}`

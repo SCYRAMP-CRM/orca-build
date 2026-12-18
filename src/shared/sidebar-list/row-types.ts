@@ -146,6 +146,20 @@ export type RemoteComputerChatRow = {
   chat: OtherComputerChat
 }
 
+/** Item 48, web only: the header of a project that exists only on other computers, above its threads. Folds like a
+ *  project header (its key starts with `project:`, so collapse all and expand all reach it); it has no project of
+ *  this computer behind it, so it carries no project menu and cannot be dragged. */
+export type RemoteProjectHeaderRow = {
+  type: 'remote-project-header'
+  key: string
+  collapseKey: string
+  /** The project name the computer sent; null for threads that came with none. */
+  label: string | null
+  /** The computer the group's threads run on: one group never mixes computers. */
+  computerName: string
+  count: number
+}
+
 export type Row =
   | GroupHeaderRow
   | WorktreeRow
@@ -154,6 +168,7 @@ export type Row =
   | PendingCreationRow
   | FolderWorkspaceRow
   | RemoteComputerChatRow
+  | RemoteProjectHeaderRow
 
 /** The registration a project header reorders by, or none for a repeated copy. */
 export function getHeaderDragRepo(row: GroupHeaderRow): Repo | undefined {
