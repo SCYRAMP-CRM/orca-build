@@ -5990,3 +5990,23 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
     position: sticky !important;
   }
 }
+
+/* The same injected sheet puts a transparent ::after, ten pixels wider than the control, on every [role='button'] row.
+ * That pseudo-element is positioned and comes last in the row, so it paints over the small controls inside the row:
+ * the fold chevron of a bot's Home Chat, the chevron of a project header. A tap meant for the chevron then opens the
+ * row's chat instead. Lift the nested controls above it, and give the project header chevron a finger-sized hit area
+ * of its own (it is a plain div, which the injected sheet does not widen). */
+@media (pointer: coarse) {
+  :is([role='button'], [role='tab'], [role='menuitem'], summary, [role='option'])
+    :is(button, [role='button'], summary),
+  [data-repo-header-collapse-affordance] {
+    position: relative;
+    z-index: 1;
+  }
+
+  [data-repo-header-collapse-affordance]::after {
+    content: '';
+    position: absolute;
+    inset: -12px -8px;
+  }
+}
