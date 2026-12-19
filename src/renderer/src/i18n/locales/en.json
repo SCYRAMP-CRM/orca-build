@@ -34838,7 +34838,12 @@
       "reset": "Reset simulation",
       "invoiceDifference": "Totals differ by one paisa."
     },
+    "workerGroups": {
+      "hint": "Active work appears first. Expand history to reopen an earlier workspace.",
+      "history": "History ({{count}})"
+    },
     "quick": {
+      "access": "Quick needs access on this device.",
       "invalidDestination": "Invalid Quick destination.",
       "for": "Quick for {{name}}",
       "title": "Quick",

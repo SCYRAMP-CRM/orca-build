@@ -1,3 +1,4 @@
+import { groupFloorWorker } from './group-floor-worker'
 import { formatTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import { readableWslDistroHoldText } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import { RuntimeLineageError } from '../lineage/runtime-lineage-error'
@@ -158,6 +159,7 @@ export async function createRuntimeFolderWorktree(args: {
   )
   args.onWorkspaceCreated?.(worktreeId)
   const worktree = mergeRuntimeFolderWorkspace(repo, worktreeId, meta)
+  groupFloorWorker(deps.store, request, repo, worktree.id, instanceId, worktree.projectId)
   deps.invalidateResolvedWorktrees()
   deps.notifyWorktreesChanged(repo.id)
   deps.emitCreated({

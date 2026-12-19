@@ -1,4 +1,6 @@
-import { useEffect, type ReactNode } from 'react'
+import { FloorWorkersDialog } from './FloorWorkersDialog'
+import type { FloorWorkerGroup } from './use-floor-worker-groups'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown, Ellipsis, Folder, History, House, ListCollapse } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -81,14 +83,21 @@ export function BotSidebarChatGroup({
   bot,
   group,
   revealNonce,
+  workerGroups,
+  childrenByParent,
+  onOpenWorker,
   children
 }: {
   bot: Bot
   group: Group
   revealNonce?: number
+  workerGroups?: FloorWorkerGroup[]
+  childrenByParent?: ReadonlyMap<string, Worktree[]>
+  onOpenWorker?: () => void
   children: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const [showWorkers, setShowWorkers] = useState(false)
   const { floorId, rows } = group
   const first = rows[0]!.chat.agentChat!
   const name = floorId
@@ -161,6 +170,12 @@ export function BotSidebarChatGroup({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {workerGroups?.length ? (
+              <DropdownMenuItem onSelect={() => setShowWorkers(true)}>
+                <Folder />
+                {t('agents.parallel.workers', 'Floor workers')}
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onSelect={() => openPanel('reduce')}>
               <ListCollapse />
               {t('bots.merge.reduce', 'Reduce to X chats')}
@@ -172,6 +187,15 @@ export function BotSidebarChatGroup({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {showWorkers && workerGroups?.length && childrenByParent && onOpenWorker ? (
+        <FloorWorkersDialog
+          name={name}
+          groups={workerGroups}
+          childrenByParent={childrenByParent}
+          onOpen={onOpenWorker}
+          onClose={() => setShowWorkers(false)}
+        />
+      ) : null}
       {open ? <div className="ml-4 flex min-w-0 flex-col gap-1">{children}</div> : null}
     </div>
   )

@@ -45,6 +45,7 @@ export {
 }
 import { refuseUndeliverableSessionRecipientWith } from './orchestration/messaging/session-recipient'
 import { namedOrCallerBot } from './bots-caller-bot'
+import { agentSidebarChats } from '../../../bots/bot-chat-tree-workers'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { defineMethod, InvalidArgumentError, notShared } from '../core'
 import type { OrcaRuntimeService } from '../../orca-runtime'
@@ -60,15 +61,44 @@ const BOT_CHATS_METHOD = defineMethod({
   params: BotChats,
   handler: async (params, context) => {
     const { runtime } = context
-    const { bot, caller } = namedOrCallerBot(params, context)
+    const { bot, caller, callerBot } = namedOrCallerBot(params, context)
     // With the agent named, the claim only marks which row is the asking chat, so a paired client's
     // counts; a teammate's client asks from none (they reach every chat, rule 1).
     const asking = botShareScopeOf(context)
       ? undefined
       : (caller ?? (params.botId ? params.callerSessionId : undefined))
+    const chats = await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+    // Only the bot's own local Home can discover destinations for an owner handoff.
+    const ownerHome = chats.some(
+      (row) => row.self && row.home && (row.homeOf ?? 'owner') === 'owner'
+    )
+    if (
+      !ownerHome ||
+      !caller ||
+      callerBot?.id !== bot.id ||
+      context.pairedDeviceId ||
+      botShareScopeOf(context)
+    ) {
+      return { bot: bot.name, chats }
+    }
+    const known = await agentSidebarChats(runtime, bot.id).catch(() => undefined)
     return {
       bot: bot.name,
-      chats: await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+      chats: chats.map((row) => {
+        const lead = known?.get(row.id)
+        if (
+          !lead?.main ||
+          lead.role !== 'lead' ||
+          !lead.floorId ||
+          lead.instanceId !== bot.id ||
+          row.closed ||
+          row.home ||
+          !lead.persisted
+        ) {
+          return row
+        }
+        return { ...row, floorLead: { floorId: lead.floorId, name: lead.floorName ?? lead.name } }
+      })
     }
   }
 })

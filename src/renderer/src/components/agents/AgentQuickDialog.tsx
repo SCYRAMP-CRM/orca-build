@@ -52,6 +52,9 @@ export function AgentQuickDialog(props: QuickProps): React.JSX.Element {
     () => (actor ? Promise.resolve(actor) : checked('agents.whoami', undefined)),
     [actor, checked]
   )
+  const needsAccess =
+    denied?.code === 'unauthenticated' ||
+    (state.status === 'denied' && state.failure.code === 'unauthenticated')
   const me = actor ?? state.data
   const draftKey =
     me &&
@@ -90,14 +93,27 @@ export function AgentQuickDialog(props: QuickProps): React.JSX.Element {
               </span>
             </span>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={needsAccess ? 'sr-only' : undefined}>
             {t(
               'agents.quick.hint',
               'Auto picks an available chat. Choose a Floor or Home to direct your question.'
             )}
           </DialogDescription>
         </DialogHeader>
-        {denied ? (
+        {needsAccess ? (
+          <StateNotice
+            kind="denied"
+            title={t('agents.quick.access', 'Quick needs access on this device.')}
+            onRetry={
+              actor
+                ? undefined
+                : () => {
+                    setDenied(null)
+                    reload()
+                  }
+            }
+          />
+        ) : denied ? (
           failureNoticeFor(denied, undefined, t)
         ) : state.status === 'error' || state.status === 'denied' ? (
           failureNoticeFor(state.failure, reload, t)

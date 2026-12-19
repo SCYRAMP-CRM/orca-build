@@ -1,17 +1,14 @@
+import { useFloorWorkerGroups } from './use-floor-worker-groups'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
-import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { trailingText } from './sidebar-chat-trailing'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
-import {
-  botChatFoldKey,
-  chatFoldSummary,
-  FLOOR_WORKER_GROUP
-} from '../../../../shared/bots/bot-chat-tree'
+import { botChatFoldKey, FLOOR_WORKER_GROUP } from '../../../../shared/bots/bot-chat-tree'
 import {
   botLiveWorkspaceIds,
   botSidebarListedChats
@@ -19,7 +16,6 @@ import {
 import {
   botSidebarWorkerPagingLabel,
   buildBotSidebarTree,
-  type BotSidebarChatTrailing,
   type BotSidebarChatView
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -77,7 +73,13 @@ export function BotSidebarChats({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { chats, workspaceChats } = tree
+  const { chats } = tree
+  const { placed: workspaceChats, byFloor } = useFloorWorkerGroups(
+    bot,
+    chats,
+    allWorkspaces,
+    tree.workspaceChats
+  )
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats), [chats])
@@ -258,6 +260,9 @@ export function BotSidebarChats({
           key={JSON.stringify([bot.hostId, bot.id, group.floorId, group.rows[0]?.chat.chatId])}
           bot={bot}
           group={group}
+          workerGroups={group.floorId ? byFloor.get(group.floorId) : undefined}
+          childrenByParent={lineageChildrenByParentIdentity}
+          onOpenWorker={onOpen}
           revealNonce={
             group.rows.some((row) => row.chat.chatId === revealHeld?.chatId)
               ? reveal?.nonce
@@ -283,19 +288,6 @@ export function BotSidebarChats({
       ) : null}
     </div>
   )
-}
-
-function trailingText(
-  t: Translate,
-  trailing: BotSidebarChatTrailing | null,
-  intlLocale: string
-): string | null {
-  if (!trailing) {
-    return null
-  }
-  return trailing.kind === 'summary'
-    ? chatFoldSummary(t, trailing.counts)
-    : formatUiShortTimeAgo(trailing.at, intlLocale)
 }
 
 function BotSidebarChat({
