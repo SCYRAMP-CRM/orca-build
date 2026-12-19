@@ -32625,6 +32625,7 @@
       "title": "Chats",
       "search": "Search chats and workers",
       "empty": "Side chats, Slack and Linear threads and automation runs show up here, each with the workers it starts.",
+      "reload": "Reload chats",
       "home": "Home Chat",
       "handedOverInline": "handed over",
       "fromClosedChatInline": "from closed chat",

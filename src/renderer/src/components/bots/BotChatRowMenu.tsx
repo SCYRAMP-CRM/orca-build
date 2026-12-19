@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { callBotRpc } from '@/lib/bot-hosts'
+import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { newRequestKey } from '../agents/agents-model'
 import type { AgentChatInstance } from '../../../../shared/agents/agents-contract'
 import { folderIdOfSelector } from '../../../../shared/workspace/identity/workspace-scope'
@@ -82,6 +83,8 @@ async function openParallelChat(
       translate('agents.parallel.noWorkspace', 'This chat has no matching workspace.')
     )
   }
+  // The first host notice can arrive before the new session appears in the sidebar tree.
+  emitBotsChangedWindowEvent(bot.hostId, { botIds: [bot.id], kinds: ['chats'] })
   await openBotChatTabIn(bot, opened.chatId, folder)
 }
 

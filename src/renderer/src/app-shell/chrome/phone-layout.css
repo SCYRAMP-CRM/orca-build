@@ -382,7 +382,7 @@ html[data-orca-window] [data-sidebar-bots-split] > .flex:has([data-bot-sidebar-l
 }
 
 [data-sidebar-bots-split]:has(> [data-web-view-height]) [data-bot-sidebar-list] {
-  min-height: 3rem;
+  min-height: max(3rem, var(--orca-touch-size, 44px));
 }
 
 /* The quarter-width column can be narrower than the title and the three tools together. */
@@ -485,4 +485,13 @@ html[data-orca-window] [data-bot-sidebar-entry] {
     left: 0;
     height: 44px;
   }
+}
+
+/* The cover display can render the desktop layout scaled down. Keep the drawer
+ * row tall enough for the scaled menu icon even when the list has one slot. */
+html[data-orca-window][data-phone-layout][data-phone-panel='list']
+  [data-app-left-column]
+  [data-agent-chat-group]
+  :is([data-bot-sidebar-chat], [data-agent-group-toggle]) {
+  min-height: max(44px, var(--orca-touch-size, 44px));
 }
