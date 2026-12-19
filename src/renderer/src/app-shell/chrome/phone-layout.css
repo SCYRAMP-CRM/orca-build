@@ -489,9 +489,8 @@ html[data-orca-window] [data-bot-sidebar-entry] {
 
 /* The cover display can render the desktop layout scaled down. Keep the drawer
  * row tall enough for the scaled menu icon even when the list has one slot. */
-html[data-orca-window][data-phone-layout][data-phone-panel='list']
-  [data-app-left-column]
+html[data-orca-window][data-phone-panel='list']
   [data-agent-chat-group]
   :is([data-bot-sidebar-chat], [data-agent-group-toggle]) {
-  min-height: max(44px, var(--orca-touch-size, 44px));
+  min-height: max(44px, var(--orca-touch-size, 44px)) !important;
 }
