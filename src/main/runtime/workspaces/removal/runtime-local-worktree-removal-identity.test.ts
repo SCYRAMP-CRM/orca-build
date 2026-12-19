@@ -43,6 +43,7 @@ import {
 } from '../../../workspaces/removal/worktree-trash'
 import { interruptedLocalWorktreeRemovalJob } from './runtime-interrupted-local-worktree-removal'
 import { finishRuntimeLocalWorktreeRemoval } from './runtime-local-worktree-removal-finish'
+import { useGitRemovalForTrashRecovery } from './runtime-local-worktree-removal.test-fixtures'
 
 const execFileAsync = promisify(execFile)
 installRealWorkerThreadChildProcesses()
@@ -739,6 +740,7 @@ it('does not purge metadata or emit removed when a live checkout occupies the or
 })
 
 it('does not purge metadata or emit removed when a replacement checkout is registered after trash rename', async () => {
+  useGitRemovalForTrashRecovery()
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)
@@ -808,6 +810,7 @@ it('does not purge metadata or emit removed when a replacement checkout is regis
 })
 
 it('omits preservedBranch while keeping the branch in Git when a replacement checkout appears during recovery', async () => {
+  useGitRemovalForTrashRecovery()
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)

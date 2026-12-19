@@ -32,6 +32,7 @@ import {
 } from '../../../workspaces/removal/worktree-removal-records'
 import { interruptedLocalWorktreeRemovalJob } from './runtime-interrupted-local-worktree-removal'
 import { finishRuntimeLocalWorktreeRemoval } from './runtime-local-worktree-removal-finish'
+import { useGitRemovalForTrashRecovery } from './runtime-local-worktree-removal.test-fixtures'
 
 const execFileAsync = promisify(execFile)
 installRealWorkerThreadChildProcesses()
@@ -144,6 +145,7 @@ async function interruptedTrashedRemoval(): Promise<{
 }
 
 it('keeps records unconfirmed when Git cannot be read after a runtime orphan cleanup trashes the checkout', async () => {
+  useGitRemovalForTrashRecovery()
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)

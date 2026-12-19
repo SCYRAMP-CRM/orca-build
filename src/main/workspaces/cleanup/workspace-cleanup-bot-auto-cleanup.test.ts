@@ -41,6 +41,9 @@ import { WorkspaceCleanupRunner } from './workspace-cleanup-runner'
 import { readWorkspaceCleanupRunHistory } from './workspace-cleanup-run-history'
 import { peekWorktreeMetaForHost } from '../../persistence/loading-store/worktree-metadata/worktree-identity-metadata'
 import { deleteBranchAfterWorktreeRemoval } from '../../git/worktrees/removal/worktree-branch-removal'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
+
+installRealWorkerThreadChildProcesses()
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -88,7 +91,7 @@ function createRealGitRepoAndWorktree(options?: {
   const root = makeTempDir('orca-bot-cleanup-')
   const remotePath = join(root, 'remote.git')
   const repoPath = join(root, 'repo')
-  const worktreePath = join(root, 'wt-bot')
+  const checkoutPath = join(root, 'wt-bot')
   const branch = options?.branch ?? 'bot/task-1'
   const env = testGitEnv()
   execFileSync('git', ['init', '--bare', remotePath], { encoding: 'utf8', env })
@@ -98,7 +101,9 @@ function createRealGitRepoAndWorktree(options?: {
   git(repoPath, ['commit', '-m', 'init'])
   git(repoPath, ['remote', 'add', 'origin', remotePath])
   git(repoPath, ['push', '-u', 'origin', 'main'])
-  git(repoPath, ['worktree', 'add', '-b', branch, worktreePath, 'main'])
+  git(repoPath, ['worktree', 'add', '-b', branch, checkoutPath, 'main'])
+  // Cleanup targets the exact ID from Git's listing, which uses forward slashes on Windows.
+  const worktreePath = git(checkoutPath, ['rev-parse', '--show-toplevel'])
   if (options?.commitFeature) {
     writeFileSync(join(worktreePath, 'feature.txt'), 'bot change\n')
     git(worktreePath, ['add', 'feature.txt'])

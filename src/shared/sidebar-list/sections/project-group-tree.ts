@@ -168,3 +168,6 @@ export function walkFloorGroupTree<V extends GroupedFloorEntry>(
     }
   }
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { walkFloorGroupTree as walkProjectGroupTree }

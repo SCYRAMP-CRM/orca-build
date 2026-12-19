@@ -237,3 +237,6 @@ export function pickerRepos<R extends Pick<Repo, 'id'> & HostedRepoRow>(
 
 /** Compatibility for existing mobile and extension clients. */
 export type { HiddenFloors as HiddenProjects }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { indexHiddenFloors as indexHiddenProjects }

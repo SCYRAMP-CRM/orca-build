@@ -32,7 +32,11 @@ import { RuntimeNestedRepoImport } from './runtime-nested-repo-import'
 import { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
 import { RuntimeFloorGroupController } from './runtime-project-group-controller'
 import { RuntimeRepositorySettingsController } from './runtime-repository-settings-controller'
-import { simulateWslHostDrive } from '../terminal/launch/wsl-host-drive-test-harness'
+import {
+  drvfsMountInfoLine,
+  simulateWslHostDrive,
+  wslHostDriveMountInfo
+} from '../terminal/launch/wsl-host-drive-test-harness'
 
 function fakeStore(initial: Repo[] = []) {
   const repos = [...initial]
@@ -68,7 +72,7 @@ describe('WSL host Windows-drive guard exemption', () => {
   let restore: () => void
   beforeEach(async () => {
     drive.root = await realpath(await mkdtemp(join(tmpdir(), 'orca-mnt-c-')))
-    restore = simulateWslHostDrive(drive.root)
+    restore = simulateWslHostDrive(drive.root.replaceAll('\\', '\\134').replaceAll(' ', '\\040'))
     store = fakeStore()
   })
   afterEach(async () => {
@@ -131,7 +135,10 @@ describe('WSL host Windows-drive guard exemption', () => {
       getStore: () => store.asStore(),
       ...noopDeps
     })
-    await expect(clones.clone('https://example.com/a/b.git', drive.root)).rejects.toBeInstanceOf(
+    // The simulated Linux host rejects a Windows absolute path before checking mounts.
+    const destination = '/mnt/c'
+    wslHostDriveMountInfo.text += drvfsMountInfoLine(destination)
+    await expect(clones.clone('https://example.com/a/b.git', destination)).rejects.toBeInstanceOf(
       WslHostWindowsDriveRefusalError
     )
 

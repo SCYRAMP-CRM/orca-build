@@ -44,6 +44,9 @@ import {
 } from './workspace-cleanup-bot-usage-limit'
 import { collectWorkspaceCleanupWorkspaces } from './workspace-cleanup-run-evidence'
 import { decideWorkspaceCleanups } from './workspace-cleanup-removal-step'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
+
+installRealWorkerThreadChildProcesses()
 
 const NOW = 1_800_000_000_000
 const OLD_ACTIVITY = NOW - WORKSPACE_CLEANUP_RULE_GRACE_MS - 60_000
@@ -89,12 +92,14 @@ function createFeatureWorktree(branch: string): {
 } {
   const root = makeTempDir('orca-bot-safety-')
   const repoPath = join(root, 'repo')
-  const worktreePath = join(root, 'wt-bot')
+  const checkoutPath = join(root, 'wt-bot')
   execFileSync('git', ['init', '-b', 'main', repoPath], { encoding: 'utf8', env: testGitEnv() })
   writeFileSync(join(repoPath, 'README.md'), 'init\n')
   git(repoPath, ['add', 'README.md'])
   git(repoPath, ['commit', '-m', 'init'])
-  git(repoPath, ['worktree', 'add', '-b', branch, worktreePath, 'main'])
+  git(repoPath, ['worktree', 'add', '-b', branch, checkoutPath, 'main'])
+  // Cleanup targets the exact ID from Git's listing, which uses forward slashes on Windows.
+  const worktreePath = git(checkoutPath, ['rev-parse', '--show-toplevel'])
   writeFileSync(join(worktreePath, 'feature.txt'), 'bot work\n')
   git(worktreePath, ['add', 'feature.txt'])
   git(worktreePath, ['commit', '-m', 'bot change'])

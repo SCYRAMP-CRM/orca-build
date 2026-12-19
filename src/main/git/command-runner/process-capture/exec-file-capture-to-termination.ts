@@ -6,6 +6,7 @@ import type { WslProcessGroupTermination } from './wsl-process-group-termination
 import { DEFAULT_GIT_MAX_BUFFER } from '../git-exec-options'
 import { applyGitEnvRecipe } from '../git-environment/git-process-env'
 import { createAbortError } from './abort-error'
+import { launchWindowsClone } from './windows-clone-job'
 import { launchProcessSpecOnWindowsWorker } from './process-spec-worker-launch'
 import type { ExecFileCaptureOptions } from './exec-file-capture'
 
@@ -85,6 +86,7 @@ export async function execFileCaptureToTermination(
         ? {}
         : {
             launch: (spec: ProcessSpec, captureMode?: 'head' | 'tail') =>
+              launchWindowsClone(spec) ??
               launchProcessSpecOnWindowsWorker(
                 spec,
                 options.onWorkerLost,

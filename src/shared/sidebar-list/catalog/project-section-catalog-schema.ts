@@ -89,3 +89,10 @@ export const FloorSectionCatalogSchema = lazyZodSchema(() =>
 
 /** The desktop sidebar's Project grouping inputs, as a reader holds them. */
 export type ServedFloorSections = z.output<typeof FloorSectionCatalogSchema>
+
+/** Preserve the public names consumed by existing mobile builds. */
+export {
+  FloorGroupSchema as ProjectGroupSchema,
+  FloorSectionCatalogSchema as ProjectSectionCatalogSchema,
+  type ServedFloorSections as ServedProjectSections
+}

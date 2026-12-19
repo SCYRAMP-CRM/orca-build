@@ -74,3 +74,9 @@ export function terminalQuickCommandMatchesWorkspaceFloor(
   }
   return scope.repoId === context.targetRepoId
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export {
+  type TerminalQuickCommandFloorSetup as TerminalQuickCommandProjectSetup,
+  terminalQuickCommandMatchesWorkspaceFloor as terminalQuickCommandMatchesWorkspaceProject
+}

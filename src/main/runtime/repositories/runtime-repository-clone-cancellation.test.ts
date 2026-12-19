@@ -1,3 +1,4 @@
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 import {
   mkdir,
   mkdtemp,
@@ -10,6 +11,7 @@ import {
   writeFile
 } from 'node:fs/promises'
 import type * as FsPromises from 'node:fs/promises'
+import { removeTree } from '../../../shared/file-write/windows-transient-lock-removal'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -69,6 +71,8 @@ function createCloneController(parent: string) {
   return { controller, repos }
 }
 
+installRealWorkerThreadChildProcesses()
+
 it('stops the owning device’s stalled Git clone before releasing its destination', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'orca-cancel-clone-'))
   const target = join(parent, 'incoming')
@@ -122,13 +126,13 @@ it('stops the owning device’s stalled Git clone before releasing its destinati
     const source = join(parent, 'source.git')
     await gitExecFileAsync(['init', '--bare', source], { cwd: parent, hostGit: true })
     const repo = await controller.cloneForDevice('phone-a', 'retry-a', source, parent, 'incoming')
-    expect(repo.path).toBe(target)
+    expect(repo.path).toBe(target.replaceAll('\\', '/'))
     expect(repos.map((registered) => registered.id)).toEqual([repo.id])
     await expect(controller.cancelForDevice('phone-a', 'retry-a')).resolves.toBe(false)
   } finally {
     server.closeAllConnections()
     await new Promise<void>((resolve) => server.close(() => resolve()))
-    await rm(parent, { recursive: true, force: true })
+    await removeTree(parent)
   }
 })
 
@@ -400,7 +404,7 @@ it('preserves independent files placed at destination during active clone cancel
     const source = join(parent, 'source.git')
     await realGitExecFileAsync(['init', '--bare', source], { cwd: parent, hostGit: true })
     const retried = await controller.cloneForDevice('phone', 'op-retry', source, parent, 'incoming')
-    expect(retried.path).toBe(target)
+    expect(retried.path).toBe(target.replaceAll('\\', '/'))
     expect(repos.map((r) => r.id)).toEqual([retried.id])
     // Once a clone has finished, cancel reports 'finished' so a phone in `lost` can exit cleanly.
     await expect(controller.cancelForDeviceWithOutcome('phone', 'op-retry')).resolves.toBe(

@@ -203,3 +203,6 @@ export type FloorHostSetupDeleteResult = {
   setup: FloorHostSetup
   repo?: Repo
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { type FloorHostSetup as ProjectHostSetup }

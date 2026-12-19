@@ -41,3 +41,6 @@ export function getLineageGroupKey(worktreeId: string): string {
 export function getWorktreeLineageGroupKey(worktree: Pick<Worktree, 'id' | 'hostId'>): string {
   return getLineageGroupKey(worktree.hostId ? getWorktreeHostIdentity(worktree) : worktree.id)
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { getFloorGroupHeaderKey as getProjectGroupHeaderKey }

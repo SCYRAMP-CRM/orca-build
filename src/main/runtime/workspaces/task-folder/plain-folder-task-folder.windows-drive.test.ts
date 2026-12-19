@@ -21,9 +21,13 @@ import { materializePlainFolderTaskFolder } from './plain-folder-task-folder'
 import { runTaskFolderGit } from './task-folder-git'
 
 let sandbox: string
+let drive: string
 let restore: () => void
 beforeEach(async () => {
   sandbox = await realpath(await mkdtemp(path.join(os.tmpdir(), 'orca-drive-task-folder-')))
+  // The simulated WSL host uses POSIX mount boundaries even on a Windows test runner.
+  sandbox = sandbox.split(path.sep).join('/')
+  drive = path.posix.join(sandbox, 'mnt-c')
 })
 afterEach(async () => {
   restore()
@@ -31,8 +35,8 @@ afterEach(async () => {
 })
 
 it('never adds a Git worktree in a repo on a WSL host Windows drive', async () => {
-  const parent = path.join(sandbox, 'mnt-c', 'work')
-  const api = path.join(parent, 'api')
+  const parent = path.posix.join(drive, 'work')
+  const api = path.posix.join(parent, 'api')
   await mkdir(api, { recursive: true })
   execFileSync('git', ['init', '-b', 'main'], { cwd: api, stdio: 'ignore' })
   execFileSync(
@@ -43,7 +47,7 @@ it('never adds a Git worktree in a repo on a WSL host Windows drive', async () =
       stdio: 'ignore'
     }
   )
-  restore = simulateWslHostDrive(path.join(sandbox, 'mnt-c'))
+  restore = simulateWslHostDrive(drive.replaceAll(' ', '\\040'))
 
   await expect(
     materializePlainFolderTaskFolder({
@@ -60,7 +64,7 @@ it('never adds a Git worktree in a repo on a WSL host Windows drive', async () =
           { memberId: 'm', displayName: 'api', kind: 'git', sourcePath: api, segment: 'api' }
         ]
       },
-      taskRootPath: path.join(sandbox, 'home', 'task'),
+      taskRootPath: path.posix.join(sandbox, 'home', 'task'),
       branchName: 'feat/x'
     })
   ).rejects.toThrow(/Windows drive/)
@@ -69,19 +73,13 @@ it('never adds a Git worktree in a repo on a WSL host Windows drive', async () =
 })
 
 it('refuses every member worktree add on the drive, including a Git-anchored companion', async () => {
-  const repo = path.join(sandbox, 'mnt-c', 'web')
+  const repo = path.posix.join(drive, 'web')
   await mkdir(repo, { recursive: true })
   execFileSync('git', ['init', '-b', 'main'], { cwd: repo, stdio: 'ignore' })
-  restore = simulateWslHostDrive(path.join(sandbox, 'mnt-c'))
+  restore = simulateWslHostDrive(drive.replaceAll(' ', '\\040'))
+  const checkout = path.posix.join(sandbox, 'wt')
   await expect(
-    runTaskFolderGit(repo, [
-      'worktree',
-      'add',
-      '-b',
-      'x',
-      '--end-of-options',
-      path.join(sandbox, 'wt')
-    ])
+    runTaskFolderGit(repo, ['worktree', 'add', '-b', 'x', '--end-of-options', checkout])
   ).rejects.toThrow(/Windows drive/)
-  expect(await runTaskFolderGit(repo, ['worktree', 'list'])).not.toContain(path.join(sandbox, 'wt'))
+  expect(await runTaskFolderGit(repo, ['worktree', 'list'])).not.toContain(checkout)
 })

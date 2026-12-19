@@ -149,3 +149,6 @@ export function buildFloorSections<Item extends ActivityItem, R extends FloorSec
   }
   return orderFloorSections(sections, repoMap, args.repoOrder, args.projectOrderBy)
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { buildFloorSections as buildProjectSections }

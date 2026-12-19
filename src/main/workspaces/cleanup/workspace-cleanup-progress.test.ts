@@ -13,6 +13,9 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { WorkspaceCleanupProgress } from './workspace-cleanup-progress'
 import { deferStartupRun } from './workspace-cleanup-run-schedule'
 import { WorkspaceCleanupRunner } from './workspace-cleanup-runner'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
+
+installRealWorkerThreadChildProcesses()
 
 vi.mock(import('./workspace-cleanup-removal-sizes'), () => ({
   measureRemovalSizes: async () => {}
@@ -60,10 +63,12 @@ function commit(cwd: string, file: string): string {
 /** A worktree whose one commit landed on the base as a squash, so the merged rule matches it. */
 function createMergedWorktree(): { repo: Repo; worktree: Worktree } {
   const repoPath = join(root, 'repo')
-  const worktreePath = join(root, 'wt')
+  const checkoutPath = join(root, 'wt')
   execFileSync('git', ['init', '-b', 'main', repoPath])
   commit(repoPath, 'base.txt')
-  git(repoPath, ['worktree', 'add', '-b', 'feature', worktreePath, 'main'])
+  git(repoPath, ['worktree', 'add', '-b', 'feature', checkoutPath, 'main'])
+  // Cleanup targets the exact ID from Git's listing, which uses forward slashes on Windows.
+  const worktreePath = git(checkoutPath, ['rev-parse', '--show-toplevel'])
   const head = commit(worktreePath, 'work.txt')
   git(repoPath, ['merge', '--squash', 'feature'])
   git(repoPath, ['commit', '-m', 'squash'])

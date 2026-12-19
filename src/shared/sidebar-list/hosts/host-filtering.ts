@@ -128,3 +128,6 @@ export function getFolderWorkspaceExecutionHostIdForRows({
     ? toSshExecutionHostId(folderWorkspace.connectionId)
     : defaultHostId
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export { filterFloorGroupsForVisibleHosts as filterProjectGroupsForVisibleHosts }

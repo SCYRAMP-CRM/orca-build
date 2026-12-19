@@ -335,3 +335,9 @@ export function getFloorHostSetupsForFloor(
 ): readonly FloorHostSetup[] {
   return setups.filter((setup) => setup.projectId === floorId)
 }
+
+/** Preserve the public names consumed by existing mobile builds. */
+export {
+  getFloorIdentityKey as getProjectIdentityKey,
+  getFloorProviderIdentity as getProjectProviderIdentity
+}

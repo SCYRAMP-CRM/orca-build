@@ -17,6 +17,24 @@ async function createTempDir(prefix: string): Promise<string> {
   return dir
 }
 
+// Windows can allow directory junctions while denying file symlinks. Check the
+// filesystem independently so a materialization failure cannot decide the expectation.
+async function canLinkFile(source: string, probe: string): Promise<boolean> {
+  if (process.platform !== 'win32') {
+    return true
+  }
+  try {
+    await fs.symlink(source, probe, 'file')
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'EPERM') {
+      return false
+    }
+    throw error
+  }
+  await fs.unlink(probe)
+  return true
+}
+
 function initGitRepo(repoPath: string): void {
   execFileSync('git', ['init', '-b', 'main'], { cwd: repoPath, stdio: 'ignore' })
   execFileSync('git', ['config', 'user.email', 'test@orca.local'], {
@@ -48,6 +66,10 @@ describe('plain-folder multi-repo TaskFolder lifecycle', () => {
     initGitRepo(webPath)
     const composePath = path.join(parentRoot, 'docker-compose.yml')
     await fs.writeFile(composePath, 'version: "3.9"\n', 'utf8')
+    const fileLinks = await canLinkFile(composePath, path.join(path.dirname(taskRoot), 'probe'))
+    const config = path.join(parentRoot, 'config')
+    await fs.mkdir(config)
+    await fs.writeFile(path.join(config, 'settings.txt'), 'keep me\n', 'utf8')
 
     const materialized = await materializePlainFolderTaskFolder({
       plan: {
@@ -81,7 +103,9 @@ describe('plain-folder multi-repo TaskFolder lifecycle', () => {
     })
 
     expect(materialized.members).toHaveLength(2)
-    expect(materialized.linkedRootEntries).toEqual(['docker-compose.yml'])
+    expect([...materialized.linkedRootEntries].sort()).toEqual(
+      fileLinks ? ['config', 'docker-compose.yml'] : ['config']
+    )
 
     const apiCheckout = path.join(taskRoot, 'api')
     const webCheckout = path.join(taskRoot, 'web')
@@ -96,8 +120,17 @@ describe('plain-folder multi-repo TaskFolder lifecycle', () => {
     expect(apiBranch).toBe('feat/billing')
     expect(webBranch).toBe('feat/billing')
 
-    const linkedComposeStat = await fs.lstat(path.join(taskRoot, 'docker-compose.yml'))
-    expect(linkedComposeStat.isSymbolicLink()).toBe(true)
+    const linkedConfig = path.join(taskRoot, 'config')
+    expect((await fs.lstat(linkedConfig)).isSymbolicLink()).toBe(true)
+    expect(await fs.realpath(linkedConfig)).toBe(await fs.realpath(config))
+    const linkedCompose = path.join(taskRoot, 'docker-compose.yml')
+    if (fileLinks) {
+      const linkedComposeStat = await fs.lstat(linkedCompose)
+      expect(linkedComposeStat.isSymbolicLink()).toBe(true)
+      expect(await fs.realpath(linkedCompose)).toBe(await fs.realpath(composePath))
+    } else {
+      await expect(fs.lstat(linkedCompose)).rejects.toMatchObject({ code: 'ENOENT' })
+    }
 
     // Dirty check blocks removal when a Git member has uncommitted changes.
     await fs.writeFile(path.join(apiCheckout, 'dirty.txt'), 'uncommitted\n', 'utf8')
@@ -125,6 +158,7 @@ describe('plain-folder multi-repo TaskFolder lifecycle', () => {
     await expect(fs.lstat(taskRoot)).rejects.toThrow()
     const parentCompose = await fs.readFile(composePath, 'utf8')
     expect(parentCompose).toBe('version: "3.9"\n')
+    expect(await fs.readFile(path.join(config, 'settings.txt'), 'utf8')).toBe('keep me\n')
   })
 
   it('preserves a companion branch pushed to its own upstream when not merged into base', async () => {
