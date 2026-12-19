@@ -18,7 +18,7 @@ export type NewBotDialogProps = {
   /** The agent and launch picked at first, when this computer has the agent. */
   initialSetup?: BotAgentSetup
   /** Optional Project id pre-selected when opening the dialog. */
-  initialProjectId?: string
+  initialFloorId?: string
   /** The bot whose card asked for the initial agent: a hint under Agent says so, and says when this
    *  computer can't run it, until the owner picks one. */
   agentAskedBy?: string

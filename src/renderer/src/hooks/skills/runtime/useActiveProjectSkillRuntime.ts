@@ -4,8 +4,8 @@ import { useActiveSkillDiscoveryRuntimeTarget } from '../discovery/use-active-sk
 import { useWindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { servingExecutionHostId } from '@/lib/skills/runtime/bundled-skill-target'
 import {
-  resolveProjectSkillRuntime,
-  type ProjectSkillRuntime
+  resolveFloorSkillRuntime,
+  type FloorSkillRuntime
 } from '@/lib/skills/runtime/project-skill-runtime-resolution'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import { useAppStore } from '@/store/index'
@@ -17,12 +17,12 @@ import {
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
 // Compare the full serialized Windows resolution so equal store-driven reconstructions retain discovery identity, including future fields.
-function activeProjectSkillRuntimeIdentity(runtime: ProjectSkillRuntime): string {
+function activeFloorSkillRuntimeIdentity(runtime: FloorSkillRuntime): string {
   return JSON.stringify(runtime)
 }
 
 /** The active project's skill runtime; with hostId, that host's, using the active project only when it lives there. */
-export function useActiveProjectSkillRuntime(hostId?: ExecutionHostId): ProjectSkillRuntime {
+export function useActiveFloorSkillRuntime(hostId?: ExecutionHostId): FloorSkillRuntime {
   const runtimeState = useAppStore(
     useShallow((state) => ({
       activeRepoId: state.activeRepoId,
@@ -59,7 +59,7 @@ export function useActiveProjectSkillRuntime(hostId?: ExecutionHostId): ProjectS
       hostId,
       webClientEnvironmentId
     }
-    return resolveProjectSkillRuntime(input)
+    return resolveFloorSkillRuntime(input)
   }, [
     activeWorkspaceHostId,
     currentPlatform,
@@ -72,8 +72,8 @@ export function useActiveProjectSkillRuntime(hostId?: ExecutionHostId): ProjectS
 
   // Keep content-equal runtime identity; update React state during render so discarded renders cannot leak ref writes.
   const [stable, setStable] = useState(resolved)
-  const stableIdentity = activeProjectSkillRuntimeIdentity(stable)
-  const resolvedIdentity = activeProjectSkillRuntimeIdentity(resolved)
+  const stableIdentity = activeFloorSkillRuntimeIdentity(stable)
+  const resolvedIdentity = activeFloorSkillRuntimeIdentity(resolved)
   if (stableIdentity !== resolvedIdentity) {
     setStable(resolved)
   }

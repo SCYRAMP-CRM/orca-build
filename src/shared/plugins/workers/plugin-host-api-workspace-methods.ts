@@ -100,8 +100,8 @@ const workspaceListResult = lazyZodSchema(() =>
   })
 )
 
-const projectListParams = lazyZodSchema(() => z.strictObject({}).optional())
-const projectListResult = lazyZodSchema(() =>
+const floorListParams = lazyZodSchema(() => z.strictObject({}).optional())
+const floorListResult = lazyZodSchema(() =>
   z.object({
     projects: z
       .array(
@@ -276,8 +276,8 @@ export const PLUGIN_WORKSPACE_ACTIONS_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: WORKER_ONLY,
-    params: projectListParams,
-    result: projectListResult
+    params: floorListParams,
+    result: floorListResult
   }),
   'workspace.open': spec({
     summary:

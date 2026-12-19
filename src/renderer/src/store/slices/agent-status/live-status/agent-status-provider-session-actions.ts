@@ -32,7 +32,7 @@ import { settleAttentionRemovedBy } from '../../workspace-attention/attention-re
 export function createAgentStatusProviderSessionActions(
   runtime: AgentStatusRuntime
 ): Pick<AgentStatusSlice, 'recordAgentProviderSession'> {
-  const { get, set, requestFreshness, projectConversation } = runtime
+  const { get, set, requestFreshness, floorConversation } = runtime
   return {
     recordAgentProviderSession: (
       paneKey: string,
@@ -151,7 +151,7 @@ export function createAgentStatusProviderSessionActions(
             nextLaunchConfigs = { ...nextLaunchConfigs }
             delete nextLaunchConfigs[paneKey]
           }
-          const nextConversations = projectConversation(
+          const nextConversations = floorConversation(
             s,
             { ...record, agentType: agent },
             undefined,

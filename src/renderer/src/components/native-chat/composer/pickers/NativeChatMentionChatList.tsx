@@ -85,7 +85,7 @@ export function NativeChatMentionChatList({
             tabIndex={-1}
             onPointerDown={(event) => event.preventDefault()}
             onClick={onBack}
-            aria-label={t('components.native-chat.composer.backToBots', 'Back to bots')}
+            aria-label={t('components.native-chat.composer.backToBots', 'Back to agents')}
             className="flex w-full items-center rounded-md px-1.5 py-1 text-left text-xs hover:bg-accent hover:text-accent-foreground"
           >
             {header}

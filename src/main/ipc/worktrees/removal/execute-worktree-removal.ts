@@ -5,7 +5,7 @@ import { assertRemovalHostMatchesRepoRow } from '../repo-host-ownership'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { assertWorktreeUnlockedForRemoval } from '../../../../shared/worktree/removal/removal'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { listWorktreesStrict as listGitWorktreesStrict } from '../../../git/worktrees/catalog/worktree-listing'
 import {
   SshHostNotServedError,
@@ -76,7 +76,7 @@ export async function executeWorktreeRemoval(
   if (repo.connectionId) {
     throw new SshHostNotServedError(repo.connectionId, SSH_WORKTREE_REMOVAL_NOT_SERVED_MESSAGE)
   }
-  const localWorktreeGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localWorktreeGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   const hasLocalWorktreeGitOptions = Object.keys(localWorktreeGitOptions).length > 0
   // Resolve hooks and shared link paths before listing worktrees so no async I/O runs between listing and preflight.
   const [hooks, preloadedLinkedPaths] = await Promise.all([

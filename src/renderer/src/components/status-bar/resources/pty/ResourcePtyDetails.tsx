@@ -48,7 +48,7 @@ export function ResourcePtyDetails({
   const copyLabel = t('resourceManager.pty.copyId', 'Copy Orca session ID')
   const fields: [label: string, value: string, mono: boolean][] = [
     [t('resourceManager.pty.workspace', 'Workspace'), row.workspace || unavailable, false],
-    [t('resourceManager.pty.project', 'Project'), row.project || unavailable, false],
+    [t('resourceManager.pty.project', 'Floor'), row.project || unavailable, false],
     [
       t('resourceManager.pty.process', 'Last seen process'),
       row.session.foregroundProcess?.trim() || unavailable,

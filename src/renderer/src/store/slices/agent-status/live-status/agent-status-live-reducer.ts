@@ -20,7 +20,7 @@ export function reduceAgentStatusLiveUpdate(
   state: AppState,
   build: AgentStatusLiveEntryBuild,
   updatedAt: number,
-  projectConversation = projectAgentPaneConversation
+  floorConversation = projectAgentPaneConversation
 ): AgentStatusLiveUpdateReduction {
   const {
     entry,
@@ -96,7 +96,7 @@ export function reduceAgentStatusLiveUpdate(
     evictedUnplacedPaneKeys
   )
   nextLive.replace(evictedPaneKeys.map((key) => [key, null] as const))
-  const nextConversations = projectConversation(
+  const nextConversations = floorConversation(
     state,
     entry,
     undefined,

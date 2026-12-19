@@ -1,17 +1,17 @@
 import { getRuntimePathBasename } from '../../../../../shared/file-access/cross-platform-path'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
-export function getSettingsCheckoutFolderName(setup: ProjectHostSetup): string {
+export function getSettingsCheckoutFolderName(setup: FloorHostSetup): string {
   return getRuntimePathBasename(setup.path) || setup.displayName
 }
 
-export function getSettingsCheckoutHostId(setup: ProjectHostSetup): ExecutionHostId {
+export function getSettingsCheckoutHostId(setup: FloorHostSetup): ExecutionHostId {
   return setup.executionHostId ?? setup.hostId
 }
 
-export function getSettingsProjectNameSuffixes(
-  entries: readonly { id: string; title: string; setup: ProjectHostSetup; host: string }[]
+export function getSettingsFloorNameSuffixes(
+  entries: readonly { id: string; title: string; setup: FloorHostSetup; host: string }[]
 ): Map<string, string> {
   const hosts = new Map<string, number>()
   const folders = new Map<string, number>()
@@ -43,7 +43,7 @@ export function getSettingsProjectNameSuffixes(
   )
 }
 
-export function getSettingsCheckoutHostGroupKey(setup: ProjectHostSetup): string {
+export function getSettingsCheckoutHostGroupKey(setup: FloorHostSetup): string {
   return JSON.stringify([
     setup.hostId,
     getSettingsCheckoutHostId(setup),
@@ -52,9 +52,9 @@ export function getSettingsCheckoutHostGroupKey(setup: ProjectHostSetup): string
 }
 
 export function groupSettingsCheckoutsByHost(
-  setups: readonly ProjectHostSetup[]
-): ProjectHostSetup[][] {
-  const groups = new Map<string, ProjectHostSetup[]>()
+  setups: readonly FloorHostSetup[]
+): FloorHostSetup[][] {
+  const groups = new Map<string, FloorHostSetup[]>()
   for (const setup of setups) {
     const key = getSettingsCheckoutHostGroupKey(setup)
     const group = groups.get(key)

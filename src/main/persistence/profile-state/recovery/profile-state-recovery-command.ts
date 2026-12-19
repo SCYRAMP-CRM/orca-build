@@ -32,7 +32,7 @@ import { writeVersionedProfileStateExport } from '../legacy-json/profile-state-v
 import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
 import { repairProfileStateSections } from './profile-state-section-repair'
 import { isRecord } from '../documents/profile-state-document-validation'
-import { profileHasPendingProjectMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
+import { profileHasPendingFloorMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
 import {
   invalidateHttp1CompatibilityMarker,
   writeHttp1CompatibilityMarker
@@ -65,7 +65,7 @@ export function rollbackProfileState(
   profileId?: string
 ): ProfileStateRollbackResult {
   let result = getProfileStateExports(userDataPath, profileId)
-  if (profileHasPendingProjectMove(result.profileId, userDataPath)) {
+  if (profileHasPendingFloorMove(result.profileId, userDataPath)) {
     throw new ProfileStateRecoveryCommandError(
       'runtime_error',
       'This profile has a pending project move. Resolve the move with both profiles preserved before restoring a single profile.'

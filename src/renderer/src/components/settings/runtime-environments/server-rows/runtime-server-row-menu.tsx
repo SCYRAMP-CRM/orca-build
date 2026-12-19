@@ -90,7 +90,7 @@ export function RuntimeServerRowMenuItems({
       {showMakeDefault ? (
         <DropdownMenuItem disabled={isBusy} onSelect={onMakeDefault}>
           <Star />
-          {t('auto.components.settings.serverList.makeDefault', 'Open new projects here')}
+          {t('auto.components.settings.serverList.makeDefault', 'Open new floors here')}
         </DropdownMenuItem>
       ) : null}
       {showMakeLocalDefault ? (
@@ -98,7 +98,7 @@ export function RuntimeServerRowMenuItems({
           <Monitor />
           {t(
             'auto.components.settings.serverList.makeLocalDefault',
-            'Open new projects on this computer'
+            'Open new floors on this computer'
           )}
         </DropdownMenuItem>
       ) : null}

@@ -26,7 +26,7 @@ export function assembleComposerModel(
     ...source.sourceIdentityActions,
     ...source.attachmentDropState,
     ...source.targetChangeActions,
-    ...source.projectTargetActions,
+    ...source.floorTargetActions,
     ...source.branchStartPointActions,
     ...source.githubProviderSelection,
     ...source.gitlabProviderSelection,

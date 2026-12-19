@@ -26,7 +26,7 @@ export function WslMoveBlockerList({
   return (
     <div className="space-y-2" data-testid="wsl-move-blockers">
       <div className="text-xs font-medium text-muted-foreground">
-        {t('wslMove.blockers.title', 'Before these projects can move')}
+        {t('wslMove.blockers.title', 'Before these floors can move')}
       </div>
       <ul className="space-y-2">
         {blockers.map(({ blocker, projects }) => {
@@ -44,7 +44,7 @@ export function WslMoveBlockerList({
                 {projects.length > 0 ? (
                   <div className="text-xs text-muted-foreground">
                     {t('wslMove.blockers.inProjects', 'In {{names}}', {
-                      names: projects.map((project) => project.name).join(', ')
+                      names: projects.map((floor) => floor.name).join(', ')
                     })}
                   </div>
                 ) : null}
@@ -62,7 +62,7 @@ export function WslMoveBlockerList({
                       ? t('wslMove.blockers.skipOne', 'Skip {{name}}', {
                           name: projects[0].name
                         })
-                      : t('wslMove.blockers.skipMany', 'Skip {{n}} projects', {
+                      : t('wslMove.blockers.skipMany', 'Skip {{n}} floors', {
                           n: projects.length
                         })}
                   </Button>

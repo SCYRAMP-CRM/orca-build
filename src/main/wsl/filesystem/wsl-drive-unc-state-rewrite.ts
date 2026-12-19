@@ -7,7 +7,7 @@ import { composeWorktreeHostIdentity } from '../../../shared/worktree/host-quali
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { LocalWindowsRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import {
   getRepoMainWorktreeId,
@@ -214,20 +214,16 @@ function worktreePathOf(worktreeId: string): string[] {
  * The projects of the converted repos run Orca's Git on Windows. Terminals stay where they ran:
  * a project inferred its distro from the UNC path, which the drive path no longer carries.
  */
-function withWindowsGit(
-  projects: Project[],
-  repoIds: ReadonlySet<string>,
-  distro: string
-): Project[] {
-  return projects.map((project) => {
-    if (!project.sourceRepoIds.some((id) => repoIds.has(id))) {
-      return project
+function withWindowsGit(floors: Floor[], repoIds: ReadonlySet<string>, distro: string): Floor[] {
+  return floors.map((floor) => {
+    if (!floor.sourceRepoIds.some((id) => repoIds.has(id))) {
+      return floor
     }
-    if (!project.sourceRepoIds.every((id) => repoIds.has(id))) {
+    if (!floor.sourceRepoIds.every((id) => repoIds.has(id))) {
       throw new Error('wsl_drive_unc_project_split')
     }
-    const preference = windowsGitPreference(project.localWindowsRuntimePreference, distro)
-    return preference ? { ...project, localWindowsRuntimePreference: preference } : project
+    const preference = windowsGitPreference(floor.localWindowsRuntimePreference, distro)
+    return preference ? { ...floor, localWindowsRuntimePreference: preference } : floor
   })
 }
 

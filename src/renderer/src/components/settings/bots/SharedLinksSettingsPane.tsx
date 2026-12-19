@@ -11,7 +11,7 @@ export function SharedLinksSettingsPane(): React.JSX.Element {
     <div className="space-y-6">
       <section className="space-y-2">
         <h3 className="text-xs font-medium text-muted-foreground">
-          {t('settings.sharedLinks.bots', 'Bots')}
+          {t('settings.sharedLinks.bots', 'Agents')}
         </h3>
         <BotSharedLinksList />
       </section>

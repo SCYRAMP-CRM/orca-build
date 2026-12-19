@@ -60,7 +60,7 @@ export function RepositoryWorktreeDefaultsSection({
         title={t('auto.components.settings.RepositoryPane.externalWorktrees', 'External worktrees')}
         description={t(
           'auto.components.settings.RepositoryPane.externalWorktreesDescription',
-          'Override whether worktrees created outside Orca appear for this project.'
+          'Override whether worktrees created outside Orca appear for this floor.'
         )}
         keywords={[repo.displayName, 'external', 'non-Orca', 'visibility', 'sidebar']}
         className="space-y-2 py-3"
@@ -143,7 +143,7 @@ export function RepositoryWorktreeDefaultsSection({
         title={t('auto.components.settings.RepositoryPane.5ff7788414', 'Worktree location')}
         description={t(
           'auto.components.settings.RepositoryPane.e63bb96a9b',
-          'Project-specific directory for new worktrees.'
+          'Floor-specific directory for new worktrees.'
         )}
         keywords={[
           repo.displayName,
@@ -189,7 +189,7 @@ export function RepositoryWorktreeDefaultsSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'auto.components.settings.RepositoryPane.15a99d9b9f',
-            'Relative paths resolve from this project root.'
+            'Relative paths resolve from this floor root.'
           )}
         </p>
       </SearchableSetting>

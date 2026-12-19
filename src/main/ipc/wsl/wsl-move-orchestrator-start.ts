@@ -13,18 +13,18 @@ import {
 
 let orchestrator: WslMoveOrchestrator | null = null
 let stopWaiting: (() => void) | null = null
-const pendingProjectOpened = new Set<string>()
+const pendingFloorOpened = new Set<string>()
 
 export function currentWslMoveOrchestrator(): WslMoveOrchestrator | null {
   return orchestrator
 }
 
 /** T2: the caller has checked the gate, the setting and the sender. */
-export function noteWslMoveProjectOpened(distro: string): void {
+export function noteWslMoveFloorOpened(distro: string): void {
   if (orchestrator) {
     void orchestrator.trigger(distro, 'project-opened')
   } else {
-    pendingProjectOpened.add(distro)
+    pendingFloorOpened.add(distro)
   }
 }
 
@@ -48,10 +48,10 @@ export function startWslMoveOrchestratorWithHostService(
       orchestrator = created
       followHostReadiness(created)
       // Before wire: a throw there must not strand the opens that arrived early.
-      for (const distro of pendingProjectOpened) {
+      for (const distro of pendingFloorOpened) {
         void created.trigger(distro, 'project-opened')
       }
-      pendingProjectOpened.clear()
+      pendingFloorOpened.clear()
       wire(created)
     } catch (error) {
       console.warn('[wsl-move] Move orchestrator did not start:', error)

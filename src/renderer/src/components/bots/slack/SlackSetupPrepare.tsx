@@ -18,7 +18,7 @@ export function SlackSetupPrepare({
       <p className="text-sm">
         {t(
           'bots.slack.setup.prepare',
-          'Continue to set up this bot’s Slack app, then approve it in Slack.'
+          'Continue to set up this agent’s Slack app, then approve it in Slack.'
         )}
       </p>
       <DialogFooter>

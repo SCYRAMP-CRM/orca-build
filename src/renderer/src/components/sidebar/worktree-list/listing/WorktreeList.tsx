@@ -1,5 +1,5 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import React, { useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
@@ -11,7 +11,7 @@ import {
 } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { openHeaderCreateComposer } from '../rows/header-create-workspace-target'
 import {
@@ -21,8 +21,8 @@ import {
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
 import {
-  getProjectGroupHeaderKey,
-  isProjectSectionGroupKey
+  getFloorGroupHeaderKey,
+  isFloorSectionGroupKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -33,7 +33,7 @@ import { markSidebarWorktreeActiveImmediately } from '../rows/option-dom'
 import { EMPTY_PROJECT_GROUPS } from '../viewport/viewport-props'
 import { NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK } from '../drag/drop-commit-context'
 import { useAgentSendTargetWorktreeId } from './use-agent-send-target'
-import { useProjectGroupDialogs } from '../rows/use-project-group-dialogs'
+import { useFloorGroupDialogs } from '../rows/use-project-group-dialogs'
 import { useSidebarRevealRequests } from '../navigation/use-reveal-requests'
 import { useSidebarWorktreeFilters } from './use-filters'
 import { useSidebarWorktreeSelection } from '../navigation/use-selection'
@@ -44,14 +44,14 @@ import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-li
 import { useWorktreeStatusMutations } from '../drag/use-status-mutations'
 import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
-import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
-import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
-import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
+import { FloorsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
+import { useFloorsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
+import { useFloorsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
 import { useRowsWithRemoteChats } from '../../other-computers/use-remote-chat-rows'
 import {
-  areAllProjectsCollapsed,
-  getRenderedProjectCollapseKeys,
-  setAllProjectsCollapsed
+  areAllFloorsCollapsed,
+  getRenderedFloorCollapseKeys,
+  setAllFloorsCollapsed
 } from './project-collapse-all'
 import {
   selectDetectedWorktreesByRepo,
@@ -106,7 +106,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const groupBy = useAppStore((s) => s.groupBy)
   const boardStatuses = useWorkspaceBoardStatuses()
   const sortBy = useAppStore((s) => s.sortBy)
-  const projectOrderBy = useAppStore((s) => s.projectOrderBy)
+  const floorOrderBy = useAppStore((s) => s.projectOrderBy)
   const {
     openModal,
     openSettingsPage,
@@ -121,7 +121,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const pendingRevealWorktree = useAppStore((s) => s.pendingRevealWorktree)
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
   const collapsedGroups = useAppStore((s) => s.collapsedGroups)
-  const projectGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
+  const floorGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const settings = useAppStore((s) => s.settings)
   const cardProps = useAppStore((s) => s.worktreeCardProperties)
@@ -131,8 +131,8 @@ const WorktreeList = React.memo(function WorktreeList({
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings)
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
   const projectHostSetupProjection = useProjectHostSetupProjection()
-  const groupingSettings = getProjectGroupingSettings(settings)
-  const projectGrouping = useMemo(
+  const groupingSettings = getFloorGroupingSettings(settings)
+  const floorGrouping = useMemo(
     () => ({
       projects: projectHostSetupProjection.projects,
       projectHostSetups: projectHostSetupProjection.setups,
@@ -148,7 +148,7 @@ const WorktreeList = React.memo(function WorktreeList({
     filterState,
     sortBy,
     groupBy,
-    projectOrderBy,
+    projectOrderBy: floorOrderBy,
     pinnedDisplayPolicy,
     defaultHostId,
     workspaceStatuses: boardStatuses,
@@ -159,47 +159,44 @@ const WorktreeList = React.memo(function WorktreeList({
     allWorktrees,
     worktreeMap,
     worktreeLineageById,
-    projectGroups,
+    projectGroups: floorGroups,
     folderWorkspaces,
-    projectGrouping,
+    projectGrouping: floorGrouping,
     detectedWorktreesByRepo,
     prCache,
     agentSendTargetWorktreeId
   })
-  const visibleProjectRepoIdsBySection = useMemo(
+  const visibleFloorRepoIdsBySection = useMemo(
     () => new Map(rowModel.occurrencePlan.sections.map(({ key, group }) => [key, group.repoIds])),
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
   // Web only: the other computers' chats, inside the projects of the same name.
   const listRows = useRowsWithRemoteChats(rowModel.sectionRows, groupBy, effectiveCollapsedGroups)
-  const projectCollapseKeys = useMemo(
-    () => (groupBy === 'repo' ? getRenderedProjectCollapseKeys(listRows) : []),
+  const floorCollapseKeys = useMemo(
+    () => (groupBy === 'repo' ? getRenderedFloorCollapseKeys(listRows) : []),
     [groupBy, listRows]
   )
-  const projectSectionCount = useMemo(
+  const floorSectionCount = useMemo(
     () =>
       new Set([
-        ...rowModel.occurrencePlan.sections.map(({ key }) => key).filter(isProjectSectionGroupKey),
-        ...visibleScope.visibleProjectGroupsForRows.map(({ id }) => getProjectGroupHeaderKey(id))
+        ...rowModel.occurrencePlan.sections.map(({ key }) => key).filter(isFloorSectionGroupKey),
+        ...visibleScope.visibleProjectGroupsForRows.map(({ id }) => getFloorGroupHeaderKey(id))
       ]).size,
     [rowModel.occurrencePlan, visibleScope.visibleProjectGroupsForRows]
   )
-  const allProjectsCollapsed = areAllProjectsCollapsed(
-    projectCollapseKeys,
-    effectiveCollapsedGroups
-  )
-  const handleToggleAllProjects = useCallback(() => {
+  const allFloorsCollapsed = areAllFloorsCollapsed(floorCollapseKeys, effectiveCollapsedGroups)
+  const handleToggleAllFloors = useCallback(() => {
     void useAppStore.getState().recordFeatureInteraction('projects-collapse-all')
     // Direction follows what is displayed, which may differ from stored state while a picker forces sections open.
     setCollapsedGroups(
-      setAllProjectsCollapsed(
+      setAllFloorsCollapsed(
         useAppStore.getState().collapsedGroups,
-        projectCollapseKeys,
-        !allProjectsCollapsed
+        floorCollapseKeys,
+        !allFloorsCollapsed
       )
     )
-  }, [allProjectsCollapsed, projectCollapseKeys, setCollapsedGroups])
+  }, [allFloorsCollapsed, floorCollapseKeys, setCollapsedGroups])
   // Full-page Tasks/Activity views have no selected worktree card.
   const activeCardWorktreeId =
     activeView === 'tasks' || activeView === 'activity' ? null : currentSidebarWorktreeId
@@ -212,7 +209,7 @@ const WorktreeList = React.memo(function WorktreeList({
     workspaceStatuses: boardStatuses,
     sortBy
   })
-  const projectGroupDialogs = useProjectGroupDialogs({ repos, repoMap, projectGroups })
+  const floorGroupDialogs = useFloorGroupDialogs({ repos, repoMap, projectGroups: floorGroups })
 
   const handleImmediateWorktreeActivate = useCallback((worktreeId: string, rowKey?: string) => {
     // Update the active row directly on pointer input to avoid virtualized rerender latency; store state reconciles afterward.
@@ -220,8 +217,8 @@ const WorktreeList = React.memo(function WorktreeList({
   }, [])
 
   const handleOpenRepoSettings = useCallback(
-    (projectId: string, sectionId?: string) => {
-      openSettingsTarget({ pane: 'repo', repoId: projectId, ...(sectionId ? { sectionId } : {}) })
+    (floorId: string, sectionId?: string) => {
+      openSettingsTarget({ pane: 'repo', repoId: floorId, ...(sectionId ? { sectionId } : {}) })
       openSettingsPage()
     },
     [openSettingsPage, openSettingsTarget]
@@ -232,7 +229,7 @@ const WorktreeList = React.memo(function WorktreeList({
     },
     [openModal]
   )
-  const handleRemoveProject = useCallback(
+  const handleRemoveFloor = useCallback(
     (repo: Repo) => {
       openModal('confirm-remove-folder', {
         repoId: repo.id,
@@ -243,12 +240,12 @@ const WorktreeList = React.memo(function WorktreeList({
     [openModal]
   )
   const handleCreateFolderWorkspace = useCallback(
-    (projectGroup: ProjectGroup) => {
-      if (!projectGroup.parentPath) {
+    (floorGroup: FloorGroup) => {
+      if (!floorGroup.parentPath) {
         return
       }
       openModal('new-workspace-composer', {
-        initialProjectGroupId: projectGroup.id,
+        initialProjectGroupId: floorGroup.id,
         telemetrySource: 'sidebar'
       })
     },
@@ -276,22 +273,22 @@ const WorktreeList = React.memo(function WorktreeList({
     placeholderRepoCount: rowModel.placeholderRepoIds.size,
     importedWorktreeCardCount: externalWorktreeCards.importedWorktreesByRepo.size
   })
-  useProjectsCollapseShortcut(
-    projectCollapseKeys.length > 0 && !filtersHideAllRows,
-    handleToggleAllProjects
+  useFloorsCollapseShortcut(
+    floorCollapseKeys.length > 0 && !filtersHideAllRows,
+    handleToggleAllFloors
   )
-  const announceProjectCollapse = useProjectsCollapseAllAnnouncement(
+  const announceFloorCollapse = useFloorsCollapseAllAnnouncement(
     Boolean(projectsCollapseTarget) &&
       groupBy === 'repo' &&
-      projectSectionCount > 1 &&
+      floorSectionCount > 1 &&
       !filtersHideAllRows
   )
   const handleToggleGroup = useCallback(
     (groupKey: string) => {
       toggleGroup(groupKey)
-      announceProjectCollapse(groupKey)
+      announceFloorCollapse(groupKey)
     },
-    [announceProjectCollapse, toggleGroup]
+    [announceFloorCollapse, toggleGroup]
   )
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
   if (rowModel.rows.length === 0 || filtersHideAllRows) {
@@ -300,17 +297,17 @@ const WorktreeList = React.memo(function WorktreeList({
 
   return (
     <>
-      {projectsCollapseTarget && projectCollapseKeys.length > 0
+      {projectsCollapseTarget && floorCollapseKeys.length > 0
         ? createPortal(
-            <ProjectsCollapseAllButton
-              allCollapsed={allProjectsCollapsed}
-              onToggle={handleToggleAllProjects}
+            <FloorsCollapseAllButton
+              allCollapsed={allFloorsCollapsed}
+              onToggle={handleToggleAllFloors}
             />,
             projectsCollapseTarget
           )
         : null}
       <SidebarWorktreeListDialogs
-        dialogs={projectGroupDialogs}
+        dialogs={floorGroupDialogs}
         repos={repos}
         settings={settings}
         suppressExternalWorktreeInboxRepoId={
@@ -333,15 +330,15 @@ const WorktreeList = React.memo(function WorktreeList({
         rows={listRows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}
-        visibleProjectRepoIdsBySection={visibleProjectRepoIdsBySection}
+        visibleProjectRepoIdsBySection={visibleFloorRepoIdsBySection}
         activeWorktreeId={activeCardWorktreeId}
         activeWorkspaceExecutionHostId={activeWorkspaceExecutionHostId}
         currentWorktreeId={currentSidebarWorktreeId}
         groupBy={groupBy}
         pinnedDisplayPolicy={pinnedDisplayPolicy}
-        projectOrderBy={projectOrderBy}
+        projectOrderBy={floorOrderBy}
         toggleGroup={handleToggleGroup}
-        onToggleAllProjects={projectCollapseKeys.length > 0 ? handleToggleAllProjects : undefined}
+        onToggleAllProjects={floorCollapseKeys.length > 0 ? handleToggleAllFloors : undefined}
         collapsedGroups={effectiveCollapsedGroups}
         handleCreateForRepo={openHeaderCreateComposer}
         handleOpenRepoSettings={handleOpenRepoSettings}
@@ -355,13 +352,13 @@ const WorktreeList = React.memo(function WorktreeList({
         newExternalWorktreeInboxActionState={
           externalWorktreeCards.newExternalWorktreeInboxActionState
         }
-        handleRemoveProject={handleRemoveProject}
-        handleCreateGroupFromRepo={projectGroupDialogs.handleCreateGroupFromRepo}
-        handleMoveProjectToGroup={projectGroupDialogs.handleMoveProjectToGroup}
-        handleRemoveProjectFromGroup={projectGroupDialogs.handleRemoveProjectFromGroup}
-        handleRenameProjectGroup={projectGroupDialogs.handleRenameProjectGroup}
-        handleDeleteProjectGroup={projectGroupDialogs.handleDeleteProjectGroup}
-        handleRefreshProjectGroup={projectGroupDialogs.handleRefreshProjectGroup}
+        handleRemoveProject={handleRemoveFloor}
+        handleCreateGroupFromRepo={floorGroupDialogs.handleCreateGroupFromRepo}
+        handleMoveProjectToGroup={floorGroupDialogs.handleMoveProjectToGroup}
+        handleRemoveProjectFromGroup={floorGroupDialogs.handleRemoveProjectFromGroup}
+        handleRenameProjectGroup={floorGroupDialogs.handleRenameProjectGroup}
+        handleDeleteProjectGroup={floorGroupDialogs.handleDeleteProjectGroup}
+        handleRefreshProjectGroup={floorGroupDialogs.handleRefreshProjectGroup}
         handleCreateFolderWorkspace={handleCreateFolderWorkspace}
         activeModal={activeModal}
         pendingRevealWorktree={pendingRevealWorktree}
@@ -390,8 +387,8 @@ const WorktreeList = React.memo(function WorktreeList({
         prCache={prCache}
         hostedReviewCache={hostedReviewCache}
         workspaceStatuses={boardStatuses}
-        projectGrouping={projectGrouping}
-        projectGroups={projectGroups}
+        projectGrouping={floorGrouping}
+        projectGroups={floorGroups}
         visibleProjectGroups={visibleScope.visibleProjectGroupsForRows}
         onMoveWorktreeToStatus={statusMutations.moveWorktreeToStatus}
         onMoveWorktreesToStatus={statusMutations.moveWorktreesToStatus}

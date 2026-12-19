@@ -89,7 +89,7 @@ export function notifyHostMobileTerminalThemeSnapshots(
   hasListeners: boolean,
   snapshots: Iterable<RuntimeMobileSessionTabsSnapshot>,
   createDelivery: () => (result: RuntimeMobileSessionTabsResult, sequence: number) => void,
-  project: (snapshot: RuntimeMobileSessionTabsSnapshot) => RuntimeMobileSessionTabsResult,
+  floor: (snapshot: RuntimeMobileSessionTabsSnapshot) => RuntimeMobileSessionTabsResult,
   nextSequence: () => number
 ): void {
   if (!hasListeners) {
@@ -99,7 +99,7 @@ export function notifyHostMobileTerminalThemeSnapshots(
   for (const snapshot of snapshots) {
     if (snapshotUsesHostMobileTerminalTheme(snapshot)) {
       deliver ??= createDelivery()
-      deliver(project(snapshot), nextSequence())
+      deliver(floor(snapshot), nextSequence())
     }
   }
 }

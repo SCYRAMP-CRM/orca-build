@@ -1,4 +1,4 @@
-import type { ProjectUpdateArgs } from '../../../../shared/project/project-types'
+import type { FloorUpdateArgs } from '../../../../shared/project/project-types'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -7,7 +7,7 @@ import {
   type AskWriteDeps
 } from './wsl-drive-runtime-ask-writes'
 
-type ProjectUpdates = ProjectUpdateArgs['updates']
+type FloorUpdates = FloorUpdateArgs['updates']
 
 function deps(overrides: Partial<AskWriteDeps> = {}) {
   const calls: string[] = []
@@ -32,12 +32,12 @@ function deps(overrides: Partial<AskWriteDeps> = {}) {
       wslDriveLegacyGitRepoIds: ['ra', 'other']
     },
     updateProject: vi.fn(
-      async (projectId: string, updates: Partial<GlobalSettings> | ProjectUpdates) => {
-        calls.push(`project:${projectId}:${JSON.stringify(updates)}`)
+      async (floorId: string, updates: Partial<GlobalSettings> | FloorUpdates) => {
+        calls.push(`project:${floorId}:${JSON.stringify(updates)}`)
         return true
       }
     ),
-    updateSettingsOrThrow: vi.fn(async (updates: Partial<GlobalSettings> | ProjectUpdates) => {
+    updateSettingsOrThrow: vi.fn(async (updates: Partial<GlobalSettings> | FloorUpdates) => {
       calls.push(`settings:${JSON.stringify(updates)}`)
     }),
     warn: vi.fn(),
@@ -59,8 +59,8 @@ describe('switchGlobalDefaultToWindows', () => {
 
   it('stops at a failed pin and never flips the default', async () => {
     const { deps: d, calls } = deps({
-      updateProject: vi.fn(async (projectId: string) => {
-        calls.push(`project:${projectId}`)
+      updateProject: vi.fn(async (floorId: string) => {
+        calls.push(`project:${floorId}`)
         return false
       })
     })

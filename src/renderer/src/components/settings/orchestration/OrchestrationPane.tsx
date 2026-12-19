@@ -11,7 +11,7 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStore } from '../../../store/index'
@@ -57,7 +57,7 @@ export function OrchestrationPane({
     includeLocalRuntimeSettings: showLocalRuntimeSettings
   })
   const showOrchestration = matchesSettingsSearch(searchQuery, searchEntries)
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
 
   const {
     installed: orchestrationSkillDetected,

@@ -5,12 +5,12 @@ import {
   toRuntimeExecutionHostId
 } from '../../execution-host/execution-host'
 import {
-  normalizeProjectHostSetupRow,
-  normalizeProjectHostSetupRows,
-  normalizeProjectRows
+  normalizeFloorHostSetupRow,
+  normalizeFloorHostSetupRows,
+  normalizeFloorRows
 } from './project-catalog-row-normalization'
 import type { ProjectHostSetupProjection } from '../host-setup/project-host-setup-projection'
-import type { Project, ProjectHostSetup } from '../project-types'
+import type { Floor, FloorHostSetup } from '../project-types'
 import type { Repo } from '../../repository/repo-types'
 import type { RuntimeClientTarget } from '../../remote-runtime/host-catalog/runtime-client-target'
 
@@ -25,12 +25,12 @@ export function adoptEndpointRepo(target: RuntimeClientTarget, repo: Repo): Repo
   return repo.executionHostId ? repo : { ...repo, executionHostId: LOCAL_EXECUTION_HOST_ID }
 }
 
-export function adoptEndpointProjectHostSetup(
+export function adoptEndpointFloorHostSetup(
   target: RuntimeClientTarget,
-  setup: ProjectHostSetup
-): ProjectHostSetup {
+  setup: FloorHostSetup
+): FloorHostSetup {
   // Normalize every setup crossing IPC/RPC here; remote declared types are not validation.
-  const adopted = normalizeProjectHostSetupRow(setup)
+  const adopted = normalizeFloorHostSetupRow(setup)
   if (target.kind !== 'environment') {
     return adopted
   }
@@ -46,17 +46,17 @@ export function adoptEndpointProjectHostSetup(
   }
 }
 
-export function adoptEndpointProject(target: RuntimeClientTarget, project: Project): Project {
+export function adoptEndpointFloor(target: RuntimeClientTarget, floor: Floor): Floor {
   if (target.kind === 'local') {
-    return project
+    return floor
   }
   const hostId = toRuntimeExecutionHostId(target.environmentId)
-  if (!project.members?.some((member) => member.sourceHostId === LOCAL_EXECUTION_HOST_ID)) {
-    return project
+  if (!floor.members?.some((member) => member.sourceHostId === LOCAL_EXECUTION_HOST_ID)) {
+    return floor
   }
   return {
-    ...project,
-    members: project.members.map((member) =>
+    ...floor,
+    members: floor.members.map((member) =>
       member.sourceHostId === LOCAL_EXECUTION_HOST_ID ? { ...member, sourceHostId: hostId } : member
     )
   }
@@ -65,10 +65,10 @@ export function adoptEndpointProject(target: RuntimeClientTarget, project: Proje
 /** Translates client-projected endpoint host bindings for outbound writes:
  *  - Members owned by the destination endpoint become endpoint-local (`local`).
  *  - Members owned by the desktop (`local`) have their desktop-local path stripped so the remote server cannot claim it. */
-export function translateProjectMembersForEndpoint(
+export function translateFloorMembersForEndpoint(
   target: RuntimeClientTarget,
-  members: Project['members']
-): Project['members'] {
+  members: Floor['members']
+): Floor['members'] {
   if (target.kind === 'local' || !members) {
     return members
   }
@@ -87,11 +87,11 @@ export function translateProjectMembersForEndpoint(
 
 /** Preserves desktop-local disk member bindings when merging a remote endpoint's project response. */
 export function preserveLocalDiskMembersAfterEndpointUpdate(
-  existingMembers: Project['members'],
-  adoptedProject: Project
-): Project {
-  if (!existingMembers || !adoptedProject.members) {
-    return adoptedProject
+  existingMembers: Floor['members'],
+  adoptedFloor: Floor
+): Floor {
+  if (!existingMembers || !adoptedFloor.members) {
+    return adoptedFloor
   }
   const localById = new Map(
     existingMembers
@@ -99,11 +99,11 @@ export function preserveLocalDiskMembersAfterEndpointUpdate(
       .map((member) => [member.id, member] as const)
   )
   if (localById.size === 0) {
-    return adoptedProject
+    return adoptedFloor
   }
   return {
-    ...adoptedProject,
-    members: adoptedProject.members.map((member) => {
+    ...adoptedFloor,
+    members: adoptedFloor.members.map((member) => {
       if (member.sourceHostId || member.sourcePath) {
         return member
       }
@@ -116,22 +116,20 @@ export function preserveLocalDiskMembersAfterEndpointUpdate(
 }
 
 /** An endpoint's `project.list` and `projectHostSetup.list` answers as a client's projection. */
-export function adoptEndpointProjectCatalog(
+export function adoptEndpointFloorCatalog(
   target: RuntimeClientTarget,
-  projects: readonly Project[],
-  setups: readonly ProjectHostSetup[]
+  floors: readonly Floor[],
+  setups: readonly FloorHostSetup[]
 ): ProjectHostSetupProjection {
   if (target.kind === 'local') {
     return {
-      projects: normalizeProjectRows([...projects]),
-      setups: normalizeProjectHostSetupRows([...setups])
+      projects: normalizeFloorRows([...floors]),
+      setups: normalizeFloorHostSetupRows([...setups])
     }
   }
   return {
     // Normalize projects too: independently updated hosts can send rows violating declared types.
-    projects: normalizeProjectRows([...projects]).map((project) =>
-      adoptEndpointProject(target, project)
-    ),
-    setups: setups.map((setup) => adoptEndpointProjectHostSetup(target, setup))
+    projects: normalizeFloorRows([...floors]).map((floor) => adoptEndpointFloor(target, floor)),
+    setups: setups.map((setup) => adoptEndpointFloorHostSetup(target, setup))
   }
 }

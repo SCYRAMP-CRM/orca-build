@@ -1,5 +1,5 @@
-import type { OrcaDefaultTabTemplate, OrcaProjectCommand } from './orca-yaml-hook-types'
-import type { ProjectSecretDeclaration, ProjectSecretStage } from '../project/project-config-types'
+import type { OrcaDefaultTabTemplate, OrcaFloorCommand } from './orca-yaml-hook-types'
+import type { FloorSecretDeclaration, FloorSecretStage } from '../project/project-config-types'
 import {
   isOrcaYamlFieldWithinLimit,
   MAX_ORCA_YAML_COLLECTION_ENTRIES
@@ -51,12 +51,12 @@ export function normalizeDefaultTabs(value: unknown): OrcaDefaultTabTemplate[] {
     .filter((entry): entry is OrcaDefaultTabTemplate => entry !== null)
 }
 
-export function normalizeProjectCommands(value: unknown): OrcaProjectCommand[] {
+export function normalizeFloorCommands(value: unknown): OrcaFloorCommand[] {
   if (!Array.isArray(value) || value.length > MAX_ORCA_YAML_COLLECTION_ENTRIES) {
     return []
   }
   const seenNames = new Set<string>()
-  const commands: OrcaProjectCommand[] = []
+  const commands: OrcaFloorCommand[] = []
   for (const entry of value) {
     const record = asRecord(entry)
     if (!record) {
@@ -89,12 +89,12 @@ export function normalizeProjectCommands(value: unknown): OrcaProjectCommand[] {
 }
 
 /** Parse names-only secret declarations from orca.yaml; raw values and vault references are ignored by design. */
-export function normalizeSecretDeclarations(value: unknown): ProjectSecretDeclaration[] {
+export function normalizeSecretDeclarations(value: unknown): FloorSecretDeclaration[] {
   if (!Array.isArray(value)) {
     return []
   }
   const seen = new Set<string>()
-  const declarations: ProjectSecretDeclaration[] = []
+  const declarations: FloorSecretDeclaration[] = []
   for (const entry of value.slice(0, MAX_SECRET_DECLARATIONS)) {
     if (typeof entry === 'string') {
       const name = asTrimmedString(entry)
@@ -116,7 +116,7 @@ export function normalizeSecretDeclarations(value: unknown): ProjectSecretDeclar
     const description = asTrimmedString(record.description)
     const required = typeof record.required === 'boolean' ? record.required : undefined
     const rawStage = asTrimmedString(record.stage)
-    const stage: ProjectSecretStage | undefined =
+    const stage: FloorSecretStage | undefined =
       rawStage === 'build' || rawStage === 'runtime' || rawStage === 'both' ? rawStage : undefined
     declarations.push({
       name,

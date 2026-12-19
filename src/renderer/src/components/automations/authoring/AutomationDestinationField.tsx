@@ -62,12 +62,12 @@ export function AutomationDestinationField({
           }))
         )}
       />
-      {selected && control.projects.length === 0 && !control.recordedProject && !hasBots ? (
+      {selected && control.projects.length === 0 && !control.recordedFloor && !hasBots ? (
         // Otherwise Create is disabled for an empty project list with nothing said.
         <p className="text-xs text-destructive" data-testid="automation-create-no-projects">
           {t(
             'auto.components.automations.createDestination.noProjects',
-            'No projects are set up on {host}. Add one there, or choose another host.'
+            'No floors are set up on {host}. Add one there, or choose another host.'
           ).replace('{host}', selected.label)}
         </p>
       ) : control.moveWarning ? (

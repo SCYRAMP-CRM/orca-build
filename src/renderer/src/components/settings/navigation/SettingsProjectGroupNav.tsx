@@ -5,30 +5,30 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStore } from '@/store'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
-import { getSettingsProjectNameSuffixes } from './settings-checkout-list'
-import type { SettingsProjectHostSelection } from './settings-project-list'
+import { getSettingsFloorNameSuffixes } from './settings-checkout-list'
+import type { SettingsFloorHostSelection } from './settings-project-list'
 import {
   selectSettingsCheckoutHostLabel,
-  SettingsProjectNavRow,
-  type SettingsProjectNavSection
+  SettingsFloorNavRow,
+  type SettingsFloorNavSection
 } from './SettingsProjectNavRow'
 import {
-  buildSettingsProjectGroupAncestors,
-  getSettingsProjectNavPaddingStart,
-  type SettingsProjectGroupScriptsEntry,
-  type SettingsProjectGroupTreeNode,
-  type SettingsProjectTreeNode
+  buildSettingsFloorGroupAncestors,
+  getSettingsFloorNavPaddingStart,
+  type SettingsFloorGroupScriptsEntry,
+  type SettingsFloorGroupTreeNode,
+  type SettingsFloorTreeNode
 } from './settings-project-tree'
 
 /** Local collapse state for Settings project groups; starts expanded and never mutates sidebar isCollapsed. */
-export function useSettingsProjectGroupCollapse(
-  projectTree: readonly SettingsProjectTreeNode[],
+export function useSettingsFloorGroupCollapse(
+  floorTree: readonly SettingsFloorTreeNode[],
   activeSectionId: string,
   revealRequestTick = 0
 ) {
@@ -38,8 +38,8 @@ export function useSettingsProjectGroupCollapse(
     tick: revealRequestTick
   })
   const ancestorsBySectionId = useMemo(
-    () => buildSettingsProjectGroupAncestors(projectTree),
-    [projectTree]
+    () => buildSettingsFloorGroupAncestors(floorTree),
+    [floorTree]
   )
 
   const revealSection = (sectionId: string): void => {
@@ -76,8 +76,8 @@ export function useSettingsProjectGroupCollapse(
   return { collapsedGroupIds, toggleGroup, revealSection }
 }
 
-export function useSettingsProjectSuffixes(
-  repoSections: readonly SettingsProjectNavSection[]
+export function useSettingsFloorSuffixes(
+  repoSections: readonly SettingsFloorNavSection[]
 ): ReadonlyMap<string, string> {
   const t = useTranslate()
   const sameNameProjects = useMemo(() => {
@@ -100,25 +100,25 @@ export function useSettingsProjectSuffixes(
   )
   return useMemo(
     () =>
-      getSettingsProjectNameSuffixes(
+      getSettingsFloorNameSuffixes(
         sameNameProjects.map((entry, index) => ({ ...entry, host: sameNameHosts[index] }))
       ),
     [sameNameHosts, sameNameProjects]
   )
 }
 
-type SettingsProjectGroupNavProps = {
-  nodes: readonly SettingsProjectTreeNode[]
+type SettingsFloorGroupNavProps = {
+  nodes: readonly SettingsFloorTreeNode[]
   collapsedGroupIds: ReadonlySet<string>
   onToggleGroup: (groupId: string) => void
   activeSectionId: string
-  activeCheckout?: ProjectHostSetup
+  activeCheckout?: FloorHostSetup
   projectSuffixes: ReadonlyMap<string, string>
   navItemClassName: (active: boolean) => string
-  onSelectSection: (sectionId: string, checkout?: SettingsProjectHostSelection) => void
+  onSelectSection: (sectionId: string, checkout?: SettingsFloorHostSelection) => void
 }
 
-function SettingsProjectGroupScriptsRow({
+function SettingsFloorGroupScriptsRow({
   entry,
   showHostSuffix,
   depth,
@@ -126,12 +126,12 @@ function SettingsProjectGroupScriptsRow({
   navItemClassName,
   onSelectSection
 }: {
-  entry: SettingsProjectGroupScriptsEntry
+  entry: SettingsFloorGroupScriptsEntry
   showHostSuffix: boolean
   depth: number
   active: boolean
   navItemClassName: (active: boolean) => string
-  onSelectSection: (sectionId: string, checkout?: SettingsProjectHostSelection) => void
+  onSelectSection: (sectionId: string, checkout?: SettingsFloorHostSelection) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const hostId = getRepoExecutionHostId(entry.group)
@@ -151,7 +151,7 @@ function SettingsProjectGroupScriptsRow({
       aria-current={active ? 'page' : undefined}
       data-current={active ? 'true' : undefined}
       onClick={() => onSelectSection(entry.sectionId)}
-      style={{ paddingInlineStart: getSettingsProjectNavPaddingStart(depth) }}
+      style={{ paddingInlineStart: getSettingsFloorNavPaddingStart(depth) }}
       className={navItemClassName(active)}
       title={pathTooltip}
     >
@@ -166,11 +166,11 @@ function SettingsProjectGroupScriptsRow({
   )
 }
 
-function SettingsProjectGroupRow({
+function SettingsFloorGroupRow({
   node,
   ...shared
-}: Omit<SettingsProjectGroupNavProps, 'nodes'> & {
-  node: SettingsProjectGroupTreeNode
+}: Omit<SettingsFloorGroupNavProps, 'nodes'> & {
+  node: SettingsFloorGroupTreeNode
 }): React.JSX.Element {
   const t = useTranslate()
   const hostId = getRepoExecutionHostId(node.group)
@@ -181,7 +181,7 @@ function SettingsProjectGroupRow({
   const hasChildren = node.scriptsEntries.length > 0 || node.children.length > 0
   const open = !shared.collapsedGroupIds.has(node.group.id)
   const groupTitle = remoteHostLabel ? `${node.group.name} (${remoteHostLabel})` : node.group.name
-  const paddingInlineStart = getSettingsProjectNavPaddingStart(node.depth)
+  const paddingInlineStart = getSettingsFloorNavPaddingStart(node.depth)
   const headerContent = (
     <>
       <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
@@ -233,7 +233,7 @@ function SettingsProjectGroupRow({
         <CollapsibleContent className="mt-1">
           <div className="space-y-1">
             {node.scriptsEntries.map((entry) => (
-              <SettingsProjectGroupScriptsRow
+              <SettingsFloorGroupScriptsRow
                 key={entry.sectionId}
                 entry={entry}
                 showHostSuffix={node.scriptsEntries.length > 1}
@@ -243,7 +243,7 @@ function SettingsProjectGroupRow({
                 onSelectSection={shared.onSelectSection}
               />
             ))}
-            <SettingsProjectGroupNav nodes={node.children} {...shared} />
+            <SettingsFloorGroupNav nodes={node.children} {...shared} />
           </div>
         </CollapsibleContent>
       ) : null}
@@ -251,17 +251,17 @@ function SettingsProjectGroupRow({
   )
 }
 
-export function SettingsProjectGroupNav({
+export function SettingsFloorGroupNav({
   nodes,
   ...shared
-}: SettingsProjectGroupNavProps): React.JSX.Element {
+}: SettingsFloorGroupNavProps): React.JSX.Element {
   return (
     <>
       {nodes.map((node) =>
         node.kind === 'group' ? (
-          <SettingsProjectGroupRow key={`group:${node.group.id}`} node={node} {...shared} />
+          <SettingsFloorGroupRow key={`group:${node.group.id}`} node={node} {...shared} />
         ) : (
-          <SettingsProjectNavRow
+          <SettingsFloorNavRow
             key={node.section.project?.selectionKey ?? node.section.id}
             section={node.section}
             depth={node.depth}

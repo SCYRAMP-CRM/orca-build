@@ -17,7 +17,7 @@ import {
   projectResolvedWorktreeLineage
 } from '../../../../shared/worktree/lineage/resolved-worktree-lineage'
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { adoptUnicodeVariantWorktreeMeta } from '../../../workspaces/catalog/unicode-variant-worktree-meta'
 import {
   projectRepoWorktreeRows,
@@ -72,7 +72,7 @@ async function readOwner(
     : await scanRepoWorktreeRows(
         deps,
         repo,
-        resolveLocalProjectRuntimesForRepos(store, [repo]),
+        resolveLocalFloorRuntimesForRepos(store, [repo]),
         ownerCount
       )
   if (scan?.ok) {
@@ -121,7 +121,7 @@ export async function resolveScopedWorktreeIdRow(
   const equivalentIds = new Set(
     ownerScan ? (scanRowIndex(repo, ownerScan.worktrees).byIdentity.get(comparisonKey) ?? []) : []
   )
-  const projectOwner = (ids: ReadonlySet<string>): RepoWorktreeRow[] => {
+  const floorOwner = (ids: ReadonlySet<string>): RepoWorktreeRow[] => {
     const missing = new Set([...ids].filter((id) => !ownerStamped.has(id) && !ownerOwned.has(id)))
     if (ownerScan && missing.size > 0) {
       const sub = scanRowsWithIds(repo, ownerScan, missing)
@@ -140,7 +140,7 @@ export async function resolveScopedWorktreeIdRow(
     const kept = scanRowsWithIds(repo, ownerScan, ids)
     return projectRepoWorktreeRows(deps, repo, kept, metaById, ownerCount, ownerStamped, ownerOwned)
   }
-  const candidates = projectOwner(equivalentIds)
+  const candidates = floorOwner(equivalentIds)
   const exact = candidates.find((worktree) => worktree.id === worktreeId)
   const equivalent = candidates.filter(
     (worktree) => worktreeIdentityKey(worktree.id) === comparisonKey
@@ -162,7 +162,7 @@ export async function resolveScopedWorktreeIdRow(
   // Lineage links only rows in the target's connected component, so other rows cannot change it.
   const ownerRows =
     ownerScan && relatedIds.size > 1
-      ? projectOwner(new Set([...(relatedIdsByRepo.get(repo.id) ?? []), ...equivalentIds]))
+      ? floorOwner(new Set([...(relatedIdsByRepo.get(repo.id) ?? []), ...equivalentIds]))
       : candidates
   const relatedRepoIds = new Set(relatedIdsByRepo.keys())
   relatedRepoIds.delete(repo.id)
@@ -183,13 +183,13 @@ export async function resolveScopedWorktreeIdRow(
       relatedRepos.push(matching[0])
     }
   }
-  const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(store, relatedRepos)
+  const floorRuntimeByRepoId = resolveLocalFloorRuntimesForRepos(store, relatedRepos)
   const otherRows = await Promise.all(
     relatedRepos.map(async (relatedRepo) => {
       const count = repoOwners.rowsFor(relatedRepo.id).length
       const scan = isFolderRepo(relatedRepo)
         ? null
-        : await scanRepoWorktreeRows(deps, relatedRepo, projectRuntimeByRepoId, count)
+        : await scanRepoWorktreeRows(deps, relatedRepo, floorRuntimeByRepoId, count)
       if (scan?.ok) {
         adoptUnicodeVariantWorktreeMeta(store, relatedRepo, scan.worktrees)
       }

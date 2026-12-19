@@ -51,11 +51,11 @@ export function renderImportedWorktreesVirtualRow(args: {
   row: Extract<Row, { type: 'imported-worktrees-card' }>
   vItem: VirtualItem
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
-  actionStateByProjectId: ReadonlyMap<string, ImportedWorktreeCardActionState>
-  onShow: (projectId: string) => void
-  onKeepHidden: (projectId: string) => void
+  actionStateByFloorId: ReadonlyMap<string, ImportedWorktreeCardActionState>
+  onShow: (floorId: string) => void
+  onKeepHidden: (floorId: string) => void
 }): React.JSX.Element {
-  const { row, actionStateByProjectId } = args
+  const { row, actionStateByFloorId } = args
   const frame = (line: React.JSX.Element): React.JSX.Element => (
     <NoticeRowFrame
       key={args.vItem.key}
@@ -66,21 +66,21 @@ export function renderImportedWorktreesVirtualRow(args: {
     </NoticeRowFrame>
   )
   if (row.placement === 'all-projects') {
-    const states = row.projects.map((project) => actionStateByProjectId.get(project.repo.id))
+    const states = row.projects.map((floor) => actionStateByFloorId.get(floor.repo.id))
     return frame(
       <React.Suspense fallback={null}>
         <LazyImportedWorktreesVisibilityLine
           hostContextLabel={row.hostContextLabel}
           hostContextHostId={row.hostContextHostId}
-          hiddenWorktrees={row.projects.flatMap((project) => project.hiddenWorktrees)}
+          hiddenWorktrees={row.projects.flatMap((floor) => floor.hiddenWorktrees)}
           pending={states.some((state) => state?.pending)}
           error={states.find((state) => state?.error)?.error ?? null}
-          onShow={() => row.projects.forEach((project) => args.onShow(project.repo.id))}
+          onShow={() => row.projects.forEach((floor) => args.onShow(floor.repo.id))}
         />
       </React.Suspense>
     )
   }
-  const actionState = actionStateByProjectId.get(row.repo.id)
+  const actionState = actionStateByFloorId.get(row.repo.id)
   return frame(
     <React.Suspense fallback={null}>
       <LazyImportedWorktreesVisibilityLine
@@ -105,7 +105,7 @@ export function renderNewExternalWorktreesInboxVirtualRow(args: {
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
   actionState: NewExternalWorktreesInboxActionState | undefined
   onReview: (repo: Extract<Row, { type: 'new-external-worktrees-inbox' }>['repo']) => void
-  onSuppress: (projectId: string) => void
+  onSuppress: (floorId: string) => void
 }): React.JSX.Element {
   const { row, actionState } = args
   return (

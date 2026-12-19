@@ -111,6 +111,50 @@ function publishAsync(folder: string, expected: string | null, next: StoredFile)
   })
 }
 
+/** Inside a bot's tool transaction, seal legacy headers and drop only readable, displaced values. */
+export async function changeBotToolCredentialsAsync(
+  folder: string,
+  added: ReadonlyMap<string, BotToolCredential>,
+  removed: ReadonlySet<string> = new Set()
+): Promise<BotToolOAuthEntry[]> {
+  if (!added.size && !removed.size) {
+    return []
+  }
+  refuseUnsealedSecrets([...added.values()].some((value) => Object.keys(value.headers).length > 0))
+  const text = await readFileTextAsync(botToolCredentialsPath(folder))
+  const file = parseStoredFile(folder, text)
+  const ended: string[] = []
+  const dropped: BotToolOAuthEntry[] = []
+  for (const id of removed) {
+    const entry = entryOf(file.stored, id)
+    if (!entry) {
+      continue
+    }
+    const oauth = oauthOf(entry)
+    if (oauth) {
+      dropped.push(oauth)
+    }
+    ended.push(id)
+    delete file.stored[id]
+  }
+  for (const [id, value] of added) {
+    if (entryOf(file.stored, id)?.kind === 'oauth') {
+      throw new BotFailureError('toolSignInManaged')
+    }
+    const { url, headers, source } = value
+    file.stored[id] = sealEntry(
+      folder,
+      id,
+      source ? { kind: 'source', source, url, headers } : { kind: 'headers', url, headers }
+    )
+  }
+  if ((added.size || ended.length) && !(await publishAsync(folder, text, file))) {
+    throw new BotFailureError('toolCredentialsRaced')
+  }
+  announceBotToolCredentialsEnded(folder, ended)
+  return dropped
+}
+
 /** Async `commitBotToolOAuth`: reads and publishes off the event loop inside the folder's transaction. */
 export async function commitBotToolOAuthAsync(
   folder: string,

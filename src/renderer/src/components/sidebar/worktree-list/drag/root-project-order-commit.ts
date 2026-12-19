@@ -1,13 +1,13 @@
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY } from '../../../../../../shared/project/groups/project-group-order-capability'
+import { FLOOR_ROOT_ORDER_RUNTIME_CAPABILITY } from '../../../../../../shared/project/groups/project-group-order-capability'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import '@/store/project-groups/project-group-owner-routing'
 import type { RepoSlice } from '@/store/repos/repo-state'
 import { getIndexedReposById } from '@/store/repos/repository-catalog-index'
-import { getRootProjectOrderUpdatesForSidebarDrop } from './root-project-header-drop'
+import { getRootFloorOrderUpdatesForSidebarDrop } from './root-project-header-drop'
 
-export async function saveRootProjectOrderForSidebarDrop(args: {
+export async function saveRootFloorOrderForSidebarDrop(args: {
   state: Pick<RepoSlice, 'repos' | 'projectGroups' | 'updateRepo' | 'updateProjectGroups'>
   visibleKeys: readonly string[]
   draggedKey: string
@@ -15,7 +15,7 @@ export async function saveRootProjectOrderForSidebarDrop(args: {
   onCommit: () => void
 }): Promise<boolean> {
   const { state } = args
-  const updates = getRootProjectOrderUpdatesForSidebarDrop({
+  const updates = getRootFloorOrderUpdatesForSidebarDrop({
     ...args,
     repos: state.repos,
     projectGroups: state.projectGroups
@@ -58,7 +58,7 @@ export async function saveRootProjectOrderForSidebarDrop(args: {
   // Older servers cannot restore absent repo ranks or persist root group ranks.
   const supported = await Promise.all(
     [...new Set(targets)].map((environmentId) =>
-      runtimeEnvironmentSupportsCapability(environmentId, PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY)
+      runtimeEnvironmentSupportsCapability(environmentId, FLOOR_ROOT_ORDER_RUNTIME_CAPABILITY)
     )
   )
   if (supported.includes(false)) {
@@ -117,19 +117,19 @@ export async function saveRootProjectOrderForSidebarDrop(args: {
   return false
 }
 
-type RootProjectOrderState = Parameters<typeof saveRootProjectOrderForSidebarDrop>[0]['state']
-const rootProjectOrderCommitChains = new WeakMap<() => RootProjectOrderState, Promise<void>>()
+type RootFloorOrderState = Parameters<typeof saveRootFloorOrderForSidebarDrop>[0]['state']
+const rootFloorOrderCommitChains = new WeakMap<() => RootFloorOrderState, Promise<void>>()
 
-export function enqueueRootProjectOrderForSidebarDrop(
-  args: Omit<Parameters<typeof saveRootProjectOrderForSidebarDrop>[0], 'state'> & {
-    getState: () => RootProjectOrderState
+export function enqueueRootFloorOrderForSidebarDrop(
+  args: Omit<Parameters<typeof saveRootFloorOrderForSidebarDrop>[0], 'state'> & {
+    getState: () => RootFloorOrderState
   }
 ): Promise<boolean> {
-  const previous = rootProjectOrderCommitChains.get(args.getState) ?? Promise.resolve()
+  const previous = rootFloorOrderCommitChains.get(args.getState) ?? Promise.resolve()
   const saved = previous.then(() =>
-    saveRootProjectOrderForSidebarDrop({ ...args, state: args.getState() })
+    saveRootFloorOrderForSidebarDrop({ ...args, state: args.getState() })
   )
-  rootProjectOrderCommitChains.set(
+  rootFloorOrderCommitChains.set(
     args.getState,
     saved.then(
       () => {},

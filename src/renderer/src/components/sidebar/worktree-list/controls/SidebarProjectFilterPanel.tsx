@@ -22,7 +22,7 @@ import { useTranslate } from '@/i18n/use-translate'
 // cmdk calls the filter once per row with the same search; prepare the query once per search string.
 let lastSearch: { search: string; query: RepoSearchQuery } | null = null
 
-function prepareProjectSearch(search: string): RepoSearchQuery {
+function prepareFloorSearch(search: string): RepoSearchQuery {
   if (lastSearch?.search !== search) {
     lastSearch = { search, query: toRepoSearchQuery(search) }
   }
@@ -30,7 +30,7 @@ function prepareProjectSearch(search: string): RepoSearchQuery {
 }
 
 function projectCommandFilter(_value: string, search: string, keywords?: string[]): number {
-  const query = prepareProjectSearch(search)
+  const query = prepareFloorSearch(search)
   if (!query.lower) {
     return 1
   }
@@ -49,7 +49,7 @@ function projectCommandFilter(_value: string, search: string, keywords?: string[
   return 0
 }
 
-type SidebarProjectFilterPanelProps = {
+type SidebarFloorFilterPanelProps = {
   availableRepos: Repo[]
   selectedRepos: Repo[]
   hasRepoFilter: boolean
@@ -58,13 +58,13 @@ type SidebarProjectFilterPanelProps = {
 }
 
 /** Mount search state with the submenu so reopening cannot inherit a stale query. */
-export function SidebarProjectFilterPanel({
+export function SidebarFloorFilterPanel({
   availableRepos,
   selectedRepos,
   hasRepoFilter,
   filterRepoIds,
   setFilterRepoIds
-}: SidebarProjectFilterPanelProps): React.JSX.Element {
+}: SidebarFloorFilterPanelProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
   const [highlightedRepoId, setHighlightedRepoId] = useState('')
@@ -86,7 +86,7 @@ export function SidebarProjectFilterPanel({
     [filterRepoIds, setFilterRepoIds]
   )
 
-  const handleRemoveProject = useCallback(
+  const handleRemoveFloor = useCallback(
     (repoId: string) => {
       setFilterRepoIds(filterRepoIds.filter((id) => id !== repoId))
     },
@@ -101,7 +101,7 @@ export function SidebarProjectFilterPanel({
         if (lastRepo) {
           event.preventDefault()
           event.stopPropagation()
-          handleRemoveProject(lastRepo.id)
+          handleRemoveFloor(lastRepo.id)
         }
         return
       }
@@ -131,7 +131,7 @@ export function SidebarProjectFilterPanel({
         event.stopPropagation()
       }
     },
-    [availableRepos, handleRemoveProject, handleSelectRepo, highlightedRepoId, query, selectedRepos]
+    [availableRepos, handleRemoveFloor, handleSelectRepo, highlightedRepoId, query, selectedRepos]
   )
 
   return (
@@ -140,18 +140,15 @@ export function SidebarProjectFilterPanel({
       onValueChange={setHighlightedRepoId}
       className="bg-transparent"
     >
-      <SelectedProjectPills selectedRepos={selectedRepos} onRemoveProject={handleRemoveProject} />
+      <SelectedFloorPills selectedRepos={selectedRepos} onRemoveProject={handleRemoveFloor} />
       <CommandInput
         ref={inputRef}
         placeholder={
           selectedRepos.length > 0
-            ? t(
-                'auto.components.sidebar.SidebarRepositoryFilterSection.5a273fbfce',
-                'Add project...'
-              )
+            ? t('auto.components.sidebar.SidebarRepositoryFilterSection.5a273fbfce', 'Add floor...')
             : t(
                 'auto.components.sidebar.SidebarRepositoryFilterSection.83a820fa71',
-                'Filter projects...'
+                'Filter floors...'
               )
         }
         value={query}
@@ -166,11 +163,11 @@ export function SidebarProjectFilterPanel({
           {hasRepoFilter
             ? t(
                 'auto.components.sidebar.SidebarRepositoryFilterSection.bbbc6e8e3b',
-                'No unselected projects match'
+                'No unselected floors match'
               )
             : t(
                 'auto.components.sidebar.SidebarRepositoryFilterSection.4815c70605',
-                'No projects match'
+                'No floors match'
               )}
         </CommandEmpty>
         {availableRepos.map((repo) => (
@@ -202,7 +199,7 @@ export function SidebarProjectFilterPanel({
   )
 }
 
-function SelectedProjectPills({
+function SelectedFloorPills({
   selectedRepos,
   onRemoveProject
 }: {

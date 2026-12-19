@@ -1,9 +1,9 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
-import { useFloatingProjectGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
+import { useFloatingFloorGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
 import {
   ROOT_PROJECT_GROUP_HEADER_BUCKET,
-  type ProjectGroupHeaderDragItem
+  type FloorGroupHeaderDragItem
 } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { WorktreeSidebarDropIndicator } from '@/components/sidebar/worktree-list/drag/WorktreeSidebarDropIndicator'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
@@ -173,7 +173,7 @@ export function SidebarBotsSection({
   )
   const dragItemById = useMemo(
     () =>
-      new Map<string, ProjectGroupHeaderDragItem>(
+      new Map<string, FloorGroupHeaderDragItem>(
         // An entry never placed takes no order, so the first drop writes one for every entry.
         entries.map((entry) => [
           entry.id,
@@ -206,10 +206,10 @@ export function SidebarBotsSection({
     },
     [entries]
   )
-  const drag = useFloatingProjectGroupHeaderDrag({
+  const drag = useFloatingFloorGroupHeaderDrag({
     sidebarProjectGroupHeaderIdsByBucket: botIdsByBucket,
-    projectGroupById: dragItemById,
-    onCommitProjectGroupTabOrder: commitOrder,
+    floorGroupById: dragItemById,
+    onCommitFloorGroupTabOrder: commitOrder,
     getScrollContainer: () => listRef.current
   })
   const listShown = !collapsed && entries.length > 0
@@ -238,8 +238,8 @@ export function SidebarBotsSection({
     }
   }
   const collapseLabel = collapsed
-    ? t('bots.section.expand', 'Expand Bots')
-    : t('bots.section.collapse', 'Collapse Bots')
+    ? t('bots.section.expand', 'Expand Agents')
+    : t('bots.section.collapse', 'Collapse Agents')
 
   return (
     // The sidebar's SidebarBotsSplit owns this section's height cap.
@@ -247,15 +247,18 @@ export function SidebarBotsSection({
     <div className={cn('flex min-h-0 flex-col', searchOpen && 'grow')}>
       {/* Each folded face is a button of its own above the shared fold button. */}
       <SidebarSectionHeader
-        title={t('bots.section.title', 'Bots')}
+        title={t('bots.section.title', 'Agents')}
         sectionId="bots"
         reorderable={reorderable}
         fold={{
           collapsed,
           label: t(
             'bots.section.summary',
-            '{{action}}, {{total}} bots, {{attention}} need you, {{unread}} unread, {{working}} working',
+            '{{action}}, {{total}} agents, {{attention}} needing you, {{unread}} unread, {{working}} working',
             {
+              count: preview.total,
+              defaultValue_one:
+                '{{action}}, {{total}} agent, {{attention}} needing you, {{unread}} unread, {{working}} working',
               action: collapseLabel,
               total: preview.total,
               attention: preview.attention,
@@ -331,7 +334,7 @@ export function SidebarBotsSection({
             {savedEntries.length > 0 && entries.length === 0 ? (
               collapsed ? null : (
                 <div className="px-4 text-xs text-muted-foreground">
-                  {t('bots.options.noneMatch', 'No bots match these filters.')}
+                  {t('bots.options.noneMatch', 'No agents match these filters.')}
                 </div>
               )
             ) : entries.length === 0 ? (

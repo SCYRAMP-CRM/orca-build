@@ -5,28 +5,25 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../shared/execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { isCanonicalPathContained } from '../runtime/workspaces/task-folder/task-folder-symlink'
-import type { BotProjectRuntimeEnvStore } from './bot-project-runtime-env'
+import type { BotFloorRuntimeEnvStore } from './bot-project-runtime-env'
 
 const MAX_PROJECT_INSTRUCTIONS_BYTES = 32_768
 
-function findBoundProject(
+function findBoundFloor(
   bot: Pick<Bot, 'projectId'>,
-  store: BotProjectRuntimeEnvStore | undefined
-): Project | null {
+  store: BotFloorRuntimeEnvStore | undefined
+): Floor | null {
   if (!bot.projectId || !store?.getProjects) {
     return null
   }
   return store.getProjects().find((entry) => entry.id === bot.projectId) ?? null
 }
 
-function collectProjectLocalRepos(
-  project: Project,
-  store: BotProjectRuntimeEnvStore | undefined
-): Repo[] {
+function collectFloorLocalRepos(floor: Floor, store: BotFloorRuntimeEnvStore | undefined): Repo[] {
   if (!store?.getRepo) {
     return []
   }
@@ -43,14 +40,14 @@ function collectProjectLocalRepos(
     seen.add(repoId)
     repos.push(repo)
   }
-  for (const member of project.members ?? []) {
+  for (const member of floor.members ?? []) {
     addRepo(member.repoId)
   }
-  for (const repoId of project.sourceRepoIds ?? []) {
+  for (const repoId of floor.sourceRepoIds ?? []) {
     addRepo(repoId)
   }
   for (const setup of store.getProjectHostSetups?.() ?? []) {
-    if (setup.projectId === project.id) {
+    if (setup.projectId === floor.id) {
       addRepo(setup.repoId)
     }
   }
@@ -58,23 +55,23 @@ function collectProjectLocalRepos(
 }
 
 /** Primary local repo ID of a bot's bound Project (used for project-scoped MCP server lookup). */
-export function getBotPrimaryProjectRepoId(
+export function getBotPrimaryFloorRepoId(
   bot: Pick<Bot, 'projectId'>,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): string | null {
-  const project = findBoundProject(bot, store)
-  if (!project) {
+  const floor = findBoundFloor(bot, store)
+  if (!floor) {
     return null
   }
-  return collectProjectLocalRepos(project, store)[0]?.id ?? null
+  return collectFloorLocalRepos(floor, store)[0]?.id ?? null
 }
 
 /** Effective host-list MCP workspace key for a bot: its bound project's primary local repo ID, else `folder:<id>`. */
 export function getBotMcpWorkspaceKey(
   bot: Pick<Bot, 'projectId' | 'folderWorkspaceId'>,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): string {
-  return getBotPrimaryProjectRepoId(bot, store) ?? folderWorkspaceKey(bot.folderWorkspaceId)
+  return getBotPrimaryFloorRepoId(bot, store) ?? folderWorkspaceKey(bot.folderWorkspaceId)
 }
 
 /** Shared resolver for a bot's host-list MCP workspace key across launch, `orca mcp connect`, and MCP tray metadata. */
@@ -82,8 +79,8 @@ export function resolveBotMcpWorkspaceKey(
   bot: Pick<Bot, 'projectId' | 'folderWorkspaceId'> | null | undefined,
   runtime: {
     listRepos?: () => readonly Repo[]
-    listProjects?: () => readonly Project[]
-    listVisibleProjectHostSetups?: () => readonly ProjectHostSetup[]
+    listProjects?: () => readonly Floor[]
+    listVisibleProjectHostSetups?: () => readonly FloorHostSetup[]
   }
 ): string | null {
   if (!bot) {
@@ -101,14 +98,14 @@ export function resolveBotMcpWorkspaceKey(
 }
 
 /** Home folder keys (`folder:<id>`) of bots whose host MCP servers are inherited from a bound project repo. */
-export function listProjectBoundBotHomeKeys(runtime: {
+export function listFloorBoundBotHomeKeys(runtime: {
   bots?: {
     enabled: () => boolean
     list: () => readonly Pick<Bot, 'projectId' | 'folderWorkspaceId'>[]
   }
   listRepos?: () => readonly Repo[]
-  listProjects?: () => readonly Project[]
-  listVisibleProjectHostSetups?: () => readonly ProjectHostSetup[]
+  listProjects?: () => readonly Floor[]
+  listVisibleProjectHostSetups?: () => readonly FloorHostSetup[]
 }): string[] {
   if (!runtime.bots?.enabled()) {
     return []
@@ -123,15 +120,15 @@ export function listProjectBoundBotHomeKeys(runtime: {
   return keys
 }
 
-export type ProjectBoundBotMcpScopesSnapshot = {
+export type FloorBoundBotMcpScopesSnapshot = {
   workspaceKeys: ReadonlyMap<string, string>
   homeKeys: ReadonlySet<string>
 }
 
-export function snapshotProjectBoundBotMcpScopes(
+export function snapshotFloorBoundBotMcpScopes(
   bots: readonly Pick<Bot, 'id' | 'projectId' | 'folderWorkspaceId'>[],
-  store: BotProjectRuntimeEnvStore | undefined
-): ProjectBoundBotMcpScopesSnapshot {
+  store: BotFloorRuntimeEnvStore | undefined
+): FloorBoundBotMcpScopesSnapshot {
   const workspaceKeys = new Map<string, string>()
   const homeKeys = new Set<string>()
   for (const bot of bots) {
@@ -148,9 +145,9 @@ export function snapshotProjectBoundBotMcpScopes(
   return { workspaceKeys, homeKeys }
 }
 
-export function diffProjectBoundBotMcpScopes(
-  previous: ProjectBoundBotMcpScopesSnapshot | null,
-  next: ProjectBoundBotMcpScopesSnapshot
+export function diffFloorBoundBotMcpScopes(
+  previous: FloorBoundBotMcpScopesSnapshot | null,
+  next: FloorBoundBotMcpScopesSnapshot
 ): { changedBotIds: string[]; homeKeysChanged: boolean } {
   if (previous === null) {
     return {
@@ -176,7 +173,7 @@ function isLocalMemberSource(member: { sourcePath?: string; sourceHostId?: strin
   )
 }
 
-async function readBoundedProjectInstructions(
+async function readBoundedFloorInstructions(
   primaryRootPath: string,
   instructionsPath: string
 ): Promise<string | null> {
@@ -214,20 +211,20 @@ async function readBoundedProjectInstructions(
 }
 
 /** Builds a concise Bound Project section (+ optional fenced instructionsPath content) for a bot session's instructions. */
-export async function buildBotBoundProjectInstructions(
+export async function buildBotBoundFloorInstructions(
   bot: Pick<Bot, 'projectId'>,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): Promise<string | null> {
-  const project = findBoundProject(bot, store)
-  if (!project) {
+  const floor = findBoundFloor(bot, store)
+  if (!floor) {
     return null
   }
-  const localRepos = collectProjectLocalRepos(project, store)
+  const localRepos = collectFloorLocalRepos(floor, store)
   const repoById = new Map(localRepos.map((repo) => [repo.id, repo]))
 
   const memberLines: string[] = []
-  if (project.members && project.members.length > 0) {
-    for (const member of project.members) {
+  if (floor.members && floor.members.length > 0) {
+    for (const member of floor.members) {
       const repo = member.repoId ? repoById.get(member.repoId) : undefined
       const memberPath = repo?.path ?? (isLocalMemberSource(member) ? member.sourcePath : undefined)
       const parts = [`- **${member.displayName}** (${member.kind})`]
@@ -247,19 +244,19 @@ export async function buildBotBoundProjectInstructions(
 
   const sections: string[] = [
     `## Bound Project`,
-    `You are bound to the Orca project **${project.displayName}**. Use this project as your default repository context when answering questions or starting workers.`
+    `You are bound to the Orca project **${floor.displayName}**. Use this project as your default repository context when answering questions or starting workers.`
   ]
   if (memberLines.length > 0) {
     sections.push(`Repositories & folders:\n${memberLines.join('\n')}`)
   }
 
-  const instructionsPath = project.config?.instructionsPath?.trim()
+  const instructionsPath = floor.config?.instructionsPath?.trim()
   const primaryRoot =
     localRepos[0]?.path ??
-    project.members?.find((member) => isLocalMemberSource(member))?.sourcePath ??
+    floor.members?.find((member) => isLocalMemberSource(member))?.sourcePath ??
     null
   if (instructionsPath && primaryRoot) {
-    const content = await readBoundedProjectInstructions(primaryRoot, instructionsPath)
+    const content = await readBoundedFloorInstructions(primaryRoot, instructionsPath)
     if (content) {
       sections.push(
         `### Project Instructions (\`${instructionsPath}\`)\n<project-instructions>\n${content}\n</project-instructions>`
@@ -270,14 +267,14 @@ export async function buildBotBoundProjectInstructions(
   return sections.join('\n\n')
 }
 
-export async function appendBotBoundProjectInstructions(
+export async function appendBotBoundFloorInstructions(
   base: string | null,
   bot: Pick<Bot, 'projectId'> | null,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): Promise<string | null> {
   if (!base || !bot?.projectId) {
     return base
   }
-  const projectBlock = await buildBotBoundProjectInstructions(bot, store)
-  return projectBlock ? `${base}\n\n${projectBlock}` : base
+  const floorBlock = await buildBotBoundFloorInstructions(bot, store)
+  return floorBlock ? `${base}\n\n${floorBlock}` : base
 }

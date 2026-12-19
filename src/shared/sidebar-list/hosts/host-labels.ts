@@ -29,10 +29,10 @@ function getRepoHostId(repoId: string, repoMap: Map<string, Repo>): ExecutionHos
 function getRepoHostLabel(
   repoId: string,
   repoMap: Map<string, Repo>,
-  projectIndex: ProjectGroupingIndex | null,
+  floorIndex: ProjectGroupingIndex | null,
   hostLabelById: ReadonlyMap<string, string> | undefined
 ): string | null {
-  const setup = projectIndex?.setupByRepoId.get(repoId)
+  const setup = floorIndex?.setupByRepoId.get(repoId)
   if (setup) {
     return getHostContextLabel(setup.hostId, { hostLabelById })
   }
@@ -47,7 +47,7 @@ function getRepoHostLabel(
 export function getMixedHostContextLabels(
   group: WorktreeGroupEntry,
   repoMap: Map<string, Repo>,
-  projectIndex: ProjectGroupingIndex | null,
+  floorIndex: ProjectGroupingIndex | null,
   hostLabelById: ReadonlyMap<string, string> | undefined
 ): Map<string, string> | undefined {
   if (group.repoIds.size <= 1) {
@@ -58,12 +58,12 @@ export function getMixedHostContextLabels(
   // two hosts can intentionally share a user-facing label.
   const uniqueHostIds = new Set<ExecutionHostId>()
   for (const repoId of group.repoIds) {
-    const label = getRepoHostLabel(repoId, repoMap, projectIndex, hostLabelById)
+    const label = getRepoHostLabel(repoId, repoMap, floorIndex, hostLabelById)
     if (!label) {
       continue
     }
     labelsByRepoId.set(repoId, label)
-    const setup = projectIndex?.setupByRepoId.get(repoId)
+    const setup = floorIndex?.setupByRepoId.get(repoId)
     const hostId = setup?.hostId ?? getRepoHostId(repoId, repoMap)
     if (hostId) {
       uniqueHostIds.add(hostId)
@@ -74,7 +74,7 @@ export function getMixedHostContextLabels(
 
 /** Each host owning one of a project section's rows, with that host's own registration of the project.
  * Undefined when the rows sit only where the single header already does. */
-export function getProjectHeaderHostRepos(args: {
+export function getFloorHeaderHostRepos(args: {
   group: WorktreeGroupEntry
   repoMap: Map<string, Repo>
   repoOf: RepoOfWorktree
@@ -145,16 +145,16 @@ export function getProjectHeaderHostRepos(args: {
       rowHostIds.add(hostOf(noticeRepo))
     }
   }
-  const projectRepoIds = new Set(group.repoIds)
+  const floorRepoIds = new Set(group.repoIds)
   if (group.repo) {
-    projectRepoIds.add(group.repo.id)
+    floorRepoIds.add(group.repo.id)
   }
   const hostRepos = new Map<ExecutionHostId, Repo>()
   for (const hostId of rowHostIds) {
     // Only this project's own registration on this host: another host's would act on that host,
     // and another project's (a lineage child shown here) would act on that project.
     const repo = registrations.find(
-      (candidate) => hostOf(candidate) === hostId && projectRepoIds.has(candidate.id)
+      (candidate) => hostOf(candidate) === hostId && floorRepoIds.has(candidate.id)
     )
     if (repo) {
       hostRepos.set(hostId, repo)
@@ -175,7 +175,7 @@ export function getNoticeHostContextLabels(
   noticeRepoIds: Iterable<string>,
   allRepoIds: Iterable<string>,
   repoMap: Map<string, Repo>,
-  projectIndex: ProjectGroupingIndex | null,
+  floorIndex: ProjectGroupingIndex | null,
   hostLabelById: ReadonlyMap<string, string> | undefined
 ): Map<string, NoticeHostContext> | undefined {
   const eligible = new Set(noticeRepoIds)
@@ -183,30 +183,30 @@ export function getNoticeHostContextLabels(
     return undefined
   }
   // Count host IDs, not labels: distinct hosts may deliberately share a display name.
-  const hostIdsForProject = new Map<string, Set<string>>()
+  const hostIdsForFloor = new Map<string, Set<string>>()
   const labelsByRepoId = new Map<string, NoticeHostContext>()
-  const projectKeyByRepoId = new Map<string, string>()
+  const floorKeyByRepoId = new Map<string, string>()
   for (const repoId of allRepoIds) {
-    const label = getRepoHostLabel(repoId, repoMap, projectIndex, hostLabelById)
+    const label = getRepoHostLabel(repoId, repoMap, floorIndex, hostLabelById)
     if (!label) {
       continue
     }
-    const projectKey = getProjectGroupingForRepo(repoId, repoMap, projectIndex).projectId ?? repoId
-    const hostId = projectIndex?.setupByRepoId.get(repoId)?.hostId ?? getRepoHostId(repoId, repoMap)
+    const floorKey = getProjectGroupingForRepo(repoId, repoMap, floorIndex).projectId ?? repoId
+    const hostId = floorIndex?.setupByRepoId.get(repoId)?.hostId ?? getRepoHostId(repoId, repoMap)
     if (hostId) {
-      const hostIds = hostIdsForProject.get(projectKey) ?? new Set<string>()
+      const hostIds = hostIdsForFloor.get(floorKey) ?? new Set<string>()
       hostIds.add(hostId)
-      hostIdsForProject.set(projectKey, hostIds)
+      hostIdsForFloor.set(floorKey, hostIds)
     }
     if (eligible.has(repoId) && hostId) {
       labelsByRepoId.set(repoId, { label, hostId: hostId as ExecutionHostId })
-      projectKeyByRepoId.set(repoId, projectKey)
+      floorKeyByRepoId.set(repoId, floorKey)
     }
   }
   const mixed = new Map<string, NoticeHostContext>()
   for (const [repoId, context] of labelsByRepoId) {
-    const projectKey = projectKeyByRepoId.get(repoId)
-    if (projectKey && (hostIdsForProject.get(projectKey)?.size ?? 0) > 1) {
+    const floorKey = floorKeyByRepoId.get(repoId)
+    if (floorKey && (hostIdsForFloor.get(floorKey)?.size ?? 0) > 1) {
       mixed.set(repoId, context)
     }
   }

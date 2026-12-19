@@ -3,7 +3,7 @@ import {
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../shared/project/project-types'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { readAllWorktreeMetaForHost } from '../../persistence/host-qualified-worktree-meta'
@@ -12,11 +12,11 @@ import type { SessionSearchScopeCatalog } from './session-search-scope-catalog'
 export type SessionSearchScopeStore = {
   getRepos(): readonly (SessionSearchScopeCatalog['repos'][number] & {
     connectionId?: string | null
-    executionHostId?: ProjectHostSetup['hostId'] | null
+    executionHostId?: FloorHostSetup['hostId'] | null
   })[]
   getProjects(): readonly SessionSearchScopeCatalog['projects'][number][]
   getProjectHostSetups(): readonly (SessionSearchScopeCatalog['projectHostSetups'][number] & {
-    hostId: ProjectHostSetup['hostId']
+    hostId: FloorHostSetup['hostId']
   })[]
   getAllWorktreeMeta(): Record<string, WorktreeMeta>
   getAllWorktreeMetaForHost?: (executionHostId: ExecutionHostId) => Record<string, WorktreeMeta>

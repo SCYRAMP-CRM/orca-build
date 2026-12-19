@@ -55,7 +55,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from './bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
-import { BotProjectBindingGroup } from './BotProjectBindingGroup'
+import { BotFloorBindingGroup } from './BotProjectBindingGroup'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
 
@@ -331,10 +331,10 @@ export function BotSettingsRoot({
           </div>
         </div>
       </div>
-      <SettingsInsetGroup title={t('settings.bots.agent', 'Agent')}>
+      <SettingsInsetGroup title={t('settings.bots.agent', 'Engine')}>
         <SettingsInsetRow
           icon={<BotIcon />}
-          title={t('settings.bots.agent', 'Agent')}
+          title={t('settings.bots.agent', 'Engine')}
           value={botAgentLabel(bot.agent)}
           page="agent"
           onOpen={() => open('agent')}
@@ -365,7 +365,7 @@ export function BotSettingsRoot({
           }
         />
       </SettingsInsetGroup>
-      <BotProjectBindingGroup bot={bot} update={update} />
+      <BotFloorBindingGroup bot={bot} update={update} />
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
       <BotItemsSettingsGroup bot={bot} update={update} />
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
@@ -380,7 +380,7 @@ export function BotSettingsRoot({
           onClick={() => void deleteBot().then((deleted) => deleted && onDeleted())}
         >
           <Trash2 />
-          {t('bots.settingsView.deleteBot', 'Delete bot…')}
+          {t('bots.settingsView.deleteBot', 'Delete agent…')}
         </Button>
       </div>
     </>

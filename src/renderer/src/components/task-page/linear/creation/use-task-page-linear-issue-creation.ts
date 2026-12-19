@@ -79,7 +79,7 @@ export function useTaskPageLinearIssueCreation(model: TaskPageLinearProjectCreat
       toast.error(
         translate(
           'auto.components.TaskPage.1e1b2ad8f2',
-          'Select a team from the project workspace before filing this issue.'
+          'Select a team from the floor workspace before filing this issue.'
         )
       )
       return

@@ -1,5 +1,6 @@
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
+import type { AgentSessionScope } from './bot-satellite-sessions'
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import type { KnownPairedBotRoster } from './paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../runtime/agent-session/installation/structured-agent-session-runtime-contract'
@@ -7,6 +8,7 @@ import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
 import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import type { BotLookAroundStore } from './bot-look-around-store'
+import { readOnlySessionMode } from './bot-look-around-policy'
 import type { BotTurnNoteRead } from './bot-active-work'
 import {
   createSessionLaunchedToolsStore,
@@ -23,25 +25,22 @@ import type { BotRecentChatsSection } from './bot-recent-chats'
 import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
+import { botSatelliteSessions, withFloorChatRole } from './bot-satellite-sessions'
 import { createBotSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
-import {
-  botLinkedSkillsFolder,
-  linkedSkillListing,
-  linkedSkillProjects
-} from './bot-skill-projects'
+import { linkedSkillListing, linkedSkillFloors } from './bot-skill-projects'
 import { linkedSkillsSection, NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import {
-  getBotProjectDisabledSkills,
+  getBotFloorDisabledSkills,
   mergeBotEffectiveSkillRepoIds,
   resolveBotSessionEnv,
-  type BotProjectRuntimeEnvStore
+  type BotFloorRuntimeEnvStore
 } from './bot-project-runtime-env'
 import {
-  appendBotBoundProjectInstructions,
+  appendBotBoundFloorInstructions,
   getBotMcpWorkspaceKey
 } from './bot-project-session-context'
 
@@ -52,11 +51,12 @@ const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
 export type WiredBot = Bot
 
 export function botStructuredSessionWiring(deps: {
+  agentScope?: (sessionId: string, workspaceId?: string) => AgentSessionScope | null
   /** The host's bots, and its projects, which bots link for skills. */
   store: () => {
     getBots?: () => readonly Bot[]
     getRepos: () => readonly Repo[]
-  } & BotProjectRuntimeEnvStore
+  } & BotFloorRuntimeEnvStore
   /** First-run setup's end, and each bot's MEMORY.md as Orca last recorded it. */
   bots: Pick<BotController, 'endFirstRun' | 'memory'>
   /** The bot's chats as a turn end reads them. */
@@ -102,6 +102,7 @@ export function botStructuredSessionWiring(deps: {
 > {
   const lookup = createBotLookupIndex(() => deps.store().getBots?.() ?? [])
   const botById = (botId: string): Bot | undefined => lookup.byId(botId)
+  const { scopedBot, sessionBot, linkedFolder } = botSatelliteSessions(botById, deps.agentScope)
   /** Only a new bot's Chat runs first run; its automations and threads run in the same home without. */
   const inFirstRun = (botId: string, sessionId: string): boolean => {
     const bot = botById(botId)
@@ -117,7 +118,7 @@ export function botStructuredSessionWiring(deps: {
   const launchedTools = createSessionLaunchedToolsStore()
   const launchedBotIds = new BoundedMap<string, string>({ maxEntries: 2_000 })
   const botKey = (id: string): string | undefined => {
-    const bot = botById(launchedBotIds.get(id) ?? '')
+    const bot = sessionBot(launchedBotIds.get(id) ?? '', id)
     return bot ? getBotMcpWorkspaceKey(bot, deps.store()) : undefined
   }
   /** Chats whose agent loaded the bot's folder and rereads it: a change needs only the names. */
@@ -136,31 +137,31 @@ export function botStructuredSessionWiring(deps: {
     (sessionId, message) => deps.work.turnNote(sessionId, message),
     deps.bots.memory,
     {
-      projects: (botId) => {
-        const bot = botById(botId)
+      projects: (botId, sessionId) => {
+        const bot = sessionBot(botId, sessionId)
         const ids = bot ? mergeBotEffectiveSkillRepoIds(bot, deps.store()) : []
         return ids.length > 0 ? ids : null
       },
       launchScanned: (sessionId) => launchScans.get(sessionId)?.ids ?? null,
-      disabledSkills: (id) => {
-        const bot = botById(id)
-        return bot ? getBotProjectDisabledSkills(bot, deps.store()) : undefined
+      disabledSkills: (id, sessionId) => {
+        const bot = sessionBot(id, sessionId)
+        return bot ? getBotFloorDisabledSkills(bot, deps.store()) : undefined
       },
       launchDisabledSkills: (sessionId) => launchScans.get(sessionId)?.disabled,
-      listed: async (botId, projects, sessionId) => {
+      listed: async (botId, floors, sessionId) => {
         const store = deps.store()
         const repos = store.getRepos()
-        const bot = botById(botId)
-        const disabled = bot ? getBotProjectDisabledSkills(bot, store) : undefined
+        const bot = sessionBot(botId, sessionId)
+        const disabled = bot ? getBotFloorDisabledSkills(bot, store) : undefined
         if (!liveSkills.has(sessionId)) {
-          const linked = await linkedSkillListing(projects, repos, disabled)
+          const linked = await linkedSkillListing(floors, repos, disabled)
           return linkedSkillsSection(linked, linked)
         }
         // The running agent rereads the folder, so it is brought up to date before the names go.
-        const linked = await linkedSkillProjects(
-          { skillProjects: [...projects] },
+        const linked = await linkedSkillFloors(
+          { skillProjects: [...floors] },
           repos,
-          botLinkedSkillsFolder(botId),
+          linkedFolder(botId, sessionId),
           disabled
         )
         return linkedSkillsSection(linked.projects, [], true)
@@ -184,17 +185,19 @@ export function botStructuredSessionWiring(deps: {
       }
     })
   }
-  const botOfRecord = (record: AgentSessionRecord): Bot | null =>
-    lookup.byHome(record.location.workspaceId)
+  const botOfRecord = (record: AgentSessionRecord): Bot | null => {
+    const bot = lookup.byHome(record.location.workspaceId)
+    return bot && scopedBot(bot, deps.agentScope?.(record.sessionId, record.location.workspaceId))
+  }
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
-  const syncLinkedSkills = async (bot: Bot) => {
+  const syncLinkedSkills = async (bot: Bot, sessionId: string) => {
     const store = deps.store()
     const ids = mergeBotEffectiveSkillRepoIds(bot, store)
-    const disabled = getBotProjectDisabledSkills(bot, store)
-    const linked = await linkedSkillProjects(
+    const disabled = getBotFloorDisabledSkills(bot, store)
+    const linked = await linkedSkillFloors(
       { ...bot, skillProjects: ids },
       store.getRepos(),
-      botLinkedSkillsFolder(bot.id),
+      linkedFolder(bot.id, sessionId),
       disabled
     )
     return { linked, ids, disabled }
@@ -208,14 +211,16 @@ export function botStructuredSessionWiring(deps: {
   return {
     resolveSessionInstructions: async (record, launchDirectory, linkedSkills, eachStart) => {
       const bot = botOfRecord(record)
+      const scope = deps.agentScope?.(record.sessionId, record.location.workspaceId)
       const base = await botSessionInstructions(
         turnContext,
         bot ? [bot] : [],
         { ...record, instructionsEachStart: eachStart },
-        launchDirectory,
+        bot && scope ? botHomeFolder(bot) : launchDirectory,
         linkedSkills
       )
-      return appendBotBoundProjectInstructions(base, bot, deps.store())
+      const instructions = await appendBotBoundFloorInstructions(base, bot, deps.store())
+      return withFloorChatRole(instructions, scope)
     },
     resolveSessionEnv: (record) => resolveBotSessionEnv(botOfRecord(record), deps.store()),
     // The agent turned its roots down after launch: its next turn gets the list.
@@ -280,7 +285,7 @@ export function botStructuredSessionWiring(deps: {
     },
     prepareSessionLinkedSkills: async (record) => {
       const bot = botOfRecord(record)
-      return bot ? (await syncLinkedSkills(bot)).linked : NO_LINKED_SKILLS
+      return bot ? (await syncLinkedSkills(bot, record.sessionId)).linked : NO_LINKED_SKILLS
     },
     resolveSessionLinkedSkills: async (record) => {
       const bot = botOfRecord(record)
@@ -288,7 +293,7 @@ export function botStructuredSessionWiring(deps: {
         return NO_LINKED_SKILLS
       }
       try {
-        const { linked, ids, disabled } = await syncLinkedSkills(bot)
+        const { linked, ids, disabled } = await syncLinkedSkills(bot, record.sessionId)
         launchScans.set(record.sessionId, { ids: ids.length > 0 ? ids : null, disabled })
         if (LIVE_SKILLS_PROVIDERS.has(record.provider)) {
           liveSkills.add(record.sessionId)
@@ -318,13 +323,7 @@ export function botStructuredSessionWiring(deps: {
       },
       turnReplied: deps.turnReplied
     },
-    // A look reads through its allow-list; a tidy-up only replies, its new memory in its reply.
-    readOnlySession: (sessionId) =>
-      deps.lookAround.botOfLook(sessionId) !== null
-        ? 'look-around'
-        : deps.lookAround.botOfTidyUp(sessionId) !== null
-          ? 'reply-only'
-          : null,
+    readOnlySession: (sessionId) => readOnlySessionMode(deps.lookAround, sessionId),
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
       deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
     isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null

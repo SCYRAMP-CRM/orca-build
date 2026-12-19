@@ -36,20 +36,20 @@ export async function isDistroInUse(
     return true
   }
   const key = wslMoveJournalKey(distro)
-  const hasBridgeProject = (mappedDrives: readonly WslMappedDrive[]): boolean =>
-    hasUnmovedProjectIn(store, (path) => {
+  const hasBridgeFloor = (mappedDrives: readonly WslMappedDrive[]): boolean =>
+    hasUnmovedFloorIn(store, (path) => {
       const unc = parseWslUncPath(toWslDistroUncPath(path, mappedDrives))
       return unc !== null && wslMoveJournalKey(unc.distro) === key
     })
-  const onUnc = hasBridgeProject([])
+  const onUnc = hasBridgeFloor([])
   if (onUnc || !lastKnownMappedDrives) {
     return onUnc
   }
   const mappedDrives = lastKnownMappedDrives()
-  return mappedDrives === 'unverifiable' || hasBridgeProject(mappedDrives)
+  return mappedDrives === 'unverifiable' || hasBridgeFloor(mappedDrives)
 }
 
-function hasUnmovedProjectIn(
+function hasUnmovedFloorIn(
   store: Pick<Store, 'getRepos' | 'getFolderWorkspaces'>,
   onDistro: (path: string) => boolean
 ): boolean {

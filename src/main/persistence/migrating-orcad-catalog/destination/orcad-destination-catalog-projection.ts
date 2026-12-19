@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 
 export function toOrcadDestinationRepository(source: Repo): Repo {
@@ -9,7 +9,7 @@ export function toOrcadDestinationRepository(source: Repo): Repo {
   return destination
 }
 
-export function toOrcadDestinationProjectGroup(source: ProjectGroup): ProjectGroup {
+export function toOrcadDestinationFloorGroup(source: FloorGroup): FloorGroup {
   const destination = structuredClone(source)
   destination.connectionId = null
   delete destination.executionHostId

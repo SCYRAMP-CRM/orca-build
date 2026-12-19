@@ -1,5 +1,5 @@
 import type { Repo } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
 import {
@@ -14,8 +14,8 @@ import {
 import './group-keys'
 import { PR_GROUP_ORDER, getPRLaneKey } from '../../workspace-view/workspace-pr-groups'
 import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-entry'
-import { buildProjectSections, type ProjectGroupingIndex } from './project-section-grouping'
-import { orderProjectSections } from './project-section-order'
+import { buildFloorSections, type ProjectGroupingIndex } from './project-section-grouping'
+import { orderFloorSections } from './project-section-order'
 import type {
   ImportedWorktreesCardCandidate,
   NewExternalWorktreesInboxCandidate,
@@ -39,7 +39,7 @@ export function buildOrderedGroups(args: {
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
   pendingByRepo: ReadonlyMap<string, PendingCreationRef[]>
   repoOrder: Map<string, number> | undefined
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   folderWorkspaces?: readonly RenderableFolderWorkspace[]
 }): OrderedGroupEntry[] {
   const {
@@ -72,7 +72,7 @@ export function buildOrderedGroups(args: {
       noticeRepos = pairs
     }
     // Shared with paired-phone Project sections.
-    return buildProjectSections({
+    return buildFloorSections({
       items: naturalWorktrees,
       repoIdOf: (worktree) => worktree.repoId,
       displayRepoIdOf: (worktree) =>
@@ -140,7 +140,7 @@ export function buildOrderedGroups(args: {
       }
     }
   } else {
-    const entries = orderProjectSections(grouped, repoMap, repoOrder, projectOrderBy)
+    const entries = orderFloorSections(grouped, repoMap, repoOrder, projectOrderBy)
     // Imported repo counts can exceed V8’s argument limit for push(...entries).
     for (const entry of entries) {
       orderedGroups.push(entry)

@@ -153,12 +153,12 @@ export function mergeOsc52ClipboardNoticePending(
   )
 }
 
-type ProjectLocalWebUIState = (stored: Partial<PersistedUIState>) => PersistedUIState
+type FloorLocalWebUIState = (stored: Partial<PersistedUIState>) => PersistedUIState
 
 export function readLocalWebUIState(): PersistedUIState
-export function readLocalWebUIState<T>(read: (project: ProjectLocalWebUIState) => T): T
+export function readLocalWebUIState<T>(read: (floor: FloorLocalWebUIState) => T): T
 export function readLocalWebUIState<T>(
-  read?: (project: ProjectLocalWebUIState) => T
+  read?: (floor: FloorLocalWebUIState) => T
 ): PersistedUIState | T {
   const defaults = getDefaultUIState()
   // Settings migration can arm OSC 52’s UI notice before the UI read.
@@ -169,7 +169,7 @@ export function readLocalWebUIState<T>(
       storedSettings.compactWorktreeCards ? 'Compact' : 'Default'
     )
   }
-  const project: ProjectLocalWebUIState = (stored) =>
+  const floor: FloorLocalWebUIState = (stored) =>
     mergeWebUIState(base, {
       ...stored,
       rightSidebarOpen:
@@ -177,5 +177,5 @@ export function readLocalWebUIState<T>(
           ? stored.rightSidebarOpen
           : storedSettings.rightSidebarOpenByDefault
     })
-  return read ? read(project) : project(readJson<Partial<PersistedUIState>>(UI_STORAGE_KEY, {}))
+  return read ? read(floor) : floor(readJson<Partial<PersistedUIState>>(UI_STORAGE_KEY, {}))
 }

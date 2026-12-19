@@ -24,7 +24,7 @@ import {
   type BundledSkillUnsupportedReason
 } from '@/runtime/skills/bundled/runtime-bundled-skills-client'
 import { notifyInstalledAgentSkillsChanged } from '../discovery/installed-agent-skill-discovery'
-import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
 import { useMountedRef } from '../../useMountedRef'
 import {
   skillBackupHost,
@@ -72,7 +72,7 @@ export function useBundledSkillInstall(
   options: { onFinished?: () => void; target?: BundledSkillTarget | null } = {}
 ): BundledSkillInstall {
   const { onFinished } = options
-  const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
+  const activeTarget = useActiveFloorSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
   const targetKey = target ? bundledSkillTargetKey(target) : null
   // Why per target: a result belongs to the host it ran on, not the one focused now.

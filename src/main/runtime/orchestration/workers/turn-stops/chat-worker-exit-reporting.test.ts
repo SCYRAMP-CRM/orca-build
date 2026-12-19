@@ -256,7 +256,7 @@ async function startWorker({
     timeline.flush()
   }
   const record = () => current.store.requireWritableRecord(SESSION)
-  const project = () =>
+  const floor = () =>
     projectWorkerFleet({
       rows: database.listWorkerTerminalResources({ dispatchIds: [dispatch.id], limit: 1 }),
       attentionFacts: database.getWorkerAttentionFactsForDispatches([dispatch.id], NOW),
@@ -302,7 +302,7 @@ async function startWorker({
     journal,
     sink,
     record,
-    project,
+    project: floor,
     endTimeline,
     finishAtUsageLimit,
     writePartialReply,

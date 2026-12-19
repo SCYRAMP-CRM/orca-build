@@ -90,12 +90,12 @@ function markTooltip(state: RuntimeHostMarkState, hostLabel: string | null, t: T
       return hostName
         ? t(
             'auto.components.sidebar.WorktreeCard.runtimeHostProjectNamed',
-            'Project on {{hostName}}',
+            'Floor on {{hostName}}',
             {
               hostName
             }
           )
-        : t('auto.components.sidebar.WorktreeCard.runtimeHostProject', 'Project on Orca server')
+        : t('auto.components.sidebar.WorktreeCard.runtimeHostProject', 'Floor on Orca server')
   }
 }
 

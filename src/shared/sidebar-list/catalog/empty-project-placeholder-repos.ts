@@ -1,20 +1,20 @@
 import type { Repo } from '../../repository/repo-types'
 import {
-  isRepoHiddenFromProjects,
+  isRepoHiddenFromFloors,
   withoutHiddenFilterRepoIds,
-  type HiddenProjects
+  type HiddenFloors
 } from '../../project/catalog/hidden-projects'
 import type { Worktree } from '../../worktree/types'
 import type { WorktreeGroupBy } from '../row-types'
 
-export function getEmptyProjectPlaceholderRepoIds(args: {
+export function getEmptyFloorPlaceholderRepoIds(args: {
   groupBy: WorktreeGroupBy
   repos: readonly Repo[]
   worktreesByRepo: Readonly<Record<string, readonly Worktree[] | undefined>>
   visibleWorktrees: readonly Worktree[]
   filterRepoIds: readonly string[]
   /** Over every loaded repo row: a filter id with no listed copy is ignored, as the row filter does. */
-  hiddenProjects: HiddenProjects
+  hiddenProjects: HiddenFloors
   /** Repos whose checkout a VM create in progress has not adopted; its pending row stands for them. */
   pendingVmRepoIds?: ReadonlySet<string>
 }): Set<string> {
@@ -31,7 +31,7 @@ export function getEmptyProjectPlaceholderRepoIds(args: {
     if (
       (filterSet && !filterSet.has(repo.id)) ||
       args.pendingVmRepoIds?.has(repo.id) ||
-      isRepoHiddenFromProjects(repo)
+      isRepoHiddenFromFloors(repo)
     ) {
       continue
     }

@@ -17,7 +17,7 @@ import {
 } from '../../../wsl/host-lifecycle/wsl-hosts-policy-live-update'
 import {
   resetWslMoveAutoMoveForTests,
-  wslMoveAutoMovesBridgeProjectsForInstall
+  wslMoveAutoMovesBridgeFloorsForInstall
 } from '../../../wsl/host-lifecycle/wsl-move-auto-move-policy'
 import {
   prepareWslMoveHost,
@@ -90,7 +90,7 @@ export function stage2Harness(): Stage2Harness {
   // The ports' closures read `harness` lazily, once it exists.
   const ports = fakePorts({
     appVersion: APP_VERSION,
-    autoMovesBridgeProjects: () => wslMoveAutoMovesBridgeProjectsForInstall(INSTALL),
+    autoMovesBridgeProjects: () => wslMoveAutoMovesBridgeFloorsForInstall(INSTALL),
     isHostReady: vi.fn(() => harness.hostReady),
     prepareHost: vi.fn((distro: string, stillWanted: () => boolean) =>
       prepareWslMoveHost(

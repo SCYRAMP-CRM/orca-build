@@ -38,8 +38,8 @@ function renderOffer(initial: Hosts) {
         true,
         {
           ...hosts,
-          handleSelectAddProjectHost: async () => true,
-          handleConnectAddProjectHost: async () => true
+          handleSelectAddFloorHost: async () => true,
+          handleConnectAddFloorHost: async () => true
         },
         null
       ),
@@ -68,8 +68,8 @@ describe('a dropped folder while the add dialog host settles', () => {
           {
             selectedHostId: LOCAL,
             requestedHostId: LOCAL,
-            handleSelectAddProjectHost: async () => true,
-            handleConnectAddProjectHost: async () => true
+            handleSelectAddFloorHost: async () => true,
+            handleConnectAddFloorHost: async () => true
           },
           null
         )

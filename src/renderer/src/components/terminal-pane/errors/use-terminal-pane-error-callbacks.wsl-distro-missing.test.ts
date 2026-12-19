@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { resolveProjectExecutionRuntime } from '../../../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../../../shared/execution-host/project-execution-runtime'
 import { terminalSpawnRepairRefusal } from '../../../../../shared/execution-host/project-runtime-terminal-refusal'
 import { loadWindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
-import { getCachedLocalProjectRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
+import { getCachedLocalFloorRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
 import { useTerminalPaneErrorCallbacks } from './use-terminal-pane-error-callbacks'
 import type { TerminalPaneFoundation } from '../controller/use-terminal-pane-foundation'
 
@@ -24,11 +24,11 @@ afterEach(() => {
 
 // What a new terminal in an Ubuntu project resolves to from the window's cached distro list.
 function nextTerminal() {
-  return resolveProjectExecutionRuntime({
+  return resolveFloorExecutionRuntime({
     appPlatform: 'win32',
     projectId: 'p1',
     projectRuntimePreference: { kind: 'wsl', distro: 'Ubuntu' },
-    ...getCachedLocalProjectRuntimeWslContext()
+    ...getCachedLocalFloorRuntimeWslContext()
   })
 }
 

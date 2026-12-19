@@ -1,9 +1,9 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import {
   findLocalFolderWorkspaceRuntimeRepo,
   resolveQualifiedFolderWorkspace
@@ -11,13 +11,13 @@ import {
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import type { TerminalWorkspaceLaunchScope } from '../../runtime/orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
 import { getWorkspaceRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import {
   resolveLocalMultiRepoFolderRuntime,
-  resolveLocalProjectRuntime
+  resolveLocalFloorRuntime
 } from './local-folder-runtime'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { projectMatchesRepo } from '../../../shared/project/project-repo-match'
+import { floorMatchesRepo } from '../../../shared/project/project-repo-match'
 import type { LocalWindowsTerminalRuntimeOptions } from '../../../shared/shell/launch/local-windows-terminal-runtime'
 import { resolveLocalPtyOptions, type LocalPtySettings } from './local-project-runtime-pty-options'
 
@@ -28,7 +28,7 @@ import {
 } from '../../../shared/execution-host/execution-host'
 
 // Structural typing lets narrowed runtime stores use the same resolution as workspace creation.
-export type ProjectRuntimeResolutionStore = {
+export type FloorRuntimeResolutionStore = {
   getProjects?: Store['getProjects']
   getRepo?: Store['getRepo']
   getSettings?: () => Partial<
@@ -42,80 +42,78 @@ export type ProjectRuntimeResolutionStore = {
   >
 }
 
-type ResolvableStore = ProjectRuntimeResolutionStore & {
-  getProjects: NonNullable<ProjectRuntimeResolutionStore['getProjects']>
-  getSettings: NonNullable<ProjectRuntimeResolutionStore['getSettings']>
+type ResolvableStore = FloorRuntimeResolutionStore & {
+  getProjects: NonNullable<FloorRuntimeResolutionStore['getProjects']>
+  getSettings: NonNullable<FloorRuntimeResolutionStore['getSettings']>
 }
 
-function canResolveProjectRuntimeForRepo(
-  store: ProjectRuntimeResolutionStore
+function canResolveFloorRuntimeForRepo(
+  store: FloorRuntimeResolutionStore
 ): store is ResolvableStore {
   return typeof store.getProjects === 'function' && typeof store.getSettings === 'function'
 }
 
-function canResolveProjectRuntimeForWorktreeId(
-  store: ProjectRuntimeResolutionStore
-): store is ResolvableStore & { getRepo: NonNullable<ProjectRuntimeResolutionStore['getRepo']> } {
-  return canResolveProjectRuntimeForRepo(store) && typeof store.getRepo === 'function'
+function canResolveFloorRuntimeForWorktreeId(
+  store: FloorRuntimeResolutionStore
+): store is ResolvableStore & { getRepo: NonNullable<FloorRuntimeResolutionStore['getRepo']> } {
+  return canResolveFloorRuntimeForRepo(store) && typeof store.getRepo === 'function'
 }
 
 /** One local project's runtime, from the current WSL discovery caches. */
-export function resolveLocalProjectRuntimeForProject(
-  store: ProjectRuntimeResolutionStore,
-  project: Pick<Project, 'id' | 'localWindowsRuntimePreference'>
-): ProjectExecutionRuntimeResolution | undefined {
-  return canResolveProjectRuntimeForRepo(store)
-    ? resolveLocalProjectRuntime(store, project)
-    : undefined
+export function resolveLocalFloorRuntimeForFloor(
+  store: FloorRuntimeResolutionStore,
+  floor: Pick<Floor, 'id' | 'localWindowsRuntimePreference'>
+): FloorExecutionRuntimeResolution | undefined {
+  return canResolveFloorRuntimeForRepo(store) ? resolveLocalFloorRuntime(store, floor) : undefined
 }
 
-export function resolveLocalProjectRuntimeForRepo(
-  store: ProjectRuntimeResolutionStore,
+export function resolveLocalFloorRuntimeForRepo(
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (
     getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
-    !canResolveProjectRuntimeForRepo(store)
+    !canResolveFloorRuntimeForRepo(store)
   ) {
     return undefined
   }
-  const project = store.getProjects().find((entry) => entry.sourceRepoIds.includes(repo.id))
-  if (!project) {
+  const floor = store.getProjects().find((entry) => entry.sourceRepoIds.includes(repo.id))
+  if (!floor) {
     return undefined
   }
-  return resolveLocalProjectRuntime(store, project)
+  return resolveLocalFloorRuntime(store, floor)
 }
 
 /** Match renderer precedence: project preference, WSL-share distro, then global default. */
 export function resolveLocalWorkspaceRuntime(
-  store: ProjectRuntimeResolutionStore,
+  store: FloorRuntimeResolutionStore,
   repo: Repo,
   workspacePath: string | null | undefined
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (
     getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
-    !canResolveProjectRuntimeForRepo(store)
+    !canResolveFloorRuntimeForRepo(store)
   ) {
     return undefined
   }
-  const project = store.getProjects().find((entry) => projectMatchesRepo(entry, repo.id))
+  const floor = store.getProjects().find((entry) => floorMatchesRepo(entry, repo.id))
   const preference = getWorkspaceRuntimePreference(
-    project?.localWindowsRuntimePreference,
+    floor?.localWindowsRuntimePreference,
     workspacePath
   )
   // WSL-share paths supply their distro; ignore potentially stale discovery caches for inferred preferences.
-  return resolveLocalProjectRuntime(
+  return resolveLocalFloorRuntime(
     store,
-    { id: project?.id ?? repo.id, localWindowsRuntimePreference: preference },
+    { id: floor?.id ?? repo.id, localWindowsRuntimePreference: preference },
     undefined,
-    Boolean(project?.localWindowsRuntimePreference) || preference.kind !== 'wsl'
+    Boolean(floor?.localWindowsRuntimePreference) || preference.kind !== 'wsl'
   )
 }
 
-export type LaunchScopeRuntimeStore = ProjectRuntimeResolutionStore & {
+export type LaunchScopeRuntimeStore = FloorRuntimeResolutionStore & {
   getRepos?: () => Repo[]
   getFolderWorkspaces?: () => FolderWorkspace[]
-  getProjectGroups?: () => ProjectGroup[]
+  getProjectGroups?: () => FloorGroup[]
   getWorkspaceSession?: Store['getWorkspaceSession']
 }
 
@@ -160,13 +158,13 @@ export function resolvePlainTerminalWorkspace(
   }
 }
 
-export function resolvePlainTerminalProjectRuntime(
+export function resolvePlainTerminalFloorRuntime(
   store: LaunchScopeRuntimeStore | undefined,
   worktreeId: string | undefined,
   workspace?: TerminalWorkspaceLaunchScope,
   tabId?: string,
   connectionId?: string | null
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (!store) {
     return undefined
   }
@@ -182,7 +180,7 @@ export function resolvePlainTerminalProjectRuntime(
   }
   return workspace?.folderWorkspace
     ? resolveLocalLaunchScopeRuntime(store, workspace)
-    : resolveLocalProjectRuntimeForWorktreeId(store, worktreeId)
+    : resolveLocalFloorRuntimeForWorktreeId(store, worktreeId)
 }
 
 /** Remote scopes resolve their runtime on their own host. */
@@ -195,7 +193,7 @@ export function resolveLocalLaunchScopeRuntime(
     repo: Repo | null
     folderWorkspace: FolderWorkspace | null
   }
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (scope.connectionId) {
     return undefined
   }
@@ -220,12 +218,12 @@ export function resolveLocalLaunchScopeRuntime(
     : undefined
 }
 
-export function resolveLocalProjectRuntimesForRepos(
-  store: ProjectRuntimeResolutionStore,
+export function resolveLocalFloorRuntimesForRepos(
+  store: FloorRuntimeResolutionStore,
   repos: readonly Repo[]
-): ReadonlyMap<string, ProjectExecutionRuntimeResolution> {
-  const runtimeByRepoId = new Map<string, ProjectExecutionRuntimeResolution>()
-  if (!canResolveProjectRuntimeForRepo(store)) {
+): ReadonlyMap<string, FloorExecutionRuntimeResolution> {
+  const runtimeByRepoId = new Map<string, FloorExecutionRuntimeResolution>()
+  if (!canResolveFloorRuntimeForRepo(store)) {
     return runtimeByRepoId
   }
   const requestedRepoIds = new Set(
@@ -237,15 +235,15 @@ export function resolveLocalProjectRuntimesForRepos(
     return runtimeByRepoId
   }
   const settings = store.getSettings()
-  for (const project of store.getProjects()) {
-    const matchingRepoIds = project.sourceRepoIds.filter(
+  for (const floor of store.getProjects()) {
+    const matchingRepoIds = floor.sourceRepoIds.filter(
       (repoId) => requestedRepoIds.has(repoId) && !runtimeByRepoId.has(repoId)
     )
     if (matchingRepoIds.length === 0) {
       continue
     }
     // Resolve once per project to avoid repeated settings scans during mobile polls.
-    const runtime = resolveLocalProjectRuntime(store, project, settings)
+    const runtime = resolveLocalFloorRuntime(store, floor, settings)
     for (const repoId of matchingRepoIds) {
       runtimeByRepoId.set(repoId, runtime)
     }
@@ -253,18 +251,18 @@ export function resolveLocalProjectRuntimesForRepos(
   return runtimeByRepoId
 }
 
-export function resolveLocalProjectRuntimeForWorktreeId(
-  store: ProjectRuntimeResolutionStore | undefined,
+export function resolveLocalFloorRuntimeForWorktreeId(
+  store: FloorRuntimeResolutionStore | undefined,
   worktreeId: string | undefined
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (!store || !worktreeId) {
     return undefined
   }
-  if (!canResolveProjectRuntimeForWorktreeId(store)) {
+  if (!canResolveFloorRuntimeForWorktreeId(store)) {
     return undefined
   }
   const repo = store.getRepo(getRepoIdFromWorktreeId(worktreeId))
-  return repo ? resolveLocalProjectRuntimeForRepo(store, repo) : undefined
+  return repo ? resolveLocalFloorRuntimeForRepo(store, repo) : undefined
 }
 
 /** Plain terminals use the project runtime and fall back to PowerShell for the Windows host shell. */
@@ -278,13 +276,7 @@ export function resolvePlainTerminalPtyOptions(
 ): LocalWindowsTerminalRuntimeOptions {
   return resolveLocalPtyOptions(
     settings,
-    resolvePlainTerminalProjectRuntime(
-      store,
-      worktreeId,
-      workspace,
-      tabId,
-      workspace?.connectionId
-    ),
+    resolvePlainTerminalFloorRuntime(store, worktreeId, workspace, tabId, workspace?.connectionId),
     requestedShellOverride
   )
 }

@@ -10,22 +10,22 @@ const SETUP_STATE_COPY: Record<string, () => string> = {
   'not-set-up': () =>
     translate(
       'automations.runFailures.projectSetupState.notSetUp',
-      'The project is not set up on the selected automation host.'
+      'The floor is not set up on the selected automation host.'
     ),
   'setting-up': () =>
     translate(
       'automations.runFailures.projectSetupState.settingUp',
-      'The project is still being set up on the selected automation host.'
+      'The floor is still being set up on the selected automation host.'
     ),
   error: () =>
     translate(
       'automations.runFailures.projectSetupState.error',
-      'Project setup failed on the selected automation host.'
+      'Floor setup failed on the selected automation host.'
     ),
   unsupported: () =>
     translate(
       'automations.runFailures.projectSetupState.unsupported',
-      'The selected automation host does not support this project.'
+      'The selected automation host does not support this floor.'
     )
 }
 

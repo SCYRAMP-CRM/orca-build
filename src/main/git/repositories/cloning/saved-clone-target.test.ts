@@ -48,8 +48,8 @@ function saved(path: string, extra: Partial<Repo> = {}): Repo {
   }
 }
 
-const decide = (project: Repo, requested = url) =>
-  reuseSavedCloneTarget(() => project, requested, LOCAL_EXECUTION_HOST_ID)
+const decide = (floor: Repo, requested = url) =>
+  reuseSavedCloneTarget(() => floor, requested, LOCAL_EXECUTION_HOST_ID)
 
 afterEach(() => {
   for (const root of roots.splice(0)) {
@@ -59,13 +59,13 @@ afterEach(() => {
 
 describe('reuseSavedCloneTarget', () => {
   it('reuses a finished clone of the same repo spelled differently', async () => {
-    const project = saved(checkout('git@github.com:stablyai/orca.git'))
-    await expect(decide(project, 'https://github.com/stablyai/orca')).resolves.toBe(project)
+    const floor = saved(checkout('git@github.com:stablyai/orca.git'))
+    await expect(decide(floor, 'https://github.com/stablyai/orca')).resolves.toBe(floor)
   })
 
   it('reuses a finished clone of an empty repository, whose HEAD is unborn', async () => {
-    const project = saved(checkout(url, { commits: false }))
-    await expect(decide(project)).resolves.toBe(project)
+    const floor = saved(checkout(url, { commits: false }))
+    await expect(decide(floor)).resolves.toBe(floor)
   })
 
   it('refuses an unborn clone without tracking metadata, as Git 2.25 leaves during fetch', async () => {
@@ -101,8 +101,8 @@ describe('reuseSavedCloneTarget', () => {
   it('reuses a finished clone left on a detached HEAD', async () => {
     const path = checkout(url)
     git(path, 'update-ref', '--no-deref', 'HEAD', 'HEAD')
-    const project = saved(path)
-    await expect(decide(project)).resolves.toBe(project)
+    const floor = saved(path)
+    await expect(decide(floor)).resolves.toBe(floor)
   })
 
   it('does not reuse a folder nested inside a clone of an empty repository', async () => {
@@ -112,27 +112,27 @@ describe('reuseSavedCloneTarget', () => {
   })
 
   it('refuses a finished clone of a different URL with the same folder name', async () => {
-    const project = saved(checkout('https://github.com/me/orca.git'))
-    await expect(decide(project)).rejects.toThrow('"orca" is already an Orca project')
+    const floor = saved(checkout('https://github.com/me/orca.git'))
+    await expect(decide(floor)).rejects.toThrow('"orca" is already an Orca project')
   })
 
   it('says the recorded repository differs without disclosing its credential-bearing URL', async () => {
-    const project = saved(join(tmpdir(), 'orca-saved-clone-target-absent'), {
+    const floor = saved(join(tmpdir(), 'orca-saved-clone-target-absent'), {
       gitRemoteIdentity: {
         canonicalKey: 'github.com/someone/orca',
         remoteName: 'origin',
         remoteUrl: 'https://synthetic-user:synthetic-secret@github.com/someone/orca.git'
       }
     })
-    const result = decide(project)
+    const result = decide(floor)
     await expect(result).rejects.toThrow('recorded as a different repository')
     await expect(result).rejects.not.toThrow('synthetic-secret')
-    await expect(result).rejects.not.toThrow(project.gitRemoteIdentity?.remoteUrl ?? '')
+    await expect(result).rejects.not.toThrow(floor.gitRemoteIdentity?.remoteUrl ?? '')
   })
 
   it('refuses a finished clone of a different local path, which does not normalize', async () => {
-    const project = saved(checkout('/srv/other/orca'))
-    await expect(decide(project, '/srv/mine/orca')).rejects.toThrow('already an Orca project')
+    const floor = saved(checkout('/srv/other/orca'))
+    await expect(decide(floor, '/srv/mine/orca')).rejects.toThrow('already an Orca project')
   })
 
   it('does not reuse a clone that was killed before it finished', async () => {

@@ -122,7 +122,7 @@ export function useNativeChatOffer(botId: string, cardId: string): NativeChatOff
         kept
           ? t(
               'components.native-chat.offerCard.maybeSent',
-              "Couldn't confirm the bot got this, but it may already have it."
+              "Couldn't confirm the agent got this, but it may already have it."
             )
           : botErrorMessage(error)
       )
@@ -131,7 +131,10 @@ export function useNativeChatOffer(botId: string, cardId: string): NativeChatOff
     if (outcome === 'refused') {
       toast.error(
         view?.sendBlockedReason() ??
-          t('components.native-chat.offerCard.notSent', "Couldn't send that to the bot. Try again.")
+          t(
+            'components.native-chat.offerCard.notSent',
+            "Couldn't send that to the agent. Try again."
+          )
       )
     }
   }

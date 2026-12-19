@@ -106,7 +106,10 @@ export function AiVaultPanelSearch({
       'Search matches session details and message previews. To search full conversations, enable full-text search (indexes local transcripts, unredacted). Paired devices can search them too.'
     )
   } else if (noAgents) {
-    message = t('auto.components.right.sidebar.AiVaultPanel.noAgentsSelected', 'No agents selected')
+    message = t(
+      'auto.components.right.sidebar.AiVaultPanel.noAgentsSelected',
+      'No engines selected'
+    )
   } else if (search.titleOnly) {
     message = t(
       'sessionSearch.panel.titleOnly',
@@ -135,7 +138,7 @@ export function AiVaultPanelSearch({
   } else if (unavailable === 'scope-unknown') {
     message = t(
       'sessionSearch.panel.scopeUnknown',
-      'This computer does not have this workspace or project. Switch the scope to All to search everything on it.'
+      'This computer does not have this workspace or floor. Switch the scope to All to search everything on it.'
     )
   } else if (error) {
     message = t(

@@ -14,14 +14,14 @@ import {
 } from '../ipc/worktrees/paths/worktree-logic'
 import { getWorktreeMirrorDistroForRuntime } from '../workspaces/execution-host/project-runtime-git-options'
 import {
-  resolveLocalProjectRuntimesForRepos,
-  type ProjectRuntimeResolutionStore
+  resolveLocalFloorRuntimesForRepos,
+  type FloorRuntimeResolutionStore
 } from '../workspaces/execution-host/local-project-runtime-resolution'
 import { wslDistroForPath } from '../wsl/filesystem/wsl-unc-access-gate'
 
-export type PerfNoticeSignalStore = Omit<ProjectRuntimeResolutionStore, 'getSettings'> & {
+export type PerfNoticeSignalStore = Omit<FloorRuntimeResolutionStore, 'getSettings'> & {
   getSettings: () => Pick<GlobalSettings, 'workspaceDir' | 'nestWorkspaces'> &
-    ReturnType<NonNullable<ProjectRuntimeResolutionStore['getSettings']>>
+    ReturnType<NonNullable<FloorRuntimeResolutionStore['getSettings']>>
   getRepos: () => Repo[]
   getAllWorktreeMetaForHost: (
     executionHostId: typeof LOCAL_EXECUTION_HOST_ID
@@ -40,7 +40,7 @@ export function localWorktreeRoots(store: PerfNoticeSignalStore): Map<string, st
   const settings = store.getSettings()
   // Why: one pass over projects for every repo, not one per repo.
   const runtimes =
-    process.platform === 'win32' ? resolveLocalProjectRuntimesForRepos(store, repos) : null
+    process.platform === 'win32' ? resolveLocalFloorRuntimesForRepos(store, repos) : null
   const roots = new Map<string, string>()
   const add = (path: string): void => {
     const key = normalizeRuntimePathForComparison(path)

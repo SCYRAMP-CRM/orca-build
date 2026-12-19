@@ -4,7 +4,7 @@ import {
   ORCA_CLI_SKILL_NAME,
   ORCHESTRATION_SKILL_NAME
 } from '@/lib/skills/installation/agent-feature-skill-names'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   hasInstalledAgentSkill,
@@ -16,7 +16,7 @@ const CLI_TIP_SKILL_NAMES = [ORCA_CLI_SKILL_NAME, ORCHESTRATION_SKILL_NAME] as c
 
 function BundledCliSkillSetupPanel(): React.JSX.Element {
   const t = useTranslate()
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   // Why: a repair-required runtime has no distro to scan; Install stays disabled for it.
   const agentRuntime = activeSkillRuntime.installDisabledReason
     ? undefined
@@ -50,7 +50,7 @@ function BundledCliSkillSetupPanel(): React.JSX.Element {
 }
 
 export function CliSkillSetupPanel(): React.JSX.Element {
-  const runtime = useActiveProjectSkillRuntime()
+  const runtime = useActiveFloorSkillRuntime()
   // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
   return runtime.agentRuntime?.runtime === 'wsl' ? (
     <CliSkillSetupTerminal />

@@ -101,13 +101,13 @@ export function buildSidebarHostOptions(
   t?: Translate
 ): SidebarHostOption[] {
   const configuredSshTargetIds = new Set(args.sshTargetLabels.keys())
-  const projectSshTargetIds = new Set<string>()
+  const floorSshTargetIds = new Set<string>()
   for (const repo of args.repos) {
     if (repo.connectionId?.trim()) {
-      projectSshTargetIds.add(repo.connectionId.trim())
+      floorSshTargetIds.add(repo.connectionId.trim())
     }
     if (repo.executionHostId?.startsWith('ssh:')) {
-      projectSshTargetIds.add(decodeURIComponent(repo.executionHostId.slice('ssh:'.length)))
+      floorSshTargetIds.add(decodeURIComponent(repo.executionHostId.slice('ssh:'.length)))
     }
   }
   const wslDistroByHostId = new Map<ExecutionHostId, { environmentId: string; distro: string }>()
@@ -150,7 +150,7 @@ export function buildSidebarHostOptions(
           : {}),
         presence: configuredSshTargetIds.has(targetId)
           ? 'configured'
-          : projectSshTargetIds.has(targetId)
+          : floorSshTargetIds.has(targetId)
             ? 'project'
             : 'active'
       }

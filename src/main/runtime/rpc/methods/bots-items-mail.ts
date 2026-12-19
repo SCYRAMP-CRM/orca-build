@@ -228,6 +228,10 @@ export async function sendBotItemMail(
       // checks it is that chat (conversation-ask-answer.ts).
       ...(asker ? { askedInConversation: asker } : {})
     })
+    if (getStructuredAgentSessionHost()?.deps.agentChats?.retired(sessionId)) {
+      // The merge committed during the attachment claim. Keep the outbox entry for its new owner.
+      return false
+    }
     const to = `orca_session_id:${sessionId}`
     db.insertMessage({
       id,

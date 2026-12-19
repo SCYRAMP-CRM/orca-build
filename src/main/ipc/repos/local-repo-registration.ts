@@ -8,13 +8,13 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { findProjectAtSameRealPath } from '../../workspaces/catalog/project-realpath-identity'
+import { findFloorAtSameRealPath } from '../../workspaces/catalog/project-realpath-identity'
 import { matchLinkedWorktreeMainCheckout } from '../../workspaces/catalog/linked-worktree-main-checkout'
 import { detectRepoLocalMetadata } from '../../repository-icons/repo-icon-autodetect'
 import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/worktree-root-preparation'
 import { describeWslUncAccessDenied } from '../../wsl/filesystem/wsl-unc-access-denied'
-import { createLocalProjectRecord } from '../../workspaces/catalog/local-project-record'
-import { reopenProjectAsFolder } from '../../workspaces/catalog/reopen-project-as-folder'
+import { createLocalFloorRecord } from '../../workspaces/catalog/local-project-record'
+import { reopenFloorAsFolder } from '../../workspaces/catalog/reopen-project-as-folder'
 
 export async function addLocalRepoFromPath(
   store: Store,
@@ -43,7 +43,7 @@ export async function addLocalRepoFromPath(
   const isLocalCandidate = (repo: Repo): boolean =>
     reopen ? getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID : !repo.connectionId
   const reuse = async (repo: Repo) => ({
-    repo: reopen ? await reopenProjectAsFolder(store, repo) : repo,
+    repo: reopen ? await reopenFloorAsFolder(store, repo) : repo,
     alreadyExisted: true
   })
   const existing = store
@@ -67,7 +67,7 @@ export async function addLocalRepoFromPath(
       return { repo: existingAfterRootResolve, alreadyExisted: true }
     }
   }
-  const existingAtRealPath = await findProjectAtSameRealPath(
+  const existingAtRealPath = await findFloorAtSameRealPath(
     store.getRepos().filter((repo) => getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID),
     resolvedPath
   )
@@ -99,7 +99,7 @@ export async function addLocalRepoFromPath(
   if (raceWinner) {
     return reuse(raceWinner)
   }
-  const repo = createLocalProjectRecord({
+  const repo = createLocalFloorRecord({
     path: resolvedPath,
     displayName: displayName?.trim() || getRepoName(resolvedPath),
     kind: repoKind,

@@ -3,7 +3,7 @@ import { localMultiRepoFolderRuntimePreference } from './folder-workspace-runtim
 import { multiRepoFolder, multiRepoFolderState } from './multi-repo-folder.test-fixture'
 
 const windows = { kind: 'windows-host' } as const
-const project = (
+const floor = (
   id: string,
   pref?: { kind: 'windows-host' } | { kind: 'wsl'; distro: string; git?: 'windows-host' }
 ) => ({
@@ -11,15 +11,15 @@ const project = (
   sourceRepoIds: [id],
   ...(pref ? { localWindowsRuntimePreference: pref } : {})
 })
-const preference = (projects: ReturnType<typeof project>[], state = multiRepoFolderState) =>
-  localMultiRepoFolderRuntimePreference(state, projects, multiRepoFolder.id)?.preference ?? null
+const preference = (floors: ReturnType<typeof floor>[], state = multiRepoFolderState) =>
+  localMultiRepoFolderRuntimePreference(state, floors, multiRepoFolder.id)?.preference ?? null
 
 it('keeps a runtime every repo of a multi-repo folder chose, and otherwise inherits the default', () => {
-  expect(preference([project('a', windows), project('b', windows)])).toEqual(windows)
-  expect(
-    preference([project('a', windows), project('b', { kind: 'wsl', distro: 'Ubuntu' })])
-  ).toEqual({ kind: 'inherit-global' })
-  expect(preference([project('a', windows), project('b')])).toEqual({ kind: 'inherit-global' })
+  expect(preference([floor('a', windows), floor('b', windows)])).toEqual(windows)
+  expect(preference([floor('a', windows), floor('b', { kind: 'wsl', distro: 'Ubuntu' })])).toEqual({
+    kind: 'inherit-global'
+  })
+  expect(preference([floor('a', windows), floor('b')])).toEqual({ kind: 'inherit-global' })
 })
 
 it('leaves a folder with no repos to its cwd, as before', () => {
@@ -28,7 +28,7 @@ it('leaves a folder with no repos to its cwd, as before', () => {
 
 it('treats repos on the same WSL distro as agreeing even when only one runs Git on Windows', () => {
   const ubuntu = { kind: 'wsl', distro: 'Ubuntu' } as const
-  expect(
-    preference([project('a', ubuntu), project('b', { ...ubuntu, git: 'windows-host' })])
-  ).toEqual(ubuntu)
+  expect(preference([floor('a', ubuntu), floor('b', { ...ubuntu, git: 'windows-host' })])).toEqual(
+    ubuntu
+  )
 })

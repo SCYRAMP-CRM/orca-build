@@ -5,24 +5,24 @@ import { toRuntimeWorktreeSelector } from '../../runtime/rpc/targets/runtime-wor
  * Stops a project's shells on its runtime host ahead of `repo.rm`: the host resolves
  * `terminal.stop` through the project's workspace rows, which `repo.rm` deletes.
  */
-export async function stopRuntimeProjectTerminalsBeforeRemoval(
+export async function stopRuntimeFloorTerminalsBeforeRemoval(
   environmentId: string,
-  projectId: string,
+  floorId: string,
   worktreeIds: readonly string[]
 ): Promise<void> {
   const target = { kind: 'environment', environmentId } as const
   // Preflight shared repo resolver before stopping shells; refused/ambiguous removals must leave them running.
-  const hostResolvesProject = await callRuntimeRpc(
+  const hostResolvesFloor = await callRuntimeRpc(
     target,
     'repo.show',
-    { repo: projectId },
+    { repo: floorId },
     // The user's removal: its first call may wake an idle-stopped WSL host (#46567).
     { timeoutMs: 15_000, wake: true }
   ).then(
     () => true,
     () => false
   )
-  if (!hostResolvesProject) {
+  if (!hostResolvesFloor) {
     return
   }
   await Promise.allSettled(

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { seedRecordedWslMove } from '../../__fixtures__/wsl-mover/wsl-moved-chat-record-seeding'
 import {
   isPassiveWorkspaceUpdate,
-  shouldDropWslMoveProjectUpdate,
-  WslMoveProjectFencedError
+  shouldDropWslMoveFloorUpdate,
+  WslMoveFloorFencedError
 } from './wsl-move-scope-guard'
 
 let cleanup = (): void => {}
@@ -25,8 +25,8 @@ describe('unread raises on a moving or moved project', () => {
     const ref = { repoId: 'repo-1' }
 
     expect(() =>
-      shouldDropWslMoveProjectUpdate(undefined, ref, { isUnread: true, lastActivityAt: 1 })
-    ).toThrow(WslMoveProjectFencedError)
-    expect(shouldDropWslMoveProjectUpdate(undefined, ref, { lastActivityAt: 1 })).toBe(true)
+      shouldDropWslMoveFloorUpdate(undefined, ref, { isUnread: true, lastActivityAt: 1 })
+    ).toThrow(WslMoveFloorFencedError)
+    expect(shouldDropWslMoveFloorUpdate(undefined, ref, { lastActivityAt: 1 })).toBe(true)
   })
 })

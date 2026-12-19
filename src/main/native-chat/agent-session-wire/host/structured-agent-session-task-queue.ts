@@ -16,6 +16,10 @@ export class StructuredAgentSessionTaskQueue {
     return runKeyedSerializedOperation(this.chains, sessionId, task)
   }
 
+  hasPendingOperation(sessionId: string): boolean {
+    return this.chains.has(sessionId) || this.hasPendingAttach(sessionId)
+  }
+
   /** Own preparation through founding separately from the destination's journal mutations. */
   serializeCreateIntent<T>(
     callerKey: string,

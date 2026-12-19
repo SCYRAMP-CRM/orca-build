@@ -115,7 +115,7 @@ describe('structured session snapshot worktree alias unification', () => {
 
   it('keeps NFD and NFC worktrees as separate snapshots on linux, where they are different directories', () => {
     Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' })
-    const projectNfdChat = (runtime: OrcaRuntimeService): void =>
+    const floorNfdChat = (runtime: OrcaRuntimeService): void =>
       projectStructuredSessionTab(
         runtime,
         { workspaceId: NFD_WORKTREE, sessionId: SESSION_ID, agent: 'claude', activate: false },
@@ -123,9 +123,9 @@ describe('structured session snapshot worktree alias unification', () => {
       )
     const publishedFirst = createRuntime()
     publishRendererGraph(publishedFirst, NFC_WORKTREE)
-    projectNfdChat(publishedFirst)
+    floorNfdChat(publishedFirst)
     const restoredFirst = createRuntime()
-    projectNfdChat(restoredFirst)
+    floorNfdChat(restoredFirst)
     publishRendererGraph(restoredFirst, NFC_WORKTREE)
 
     for (const runtime of [publishedFirst, restoredFirst]) {

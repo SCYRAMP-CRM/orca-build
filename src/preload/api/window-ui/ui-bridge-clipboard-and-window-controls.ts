@@ -80,13 +80,13 @@ export const uiClipboardAndWindowControlsApi = {
     ipcRenderer.on('ui:workspaceSleep', listener)
     return () => ipcRenderer.removeListener('ui:workspaceSleep', listener)
   },
-  onProjectMovePause: (callback) => {
+  onFloorMovePause: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, request: Parameters<typeof callback>[0]) =>
       callback(request)
     ipcRenderer.on('ui:projectMovePause', listener)
     return () => ipcRenderer.removeListener('ui:projectMovePause', listener)
   },
-  respondProjectMovePause: (response) => {
+  respondFloorMovePause: (response) => {
     ipcRenderer.send('ui:projectMovePauseResponse', response)
   },
   ...sleepingMailUiApi,

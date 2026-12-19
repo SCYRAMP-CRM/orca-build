@@ -1,13 +1,13 @@
 import type { AppState } from '@/store/types'
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../../../shared/execution-host/project-runtime-legacy-migration'
 import {
-  resolveProjectExecutionRuntime,
-  type ProjectExecutionRuntimeResolution
+  resolveFloorExecutionRuntime,
+  type FloorExecutionRuntimeResolution
 } from '../../../../../shared/execution-host/project-execution-runtime'
 import { localMultiRepoFolderRuntimePreference } from '../../../../../shared/folder-workspaces/folder-workspace-runtime-preference'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
-import { getProjectRuntimeFolder } from '../wsl/local-project-runtime-workspace'
-import type { LocalProjectRuntimeWslContext } from './local-preflight-context-cache'
+import { getFloorRuntimeFolder } from '../wsl/local-project-runtime-workspace'
+import type { LocalFloorRuntimeWslContext } from './local-preflight-context-cache'
 
 type FolderRuntimeState = Pick<
   AppState,
@@ -21,7 +21,7 @@ export function getMultiRepoFolder(
   worktreeId?: string | null
 ): ReturnType<typeof localMultiRepoFolderRuntimePreference> {
   const targetId = worktreeId ?? state.activeWorktreeId
-  const selected = targetId ? getProjectRuntimeFolder(state, targetId) : null
+  const selected = targetId ? getFloorRuntimeFolder(state, targetId) : null
   if (!selected) {
     return null
   }
@@ -41,11 +41,11 @@ export function getMultiRepoFolderRuntime(
   state: FolderRuntimeState,
   worktreeId: string | null | undefined,
   appPlatform: NodeJS.Platform,
-  wslContext: LocalProjectRuntimeWslContext
-): ProjectExecutionRuntimeResolution | undefined {
+  wslContext: LocalFloorRuntimeWslContext
+): FloorExecutionRuntimeResolution | undefined {
   const folder = getMultiRepoFolder(state, worktreeId)
   return folder
-    ? resolveProjectExecutionRuntime({
+    ? resolveFloorExecutionRuntime({
         appPlatform,
         // The id a runtime resolved without a project uses.
         projectId: 'local-project',

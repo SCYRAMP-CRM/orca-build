@@ -1,11 +1,11 @@
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import { localMultiRepoFolderRuntimePreference } from '../../../shared/folder-workspaces/folder-workspace-runtime-preference'
 import {
-  resolveProjectExecutionRuntime,
-  type ProjectExecutionRuntimeResolution
+  resolveFloorExecutionRuntime,
+  type FloorExecutionRuntimeResolution
 } from '../../../shared/execution-host/project-execution-runtime'
 import {
   getCachedWslAvailability,
@@ -15,21 +15,21 @@ import { getCachedWslDistros, hasCachedWslDistros } from '../../wsl/discovery/di
 
 type RuntimeSettings = Partial<Pick<GlobalSettings, 'localWindowsRuntimeDefault'>>
 
-export function resolveLocalProjectRuntime(
+export function resolveLocalFloorRuntime(
   store: { getSettings: () => RuntimeSettings },
-  project: Pick<Project, 'id' | 'localWindowsRuntimePreference'>,
+  floor: Pick<Floor, 'id' | 'localWindowsRuntimePreference'>,
   settings: RuntimeSettings = store.getSettings(),
   checkWslCache = true
-): ProjectExecutionRuntimeResolution {
+): FloorExecutionRuntimeResolution {
   const wslAvailable =
     checkWslCache && hasCachedWslAvailability()
       ? (getCachedWslAvailability() ?? undefined)
       : undefined
   const availableWslDistros = checkWslCache && hasCachedWslDistros() ? getCachedWslDistros() : null
-  return resolveProjectExecutionRuntime({
+  return resolveFloorExecutionRuntime({
     appPlatform: process.platform,
-    projectId: project.id,
-    projectRuntimePreference: project.localWindowsRuntimePreference,
+    projectId: floor.id,
+    projectRuntimePreference: floor.localWindowsRuntimePreference,
     globalWindowsRuntimeDefault: settings.localWindowsRuntimeDefault,
     wslAvailable,
     availableWslDistros
@@ -47,7 +47,7 @@ export function resolveLocalMultiRepoFolderRuntime(
   },
   folderWorkspaceId: string,
   selectedFolder?: FolderWorkspace
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   // Call through the store: its methods read their own catalog via `this`.
   if (!store.getSettings || !store.getProjects) {
     return undefined
@@ -65,7 +65,7 @@ export function resolveLocalMultiRepoFolderRuntime(
   // 'local-project' is the renderer's id for a runtime resolved without a project. As for a repo,
   // a WSL-share distro ignores possibly stale discovery caches.
   return folder
-    ? resolveLocalProjectRuntime(
+    ? resolveLocalFloorRuntime(
         { getSettings: () => store.getSettings?.() ?? {} },
         { id: 'local-project', localWindowsRuntimePreference: folder.preference },
         undefined,

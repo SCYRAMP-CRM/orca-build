@@ -4,7 +4,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { isLocalHookConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
@@ -85,7 +85,7 @@ type AgentWorkspaceExecutionHostDeps = {
   getFolderWorkspace: (
     folderWorkspaceId: string
   ) => Pick<FolderWorkspace, 'projectGroupId' | 'connectionId'> | null | undefined
-  getProjectGroups: () => readonly Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>[]
+  getProjectGroups: () => readonly Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'>[]
 }
 
 type ExecutionHostOwner = {

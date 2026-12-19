@@ -6,11 +6,27 @@ import type { BotGroupMember } from '../../shared/bots/bot-group'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { closeStructuredAgentSessionChild } from '../runtime/agent-session/lifecycle/structured-agent-session-close'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
-import { botChatTakingMail, botChatTakingMailNow } from '../runtime/rpc/methods/bots-chats'
+import { botChatTakingMailNow } from '../runtime/rpc/methods/bots-chats'
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { runtimeBotChats } from './bot-chat-session'
 import { handOverBotChatToHome, isBotHandoverSuppressed } from './bot-side-chat-handover'
 import { botHomeOfChat } from './bot-conversation-acts-for'
 import { botHome } from '../../shared/bots/bot-home-of'
+
+/** Item records and queued notifications may still name the chat that owned the work before a merge. */
+export function botMailDestination(chatId: string): string {
+  return getStructuredAgentSessionHost()?.deps.agentChats?.mailDestination(chatId) ?? chatId
+}
+
+export async function itemChatTakingMail(runtime: OrcaRuntimeService, bot: Bot, chatId: string) {
+  await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
+  const destination = botMailDestination(chatId)
+  const live = botChatTakingMailNow(runtime, bot, destination)
+  if (destination !== chatId && !live) {
+    throw new Error('The destination of this merged chat is unavailable.')
+  }
+  return live && { ...live, chatId: destination }
+}
 
 /** The session mail for `chatId` reaches; its person's Home Chat once that chat takes none (a room
  *  deleted or left, a chat closed), so item changes and worker reports are never left without a reader. */
@@ -19,7 +35,7 @@ export async function botMailSession(
   bot: Bot,
   chatId: string
 ): Promise<string> {
-  const original = await botChatTakingMail(runtime, bot, chatId)
+  const original = await itemChatTakingMail(runtime, bot, chatId)
   if (original) {
     return original.sessionId
   }
@@ -47,9 +63,11 @@ export function botMailSessionStillCurrent(
   if (!bot) {
     return false
   }
-  const home = botHome(bot, botHomeOfChat(runtime, bot, chatId))
+  const destination = botMailDestination(chatId)
+  const home = destination === chatId && botHome(bot, botHomeOfChat(runtime, bot, chatId))
   const recipient =
-    botChatTakingMailNow(runtime, bot, chatId) ?? (home && botChatTakingMailNow(runtime, bot, home))
+    botChatTakingMailNow(runtime, bot, destination) ??
+    (home && botChatTakingMailNow(runtime, bot, home))
   // The saved Home id can still name a retired chat while a reset creates its successor.
   return !!recipient && recipient.sessionId === sessionId
 }

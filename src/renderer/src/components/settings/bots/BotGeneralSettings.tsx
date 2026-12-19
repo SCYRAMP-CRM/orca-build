@@ -76,11 +76,11 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
     <SettingsInsetGroup>
       <div className="flex flex-col gap-2 px-3 py-2.5">
         <div className="min-w-0 text-[13px]">
-          <div className="font-medium leading-[18px]">{t('settings.bots.agent', 'Agent')}</div>
+          <div className="font-medium leading-[18px]">{t('settings.bots.agent', 'Engine')}</div>
           <p className="text-xs leading-4 text-muted-foreground">
             {t(
               'settings.bots.agentModelDescription',
-              'Used for bot conversations and automations. Model and option changes apply to existing Home Chats on their next message.'
+              'Used for agent conversations and automations. Model and option changes apply to existing Home Chats on their next message.'
             )}
           </p>
         </div>
@@ -195,7 +195,7 @@ export function BotPermissionSettings({
   const agentsLink =
     controlsOff || offline ? (
       <span className="whitespace-nowrap">
-        {t('settings.chat.permissionsAgentsLink', 'Settings → Agents')}
+        {t('settings.chat.permissionsAgentsLink', 'Settings → Provider engines')}
       </span>
     ) : (
       <button
@@ -203,7 +203,7 @@ export function BotPermissionSettings({
         onClick={openAgents}
         className="whitespace-nowrap text-foreground underline decoration-ring underline-offset-2 hover:decoration-foreground"
       >
-        {t('settings.chat.permissionsAgentsLink', 'Settings → Agents')}
+        {t('settings.chat.permissionsAgentsLink', 'Settings → Provider engines')}
       </button>
     )
 

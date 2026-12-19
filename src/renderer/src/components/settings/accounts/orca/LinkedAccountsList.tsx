@@ -85,11 +85,11 @@ function UnlinkButton({
               {link.workspaceName
                 ? t(
                     'settings.linkedAccounts.unlinkNoteWorkspace',
-                    'Bots shared with you won’t know it’s you in that workspace.'
+                    'Agents shared with you won’t know it’s you in that workspace.'
                   )
                 : t(
                     'settings.linkedAccounts.unlinkNote',
-                    'Bots shared with you won’t know it’s you on {{service}}.',
+                    'Agents shared with you won’t know it’s you on {{service}}.',
                     { service: label }
                   )}
             </p>

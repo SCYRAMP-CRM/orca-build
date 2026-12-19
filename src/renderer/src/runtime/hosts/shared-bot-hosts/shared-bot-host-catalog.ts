@@ -14,7 +14,7 @@ import {
   toRuntimeExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { setProjectsHiddenHosts } from '../../../../../shared/project/catalog/hidden-projects'
+import { setFloorsHiddenHosts } from '../../../../../shared/project/catalog/hidden-projects'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { parseSharedFolderWorkspaceId } from '../../../../../shared/workspace/identity/shared-folder-workspace-id'
 import { readBotHostListed, readHostBots } from '@/lib/bot-catalog-snapshot'
@@ -60,7 +60,7 @@ function applyHosts(before: ReadonlySet<string>): void {
   if (after.size === before.size && [...after].every((id) => before.has(id))) {
     return
   }
-  setProjectsHiddenHosts(new Set([...after].map(toRuntimeExecutionHostId)))
+  setFloorsHiddenHosts(new Set([...after].map(toRuntimeExecutionHostId)))
   hostsChanged([...before].filter((id) => !after.has(id)))
 }
 

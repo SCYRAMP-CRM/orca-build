@@ -5,7 +5,7 @@ import type {
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import type {
   SshManagedServerRelayReason,
-  SshManagedServerLinkedProject,
+  SshManagedServerLinkedFloor,
   SshManagedServerNodeDownloadBlocked,
   SshManagedServerServingNote,
   SshManagedServerUpdateNote,
@@ -41,7 +41,7 @@ export type HostServerOnConnectResult =
       environmentId: string
       update?: SshManagedServerUpdateNote
       serving?: SshManagedServerServingNote
-      linked?: SshManagedServerLinkedProject[]
+      linked?: SshManagedServerLinkedFloor[]
       automationsLeftDisabled?: number
       /** Another desktop's update held the host; recheck until it clears. Never published. */
       fenceHeld?: true

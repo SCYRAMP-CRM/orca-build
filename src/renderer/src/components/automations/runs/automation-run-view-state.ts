@@ -88,7 +88,7 @@ export function getAutomationRunViewState({
       statusLabel: run.handledInTurn
         ? translate(
             'auto.components.automations.runViewState.handledInTurn',
-            'Answered in the bot’s conversation'
+            'Answered in the agent’s conversation'
           )
         : translate('auto.components.automations.runViewState.runOpen', 'Run is open'),
       canOpen: true

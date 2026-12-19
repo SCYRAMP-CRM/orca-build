@@ -1,6 +1,6 @@
 import type { OrcadMigrationCatalogPayload } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 import { withoutOrcadRetainedMarker } from '../../../../../shared/remote-runtime/orcad-lifecycle/orcad-retained-marker'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { SshTarget } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { Store } from '../../../loading-store/store'
 import { orcadSourceFolderWorkspaceIds, repoBelongsToOrcadSource } from './orcad-source-ownership'
@@ -24,7 +24,7 @@ export function collectOrcadMigrationSourceCatalog(
   const folderWorkspaces = allFolders
     .filter((workspace) => ownedFolderIds.has(workspace.id))
     .map(withoutOrcadRetainedMarker)
-  const projectGroups = collectProjectGroups(
+  const floorGroups = collectFloorGroups(
     allGroups,
     new Set([
       ...repositories.flatMap((repo) => (repo.projectGroupId ? [repo.projectGroupId] : [])),
@@ -32,13 +32,13 @@ export function collectOrcadMigrationSourceCatalog(
       ...allGroups.filter((group) => group.connectionId === target.id).map((group) => group.id)
     ])
   )
-  return { repositories, projectGroups, folderWorkspaces }
+  return { repositories, projectGroups: floorGroups, folderWorkspaces }
 }
 
-export function collectProjectGroups(
-  groups: ProjectGroup[],
+export function collectFloorGroups(
+  groups: FloorGroup[],
   initialIds: ReadonlySet<string>
-): ProjectGroup[] {
+): FloorGroup[] {
   const byId = new Map(groups.map((group) => [group.id, group]))
   const includedIds = new Set(initialIds)
   const pending = [...initialIds]

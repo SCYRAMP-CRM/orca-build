@@ -52,7 +52,7 @@ export function renderQuickCommandsSettingsSection(
       title={t('auto.components.settings.Settings.d60b7f0e58', 'Quick commands')}
       description={t(
         'auto.components.settings.Settings.6742c7932c',
-        'Saved terminal commands, scoped globally or per project.'
+        'Saved terminal commands, scoped globally or per floor.'
       )}
       searchEntries={navigation.getSectionSearchEntries('quick-commands')}
     >

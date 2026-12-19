@@ -1,11 +1,11 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import {
-  withHeldProjectRecency,
+  withHeldFloorRecency,
   type SidebarFeedIndex
 } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import type { WorkspaceSortBy as SortBy } from '../../../../../../shared/workspace-view/workspace-row-sort'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import { mergeHeldOrder } from './held-order'
 import { reuseArrayIfEqual } from '../../workspace-card/activity/worktree-agent-row-selectors'
 
@@ -131,18 +131,18 @@ export function useOrderHeldWhileEngaged(
 }
 
 /** As above for project sections in Recent order: they keep the stamps they had at engagement. */
-export function useProjectRecencyHeldWhileEngaged(
+export function useFloorRecencyHeldWhileEngaged(
   index: SidebarFeedIndex,
-  projectOrderBy: ProjectOrderBy
+  floorOrderBy: FloorOrderBy
 ): SidebarFeedIndex {
-  const holds = useListEngaged('projects') && projectOrderBy === 'recent'
+  const holds = useListEngaged('projects') && floorOrderBy === 'recent'
   const [heldFrom, setHeldFrom] = useState<SidebarFeedIndex | null>(null)
   const nextHeldFrom = holds ? (heldFrom ?? index) : null
   if (nextHeldFrom !== heldFrom) {
     setHeldFrom(nextHeldFrom)
   }
   return useMemo(
-    () => (nextHeldFrom ? withHeldProjectRecency(index, nextHeldFrom) : index),
+    () => (nextHeldFrom ? withHeldFloorRecency(index, nextHeldFrom) : index),
     [index, nextHeldFrom]
   )
 }

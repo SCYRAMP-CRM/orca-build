@@ -78,20 +78,20 @@ export async function resolveRuntimeAutomationTarget(
         : (current?.workspaceMode ?? 'new_per_run'))
   if (workspaceMode === 'existing') {
     const workspaceId = workspace?.id ?? current?.workspaceId
-    const projectId = workspace?.repoId ?? current?.projectId
-    if (repo && repo.id !== projectId) {
+    const floorId = workspace?.repoId ?? current?.projectId
+    if (repo && repo.id !== floorId) {
       throw new Error('Selected workspace belongs to a different repo.')
     }
-    if (!workspaceId || !projectId) {
+    if (!workspaceId || !floorId) {
       throw new Error('Existing-workspace automation requires --workspace.')
     }
-    return { projectId, workspaceMode, workspaceId, repo }
+    return { projectId: floorId, workspaceMode, workspaceId, repo }
   }
-  const projectId = repo?.id ?? workspace?.repoId ?? current?.projectId
-  if (!projectId) {
+  const floorId = repo?.id ?? workspace?.repoId ?? current?.projectId
+  if (!floorId) {
     throw new Error('Automation requires --repo or --workspace.')
   }
-  return { projectId, workspaceMode: 'new_per_run', workspaceId: null, repo }
+  return { projectId: floorId, workspaceMode: 'new_per_run', workspaceId: null, repo }
 }
 
 export function requireAutomationBot(

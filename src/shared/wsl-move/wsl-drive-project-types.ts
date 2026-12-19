@@ -2,9 +2,9 @@
 import type { LocalWindowsRuntimePreference } from '../execution-host/project-runtime-preference'
 
 /** `windows-git`: Git on Windows, terminals and agents stay in WSL. `windows`: the whole runtime moves to Windows. */
-export type WslDriveProjectTarget = 'windows-git' | 'windows'
+export type WslDriveFloorTarget = 'windows-git' | 'windows'
 
-export type WslDriveProjectBlocker =
+export type WslDriveFloorBlocker =
   /** Its runtime isn't WSL (or already uses Windows Git), so there is nothing to convert. */
   | { kind: 'not-wsl-runtime' }
   /** WSL is missing or the distro is gone; the runtime must be repaired first. */
@@ -20,7 +20,7 @@ export type WslDriveProjectBlocker =
   /** New worktrees would be created inside the distro, where Windows Git is slow. */
   | { kind: 'worktree-folder-in-distro'; repoId: string }
 
-export type WslDriveProjectRepoPreview = {
+export type WslDriveFloorRepoPreview = {
   repoId: string
   path: string
   /** Windows Git's effective `core.autocrlf`; WSL Git needs the same value to see a clean tree. */
@@ -29,18 +29,18 @@ export type WslDriveProjectRepoPreview = {
   localAutocrlf: string | null
 }
 
-export type WslDriveProjectPreview = {
+export type WslDriveFloorPreview = {
   projectId: string
   distro: string | null
-  repos: WslDriveProjectRepoPreview[]
-  blockers: WslDriveProjectBlocker[]
+  repos: WslDriveFloorRepoPreview[]
+  blockers: WslDriveFloorBlocker[]
 }
 
-export type WslDriveProjectConversionResult =
+export type WslDriveFloorConversionResult =
   | {
       ok: true
       /** Saved through the normal project update, so the window and the move fence see it. */
       preference: LocalWindowsRuntimePreference
       alignedLineEndingRepoIds: string[]
     }
-  | { ok: false; blockers: WslDriveProjectBlocker[] }
+  | { ok: false; blockers: WslDriveFloorBlocker[] }

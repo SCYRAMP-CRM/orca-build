@@ -64,7 +64,7 @@ function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
   const t = useTranslate()
   return (
     <p className={NOTE}>
-      {t('bots.chats.readFailed', "Couldn't read this bot's chats.")}{' '}
+      {t('bots.chats.readFailed', "Couldn't read this agent's chats.")}{' '}
       <Button variant="link" size="inlineText" onClick={retry}>
         {t('bots.chats.searchRetry', 'Try again')}
       </Button>
@@ -246,7 +246,7 @@ export function BotChatsTab({
           ) : null}
           {searchFailed ? (
             <p className={NOTE}>
-              {t('bots.chats.searchFailed', "Couldn't search this bot's chats.")}{' '}
+              {t('bots.chats.searchFailed', "Couldn't search this agent's chats.")}{' '}
               <Button variant="link" size="inlineText" onClick={search?.retry}>
                 {t('bots.chats.searchRetry', 'Try again')}
               </Button>

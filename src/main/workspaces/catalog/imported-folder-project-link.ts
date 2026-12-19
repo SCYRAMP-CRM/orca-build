@@ -1,14 +1,14 @@
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
-  assertImportedFolderRemoteMatchesProject,
-  resolveImportedFolderProjectLink
+  assertImportedFolderRemoteMatchesFloor,
+  resolveImportedFolderFloorLink
 } from '../../../shared/project/host-setup/imported-folder-project-identity'
 import {
-  getProjectIdentityKey,
-  getProjectIdForProviderIdentity,
-  hasProjectRemoteIdentity
+  getFloorIdentityKey,
+  getFloorIdForProviderIdentity,
+  hasFloorRemoteIdentity
 } from '../../../shared/project/host-setup/project-host-setup-projection'
-import type { ProjectHostSetupExistingFolderArgs } from '../../../shared/project/project-types'
+import type { FloorHostSetupExistingFolderArgs } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import { assertWslMoveHostSetupWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
@@ -19,11 +19,11 @@ export type RepositoryMetadataOwner = {
   resolveRepositoryMetadata: (repo: Repo) => Promise<boolean>
 }
 
-export async function linkImportedFolderToProject(
+export async function linkImportedFolderToFloor(
   getStore: () => RuntimeStore | null,
   initialRepo: Repo,
   folderRemote: Pick<Repo, 'gitRemoteIdentity'>,
-  args: ProjectHostSetupExistingFolderArgs,
+  args: FloorHostSetupExistingFolderArgs,
   metadata: RepositoryMetadataOwner
 ): Promise<Repo> {
   const store = getStore()
@@ -53,17 +53,17 @@ export async function linkImportedFolderToProject(
     })
     return repo
   }
-  const project = store.getProjects?.().find((entry) => entry.id === args.projectId)
-  const provider = project?.providerIdentity ?? args.projectProviderIdentity
+  const floor = store.getProjects?.().find((entry) => entry.id === args.projectId)
+  const provider = floor?.providerIdentity ?? args.projectProviderIdentity
   const selectedProvider =
-    provider && getProjectIdForProviderIdentity(provider) === args.projectId ? provider : undefined
+    provider && getFloorIdForProviderIdentity(provider) === args.projectId ? provider : undefined
   let repo = currentRow()
   // Legacy icon-only matches keep their existing acceptance without a new probe or stamp.
   const legacyMatch =
-    getProjectIdentityKey(repo) === args.projectId &&
+    getFloorIdentityKey(repo) === args.projectId &&
     repo.repoIcon?.type === 'image' &&
     repo.repoIcon.source === 'github' &&
-    !hasProjectRemoteIdentity({ gitRemoteIdentity: folderRemote.gitRemoteIdentity })
+    !hasFloorRemoteIdentity({ gitRemoteIdentity: folderRemote.gitRemoteIdentity })
   const needsEvidence = !!selectedProvider && repo.upstream === undefined && !legacyMatch
   let metadataFinished = false
   if (needsEvidence) {
@@ -76,24 +76,24 @@ export async function linkImportedFolderToProject(
     projectHostSetupMethod: args.setupMethod ?? 'imported-existing-folder'
   }
   const keepsCurrentIdentity =
-    repo.upstream !== undefined && getProjectIdentityKey(repo) === args.projectId
+    repo.upstream !== undefined && getFloorIdentityKey(repo) === args.projectId
   if (needsEvidence && !keepsCurrentIdentity) {
     updates.gitRemoteIdentity = folderRemote.gitRemoteIdentity
   }
   const candidate = { ...repo, ...updates }
-  const projectedId = getProjectIdentityKey(candidate)
+  const projectedId = getFloorIdentityKey(candidate)
   if (
     projectedId === args.projectId &&
     needsEvidence &&
     repo.upstream === undefined &&
     selectedProvider
   ) {
-    assertImportedFolderRemoteMatchesProject(folderRemote, selectedProvider)
+    assertImportedFolderRemoteMatchesFloor(folderRemote, selectedProvider)
   }
   if (projectedId !== args.projectId) {
     Object.assign(
       updates,
-      resolveImportedFolderProjectLink(
+      resolveImportedFolderFloorLink(
         { ...candidate, ...folderRemote },
         args.projectId,
         selectedProvider
@@ -103,14 +103,14 @@ export async function linkImportedFolderToProject(
     // This successful explicit origin choice is terminal; ordinary failed probes stay unknown.
     updates.upstream = null
   }
-  if (getProjectIdentityKey({ ...repo, ...updates }) !== args.projectId) {
+  if (getFloorIdentityKey({ ...repo, ...updates }) !== args.projectId) {
     throw new Error('Imported folder does not match the selected project identity.')
   }
   const updated = store.updateRepo(repo, updates)
   if (!updated) {
     throw new Error(`Project setup repo disappeared before it could be linked: ${repo.id}`)
   }
-  if (getProjectIdentityKey(updated) !== args.projectId) {
+  if (getFloorIdentityKey(updated) !== args.projectId) {
     throw new Error('Imported folder does not match the selected project identity.')
   }
   if (!needsEvidence || !metadataFinished) {

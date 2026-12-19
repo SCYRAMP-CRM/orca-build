@@ -7,7 +7,7 @@ import { applyClosedTerminalLeafNotice } from '@/components/terminal-pane/layout
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { followWorkspaceSleep } from '@/components/sidebar/workspace-actions/sleep/workspace-sleep-follower'
-import { createProjectMovePauseFollower } from '@/components/sidebar/workspace-actions/sleep/project-move-pause-follower'
+import { createFloorMovePauseFollower } from '@/components/sidebar/workspace-actions/sleep/project-move-pause-follower'
 import { buildWorkspaceSessionPayload } from '@/lib/workspace/persistence/workspace-session'
 import { persistWorkspaceSessionByHost } from '@/lib/workspace/persistence/workspace-session-host-persistence'
 import { revealWorkspaceSurface } from '@/lib/workspace/activation/workspace-surface-reveal'
@@ -211,10 +211,10 @@ export function registerMobileAndTerminalCloseIpcBridge(
   }
 
   // A sleep main runs, from this window or a phone: the window hides the workspace and its panes.
-  if (window.api.ui.onProjectMovePause && window.api.ui.respondProjectMovePause) {
-    const movePause = createProjectMovePauseFollower(window.api.ui.respondProjectMovePause)
+  if (window.api.ui.onFloorMovePause && window.api.ui.respondFloorMovePause) {
+    const movePause = createFloorMovePauseFollower(window.api.ui.respondFloorMovePause)
     unsubs.push(
-      window.api.ui.onProjectMovePause((request) => {
+      window.api.ui.onFloorMovePause((request) => {
         void movePause.request(request).catch((error: unknown) => {
           console.warn('[project-move-pause] renderer reply failed', error)
         })

@@ -7,7 +7,7 @@
 import type { WslHostsAutoMove } from '../remote-runtime/wsl-hosts/wsl-hosts-policy'
 
 /** Buckets run 0–99; an install without one is only in a rollout that reaches everyone. */
-export function wslMoveAutoMovesBridgeProjects(
+export function wslMoveAutoMovesBridgeFloors(
   rollout: WslHostsAutoMove,
   bucket: number | null
 ): boolean {

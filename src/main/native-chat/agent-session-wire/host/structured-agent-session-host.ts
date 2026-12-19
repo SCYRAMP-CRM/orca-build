@@ -48,7 +48,7 @@ export class StructuredAgentSessionHost {
     (sessionId) => this.restartResume.onAgentStarted(sessionId),
     (sessionId) => this.background.publish(sessionId),
     (sessionId) => this.background.read(sessionId),
-    (sessionId) => this.runtimeState?.startFlights.projectsStarting(sessionId) ?? false,
+    (sessionId) => this.runtimeState?.startFlights.floorsStarting(sessionId) ?? false,
     this.sessions,
     usageLimit.deliveryHooks(this),
     (id, readers) => this.runtimeState?.currentEventSink(id)?.liveText(readers) ?? []
@@ -144,9 +144,9 @@ export class StructuredAgentSessionHost {
   chatSessionCount = (): number => this.runtimeState.startFlights.countWith(this.loadedSessionIds())
   readonly reads = createStructuredAgentSessionConversationReads(() => ({
     ...this.lifetimeContext(),
-    serialize: this.serialize,
+    ...this.collaborators(),
     seal: (id) => this.runtimeState.sealEventSink(id),
-    clientDelivery: this.clientDelivery,
+    pendingCommand: (id) => this.conversationCommands.pending.has(id),
     conversation: (sessionId) => this.lifetime.conversation(sessionId)
   }))
   sessionAgent = this.reads.sessionAgent

@@ -1,6 +1,6 @@
 import type {
-  FindOrcaProfileProjectsByPathArgs,
-  FindOrcaProfileProjectsByPathResult
+  FindOrcaProfileFloorsByPathArgs,
+  FindOrcaProfileFloorsByPathResult
 } from '../../../shared/orca-profiles/orca-profiles'
 import { getOrcaProfileListState } from '../profile-index-store'
 import { readProfileState } from '../project-transfer/profile-project-state-file'
@@ -11,10 +11,10 @@ function cleanOptionalString(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
-export function findOrcaProfileProjectsByPath(
-  args: FindOrcaProfileProjectsByPathArgs,
+export function findOrcaProfileFloorsByPath(
+  args: FindOrcaProfileFloorsByPathArgs,
   userDataPath: string
-): FindOrcaProfileProjectsByPathResult {
+): FindOrcaProfileFloorsByPathResult {
   const path = args.path.trim()
   if (!path) {
     throw new Error('invalid_orca_profile_project_path')
@@ -26,7 +26,7 @@ export function findOrcaProfileProjectsByPath(
     connectionId: cleanOptionalString(args.connectionId),
     executionHostId: args.executionHostId ?? undefined
   })
-  const projects: FindOrcaProfileProjectsByPathResult['projects'] = []
+  const floors: FindOrcaProfileFloorsByPathResult['projects'] = []
 
   for (const profile of getOrcaProfileListState(userDataPath).profiles) {
     if (profile.id === excludeProfileId) {
@@ -37,7 +37,7 @@ export function findOrcaProfileProjectsByPath(
       if (repoPhysicalKey(repo) !== candidateKey) {
         continue
       }
-      projects.push({
+      floors.push({
         profileId: profile.id,
         profileName: profile.name,
         profileKind: profile.kind,
@@ -47,5 +47,5 @@ export function findOrcaProfileProjectsByPath(
     }
   }
 
-  return { projects }
+  return { projects: floors }
 }

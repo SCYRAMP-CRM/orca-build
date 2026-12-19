@@ -7,7 +7,7 @@ import {
 } from '@/runtime/hosts/platform/execution-host-facts'
 import type { KnownExecutionHostPlatform } from '@/runtime/hosts/platform/execution-host-facts'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { resolveLocalWindowsTerminalShellOverrideForTab } from '../../../../../../shared/shell/launch/local-windows-terminal-runtime'
 import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
 import { adoptAgentSessionLaunchVerdict } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
@@ -23,7 +23,7 @@ import {
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AppState } from '@/store/types'
 import type { RepoHostFields } from '@/lib/agent-session/launch/inventory/agent-detection-target-inventory'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import type {
   DirectWorkItemLaunchInputs,
   LaunchWorkItemDirectArgs
@@ -53,14 +53,14 @@ type DirectLaunchHostArgs = {
   repoHost: RepoHostFields & { path: string }
   launchPlatform?: NodeJS.Platform
   repoLaunchHost: KnownExecutionHostPlatform
-  repoProjectRuntime?: ProjectExecutionRuntimeResolution
+  repoProjectRuntime?: FloorExecutionRuntimeResolution
 }
 
-function directLaunchProjectRuntime(
+function directLaunchFloorRuntime(
   args: DirectLaunchHostArgs
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   return (
-    getLocalProjectExecutionRuntimeContext(args.latestStore, args.worktreeId, CLIENT_PLATFORM) ??
+    getLocalFloorExecutionRuntimeContext(args.latestStore, args.worktreeId, CLIENT_PLATFORM) ??
     args.repoProjectRuntime
   )
 }
@@ -71,7 +71,7 @@ function resolveDirectWorkItemLaunchHost(args: DirectLaunchHostArgs): KnownExecu
     args.latestStore,
     readRuntimeStatuses(),
     args.repoHost,
-    () => directLaunchProjectRuntime(args),
+    () => directLaunchFloorRuntime(args),
     args.worktreePath
   )
   return refineLocalLaunchPlatform(
@@ -86,7 +86,7 @@ function resolveDirectWorkItemTabShell(args: DirectLaunchHostArgs): string | und
     explicitShellOverride: undefined,
     defaultWindowsShell: args.latestStore.settings?.terminalWindowsShell ?? undefined,
     isWslWorktree: isWslUncPath(args.worktreePath),
-    projectRuntime: directLaunchProjectRuntime(args)
+    projectRuntime: directLaunchFloorRuntime(args)
   })
 }
 
@@ -114,7 +114,7 @@ export async function prepareDirectWorkItemAgentLaunch(args: {
   launchPlatform?: NodeJS.Platform
   /** Host the repo creates worktrees on; stands in while the new worktree is not hydrated. */
   repoLaunchHost: KnownExecutionHostPlatform
-  repoProjectRuntime?: ProjectExecutionRuntimeResolution
+  repoProjectRuntime?: FloorExecutionRuntimeResolution
   planLaunch: typeof planAgentSessionLaunch
   requestId: string
   preflightPlan?: AgentSessionLaunchPlan

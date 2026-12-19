@@ -1,18 +1,18 @@
 import { measureSidebarHeaderDragRect } from './sidebar-header-drag-geometry'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
-  compareRootProjectEntries,
-  getRootProjectEntryKey,
-  getRootProjectEntryRank,
-  type RootProjectEntry
+  compareRootFloorEntries,
+  getRootFloorEntryKey,
+  getRootFloorEntryRank,
+  type RootFloorEntry
 } from '../../../../../../shared/sidebar-list/sections/root-project-order'
-import { getDistinctProjectGroups } from '../../../../../../shared/project/groups/project-groups'
+import { getDistinctFloorGroups } from '../../../../../../shared/project/groups/project-groups'
 import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-list/sections/project-section-order'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 
-export type RootProjectHeaderDrag = {
+export type RootFloorHeaderDrag = {
   rootProjectHeaderKeys?: readonly string[]
   onCommitRootProjectOrder?: (
     visibleKeys: readonly string[],
@@ -21,7 +21,7 @@ export type RootProjectHeaderDrag = {
   ) => void
 }
 
-export function getRootProjectHeaderDragKeys(
+export function getRootFloorHeaderDragKeys(
   keys: readonly string[] | undefined,
   draggedKey: string,
   hostId?: string
@@ -50,7 +50,7 @@ export function getRootProjectHeaderDragKeys(
   return keys.slice(start, end)
 }
 
-export function getRootProjectHeaderKey(row: GroupHeaderRow): string | undefined {
+export function getRootFloorHeaderKey(row: GroupHeaderRow): string | undefined {
   if ((row.projectGroupDepth ?? 0) !== 0) {
     return undefined
   }
@@ -62,7 +62,7 @@ export function getRootProjectHeaderKey(row: GroupHeaderRow): string | undefined
       : undefined
 }
 
-export function getSidebarRootProjectHeaderKeys(rows: readonly HostSectionRow[]): string[] {
+export function getSidebarRootFloorHeaderKeys(rows: readonly HostSectionRow[]): string[] {
   const keys: string[] = []
   const seen = new Set<string>()
   for (const row of rows) {
@@ -74,7 +74,7 @@ export function getSidebarRootProjectHeaderKeys(rows: readonly HostSectionRow[])
     if (row.type !== 'header') {
       continue
     }
-    const key = getRootProjectHeaderKey(row)
+    const key = getRootFloorHeaderKey(row)
     if (key && !seen.has(key)) {
       keys.push(key)
       seen.add(key)
@@ -83,11 +83,11 @@ export function getSidebarRootProjectHeaderKeys(rows: readonly HostSectionRow[])
   return keys
 }
 
-export function getRootProjectHeaderOccurrenceKey(key: string, hostId?: string): string {
+export function getRootFloorHeaderOccurrenceKey(key: string, hostId?: string): string {
   return JSON.stringify([hostId ?? '', key])
 }
 
-export function getRootProjectHeaderCountByOccurrenceKey(
+export function getRootFloorHeaderCountByOccurrenceKey(
   keys: readonly string[] | undefined
 ): Map<string, number> {
   const counts = new Map<string, number>()
@@ -101,7 +101,7 @@ export function getRootProjectHeaderCountByOccurrenceKey(
       continue
     }
     for (let index = start; index < end; index += 1) {
-      counts.set(getRootProjectHeaderOccurrenceKey(keys[index], hostId), end - start)
+      counts.set(getRootFloorHeaderOccurrenceKey(keys[index], hostId), end - start)
     }
     hostId = keys[end]?.slice('host:'.length)
     start = end + 1
@@ -109,7 +109,7 @@ export function getRootProjectHeaderCountByOccurrenceKey(
   return counts
 }
 
-export function measureRootProjectHeaderDragRects(
+export function measureRootFloorHeaderDragRects(
   container: HTMLElement,
   keys: readonly string[],
   hostId?: string
@@ -143,18 +143,18 @@ export function measureRootProjectHeaderDragRects(
     .sort((left, right) => left.top - right.top)
 }
 
-export function getRootProjectOrderForSidebarDrop(args: {
+export function getRootFloorOrderForSidebarDrop(args: {
   repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   visibleKeys: readonly string[]
   draggedKey: string
   dropIndex: number
-}): RootProjectEntry[] {
+}): RootFloorEntry[] {
   const sourceIndex = args.visibleKeys.indexOf(args.draggedKey)
   if (sourceIndex === -1 || args.dropIndex === sourceIndex || args.dropIndex === sourceIndex + 1) {
     return []
   }
-  const groups = getDistinctProjectGroups(args.projectGroups)
+  const groups = getDistinctFloorGroups(args.projectGroups)
   const groupIds = new Set(groups.map((group) => group.id))
   const repos = new Map<string, Repo>()
   for (const repo of args.repos) {
@@ -162,23 +162,23 @@ export function getRootProjectOrderForSidebarDrop(args: {
       repos.set(repo.id, repo)
     }
   }
-  const entries: RootProjectEntry[] = [
+  const entries: RootFloorEntry[] = [
     ...groups
       .filter((group) => !group.parentGroupId || !groupIds.has(group.parentGroupId))
       .map((group) => ({ kind: 'group' as const, group })),
     ...[...repos.values()].map((repo) => ({ kind: 'repo' as const, repo }))
   ]
   const repoOrder = getLogicalRepoOrderRankById(args.repos.map((repo) => repo.id))
-  entries.sort((left, right) => compareRootProjectEntries(left, right, repoOrder))
-  const dragged = entries.find((entry) => getRootProjectEntryKey(entry) === args.draggedKey)
+  entries.sort((left, right) => compareRootFloorEntries(left, right, repoOrder))
+  const dragged = entries.find((entry) => getRootFloorEntryKey(entry) === args.draggedKey)
   if (!dragged) {
     return []
   }
   const remaining = entries.filter((entry) => entry !== dragged)
   const beforeKey = args.visibleKeys[args.dropIndex]
   const afterKey = args.visibleKeys[args.dropIndex - 1]
-  const beforeIndex = remaining.findIndex((entry) => getRootProjectEntryKey(entry) === beforeKey)
-  const afterIndex = remaining.findIndex((entry) => getRootProjectEntryKey(entry) === afterKey)
+  const beforeIndex = remaining.findIndex((entry) => getRootFloorEntryKey(entry) === beforeKey)
+  const afterIndex = remaining.findIndex((entry) => getRootFloorEntryKey(entry) === afterKey)
   const insertAt = beforeIndex !== -1 ? beforeIndex : afterIndex !== -1 ? afterIndex + 1 : -1
   if (insertAt < 0) {
     return []
@@ -223,15 +223,15 @@ function getMovedRankUpdates<T>(
   return updates
 }
 
-export function getRootProjectOrderUpdatesForSidebarDrop(
-  args: Parameters<typeof getRootProjectOrderForSidebarDrop>[0]
+export function getRootFloorOrderUpdatesForSidebarDrop(
+  args: Parameters<typeof getRootFloorOrderForSidebarDrop>[0]
 ): {
-  entry: RootProjectEntry
+  entry: RootFloorEntry
   rootProjectOrder?: number
   tabOrder?: number
 }[] {
-  const entries = getRootProjectOrderForSidebarDrop(args)
-  const dragged = entries.find((entry) => getRootProjectEntryKey(entry) === args.draggedKey)
+  const entries = getRootFloorOrderForSidebarDrop(args)
+  const dragged = entries.find((entry) => getRootFloorEntryKey(entry) === args.draggedKey)
   if (!dragged) {
     return []
   }
@@ -241,20 +241,20 @@ export function getRootProjectOrderUpdatesForSidebarDrop(
     dragged.kind === 'group' &&
     dragged.group.rootProjectOrder === undefined &&
     (draggedIndex === 0 ||
-      getRootProjectEntryRank(entries[draggedIndex - 1], repoOrder) === Number.NEGATIVE_INFINITY)
+      getRootFloorEntryRank(entries[draggedIndex - 1], repoOrder) === Number.NEGATIVE_INFINITY)
   const ranks = staysLegacyGroup
-    ? new Map<RootProjectEntry, number>()
-    : getMovedRankUpdates(entries, dragged, (entry) => getRootProjectEntryRank(entry, repoOrder))
+    ? new Map<RootFloorEntry, number>()
+    : getMovedRankUpdates(entries, dragged, (entry) => getRootFloorEntryRank(entry, repoOrder))
   const groups = entries.filter((entry) => entry.kind === 'group')
   const tabRanks =
     dragged.kind === 'group'
       ? getMovedRankUpdates(groups, dragged, (entry) => entry.group.tabOrder)
-      : new Map<RootProjectEntry, number>()
+      : new Map<RootFloorEntry, number>()
   return entries.flatMap((entry) => {
-    const rootProjectOrder = ranks.get(entry)
+    const rootFloorOrder = ranks.get(entry)
     const tabOrder = tabRanks.get(entry)
-    return rootProjectOrder === undefined && tabOrder === undefined
+    return rootFloorOrder === undefined && tabOrder === undefined
       ? []
-      : [{ entry, rootProjectOrder, tabOrder }]
+      : [{ entry, rootProjectOrder: rootFloorOrder, tabOrder }]
   })
 }

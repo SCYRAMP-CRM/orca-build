@@ -26,7 +26,7 @@ export const createProjectRowActions = (
         ok: false,
         error: {
           type: 'unknown',
-          message: translate('auto.store.slices.github.a967f23983', 'Project view not loaded')
+          message: translate('auto.store.slices.github.a967f23983', 'Floor view not loaded')
         }
       }
     }
@@ -187,7 +187,7 @@ export const createProjectRowActions = (
         ok: false,
         error: {
           type: 'unknown',
-          message: translate('auto.store.slices.github.a967f23983', 'Project view not loaded')
+          message: translate('auto.store.slices.github.a967f23983', 'Floor view not loaded')
         }
       }
     }

@@ -130,7 +130,7 @@ export function ActivityThreadListToolbar({
                   {t('auto.components.activity.ActivityPrototypePage.4a3986b200', 'Status')}
                 </SelectItem>
                 <SelectItem value="project">
-                  {t('auto.components.activity.ActivityPrototypePage.8c3b621ddf', 'Project')}
+                  {t('auto.components.activity.ActivityPrototypePage.8c3b621ddf', 'Floor')}
                 </SelectItem>
                 <SelectItem value="worktree">
                   {t('auto.components.activity.ActivityPrototypePage.b29191b3e0', 'Worktree')}

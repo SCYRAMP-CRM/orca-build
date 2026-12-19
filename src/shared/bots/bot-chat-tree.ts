@@ -1,8 +1,12 @@
 // A bot's chats with the workers each one started nested under it: the Activity panel's and sidebar's one list.
 import { isBotGroupMemberSession } from './bot-group'
+import type { AgentChatInstance } from '../agents/agents-chat-contract'
 
 /** What a chat row's icon shows: Home Chat, an outside thread's mark, an automation or a side chat. */
 export type BotChatOrigin = 'home' | 'slack' | 'linear' | 'github' | 'automation' | 'side'
+
+/** Reserved binding for a Floor worker workspace. Missing bindings would fall back to Home. */
+export const FLOOR_WORKER_GROUP = 'agents:floor-worker'
 
 export type BotChatTreeWorker = {
   key: string
@@ -49,6 +53,8 @@ export type BotChatWhose = 'owner' | BotChatPerson
 
 export type BotChatTreeChat = {
   chatId: string
+  /** A Home or lead with its own Agents workspace. Workers stay inside the Floor. */
+  agentChat?: AgentChatInstance
   title: string
   origin: BotChatOrigin
   /** The thread's place or the automation's name, e.g. '#orca'. */

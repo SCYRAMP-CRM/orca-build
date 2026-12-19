@@ -5,7 +5,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../../shared/bots/bot-sidebar-view'
 import { mascotAvatar, type BotMascotId } from '../../../../shared/bot-avatar'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from '../sidebar/SidebarBotsSplit'
+import { SidebarBotsSplit, SidebarFloorsListSlot } from '../sidebar/SidebarBotsSplit'
 import { SidebarContentViewport } from '../sidebar/SidebarContentViewport'
 import SidebarNav from '../sidebar/chrome/SidebarNav'
 import SidebarHeader from '../sidebar/chrome/SidebarHeader'
@@ -284,7 +284,7 @@ function capped(
     chats?: boolean
     folded?: boolean
     windowHeight?: number
-    realProjects?: boolean
+    realFloors?: boolean
     /** Six bots instead of eighteen: the list is shorter than the split's cap. */
     few?: boolean
   } = {}
@@ -295,7 +295,7 @@ function capped(
       ...store(false),
       sidebarBotsHeight: options.height ?? null,
       collapsedGroups: new Set(options.folded ? ['projects-section'] : []),
-      ...(options.realProjects
+      ...(options.realFloors
         ? {
             repos: [repo],
             worktreesByRepo: { [repo.id]: [{ ...worktree, hostId: 'local' as const }] },
@@ -334,19 +334,19 @@ function capped(
                 <SidebarBotsSection onOpenBot={() => {}} />
               </SidebarBotsSplit>
               <SidebarHeader collapsible onWorkspaceBoardMenuOpenChange={() => {}} />
-              <SidebarProjectsListSlot botsShown collapsed={options.folded}>
-                {options.realProjects ? (
-                  <ProjectWorkspaces />
+              <SidebarFloorsListSlot botsShown collapsed={options.folded}>
+                {options.realFloors ? (
+                  <FloorWorkspaces />
                 ) : (
                   <div className="worktree-sidebar-scrollbar min-h-0 flex-1 overflow-y-auto px-4 text-xs">
                     {Array.from({ length: 18 }, (_, index) => (
                       <div key={index} className="py-2">
-                        Project {index + 1}
+                        Floor {index + 1}
                       </div>
                     ))}
                   </div>
                 )}
-              </SidebarProjectsListSlot>
+              </SidebarFloorsListSlot>
             </SidebarContentViewport>
             <SidebarToolbar workspaceBoardOpen={false} onWorkspaceBoardToggle={() => {}} />
           </div>
@@ -375,7 +375,7 @@ function capped(
   }
 }
 
-function ProjectWorkspaces(): React.JSX.Element {
+function FloorWorkspaces(): React.JSX.Element {
   const scrollOffsetRef = useRef(0)
   const scrollAnchorRef = useRef<VirtualizedScrollAnchor>(null)
   return <WorktreeList scrollOffsetRef={scrollOffsetRef} scrollAnchorRef={scrollAnchorRef} />
@@ -414,7 +414,7 @@ export const longListWithChats = defineFixture({ width: 300, ...capped('', { cha
 export const longListNoMatches = defineFixture({ width: 300, ...capped('zzz') })
 
 /** Projects folded: all eighteen bots still scroll below the fixed field. */
-export const longListProjectsFolded = defineFixture({
+export const longListFloorsFolded = defineFixture({
   width: 300,
   ...capped('bot', { folded: true })
 })
@@ -426,9 +426,9 @@ export const longListSmallestWindow = defineFixture({
 })
 
 /** The real Projects list and toolbar exercise the public active-workspace reveal. */
-export const longListBeforeProjectReveal = defineFixture({
+export const longListBeforeFloorReveal = defineFixture({
   width: 300,
-  ...capped('bot', { height: 80, windowHeight: 386, realProjects: true })
+  ...capped('bot', { height: 80, windowHeight: 386, realFloors: true })
 })
 
 /** Moves keyboard focus onto a result, as Down arrow does, so its focus ring shows. */

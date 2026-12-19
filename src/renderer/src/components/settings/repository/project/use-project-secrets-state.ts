@@ -5,22 +5,22 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type {
-  Project,
+  Floor,
   ProjectConfig,
   ProjectSecretDeclaration
 } from '../../../../../../shared/project/project-types'
 import type {
-  ProjectSecretBindingSummary,
-  ProjectSecretCheckEntry
+  FloorSecretBindingSummary,
+  FloorSecretCheckEntry
 } from '../../../../../../shared/project/secrets/project-secret-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { useAppStore } from '@/store/index'
 import {
-  checkProjectSecretsReadiness,
-  deleteProjectSecretBinding,
-  listProjectSecretBindings,
-  setProjectSecretBinding,
-  syncProjectConfigToRemoteHost
+  checkFloorSecretsReadiness,
+  deleteFloorSecretBinding,
+  listFloorSecretBindings,
+  setFloorSecretBinding,
+  syncFloorConfigToRemoteHost
 } from '@/lib/project-secrets/project-secret-host-client'
 import { useTranslate } from '@/i18n/use-translate'
 import type { SecretBindingSaveInput } from './ProjectSecretBindingDialog'
@@ -31,26 +31,24 @@ export type SecretBindingTarget = {
   isRemote: boolean
 }
 
-export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaHooks | null) {
+export function useFloorSecretsState(floor: Floor | null, yamlHooks: OrcaHooks | null) {
   const t = useTranslate()
-  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
+  const floorHostSetups = useAppStore((s) => s.projectHostSetups)
   const runtimeEnvironments = useAppStore((s) => s.runtimeEnvironments)
   const [selectedHostIdOverride, setSelectedHostIdOverride] = useState<ExecutionHostId | null>(null)
-  const [bindings, setBindings] = useState<ProjectSecretBindingSummary[]>([])
-  const [readinessByName, setReadinessByName] = useState<Record<string, ProjectSecretCheckEntry>>(
-    {}
-  )
+  const [bindings, setBindings] = useState<FloorSecretBindingSummary[]>([])
+  const [readinessByName, setReadinessByName] = useState<Record<string, FloorSecretCheckEntry>>({})
   const [checkingReadiness, setCheckingReadiness] = useState(false)
   const [checkError, setCheckError] = useState<string | null>(null)
 
   const bindingTargets = useMemo<SecretBindingTarget[]>(() => {
-    if (!project) {
+    if (!floor) {
       return []
     }
     const seen = new Set<ExecutionHostId>()
     const targets: SecretBindingTarget[] = []
-    for (const setup of projectHostSetups) {
-      if (setup.projectId !== project.id || seen.has(setup.hostId)) {
+    for (const setup of floorHostSetups) {
+      if (setup.projectId !== floor.id || seen.has(setup.hostId)) {
         continue
       }
       const parsed = parseExecutionHostId(setup.hostId)
@@ -78,7 +76,7 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
       })
     }
     return targets
-  }, [project, projectHostSetups, runtimeEnvironments, t])
+  }, [floor, floorHostSetups, runtimeEnvironments, t])
 
   const activeTarget =
     bindingTargets.find((entry) => entry.id === selectedHostIdOverride) ?? bindingTargets[0]
@@ -96,22 +94,22 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
     for (const decl of yamlHooks?.secrets ?? []) {
       map.set(decl.name, decl)
     }
-    for (const decl of project?.config?.secretDeclarations ?? []) {
+    for (const decl of floor?.config?.secretDeclarations ?? []) {
       map.set(decl.name, decl)
     }
     return [...map.values()]
-  }, [project?.config?.secretDeclarations, yamlHooks?.secrets])
+  }, [floor?.config?.secretDeclarations, yamlHooks?.secrets])
 
   const bindingsSeqRef = useRef(0)
   const readinessSeqRef = useRef(0)
 
   const loadBindings = useCallback(async (): Promise<void> => {
-    if (!project) {
+    if (!floor) {
       return
     }
     const seq = ++bindingsSeqRef.current
     try {
-      const list = await listProjectSecretBindings(project.id, activeHostId)
+      const list = await listFloorSecretBindings(floor.id, activeHostId)
       if (bindingsSeqRef.current !== seq) {
         return
       }
@@ -124,14 +122,14 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
       setBindings([])
       setCheckError(error instanceof Error ? error.message : String(error))
     }
-  }, [project, activeHostId])
+  }, [floor, activeHostId])
 
   useEffect(() => {
     void loadBindings()
   }, [loadBindings])
 
   // Clear cached readiness badges whenever secret connector enablement/config changes.
-  const connectorsKey = JSON.stringify(project?.config?.secretConnectors ?? null)
+  const connectorsKey = JSON.stringify(floor?.config?.secretConnectors ?? null)
   useEffect(() => {
     readinessSeqRef.current += 1
     setReadinessByName({})
@@ -160,11 +158,11 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
   }
 
   const clearValueOnActiveHost = async (name: string): Promise<void> => {
-    if (!project) {
+    if (!floor) {
       return
     }
     try {
-      await deleteProjectSecretBinding(project.id, name, activeHostId)
+      await deleteFloorSecretBinding(floor.id, name, activeHostId)
       clearReadinessFor(name)
       await loadBindings()
     } catch (error) {
@@ -173,11 +171,11 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
   }
 
   const clearValueOnAllHosts = async (name: string): Promise<string[]> => {
-    if (!project) {
+    if (!floor) {
       return []
     }
     const results = await Promise.allSettled(
-      bindingTargets.map((target) => deleteProjectSecretBinding(project.id, name, target.id))
+      bindingTargets.map((target) => deleteFloorSecretBinding(floor.id, name, target.id))
     )
     const failedHosts: string[] = []
     for (let i = 0; i < results.length; i++) {
@@ -196,40 +194,40 @@ export function useProjectSecretsState(project: Project | null, yamlHooks: OrcaH
   ): Promise<void> => {
     const latestConfig =
       configOverride ??
-      (project
-        ? useAppStore.getState().projects.find((entry) => entry.id === project.id)?.config
+      (floor
+        ? useAppStore.getState().projects.find((entry) => entry.id === floor.id)?.config
         : undefined) ??
-      project?.config
+      floor?.config
     // Push the latest config only to the target host so external-provider binding sees connectors without clobbering sibling hosts.
     if (
-      project &&
+      floor &&
       latestConfig &&
       activeTarget?.isRemote &&
       (input.kind === 'aws-secrets-manager' || input.kind === 'onepassword')
     ) {
-      await syncProjectConfigToRemoteHost(project.id, latestConfig, activeHostId)
+      await syncFloorConfigToRemoteHost(floor.id, latestConfig, activeHostId)
     }
-    await setProjectSecretBinding(input, activeHostId)
+    await setFloorSecretBinding(input, activeHostId)
     clearReadinessFor(input.name)
     await loadBindings()
   }
 
   const checkReadiness = (): void => {
-    if (!project) {
+    if (!floor) {
       return
     }
     const seq = ++readinessSeqRef.current
     setCheckingReadiness(true)
     setCheckError(null)
-    void checkProjectSecretsReadiness(
-      { projectId: project.id, declarations, fresh: true },
+    void checkFloorSecretsReadiness(
+      { projectId: floor.id, declarations, fresh: true },
       activeHostId
     ).then(
       (result) => {
         if (readinessSeqRef.current !== seq) {
           return
         }
-        const next: Record<string, ProjectSecretCheckEntry> = {}
+        const next: Record<string, FloorSecretCheckEntry> = {}
         for (const entry of result.entries) {
           next[entry.name] = entry
         }

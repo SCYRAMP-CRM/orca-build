@@ -22,7 +22,7 @@ import {
   parseOrcadMigrationManifest
 } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
 import { withoutOrcadRetainedMarker } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-retained-marker'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { getRepoIdFromWorktreeId, getRepoMainWorktreeId } from '../../../../shared/worktree/id'
@@ -261,9 +261,9 @@ function pickLocalRows<T extends { id: string }>(
 
 /** Groups the moved rows sit in, with their ancestors; copied, so rows left here keep theirs. */
 function referencedGroups(
-  groups: readonly ProjectGroup[],
+  groups: readonly FloorGroup[],
   rows: readonly (Pick<Repo, 'projectGroupId'> | Pick<FolderWorkspace, 'projectGroupId'>)[]
-): ProjectGroup[] {
+): FloorGroup[] {
   const byId = new Map(groups.map((group) => [group.id, group]))
   const taken = new Set<string>()
   for (const row of rows) {

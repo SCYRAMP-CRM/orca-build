@@ -83,7 +83,7 @@ let cachedRightSidebarExplorerView: AppState['rightSidebarExplorerView'] | null 
 let cachedGitStatusHugeByWorktree: AppState['gitStatusHugeByWorktree'] | null = null
 let cachedSshConnectionStates: AppState['sshConnectionStates'] | null = null
 let cachedFolderWorkspaces: AppState['folderWorkspaces'] | null = null
-let cachedProjectGroups: AppState['projectGroups'] | null = null
+let cachedFloorGroups: AppState['projectGroups'] | null = null
 let cachedLastVisitedAtByWorktreeId: AppState['lastVisitedAtByWorktreeId'] | undefined
 let cachedWatchedTargetsSnapshot: WatchedTargetsSnapshot = {
   targets: [],
@@ -164,7 +164,7 @@ export function selectEditorExternalWatchTargets(
     cachedGitStatusHugeByWorktree === state.gitStatusHugeByWorktree &&
     cachedSshConnectionStates === state.sshConnectionStates &&
     cachedFolderWorkspaces === selectFolderWorkspaces(state) &&
-    cachedProjectGroups === state.projectGroups &&
+    cachedFloorGroups === state.projectGroups &&
     cachedLastVisitedAtByWorktreeId === state.lastVisitedAtByWorktreeId
   ) {
     return cachedWatchedTargetsSnapshot
@@ -259,7 +259,7 @@ export function selectEditorExternalWatchTargets(
   cachedGitStatusHugeByWorktree = state.gitStatusHugeByWorktree
   cachedSshConnectionStates = state.sshConnectionStates
   cachedFolderWorkspaces = selectFolderWorkspaces(state)
-  cachedProjectGroups = state.projectGroups
+  cachedFloorGroups = state.projectGroups
   cachedLastVisitedAtByWorktreeId = state.lastVisitedAtByWorktreeId
 
   if (

@@ -112,7 +112,7 @@ export const RepoReorder = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupCreate = lazyZodSchema(() =>
+export const FloorGroupCreate = lazyZodSchema(() =>
   z.object({
     name: requiredString('Missing group name'),
     parentPath: OptionalString,
@@ -122,7 +122,7 @@ export const ProjectGroupCreate = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupUpdate = lazyZodSchema(() =>
+export const FloorGroupUpdate = lazyZodSchema(() =>
   z.object({
     groupId: requiredString('Missing group id'),
     updates: z.object({
@@ -136,26 +136,26 @@ export const ProjectGroupUpdate = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupSelector = lazyZodSchema(() =>
+export const FloorGroupSelector = lazyZodSchema(() =>
   z.object({
     groupId: requiredString('Missing group id')
   })
 )
 
-export const ProjectGroupHooksCheck = lazyZodSchema(() =>
-  ProjectGroupSelector.extend({
+export const FloorGroupHooksCheck = lazyZodSchema(() =>
+  FloorGroupSelector.extend({
     background: z.boolean().optional()
   })
 )
 
-export const ProjectGroupUpdateMany = lazyZodSchema(() =>
+export const FloorGroupUpdateMany = lazyZodSchema(() =>
   z.object({
-    mutations: z.array(ProjectGroupUpdate)
+    mutations: z.array(FloorGroupUpdate)
   })
 )
 
 // Why `connectionId` is optional: older clients omit it, and older hosts strip it (bare selector).
-export const ProjectGroupMoveProject = lazyZodSchema(() =>
+export const FloorGroupMoveFloor = lazyZodSchema(() =>
   z.object({
     repo: requiredString('Missing repo selector'),
     groupId: OptionalString.nullable(),
@@ -164,13 +164,13 @@ export const ProjectGroupMoveProject = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupScanNested = lazyZodSchema(() =>
+export const FloorGroupScanNested = lazyZodSchema(() =>
   z.object({
     path: requiredString('Missing folder path')
   })
 )
 
-export const ProjectGroupImportNested = lazyZodSchema(() =>
+export const FloorGroupImportNested = lazyZodSchema(() =>
   z.discriminatedUnion('mode', [
     z.object({
       parentPath: requiredString('Missing parent path'),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useCloneFolderOverride } from '../../sidebar/project-admission/clone-folder/use-clone-folder-override'
-import { getProjectCloneCheckTarget } from '../../../store/projects/project-host-routing'
+import { getFloorCloneCheckTarget } from '../../../store/projects/project-host-routing'
 import { Download, FolderOpen } from 'lucide-react'
 import {
   Dialog,
@@ -11,21 +11,21 @@ import {
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { CreateProjectParentBrowser } from '@/components/sidebar/project-admission/create/CreateProjectLocationField'
+import { CreateFloorParentBrowser } from '@/components/sidebar/project-admission/create/CreateProjectLocationField'
 import {
-  getProjectHostSetupSelectionKey,
-  type NeedsSetupProjectHostOption
+  getFloorHostSetupSelectionKey,
+  type NeedsSetupFloorHostOption
 } from '@/lib/workspace/creation/project-host-setup-options'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { RepoKind } from '../../../../../shared/repository/repo-types'
-import { pickLocalProjectLocationFolder } from './pick-local-project-folder'
+import { pickLocalFloorLocationFolder } from './pick-local-project-folder'
 import { CloneForm, ExistingFolderForm, LocationActionButton } from './SetProjectLocationForms'
 
 type DialogView = 'choose' | 'existing' | 'clone' | 'browse'
 type BrowseField = 'existing' | 'clone'
 
-type SetProjectLocationDialogProps = {
-  option: NeedsSetupProjectHostOption | null
+type SetFloorLocationDialogProps = {
+  option: NeedsSetupFloorHostOption | null
   projectName: string
   projectKind: RepoKind
   defaultCloneUrl: string
@@ -33,14 +33,14 @@ type SetProjectLocationDialogProps = {
   onReady: (setupId: string) => void
 }
 
-export function SetProjectLocationDialog({
+export function SetFloorLocationDialog({
   option,
   projectName,
   projectKind,
   defaultCloneUrl,
   onClose,
   onReady
-}: SetProjectLocationDialogProps): React.JSX.Element {
+}: SetFloorLocationDialogProps): React.JSX.Element {
   const open = option !== null
   // Keep the last body through the close animation to avoid blanking it mid-exit.
   const [renderOption, setRenderOption] = useState(option)
@@ -71,7 +71,7 @@ export function SetProjectLocationDialog({
         }}
       >
         {activeOption ? (
-          <SetProjectLocationDialogBody
+          <SetFloorLocationDialogBody
             key={activeOption.id}
             option={activeOption}
             projectName={projectName}
@@ -86,7 +86,7 @@ export function SetProjectLocationDialog({
   )
 }
 
-function SetProjectLocationDialogBody({
+function SetFloorLocationDialogBody({
   option,
   projectName,
   projectKind,
@@ -94,7 +94,7 @@ function SetProjectLocationDialogBody({
   exitHostBrowser,
   onReady
 }: {
-  option: NeedsSetupProjectHostOption
+  option: NeedsSetupFloorHostOption
   projectName: string
   projectKind: RepoKind
   defaultCloneUrl: string
@@ -102,8 +102,8 @@ function SetProjectLocationDialogBody({
   onReady: (setupId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const setupProjectExistingFolder = useAppStore((state) => state.setupProjectExistingFolder)
-  const setupProjectClone = useAppStore((state) => state.setupProjectClone)
+  const setupFloorExistingFolder = useAppStore((state) => state.setupProjectExistingFolder)
+  const setupFloorClone = useAppStore((state) => state.setupProjectClone)
   const [view, setView] = useState<DialogView>('choose')
   const [browseField, setBrowseField] = useState<BrowseField>('existing')
   const [setupPath, setSetupPath] = useState('')
@@ -146,7 +146,7 @@ function SetProjectLocationDialogBody({
 
   const openHostBrowser = (field: BrowseField): void => {
     if (!remoteHost) {
-      void pickLocalProjectLocationFolder(pathFields[field].set)
+      void pickLocalFloorLocationFolder(pathFields[field].set)
       return
     }
     setBrowseField(field)
@@ -159,7 +159,7 @@ function SetProjectLocationDialogBody({
     }
     setIsSubmitting(true)
     try {
-      const result = await setupProjectExistingFolder({
+      const result = await setupFloorExistingFolder({
         projectId: option.projectId,
         hostId: option.hostId,
         path: setupPath.trim(),
@@ -167,7 +167,7 @@ function SetProjectLocationDialogBody({
         displayName: projectName
       })
       if (result && !abandoned.current) {
-        onReady(getProjectHostSetupSelectionKey({ id: result.setup.id, hostId: option.hostId }))
+        onReady(getFloorHostSetupSelectionKey({ id: result.setup.id, hostId: option.hostId }))
       }
     } finally {
       setIsSubmitting(false)
@@ -180,17 +180,17 @@ function SetProjectLocationDialogBody({
     }
     setIsSubmitting(true)
     try {
-      if (await checkCloneFolderTaken(getProjectCloneCheckTarget(option.hostId))) {
+      if (await checkCloneFolderTaken(getFloorCloneCheckTarget(option.hostId))) {
         return
       }
-      const result = await setupProjectClone({
+      const result = await setupFloorClone({
         projectId: option.projectId,
         hostId: option.hostId,
         ...cloneArgs,
         displayName: projectName
       })
       if (result && !abandoned.current) {
-        onReady(getProjectHostSetupSelectionKey({ id: result.setup.id, hostId: option.hostId }))
+        onReady(getFloorHostSetupSelectionKey({ id: result.setup.id, hostId: option.hostId }))
       }
     } finally {
       setIsSubmitting(false)
@@ -199,7 +199,7 @@ function SetProjectLocationDialogBody({
 
   if (browsing && remoteHost) {
     return (
-      <CreateProjectParentBrowser
+      <CreateFloorParentBrowser
         sshTargetId={remoteHost.kind === 'ssh' ? remoteHost.targetId : null}
         runtimeEnvironmentId={remoteHost.kind === 'runtime' ? remoteHost.environmentId : null}
         createParent={pathFields[browseField].value}
@@ -213,10 +213,7 @@ function SetProjectLocationDialogBody({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t(
-            'auto.components.new.workspace.SetProjectLocationDialog.title',
-            'Set project location'
-          )}
+          {t('auto.components.new.workspace.SetProjectLocationDialog.title', 'Set floor location')}
         </DialogTitle>
         <DialogDescription>
           {t(
@@ -242,7 +239,7 @@ function SetProjectLocationDialogBody({
               setView('existing')
               // Local hosts get the native picker straight away — one click instead of two.
               if (!remoteHost && !setupPath) {
-                void pickLocalProjectLocationFolder(setSetupPath)
+                void pickLocalFloorLocationFolder(setSetupPath)
               }
             }}
           />

@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { projectGroupHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
   getRepoExecutionHostId,
@@ -20,19 +20,19 @@ import {
   resolveContinuedRuntimeEnvironmentRevision
 } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 
-export type ProjectGroupHookSupport = {
+export type FloorGroupHookSupport = {
   setup: boolean
   archive: boolean
   pending: boolean
 }
 
-export type ProjectGroupSettingsEntry = ProjectGroup & {
+export type FloorGroupSettingsEntry = FloorGroup & {
   settingsLabel?: string
   supportsArchiveHooks?: boolean
-  hookSupport?: ProjectGroupHookSupport
+  hookSupport?: FloorGroupHookSupport
 }
 
-export function useSupportedGroupHookSettings(): readonly ProjectGroupSettingsEntry[] {
+export function useSupportedGroupHookSettings(): readonly FloorGroupSettingsEntry[] {
   const groups = useAppStore((state) => state.projectGroups)
   const labels = useAppStore(
     useShallow((state) =>
@@ -42,13 +42,13 @@ export function useSupportedGroupHookSettings(): readonly ProjectGroupSettingsEn
       )
     )
   )
-  const [supportedHosts, setSupportedHosts] = useState<
-    ReadonlyMap<string, ProjectGroupHookSupport>
-  >(new Map())
+  const [supportedHosts, setSupportedHosts] = useState<ReadonlyMap<string, FloorGroupHookSupport>>(
+    new Map()
+  )
   const observations = useRef(
     new Map<string, { request: number; queued: boolean; unsubscribe: () => void }>()
   )
-  const hosts = useShallow((entries: readonly ProjectGroup[]) => {
+  const hosts = useShallow((entries: readonly FloorGroup[]) => {
     const owners = new Set<string>()
     for (const group of entries) {
       if (projectGroupHookOwner(group)) {

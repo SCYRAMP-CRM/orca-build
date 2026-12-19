@@ -80,7 +80,7 @@ export async function prepareRuntimePtySpawn(
     connectionId: args.connectionId,
     shellOverride: args.shellOverride,
     plannedPty: args.launchRuntime?.pty,
-    projectRuntimeSource: {
+    floorRuntimeSource: {
       kind: 'store',
       store: ctx.deps.store,
       workspace: args.resolvedWorkspace,

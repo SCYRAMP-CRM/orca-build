@@ -20,7 +20,7 @@ import {
   findIndexedWorktreeOwner,
   findIndexedWorktreeOwnerForHost,
   findIndexedFolderWorkspaceOwner,
-  findIndexedProjectGroupOwner
+  findIndexedFloorGroupOwner
 } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import { findIndexedRepoOwner } from '@/lib/workspace/ownership/repo-owner-index'
 import '@/lib/workspace/ownership/workspace-catalog-owner-index'
@@ -49,7 +49,7 @@ export function resolveNotificationTabOwner(
     if (!folder) {
       return explicitControllerOwner(hostId)
     }
-    const group = findIndexedProjectGroupOwner(state.projectGroups, folder.projectGroupId, hostId)
+    const group = findIndexedFloorGroupOwner(state.projectGroups, folder.projectGroupId, hostId)
     return routeForOwner({
       hostId: getRepoExecutionHostId({
         executionHostId: folder.executionHostId ?? group?.executionHostId,

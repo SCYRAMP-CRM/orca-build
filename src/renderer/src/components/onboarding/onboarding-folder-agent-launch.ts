@@ -35,14 +35,14 @@ export type OnboardingFolderAgentLaunch = {
 export async function resolveDismissedOnboardingFolderAgentLaunch(args: {
   store: ReturnType<typeof useAppStore.getState>
   onboarding: OnboardingState | null
-  hasExistingProject: boolean
+  hasExistingFloor: boolean
   executionHostId: string
   worktreeId: string
 }): Promise<OnboardingFolderAgentLaunch> {
   const agent = onboardingFolderDefaultAgent(args.store.settings)
   if (
     !agent ||
-    !shouldSeedFolderAgentAfterDismissedOnboarding(args.onboarding, args.hasExistingProject)
+    !shouldSeedFolderAgentAfterDismissedOnboarding(args.onboarding, args.hasExistingFloor)
   ) {
     return { agent: null, plan: null }
   }

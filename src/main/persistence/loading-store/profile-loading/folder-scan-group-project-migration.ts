@@ -1,19 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
-import type {
-  Project,
-  ProjectHostSetup,
-  ProjectMember
-} from '../../../../shared/project/project-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
+import type { Floor, FloorHostSetup, ProjectMember } from '../../../../shared/project/project-types'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../../shared/repository/appearance/repo-badge-color'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../shared/execution-host/execution-host'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import { getProjectGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
-import { getProjectIdentityKey } from '../../../../shared/project/host-setup/project-host-setup-projection'
+import { getFloorGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
+import { getFloorIdentityKey } from '../../../../shared/project/host-setup/project-host-setup-projection'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { projectGroupHookTrustKey } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { ProfileSaveDomains } from '../../profile-save-domains'
@@ -57,7 +53,7 @@ export type FolderScanGroupUpgradeResult = {
  * in persisted hookSettings or has trusted orca.yaml hooks recorded on this host.
  */
 export function folderScanGroupHasCustomHooks(
-  group: ProjectGroup,
+  group: FloorGroup,
   trustedOrcaHooks?: PersistedState['ui']['trustedOrcaHooks']
 ): boolean {
   const inlineSetup = group.hookSettings?.scripts?.setup?.trim()
@@ -76,7 +72,7 @@ export function folderScanGroupHasCustomHooks(
  * - Migrates `FolderWorkspace` rows (plus open tabs, layouts & lineage) into native `worktreeMeta`
  * - Removes the redundant `folder-scan` group subtree and ungroups its repos without deleting them
  */
-export function upgradeFolderScanGroupToMultiRepoProject(
+export function upgradeFolderScanGroupToMultiRepoFloor(
   state: FolderScanGroupMigrationState,
   groupId: string,
   options: { allowCustomHooks?: boolean } = {}
@@ -95,7 +91,7 @@ export function upgradeFolderScanGroupToMultiRepoProject(
   }
 
   const trustedOrcaHooks = state.ui?.trustedOrcaHooks
-  const subtreeIds = getProjectGroupSubtreeIds(groups, group.id)
+  const subtreeIds = getFloorGroupSubtreeIds(groups, group.id)
   const hasNonLocalSubtreeRepo = state.repos.some(
     (repo) =>
       Boolean(repo.projectGroupId) &&
@@ -159,17 +155,17 @@ export function upgradeFolderScanGroupToMultiRepoProject(
     delete trustedOrcaHooks[groupTrustKey]
   }
 
-  const projects = state.projects ?? []
+  const floors = state.projects ?? []
   const setups = state.projectHostSetups ?? []
-  const canonicalProjectId = getProjectIdentityKey(anchorRepo)
-  let setup: ProjectHostSetup | undefined = setups.find((entry) => entry.repoId === anchorRepo.id)
-  let project: Project | undefined = setup
-    ? projects.find((entry) => entry.id === setup!.projectId)
-    : projects.find((entry) => entry.id === canonicalProjectId)
+  const canonicalFloorId = getFloorIdentityKey(anchorRepo)
+  let setup: FloorHostSetup | undefined = setups.find((entry) => entry.repoId === anchorRepo.id)
+  let floor: Floor | undefined = setup
+    ? floors.find((entry) => entry.id === setup!.projectId)
+    : floors.find((entry) => entry.id === canonicalFloorId)
 
-  if (!project) {
-    const createdProject: Project = {
-      id: canonicalProjectId,
+  if (!floor) {
+    const createdFloor: Floor = {
+      id: canonicalFloorId,
       displayName: group.name,
       kind: 'folder',
       badgeColor: anchorRepo.badgeColor,
@@ -177,14 +173,14 @@ export function upgradeFolderScanGroupToMultiRepoProject(
       createdAt: now,
       updatedAt: now
     }
-    project = createdProject
-    state.projects = [...projects, createdProject]
+    floor = createdFloor
+    state.projects = [...floors, createdFloor]
   }
-  const resolvedProject = project
+  const resolvedFloor = floor
   if (!setup) {
-    const createdSetup: ProjectHostSetup = {
+    const createdSetup: FloorHostSetup = {
       id: anchorRepo.id,
-      projectId: resolvedProject.id,
+      projectId: resolvedFloor.id,
       hostId: LOCAL_EXECUTION_HOST_ID,
       executionHostId: LOCAL_EXECUTION_HOST_ID,
       repoId: anchorRepo.id,
@@ -200,7 +196,7 @@ export function upgradeFolderScanGroupToMultiRepoProject(
     state.projectHostSetups = [...setups, createdSetup]
   }
 
-  const existingMembers = resolvedProject.members ?? []
+  const existingMembers = resolvedFloor.members ?? []
   const seenPaths = new Set(
     existingMembers
       .map((member) => member.sourcePath)
@@ -233,9 +229,9 @@ export function upgradeFolderScanGroupToMultiRepoProject(
       ...(repo.gitRemoteIdentity ? { gitRemoteIdentity: repo.gitRemoteIdentity } : {})
     })
   }
-  resolvedProject.members = nextMembers
-  resolvedProject.configUpdatedAt = Math.max(now, (resolvedProject.configUpdatedAt ?? 0) + 1)
-  resolvedProject.updatedAt = now
+  resolvedFloor.members = nextMembers
+  resolvedFloor.configUpdatedAt = Math.max(now, (resolvedFloor.configUpdatedAt ?? 0) + 1)
+  resolvedFloor.updatedAt = now
 
   if (state.folderWorkspaces && state.folderWorkspaces.length > 0) {
     const remaining: NonNullable<FolderScanGroupMigrationState['folderWorkspaces']> = []
@@ -248,7 +244,7 @@ export function upgradeFolderScanGroupToMultiRepoProject(
         state,
         workspace,
         anchorRepo,
-        projectId: resolvedProject.id,
+        projectId: resolvedFloor.id,
         setupId: setup.id
       })
     }
@@ -262,7 +258,7 @@ export function upgradeFolderScanGroupToMultiRepoProject(
   )
   state.projectGroups = groups.filter((entry) => !subtreeIds.has(entry.id))
 
-  return { upgraded: true, projectId: resolvedProject.id, repoId: anchorRepo.id }
+  return { upgraded: true, projectId: resolvedFloor.id, repoId: anchorRepo.id }
 }
 
 /**
@@ -283,7 +279,7 @@ export function autoMigrateHookFreeFolderScanGroups(state: FolderScanGroupMigrat
 
   let changed = false
   for (const groupId of candidateGroupIds) {
-    const res = upgradeFolderScanGroupToMultiRepoProject(state, groupId, {
+    const res = upgradeFolderScanGroupToMultiRepoFloor(state, groupId, {
       allowCustomHooks: false
     })
     if (res.upgraded) {

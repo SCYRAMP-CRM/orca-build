@@ -21,7 +21,7 @@ import {
   finishUnregisteredWorktreeRemoval
 } from '../../../git/worktrees/removal/worktree-removal'
 import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-path-comparison'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   findRegisteredDeletableWorktree,
   ORPHANED_WORKTREE_DIRECTORY_MESSAGE
@@ -137,7 +137,7 @@ async function finishInterruptedLocalWorktreeRemoval(
     console.warn(`[worktrees] dropping removal of ${record.worktreePath}: its repo is gone`)
     return { result: {}, notifyRemoved: true }
   }
-  const localOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localOptions = getLocalFloorWorktreeGitOptions(store, repo)
   const finishArgs: RuntimeLocalWorktreeRemovalFinishArgs = {
     store,
     removedPushTarget: args.removedPushTarget,

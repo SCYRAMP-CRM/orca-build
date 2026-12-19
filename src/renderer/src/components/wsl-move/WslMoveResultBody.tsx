@@ -27,7 +27,7 @@ export function wslMoveResultTitle(
     case 'refused':
       return result.code === 'wsl_move_finished_earlier_move'
         ? t('wslMove.result.earlierMoveTitle', 'An earlier move finished first')
-        : t('wslMove.result.refusedTitle', 'Projects not moved')
+        : t('wslMove.result.refusedTitle', 'Floors not moved')
   }
 }
 
@@ -86,7 +86,7 @@ export function WslMoveResultBody({
             <p>
               {t(
                 'wslMove.result.moved',
-                'Reload this window to see the projects under the {{distro}} host. Orca backs up unsaved files before it reloads.',
+                'Reload this window to see the floors under the {{distro}} host. Orca backs up unsaved files before it reloads.',
                 { distro }
               )}
             </p>
@@ -114,7 +114,7 @@ export function WslMoveResultBody({
                   'Not moved, because their drive letter no longer points into {{distro}}: {{names}}. Check the drive, then move them again.',
                   {
                     distro,
-                    names: result.droppedForMappedDrives.map((project) => project.name).join(', ')
+                    names: result.droppedForMappedDrives.map((floor) => floor.name).join(', ')
                   }
                 )}
               </p>
@@ -126,7 +126,7 @@ export function WslMoveResultBody({
             <p>
               {t(
                 'wslMove.result.reset',
-                'The move stopped and everything was put back. The projects work on this computer as before; paused terminals start again when you open them.'
+                'The move stopped and everything was put back. The floors work on this computer as before; paused terminals start again when you open them.'
               )}
             </p>
             {result.detail ? (
@@ -142,7 +142,7 @@ export function WslMoveResultBody({
           <p>
             {t(
               'wslMove.result.waiting',
-              'The move may have reached the {{distro}} host, but the host is not answering. These projects stay read-only here until it does. Connect the host in Settings, then open this dialog again and start a move: Orca finishes or undoes this one first.',
+              'The move may have reached the {{distro}} host, but the host is not answering. These floors stay read-only here until it does. Connect the host in Settings, then open this dialog again and start a move: Orca finishes or undoes this one first.',
               { distro }
             )}
           </p>
@@ -180,7 +180,7 @@ export function WslMoveResultBody({
             </Button>
             {result.outcome === 'refused' || result.outcome === 'reset' ? (
               <Button type="button" variant="outline" onClick={onReview}>
-                {t('wslMove.result.review', 'Back to projects')}
+                {t('wslMove.result.review', 'Back to floors')}
               </Button>
             ) : null}
           </>

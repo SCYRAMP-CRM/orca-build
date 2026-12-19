@@ -5,21 +5,21 @@ import { ContextualTourOverlay } from '@/components/contextual-tours/ContextualT
 import { Button } from '@/components/ui/button'
 import SidebarHeader from '../../chrome/SidebarHeader'
 import { useAppStore } from '@/store'
-import { ProjectsCollapseAllButton } from './ProjectsCollapseAllButton'
-import { useProjectsCollapseAllAnnouncement } from './use-projects-collapse-all-announcement'
-import { useProjectsCollapseShortcut } from './use-projects-collapse-shortcut'
+import { FloorsCollapseAllButton } from './ProjectsCollapseAllButton'
+import { useFloorsCollapseAllAnnouncement } from './use-projects-collapse-all-announcement'
+import { useFloorsCollapseShortcut } from './use-projects-collapse-shortcut'
 
 function CollapseControl() {
   const [collapsed, setCollapsed] = useState(false)
   const toggle = () => setCollapsed((value) => !value)
-  useProjectsCollapseShortcut(true, toggle)
-  return <ProjectsCollapseAllButton allCollapsed={collapsed} onToggle={toggle} />
+  useFloorsCollapseShortcut(true, toggle)
+  return <FloorsCollapseAllButton allCollapsed={collapsed} onToggle={toggle} />
 }
 
-function AnnouncedProjects() {
+function AnnouncedFloors() {
   const [target, setTarget] = useState<HTMLDivElement | null>(null)
   const sidebarBody = useAppStore((s) => s.sidebarBody)
-  const announceProjectCollapse = useProjectsCollapseAllAnnouncement(Boolean(target))
+  const announceFloorCollapse = useFloorsCollapseAllAnnouncement(Boolean(target))
   return (
     <div className="h-80 w-80 bg-worktree-sidebar">
       <SidebarHeader onWorkspaceBoardMenuOpenChange={() => {}} projectsCollapseTarget={setTarget} />
@@ -30,7 +30,7 @@ function AnnouncedProjects() {
         data-fixture-project=""
         onClick={() => {
           useAppStore.getState().toggleCollapsedGroup('repo:orca')
-          announceProjectCollapse('repo:orca')
+          announceFloorCollapse('repo:orca')
         }}
       >
         Orca
@@ -48,6 +48,6 @@ export const announcement = defineFixture({
     groupBy: 'repo',
     sidebarBody: 'workspaces'
   },
-  render: () => <AnnouncedProjects />,
+  render: () => <AnnouncedFloors />,
   interact: (frame) => frame.querySelector<HTMLButtonElement>('[data-fixture-project]')?.click()
 })

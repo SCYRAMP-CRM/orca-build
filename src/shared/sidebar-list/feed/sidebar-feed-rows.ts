@@ -5,18 +5,18 @@ import {
   type ExecutionHostId,
   type ExecutionHostScope
 } from '../../execution-host/execution-host'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import { getLogicalRepoOrderRankById } from '../sections/project-section-order'
 import type { ProjectSectionModel } from '../sections/project-section-grouping'
 import type { Repo } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 import {
   filterFolderWorkspacesFromOtherDevices,
   isWorkspaceOwnedBySomeoneElse
 } from '../../workspace-view/workspace-creator-visibility'
 import type { WorkspaceRowFilters } from '../../workspace-view/workspace-row-filters'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
-import { hiddenProjectRowFacts, indexHiddenProjects } from '../../project/catalog/hidden-projects'
+import { hiddenFloorRowFacts, indexHiddenFloors } from '../../project/catalog/hidden-projects'
 import { collectActiveRowKeys } from '../selection/active-workspace'
 import {
   buildFeedHostOptions,
@@ -29,10 +29,10 @@ import {
 import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
 import type { WorktreeLineage } from '../../worktree/lineage-types'
 import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
-import { getEmptyProjectPlaceholderRepoIds } from '../catalog/empty-project-placeholder-repos'
+import { getEmptyFloorPlaceholderRepoIds } from '../catalog/empty-project-placeholder-repos'
 import {
   filterFolderWorkspacesForVisibleHosts,
-  filterProjectGroupsForVisibleHosts,
+  filterFloorGroupsForVisibleHosts,
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet,
   mayDrawHostSections
@@ -62,7 +62,7 @@ import { prGroupOfReviewFact } from '../feed-facts/workspace-review-facts'
 export type SidebarFeedView = {
   groupBy: WorktreeGroupBy
   sortBy: SortBy
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   collapsedGroups: ReadonlySet<string>
   filters: WorkspaceRowFilters
   workspaceHostScope: ExecutionHostScope
@@ -81,7 +81,7 @@ export type SidebarFeedView = {
 /** The catalog the feed does not carry: every host's repos (repo.list), groups and projects. */
 export type SidebarFeedCatalog = {
   repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   projectGrouping: ProjectSectionModel
 }
 
@@ -99,7 +99,7 @@ export type SidebarFeedPlan = {
   worktreeMap: Map<string, Worktree>
   lineageById: Record<string, WorktreeLineage>
   placeholderRepoIds: Set<string>
-  visibleProjectGroups: readonly ProjectGroup[]
+  visibleProjectGroups: readonly FloorGroup[]
   visibleFolderWorkspaces: readonly FolderWorkspace[]
   orderedHostOptions: HostSectionOption[]
   hostScoped: boolean
@@ -143,7 +143,7 @@ export function planSidebarFeedRows(
   const rankByIdentity = new Map(rankedIdentities.map((identity, rank) => [identity, rank]))
   const factsOf = (worktree: Worktree) => byIdentity.get(getWorktreeHostIdentity(worktree))?.facts
   const pairedDeviceIdsByEnvironment = feedPairedDeviceIdsByEnvironment(domains)
-  const hiddenProjects = indexHiddenProjects(repos, defaultHostId)
+  const hiddenFloors = indexHiddenFloors(repos, defaultHostId)
 
   const visibleWorktrees = selectVisibleSidebarWorktrees({
     rows: withoutBotListedWorktrees(allWorktrees, extras.botListedWorktreeIdentities),
@@ -152,7 +152,7 @@ export function planSidebarFeedRows(
     filters: view.filters,
     facts: {
       isArchived: (worktree) => worktree.isArchived,
-      ...hiddenProjectRowFacts(hiddenProjects),
+      ...hiddenFloorRowFacts(hiddenFloors),
       isFolderWorkspace: () => false,
       repoId: (worktree) => worktree.repoId,
       hostId: (worktree) => feedWorktreeHostId(index, worktree, defaultHostId),
@@ -193,7 +193,7 @@ export function planSidebarFeedRows(
         pairedDeviceIdsByEnvironment
       )
     : hostVisibleFolderWorkspaces
-  const visibleProjectGroups = filterProjectGroupsForVisibleHosts(
+  const visibleFloorGroups = filterFloorGroupsForVisibleHosts(
     projectGroups,
     visibleHostIdSet,
     defaultHostId
@@ -205,13 +205,13 @@ export function planSidebarFeedRows(
       : [{ creationId, repoId: creation.repoId }]
   )
   const hostOptions = buildFeedHostOptions(domains, repos, view)
-  const placeholderRepoIds = getEmptyProjectPlaceholderRepoIds({
+  const placeholderRepoIds = getEmptyFloorPlaceholderRepoIds({
     groupBy,
     repos: visibleRepos,
     worktreesByRepo,
     visibleWorktrees,
     filterRepoIds: view.filters.filterRepoIds,
-    hiddenProjects
+    hiddenProjects: hiddenFloors
   })
   const plan = planSidebarRows({
     groupBy,
@@ -230,7 +230,7 @@ export function planSidebarFeedRows(
     lineageParentIdentities: index.lineageParentIdentities,
     worktreeMap,
     nestLineage: true,
-    projectGroups: visibleProjectGroups,
+    projectGroups: visibleFloorGroups,
     placeholderRepoIds,
     importedWorktreesByRepo: extras.importedWorktreesByRepo ?? new Map(),
     newExternalWorktreesInboxByRepo: extras.newExternalWorktreesInboxByRepo ?? new Map(),
@@ -241,7 +241,7 @@ export function planSidebarFeedRows(
     defaultHostId,
     pinnedDisplayPolicy: view.pinnedDisplayPolicy,
     filterRepoIds: view.filters.filterRepoIds,
-    hiddenProjects
+    hiddenProjects: hiddenFloors
   })
   return {
     visibleWorktrees,
@@ -249,7 +249,7 @@ export function planSidebarFeedRows(
     worktreeMap,
     lineageById,
     placeholderRepoIds,
-    visibleProjectGroups,
+    visibleProjectGroups: visibleFloorGroups,
     visibleFolderWorkspaces,
     orderedHostOptions: orderHostSectionOptions(
       hostOptions,

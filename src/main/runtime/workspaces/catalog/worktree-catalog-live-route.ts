@@ -9,7 +9,7 @@ import {
 } from '../../../workspaces/catalog/repo-worktree-catalog-route'
 import { getWorktreeRouteInputsRevision } from '../../../workspaces/catalog/local-worktree-scan-generation'
 import { getWslDiscoveryRevision } from '../../../wsl/discovery/wsl-discovery-change'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { resolveWorktreeScanRuntime } from './runtime-worktree-scan-cache'
 
@@ -22,7 +22,7 @@ type RouteSnapshot = {
 /** Every eligible repo's live route from one registry read and one project pass. */
 function buildRoutes(store: RuntimeStore): Map<string, WorktreeCatalogRoute> {
   const repos = store.getRepos()
-  const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(store as never, repos)
+  const floorRuntimeByRepoId = resolveLocalFloorRuntimesForRepos(store as never, repos)
   const routes = new Map<string, WorktreeCatalogRoute>()
   for (const repo of repos) {
     // Only this host's repos run local Git; remote-owned registrations answer from their own host.
@@ -32,7 +32,7 @@ function buildRoutes(store: RuntimeStore): Map<string, WorktreeCatalogRoute> {
     const { projectRuntime, runtimeKey, sshConnectionId } = resolveWorktreeScanRuntime(
       store as never,
       repo,
-      projectRuntimeByRepoId
+      floorRuntimeByRepoId
     )
     // SSH rows answer from stored metadata and repair states cannot run local Git.
     if (sshConnectionId || projectRuntime?.status === 'repair-required') {

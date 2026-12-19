@@ -1,9 +1,9 @@
-import './terminal-touch-keys.css'
 import { useCallback, useEffect, useRef } from 'react'
 import { Keyboard } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useTouchKeyDevice } from '@/lib/phone-layout/phone-layout'
 import { keepFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { TERMINAL_TOUCH_KEYS, type TerminalTouchKey } from './terminal-touch-keys-model'
 import {
   sendTerminalTouchBytes,
@@ -29,21 +29,23 @@ export function TerminalTouchKeys(): React.JSX.Element | null {
 function TerminalTouchKeysRow(): React.JSX.Element | null {
   const t = useTranslate()
   const onScreen = useActiveTerminalOnScreen()
-  const ctrl = useTerminalCtrlLatch((bytes) => sendTerminalTouchBytes(resolveActiveTerminalPane(), bytes))
-  const repeat = useRef<{ delay: number | null; interval: number | null }>({
-    delay: null,
-    interval: null
-  })
+  const ctrl = useTerminalCtrlLatch((bytes) =>
+    sendTerminalTouchBytes(resolveActiveTerminalPane(), bytes)
+  )
+  const repeat = useRef<(() => void) | null>(null)
   const stopRepeat = useCallback((): void => {
-    if (repeat.current.delay !== null) {
-      window.clearTimeout(repeat.current.delay)
-    }
-    if (repeat.current.interval !== null) {
-      window.clearInterval(repeat.current.interval)
-    }
-    repeat.current = { delay: null, interval: null }
+    repeat.current?.()
+    repeat.current = null
   }, [])
-  useEffect(() => stopRepeat, [stopRepeat])
+  useEffect(() => {
+    window.addEventListener('blur', stopRepeat)
+    document.addEventListener('visibilitychange', stopRepeat)
+    return () => {
+      stopRepeat()
+      window.removeEventListener('blur', stopRepeat)
+      document.removeEventListener('visibilitychange', stopRepeat)
+    }
+  }, [stopRepeat])
   // The terminal going away (tab switch) must not leave Ctrl armed.
   useEffect(() => {
     if (!onScreen) {
@@ -62,20 +64,19 @@ function TerminalTouchKeysRow(): React.JSX.Element | null {
   const down = (key: TerminalTouchKey, event: React.PointerEvent): void => {
     // Keeps focus (and the keyboard) where it is.
     event.preventDefault()
+    stopRepeat()
     press(key)
     if (key.repeatable) {
-      stopRepeat()
-      repeat.current.delay = window.setTimeout(() => {
-        repeat.current.interval = window.setInterval(() => press(key), REPEAT_INTERVAL_MS)
+      const delay = window.setTimeout(() => {
+        repeat.current = installWindowVisibilityInterval({
+          run: () => press(key),
+          runOnVisible: () => {},
+          intervalMs: REPEAT_INTERVAL_MS
+        })
       }, REPEAT_DELAY_MS)
+      repeat.current = () => window.clearTimeout(delay)
     }
   }
-  const label = (key: TerminalTouchKey): string =>
-    key.id === 'tab'
-      ? t('terminalTouchKeys.tab', 'Tab (auto-complete)')
-      : key.id === 'arrowRight'
-        ? t('terminalTouchKeys.arrowRight', 'Arrow right (accept suggestion)')
-        : key.ariaLabel
 
   return (
     <div
@@ -85,7 +86,7 @@ function TerminalTouchKeysRow(): React.JSX.Element | null {
       className="terminal-touch-keys"
     >
       {TERMINAL_TOUCH_KEYS.slice(0, 2).map((key) => (
-        <TouchKeyButton key={key.id} keyDef={key} label={label(key)} onDown={down} onUp={stopRepeat} />
+        <TouchKeyButton key={key.id} keyDef={key} onDown={down} onUp={stopRepeat} />
       ))}
       <button
         type="button"
@@ -96,10 +97,10 @@ function TerminalTouchKeysRow(): React.JSX.Element | null {
         {...keepFocusPressProps}
         onClick={ctrl.toggle}
       >
-        Ctrl
+        {t('terminalTouchKeys.controlKey', 'Ctrl')}
       </button>
       {TERMINAL_TOUCH_KEYS.slice(2, 6).map((key) => (
-        <TouchKeyButton key={key.id} keyDef={key} label={label(key)} onDown={down} onUp={stopRepeat} />
+        <TouchKeyButton key={key.id} keyDef={key} onDown={down} onUp={stopRepeat} />
       ))}
       <button
         type="button"
@@ -111,7 +112,7 @@ function TerminalTouchKeysRow(): React.JSX.Element | null {
         <Keyboard size={18} aria-hidden />
       </button>
       {TERMINAL_TOUCH_KEYS.slice(6).map((key) => (
-        <TouchKeyButton key={key.id} keyDef={key} label={label(key)} onDown={down} onUp={stopRepeat} />
+        <TouchKeyButton key={key.id} keyDef={key} onDown={down} onUp={stopRepeat} />
       ))}
     </div>
   )
@@ -119,21 +120,20 @@ function TerminalTouchKeysRow(): React.JSX.Element | null {
 
 function TouchKeyButton({
   keyDef,
-  label,
   onDown,
   onUp
 }: {
   keyDef: TerminalTouchKey
-  label: string
   onDown: (key: TerminalTouchKey, event: React.PointerEvent) => void
   onUp: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <button
       type="button"
       className="terminal-touch-key"
       data-terminal-touch-key={keyDef.id}
-      aria-label={label}
+      aria-label={keyDef.ariaLabel(t)}
       onPointerDown={(event) => onDown(keyDef, event)}
       onPointerUp={onUp}
       onPointerCancel={onUp}
@@ -146,7 +146,7 @@ function TouchKeyButton({
         }
       }}
     >
-      {keyDef.label}
+      {keyDef.label(t)}
     </button>
   )
 }

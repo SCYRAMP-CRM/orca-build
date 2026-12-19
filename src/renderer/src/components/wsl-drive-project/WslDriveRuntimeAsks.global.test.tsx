@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 function boot(repoPaths: string[]): void {
-  const projects = repoPaths.map((_, i) => ({
+  const floors = repoPaths.map((_, i) => ({
     id: `p${i}`,
     displayName: `app${i}`,
     sourceRepoIds: [`r${i}`],
@@ -40,7 +40,7 @@ function boot(repoPaths: string[]): void {
   useAppStore.setState({
     settings: saved,
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the asks read only id, displayName, sourceRepoIds and the runtime preference
-    projects: projects as never,
+    projects: floors as never,
     repos: repoPaths.map((path, i) => ({
       id: `r${i}`,
       path,

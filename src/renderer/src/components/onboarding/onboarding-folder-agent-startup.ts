@@ -68,11 +68,11 @@ export function buildOnboardingFolderAgentStartup(
 
 export function shouldSeedFolderAgentAfterDismissedOnboarding(
   onboarding: OnboardingState | null,
-  hasExistingProject: boolean
+  hasExistingFloor: boolean
 ): boolean {
   return (
     onboarding?.outcome === 'dismissed' &&
-    !hasExistingProject &&
+    !hasExistingFloor &&
     !onboarding.checklist.addedRepo &&
     !onboarding.checklist.addedFolder
   )

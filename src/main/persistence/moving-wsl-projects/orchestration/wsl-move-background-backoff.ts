@@ -3,10 +3,10 @@ import { getRepoExecutionHostId } from '../../../../shared/execution-host/execut
 import { splitWorktreeIdForFilesystem } from '../../../../shared/worktree/id'
 import {
   isLocalWslMoveRow,
-  isWslMoveProjectBlocked,
-  isWslMoveProjectFenced,
+  isWslMoveFloorBlocked,
+  isWslMoveFloorFenced,
   isWslMoveSourceHost,
-  wslMoveProjectRefForWorkspace
+  wslMoveFloorRefForWorkspace
 } from '../quiescence/wsl-move-scope-guard'
 
 type HostedRow = { connectionId?: string | null; executionHostId?: string | null }
@@ -23,14 +23,14 @@ export function isWslMoveRepoBlocked(repo: WslMoveRepoRow): boolean {
   if (!isWslMoveSourceHost(getRepoExecutionHostId(repo))) {
     return false
   }
-  return isWslMoveProjectBlocked(repoStore(repo), { repoId: repo.id })
+  return isWslMoveFloorBlocked(repoStore(repo), { repoId: repo.id })
 }
 
 export function wslMoveRepoBackoff(repo: WslMoveRepoRow): 'moving' | 'owned' | null {
   if (!isWslMoveRepoBlocked(repo)) {
     return null
   }
-  return isWslMoveProjectFenced(repoStore(repo), { repoId: repo.id }) ? 'moving' : 'owned'
+  return isWslMoveFloorFenced(repoStore(repo), { repoId: repo.id }) ? 'moving' : 'owned'
 }
 
 export function isWslMoveFolderWorkspaceBlocked(folder: WslMoveFolderWorkspaceRow): boolean {
@@ -41,7 +41,7 @@ export function isWslMoveFolderWorkspaceBlocked(folder: WslMoveFolderWorkspaceRo
     getRepo: () => undefined,
     getFolderWorkspace: (id: string) => (id === folder.id ? folder : undefined)
   }
-  return isWslMoveProjectBlocked(store, { folderWorkspaceId: folder.id })
+  return isWslMoveFloorBlocked(store, { folderWorkspaceId: folder.id })
 }
 
 /** Folder keys lack paths, so callers must supply the folder path for fallback checks. */
@@ -56,5 +56,5 @@ export function isWslMoveWorktreeBlocked(
   const path = worktreePath ?? splitWorktreeIdForFilesystem(worktreeId)?.worktreePath
   const row = path === undefined ? undefined : { path, folderPath: path }
   const store = { getRepo: () => row, getFolderWorkspace: () => row }
-  return isWslMoveProjectBlocked(store, wslMoveProjectRefForWorkspace(worktreeId))
+  return isWslMoveFloorBlocked(store, wslMoveFloorRefForWorkspace(worktreeId))
 }

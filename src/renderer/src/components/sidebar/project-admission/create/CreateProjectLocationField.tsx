@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { RemoteFileBrowser } from '../../host-path-browser/RemoteFileBrowser'
 import { useTranslate } from '@/i18n/use-translate'
 
-type CreateProjectParentBrowserProps = {
+type CreateFloorParentBrowserProps = {
   runtimeEnvironmentId?: string | null
   sshTargetId?: string | null
   createParent: string
@@ -14,13 +14,13 @@ type CreateProjectParentBrowserProps = {
   onClose: () => void
 }
 
-export function CreateProjectParentBrowser({
+export function CreateFloorParentBrowser({
   runtimeEnvironmentId,
   sshTargetId,
   createParent,
   onParentChange,
   onClose
-}: CreateProjectParentBrowserProps): React.JSX.Element {
+}: CreateFloorParentBrowserProps): React.JSX.Element {
   const t = useTranslate()
   return (
     <>
@@ -63,7 +63,7 @@ export function CreateProjectParentBrowser({
   )
 }
 
-type CreateProjectLocationFieldProps = {
+type CreateFloorLocationFieldProps = {
   createParent: string
   isCreating: boolean
   manualParentEntry: boolean
@@ -73,7 +73,7 @@ type CreateProjectLocationFieldProps = {
   onBrowseServer: () => void
 }
 
-export function CreateProjectLocationField({
+export function CreateFloorLocationField({
   createParent,
   isCreating,
   manualParentEntry,
@@ -81,7 +81,7 @@ export function CreateProjectLocationField({
   onParentChange,
   onPickParent,
   onBrowseServer
-}: CreateProjectLocationFieldProps): React.JSX.Element {
+}: CreateFloorLocationFieldProps): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="space-y-1">

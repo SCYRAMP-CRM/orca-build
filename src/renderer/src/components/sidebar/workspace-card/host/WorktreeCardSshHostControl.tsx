@@ -137,11 +137,11 @@ export function WorktreeCardSshHostControl({
         icon={<Server className="size-3 text-muted-foreground" />}
         tooltip={t(
           'auto.components.sidebar.WorktreeCardSshHostControl.connectedTooltip',
-          'Project on SSH host'
+          'Floor on SSH host'
         )}
         accessibleName={t(
           'auto.components.sidebar.WorktreeCardSshHostControl.connectedName',
-          'Project on SSH host {{value0}}',
+          'Floor on SSH host {{value0}}',
           { value0: targetLabel }
         )}
       />

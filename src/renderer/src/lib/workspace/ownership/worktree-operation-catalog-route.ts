@@ -29,7 +29,7 @@ const repoOperationRouteIndexCache = new WeakMap<
   NonNullable<WorktreeOperationRouteState['repos']>,
   {
     routes: ReadonlyMap<string, WorktreeOperationRouteResolution>
-    sharedLocalProjects: ReadonlySet<string>
+    sharedLocalFloors: ReadonlySet<string>
   }
 >()
 const explicitRouteIndexes = new WeakMap<
@@ -133,13 +133,13 @@ function resolveRowRoute(
   owner: WorktreeOperationOwnerRecord
 ): WorktreeOperationRouteResolution {
   const resolution = resolveExactWorktreeRoute(state, owner)
-  return resolution.kind === 'missing' && isUnstampedRowOfSharedLocalProject(state, owner)
+  return resolution.kind === 'missing' && isUnstampedRowOfSharedLocalFloor(state, owner)
     ? { kind: 'resolved', route: LOCAL_ROUTE }
     : resolution
 }
 
 // Paired listings stamp ownership, so an unstamped project row was listed here. Otherwise a same-id server repo steals editor routing (#25467).
-function isUnstampedRowOfSharedLocalProject(
+function isUnstampedRowOfSharedLocalFloor(
   state: WorktreeOperationRouteState,
   owner: WorktreeOperationOwnerRecord
 ): boolean {
@@ -151,7 +151,7 @@ function isUnstampedRowOfSharedLocalProject(
   ) {
     return false
   }
-  return repoOperationIndex(state.repos)?.sharedLocalProjects.has(owner.repoId) ?? false
+  return repoOperationIndex(state.repos)?.sharedLocalFloors.has(owner.repoId) ?? false
 }
 
 /** An unstamped record's host by the rules above: a shared local project's row is local, else its repo setup; with no setup, or one this app also has, the row was listed here (paired listings stamp ownership). */
@@ -159,7 +159,7 @@ export function resolveUnstampedRecordHost(
   state: WorktreeOperationRouteState,
   owner: WorktreeOperationOwnerRecord
 ): ExecutionHostId | null {
-  if (isUnstampedRowOfSharedLocalProject(state, owner)) {
+  if (isUnstampedRowOfSharedLocalFloor(state, owner)) {
     return LOCAL_EXECUTION_HOST_ID
   }
   const repo = resolveIndexedRepoOperationRoute(state.repos, owner.repoId)
@@ -216,7 +216,7 @@ function repoOperationIndex(repos: WorktreeOperationRouteState['repos']) {
     }
     index = {
       routes: next,
-      sharedLocalProjects: new Set(
+      sharedLocalFloors: new Set(
         [...hostKinds].filter(([, kinds]) => kinds === 3).map(([id]) => id)
       )
     }

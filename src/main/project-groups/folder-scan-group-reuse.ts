@@ -1,12 +1,12 @@
 import type {
-  ProjectGroup,
-  ProjectGroupParentMove
+  FloorGroup,
+  FloorGroupParentMove
 } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
-  buildProjectGroupChildIndex,
-  collectProjectGroupSubtreeIds,
-  type ProjectGroupChildIndex
+  buildFloorGroupChildIndex,
+  collectFloorGroupSubtreeIds,
+  type FloorGroupChildIndex
 } from '../../shared/project/groups/project-groups'
 
 type FolderScanGroupReuse = {
@@ -15,23 +15,23 @@ type FolderScanGroupReuse = {
     parentPath: string,
     enteredName: string,
     defaultName: string
-  ) => ProjectGroup | undefined
+  ) => FloorGroup | undefined
   /** Reuses a group anywhere under the reused root; it moves under parentGroupId once applied. */
-  reuseScope: (folderPath: string, parentGroupId: string) => ProjectGroup | undefined
+  reuseScope: (folderPath: string, parentGroupId: string) => FloorGroup | undefined
   /** Returns the renamed root, if any. */
-  applyChanges: () => ProjectGroup | undefined
+  applyChanges: () => FloorGroup | undefined
 }
 
 /** Finds earlier folder-scan groups on one connection by parent path, so a rescan reuses them. */
 export function createFolderScanGroupReuse(args: {
-  groups: readonly ProjectGroup[]
+  groups: readonly FloorGroup[]
   repos: readonly Pick<Repo, 'projectGroupId'>[]
   connectionId: string | null
   toPathKey: (path: string) => string
-  renameGroup?: (groupId: string, name: string) => ProjectGroup | null | undefined
-  reparentGroups?: (moves: readonly ProjectGroupParentMove[]) => void
+  renameGroup?: (groupId: string, name: string) => FloorGroup | null | undefined
+  reparentGroups?: (moves: readonly FloorGroupParentMove[]) => void
 }): FolderScanGroupReuse {
-  const groupsByPathKey = new Map<string, ProjectGroup[]>()
+  const groupsByPathKey = new Map<string, FloorGroup[]>()
   for (const group of args.groups) {
     if (
       group.createdFrom !== 'folder-scan' ||
@@ -48,29 +48,29 @@ export function createFolderScanGroupReuse(args: {
       groupsByPathKey.set(key, [group])
     }
   }
-  let childGroupIndex: ProjectGroupChildIndex | undefined
+  let childGroupIndex: FloorGroupChildIndex | undefined
   const getSubtreeIds = (groupId: string): Set<string> => {
-    childGroupIndex ??= buildProjectGroupChildIndex(args.groups)
-    return collectProjectGroupSubtreeIds(childGroupIndex, groupId)
+    childGroupIndex ??= buildFloorGroupChildIndex(args.groups)
+    return collectFloorGroupSubtreeIds(childGroupIndex, groupId)
   }
   const groupIdsWithMembers = new Set(
     args.repos.flatMap((repo) => (repo.projectGroupId ? [repo.projectGroupId] : []))
   )
-  const holdsRepos = (group: ProjectGroup): boolean =>
+  const holdsRepos = (group: FloorGroup): boolean =>
     [...getSubtreeIds(group.id)].some((groupId) => groupIdsWithMembers.has(groupId))
   const find = (
     parentPath: string,
-    isCandidate: (group: ProjectGroup) => boolean
-  ): ProjectGroup | undefined => {
+    isCandidate: (group: FloorGroup) => boolean
+  ): FloorGroup | undefined => {
     const matches = (groupsByPathKey.get(args.toPathKey(parentPath)) ?? []).filter(isCandidate)
     // Earlier duplicate imports moved repos into the newest copy, so prefer a copy that holds repos.
     return matches.length > 1 ? (matches.find(holdsRepos) ?? matches[0]) : matches[0]
   }
 
-  let root: ProjectGroup | undefined
+  let root: FloorGroup | undefined
   let rootSubtreeIds: ReadonlySet<string> = new Set()
   let pendingRootName: string | null = null
-  const pendingParentMoves: ProjectGroupParentMove[] = []
+  const pendingParentMoves: FloorGroupParentMove[] = []
 
   return {
     reuseRoot: (parentPath, enteredName, defaultName) => {

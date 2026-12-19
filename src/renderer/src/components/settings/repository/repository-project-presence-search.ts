@@ -10,16 +10,16 @@ export function getRepositoryPresenceSearchEntries(
   t: Translate = translate
 ): { sidebarVisibility: SettingsSearchEntry; removeProject: SettingsSearchEntry } {
   const translateSearchKeyword = searchKeywordTranslator(t)
-  const removeProject: SettingsSearchEntry = {
-    title: t('auto.components.settings.repository.search.bbbe994528', 'Remove project'),
+  const removeFloor: SettingsSearchEntry = {
+    title: t('auto.components.settings.repository.search.bbbe994528', 'Remove floor'),
     description: t(
       'auto.components.settings.repository.search.c86478c3d8',
-      'Remove this project from Orca.'
+      'Remove this floor from Orca.'
     ),
     keywords: [
       repo.displayName,
       ...translateSearchKeyword('auto.components.settings.repository.search.3067595d82', 'delete'),
-      ...translateSearchKeyword('auto.components.settings.repository.search.6469de5368', 'project'),
+      ...translateSearchKeyword('auto.components.settings.repository.search.6469de5368', 'floor'),
       ...translateSearchKeyword(
         'auto.components.settings.repository.search.cc876ca5f2',
         'repository'
@@ -30,7 +30,7 @@ export function getRepositoryPresenceSearchEntries(
     title: t('sidebar.hiddenProjects.settingsTitle', 'Hide from sidebar'),
     description: t(
       'sidebar.hiddenProjects.settingsDescription',
-      "Hides this host's copy of the project from the sidebar, project pickers and the workspace switcher. Its terminals, agents and automations keep running. On a paired Orca server, this hides it for everyone connected to that server."
+      "Hides this host's copy of the floor from the sidebar, floor pickers and the workspace switcher. Its terminals, agents and automations keep running. On a paired Orca server, this hides it for everyone connected to that server."
     ),
     keywords: [
       repo.displayName,
@@ -42,5 +42,5 @@ export function getRepositoryPresenceSearchEntries(
       ...translateSearchKeyword('sidebar.hiddenProjects.keywordUnhide', 'unhide')
     ]
   }
-  return { sidebarVisibility, removeProject }
+  return { sidebarVisibility, removeProject: removeFloor }
 }

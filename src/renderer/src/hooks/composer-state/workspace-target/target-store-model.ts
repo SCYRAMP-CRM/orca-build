@@ -1,6 +1,6 @@
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
@@ -15,7 +15,7 @@ import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspa
 import type { ComposerDecisions } from '../composer-decisions'
 import type { ComposerStoreActions } from './composer-store-actions'
 import type { SparsePreset } from '../../../../../shared/worktree/create-types'
-import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -58,9 +58,9 @@ export type ComposerTargetStoreModel = {
   prefetchWorkItems: ComposerStoreActions['prefetchWorkItems']
   fetchSparsePresets: ComposerStoreActions['fetchSparsePresets']
   repos: readonly Repo[]
-  projects: readonly Project[]
-  projectGroups: readonly ProjectGroup[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projects: readonly Floor[]
+  projectGroups: readonly FloorGroup[]
+  projectHostSetups: readonly FloorHostSetup[]
   activeRepoId: string | null
   activeWorkspaceExecutionHostId: ExecutionHostId | null
   defaultWorktreeHostId: ExecutionHostId | null

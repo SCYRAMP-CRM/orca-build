@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { findMissingWslDistroTerminalRefusal } from '../../../../../../shared/execution-host/project-runtime-terminal-refusal'
 import { createWslDistroNotFoundDetector } from '../../../../../../shared/terminal/pty/lifecycle/wsl-distro-not-found-output'
 import {
@@ -8,7 +8,7 @@ import {
   type PaneWslDistroNotFoundExit
 } from './pane-wsl-distro-not-found'
 
-const WSL_RUNTIME: ProjectExecutionRuntimeResolution = {
+const WSL_RUNTIME: FloorExecutionRuntimeResolution = {
   status: 'resolved',
   runtime: {
     kind: 'wsl',

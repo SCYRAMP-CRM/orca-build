@@ -5,8 +5,8 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { OrcadMigrationSourceCutover } from '../../../../../shared/orcad-migration/orcad-migration-source-cutover'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SshTarget } from '../../../../../shared/remote-runtime/ssh/ssh-types'
@@ -108,9 +108,9 @@ function reposShownWith(allRepos: Repo[], hiddenTargets: ReadonlySet<string>): R
 }
 
 function projectGroupsShownWith(
-  groups: ProjectGroup[],
+  groups: FloorGroup[],
   hiddenTargets: ReadonlySet<string>
-): ProjectGroup[] {
+): FloorGroup[] {
   if (hiddenTargets.size === 0) {
     return groups
   }
@@ -118,10 +118,10 @@ function projectGroupsShownWith(
 }
 
 /** Keep local groups that merely contain host-owned projects. */
-export function visibleProjectGroups(
+export function visibleFloorGroups(
   store: Pick<Store, 'getProjectGroups' | 'getSshTargets'>,
   getUserDataPath = appUserDataPath
-): ProjectGroup[] {
+): FloorGroup[] {
   const hidden = new Set(hiddenRetainedSourceTargetIds(getUserDataPath, store.getSshTargets()))
   return projectGroupsShownWith(store.getProjectGroups(), hidden)
 }
@@ -178,11 +178,11 @@ export function visibleFolderWorkspace(
 }
 
 function projectHostSetupsShownWith(
-  setups: ProjectHostSetup[],
+  setups: FloorHostSetup[],
   allRepos: Repo[],
   shownRepos: Repo[],
   hiddenTargets: ReadonlySet<string>
-): ProjectHostSetup[] {
+): FloorHostSetup[] {
   if (setups.length === 0 || (hiddenTargets.size === 0 && shownRepos.length === allRepos.length)) {
     return setups
   }
@@ -204,10 +204,10 @@ function projectHostSetupsShownWith(
 }
 
 /** Hide setups with their source repo rows so managed server listings do not duplicate same-id setups (#30859). */
-export function visibleProjectHostSetups(
+export function visibleFloorHostSetups(
   store: CatalogStore & Pick<Store, 'getProjectHostSetups' | 'getSshTargets'>,
   getUserDataPath = appUserDataPath
-): ProjectHostSetup[] {
+): FloorHostSetup[] {
   const setups = store.getProjectHostSetups()
   if (setups.length === 0) {
     return setups
@@ -221,23 +221,23 @@ export function visibleProjectHostSetups(
 }
 
 /** Compute visible repos, groups and setups with one retained-source visibility pass. */
-export function visibleProjectCatalog(
+export function visibleFloorCatalog(
   store: CatalogStore & Pick<Store, 'getProjectHostSetups' | 'getSshTargets'>,
   getUserDataPath = appUserDataPath,
   precomputedHiddenTargets?: readonly string[]
-): { repos: Repo[]; projectGroups: ProjectGroup[]; setups: ProjectHostSetup[] } {
+): { repos: Repo[]; projectGroups: FloorGroup[]; setups: FloorHostSetup[] } {
   const hiddenTargets = new Set(
     precomputedHiddenTargets ??
       hiddenRetainedSourceTargetIds(getUserDataPath, store.getSshTargets())
   )
   const allRepos = store.getRepos()
   const repos = reposShownWith(allRepos, hiddenTargets)
-  const projectGroups = projectGroupsShownWith(store.getProjectGroups(), hiddenTargets)
+  const floorGroups = projectGroupsShownWith(store.getProjectGroups(), hiddenTargets)
   const setups = projectHostSetupsShownWith(
     store.getProjectHostSetups(),
     allRepos,
     repos,
     hiddenTargets
   )
-  return { repos, projectGroups, setups }
+  return { repos, projectGroups: floorGroups, setups }
 }

@@ -63,7 +63,7 @@ export const BOT_ACCESS_COPY = {
   reachComputer: 'Your files, commands and accounts on {{computer}}',
   reachComputerDetail: 'As you, as far as the permission below allows.',
   reachPermission: 'New conversations start in {{mode}}',
-  reachPermissionUnknown: 'New conversations start from Settings → Agents',
+  reachPermissionUnknown: 'New conversations start from Settings → Provider engines',
   permissionFellBack: '{{agent}} has no {{mode}} mode, so {{name}} uses Ask for approval.',
   codexAsk: 'Codex sandbox: read-only until a request is approved.',
   codexOwnSandbox: 'Codex uses its configured sandbox.',
@@ -105,8 +105,8 @@ export const BOT_ACCESS_COPY = {
   fixAskDone: 'New conversations start in Ask for approval.',
   undo: 'Undo',
   separateBot:
-    'A separate bot for the team gets its own permission, Google switch and tools. It still runs on {{computer}} as you.',
-  newBot: 'New bot…'
+    'A separate agent for the team gets its own permission, Google switch and tools. It still runs on {{computer}} as you.',
+  newBot: 'New agent…'
 } as const
 
 export type BotAccessCopyId = keyof typeof BOT_ACCESS_COPY

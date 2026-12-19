@@ -13,7 +13,7 @@ export function deltaMoveRowLabel(row: OrcadDeltaMoveRow, t: Translate = transla
         name: row.label
       })
     case 'project-group':
-      return t('auto.components.settings.deltaMove.kind.group', 'Project group {{name}}', {
+      return t('auto.components.settings.deltaMove.kind.group', 'Floor group {{name}}', {
         name: row.label
       })
   }

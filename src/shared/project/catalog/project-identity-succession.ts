@@ -1,13 +1,13 @@
-import type { Project } from '../project-types'
+import type { Floor } from '../project-types'
 
-export type ProjectIdentitySuccession = {
+export type FloorIdentitySuccession = {
   /** Projected projects with user-set state carried forward from their predecessor row. */
-  projects: readonly Project[]
+  projects: readonly Floor[]
   /** Predecessor project id -> surviving project id, for rows whose identity key changed. */
   remappedProjectIds: ReadonlyMap<string, string>
 }
 
-function carryUserState(projected: Project, previous: Project): Project {
+function carryUserState(projected: Floor, previous: Floor): Floor {
   const hasUserState =
     previous.localWindowsRuntimePreference !== undefined ||
     previous.shortCode !== undefined ||
@@ -43,15 +43,15 @@ function compareStrings(left: string, right: string): number {
 /** Carry user state/references through repo→git→github identity promotion and re-probes, preserving preferences without ghost rows.
  * Choose predecessors by shared source repos, newest updatedAt, then lowest prior/new IDs. Claim each prior once:
  * never merge distinct preferences; unmatched rows retain their own identity. */
-export function carryProjectStateThroughIdentityChange(
-  projectedProjects: readonly Project[],
-  previousProjects: readonly Project[]
-): ProjectIdentitySuccession {
-  const previousById = new Map(previousProjects.map((project) => [project.id, project]))
-  const projectedIds = new Set(projectedProjects.map((project) => project.id))
+export function carryFloorStateThroughIdentityChange(
+  projectedProjects: readonly Floor[],
+  previousFloors: readonly Floor[]
+): FloorIdentitySuccession {
+  const previousById = new Map(previousFloors.map((floor) => [floor.id, floor]))
+  const projectedIds = new Set(projectedProjects.map((floor) => floor.id))
   // Why: a prior row that still exists under its own id is live, not a predecessor.
-  const orphanedPrevious = previousProjects.filter((project) => !projectedIds.has(project.id))
-  const unmatched = projectedProjects.filter((project) => !previousById.has(project.id))
+  const orphanedPrevious = previousFloors.filter((floor) => !projectedIds.has(floor.id))
+  const unmatched = projectedProjects.filter((floor) => !previousById.has(floor.id))
   const previousIndicesByRepo = new Map<string, number[]>()
   if (unmatched.length > 0) {
     orphanedPrevious.forEach((previous, index) => {
@@ -65,9 +65,9 @@ export function carryProjectStateThroughIdentityChange(
       }
     })
   }
-  const candidates = unmatched.flatMap((project) => {
+  const candidates = unmatched.flatMap((floor) => {
     const overlaps = new Map<number, number>()
-    for (const repoId of new Set(project.sourceRepoIds)) {
+    for (const repoId of new Set(floor.sourceRepoIds)) {
       for (const index of previousIndicesByRepo.get(repoId) ?? []) {
         overlaps.set(index, (overlaps.get(index) ?? 0) + 1)
       }
@@ -76,7 +76,7 @@ export function carryProjectStateThroughIdentityChange(
     return [...overlaps]
       .sort(([left], [right]) => left - right)
       .map(([index, shared]) => ({
-        project,
+        project: floor,
         previous: orphanedPrevious[index],
         shared
       }))
@@ -89,29 +89,29 @@ export function carryProjectStateThroughIdentityChange(
       compareStrings(left.project.id, right.project.id)
   )
   const claimedPreviousIds = new Set<string>()
-  const predecessorByProjectId = new Map<string, Project>()
+  const predecessorByFloorId = new Map<string, Floor>()
   for (const candidate of candidates) {
     if (
       claimedPreviousIds.has(candidate.previous.id) ||
-      predecessorByProjectId.has(candidate.project.id)
+      predecessorByFloorId.has(candidate.project.id)
     ) {
       continue
     }
     claimedPreviousIds.add(candidate.previous.id)
-    predecessorByProjectId.set(candidate.project.id, candidate.previous)
+    predecessorByFloorId.set(candidate.project.id, candidate.previous)
   }
-  const remappedProjectIds = new Map<string, string>()
-  const projects = projectedProjects.map((project) => {
-    const exact = previousById.get(project.id)
+  const remappedFloorIds = new Map<string, string>()
+  const floors = projectedProjects.map((floor) => {
+    const exact = previousById.get(floor.id)
     if (exact) {
-      return carryUserState(project, exact)
+      return carryUserState(floor, exact)
     }
-    const predecessor = predecessorByProjectId.get(project.id)
+    const predecessor = predecessorByFloorId.get(floor.id)
     if (!predecessor) {
-      return project
+      return floor
     }
-    remappedProjectIds.set(predecessor.id, project.id)
-    return carryUserState(project, predecessor)
+    remappedFloorIds.set(predecessor.id, floor.id)
+    return carryUserState(floor, predecessor)
   })
-  return { projects, remappedProjectIds }
+  return { projects: floors, remappedProjectIds: remappedFloorIds }
 }

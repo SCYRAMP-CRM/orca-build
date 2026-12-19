@@ -22,6 +22,7 @@ import {
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { BotRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
+import { BotQuickButton } from './BotQuickButton'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
@@ -177,6 +178,7 @@ export function BotSidebarEntry({
               : BOT_WORKSPACE_LINE_INDENT
           }}
         >
+          <BotQuickButton bot={bot} />
           <BotSidebarList
             bot={bot}
             workspaces={workspaces}

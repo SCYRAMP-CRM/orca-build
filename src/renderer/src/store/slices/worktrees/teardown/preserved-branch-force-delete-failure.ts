@@ -95,7 +95,7 @@ function refusalReason(
         'Pending on more than one host.'
       )
     case 'project_unavailable':
-      return t('workspaceDeletion.branchRefusal.projectUnavailable', 'Project not found.')
+      return t('workspaceDeletion.branchRefusal.projectUnavailable', 'Floor not found.')
     case 'runtime_unavailable':
       return t('workspaceDeletion.branchRefusal.runtimeUnavailable', 'Host unavailable.')
     case 'folder_workspace':

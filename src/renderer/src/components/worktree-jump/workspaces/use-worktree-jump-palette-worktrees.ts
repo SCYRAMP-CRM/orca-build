@@ -19,7 +19,7 @@ import {
   EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
   getPairedDeviceIdsByEnvironment
 } from '../../../../../shared/workspace-view/workspace-creator-visibility'
-import { indexHiddenProjects } from '../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../shared/project/catalog/hidden-projects'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { EMPTY_SORTED_WORKTREES } from '../worktree-jump-palette-model'
 import { buildWorktreeJumpPaletteDocumentIndex } from '../tabs/worktree-jump-palette-document-index'
@@ -93,8 +93,8 @@ export function useWorktreeJumpPaletteWorktrees({
     unifiedTabsByWorktree,
     structuredChatSleptAtByPaneKey
   )
-  const hiddenProjects = useMemo(
-    () => indexHiddenProjects(repos, defaultHostId),
+  const hiddenFloors = useMemo(
+    () => indexHiddenFloors(repos, defaultHostId),
     [repos, defaultHostId]
   )
   const emptyQueryVisibleWorktrees = useMemo(() => {
@@ -114,7 +114,7 @@ export function useWorktreeJumpPaletteWorktrees({
       },
       buildDesktopWorkspaceRowFactReader({
         repoMap,
-        hiddenProjects,
+        hiddenProjects: hiddenFloors,
         defaultHostId,
         pairedDeviceIdsByEnvironment,
         tabsByWorktree,
@@ -138,7 +138,7 @@ export function useWorktreeJumpPaletteWorktrees({
     pairedDeviceIdsByEnvironment,
     ptyIdsByTabId,
     repoMap,
-    hiddenProjects,
+    hiddenFloors,
     defaultHostId,
     showSleepingWorkspaces,
     tabsByWorktree,
@@ -165,10 +165,10 @@ export function useWorktreeJumpPaletteWorktrees({
       hasQuery,
       allWorktrees: workspaces,
       emptyQueryWorktrees: switchableWorktreesForRows,
-      hiddenProjects
+      hiddenProjects: hiddenFloors
     })
     return hasQuery && filterPredicate ? scope.filter(filterPredicate.matchesWorktree) : scope
-  }, [workspaces, filterPredicate, hasQuery, switchableWorktreesForRows, hiddenProjects])
+  }, [workspaces, filterPredicate, hasQuery, switchableWorktreesForRows, hiddenFloors])
   const reuseSortedWorktrees = useMemo(() => createPaletteWorktreeArrayReuse(), [])
   const browserSortedWorktrees = useMemo(() => {
     if (!paletteStatusInputsActive) {
@@ -204,10 +204,10 @@ export function useWorktreeJumpPaletteWorktrees({
     () =>
       hasQuery
         ? browserSortedWorktrees.filter((worktree) =>
-            isPaletteSearchableWorktree(worktree, hiddenProjects)
+            isPaletteSearchableWorktree(worktree, hiddenFloors)
           )
         : searchScopeWorktrees,
-    [hasQuery, browserSortedWorktrees, searchScopeWorktrees, hiddenProjects]
+    [hasQuery, browserSortedWorktrees, searchScopeWorktrees, hiddenFloors]
   )
   const paletteWorktreeIndex = useMemo(
     () => buildPaletteWorktreeIndex(browserSortedWorktrees),

@@ -44,8 +44,8 @@ export function NativeChatAntigravityAuthChip({
   // Host-home chats follow API key and Agent Platform too; only Enterprise stays on new chats.
   const chatMethod = auth.ownLogin && method === 'oauth-business' ? 'oauth-personal' : method
   const label = antigravityChatAuthMethodLabel(chatMethod, t, { gateway }) ?? ''
-  const project = chatMethod === 'agent-platform' ? auth.detection?.adc.project : null
-  const shown = project ? `${label} · ${project}` : label
+  const floor = chatMethod === 'agent-platform' ? auth.detection?.adc.project : null
+  const shown = floor ? `${label} · ${floor}` : label
   // The host's current version; a chat started before an upgrade runs the older one until it restarts.
   const program = antigravityProgramLabel(auth.detection?.agyVersion, t)
   const Icon = chatMethod === 'oauth-personal' && gateway ? Globe : ICONS[chatMethod]

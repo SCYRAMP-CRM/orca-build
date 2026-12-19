@@ -4,13 +4,12 @@ import { readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createBuildGit } from './update-git.mjs'
 import { startUpdateBroker } from './update-broker.mjs'
 
 const loopback = '127.0.0.1'
-const launcherRoot = dirname(fileURLToPath(import.meta.url))
+const launcherRoot = import.meta.dirname
 const repo = dirname(launcherRoot)
 if (process.platform !== 'win32' || process.arch !== 'x64') {
   throw new Error('This laptop Build requires Windows x64.')
@@ -18,11 +17,13 @@ if (process.platform !== 'win32' || process.arch !== 'x64') {
 const serverRoot = join(launcherRoot, 'out', 'orcad')
 const webRoot = join(launcherRoot, 'out', 'web')
 const stopFile = join(serverRoot, '.orcad-stop-request')
-const arguments_ = parseArgs({ options: {
-  port: { type: 'string' },
-  profile: { type: 'string' },
-  'open-browser': { type: 'boolean' }
-} }).values
+const arguments_ = parseArgs({
+  options: {
+    port: { type: 'string' },
+    profile: { type: 'string' },
+    'open-browser': { type: 'boolean' }
+  }
+}).values
 let port = Number(arguments_.port)
 if (!arguments_.profile || !Number.isInteger(port) || port < 0 || port > 65535) {
   throw new Error('Run Start.cmd to select the laptop profile and loopback port.')
@@ -49,7 +50,7 @@ async function runtimeNode() {
   if (!/^[a-f0-9]{64}$/.test(digest)) {
     throw new Error('The installed Build has an invalid runtime marker.')
   }
-  const runtime = join(launcherRoot, 'out', 'runtimes', 'node-' + digest, 'node.exe')
+  const runtime = join(launcherRoot, 'out', 'runtimes', `node-${digest}`, 'node.exe')
   if (!(await stat(runtime)).isFile()) {
     throw new Error('The installed Build runtime is missing.')
   }
@@ -60,7 +61,9 @@ function exitWithChildFailure(result) {
   if (!shuttingDown && !stopping) {
     if (result.error || result.code !== 0) {
       process.exitCode = 1
-      process.stderr.write('Orca stopped before the supervisor exited. See the runtime output above.\n')
+      process.stderr.write(
+        'Orca stopped before the supervisor exited. See the runtime output above.\n'
+      )
     }
     broker.close()
     lease.close()
@@ -75,20 +78,33 @@ async function launch(firstLaunch = false) {
   if (shuttingDown) {
     throw new Error('Orca is shutting down.')
   }
-  child = spawn(node, [
-    join(serverRoot, 'orcad-server.js'), '--json', '--bind', loopback, '--port', String(port),
-    '--refuse-public', '--pairing-address', loopback, '--web-client-root', webRoot
-  ], {
-    cwd: launcherRoot,
-    env: {
-      ...process.env,
-      ORCA_USER_DATA: arguments_.profile,
-      ORCA_LAPTOP_UPDATE_PORT: String(broker.port),
-      ORCA_LAPTOP_UPDATE_TOKEN: broker.token
-    },
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'inherit']
-  })
+  child = spawn(
+    node,
+    [
+      join(serverRoot, 'orcad-server.js'),
+      '--json',
+      '--bind',
+      loopback,
+      '--port',
+      String(port),
+      '--refuse-public',
+      '--pairing-address',
+      loopback,
+      '--web-client-root',
+      webRoot
+    ],
+    {
+      cwd: launcherRoot,
+      env: {
+        ...process.env,
+        ORCA_USER_DATA: arguments_.profile,
+        ORCA_LAPTOP_UPDATE_PORT: String(broker.port),
+        ORCA_LAPTOP_UPDATE_TOKEN: broker.token
+      },
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'inherit']
+    }
+  )
   const started = child
   const reader = createInterface({ input: started.stdout })
   const exited = new Promise((resolve) => {
@@ -126,8 +142,13 @@ async function launch(firstLaunch = false) {
   const display = { type: 'orca_laptop_ready', port }
   if (firstLaunch && arguments_['open-browser'] && pairing) {
     const url = new URL(pairing)
-    if (url.protocol === 'http:' && url.hostname === loopback && Number(url.port) === port &&
-        url.pathname === '/web-index.html' && url.hash.startsWith('#pairing=')) {
+    if (
+      url.protocol === 'http:' &&
+      url.hostname === loopback &&
+      Number(url.port) === port &&
+      url.pathname === '/web-index.html' &&
+      url.hash.startsWith('#pairing=')
+    ) {
       display.browser = url.href
     }
   }
@@ -144,9 +165,12 @@ async function stop() {
     await writeFile(stopFile, '', { flag: 'wx' })
     let deadline
     try {
-      const result = await Promise.race([requested, new Promise((resolve, reject) => {
-        deadline = setTimeout(() => reject(new Error('Orca shutdown timed out.')), 45_000)
-      })])
+      const result = await Promise.race([
+        requested,
+        new Promise((resolve, reject) => {
+          deadline = setTimeout(() => reject(new Error('Orca shutdown timed out.')), 45_000)
+        })
+      ])
       if (result.code !== 0 || result.signal || result.error) {
         throw new Error('Orca did not exit cleanly.')
       }
@@ -159,19 +183,23 @@ async function stop() {
   }
 }
 
-const checkoutKey = createHash('sha256').update((await realpath(repo)).toLowerCase()).digest('hex')
+const checkoutKey = createHash('sha256')
+  .update((await realpath(repo)).toLowerCase())
+  .digest('hex')
 lease = createServer((socket) => socket.destroy())
 try {
   await new Promise((resolve, reject) => {
     lease.once('error', reject)
-    lease.listen('\\\\.\\pipe\\orca-laptop-update-' + checkoutKey, () => {
+    lease.listen(`\\\\.\\pipe\\orca-laptop-update-${checkoutKey}`, () => {
       lease.removeListener('error', reject)
       resolve()
     })
   })
 } catch (error) {
   if (error.code === 'EADDRINUSE' || error.code === 'EACCES') {
-    throw new Error('Orca is already running from this checkout. Stop that copy before starting another.')
+    throw new Error(
+      'Orca is already running from this checkout. Stop that copy before starting another.'
+    )
   }
   throw new Error('Could not reserve this checkout for Orca Build.')
 }
@@ -203,5 +231,5 @@ try {
   broker?.close()
   await shutdown()
   process.exitCode = 1
-  process.stderr.write(error.message + '\n')
+  process.stderr.write(`${error.message}\n`)
 }

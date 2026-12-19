@@ -23,7 +23,7 @@ function readers({ gate, shared }: Gate) {
     policyBlocked: gate.wslHostsPolicyBlocked(),
     state: gate.wslHostsGateState(),
     policy: gate.wslHostsAppliedPolicyState(),
-    movedProjects: gate.wslHostsAppliedMovedProjects(),
+    movedProjects: gate.wslHostsAppliedMovedFloors(),
     sharedServing: shared.isWslHostsServing(process.env),
     publishedState: process.env[GATE_STATE_ENV]
   }

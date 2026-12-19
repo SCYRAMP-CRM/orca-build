@@ -60,20 +60,20 @@ export async function resolveSkillDiscoveryTarget(
   target: SkillDiscoveryTarget | undefined,
   options: { refuseStoppedWslDistro?: boolean } = {}
 ): Promise<ResolvedSkillDiscoveryTarget> {
-  const projectRuntime = target?.projectRuntime
-  if (projectRuntime?.status === 'repair-required') {
+  const floorRuntime = target?.projectRuntime
+  if (floorRuntime?.status === 'repair-required') {
     throw new Error(
-      `Project runtime requires repair before skill discovery: ${projectRuntime.repair.reason}`
+      `Project runtime requires repair before skill discovery: ${floorRuntime.repair.reason}`
     )
   }
 
   const wslRequested =
-    (projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl') ||
-    (!projectRuntime && target?.runtime === 'wsl')
+    (floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl') ||
+    (!floorRuntime && target?.runtime === 'wsl')
   const wslDistro =
-    projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl'
-      ? projectRuntime.runtime.distro
-      : !projectRuntime && target?.runtime === 'wsl'
+    floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl'
+      ? floorRuntime.runtime.distro
+      : !floorRuntime && target?.runtime === 'wsl'
         ? target.wslDistro?.trim() || getDefaultWslDistro()
         : null
   if (wslRequested && !wslDistro) {

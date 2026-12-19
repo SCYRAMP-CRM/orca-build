@@ -8,7 +8,7 @@ import type {
   SetupRunPolicy
 } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import {
-  isProjectGroupHookTrustKey,
+  isFloorGroupHookTrustKey,
   type WorkspaceHookOwner
 } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { isOrcaHookRepoIdOnSeveralHosts } from '../../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
@@ -109,7 +109,7 @@ export function RepositoryHooksSection({
   const hasSharedArchiveScript = showArchive && Boolean(sharedArchiveScript?.trim())
   const hasSharedScript = hasSharedSetupScript || hasSharedArchiveScript
   const showOrcaYamlApproval =
-    hasSharedScript && !isProjectGroupHookTrustKey(repo.id) && !isRepoIdOnSeveralHosts
+    hasSharedScript && !isFloorGroupHookTrustKey(repo.id) && !isRepoIdOnSeveralHosts
   const hasLocalScript = Boolean(
     hookSettingsDraft.scripts.setup?.trim() ||
     (showArchive && hookSettingsDraft.scripts.archive?.trim())

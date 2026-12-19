@@ -31,7 +31,7 @@ const ServerFolderWorkspacesSchema = lazyZodSchema(() =>
   })
 )
 
-const ServerProjectGroupsSchema = lazyZodSchema(() =>
+const ServerFloorGroupsSchema = lazyZodSchema(() =>
   z.object({
     groups: z.array(
       z.object({
@@ -53,7 +53,7 @@ export async function listRemoteOrcadFolderCatalog(
   ])
   return {
     folderWorkspaces: ServerFolderWorkspacesSchema.parse(folders).folderWorkspaces,
-    projectGroups: ServerProjectGroupsSchema.parse(groups).groups.map((group) => ({
+    projectGroups: ServerFloorGroupsSchema.parse(groups).groups.map((group) => ({
       ...group,
       parentGroupId: group.parentGroupId ?? null
     }))

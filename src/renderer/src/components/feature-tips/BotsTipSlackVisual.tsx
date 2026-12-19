@@ -53,7 +53,7 @@ export const BotsTipSlackVisual = memo(function BotsTipSlackVisual({
 }): JSX.Element {
   const t = useTranslate()
   const p = SLACK_PAGE
-  const releaseBot = t('featureTips.botsTeammate.releaseBot', 'Release bot')
+  const releaseBot = t('featureTips.botsTeammate.releaseBot', 'Release agent')
   const agents = [
     { agent: 'claude', name: t('featureTips.botsTeammate.taskDesktop', 'Desktop settings layout') },
     { agent: 'codex', name: t('featureTips.botsTeammate.taskMobile', 'Mobile settings screen') },
@@ -157,7 +157,7 @@ export const BotsTipSlackVisual = memo(function BotsTipSlackVisual({
             <div>
               <BotMessage
                 avatar={BOT_MASCOT_URLS.E1}
-                name={t('featureTips.botsTeammate.reviewBot', 'Review bot')}
+                name={t('featureTips.botsTeammate.reviewBot', 'Review agent')}
                 time="9:55 AM"
               >
                 <div className="bt-sl-text">

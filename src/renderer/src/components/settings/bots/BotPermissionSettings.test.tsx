@@ -166,9 +166,9 @@ describe('BotPermissionSettings', () => {
     // Default badge sits outside role="radio", carries the tooltip text, and opens Settings → Agents.
     const badge = screen.getByRole('button', { name: 'Default' })
     expect(badge.closest('[role="radio"]')).toBeNull()
-    expect(badge.getAttribute('aria-description')).toBe('From Settings → Agents')
+    expect(badge.getAttribute('aria-description')).toBe('From Settings → Provider engines')
     // No separate source line rendered inline under the mode.
-    expect(screen.queryByText('From Settings → Agents')).toBeNull()
+    expect(screen.queryByText('From Settings → Provider engines')).toBeNull()
 
     fireEvent.click(badge)
     expect(update).not.toHaveBeenCalled()
@@ -242,7 +242,7 @@ describe('BotPermissionSettings', () => {
 
     const badge = screen.getByRole('button', { name: 'Default' })
     const expectedTooltip =
-      'From Settings → Agents on studio-mini. Codex has no Accept edits, so it starts in Ask for approval.'
+      'From Settings → Provider engines on studio-mini. Codex has no Accept edits, so it starts in Ask for approval.'
     expect(badge.getAttribute('aria-description')).toBe(expectedTooltip)
     // Fallback text is in the tooltip, not a separate inline line.
     expect(screen.queryByText(expectedTooltip)).toBeNull()
@@ -307,7 +307,7 @@ describe('BotPermissionSettings', () => {
     expect(screen.getByTestId('row-value').textContent).toBe('studio-mini offline')
     expect(screen.getByText(/can’t read studio-mini right now/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Default' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Settings → Agents' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Settings → Provider engines' })).toBeNull()
     for (const radio of screen.getAllByRole('radio')) {
       expect(radio.getAttribute('aria-checked')).toBe('false')
     }

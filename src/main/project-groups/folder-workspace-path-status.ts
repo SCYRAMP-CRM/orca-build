@@ -9,15 +9,15 @@ import type {
   FolderWorkspacePathStatus,
   FolderWorkspacePathStatusRequest
 } from '../../shared/folder-workspaces/folder-workspace-path-status'
-import { getProjectGroupSubtreeIds } from '../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../shared/project/groups/project-groups'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import { blockedWslDistroForPath } from '../wsl/filesystem/wsl-unc-access-gate'
 
 type FolderWorkspacePathStatusStore = {
   getRepos: () => Repo[]
-  getProjectGroups?: () => ProjectGroup[]
+  getProjectGroups?: () => FloorGroup[]
   getFolderWorkspaces?: () => FolderWorkspace[]
 }
 
@@ -30,11 +30,11 @@ function getFolderScopeCandidateRepos(args: {
   folderPath: string
   projectGroupId?: string | null
   connectionId?: string | null
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repos: readonly Repo[]
 }): Repo[] {
   const groupIds = args.projectGroupId
-    ? getProjectGroupSubtreeIds(args.projectGroups, args.projectGroupId)
+    ? getFloorGroupSubtreeIds(args.projectGroups, args.projectGroupId)
     : null
   const groupRepos = groupIds
     ? args.repos.filter(
@@ -66,7 +66,7 @@ export function inferFolderWorkspacePathConnection(args: {
   folderPath: string
   projectGroupId?: string | null
   connectionId?: string | null
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repos: readonly Repo[]
 }): FolderWorkspacePathConnectionResolution {
   const candidateRepos = getFolderScopeCandidateRepos(args)
@@ -150,7 +150,7 @@ export async function getFolderWorkspacePathStatusForPath(args: {
   folderPath: string
   projectGroupId?: string | null
   connectionId?: string | null
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repos: readonly Repo[]
 }): Promise<FolderWorkspacePathStatus> {
   const connection = inferFolderWorkspacePathConnection(args)

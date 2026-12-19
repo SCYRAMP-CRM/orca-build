@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { access, chmod, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   ORCAD_CLI_ENTRY_FILENAME,
@@ -8,17 +7,33 @@ import {
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { nodeFileContentsEqual } from '../../../shared/file-content/node-file-content-equality'
 import { buildUnixCliLauncher } from '../../cli/launchers/cli-dev-launcher'
-import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
+import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
 import { isBunAotExecutable } from '../../../shared/runtime/bun-compiled-executable'
 import {
   isBunCompiledExecutable,
-  resolveOrcadInstallRoot,
+  resolveOrcadInstallRootAsync,
   resolveUserDataPath
 } from '../host-runtime/orcad-app-paths'
 
 // The native Windows launcher selects server mode when this sibling config exists.
 export const ORCAD_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME = 'orca-launcher.cfg'
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
+
+// Launchers are generated files. Stage beside the destination so a failed write never
+// truncates a working executable, and Windows can retry the same atomic rename.
+async function publishLauncherFile(
+  target: string,
+  contents: string | Uint8Array,
+  options?: { mode: number }
+): Promise<void> {
+  const temporary = `${target}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temporary, contents, { flag: 'wx', mode: options?.mode ?? 0o600 })
+    await renameFileWithWindowsRetryAsync(temporary, target)
+  } finally {
+    await rm(temporary, { force: true }).catch(() => undefined)
+  }
+}
 
 let launcherPath: string | null = null
 
@@ -28,11 +43,17 @@ export function getOrcadCliLauncherPath(): string | null {
 
 export async function prepareOrcadCliLauncher(): Promise<void> {
   launcherPath = null
-  const installRoot = resolveOrcadInstallRoot()
+  const installRoot = await resolveOrcadInstallRootAsync()
   const entry = join(installRoot, ...ORCAD_CLI_ENTRY_FILENAME.split('/'))
   const aotRuntime = isBunAotExecutable()
   // Older slots and source-only runs may lack the CLI (AOT binaries compile the CLI internally).
-  if (!aotRuntime && !existsSync(entry)) {
+  if (
+    !aotRuntime &&
+    !(await access(entry).then(
+      () => true,
+      () => false
+    ))
+  ) {
     return
   }
   const userDataPath = resolveUserDataPath()
@@ -54,7 +75,7 @@ export async function prepareOrcadCliLauncher(): Promise<void> {
     const path = join(binDir, name)
     const current = await readFile(path, 'utf8').catch(() => null)
     if (current !== script) {
-      writeFileAtomically(path, script, { mode: 0o700 })
+      await publishLauncherFile(path, script, { mode: 0o700 })
     }
     await chmod(path, 0o700)
   }
@@ -84,7 +105,12 @@ async function prepareWindowsLauncher(
   binDir: string
 ): Promise<string | null> {
   const source = join(installRoot, ...ORCAD_WINDOWS_CLI_LAUNCHER_FILENAME.split('/'))
-  if (!existsSync(source)) {
+  if (
+    !(await access(source).then(
+      () => true,
+      () => false
+    ))
+  ) {
     return null
   }
   const path = join(binDir, 'orca.exe')
@@ -93,11 +119,11 @@ async function prepareWindowsLauncher(
   const binary = await readFile(source)
   if (!(await nodeFileContentsEqual(path, binary).catch(() => false))) {
     try {
-      writeFileAtomically(path, binary)
+      await publishLauncherFile(path, binary)
     } catch {
       // Windows locks running images against overwrite but allows retirement by rename.
       await rename(path, `${path}.${randomUUID()}${RETIRED_LAUNCHER_SUFFIX}`)
-      writeFileAtomically(path, binary)
+      await publishLauncherFile(path, binary)
     }
   }
   const configPath = join(binDir, ORCAD_WINDOWS_CLI_LAUNCHER_CONFIG_FILENAME)
@@ -108,7 +134,7 @@ async function prepareWindowsLauncher(
     isBunAotExecutable() ? 'bun-aot' : isBunCompiledExecutable() ? 'bun-compiled' : 'node'
   )
   if ((await readFile(configPath, 'utf8').catch(() => null)) !== config) {
-    writeFileAtomically(configPath, config)
+    await publishLauncherFile(configPath, config)
   }
   return path
 }

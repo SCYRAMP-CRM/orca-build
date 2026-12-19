@@ -16,7 +16,7 @@ vi.mock('../../wsl/filesystem/wsl-automount-root', async (importOriginal) => ({
   onWslAutomountRootsChanged: () => {}
 }))
 
-import { installProjectRuntimeGitRouter } from './project-runtime-git-router'
+import { installFloorRuntimeGitRouter } from './project-runtime-git-router'
 
 const realPlatform = process.platform
 beforeEach(() => {
@@ -31,7 +31,7 @@ afterEach(() => {
 it('routes by default and stops when the WSL hosts switch is turned off', () => {
   let settings: { experimentalWslHosts?: boolean } = {}
   let written: (domains: readonly string[] | undefined) => void = () => {}
-  installProjectRuntimeGitRouter({
+  installFloorRuntimeGitRouter({
     getRepos: () => [],
     getProjects: () => [],
     getSettings: () => settings,

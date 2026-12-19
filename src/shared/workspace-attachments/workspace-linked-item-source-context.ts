@@ -56,10 +56,10 @@ export function isWorkspaceLinkedItemSourceContextMatch(
   const siteUrl = parseJiraIssueUrl(
     `${identity.siteUrl.replace(/\/+$/g, '')}/browse/${itemUrl.issueKey}`
   )
-  const projectKey = itemUrl.issueKey.slice(0, itemUrl.issueKey.lastIndexOf('-'))
+  const floorKey = itemUrl.issueKey.slice(0, itemUrl.issueKey.lastIndexOf('-'))
   return (
     item.jiraIdentifier.toUpperCase() === itemUrl.issueKey &&
-    identity.projectKey.toUpperCase() === projectKey &&
+    identity.projectKey.toUpperCase() === floorKey &&
     siteUrl !== null &&
     itemUrl.origin === siteUrl.origin &&
     itemUrl.sitePath === siteUrl.sitePath

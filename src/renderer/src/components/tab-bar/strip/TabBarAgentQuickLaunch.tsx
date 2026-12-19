@@ -8,10 +8,8 @@ import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/i
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
 import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
-import {
-  agentMenuRowReady,
-  type NewTabAgentMenuRow
-} from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import type { NewTabAgentMenuRow } from '../../../../../shared/agent-launch/picker/agent-launch-picker-rows'
+import { isAgentMenuZeroReady } from '../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import {
   chatUnavailableLabel,
@@ -35,7 +33,8 @@ function bestRowFor(
   agent: TuiAgent
 ): NewTabAgentMenuRow | null {
   const own = rows.filter((row) => row.agent === agent)
-  return own.find(agentMenuRowReady) ?? own.find((row) => row.kind === 'chat') ?? own[0] ?? null
+  const ready = own.find((row) => !isAgentMenuZeroReady({ state: 'settled', rows: [row] }))
+  return ready ?? own.find((row) => row.kind === 'chat') ?? own[0] ?? null
 }
 
 function choiceFor(agent: TuiAgent, model: NewTabAgentMenuModel, t: Translate): QuickLaunchChoice {
@@ -81,8 +80,7 @@ function QuickLaunchGroup({
     <div
       role="group"
       aria-label={t('tabBar.agentQuickLaunch.label', 'Start an agent')}
-      className="my-auto ml-0.5 flex shrink-0 items-center gap-0.5 @max-[260px]/tab-strip:hidden"
-      style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+      className="my-auto ml-0.5 flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag] @max-[260px]/tab-strip:hidden"
     >
       {QUICK_LAUNCH_AGENTS.map((agent) => {
         const { row, title, blocked } = choiceOf(agent)

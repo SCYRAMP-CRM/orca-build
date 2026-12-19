@@ -4,7 +4,7 @@ import { registerBunAotRuntimeHandlers } from '../bun-aot-runtime'
 import { registerWslDistroUnregisteredHandler } from '../wsl/wsl-distro-unregistered-handler'
 import { canCreateWslHostService } from '../wsl/wsl-host-service-availability'
 import { registerNonWindowsWslIpcStubs } from '../wsl/non-windows-wsl-ipc-stubs'
-import { installProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
+import { installFloorRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
 import type { Store } from '../../persistence/loading-store/store'
 import { resolveDesktopAuthorizedPath } from '../filesystem/access/local-file-access-resolution'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -186,16 +186,16 @@ export async function registerCoreHandlers(
       lifecycleOptions.hostInitialization
     )
     if (process.platform === 'win32' || canCreateWslHostService()) {
-      const [{ registerWslMoveWiring }, { registerWslDriveProjectHandlers }] = await Promise.all([
+      const [{ registerWslMoveWiring }, { registerWslDriveFloorHandlers }] = await Promise.all([
         import('../wsl/wsl-move-driver-wiring'),
         import('../wsl/wsl-drive-project-handlers')
       ])
       registerWslMoveWiring(store, runtime)
-      registerWslDriveProjectHandlers(store, runtime)
+      registerWslDriveFloorHandlers(store, runtime)
     } else {
       registerNonWindowsWslIpcStubs()
     }
-    installProjectRuntimeGitRouter(store)
+    installFloorRuntimeGitRouter(store)
     registerLazyEphemeralVmHandlers(store, pluginService)
     // Session history and terminal resume are not chats; skip booting an empty chat journal host.
     const ensureStructuredSessionOwnership = async () => {

@@ -512,7 +512,7 @@ function PollingHost({
   return null
 }
 
-const shownProject = { host: 'gitlab.com', path: 'me/app' }
+const shownFloor = { host: 'gitlab.com', path: 'me/app' }
 
 function gitLabDetails(path: string) {
   return {
@@ -522,7 +522,7 @@ function gitLabDetails(path: string) {
 }
 
 function gitLabPollingModel(
-  gitlabProject?: typeof shownProject,
+  gitlabProject?: typeof shownFloor,
   set = setters(),
   asyncResultKeyRef: { current: string } = { current: '' }
 ): ChecksPanelPollingInput {
@@ -570,7 +570,7 @@ describe('GitLab details project', () => {
     await act(async () => vi.advanceTimersByTimeAsync(0))
     const reads = workItemDetails.mock.calls.length
     act(() =>
-      root.render(<PollingHost model={gitLabPollingModel(shownProject, set, asyncResultKeyRef)} />)
+      root.render(<PollingHost model={gitLabPollingModel(shownFloor, set, asyncResultKeyRef)} />)
     )
     await act(async () => vi.advanceTimersByTimeAsync(0))
     expect(workItemDetails.mock.calls.length).toBeGreaterThan(reads)
@@ -580,7 +580,7 @@ describe('GitLab details project', () => {
     // The read made before the project was known answers last, from the remote's project.
     await act(async () => answers.at(-1)?.(gitLabDetails('me/app')))
     await act(async () => answers[0](gitLabDetails('upstream/app')))
-    expect(gitLabProjectRefRef.current).toEqual(shownProject)
+    expect(gitLabProjectRefRef.current).toEqual(shownFloor)
     expect(set.setComments).toHaveBeenLastCalledWith([expect.objectContaining({ body: 'me/app' })])
   })
 
@@ -592,7 +592,7 @@ describe('GitLab details project', () => {
     act(() =>
       root.render(
         <PollingHost
-          model={gitLabPollingModel(shownProject, set)}
+          model={gitLabPollingModel(shownFloor, set)}
           onFetch={(fetch) => {
             fetchGitLabDetails = fetch
           }}

@@ -20,7 +20,7 @@ import { resolveComposerActiveRepoId } from '@/lib/workspace/creation/new-worksp
 import type { QuickActionPaletteItem, SettingsPaletteItem } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteOpenTabs } from '../tabs/use-worktree-jump-palette-open-tabs'
-import type { WorktreeJumpPaletteProjectTargets } from './use-worktree-jump-palette-project-targets'
+import type { WorktreeJumpPaletteFloorTargets } from './use-worktree-jump-palette-project-targets'
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 import type { WorktreeJumpPaletteWorktrees } from './use-worktree-jump-palette-worktrees'
 import { recomputeOn } from '@/lib/recompute-on'
@@ -46,7 +46,7 @@ function getComposerPrefetchRepoId(
 
 type WorktreeJumpPaletteQuickActionsInput = WorktreeJumpPaletteStoreState &
   Pick<WorktreeJumpPaletteLocalState, 'activeGroupSnapshotRef' | 'deferredQuery'> &
-  WorktreeJumpPaletteProjectTargets &
+  WorktreeJumpPaletteFloorTargets &
   Pick<WorktreeJumpPaletteWorktrees, 'isLoading'> &
   Pick<WorktreeJumpPaletteOpenTabs, never>
 

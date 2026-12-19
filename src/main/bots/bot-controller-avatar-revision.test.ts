@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
 import type { Store } from '../persistence/loading-store/store'
 import { BOT_AVATAR_FILE, mascotAvatar } from '../../shared/bot-avatar'
-import { RuntimeProjectGroupController } from '../runtime/repositories/runtime-project-group-controller'
+import { RuntimeFloorGroupController } from '../runtime/repositories/runtime-project-group-controller'
 import { BotController } from './bot-controller'
 import { botsRootFolder, localBotHomeFilesystem } from './bot-home'
 
@@ -40,7 +40,7 @@ describe('BotController', () => {
     testState.dir = mkdtempSync(join(tmpdir(), 'orca-bots-profile-'))
     osHome.dir = mkdtempSync(join(tmpdir(), 'orca-bots-home-'))
     store = createStore()
-    const projectGroups = new RuntimeProjectGroupController({
+    const floorGroups = new RuntimeFloorGroupController({
       getStore: () => store,
       resolveRepo: vi.fn(),
       notifyReposChanged: vi.fn(),
@@ -54,7 +54,7 @@ describe('BotController', () => {
       getStore: () => store,
       notifyBotsWritten: vi.fn(),
       createFolderWorkspace: async (input) =>
-        (await projectGroups.createFolderWorkspace(input)).folderWorkspace,
+        (await floorGroups.createFolderWorkspace(input)).folderWorkspace,
       deleteFolderWorkspace: vi.fn(async () => undefined),
       deleteBotAutomations: vi.fn(async () => undefined),
       leaveBotGroups: vi.fn(async () => {}),

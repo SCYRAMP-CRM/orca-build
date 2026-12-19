@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type {
   Repo,
   WorktreeVisibilityDefaults
@@ -20,28 +20,28 @@ import {
   stopRepoHeaderKeyboardToggle
 } from './header-event-guards'
 
-const LazyRepoHeaderProjectActionsMenuContent = lazyWithRetry(
+const LazyRepoHeaderFloorActionsMenuContent = lazyWithRetry(
   () =>
     import('./RepoHeaderProjectActionsMenuContent').then((module) => ({
-      default: module.RepoHeaderProjectActionsMenuContent
+      default: module.RepoHeaderFloorActionsMenuContent
     })),
   { reloadKey: 'repo-header-project-actions-menu-content' }
 )
 
-export type RepoHeaderProjectActions = {
+export type RepoHeaderFloorActions = {
   getWorktreeVisibilityDefaults: (repo: Repo) => WorktreeVisibilityDefaults | undefined
-  onOpenRepoSettings: (projectId: string, sectionId?: string) => void
+  onOpenRepoSettings: (floorId: string, sectionId?: string) => void
   onOpenWorktreeVisibility: (repo: Repo) => void
   onCreateGroupFromRepo: (repo: Repo) => void
-  onMoveProjectToGroup: (repo: Repo, groupId: string) => void
-  onRemoveProjectFromGroup: (repo: Repo) => void
-  onRemoveProject: (repo: Repo) => void
+  onMoveFloorToGroup: (repo: Repo, groupId: string) => void
+  onRemoveFloorFromGroup: (repo: Repo) => void
+  onRemoveFloor: (repo: Repo) => void
   /** `pinHost`: the header's rows all sit on its repo's host; `hostLocalized`: header is scoped under a host section. */
   onCreateForRepo: (repo: Repo, options: { pinHost: boolean; hostLocalized?: boolean }) => void
 }
 
 // Memoized: the sidebar re-renders every header row when the active workspace changes.
-export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjectActionsMenu({
+export const RepoHeaderFloorActionsMenu = React.memo(function RepoHeaderProjectActionsMenu({
   repo,
   hostRepos,
   label,
@@ -52,8 +52,8 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
   /** A header spanning hosts: every copy it shows, which Hide hides together. */
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
-  projectGroups: readonly ProjectGroup[]
-  actions: RepoHeaderProjectActions
+  projectGroups: readonly FloorGroup[]
+  actions: RepoHeaderFloorActions
 }): React.JSX.Element {
   const t = useTranslate()
   // Memoized: subscribe so a language change still repaints its labels.
@@ -73,7 +73,7 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
               data-repo-header-action=""
               aria-label={t(
                 'auto.components.sidebar.WorktreeList.609633a9e6',
-                'Project actions for {{value0}}',
+                'Floor actions for {{value0}}',
                 { value0: label }
               )}
               onClick={(event) => event.stopPropagation()}
@@ -85,12 +85,12 @@ export const RepoHeaderProjectActionsMenu = React.memo(function RepoHeaderProjec
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          {t('auto.components.sidebar.WorktreeList.2ef41bf9a7', 'Project actions')}
+          {t('auto.components.sidebar.WorktreeList.2ef41bf9a7', 'Floor actions')}
         </TooltipContent>
       </Tooltip>
       {hasOpened ? (
         <React.Suspense fallback={null}>
-          <LazyRepoHeaderProjectActionsMenuContent
+          <LazyRepoHeaderFloorActionsMenuContent
             repo={repo}
             hostRepos={hostRepos}
             label={label}
@@ -114,7 +114,7 @@ export const RepoHeaderCreateWorkspaceButton = React.memo(function RepoHeaderCre
   label: string
   pinHost?: boolean
   hostLocalized?: boolean
-  onCreateForRepo: RepoHeaderProjectActions['onCreateForRepo']
+  onCreateForRepo: RepoHeaderFloorActions['onCreateForRepo']
 }): React.JSX.Element {
   const t = useTranslate()
   // Memoized: subscribe so a language change still repaints its labels.

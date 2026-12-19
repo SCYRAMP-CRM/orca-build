@@ -30,7 +30,7 @@ const props = {
 } satisfies WslHostRowProps
 
 /** A host whose distro still has projects opened from Windows: the row offers Move in view. */
-export const legacyProjects = defineFixture({
+export const legacyFloors = defineFixture({
   width: 640,
   store: { repos: [legacyRepo('api'), legacyRepo('web')] },
   render: () => <WslHostRow {...props} />

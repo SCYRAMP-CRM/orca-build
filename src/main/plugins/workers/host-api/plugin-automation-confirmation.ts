@@ -40,7 +40,7 @@ async function confirmationIdentity(
   ctx: PluginHostMethodContext,
   automation: PluginAutomationRecord
 ): Promise<PluginConfirmationAutomation> {
-  const projectId = automation.runContext?.repoId ?? automation.projectId
+  const floorId = automation.runContext?.repoId ?? automation.projectId
   const { repos } = repoListAnswer.parse(await rpc(ctx.services)('repo.list', {}))
   const workspacePath =
     automation.workspaceMode === 'existing' && automation.workspaceId
@@ -56,7 +56,7 @@ async function confirmationIdentity(
   return {
     id: automation.id,
     name: automation.name,
-    project: repos.find((repo) => repo.id === projectId)?.displayName || null,
+    project: repos.find((repo) => repo.id === floorId)?.displayName || null,
     workspace,
     schedule: automation.rrule
   }

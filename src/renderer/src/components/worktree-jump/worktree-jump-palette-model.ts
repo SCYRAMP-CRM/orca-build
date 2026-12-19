@@ -8,8 +8,8 @@ import type {
   CmdJSettingsResult
 } from '@/components/cmd-j/palette-results'
 import type {
-  CmdJProjectSearchResult,
-  CmdJRankedProjectSearchResult
+  CmdJFloorSearchResult,
+  CmdJRankedFloorSearchResult
 } from '@/components/cmd-j/palette-project-results'
 import type { RecentWorkspaceTabRow } from '@/lib/workspace/search/palette/recent-workspace-tab-rows'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -58,10 +58,10 @@ export type QuickActionPaletteItem = {
   result: CmdJActionResult & Pick<CmdJRankedMiddleResult, 'qualityClass'>
 }
 
-export type ProjectTargetPaletteItem = {
+export type FloorTargetPaletteItem = {
   id: string
   type: 'project-target'
-  result: CmdJProjectSearchResult & Pick<CmdJRankedProjectSearchResult, 'qualityClass'>
+  result: CmdJFloorSearchResult & Pick<CmdJRankedFloorSearchResult, 'qualityClass'>
 }
 
 export type ExtraPaletteItem = {
@@ -93,7 +93,7 @@ export type CreateWorktreePaletteItem = {
 export type PaletteItem =
   | TaskPaletteItem
   | WorktreePaletteItem
-  | ProjectTargetPaletteItem
+  | FloorTargetPaletteItem
   | SettingsPaletteItem
   | QuickActionPaletteItem
   | BrowserPaletteItem

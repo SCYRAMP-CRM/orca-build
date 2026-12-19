@@ -60,39 +60,39 @@ function parseGitHttpPath(
   if (gitIndex < 1 || gitIndex + 1 >= parts.length) {
     return null
   }
-  const project = parts[gitIndex - 1]
+  const floor = parts[gitIndex - 1]
   const repository = parts[gitIndex + 1]
-  if (!project || !repository) {
+  if (!floor || !repository) {
     return null
   }
   return {
     prefix: parts.slice(0, gitIndex - 1),
-    project,
+    project: floor,
     repository
   }
 }
 
 // Azure's cloud clone URLs omit the project when the repository has the same name.
-function restoreOmittedProject(parts: string[], projectIndex: number): string[] {
-  const repository = parts[projectIndex + 1]
-  return repository && parts[projectIndex].toLowerCase() === '_git'
-    ? parts.toSpliced(projectIndex, 0, repository)
+function restoreOmittedFloor(parts: string[], floorIndex: number): string[] {
+  const repository = parts[floorIndex + 1]
+  return repository && parts[floorIndex].toLowerCase() === '_git'
+    ? parts.toSpliced(floorIndex, 0, repository)
     : parts
 }
 
 function makeCloudRef(
   host: string,
   organization: string,
-  project: string,
+  floor: string,
   repository: string
 ): AzureDevOpsRepoRef {
   return {
     host: host.toLowerCase(),
     organization,
-    project,
+    project: floor,
     repository,
-    apiBaseUrl: joinUrl('https://dev.azure.com', [organization, project]),
-    webBaseUrl: joinUrl('https://dev.azure.com', [organization, project, '_git', repository])
+    apiBaseUrl: joinUrl('https://dev.azure.com', [organization, floor]),
+    webBaseUrl: joinUrl('https://dev.azure.com', [organization, floor, '_git', repository])
   }
 }
 
@@ -100,21 +100,21 @@ function makeServerRef(
   host: string,
   origin: string,
   prefix: readonly string[],
-  project: string,
+  floor: string,
   repository: string
 ): AzureDevOpsRepoRef {
   return {
     host: host.toLowerCase(),
     organization: null,
-    project,
+    project: floor,
     repository,
-    apiBaseUrl: joinUrl(origin, [...prefix, project]),
-    webBaseUrl: joinUrl(origin, [...prefix, project, '_git', repository])
+    apiBaseUrl: joinUrl(origin, [...prefix, floor]),
+    webBaseUrl: joinUrl(origin, [...prefix, floor, '_git', repository])
   }
 }
 
 function parseDevAzureUrl(url: URL): AzureDevOpsRepoRef | null {
-  const parsed = parseGitHttpPath(restoreOmittedProject(splitPath(url.pathname), 1))
+  const parsed = parseGitHttpPath(restoreOmittedFloor(splitPath(url.pathname), 1))
   const organization = parsed?.prefix[0]
   if (!parsed || !organization) {
     return null
@@ -124,8 +124,8 @@ function parseDevAzureUrl(url: URL): AzureDevOpsRepoRef | null {
 
 function parseVisualStudioUrl(url: URL): AzureDevOpsRepoRef | null {
   const parts = splitPath(url.pathname)
-  const projectIndex = parts[0]?.toLowerCase() === 'defaultcollection' ? 1 : 0
-  const parsed = parseGitHttpPath(restoreOmittedProject(parts, projectIndex))
+  const floorIndex = parts[0]?.toLowerCase() === 'defaultcollection' ? 1 : 0
+  const parsed = parseGitHttpPath(restoreOmittedFloor(parts, floorIndex))
   const suffix = '.visualstudio.com'
   const host = url.hostname.toLowerCase()
   if (!parsed || !host.endsWith(suffix)) {
@@ -154,12 +154,12 @@ function parseCloudSshPath(host: string, rawPath: string): AzureDevOpsRepoRef | 
   if (parts.length < 4 || parts[0].toLowerCase() !== 'v3') {
     return null
   }
-  const [, organization, project, repository] = parts
-  if (!organization || !project || !repository) {
+  const [, organization, floor, repository] = parts
+  if (!organization || !floor || !repository) {
     return null
   }
   if (sshHost === 'ssh.dev.azure.com') {
-    return makeCloudRef('dev.azure.com', organization, project, repository)
+    return makeCloudRef('dev.azure.com', organization, floor, repository)
   }
   // Older orgs' SSH host; match what their https://<org>.visualstudio.com remotes resolve to.
   if (!isAzureDevOpsOrganizationName(organization)) {
@@ -170,10 +170,10 @@ function parseCloudSshPath(host: string, rawPath: string): AzureDevOpsRepoRef | 
   return {
     host: webHost,
     organization,
-    project,
+    project: floor,
     repository,
-    apiBaseUrl: joinUrl(origin, [project]),
-    webBaseUrl: joinUrl(origin, [project, '_git', repository])
+    apiBaseUrl: joinUrl(origin, [floor]),
+    webBaseUrl: joinUrl(origin, [floor, '_git', repository])
   }
 }
 

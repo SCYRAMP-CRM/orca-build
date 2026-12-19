@@ -1,18 +1,18 @@
 import type {
-  TransferOrcaProfileProjectArgs,
-  TransferOrcaProfileProjectResult
+  TransferOrcaProfileFloorArgs,
+  TransferOrcaProfileFloorResult
 } from '../../../shared/orca-profiles/orca-profiles'
 import { getOrcaProfileListState, readProfileIndex } from '../profile-index-store'
 import { getOrcaProfileIndexPath } from '../profile-storage-paths'
 import {
-  readProfileProjectTransferState,
-  writeProfileProjectDomainChanges
+  readProfileFloorTransferState,
+  writeProfileFloorDomainChanges
 } from './profile-project-domain-state'
 import {
-  prepareProfileProjectDomainChanges,
-  type ProfileProjectDomainChanges
+  prepareProfileFloorDomainChanges,
+  type ProfileFloorDomainChanges
 } from './profile-project-domain-changes'
-import { createProfileProjectDomainMoveIntent } from './profile-project-domain-move-intent'
+import { createProfileFloorDomainMoveIntent } from './profile-project-domain-move-intent'
 import { removeSourceRepo } from './profile-project-source-removal'
 import {
   applyPayloadToTarget,
@@ -21,15 +21,15 @@ import {
   createTransferPayload
 } from './profile-project-transfer-payload'
 import { repoPhysicalKey } from './profile-project-worktree-identity'
-import { migrateProfileProjectTransferParticipant } from './profile-project-transfer-migration'
+import { migrateProfileFloorTransferParticipant } from './profile-project-transfer-migration'
 import {
-  persistProfileProjectMoveIntent,
-  recoverPendingProfileProjectMoves,
-  removeProfileProjectMoveIntent
+  persistProfileFloorMoveIntent,
+  recoverPendingProfileFloorMoves,
+  removeProfileFloorMoveIntent
 } from './profile-project-move-intent'
-import type { ProfileProjectMoveIntent } from './profile-project-move-record'
+import type { ProfileFloorMoveIntent } from './profile-project-move-record'
 
-function assertKnownProfiles(args: TransferOrcaProfileProjectArgs, userDataPath: string): void {
+function assertKnownProfiles(args: TransferOrcaProfileFloorArgs, userDataPath: string): void {
   const profiles = getOrcaProfileListState(userDataPath).profiles
   const ids = new Set(profiles.map((profile) => profile.id))
   if (!ids.has(args.sourceProfileId)) {
@@ -43,10 +43,10 @@ function assertKnownProfiles(args: TransferOrcaProfileProjectArgs, userDataPath:
   }
 }
 
-export function transferOrcaProfileProject(
-  args: TransferOrcaProfileProjectArgs,
+export function transferOrcaProfileFloor(
+  args: TransferOrcaProfileFloorArgs,
   userDataPath: string
-): TransferOrcaProfileProjectResult {
+): TransferOrcaProfileFloorResult {
   // Refuse a linked move before the profile lookup, recovery or storage migration can write anything.
   const indexedIds = new Set(
     readProfileIndex(getOrcaProfileIndexPath(userDataPath))?.profiles.map((profile) => profile.id)
@@ -56,13 +56,13 @@ export function transferOrcaProfileProject(
     indexedIds.has(args.targetProfileId) &&
     args.sourceProfileId !== args.targetProfileId
   ) {
-    const unrecoveredSource = readProfileProjectTransferState(args.sourceProfileId, userDataPath)
+    const unrecoveredSource = readProfileFloorTransferState(args.sourceProfileId, userDataPath)
     assertRepoHasNoCrossStoreLinkedWorkspace(unrecoveredSource.state, args.repoId)
   }
   assertKnownProfiles(args, userDataPath)
-  recoverPendingProfileProjectMoves(userDataPath)
-  let sourceSnapshot = readProfileProjectTransferState(args.sourceProfileId, userDataPath)
-  let targetSnapshot = readProfileProjectTransferState(args.targetProfileId, userDataPath)
+  recoverPendingProfileFloorMoves(userDataPath)
+  let sourceSnapshot = readProfileFloorTransferState(args.sourceProfileId, userDataPath)
+  let targetSnapshot = readProfileFloorTransferState(args.targetProfileId, userDataPath)
   const sourceRepo = sourceSnapshot.state.repos.find((repo) => repo.id === args.repoId)
   if (!sourceRepo) {
     throw new Error('unknown_source_repo')
@@ -80,16 +80,16 @@ export function transferOrcaProfileProject(
     }
   }
 
-  let moveIntent: ProfileProjectMoveIntent | undefined
+  let moveIntent: ProfileFloorMoveIntent | undefined
   if (targetSnapshot.revision === undefined) {
-    targetSnapshot = migrateProfileProjectTransferParticipant(
+    targetSnapshot = migrateProfileFloorTransferParticipant(
       args.targetProfileId,
       userDataPath,
       targetSnapshot
     )
   }
   if (args.mode === 'move' && sourceSnapshot.revision === undefined) {
-    sourceSnapshot = migrateProfileProjectTransferParticipant(
+    sourceSnapshot = migrateProfileFloorTransferParticipant(
       args.sourceProfileId,
       userDataPath,
       sourceSnapshot
@@ -111,36 +111,36 @@ export function transferOrcaProfileProject(
   if (targetSnapshot.documents === undefined || targetSnapshot.revision === undefined) {
     throw new Error('Profile transfer requires an established SQLite target')
   }
-  const targetChanges = prepareProfileProjectDomainChanges(
+  const targetChanges = prepareProfileFloorDomainChanges(
     targetSnapshot.revision,
     targetSnapshot.documents,
     targetAfterState
   )
-  let sourceChanges: ProfileProjectDomainChanges | undefined
+  let sourceChanges: ProfileFloorDomainChanges | undefined
   if (sourceAfterState !== undefined) {
     if (sourceSnapshot.documents === undefined || sourceSnapshot.revision === undefined) {
       throw new Error('Profile move requires an established SQLite source')
     }
-    sourceChanges = prepareProfileProjectDomainChanges(
+    sourceChanges = prepareProfileFloorDomainChanges(
       sourceSnapshot.revision,
       sourceSnapshot.documents,
       sourceAfterState
     )
   }
   if (sourceChanges !== undefined) {
-    moveIntent = createProfileProjectDomainMoveIntent({
+    moveIntent = createProfileFloorDomainMoveIntent({
       sourceProfileId: args.sourceProfileId,
       targetProfileId: args.targetProfileId,
       source: sourceChanges,
       target: targetChanges
     })
-    persistProfileProjectMoveIntent(userDataPath, moveIntent)
+    persistProfileFloorMoveIntent(userDataPath, moveIntent)
   }
-  writeProfileProjectDomainChanges(args.targetProfileId, userDataPath, targetChanges)
+  writeProfileFloorDomainChanges(args.targetProfileId, userDataPath, targetChanges)
   if (sourceChanges !== undefined) {
-    writeProfileProjectDomainChanges(args.sourceProfileId, userDataPath, sourceChanges)
+    writeProfileFloorDomainChanges(args.sourceProfileId, userDataPath, sourceChanges)
     if (moveIntent) {
-      removeProfileProjectMoveIntent(userDataPath, moveIntent.id)
+      removeProfileFloorMoveIntent(userDataPath, moveIntent.id)
     }
   }
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
 import { buildRows } from '../grouping/build-rows.test-fixture'
@@ -8,16 +8,16 @@ import { getWorkspaceStatusGroupKey } from '../../../../../../shared/workspace/s
 import { getCollapsibleSectionHeaderKeys, toggleSectionHeaderCollapse } from './header-event-guards'
 import type { RenderRow } from '../listing/render-row'
 
-const repo = (id: string, projectGroupId?: string): Repo => ({
+const repo = (id: string, floorGroupId?: string): Repo => ({
   id,
   path: `/repos/${id}`,
   displayName: id,
   badgeColor: '#6366f1',
   addedAt: 0,
-  projectGroupId
+  projectGroupId: floorGroupId
 })
 
-const group = (id: string, parentGroupId: string | null): ProjectGroup => ({
+const group = (id: string, parentGroupId: string | null): FloorGroup => ({
   id,
   name: id,
   parentPath: null,
@@ -34,7 +34,7 @@ function isCollapsible(rows: readonly RenderRow[], key: string): boolean {
   return getCollapsibleSectionHeaderKeys(rows).has(key)
 }
 
-function emptyProjectRows(repos: Repo[], projectGroups: ProjectGroup[] = [], pending = false) {
+function emptyFloorRows(repos: Repo[], floorGroups: FloorGroup[] = [], pending = false) {
   return buildRows(
     'repo',
     [],
@@ -48,7 +48,7 @@ function emptyProjectRows(repos: Repo[], projectGroups: ProjectGroup[] = [], pen
     undefined,
     false,
     undefined,
-    projectGroups,
+    floorGroups,
     new Set(repos.map((entry) => entry.id)),
     new Map(),
     new Map(),
@@ -58,12 +58,12 @@ function emptyProjectRows(repos: Repo[], projectGroups: ProjectGroup[] = [], pen
 
 describe('getCollapsibleSectionHeaderKeys', () => {
   it('counts a pending create under an empty project header, which its count excludes', () => {
-    expect(isCollapsible(emptyProjectRows([repo('r1')]), 'repo:r1')).toBe(false)
-    expect(isCollapsible(emptyProjectRows([repo('r1')], [], true), 'repo:r1')).toBe(true)
+    expect(isCollapsible(emptyFloorRows([repo('r1')]), 'repo:r1')).toBe(false)
+    expect(isCollapsible(emptyFloorRows([repo('r1')], [], true), 'repo:r1')).toBe(true)
   })
 
   it('counts a nested group header under an empty project group but not a following sibling', () => {
-    const rows = emptyProjectRows([repo('r1')], [group('g1', null), group('g2', 'g1')])
+    const rows = emptyFloorRows([repo('r1')], [group('g1', null), group('g2', 'g1')])
     expect(isCollapsible(rows, 'project-group:g1')).toBe(true)
     expect(isCollapsible(rows, 'project-group:g2')).toBe(false)
   })

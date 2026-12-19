@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
-import type { ProjectGroupImportResult } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroupImportResult } from '../../../../../../shared/project/groups/project-group-types'
 import type { WorktreeFetchOptions } from '@/store/slices/worktrees/listing/worktree-fetch-options'
 import { useAddRepoNestedImportFlow } from './useAddRepoNestedImportFlow'
 import { useAddRepoNestedReviewState } from './useAddRepoNestedReviewState'
@@ -34,7 +34,7 @@ export function useAddRepoNestedReviewController({
     scanId?: string
     runtimeEnvironmentId: string | null
     mode: 'project' | 'group' | 'separate'
-  }) => Promise<ProjectGroupImportResult | null>
+  }) => Promise<FloorGroupImportResult | null>
   onGitRepoReady: (
     repoId: string,
     source: AddRepoExistingWorkspaceSource,
@@ -71,7 +71,7 @@ export function useAddRepoNestedReviewController({
     nestedImportScanId: review.nestedImportScanId,
     nestedRuntimeEnvironmentId: review.nestedRuntimeEnvironmentId,
     getNestedRepoRuntimeKind: review.getNestedRepoRuntimeKind,
-    takeNestedProjectReporter: review.takeNestedProjectReporter
+    takeNestedFloorReporter: review.takeNestedFloorReporter
   })
   return { ...review, ...imports }
 }

@@ -22,7 +22,7 @@ function automationIdentity(automation: PluginConfirmationAutomation): string {
     id: automation.id.slice(0, 8),
     project:
       automation.project ??
-      translateMain('plugins.actionConfirmation.unknownProject', 'an unknown project'),
+      translateMain('plugins.actionConfirmation.unknownProject', 'an unknown floor'),
     schedule: excerpt(automation.schedule, NAME_MAX)
   }
   return automation.workspace === null

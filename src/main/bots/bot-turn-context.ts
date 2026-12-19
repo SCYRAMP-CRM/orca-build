@@ -13,7 +13,7 @@ import type { BotRecentChatsSection } from './bot-recent-chats'
 import { type BotTurnNoteRead, withNoteGiven } from './bot-active-work'
 import {
   type BotTurnLinkedSkills,
-  linkedProjectsKey,
+  linkedFloorsKey,
   linkedSkillsUpdate as skillsUpdate,
   NO_BOT_TURN_LINKED_SKILLS,
   relinkedSkills
@@ -109,7 +109,7 @@ export function createBotTurnContext(
           files,
           delivered,
           memoryRecord: record.version(botId),
-          skillProjects: linkedProjectsKey(
+          skillProjects: linkedFloorsKey(
             linkedSkills.launchScanned(sessionId),
             linkedSkills.launchDisabledSkills?.(sessionId)
           ),

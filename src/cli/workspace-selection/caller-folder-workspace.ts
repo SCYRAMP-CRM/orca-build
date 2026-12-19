@@ -1,6 +1,6 @@
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import { getFolderSourceRepos } from '../../shared/folder-workspaces/folder-workspace-source-repos'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
   folderWorkspaceKey,
@@ -67,7 +67,7 @@ async function readFolderWorkspaceRepos(
   }
   const [folders, groups, repos] = await Promise.all([
     client.call<{ folderWorkspaces: FolderWorkspace[] }>('folderWorkspace.list'),
-    client.call<{ groups: ProjectGroup[] }>('projectGroup.list'),
+    client.call<{ groups: FloorGroup[] }>('projectGroup.list'),
     client.call<{ repos: Repo[] }>('repo.list', {})
   ])
   const folderWorkspace = folders.result.folderWorkspaces.find(

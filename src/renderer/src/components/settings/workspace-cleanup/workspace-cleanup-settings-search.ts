@@ -60,15 +60,15 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
       botWorkspaces: {
         title: translate(
           'components.settings.workspaceCleanup.rules.botWorkspaces',
-          'Delete finished bot workspaces'
+          'Delete finished agent workspaces'
         ),
         description: translate(
           'components.settings.workspaceCleanup.rules.botWorkspacesDescription',
-          'Removed once a bot finishes and its work is landed, or after 7 idle days. Uncommitted changes keep the workspace, and unmerged branches are kept.'
+          'Removed once an agent finishes and its work is landed, or after 7 idle days. Uncommitted changes keep the workspace, and unmerged branches are kept.'
         ),
         keywords: [
           ...cleanupKeywords(),
-          ...translateSearchKeyword('components.settings.workspaceCleanup.search.bots', 'bots')
+          ...translateSearchKeyword('components.settings.workspaceCleanup.search.bots', 'agents')
         ]
       },
       merged: {
@@ -156,7 +156,7 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
         ),
         description: translate(
           'components.settings.workspaceCleanup.protection.keepIgnoredFilesDescription',
-          "Applies to your workspaces, not bot workspaces. Files like .env and local config can't be recovered. node_modules and build output don't count."
+          "Applies to your workspaces, not agent workspaces. Files like .env and local config can't be recovered. node_modules and build output don't count."
         ),
         keywords: [
           ...translateSearchKeyword(

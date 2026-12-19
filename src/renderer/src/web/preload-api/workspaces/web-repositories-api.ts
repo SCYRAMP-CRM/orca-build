@@ -2,7 +2,7 @@ import type { PreloadApi } from '../../../../../preload/api-types'
 import { legacyBaseRefSearchResult } from '../../../../../shared/worktree/base-refs/base-ref-search-result'
 import type { CloneTargetCheck } from '../../../../../shared/git/clone/clone-target-check'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { getRuntimeDefaultCreateProjectParent } from '@/components/sidebar/project-admission/create/runtime-create-project-parent'
+import { getRuntimeDefaultCreateFloorParent } from '@/components/sidebar/project-admission/create/runtime-create-project-parent'
 import {
   callRuntimeResult,
   callRuntimeResultWithOwner,
@@ -15,7 +15,7 @@ import {
 } from '../../runtime/client/web-runtime-session'
 import { noopUnsubscribe } from '../web-storage'
 import { IS_LOCAL_WEB_PREVIEW } from '../../web-local-preview'
-import { webPreviewProjectsApi } from './web-preview-projects'
+import { webPreviewFloorsApi } from './web-preview-projects'
 
 export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
   return {
@@ -78,7 +78,7 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       !IS_LOCAL_WEB_PREVIEW &&
       (await callRuntimeResult<{ available: boolean }>('repo.gitAvailable')).available,
     getDefaultCreateProjectParent: async () =>
-      getRuntimeDefaultCreateProjectParent(requireActiveEnvironment().id, 15_000),
+      getRuntimeDefaultCreateFloorParent(requireActiveEnvironment().id, 15_000),
     onCloneProgress: () => noopUnsubscribe,
     getBaseRefDefault: async ({ repoId }) =>
       callRuntimeResult('repo.baseRefDefault', { repo: repoId }),
@@ -102,6 +102,6 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       return result.refDetails ?? result.refs.map(legacyBaseRefSearchResult)
     },
     onChanged: () => noopUnsubscribe,
-    ...(IS_LOCAL_WEB_PREVIEW ? webPreviewProjectsApi : {})
+    ...(IS_LOCAL_WEB_PREVIEW ? webPreviewFloorsApi : {})
   }
 }

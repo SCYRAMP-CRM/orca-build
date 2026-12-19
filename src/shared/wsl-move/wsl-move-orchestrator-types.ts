@@ -118,7 +118,7 @@ export type WslMoveOrchestratorRecord = {
    * R38: moved projects the user's Move to a replaced distro's host could not re-take. They stay
    * journaled until the user removes them (no folder) or adds their folder on the host.
    */
-  newDistroProjects?: { projects: WslMoveNewDistroProject[] }
+  newDistroProjects?: { projects: WslMoveNewDistroFloor[] }
   /**
    * R38: automations the user's Move to a replaced distro's host left off here when it dropped
    * their moves. They turn back on when the re-take really starts, or whenever the record stops
@@ -128,7 +128,7 @@ export type WslMoveOrchestratorRecord = {
 }
 
 /** One moved project a replaced distro's host could not re-take. */
-export type WslMoveNewDistroProject = {
+export type WslMoveNewDistroFloor = {
   kind: 'repo' | 'folder'
   id: string
   name: string

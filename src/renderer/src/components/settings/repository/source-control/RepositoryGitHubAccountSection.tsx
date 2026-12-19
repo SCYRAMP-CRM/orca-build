@@ -177,7 +177,7 @@ export function RepositoryGitHubAccountSection({
       )}
       description={t(
         'auto.components.settings.RepositoryGitHubAccountSection.description',
-        'Use a specific gh login for this project’s GitHub issue and pull request calls.'
+        'Use a specific gh login for this floor’s GitHub issue and pull request calls.'
       )}
       keywords={searchKeywords(
         [
@@ -208,7 +208,7 @@ export function RepositoryGitHubAccountSection({
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.settings.RepositoryGitHubAccountSection.longDescription',
-              'Orca injects a short-lived token from the selected keyring login into each gh call for this project. Project View stays on the ambient login.'
+              'Orca injects a short-lived token from the selected keyring login into each gh call for this floor. Floor View stays on the ambient login.'
             )}
           </p>
         </div>

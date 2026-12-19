@@ -4,10 +4,10 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
   {
     id: 'briefing',
     category: 'planning',
-    name: 'Project briefing',
-    line: 'A weekly brief on the projects you pick.',
+    name: 'Floor briefing',
+    line: 'A weekly brief on the floors you pick.',
     firstChat:
-      'Writes what changed, what’s blocked and what needs a decision for the projects you pick.',
+      'Writes what changed, what’s blocked and what needs a decision for the floors you pick.',
     mascot: 'G1',
     watches: 'Linear projects and GitHub repos',
     does: 'Writes what changed, what’s blocked and what needs a decision.',
@@ -75,7 +75,7 @@ export const BOT_TEMPLATES_PLANNING: readonly BotTemplate[] = [
     events: [],
     skills: ['spec-format'],
     example: [
-      'Draft: “Bot sharing v2”. 3 decisions, 2 open questions.',
+      'Draft: “Agent sharing v2”. 3 decisions, 2 open questions.',
       'Saved to your Drive as a doc.'
     ]
   },

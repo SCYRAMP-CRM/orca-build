@@ -39,7 +39,7 @@ const STATIC_TITLE_COPY = {
   'view.plugins': () => translate('keybindings.title.5c1a9f83e0', 'Open plugins'),
   'sidebar.left.toggle': () => translate('keybindings.title.196b416429', 'Toggle sidebar'),
   'sidebar.projects.toggleCollapse': () =>
-    translate('keybindings.title.5468defe61', 'Collapse / expand all projects'),
+    translate('keybindings.title.5468defe61', 'Collapse / expand all floors'),
   'sidebar.right.toggle': () => translate('keybindings.title.e0d7e6b665', 'Toggle right sidebar'),
   'sidebar.explorer.toggle': () =>
     translate('keybindings.title.sidebarExplorerToggle', 'Show Explorer'),
@@ -179,8 +179,8 @@ const GROUP_COPY = {
   Settings: () => translate('keybindings.group.settings', 'Settings'),
   'Terminal Panes': () => translate('keybindings.group.3492a954c8', 'Terminal panes'),
   Chat: () => translate('keybindings.group.chat', 'Chat'),
-  Bots: () => translate('keybindings.group.bots', 'Bots'),
-  Agents: () => translate('keybindings.group.agents', 'Agents')
+  Bots: () => translate('keybindings.group.bots', 'Agents'),
+  Agents: () => translate('keybindings.group.agents', 'Provider engines')
 } satisfies Record<string, () => string>
 
 const TITLE_COPY_BY_ID = new Map<string, () => string>([

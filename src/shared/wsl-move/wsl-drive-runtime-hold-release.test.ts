@@ -6,7 +6,7 @@ import {
   releaseAccountHold
 } from './wsl-drive-runtime-global-switch'
 
-function project(id: string, preference?: LocalWindowsRuntimePreference) {
+function floor(id: string, preference?: LocalWindowsRuntimePreference) {
   return {
     id,
     displayName: id,
@@ -20,7 +20,7 @@ function repo(id: string, path: string) {
 }
 
 describe('accountHoldReleaseReady', () => {
-  const inferred = [project('u'), project('w', { kind: 'windows-host' })]
+  const inferred = [floor('u'), floor('w', { kind: 'windows-host' })]
   const repos = [repo('u', 'C:\\src\\u'), repo('w', 'C:\\src\\w')]
   const loaded = { 'u-repo': ['\\\\wsl.localhost\\Debian\\home\\me\\wt'] }
   const ready = (input: Partial<Parameters<typeof accountHoldReleaseReady>[0]>) =>
@@ -63,7 +63,7 @@ describe('accountHoldReleaseReady', () => {
 })
 
 describe('planGlobalSwitchAfterAsks', () => {
-  const projects = [project('c')]
+  const floors = [floor('c')]
   const repos = [repo('c', 'C:\\src\\c')]
   const worktreePathsByRepo = { 'c-repo': ['\\\\wsl.localhost\\Debian\\home\\me\\wt'] }
   const card = { projectId: 'c', displayName: 'c', distro: 'Ubuntu', cloneUrl: null }
@@ -74,7 +74,7 @@ describe('planGlobalSwitchAfterAsks', () => {
   })
 
   it('names the workspace an answered conflict moves into the default distro, before Use Windows', () => {
-    const input = { projects, repos, worktreePathsByRepo }
+    const input = { projects: floors, repos, worktreePathsByRepo }
     expect(
       planGlobalSwitchAfterAsks({ ...input, settings: settings([]) }, askable)?.conflicts
     ).toEqual(['c'])

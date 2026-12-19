@@ -40,7 +40,7 @@ export function RepositoryIconColorSection({
       )
   const autoLabel = t(
     'auto.components.settings.RepositoryIconPicker.autoColor',
-    'Automatic color (kept distinct from other projects)'
+    'Automatic color (kept distinct from other floors)'
   )
 
   return (

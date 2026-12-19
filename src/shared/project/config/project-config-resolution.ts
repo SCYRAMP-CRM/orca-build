@@ -1,41 +1,41 @@
 import type {
-  ProjectAgentDefaults,
-  ProjectConfig,
-  ProjectConfigSource,
-  ProjectMcpServerEntry,
-  ProjectMcpServerOverride,
-  ProjectSecretDeclaration
+  FloorAgentDefaults,
+  FloorConfig,
+  FloorConfigSource,
+  FloorMcpServerEntry,
+  FloorMcpServerOverride,
+  FloorSecretDeclaration
 } from '../project-config-types'
 
-export type ProjectConfigLayerInputs = {
-  builtIn?: ProjectConfig
-  orcaYaml?: ProjectConfig
-  hostDefaults?: ProjectConfig
-  projectOverride?: ProjectConfig
+export type FloorConfigLayerInputs = {
+  builtIn?: FloorConfig
+  orcaYaml?: FloorConfig
+  hostDefaults?: FloorConfig
+  projectOverride?: FloorConfig
 }
 
-export type ResolvedProjectConfigSources = {
-  mcpServers: Record<string, ProjectConfigSource>
-  disabledSkills: Record<string, ProjectConfigSource>
-  agentDefaults: Partial<Record<keyof ProjectAgentDefaults, ProjectConfigSource>>
-  instructionsPath?: ProjectConfigSource
-  secretDeclarations: Record<string, ProjectConfigSource>
+export type ResolvedFloorConfigSources = {
+  mcpServers: Record<string, FloorConfigSource>
+  disabledSkills: Record<string, FloorConfigSource>
+  agentDefaults: Partial<Record<keyof FloorAgentDefaults, FloorConfigSource>>
+  instructionsPath?: FloorConfigSource
+  secretDeclarations: Record<string, FloorConfigSource>
 }
 
-export type ResolvedProjectConfig = {
+export type ResolvedFloorConfig = {
   effective: {
-    mcpServers: Record<string, ProjectMcpServerOverride>
+    mcpServers: Record<string, FloorMcpServerOverride>
     disabledSkills: Record<string, boolean>
-    agentDefaults: ProjectAgentDefaults
+    agentDefaults: FloorAgentDefaults
     instructionsPath?: string
-    secretDeclarations: ProjectSecretDeclaration[]
+    secretDeclarations: FloorSecretDeclaration[]
   }
-  sources: ResolvedProjectConfigSources
+  sources: ResolvedFloorConfigSources
 }
 
 const ORDERED_LAYERS: readonly {
-  key: keyof ProjectConfigLayerInputs
-  source: ProjectConfigSource
+  key: keyof FloorConfigLayerInputs
+  source: FloorConfigSource
 }[] = [
   { key: 'builtIn', source: 'default' },
   { key: 'orcaYaml', source: 'orca.yaml' },
@@ -44,9 +44,9 @@ const ORDERED_LAYERS: readonly {
 ]
 
 function mergeMcpEntry(
-  base: ProjectMcpServerOverride | undefined,
-  entry: ProjectMcpServerEntry
-): ProjectMcpServerOverride {
+  base: FloorMcpServerOverride | undefined,
+  entry: FloorMcpServerEntry
+): FloorMcpServerOverride {
   if (typeof entry === 'boolean') {
     return { ...base, enabled: entry }
   }
@@ -60,17 +60,17 @@ function mergeMcpEntry(
 
 /** Resolve ProjectConfig across the 4-tier inheritance chain (project > host > orca.yaml > default),
  * using sparse per-name merges for collections so project overrides never clobber future host additions. */
-export function resolveProjectConfig(inputs: ProjectConfigLayerInputs): ResolvedProjectConfig {
-  const mcpServers: Record<string, ProjectMcpServerOverride> = {}
-  const mcpServerSources: Record<string, ProjectConfigSource> = {}
+export function resolveFloorConfig(inputs: FloorConfigLayerInputs): ResolvedFloorConfig {
+  const mcpServers: Record<string, FloorMcpServerOverride> = {}
+  const mcpServerSources: Record<string, FloorConfigSource> = {}
   const disabledSkills: Record<string, boolean> = {}
-  const disabledSkillSources: Record<string, ProjectConfigSource> = {}
-  const agentDefaults: ProjectAgentDefaults = {}
-  const agentDefaultSources: Partial<Record<keyof ProjectAgentDefaults, ProjectConfigSource>> = {}
+  const disabledSkillSources: Record<string, FloorConfigSource> = {}
+  const agentDefaults: FloorAgentDefaults = {}
+  const agentDefaultSources: Partial<Record<keyof FloorAgentDefaults, FloorConfigSource>> = {}
   let instructionsPath: string | undefined
-  let instructionsPathSource: ProjectConfigSource | undefined
-  const secretDeclMap = new Map<string, ProjectSecretDeclaration>()
-  const secretDeclSources: Record<string, ProjectConfigSource> = {}
+  let instructionsPathSource: FloorConfigSource | undefined
+  const secretDeclMap = new Map<string, FloorSecretDeclaration>()
+  const secretDeclSources: Record<string, FloorConfigSource> = {}
 
   for (const { key, source } of ORDERED_LAYERS) {
     const layer = inputs[key]
@@ -99,7 +99,7 @@ export function resolveProjectConfig(inputs: ProjectConfigLayerInputs): Resolved
     }
 
     if (layer.agentDefaults) {
-      const fields: readonly (keyof ProjectAgentDefaults)[] = [
+      const fields: readonly (keyof FloorAgentDefaults)[] = [
         'agent',
         'model',
         'effort',

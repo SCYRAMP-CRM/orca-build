@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { paneSessionStub as stub } from '../test-fixtures/pane-session-stub'
 import { installTerminalLaunchInputAttempt } from '../startup/terminal-launch-input-attempt'
 import { bindCaptureTransportOutputCallbacks } from './transport-output-callbacks'
@@ -14,7 +14,7 @@ vi.mock('../../diagnostics/startup/terminal-startup-timing', async () => {
   return { createTerminalStartupTiming: () => paneSessionStub() }
 })
 
-const WSL_RUNTIME: ProjectExecutionRuntimeResolution = {
+const WSL_RUNTIME: FloorExecutionRuntimeResolution = {
   status: 'resolved',
   runtime: {
     kind: 'wsl',
@@ -26,7 +26,7 @@ const WSL_RUNTIME: ProjectExecutionRuntimeResolution = {
   }
 }
 
-function captureOutput(projectRuntime: ProjectExecutionRuntimeResolution | undefined) {
+function captureOutput(floorRuntime: FloorExecutionRuntimeResolution | undefined) {
   const transport = stub()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: members the output path reads are set; the rest are no-op stubs.
   const session = stub({
@@ -39,7 +39,7 @@ function captureOutput(projectRuntime: ProjectExecutionRuntimeResolution | undef
     pendingHiddenSnapshotFit: null,
     pendingReattachFit: null,
     startupTiming: null,
-    projectRuntime
+    projectRuntime: floorRuntime
   }) as ConnectPanePtySession
   installTerminalLaunchInputAttempt(session)
   bindCaptureTransportOutputCallbacks(session)

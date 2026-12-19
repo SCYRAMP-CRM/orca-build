@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { refreshRuntimeProjectWorktreesAndLineage } from '@/hooks/ipc-events/workspace-catalog/runtime-project-refresh-scheduler'
+import { refreshRuntimeFloorWorktreesAndLineage } from '@/hooks/ipc-events/workspace-catalog/runtime-project-refresh-scheduler'
 import { translate } from '@/i18n/i18n'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { useAppStore } from '../../../store/index'
@@ -39,7 +39,7 @@ export async function connectRuntimeHostForNavigation(args: {
     return false
   }
   const repos = await args.fetchRepos(args.environmentId)
-  await refreshRuntimeProjectWorktreesAndLineage(
+  await refreshRuntimeFloorWorktreesAndLineage(
     args.environmentId,
     repos,
     args.fetchWorktrees,

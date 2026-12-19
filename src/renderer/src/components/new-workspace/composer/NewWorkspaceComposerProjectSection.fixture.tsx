@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
 import {
-  getProjectHostSetupSelectionKey,
-  type ProjectHostSetupOption
+  getFloorHostSetupSelectionKey,
+  type FloorHostSetupOption
 } from '@/lib/workspace/creation/project-host-setup-options'
-import { NewWorkspaceComposerProjectSection } from './NewWorkspaceComposerProjectSection'
+import { NewWorkspaceComposerFloorSection } from './NewWorkspaceComposerProjectSection'
 
 const orcaRepo: Repo = {
   id: 'orca-local',
@@ -41,7 +41,7 @@ const apiRepo: Repo = {
 
 const fixtureRepos = [orcaRepo, personalOrcaRepo, apiRepo]
 
-const projects: NewWorkspaceProjectOption[] = [
+const floors: NewWorkspaceFloorOption[] = [
   {
     kind: 'project',
     id: 'orca',
@@ -80,7 +80,7 @@ const projects: NewWorkspaceProjectOption[] = [
     connectionId: null
   }
 ]
-const hosts: ProjectHostSetupOption[] = [
+const hosts: FloorHostSetupOption[] = [
   {
     kind: 'ready',
     id: 'local',
@@ -114,24 +114,20 @@ const hosts: ProjectHostSetupOption[] = [
   }
 ]
 
-function ProjectAndHostPreview({
-  folderOnly = false
-}: {
-  folderOnly?: boolean
-}): React.JSX.Element {
-  const [project, setProject] = useState(folderOnly ? 'folder' : 'orca')
+function FloorAndHostPreview({ folderOnly = false }: { folderOnly?: boolean }): React.JSX.Element {
+  const [floor, setFloor] = useState(folderOnly ? 'folder' : 'orca')
   const [host, setHost] = useState('local')
   return (
     <div className="space-y-4 rounded-xl border border-border bg-background p-4">
       <h1 className="text-base font-semibold">New worktree</h1>
-      <NewWorkspaceComposerProjectSection
+      <NewWorkspaceComposerFloorSection
         projectError={null}
         selectedRepoConnectionId={null}
         selectedRepoRequiresConnection={false}
         selectedRepoConnectInProgress={false}
-        projectOptions={projects}
-        selectedProjectId={project}
-        onProjectChange={setProject}
+        projectOptions={floors}
+        selectedProjectId={floor}
+        onProjectChange={setFloor}
         projectDescriptionId="fixture-project-description"
         onAddProject={() => {}}
         onAddProjectEntryRequest={() => {}}
@@ -141,9 +137,7 @@ function ProjectAndHostPreview({
         projectHostSetupOptions={hosts}
         selectedProjectHostSetupId={host}
         handleProjectHostSetupChange={(key) => {
-          const option = hosts.find(
-            (candidate) => getProjectHostSetupSelectionKey(candidate) === key
-          )
+          const option = hosts.find((candidate) => getFloorHostSetupSelectionKey(candidate) === key)
           if (option) {
             setHost(option.id)
           }
@@ -165,19 +159,19 @@ function ProjectAndHostPreview({
 export const closed = defineFixture({
   width: 560,
   store: { repos: fixtureRepos },
-  render: () => <ProjectAndHostPreview />
+  render: () => <FloorAndHostPreview />
 })
 export const narrow = defineFixture({
   width: 360,
   store: { repos: fixtureRepos },
-  render: () => <ProjectAndHostPreview />
+  render: () => <FloorAndHostPreview />
 })
 export const folderOnly = defineFixture({
   width: 560,
   store: { repos: fixtureRepos },
-  render: () => <ProjectAndHostPreview folderOnly />
+  render: () => <FloorAndHostPreview folderOnly />
 })
-export const projectMenu = defineFixture({
+export const floorMenu = defineFixture({
   ...closed,
   interact: (frame) => {
     frame.querySelector<HTMLInputElement>('[aria-label="Project"][role="combobox"]')?.focus()
@@ -190,7 +184,7 @@ export const hostMenu = defineFixture({
   }
 })
 
-export const narrowProjectMenu = defineFixture({ ...projectMenu, width: 360 })
+export const narrowFloorMenu = defineFixture({ ...floorMenu, width: 360 })
 export const narrowHostMenu = defineFixture({ ...hostMenu, width: 360 })
 
 function tooltipFixture(attribute: string) {
@@ -205,5 +199,5 @@ function tooltipFixture(attribute: string) {
   })
 }
 
-export const projectTooltip = tooltipFixture('data-project-combobox-root')
+export const floorTooltip = tooltipFixture('data-project-combobox-root')
 export const hostTooltip = tooltipFixture('data-run-target-combobox-root')

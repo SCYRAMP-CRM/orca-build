@@ -1,50 +1,47 @@
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import type { ProjectHostSetup } from '../../project/project-types'
+import type { FloorHostSetup } from '../../project/project-types'
 import { getTerminalQuickCommandScope } from './terminal-quick-commands'
 import type { TerminalQuickCommand } from './terminal-quick-command-types'
 
-export type TerminalQuickCommandProjectSetup = Pick<
-  ProjectHostSetup,
-  'hostId' | 'projectId' | 'repoId'
->
+export type TerminalQuickCommandFloorSetup = Pick<FloorHostSetup, 'hostId' | 'projectId' | 'repoId'>
 
-type TerminalQuickCommandProjectContext = {
+type TerminalQuickCommandFloorContext = {
   commandHostId: ExecutionHostId
-  projectHostSetups: readonly TerminalQuickCommandProjectSetup[]
+  projectHostSetups: readonly TerminalQuickCommandFloorSetup[]
   targetHostId: ExecutionHostId
   targetRepoId: string | null
 }
 
-type ProjectResolution =
+type FloorResolution =
   | { kind: 'resolved'; projectId: string }
   | { kind: 'ambiguous' }
   | { kind: 'unknown' }
 
-function resolveProject(
-  setups: TerminalQuickCommandProjectContext['projectHostSetups'],
+function resolveFloor(
+  setups: TerminalQuickCommandFloorContext['projectHostSetups'],
   hostId: ExecutionHostId,
   repoId: string,
   allowAnyHostFallback: boolean
-): ProjectResolution {
+): FloorResolution {
   const hostMatches = setups.filter((setup) => setup.hostId === hostId && setup.repoId === repoId)
   // Why: commands belong to a settings host, while its repo can execute through that host's SSH.
   const candidates =
     hostMatches.length > 0 || !allowAnyHostFallback
       ? hostMatches
       : setups.filter((s) => s.repoId === repoId)
-  const projectIds = new Set(candidates.map((setup) => setup.projectId))
-  if (projectIds.size === 0) {
+  const floorIds = new Set(candidates.map((setup) => setup.projectId))
+  if (floorIds.size === 0) {
     return { kind: 'unknown' }
   }
-  if (projectIds.size > 1) {
+  if (floorIds.size > 1) {
     return { kind: 'ambiguous' }
   }
-  return { kind: 'resolved', projectId: [...projectIds][0] }
+  return { kind: 'resolved', projectId: [...floorIds][0] }
 }
 
-export function terminalQuickCommandMatchesWorkspaceProject(
+export function terminalQuickCommandMatchesWorkspaceFloor(
   command: TerminalQuickCommand,
-  context: TerminalQuickCommandProjectContext
+  context: TerminalQuickCommandFloorContext
 ): boolean {
   const scope = getTerminalQuickCommandScope(command)
   if (scope.type === 'global') {
@@ -57,23 +54,23 @@ export function terminalQuickCommandMatchesWorkspaceProject(
     return true
   }
 
-  const commandProject = resolveProject(
+  const commandFloor = resolveFloor(
     context.projectHostSetups,
     context.commandHostId,
     scope.repoId,
     true
   )
-  const targetProject = resolveProject(
+  const targetFloor = resolveFloor(
     context.projectHostSetups,
     context.targetHostId,
     context.targetRepoId,
     false
   )
-  if (commandProject.kind === 'ambiguous' || targetProject.kind === 'ambiguous') {
+  if (commandFloor.kind === 'ambiguous' || targetFloor.kind === 'ambiguous') {
     return false
   }
-  if (commandProject.kind === 'resolved' && targetProject.kind === 'resolved') {
-    return commandProject.projectId === targetProject.projectId
+  if (commandFloor.kind === 'resolved' && targetFloor.kind === 'resolved') {
+    return commandFloor.projectId === targetFloor.projectId
   }
   return scope.repoId === context.targetRepoId
 }

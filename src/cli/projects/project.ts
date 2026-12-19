@@ -1,14 +1,14 @@
 import type {
-  Project,
-  ProjectHostSetup,
-  ProjectHostSetupCloneArgs,
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult
+  Floor,
+  FloorHostSetup,
+  FloorHostSetupCloneArgs,
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult
 } from '../../shared/project/project-types'
 import {
   getSshTargetIdForExecutionHost,
@@ -18,12 +18,12 @@ import type { RuntimeStatus } from '../../shared/remote-runtime/session-graph/ru
 import { PROJECT_HOST_SETUP_HOST_TARGET_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import {
-  formatProjectHostSetupCreateResult,
-  formatProjectHostSetupDeleteResult,
-  formatProjectHostSetupList,
-  formatProjectHostSetupResult,
-  formatProjectHostSetupUpdateResult,
-  formatProjectList
+  formatFloorHostSetupCreateResult,
+  formatFloorHostSetupDeleteResult,
+  formatFloorHostSetupList,
+  formatFloorHostSetupResult,
+  formatFloorHostSetupUpdateResult,
+  formatFloorList
 } from './project-format'
 import { printResult } from '../output/command-result-output'
 import {
@@ -38,10 +38,10 @@ import {
   getPresentStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
-import { findProjectSetups, resolveProjectIdSelector } from './project-selector'
+import { findFloorSetups, resolveFloorIdSelector } from './project-selector'
 import { resolveRepoPathArgument } from './repo-path-arguments'
 import { RuntimeClientError } from '../runtime/connection/types'
-import { callProjectHostSetup, getSetupUpdatePathHostId } from './project-host-setup-rpc'
+import { callFloorHostSetup, getSetupUpdatePathHostId } from './project-host-setup-rpc'
 
 async function getResolvedHostId(
   flags: Map<string, string | boolean>,
@@ -86,7 +86,7 @@ async function getOptionalSetupHostId(
   if (!status.result.capabilities?.includes(PROJECT_HOST_SETUP_HOST_TARGET_RUNTIME_CAPABILITY)) {
     throw new RuntimeClientError(
       'incompatible_runtime',
-      'This Orca server cannot pick a project setup by host yet. Update Orca on the server and try again.'
+      'This Orca server cannot pick a floor setup by host yet. Update Orca on the server and try again.'
     )
   }
   // Unresolved, like the setup paths: a removed SSH target's stale setup must stay deletable.
@@ -107,97 +107,97 @@ function resolveSetupPathArgument(
 
 export const PROJECT_HANDLERS: Record<string, CommandHandler> = {
   'project list': async ({ client, json }) => {
-    const result = await client.call<{ projects: Project[] }>('project.list')
-    printResult(result, json, formatProjectList)
+    const result = await client.call<{ projects: Floor[] }>('project.list')
+    printResult(result, json, formatFloorList)
   },
   'project setups': async ({ flags, client, json }) => {
-    const projectFilter = getOptionalStringFlag(flags, 'project')
+    const floorFilter = getOptionalStringFlag(flags, 'project')
     const hostFilter = await resolveHostFlagTarget(flags, client)
-    const result = await callProjectHostSetup<{ setups: ProjectHostSetup[] }>(
+    const result = await callFloorHostSetup<{ setups: FloorHostSetup[] }>(
       client,
       'projectHostSetup.list'
     )
-    const projectSetups =
-      projectFilter === undefined
+    const floorSetups =
+      floorFilter === undefined
         ? result.result.setups
-        : await findProjectSetups(client, result.result.setups, projectFilter)
-    const setups = projectSetups.filter(
+        : await findFloorSetups(client, result.result.setups, floorFilter)
+    const setups = floorSetups.filter(
       (setup) => hostFilter === undefined || hostFilterMatchesHostId(hostFilter, setup.hostId)
     )
-    printResult({ ...result, result: { setups } }, json, formatProjectHostSetupList)
+    printResult({ ...result, result: { setups } }, json, formatFloorHostSetupList)
   },
   'project setup-existing-folder': async ({ flags, client, cwd, json }) => {
     const rawPath = getRequiredStringFlag(flags, 'path')
     const hostId = await getRequiredHostId(flags, client)
-    const args: ProjectHostSetupExistingFolderArgs = {
+    const args: FloorHostSetupExistingFolderArgs = {
       hostId,
-      path: resolveSetupPathArgument(rawPath, cwd, client, hostId, 'Remote project setup'),
+      path: resolveSetupPathArgument(rawPath, cwd, client, hostId, 'Remote floor setup'),
       kind: getOptionalRepoKind(flags),
       displayName: getOptionalStringFlag(flags, 'display-name'),
       // Last, so a bad local flag fails before the name lookup reaches the server.
-      projectId: await resolveProjectIdSelector(client, getRequiredStringFlag(flags, 'project'))
+      projectId: await resolveFloorIdSelector(client, getRequiredStringFlag(flags, 'project'))
     }
-    const result = await callProjectHostSetup<{ result: ProjectHostSetupResult }>(
+    const result = await callFloorHostSetup<{ result: FloorHostSetupResult }>(
       client,
       'projectHostSetup.setupExistingFolder',
       args
     )
-    printResult(result, json, formatProjectHostSetupResult)
+    printResult(result, json, formatFloorHostSetupResult)
   },
   'project setup-clone': async ({ flags, client, cwd, json }) => {
     const rawDestination = getRequiredStringFlag(flags, 'destination')
-    const args: ProjectHostSetupCloneArgs = {
+    const args: FloorHostSetupCloneArgs = {
       hostId: await getRequiredHostId(flags, client),
       url: getRequiredStringFlag(flags, 'url'),
       destination: resolveRepoPathArgument(
         rawDestination,
         cwd,
         client.isRemote,
-        'Project setup clone'
+        'Floor setup clone'
       ),
       folderName: getOptionalStringFlag(flags, 'folder-name'),
       displayName: getOptionalStringFlag(flags, 'display-name'),
-      projectId: await resolveProjectIdSelector(client, getRequiredStringFlag(flags, 'project'))
+      projectId: await resolveFloorIdSelector(client, getRequiredStringFlag(flags, 'project'))
     }
-    const result = await callProjectHostSetup<{ result: ProjectHostSetupResult }>(
+    const result = await callFloorHostSetup<{ result: FloorHostSetupResult }>(
       client,
       'projectHostSetup.clone',
       args
     )
-    printResult(result, json, formatProjectHostSetupResult)
+    printResult(result, json, formatFloorHostSetupResult)
   },
   'project setup-create': async ({ flags, client, cwd, json }) => {
     const path = getOptionalStringFlag(flags, 'path')
     // Resolve SSH targets to reject nonexistent hosts; runtime metadata may precede provisioning.
     const hostId = await getResolvedHostId(flags, client)
-    const args: ProjectHostSetupCreateArgs = {
+    const args: FloorHostSetupCreateArgs = {
       hostId,
       setupId: getOptionalStringFlag(flags, 'setup-id'),
       path:
         path === undefined
           ? undefined
-          : resolveSetupPathArgument(path, cwd, client, hostId, 'Project setup create'),
+          : resolveSetupPathArgument(path, cwd, client, hostId, 'Floor setup create'),
       kind: getOptionalRepoKind(flags),
       displayName: getOptionalStringFlag(flags, 'display-name'),
       worktreeBasePath: getOptionalStringFlag(flags, 'worktree-base-path'),
       gitUsername: getOptionalStringFlag(flags, 'git-username'),
       setupState: getOptionalSetupState(flags),
       setupMethod: getOptionalIndependentSetupMethod(flags),
-      projectId: await resolveProjectIdSelector(client, getRequiredStringFlag(flags, 'project'))
+      projectId: await resolveFloorIdSelector(client, getRequiredStringFlag(flags, 'project'))
     }
-    const result = await callProjectHostSetup<{ result: ProjectHostSetupCreateResult }>(
+    const result = await callFloorHostSetup<{ result: FloorHostSetupCreateResult }>(
       client,
       'projectHostSetup.create',
       args
     )
-    printResult(result, json, formatProjectHostSetupCreateResult)
+    printResult(result, json, formatFloorHostSetupCreateResult)
   },
   'project setup-update': async ({ flags, client, cwd, json }) => {
     // An explicitly empty --path must fail: the update would report success while keeping the old path.
     const path = getPresentStringFlag(flags, 'path')
     const setupId = getRequiredStringFlag(flags, 'setup')
     const hostId = await getOptionalSetupHostId(flags, client)
-    const args: ProjectHostSetupUpdateArgs = {
+    const args: FloorHostSetupUpdateArgs = {
       setupId,
       hostId,
       updates: {
@@ -210,7 +210,7 @@ export const PROJECT_HANDLERS: Record<string, CommandHandler> = {
                 cwd,
                 client,
                 await getSetupUpdatePathHostId(client, setupId, hostId),
-                'Project setup update'
+                'Floor setup update'
               ),
         worktreeBasePath: getOptionalStringFlagAllowingEmpty(flags, 'worktree-base-path'),
         gitUsername: getOptionalStringFlagAllowingEmpty(flags, 'git-username'),
@@ -219,15 +219,15 @@ export const PROJECT_HANDLERS: Record<string, CommandHandler> = {
         setupMethod: getOptionalSetupMethod(flags)
       }
     }
-    const result = await callProjectHostSetup<{ result: ProjectHostSetupUpdateResult }>(
+    const result = await callFloorHostSetup<{ result: FloorHostSetupUpdateResult }>(
       client,
       'projectHostSetup.update',
       args
     )
-    printResult(result, json, formatProjectHostSetupUpdateResult)
+    printResult(result, json, formatFloorHostSetupUpdateResult)
   },
   'project setup-delete': async ({ flags, client, json }) => {
-    const result = await callProjectHostSetup<{ result: ProjectHostSetupDeleteResult }>(
+    const result = await callFloorHostSetup<{ result: FloorHostSetupDeleteResult }>(
       client,
       'projectHostSetup.delete',
       {
@@ -236,13 +236,13 @@ export const PROJECT_HANDLERS: Record<string, CommandHandler> = {
         force: flags.get('force') === true
       }
     )
-    printResult(result, json, formatProjectHostSetupDeleteResult)
+    printResult(result, json, formatFloorHostSetupDeleteResult)
   }
 }
 
 function getOptionalSetupState(
   flags: Map<string, string | boolean>
-): ProjectHostSetupUpdateArgs['updates']['setupState'] {
+): FloorHostSetupUpdateArgs['updates']['setupState'] {
   const state = getOptionalStringFlag(flags, 'state')
   if (state === undefined) {
     return undefined
@@ -264,7 +264,7 @@ function getOptionalSetupState(
 
 function getOptionalIndependentSetupMethod(
   flags: Map<string, string | boolean>
-): ProjectHostSetupCreateArgs['setupMethod'] {
+): FloorHostSetupCreateArgs['setupMethod'] {
   const method = getOptionalStringFlag(flags, 'method')
   if (method === undefined) {
     return undefined
@@ -280,7 +280,7 @@ function getOptionalIndependentSetupMethod(
 
 function getOptionalSetupMethod(
   flags: Map<string, string | boolean>
-): ProjectHostSetupUpdateArgs['updates']['setupMethod'] {
+): FloorHostSetupUpdateArgs['updates']['setupMethod'] {
   const method = getOptionalStringFlag(flags, 'method')
   if (method === undefined) {
     return undefined

@@ -23,7 +23,7 @@ export function PhoneLayoutBackdrop({ onClose }: { onClose: () => void }): React
   return (
     <button
       type="button"
-      className="phone-layout-backdrop"
+      className="fixed inset-0 z-[55] border-0 bg-black/40 p-0"
       aria-label={t('phoneLayout.closePanel', 'Close panel')}
       onClick={(event) => {
         const box = findComposerAmong(document.elementsFromPoint(event.clientX, event.clientY))

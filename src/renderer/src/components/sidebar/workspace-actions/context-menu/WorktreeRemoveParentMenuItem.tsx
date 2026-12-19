@@ -31,7 +31,7 @@ export function WorktreeRemoveParentMenuItem({
     return (
       <DropdownMenuItem onSelect={onSelect} disabled={disabled}>
         <FolderInput className="size-3.5" />
-        {t('bots.workspaces.moveToProject', 'Move to Project')}
+        {t('bots.workspaces.moveToProject', 'Move to Floor')}
       </DropdownMenuItem>
     )
   }

@@ -11,8 +11,8 @@ import {
   getRepoConnectionIdFromState
 } from '@/lib/workspace/ownership/connection-owner-resolution'
 import {
-  getLocalProjectExecutionRuntimeContext,
-  getLocalRepoProjectExecutionRuntimeContext
+  getLocalFloorExecutionRuntimeContext,
+  getLocalRepoFloorExecutionRuntimeContext
 } from '@/runtime/hosts/preflight/local-preflight-context'
 import { isNativeChatTranscriptLocalReadable } from '../../../../../../shared/native-chat/transcript/messages/native-chat-transcript-readability'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
@@ -26,7 +26,7 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { readHostStructuredAgents } from '@/runtime/native-chat/agent-catalogs/host-structured-agents'
 import { lastVerifiedRuntimeStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
-import type { ProjectLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
+import type { FloorLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
 import type { AppState } from '@/store/types'
 import {
   readRuntimeStatuses,
@@ -44,7 +44,7 @@ export type ProspectiveWorkspaceKind = NonNullable<AgentLaunchRoutingInput['work
 
 /** A launch target may precede its workspace row; create dialogs identify the repo, runtime or host until then. */
 export type ProspectiveWorkspace = {
-  executionContext?: ProjectLaunchContext['executionContext']
+  executionContext?: FloorLaunchContext['executionContext']
   kind: ProspectiveWorkspaceKind
   repoId?: string
   worktreeId?: string
@@ -61,7 +61,7 @@ export type AgentLaunchRouteStore = {
   worktreesByRepo?: AppState['worktreesByRepo']
   folderWorkspaces?: AppState['folderWorkspaces']
 } & Parameters<typeof getExecutionHostIdForWorktree>[0] &
-  Parameters<typeof getLocalProjectExecutionRuntimeContext>[0] &
+  Parameters<typeof getLocalFloorExecutionRuntimeContext>[0] &
   Parameters<typeof getConnectionIdFromState>[0]
 
 const AGENT_LAUNCH_ROUTE_STATE_KEYS = [
@@ -209,7 +209,7 @@ export function hostCapabilitiesFrom(
     : readLocalRuntimeCapabilitiesOrUnknown()
 }
 
-function resolveProjectRuntime(
+function resolveFloorRuntime(
   store: AgentLaunchRouteStore,
   workspace: ProspectiveWorkspace,
   executionHostId: string
@@ -219,8 +219,8 @@ function resolveProjectRuntime(
     return undefined
   }
   return workspace.worktreeId
-    ? getLocalProjectExecutionRuntimeContext(store, workspace.worktreeId)
-    : getLocalRepoProjectExecutionRuntimeContext(store, workspace.repoId)
+    ? getLocalFloorExecutionRuntimeContext(store, workspace.worktreeId)
+    : getLocalRepoFloorExecutionRuntimeContext(store, workspace.repoId)
 }
 
 function resolveTranscriptIsLocalReadable(
@@ -291,7 +291,7 @@ export function buildAgentLaunchRouteInput(
     projectRuntime:
       workspace.executionContext?.kind === 'host'
         ? workspace.executionContext.projectRuntime
-        : resolveProjectRuntime(store, workspace, executionHostId),
+        : resolveFloorRuntime(store, workspace, executionHostId),
     promptDelivery: args.promptDelivery,
     launchText: args.prompt,
     nativeChatTranscriptIsLocalReadable: resolveTranscriptIsLocalReadable(

@@ -6,7 +6,7 @@ import {
 } from './http-link-localhost-route'
 import type {
   LocalhostLinkRepo,
-  LocalhostLinkProject,
+  LocalhostLinkFloor,
   LocalhostLinkWorktree
 } from './http-link-localhost-route'
 import {
@@ -59,7 +59,7 @@ export type HttpLinkStoreState = HttpLinkBrowserTabState & {
   activeWorktreeId?: string | null
   activeWorkspaceExecutionHostId?: ExecutionHostId | null
   repos?: readonly LocalhostLinkRepo[]
-  projects?: readonly LocalhostLinkProject[]
+  projects?: readonly LocalhostLinkFloor[]
   worktreesByRepo?: Record<string, LocalhostLinkWorktree[]>
   allWorktrees?: () => LocalhostLinkWorktree[]
   workspacePortScan?: { result: WorkspacePortScanResult } | null

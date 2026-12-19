@@ -3,7 +3,7 @@
 import React, { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
-import { useManageProjectsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { useManageFloorsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useBotDialogLeaveGuards } from './use-bot-dialog-leave-guards'
 import {
   AddRemoteHostDialog,
@@ -65,11 +65,7 @@ import {
   sharedMascot,
   sharedPicturePng
 } from './sharing/new-bot-from-share'
-import {
-  BotHostedAddProjectDialog,
-  BotProjectPicker,
-  useNewBotProjectField
-} from './BotProjectPicker'
+import { BotHostedAddFloorDialog, BotFloorPicker, useNewBotFloorField } from './BotProjectPicker'
 import type { NewBotDialogProps } from './new-bot-dialog-types'
 import { useShareOrigin } from './sharing/NewBotFromShareParts'
 
@@ -80,7 +76,7 @@ export function NewBotDialog({
   initialName,
   initialPurpose,
   initialSetup,
-  initialProjectId,
+  initialFloorId,
   agentAskedBy,
   takingOver,
   proposal,
@@ -137,9 +133,9 @@ export function NewBotDialog({
     () => new Set(template?.skills ?? [])
   )
 
-  const projectField = useNewBotProjectField(
+  const floorField = useNewBotFloorField(
     hostId,
-    initialProjectId,
+    initialFloorId,
     offerAcceptance?.sourceHostId,
     nameRef
   )
@@ -151,7 +147,7 @@ export function NewBotDialog({
       setupDirty:
         picture.dirty ||
         agentSetup.dirty ||
-        projectField.dirty ||
+        floorField.dirty ||
         Boolean(hostChoice.dirty) ||
         intake.reading,
       skills: kept
@@ -164,7 +160,7 @@ export function NewBotDialog({
     setSubmitted(false)
     setName(fromShare ? null : (proposal?.name ?? ''))
     setAddHostMode(null)
-    projectField.reset()
+    floorField.reset()
     setDraft(draftOf(proposal, initialPurpose))
     agentSetup.reset()
     picture.reset()
@@ -179,7 +175,7 @@ export function NewBotDialog({
     hasUnsavedInDialogDraft: hasUnsavedFormDraft,
     close
   })
-  const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft, close)
+  const handleManageFloors = useManageFloorsSettingsAction(hasUnsavedDraft, close)
   const handleOpenChange = (next: boolean): void => {
     if (!createInFlight.current) {
       if (next) {
@@ -212,7 +208,7 @@ export function NewBotDialog({
           createNewBotFromShare(
             fromShare,
             hostId,
-            { name: trimmedName, setup, intent, projectId: projectField.projectId },
+            { name: trimmedName, setup, intent, projectId: floorField.projectId },
             picture
           )
         )
@@ -235,7 +231,7 @@ export function NewBotDialog({
             avatar: picture.avatar,
             avatarColor: picture.avatarColor,
             avatarOutfit: picture.avatarOutfit,
-            ...(projectField.projectId ? { projectId: projectField.projectId } : {}),
+            ...(floorField.projectId ? { projectId: floorField.projectId } : {}),
             ...(takingOver ? { takingOver } : {})
           }).then((created) => created && picture.saveUpload(created))
         )
@@ -302,7 +298,7 @@ export function NewBotDialog({
       >
         <NewBotTopBand band={band} />
         <DialogHeader>
-          <DialogTitle>{t('bots.new.title', 'New bot')}</DialogTitle>
+          <DialogTitle>{t('bots.new.title', 'New agent')}</DialogTitle>
           {shownOrigin ? <DialogDescription>{shownOrigin}</DialogDescription> : null}
         </DialogHeader>
         <form
@@ -368,10 +364,10 @@ export function NewBotDialog({
                   : undefined
               }
             />
-            <BotProjectPicker
+            <BotFloorPicker
               hostId={hostId}
-              field={projectField}
-              onManageProjects={handleManageProjects}
+              field={floorField}
+              onManageProjects={handleManageFloors}
               disabled={creating}
             />
             <NewBotTakesOver worktrees={offer.omitted} staysBehind />
@@ -408,7 +404,7 @@ export function NewBotDialog({
       {addHostMode ? (
         <AddRemoteHostDialog mode={addHostMode} onOpenChange={setAddHostMode} />
       ) : null}
-      <BotHostedAddProjectDialog field={projectField} />
+      <BotHostedAddFloorDialog field={floorField} />
     </Dialog>
   )
 }

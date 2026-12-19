@@ -4,7 +4,7 @@ import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-c
 import type { StructuredAgentSessionHostCapabilityState } from '../../../../../../shared/agent-session/capabilities/structured-agent-session-host-capability'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
-export type ServerSshProjects = {
+export type ServerSshFloors = {
   state: StructuredAgentSessionHostCapabilityState
   environmentId: string
   label: string
@@ -14,11 +14,11 @@ export type ServerSshProjects = {
 const LOCAL_TARGET: RuntimeClientTarget = { kind: 'local' }
 
 /** Whether the selected paired server can add projects on its own SSH hosts; null for no server. */
-export function useServerSshProjects(
+export function useServerSshFloors(
   environmentId: string | null,
   label: string | null,
   onTargetsChanged: () => void
-): ServerSshProjects | null {
+): ServerSshFloors | null {
   const target = useMemo<RuntimeClientTarget>(
     () => (environmentId ? { kind: 'environment', environmentId } : LOCAL_TARGET),
     [environmentId]

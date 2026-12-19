@@ -18,7 +18,7 @@ export function formatCleanupRuleReasonBadge(
 ): string {
   switch (reason) {
     case 'bot-workspace':
-      return t('components.settings.workspaceCleanup.reason.botWorkspace', 'Bot workspace')
+      return t('components.settings.workspaceCleanup.reason.botWorkspace', 'Agent workspace')
     case 'merged':
       return t('components.settings.workspaceCleanup.reason.merged', 'Merged')
     case 'unchanged':
@@ -53,16 +53,16 @@ export function formatCleanupKeepCause(
     case 'agent-running':
       return t('components.settings.workspaceCleanup.keep.agentRunning', 'Agent running')
     case 'bot-work-active':
-      return t('components.settings.workspaceCleanup.keep.botWorkActive', 'Bot work still active')
+      return t('components.settings.workspaceCleanup.keep.botWorkActive', 'Agent work still active')
     case 'bot-workspace-shared':
       return t(
         'components.settings.workspaceCleanup.keep.botWorkspaceShared',
-        'Still needed by a bot'
+        'Still needed by an agent'
       )
     case 'bot-storage-unverified':
       return t(
         'components.settings.workspaceCleanup.keep.botStorageUnverified',
-        "Couldn't verify bot state"
+        "Couldn't verify agent state"
       )
     case 'open-pr':
       return t('components.settings.workspaceCleanup.keep.openPr', 'Pull request still open')
@@ -111,13 +111,10 @@ export function formatCleanupKeepCause(
     case 'not-removable':
       return t(
         'components.settings.workspaceCleanup.keep.notRemovable',
-        'Main workspace or folder project'
+        'Main workspace or folder floor'
       )
     case 'project-off':
-      return t(
-        'components.settings.workspaceCleanup.keep.projectOff',
-        'Cleanup off for this project'
-      )
+      return t('components.settings.workspaceCleanup.keep.projectOff', 'Cleanup off for this floor')
     case 'rules-off':
       return t('components.settings.workspaceCleanup.keep.rulesOff', 'No rule on')
   }

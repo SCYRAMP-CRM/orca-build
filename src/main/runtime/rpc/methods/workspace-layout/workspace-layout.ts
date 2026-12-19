@@ -38,9 +38,9 @@ export const WORKSPACE_LAYOUT_METHODS = [
     handler: async (params, context, emitFrame) => {
       const { runtime, connectionId, signal, clientCapabilities } = context
       // Keep emitted frames checked against the client contract.
-      const project = createGitGraphFrameProjection()
+      const floor = createGitGraphFrameProjection()
       const emit = (frame: WorkspaceLayoutStreamFrame): void =>
-        emitFrame(readsGitGraph(clientCapabilities) ? frame : project(frame))
+        emitFrame(readsGitGraph(clientCapabilities) ? frame : floor(frame))
       const keys = params?.workspaces
       const wanted = (key: string) => !Array.isArray(keys) || keys.includes(key)
       // A workspace teammate's frames carry only the agent's workspaces, its home per person.

@@ -141,8 +141,8 @@ export function AgentKanbanBoard({
   const [query, setQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [filters, setFilters] = useState<DashboardFilters>(EMPTY_DASHBOARD_FILTERS)
-  const [projectBoard] = useState(createDashboardBoardProjection)
-  const { lanes, visibleCards, hasRelativeTimestamps } = projectBoard(
+  const [floorBoard] = useState(createDashboardBoardProjection)
+  const { lanes, visibleCards, hasRelativeTimestamps } = floorBoard(
     snapshot.cards,
     snapshot.showIdle === true,
     query,
@@ -231,7 +231,9 @@ export function AgentKanbanBoard({
         className={cn('relative flex flex-col bg-background text-foreground', containerClassName)}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-          <h1 className="text-[13px] font-semibold">{t('dashboardPopout.title', 'Agents')}</h1>
+          <h1 className="text-[13px] font-semibold">
+            {t('dashboardPopout.title', 'Engine sessions')}
+          </h1>
           <span className="text-[11px] text-muted-foreground">
             {t('dashboardPopout.total', '{{count}} total', {
               count: visibleCards.length

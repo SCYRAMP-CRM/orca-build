@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
-import { getNextProjectGroupOrder } from '../../../shared/project/groups/project-groups'
+import { getNextFloorGroupOrder } from '../../../shared/project/groups/project-groups'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import type {
   NestedRepoScanResult,
-  ProjectGroupImportMode,
-  ProjectGroupImportResult
+  FloorGroupImportMode,
+  FloorGroupImportResult
 } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -50,8 +50,8 @@ export class RuntimeNestedRepoImport {
     parentPath: string
     groupName: string
     projectPaths: string[]
-    mode: ProjectGroupImportMode
-  }): Promise<ProjectGroupImportResult> {
+    mode: FloorGroupImportMode
+  }): Promise<FloorGroupImportResult> {
     await refuseWslHostWindowsDrivePath(args.parentPath)
     await awaitWindowsHostGitEnvironmentReady({ cwd: args.parentPath })
     const store = this.deps.getStore()
@@ -63,7 +63,7 @@ export class RuntimeNestedRepoImport {
     }
     const [
       { scanNestedRepos },
-      { createNestedProjectGroupResolver, resolveNestedRepoSelection },
+      { createNestedFloorGroupResolver, resolveNestedRepoSelection },
       { createNestedRepoImportTargetResolver },
       { inspectGitRepoAccessAsync },
       { detectRepoLocalMetadata }
@@ -80,9 +80,9 @@ export class RuntimeNestedRepoImport {
       if (!store.getProjectHostSetups || !store.getProjects || !store.updateProject) {
         throw new Error('runtime_unavailable')
       }
-      const { importNestedAsMultiRepoProject } =
+      const { importNestedAsMultiRepoFloor } =
         await import('../../project-groups/nested-multi-repo-project-import')
-      const { result } = await importNestedAsMultiRepoProject({
+      const { result } = await importNestedAsMultiRepoFloor({
         store,
         parentPath: scan.selectedPath,
         projectName: args.groupName,
@@ -100,7 +100,7 @@ export class RuntimeNestedRepoImport {
       }
       return result
     }
-    const groupResolver = createNestedProjectGroupResolver({
+    const groupResolver = createNestedFloorGroupResolver({
       parentPath: args.parentPath,
       groupName: args.groupName,
       mode: args.mode,
@@ -112,15 +112,13 @@ export class RuntimeNestedRepoImport {
       renameGroup: (groupId, name) => store.updateProjectGroup?.(groupId, { name }),
       reparentGroups: (moves) => store.setProjectGroupParents?.(moves)
     })
-    const results: ProjectGroupImportResult['projects'] = selection.rejectedPaths.map(
-      (repoPath) => ({
-        path: repoPath,
-        status: 'failed',
-        errorCode: 'not_in_scan',
-        error: 'Repository was not found in the nested repo scan result'
-      })
-    )
-    const importedProjectIdsByRepoPath = new Map<string, string>()
+    const results: FloorGroupImportResult['projects'] = selection.rejectedPaths.map((repoPath) => ({
+      path: repoPath,
+      status: 'failed',
+      errorCode: 'not_in_scan',
+      error: 'Repository was not found in the nested repo scan result'
+    }))
+    const importedFloorIdsByRepoPath = new Map<string, string>()
     const importTargetResolver = createNestedRepoImportTargetResolver()
     for (const repoPath of selection.selectedPaths) {
       try {
@@ -145,11 +143,11 @@ export class RuntimeNestedRepoImport {
         const resolvedImportRepoPath = await realpath(importRepoPath)
           .then(normalizeRuntimePathForComparison)
           .catch(() => null)
-        const alreadyImportedProjectId = importedProjectIdsByRepoPath.get(normalizedImportRepoPath)
-        if (alreadyImportedProjectId) {
+        const alreadyImportedFloorId = importedFloorIdsByRepoPath.get(normalizedImportRepoPath)
+        if (alreadyImportedFloorId) {
           results.push({
             path: repoPath,
-            projectId: alreadyImportedProjectId,
+            projectId: alreadyImportedFloorId,
             status: 'already-known'
           })
           continue
@@ -182,7 +180,7 @@ export class RuntimeNestedRepoImport {
           if (group && existing.projectGroupId !== group.id) {
             store.moveProjectToGroup(existing, group.id)
           }
-          importedProjectIdsByRepoPath.set(normalizedImportRepoPath, existing.id)
+          importedFloorIdsByRepoPath.set(normalizedImportRepoPath, existing.id)
           results.push({ path: repoPath, projectId: existing.id, status: 'already-known' })
           continue
         }
@@ -198,12 +196,12 @@ export class RuntimeNestedRepoImport {
           ...(group
             ? {
                 projectGroupId: group.id,
-                projectGroupOrder: getNextProjectGroupOrder(store.getRepos(), group.id)
+                projectGroupOrder: getNextFloorGroupOrder(store.getRepos(), group.id)
               }
             : {})
         }
         store.addRepo(repo)
-        importedProjectIdsByRepoPath.set(normalizedImportRepoPath, repo.id)
+        importedFloorIdsByRepoPath.set(normalizedImportRepoPath, repo.id)
         results.push({ path: repoPath, projectId: repo.id, status: 'imported' })
       } catch (error) {
         results.push({
@@ -225,9 +223,9 @@ export class RuntimeNestedRepoImport {
       groupResolver.applyReusedGroupChanges()
     }
     this.deps.invalidateResolvedWorktrees()
-    for (const project of results) {
-      if (project.projectId) {
-        this.deps.invalidateWorktreeScan(project.projectId)
+    for (const floor of results) {
+      if (floor.projectId) {
+        this.deps.invalidateWorktreeScan(floor.projectId)
       }
     }
     this.deps.notifyReposChanged()

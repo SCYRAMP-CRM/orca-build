@@ -49,28 +49,23 @@ function getHostMetadata(host: SidebarHostOption, t: Translate = translate): str
             'auto.components.sidebar.SidebarWorkspaceOptionsMenu.configuredSshHost',
             'Configured SSH'
           )
-        : t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectSshHost', 'Project SSH')
+        : t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectSshHost', 'Floor SSH')
     return `${presenceLabel} · ${healthLabel}`
   }
   const relayed = relayedWslHostOf(host.id)
   if (relayed?.needsUpdate) {
     // The only fix is on the machine that runs it: say so instead of showing no projects.
-    return t(
-      'hosts.relayedWsl.needsUpdate',
-      'Update Orca on {{distro}} to open its projects here',
-      { distro: relayed.distro }
-    )
+    return t('hosts.relayedWsl.needsUpdate', 'Update Orca on {{distro}} to open its floors here', {
+      distro: relayed.distro
+    })
   }
   const presenceLabel =
     host.presence === 'active'
       ? t(
           'auto.components.sidebar.SidebarWorkspaceOptionsMenu.activeRuntimeHost',
-          'Default for new projects'
+          'Default for new floors'
         )
-      : t(
-          'auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectRuntimeHost',
-          'Project server'
-        )
+      : t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectRuntimeHost', 'Floor server')
   return `${presenceLabel} · ${healthLabel}`
 }
 

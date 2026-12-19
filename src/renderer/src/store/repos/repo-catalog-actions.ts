@@ -31,11 +31,11 @@ import {
   reconcileSupersededSshRepos
 } from './repo-catalog-merge'
 import {
-  getProjectHostSetupOwnerKey,
-  mergeProjectHostSetupCompatibility,
-  projectCompatibilityFromRepos
+  getFloorHostSetupOwnerKey,
+  mergeFloorHostSetupCompatibility,
+  floorCompatibilityFromRepos
 } from '../../../../shared/project/catalog/project-compatibility-merge'
-import { mergeFetchedHostProjectCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
+import { mergeFetchedHostFloorCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import { scheduleSafeAutoForkSync } from './safe-auto-fork-sync'
 import {
   withWslMovedRepoIds,
@@ -65,30 +65,23 @@ export function createRepoCatalogActions(
           reconciliation.pendingReadoptions
         )
         const remainingSetups = filterSetupsForPrunedRepoRows(s.projectHostSetups, s.repos, repos)
-        const compatibility = mergeProjectHostSetupCompatibility(
-          projectCompatibilityFromRepos(repos),
-          {
-            projects: s.projects,
-            setups: remainingSetups
-          }
-        )
+        const compatibility = mergeFloorHostSetupCompatibility(floorCompatibilityFromRepos(repos), {
+          projects: s.projects,
+          setups: remainingSetups
+        })
         // All-repos readoption cannot use host-scoped merge. Reconcile always-allocating compat results to preserve unchanged catalog arrays and avoid selector churn.
-        const projects = reconcileCatalogRows(
-          s.projects,
-          compatibility.projects,
-          (project) => project.id
-        )
-        const projectHostSetups = reconcileCatalogRows(
+        const floors = reconcileCatalogRows(s.projects, compatibility.projects, (floor) => floor.id)
+        const floorHostSetups = reconcileCatalogRows(
           s.projectHostSetups,
           compatibility.projectHostSetups,
-          getProjectHostSetupOwnerKey
+          getFloorHostSetupOwnerKey
         )
         return {
           repos,
           pendingSshRepoReadoptions: reconciliation.pendingReadoptions,
           ...worktreeState,
-          projects,
-          projectHostSetups
+          projects: floors,
+          projectHostSetups: floorHostSetups
         }
       }),
 
@@ -122,7 +115,7 @@ export function createRepoCatalogActions(
           const prunedRepos = applyManualRepoOrder(reconciliation.repos, s.manualRepoOrder)
           const validRepoIds = new Set(prunedRepos.map((repo) => repo.id))
           const validRepoHostIdentities = new Set(prunedRepos.map(getRepoHostIdentity))
-          const mergedProjectCompatibility = mergeFetchedHostProjectCatalog({
+          const mergedFloorCompatibility = mergeFetchedHostFloorCatalog({
             previous: {
               projects: s.projects,
               projectHostSetups: filterSetupsForPrunedRepoRows(
@@ -153,7 +146,7 @@ export function createRepoCatalogActions(
               prunedRepos,
               reconciliation.pendingReadoptions
             ),
-            ...mergedProjectCompatibility,
+            ...mergedFloorCompatibility,
             ...(arrayElementsUnchanged(prunedRepos, s.repos)
               ? {}
               : { folderWorkspacePathStatuses: {} }),

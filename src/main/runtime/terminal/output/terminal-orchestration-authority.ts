@@ -11,8 +11,8 @@ import {
 } from '../../../../shared/workspace-layout/stable-pane-id'
 import { isValidTerminalTabId } from '../../../../shared/workspace-layout/terminal-surfaces/terminal-tab-id'
 import { RecentPtyOutputBuffer } from './recent-pty-output-buffer'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
-import { resolveLocalProjectRuntimeForWorktreeId } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import { resolveLocalFloorRuntimeForWorktreeId } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import type { AgentDetectionHost } from '../../../preflight/workspace-agent-detection'
 import { resolveRuntimeAgentDetectionHost } from '../../workspaces/catalog/runtime-agent-detection-host'
 import { resolveRuntimeTerminalOrchestrationCliTarget } from '../../orchestration/workers/launch/orchestration-cli-command'
@@ -240,9 +240,9 @@ export abstract class OrcaRuntimeWithGetOrchestrationDispatchAuthority extends O
   // so host-affecting RPCs (skill discovery) resolve it from the owning store.
   resolveProjectRuntimeForWorktree(
     worktreeId: string | null | undefined
-  ): ProjectExecutionRuntimeResolution | undefined {
+  ): FloorExecutionRuntimeResolution | undefined {
     return this.store && worktreeId
-      ? resolveLocalProjectRuntimeForWorktreeId(this.requireStore(), worktreeId)
+      ? resolveLocalFloorRuntimeForWorktreeId(this.requireStore(), worktreeId)
       : undefined
   }
 
@@ -298,7 +298,7 @@ export abstract class OrcaRuntimeWithGetOrchestrationDispatchAuthority extends O
       getPty: (ptyId) => this.ptysById.get(ptyId),
       getProjectRuntime: (pty) =>
         this.store
-          ? resolveLocalProjectRuntimeForWorktreeId(this.requireStore(), pty.worktreeId)
+          ? resolveLocalFloorRuntimeForWorktreeId(this.requireStore(), pty.worktreeId)
           : undefined,
       orchestrationDb: this.getOrchestrationDbIfAvailable?.() ?? null
     })

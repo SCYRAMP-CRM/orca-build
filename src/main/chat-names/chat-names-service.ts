@@ -13,6 +13,7 @@ import {
   readChatNamesState,
   removeChatNamesState,
   writeChatNamesState,
+  type ChatNamesWrite,
   type ChatNamesState
 } from './chat-names-state-file'
 import { readComputerAddresses, writeComputerAddress } from './computer-addresses-file'
@@ -27,7 +28,7 @@ export const FIRST_CHECK_MS = 30_000
 
 export type ChatNamesSource = () => Promise<ChatNameEntry[]>
 
-function withoutProject(chat: ChatNameEntry): ChatNameEntry {
+function withoutFloor(chat: ChatNameEntry): ChatNameEntry {
   const { projectName: _projectName, ...rest } = chat
   return rest
 }
@@ -46,6 +47,7 @@ export class ChatNamesService {
   constructor(
     private readonly userDataPath: string,
     private readonly source: ChatNamesSource,
+    private readonly persist: ChatNamesWrite,
     private readonly crmUrl: () => string = chatNamesCrmUrl,
     private readonly now: () => number = Date.now
   ) {}
@@ -63,31 +65,33 @@ export class ChatNamesService {
     }
   }
 
-  status(): ChatNamesStatus {
-    const state = readChatNamesState(this.userDataPath)
+  async status(): Promise<ChatNamesStatus> {
+    const state = await readChatNamesState(this.userDataPath)
     return {
       connected: state !== null && state.problem !== 'disconnected',
-      thisDeviceId: state ? readOrCreateComputerId(this.userDataPath) : null,
+      thisDeviceId: state ? await readOrCreateComputerId(this.userDataPath) : null,
       thisComputerName: computerName(),
       lastSentAt: state?.lastSentAt ?? null,
       problem: state?.problem ?? null,
       computers: state?.computers ?? [],
       chats: state?.chats ?? [],
-      addresses: readComputerAddresses(this.userDataPath)
+      addresses: await readComputerAddresses(this.userDataPath)
     }
   }
 
   /** Saves where another computer's Orca opens (`null` forgets it). Nothing is sent to the CRM. */
-  setComputerAddress(deviceId: string, address: string | null): ChatNamesStatus {
-    if (!writeComputerAddress(this.userDataPath, deviceId, address)) {
-      throw new Error('That is not a web address')
-    }
-    return this.status()
+  setComputerAddress(deviceId: string, address: string | null): Promise<ChatNamesStatus> {
+    return this.inTurn(async () => {
+      if (!(await writeComputerAddress(this.persist, this.userDataPath, deviceId, address))) {
+        throw new Error('That is not a web address')
+      }
+      return this.status()
+    })
   }
 
   connect(code: string): Promise<ChatNamesStatus> {
     return this.inTurn(async () => {
-      writeChatNamesState(this.userDataPath, {
+      await writeChatNamesState(this.persist, this.userDataPath, {
         code,
         lastSentAt: null,
         problem: null,
@@ -104,7 +108,7 @@ export class ChatNamesService {
   /** Forgets the key and the copy here, and asks the CRM to remove this computer's names. */
   disconnect(): Promise<ChatNamesStatus> {
     return this.inTurn(async () => {
-      const state = readChatNamesState(this.userDataPath)
+      const state = await readChatNamesState(this.userDataPath)
       if (state && state.problem !== 'disconnected') {
         try {
           await disconnectFromCrm(this.crmUrl(), state.code)
@@ -112,12 +116,12 @@ export class ChatNamesService {
           // A refused key has nothing left to remove; anything else must be tried again.
           if (!(error instanceof ChatNamesCrmError && error.problem === 'disconnected')) {
             const problem = error instanceof ChatNamesCrmError ? error.problem : 'offline'
-            writeChatNamesState(this.userDataPath, { ...state, problem })
+            await writeChatNamesState(this.persist, this.userDataPath, { ...state, problem })
             return this.status()
           }
         }
       }
-      removeChatNamesState(this.userDataPath)
+      await removeChatNamesState(this.userDataPath)
       this.lastSent = null
       return this.status()
     })
@@ -150,12 +154,12 @@ export class ChatNamesService {
   }
 
   private async send(): Promise<void> {
-    const state = readChatNamesState(this.userDataPath)
+    const state = await readChatNamesState(this.userDataPath)
     if (!state || state.problem === 'disconnected') {
       return
     }
     const chats = (await this.source()).map((chat) =>
-      this.withoutProjectNames ? withoutProject(chat) : chat
+      this.withoutProjectNames ? withoutFloor(chat) : chat
     )
     const key = JSON.stringify(chats)
     if (
@@ -167,9 +171,9 @@ export class ChatNamesService {
     }
     let next: ChatNamesState
     try {
-      const send = (list: ChatNameEntry[]): ReturnType<typeof sendChatNames> =>
+      const send = async (list: ChatNameEntry[]): ReturnType<typeof sendChatNames> =>
         sendChatNames(this.crmUrl(), state.code, {
-          deviceId: readOrCreateComputerId(this.userDataPath),
+          deviceId: await readOrCreateComputerId(this.userDataPath),
           computerName: computerName(),
           chats: list
         })
@@ -184,7 +188,7 @@ export class ChatNamesService {
           throw error
         }
         // A backend from before item 77 refuses the field it does not know: send the names without it.
-        answer = await send(chats.map(withoutProject))
+        answer = await send(chats.map(withoutFloor))
         this.withoutProjectNames = true
       }
       this.lastSent = { key, at: this.now() }
@@ -199,6 +203,6 @@ export class ChatNamesService {
         error instanceof ChatNamesCrmError ? error.problem : 'offline'
       next = { ...state, problem }
     }
-    writeChatNamesState(this.userDataPath, next)
+    await writeChatNamesState(this.persist, this.userDataPath, next)
   }
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { mergeProjectHostSetupCompatibilityState } from './project-host-compatibility'
-import { mergeProjectCompatibilityProject } from '../../../shared/project/catalog/project-compatibility-merge'
-import { ProjectHostPersistenceOperations } from './project-host-operations'
+import { mergeFloorHostSetupCompatibilityState } from './project-host-compatibility'
+import { mergeFloorCompatibilityFloor } from '../../../shared/project/catalog/project-compatibility-merge'
+import { FloorHostPersistenceOperations } from './project-host-operations'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 
 function makeRepo(overrides: Partial<Repo> = {}): Repo {
@@ -19,7 +19,7 @@ function makeRepo(overrides: Partial<Repo> = {}): Repo {
 
 describe('Project persistence invariants', () => {
   it('preserves standalone repoless projects across repo projection sync', () => {
-    const standalone: Project = {
+    const standalone: Floor = {
       id: 'proj_repoless',
       displayName: 'Research Hub',
       badgeColor: '#1e56a0',
@@ -33,7 +33,7 @@ describe('Project persistence invariants', () => {
       updatedAt: 2000
     }
 
-    const merged = mergeProjectHostSetupCompatibilityState(
+    const merged = mergeFloorHostSetupCompatibilityState(
       { projects: [standalone], projectHostSetups: [] },
       [makeRepo()]
     )
@@ -43,7 +43,7 @@ describe('Project persistence invariants', () => {
   })
 
   it('carries user-authored members, config, and shortCode through repo->github identity succession', () => {
-    const prior: Project = {
+    const prior: Floor = {
       id: 'repo:repo-1',
       displayName: 'acme',
       badgeColor: '#146c54',
@@ -61,7 +61,7 @@ describe('Project persistence invariants', () => {
       upstream: { owner: 'acme', repo: 'api' }
     })
 
-    const merged = mergeProjectHostSetupCompatibilityState(
+    const merged = mergeFloorHostSetupCompatibilityState(
       { projects: [prior], projectHostSetups: [] },
       [promotedRepo]
     )
@@ -82,7 +82,7 @@ describe('Project persistence invariants', () => {
       projectHostSetups: []
     } as unknown as PersistedState
 
-    const ops = new ProjectHostPersistenceOperations({
+    const ops = new FloorHostPersistenceOperations({
       state,
       gitUsernameCache: new Map(),
       bumpLocalWorktreeScanGeneration: () => {},
@@ -93,7 +93,7 @@ describe('Project persistence invariants', () => {
       scheduleSave: () => {}
     })
 
-    const project = ops.createProject({
+    const floor = ops.createProject({
       id: 'proj_multi',
       displayName: 'Fullstack',
       members: [
@@ -103,13 +103,13 @@ describe('Project persistence invariants', () => {
     })
 
     const setup1 = ops.createProjectHostSetup({
-      projectId: project.id,
+      projectId: floor.id,
       memberId: 'mem-api',
       hostId: 'local',
       path: '/tmp/api'
     })
     const setup2 = ops.createProjectHostSetup({
-      projectId: project.id,
+      projectId: floor.id,
       memberId: 'mem-web',
       hostId: 'local',
       path: '/tmp/web'
@@ -119,13 +119,13 @@ describe('Project persistence invariants', () => {
     expect(setup2?.setup.memberId).toBe('mem-web')
     expect(state.projectHostSetups).toHaveLength(2)
 
-    const synced = mergeProjectHostSetupCompatibilityState(state, state.repos)
+    const synced = mergeFloorHostSetupCompatibilityState(state, state.repos)
     const multiSetups = synced.projectHostSetups.filter((s) => s.projectId === 'proj_multi')
     expect(multiSetups.map((s) => s.memberId)).toEqual(['mem-api', 'mem-web'])
   })
 
   it('prevents a stale host overlay from clobbering newer portable config in cross-host merge', () => {
-    const newer: Project = {
+    const newer: Floor = {
       id: 'github:acme/app',
       displayName: 'app',
       badgeColor: '#146c54',
@@ -136,7 +136,7 @@ describe('Project persistence invariants', () => {
       createdAt: 1000,
       updatedAt: 9000
     }
-    const staleOverlay: Project = {
+    const staleOverlay: Floor = {
       id: 'github:acme/app',
       displayName: 'app',
       badgeColor: '#146c54',
@@ -148,7 +148,7 @@ describe('Project persistence invariants', () => {
       updatedAt: 9500
     }
 
-    const merged = mergeProjectCompatibilityProject(newer, staleOverlay)
+    const merged = mergeFloorCompatibilityFloor(newer, staleOverlay)
     expect(merged.shortCode).toBe('APP')
     expect(merged.config).toEqual({ agentDefaults: { model: 'claude-fable-5-2' } })
     expect(merged.configUpdatedAt).toBe(9000)

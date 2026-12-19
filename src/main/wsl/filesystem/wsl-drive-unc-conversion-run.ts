@@ -21,14 +21,14 @@ import {
 import {
   windowsGitAvailable,
   wslAuthoredWorktreePaths,
-  type WslDriveProjectDeps
+  type WslDriveFloorDeps
 } from './wsl-drive-project-windows-git'
 import { WslDriveUncKeyCollisionError } from './wsl-drive-unc-identity-rewrite'
 import {
   collectWslDriveUncScope,
   isLocalFolderWorkspace,
   isLocalRepo,
-  withNestedWslDriveUncProjects,
+  withNestedWslDriveUncFloors,
   wslDriveUncRefusedSplitBy
 } from './wsl-drive-unc-project-scope'
 import { wslUncDrivePathToWindows } from '../../../shared/file-access/wsl-paths'
@@ -36,7 +36,7 @@ import { rewriteWslDriveUncState, wslDriveUncRewriteRoots } from './wsl-drive-un
 import type { WindowsDriveMount } from './wsl-guest-drive-mountinfo'
 
 export type WslDriveUncConversionRunDeps = Pick<
-  WslDriveProjectDeps,
+  WslDriveFloorDeps,
   'runWindowsGit' | 'readWorktreeLinks'
 > & {
   userDataPath: string
@@ -151,10 +151,10 @@ function checkScope(
   if (blockers.length > 0) {
     return { blockers }
   }
-  const rewriteRoots = (project: { repoIds: string[]; folderWorkspaceIds: string[] }): string[] =>
-    wslDriveUncRewriteRoots(state, { distro: request.distro, ...project })
+  const rewriteRoots = (floor: { repoIds: string[]; folderWorkspaceIds: string[] }): string[] =>
+    wslDriveUncRewriteRoots(state, { distro: request.distro, ...floor })
   // Bare paths are re-keyed by folder, so a nested project's rows would move without its ids.
-  const converting = withNestedWslDriveUncProjects(
+  const converting = withNestedWslDriveUncFloors(
     scope,
     request.distro,
     { repoIds, folderWorkspaceIds },
@@ -176,7 +176,7 @@ function checkScope(
 
 /** Windows Git runs in the drive path, which is the same folder the distro shows. */
 async function windowsGitBlockers(
-  deps: Pick<WslDriveProjectDeps, 'runWindowsGit' | 'readWorktreeLinks'>,
+  deps: Pick<WslDriveFloorDeps, 'runWindowsGit' | 'readWorktreeLinks'>,
   repos: readonly PersistedState['repos'][number][],
   distro: string
 ): Promise<WslDriveUncConversionBlocker[]> {

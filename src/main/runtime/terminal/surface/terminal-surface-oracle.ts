@@ -53,7 +53,7 @@ export function verifyTerminalSurfaceIndexResult(
   hostIds: readonly WorkspaceSessionPartitionId[],
   loaded: readonly (LoadedWorkspaceLayoutRead | null)[],
   homeOf: (key: string) => WorkspaceSessionPartitionId | null,
-  projectFresh: (
+  floorFresh: (
     hostIds: readonly WorkspaceSessionPartitionId[],
     loaded: readonly (LoadedWorkspaceLayoutRead | null)[],
     routes: ReadonlyMap<string, WorkspaceSessionPartitionId | null>
@@ -70,7 +70,7 @@ export function verifyTerminalSurfaceIndexResult(
       Object.keys(partition?.layout.workspaces ?? {}).map((key) => [key, homeOf(key)] as const)
     )
   )
-  const expected = projectFresh(hostIds, loaded, freshRoutes)
+  const expected = floorFresh(hostIds, loaded, freshRoutes)
   const expectedProjectedWorkspaces = projectedWorkspacesByWorktree(loaded, hostIds, freshRoutes)
   const diffs: string[] = []
   const worktreeDiff = diffStringSets('worktreeIds', actual.worktreeIds, expected.worktreeIds)

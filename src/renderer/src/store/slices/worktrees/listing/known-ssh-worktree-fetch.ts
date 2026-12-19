@@ -9,7 +9,7 @@ import type {
 import { areDetectedWorktreeResultsEqual } from './worktree-catalog-visibility'
 import { catalogRowsEqual } from '../../../../lib/catalog-reconciliation/catalog-row-reconciliation'
 import {
-  getProjectHostSetupForRepoHost,
+  getFloorHostSetupForRepoHost,
   repoHasExactlyOneExecutionHostOwner,
   toVisibleWorktrees,
   withRepoHostOwnership,
@@ -122,7 +122,7 @@ export async function runKnownSshWorktreeFetch(
       return state
     }
     admitted = true
-    const setup = getProjectHostSetupForRepoHost(state, repoId, executionHostId)
+    const setup = getFloorHostSetupForRepoHost(state, repoId, executionHostId)
     const matchOptions = worktreeHostMatchOptions(state, repoId, executionHostId)
     const incomingDetected = known.worktrees.map((worktree) =>
       withRepoHostOwnership(worktree, executionHostId, setup)

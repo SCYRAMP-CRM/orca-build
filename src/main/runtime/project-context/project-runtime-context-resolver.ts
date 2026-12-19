@@ -1,60 +1,60 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Store } from '../../persistence/loading-store/store'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type {
-  ProjectMcpServerEntry,
-  ProjectSecretConnectorsConfig,
-  ProjectSecretDeclaration
+  FloorMcpServerEntry,
+  FloorSecretConnectorsConfig,
+  FloorSecretDeclaration
 } from '../../../shared/project/project-config-types'
 import { getRepoRoutingConnectionId } from '../../../shared/execution-host/execution-host'
 import { parseOrcaYaml } from '../../../shared/workspace-setup/orca-yaml'
-import { getHostProjectSecretBindingStore } from '../../credentials/project-secrets/host-project-secret-binding-store'
+import { getHostFloorSecretBindingStore } from '../../credentials/project-secrets/host-project-secret-binding-store'
 import {
-  isAllowedProjectSecretEnvName,
+  isAllowedFloorSecretEnvName,
   mergeSecretDeclarations
 } from '../../credentials/project-secrets/project-runtime-secret-env'
-import type { ProjectSecretReadinessResult } from '../../../shared/project/secrets/project-secret-types'
+import type { FloorSecretReadinessResult } from '../../../shared/project/secrets/project-secret-types'
 
-export type ProjectRuntimePrincipal =
+export type FloorRuntimePrincipal =
   | { kind: 'user-terminal' }
   | { kind: 'agent' }
   | { kind: 'bot'; isOwnerTurn: boolean; secretGrants?: readonly string[] }
 
-export type ProjectRuntimeContextStore = Pick<
+export type FloorRuntimeContextStore = Pick<
   Store,
   'getRepo' | 'getProjects' | 'getProjectHostSetups'
 >
 
-export type ResolveProjectRuntimeContextArgs = {
-  store: ProjectRuntimeContextStore | undefined
+export type ResolveFloorRuntimeContextArgs = {
+  store: FloorRuntimeContextStore | undefined
   repoId?: string
   projectId?: string
-  principal: ProjectRuntimePrincipal
+  principal: FloorRuntimePrincipal
   stage?: 'build' | 'runtime'
   /** Optional wall-clock budget for external secret resolution so interactive terminals never hang. */
   timeoutMs?: number
   resolveSecrets?: (args: {
     projectId: string
-    declarations: readonly ProjectSecretDeclaration[]
-    connectors?: ProjectSecretConnectorsConfig
+    declarations: readonly FloorSecretDeclaration[]
+    connectors?: FloorSecretConnectorsConfig
     stage: 'build' | 'runtime'
-  }) => Promise<ProjectSecretReadinessResult>
+  }) => Promise<FloorSecretReadinessResult>
 }
 
-export type ResolvedProjectRuntimeContext = {
-  project: Project | null
+export type ResolvedFloorRuntimeContext = {
+  project: Floor | null
   env: Record<string, string>
   missingRequiredSecrets: string[]
   failedRequiredSecrets: { name: string; error?: string }[]
   timedOut: boolean
-  mcpServers: Record<string, ProjectMcpServerEntry>
+  mcpServers: Record<string, FloorMcpServerEntry>
   disabledSkills: Record<string, boolean>
   instructionsPath: string | null
   primaryMemberRepoIds: string[]
 }
 
-const EMPTY_CONTEXT: ResolvedProjectRuntimeContext = {
+const EMPTY_CONTEXT: ResolvedFloorRuntimeContext = {
   project: null,
   env: {},
   missingRequiredSecrets: [],
@@ -66,10 +66,10 @@ const EMPTY_CONTEXT: ResolvedProjectRuntimeContext = {
   primaryMemberRepoIds: []
 }
 
-function findProject(
-  store: ProjectRuntimeContextStore,
+function findFloor(
+  store: FloorRuntimeContextStore,
   args: { projectId?: string; repoId?: string }
-): Project | null {
+): Floor | null {
   if (args.projectId) {
     return store.getProjects().find((entry) => entry.id === args.projectId) ?? null
   }
@@ -83,10 +83,7 @@ function findProject(
   return store.getProjects().find((entry) => entry.id === setup.projectId) ?? null
 }
 
-function resolvePrimaryMemberRepoIds(
-  store: ProjectRuntimeContextStore,
-  project: Project
-): string[] {
+function resolvePrimaryMemberRepoIds(store: FloorRuntimeContextStore, floor: Floor): string[] {
   const repoIds: string[] = []
   const seen = new Set<string>()
   const add = (id: string | undefined) => {
@@ -95,12 +92,12 @@ function resolvePrimaryMemberRepoIds(
       repoIds.push(id)
     }
   }
-  for (const member of project.members ?? []) {
+  for (const member of floor.members ?? []) {
     add(member.repoId)
   }
   if (repoIds.length === 0) {
     for (const setup of store.getProjectHostSetups()) {
-      if (setup.projectId === project.id) {
+      if (setup.projectId === floor.id) {
         add(setup.repoId)
       }
     }
@@ -109,9 +106,9 @@ function resolvePrimaryMemberRepoIds(
 }
 
 async function readLocalOrcaYamlSecrets(
-  store: ProjectRuntimeContextStore,
+  store: FloorRuntimeContextStore,
   repoId: string | undefined
-): Promise<ProjectSecretDeclaration[] | undefined> {
+): Promise<FloorSecretDeclaration[] | undefined> {
   if (!repoId) {
     return undefined
   }
@@ -128,9 +125,9 @@ async function readLocalOrcaYamlSecrets(
 }
 
 function filterDeclarationsForPrincipal(
-  declarations: readonly ProjectSecretDeclaration[],
-  principal: ProjectRuntimePrincipal
-): ProjectSecretDeclaration[] {
+  declarations: readonly FloorSecretDeclaration[],
+  principal: FloorRuntimePrincipal
+): FloorSecretDeclaration[] {
   if (principal.kind !== 'bot') {
     return [...declarations]
   }
@@ -169,57 +166,54 @@ async function resolveWithOptionalTimeout<T>(
   }
 }
 
-export function mergeProjectEnvDefaults(
-  projectEnv: Record<string, string>,
+export function mergeFloorEnvDefaults(
+  floorEnv: Record<string, string>,
   spawnOptions: { env?: Record<string, string> },
   processEnv?: Record<string, string | undefined>
 ): void {
-  if (Object.keys(projectEnv).length === 0) {
+  if (Object.keys(floorEnv).length === 0) {
     return
   }
-  spawnOptions.env = { ...projectEnv, ...spawnOptions.env }
+  spawnOptions.env = { ...floorEnv, ...spawnOptions.env }
   if (!processEnv) {
     return
   }
-  for (const [key, value] of Object.entries(projectEnv)) {
+  for (const [key, value] of Object.entries(floorEnv)) {
     if (!(key in processEnv)) {
       processEnv[key] = value
     }
   }
 }
 
-export async function resolveProjectRuntimeContext(
-  args: ResolveProjectRuntimeContextArgs
-): Promise<ResolvedProjectRuntimeContext> {
+export async function resolveFloorRuntimeContext(
+  args: ResolveFloorRuntimeContextArgs
+): Promise<ResolvedFloorRuntimeContext> {
   if (!args.store || (!args.projectId && !args.repoId)) {
     return EMPTY_CONTEXT
   }
-  const project = findProject(args.store, args)
-  if (!project) {
+  const floor = findFloor(args.store, args)
+  if (!floor) {
     return EMPTY_CONTEXT
   }
 
-  const primaryMemberRepoIds = resolvePrimaryMemberRepoIds(args.store, project)
+  const primaryMemberRepoIds = resolvePrimaryMemberRepoIds(args.store, floor)
   const yamlRepoId = args.repoId ?? primaryMemberRepoIds[0]
   const yamlSecrets = await readLocalOrcaYamlSecrets(args.store, yamlRepoId)
-  const mergedDeclarations = mergeSecretDeclarations(
-    project.config?.secretDeclarations,
-    yamlSecrets
-  )
+  const mergedDeclarations = mergeSecretDeclarations(floor.config?.secretDeclarations, yamlSecrets)
   const effectiveDeclarations = filterDeclarationsForPrincipal(mergedDeclarations, args.principal)
 
   const env: Record<string, string> = {}
-  for (const [key, value] of Object.entries(project.config?.envVars ?? {})) {
-    if (isAllowedProjectSecretEnvName(key)) {
+  for (const [key, value] of Object.entries(floor.config?.envVars ?? {})) {
+    if (isAllowedFloorSecretEnvName(key)) {
       env[key] = value
     }
   }
 
   const baseResult = {
-    project,
-    mcpServers: { ...project.config?.mcpServers },
-    disabledSkills: { ...project.config?.disabledSkills },
-    instructionsPath: project.config?.instructionsPath ?? null,
+    project: floor,
+    mcpServers: { ...floor.config?.mcpServers },
+    disabledSkills: { ...floor.config?.disabledSkills },
+    instructionsPath: floor.config?.instructionsPath ?? null,
     primaryMemberRepoIds
   }
 
@@ -235,13 +229,13 @@ export async function resolveProjectRuntimeContext(
 
   const stage = args.stage ?? 'runtime'
   const resolveFn =
-    args.resolveSecrets ?? ((params) => getHostProjectSecretBindingStore().resolveEnv(params))
+    args.resolveSecrets ?? ((params) => getHostFloorSecretBindingStore().resolveEnv(params))
 
   const settled = await resolveWithOptionalTimeout(
     resolveFn({
-      projectId: project.id,
+      projectId: floor.id,
       declarations: effectiveDeclarations,
-      connectors: project.config?.secretConnectors,
+      connectors: floor.config?.secretConnectors,
       stage
     }),
     args.timeoutMs
@@ -249,7 +243,7 @@ export async function resolveProjectRuntimeContext(
 
   if (settled.timedOut) {
     console.warn('[project-runtime-context] secret resolution timed out', {
-      projectId: project.id,
+      projectId: floor.id,
       principal: args.principal.kind,
       timeoutMs: args.timeoutMs
     })
@@ -264,7 +258,7 @@ export async function resolveProjectRuntimeContext(
 
   const result = settled.value
   for (const [key, value] of Object.entries(result.resolvedEnv)) {
-    if (isAllowedProjectSecretEnvName(key)) {
+    if (isAllowedFloorSecretEnvName(key)) {
       env[key] = value
     }
   }
@@ -284,7 +278,7 @@ export async function resolveProjectRuntimeContext(
 
   if (missingRequiredSecrets.length > 0 || failedRequiredSecrets.length > 0) {
     console.warn('[project-runtime-context] unresolved required secrets', {
-      projectId: project.id,
+      projectId: floor.id,
       principal: args.principal.kind,
       missingRequiredSecrets,
       failedRequiredSecrets: failedRequiredSecrets.map((item) => item.name)

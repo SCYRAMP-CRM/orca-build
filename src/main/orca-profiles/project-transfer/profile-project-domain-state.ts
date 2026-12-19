@@ -11,25 +11,25 @@ import { withProfileStateReadSnapshot } from '../../persistence/profile-state/da
 import { getOrcaProfileStateDatabaseFile } from '../profile-storage-paths'
 import { ensureProfileStateAuthorityMarker } from '../../persistence/profile-state/database/profile-state-authority-marker'
 import {
-  normalizeProfileProjectState,
+  normalizeProfileFloorState,
   profileStateStorage,
   readProfileStateWithRevision,
   type ReadProfileStateResult
 } from './profile-project-state-file'
 import {
-  validateProfileProjectDomainChanges,
-  type ProfileProjectDomainChanges
+  validateProfileFloorDomainChanges,
+  type ProfileFloorDomainChanges
 } from './profile-project-domain-changes'
 
-export type ReadProfileProjectTransferResult = ReadProfileStateResult & {
+export type ReadProfileFloorTransferResult = ReadProfileStateResult & {
   documents?: readonly ProfileStateParsedDocument[]
 }
 
 /** Preserve checked domain values without reparsing the whole profile. */
-export function readProfileProjectTransferState(
+export function readProfileFloorTransferState(
   profileId: string,
   userDataPath: string
-): ReadProfileProjectTransferResult {
+): ReadProfileFloorTransferResult {
   if (profileStateStorage(profileId, userDataPath) === 'json') {
     return readProfileStateWithRevision(profileId, userDataPath)
   }
@@ -47,7 +47,7 @@ export function readProfileProjectTransferState(
       return {
         revision,
         documents,
-        state: normalizeProfileProjectState(
+        state: normalizeProfileFloorState(
           Object.fromEntries(documents.map(({ domain, value }) => [domain, value]))
         )
       }
@@ -57,12 +57,12 @@ export function readProfileProjectTransferState(
   }
 }
 
-export function writeProfileProjectDomainChanges(
+export function writeProfileFloorDomainChanges(
   profileId: string,
   userDataPath: string,
-  changes: ProfileProjectDomainChanges
+  changes: ProfileFloorDomainChanges
 ): void {
-  validateProfileProjectDomainChanges(changes)
+  validateProfileFloorDomainChanges(changes)
   if (profileStateStorage(profileId, userDataPath) !== 'sqlite') {
     throw new Error('Profile domain transfer requires an established SQLite participant')
   }

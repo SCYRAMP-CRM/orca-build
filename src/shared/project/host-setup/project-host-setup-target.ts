@@ -9,16 +9,16 @@ export function sshHostWithoutServerMessage(hostLabel: string): string {
 }
 
 /** Repo IDs can repeat across hosts; hostId selects the intended setup, while older clients omit it and retain first-ID matching. */
-export type ProjectHostSetupTarget = {
+export type FloorHostSetupTarget = {
   setupId: string
   hostId?: ExecutionHostId
 }
 
 type SetupIdentity = { id: string; hostId: string }
 
-export function findProjectHostSetup<T extends SetupIdentity>(
+export function findFloorHostSetup<T extends SetupIdentity>(
   setups: readonly T[],
-  target: ProjectHostSetupTarget
+  target: FloorHostSetupTarget
 ): T | undefined {
   return setups.find(
     (setup) =>

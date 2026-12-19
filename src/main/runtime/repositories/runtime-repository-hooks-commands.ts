@@ -30,7 +30,7 @@ import type { SetupHooksCreateSource } from '../../../shared/worktree/setup-hook
 
 type RuntimeRepositoryHooksCommandsDeps<TRepo extends WorkspaceHookOwner> = {
   resolveRepo: (selector: string) => Promise<TRepo>
-  resolveProjectGroupOwner?: (groupId: string) => WorkspaceHookOwner | null
+  resolveFloorGroupOwner?: (groupId: string) => WorkspaceHookOwner | null
   readCreateSourceHooks: (
     repo: TRepo,
     source: SetupHooksCreateSource
@@ -47,8 +47,8 @@ export class RuntimeRepositoryHooksCommands<TRepo extends WorkspaceHookOwner = R
     const groupId = projectGroupIdFromRepoId(
       repoSelector.startsWith('id:') ? repoSelector.slice(3) : repoSelector
     )
-    if (groupId && this.deps.resolveProjectGroupOwner) {
-      const owner = this.deps.resolveProjectGroupOwner(groupId)
+    if (groupId && this.deps.resolveFloorGroupOwner) {
+      const owner = this.deps.resolveFloorGroupOwner(groupId)
       if (!owner) {
         return {
           hasHooksFile: false,

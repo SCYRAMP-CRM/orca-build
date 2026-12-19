@@ -15,7 +15,7 @@ export const useWslBridgeOpenedDistros = create<OpenedState>(() => ({
 }))
 
 /** Notes the distro of an opened project's path; a Windows-drive path wakes no bridge project. */
-export function noteWslBridgeProjectOpened(path: string): void {
+export function noteWslBridgeFloorOpened(path: string): void {
   const distro = wslMoveDistroOfPath(path)
   if (!distro) {
     return

@@ -18,7 +18,7 @@ export async function confirmDiscardUnsavedDraft(
     destination === 'projects'
       ? translate(
           'auto.components.new.workspace.manageSettings.discardForProjectsDescription',
-          'Opening project settings will close this form and discard your unsaved changes.'
+          'Opening floor settings will close this form and discard your unsaved changes.'
         )
       : destination === 'hosts'
         ? translate(
@@ -57,7 +57,7 @@ export function useConfirmDiscardDraftAction(
   )
 }
 
-export function useManageProjectsSettingsAction(
+export function useManageFloorsSettingsAction(
   hasUnsavedDraft: boolean,
   onBeforeOpen?: () => void
 ): (repoId: string | null) => void {
@@ -67,7 +67,7 @@ export function useManageProjectsSettingsAction(
       void confirmDiscardUnsavedDraft(confirm, hasUnsavedDraft, 'projects').then((approved) => {
         if (approved) {
           onBeforeOpen?.()
-          openManageProjectsSettings(repoId)
+          openManageFloorsSettings(repoId)
         }
       })
     },
@@ -89,7 +89,7 @@ export function useManageHostsSettingsAction(
   }, [confirm, hasUnsavedDraft, onBeforeOpen])
 }
 
-export function openManageProjectsSettings(repoId?: string | null): void {
+export function openManageFloorsSettings(repoId?: string | null): void {
   const state = useAppStore.getState()
   const targetRepoId = repoId || state.repos[0]?.id || null
   state.openSettingsTarget(

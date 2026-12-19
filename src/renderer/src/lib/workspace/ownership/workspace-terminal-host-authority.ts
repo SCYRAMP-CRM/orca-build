@@ -15,7 +15,7 @@ import {
   getExplicitRuntimeEnvironmentIdForFolderWorkspace
 } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import {
-  findIndexedProjectGroupOwner,
+  findIndexedFloorGroupOwner,
   hasIndexedDetectedWorktree
 } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -60,7 +60,7 @@ export function resolveWorkspaceTerminalHostAuthority(
       !owner.executionHostId &&
       !owner.connectionId &&
       state.projectGroups?.some((group) => group.id === owner.projectGroupId) &&
-      !findIndexedProjectGroupOwner(state.projectGroups, owner.projectGroupId)
+      !findIndexedFloorGroupOwner(state.projectGroups, owner.projectGroupId)
     ) {
       return 'unverifiable'
     }

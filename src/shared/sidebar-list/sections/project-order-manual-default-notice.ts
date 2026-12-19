@@ -1,4 +1,4 @@
-export function resolveProjectOrderManualDefaultNoticeDismissed(args: {
+export function resolveFloorOrderManualDefaultNoticeDismissed(args: {
   rawDismissed: unknown
   rawProjectOrderBy: unknown
   isExistingProfile: boolean

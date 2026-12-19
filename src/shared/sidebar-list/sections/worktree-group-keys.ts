@@ -1,4 +1,4 @@
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
 import {
@@ -6,7 +6,7 @@ import {
   getWorkspaceStatus,
   getWorkspaceStatusGroupKey
 } from '../../workspace/status/workspace-statuses'
-import { ALL_GROUP_KEY, getProjectGroupHeaderKey } from './group-keys'
+import { ALL_GROUP_KEY, getFloorGroupHeaderKey } from './group-keys'
 import { getPRLaneKey } from '../../workspace-view/workspace-pr-groups'
 import { buildProjectGroupingIndex, getProjectGroupingForRepo } from './project-section-grouping'
 import type { ProjectSectionModel } from './project-section-grouping'
@@ -19,7 +19,7 @@ export function getGroupKeyForWorktree(
   /** Null reads every worktree as having no PR, which is the in-progress lane. */
   prGroupOf: SidebarPRGroupReader | null,
   workspaceStatuses: readonly WorkspaceStatusDefinition[] = cloneDefaultWorkspaceStatuses(),
-  projectGrouping?: ProjectSectionModel
+  floorGrouping?: ProjectSectionModel
 ): string | null {
   if (groupBy === 'none') {
     return ALL_GROUP_KEY
@@ -31,7 +31,7 @@ export function getGroupKeyForWorktree(
     return getProjectGroupingForRepo(
       worktree.repoId,
       repoMap,
-      buildProjectGroupingIndex(projectGrouping)
+      buildProjectGroupingIndex(floorGrouping)
     ).key
   }
   return getPRLaneKey(prGroupOf?.(worktree) ?? 'in-progress')
@@ -43,8 +43,8 @@ export function getGroupKeysForWorktree(
   repoMap: Map<string, Repo>,
   prGroupOf: SidebarPRGroupReader | null,
   workspaceStatuses: readonly WorkspaceStatusDefinition[] = cloneDefaultWorkspaceStatuses(),
-  projectGroups: readonly ProjectGroup[] = [],
-  projectGrouping?: ProjectSectionModel
+  floorGroups: readonly FloorGroup[] = [],
+  floorGrouping?: ProjectSectionModel
 ): string[] {
   const groupKey = getGroupKeyForWorktree(
     groupBy,
@@ -52,7 +52,7 @@ export function getGroupKeysForWorktree(
     repoMap,
     prGroupOf,
     workspaceStatuses,
-    projectGrouping
+    floorGrouping
   )
   if (!groupKey) {
     return []
@@ -62,7 +62,7 @@ export function getGroupKeysForWorktree(
   }
   const repo = repoMap.get(worktree.repoId)
   const groupIds: string[] = []
-  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const groupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const visited = new Set<string>()
   let currentGroupId = repo?.projectGroupId ?? null
   while (currentGroupId && !visited.has(currentGroupId)) {
@@ -76,5 +76,5 @@ export function getGroupKeysForWorktree(
     const parentId = group.parentGroupId ?? null
     currentGroupId = parentId && groupsById.has(parentId) ? parentId : null
   }
-  return [...groupIds.map((id) => getProjectGroupHeaderKey(id)), groupKey]
+  return [...groupIds.map((id) => getFloorGroupHeaderKey(id)), groupKey]
 }

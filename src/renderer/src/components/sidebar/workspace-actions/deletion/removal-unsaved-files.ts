@@ -49,9 +49,9 @@ export function moreUnsavedFilesLabel(count: number, t: Translate = translate): 
 /** The workspace ids project teardown purges (listed and detected rows), on the removed host. */
 export function projectRemovalTargets(
   state: Pick<AppState, 'worktreesByRepo' | 'detectedWorktreesByRepo'>,
-  projects: readonly { repoId: string; hostId: ExecutionHostId | null }[]
+  floors: readonly { repoId: string; hostId: ExecutionHostId | null }[]
 ): WorktreePurgeTarget[] {
-  return projects.flatMap(({ repoId, hostId }) =>
+  return floors.flatMap(({ repoId, hostId }) =>
     getKnownRepoWorktreeIds(state, repoId, hostId ?? undefined).map((id) => ({
       id,
       hostId: hostId ?? undefined

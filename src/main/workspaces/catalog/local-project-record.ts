@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
 import type { Repo, RepoKind } from '../../../shared/repository/repo-types'
 
-export function createLocalProjectRecord(input: {
+export function createLocalFloorRecord(input: {
   path: string
   kind: RepoKind
   displayName: string

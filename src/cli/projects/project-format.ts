@@ -1,29 +1,29 @@
 import type {
-  Project,
-  ProjectHostSetup,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateResult
+  Floor,
+  FloorHostSetup,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateResult
 } from '../../shared/project/project-types'
 
-export function formatProjectList(result: { projects: Project[] }): string {
+export function formatFloorList(result: { projects: Floor[] }): string {
   if (result.projects.length === 0) {
-    return 'No projects found.'
+    return 'No floors found.'
   }
   return result.projects
-    .map((project) => {
-      const identity = project.providerIdentity
-        ? `${project.providerIdentity.provider}:${project.providerIdentity.owner}/${project.providerIdentity.repo}`
+    .map((floor) => {
+      const identity = floor.providerIdentity
+        ? `${floor.providerIdentity.provider}:${floor.providerIdentity.owner}/${floor.providerIdentity.repo}`
         : 'no-provider'
-      return `${project.id}  ${project.displayName}  ${identity}`
+      return `${floor.id}  ${floor.displayName}  ${identity}`
     })
     .join('\n')
 }
 
-export function formatProjectHostSetupList(result: { setups: ProjectHostSetup[] }): string {
+export function formatFloorHostSetupList(result: { setups: FloorHostSetup[] }): string {
   if (result.setups.length === 0) {
-    return 'No project host setups found.'
+    return 'No floor host setups found.'
   }
   return result.setups
     .map(
@@ -33,43 +33,42 @@ export function formatProjectHostSetupList(result: { setups: ProjectHostSetup[] 
     .join('\n')
 }
 
-export function formatProjectHostSetupResult(result: { result: ProjectHostSetupResult }): string {
+export function formatFloorHostSetupResult(result: { result: FloorHostSetupResult }): string {
   const { project, setup, repo } = result.result
-  return formatProjectHostSetupResultFields(project, setup, repo.id)
+  return formatFloorHostSetupResultFields(project, setup, repo.id)
 }
 
-export function formatProjectHostSetupCreateResult(result: {
-  result: ProjectHostSetupCreateResult
+export function formatFloorHostSetupCreateResult(result: {
+  result: FloorHostSetupCreateResult
 }): string {
   const { project, setup } = result.result
-  return formatProjectHostSetupResultFields(project, setup, undefined)
+  return formatFloorHostSetupResultFields(project, setup, undefined)
 }
 
-export function formatProjectHostSetupUpdateResult(result: {
-  result: ProjectHostSetupUpdateResult
+export function formatFloorHostSetupUpdateResult(result: {
+  result: FloorHostSetupUpdateResult
 }): string {
   const { project, setup, repo } = result.result
-  return formatProjectHostSetupResultFields(project, setup, repo?.id)
+  return formatFloorHostSetupResultFields(project, setup, repo?.id)
 }
 
-export function formatProjectHostSetupDeleteResult(result: {
-  result: ProjectHostSetupDeleteResult
+export function formatFloorHostSetupDeleteResult(result: {
+  result: FloorHostSetupDeleteResult
 }): string {
   const { project, setup, repo } = result.result
-  return [
-    `deleted: ${setup.id}`,
-    formatProjectHostSetupResultFields(project, setup, repo?.id)
-  ].join('\n')
+  return [`deleted: ${setup.id}`, formatFloorHostSetupResultFields(project, setup, repo?.id)].join(
+    '\n'
+  )
 }
 
-function formatProjectHostSetupResultFields(
-  project: Project,
-  setup: ProjectHostSetup,
+function formatFloorHostSetupResultFields(
+  floor: Floor,
+  setup: FloorHostSetup,
   repoId: string | undefined
 ): string {
   return [
-    `projectId: ${project.id}`,
-    `project: ${project.displayName}`,
+    `projectId: ${floor.id}`,
+    `project: ${floor.displayName}`,
     `setupId: ${setup.id}`,
     `hostId: ${setup.hostId}`,
     `path: ${setup.path}`,

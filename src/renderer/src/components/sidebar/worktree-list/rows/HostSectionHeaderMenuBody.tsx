@@ -27,7 +27,7 @@ import { formatSshUserFacingError } from '@/components/settings/ssh/targets/ssh-
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { runtimePairingRepairRoute } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { describeRuntimeCompatBlock } from '@/runtime/hosts/display/runtime-host-copy'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -223,7 +223,7 @@ export function HostSectionHeaderMenuBody({
         {model.actions.includes('wsl-start') && runtimeEnvironmentId && (
           <>
             <DropdownMenuItem
-              onSelect={() => void startWslHostAndReloadProjects(runtimeEnvironmentId)}
+              onSelect={() => void startWslHostAndReloadFloors(runtimeEnvironmentId)}
             >
               <Play className="size-3.5" />
               {t('components.native-chat.hostOutage.startDistro', 'Start {{distro}}', {

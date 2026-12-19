@@ -45,7 +45,7 @@ export function createProjectFieldActions(
           type: 'unknown',
           message: table
             ? translate('auto.store.slices.github.f963485d37', 'Row not found')
-            : translate('auto.store.slices.github.a967f23983', 'Project view not loaded')
+            : translate('auto.store.slices.github.a967f23983', 'Floor view not loaded')
         }
       }
     }
@@ -87,7 +87,7 @@ export function createProjectFieldActions(
           message:
             error instanceof Error
               ? error.message
-              : translate('projectField.updateFailed', 'Failed to update project field')
+              : translate('projectField.updateFailed', 'Failed to update floor field')
         }
       }
     }

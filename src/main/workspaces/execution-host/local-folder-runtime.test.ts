@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
   multiRepoFolder,
@@ -27,7 +27,7 @@ afterEach(() => {
 class CatalogStore {
   readonly #folder: FolderWorkspace
   readonly #repos: Repo[]
-  readonly #projects: Project[] = []
+  readonly #projects: Floor[] = []
   readonly #settings = { localWindowsRuntimeDefault: { kind: 'windows-host' as const } }
   constructor(root: string) {
     this.#folder = { ...multiRepoFolder, folderPath: root }

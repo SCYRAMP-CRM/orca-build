@@ -50,7 +50,7 @@ it.each([100, 1000])(
         return [key, settled]
       })
     )
-    const project = (text: string, history = rows) =>
+    const floor = (text: string, history = rows) =>
       nativeChatQuietTurns(
         [
           ...history,
@@ -66,10 +66,10 @@ it.each([100, 1000])(
         completedByTurn,
         () => false
       )
-    expect(project('Working').turns.size).toBe(0)
+    expect(floor('Working').turns.size).toBe(0)
     expect(cleanupChecks).toBeGreaterThanOrEqual(count)
     cleanupChecks = 0
-    expect(project('Still working').turns.size).toBe(0)
+    expect(floor('Still working').turns.size).toBe(0)
     expect(cleanupChecks).toBe(0)
 
     const first = rows[0]!
@@ -79,7 +79,7 @@ it.each([100, 1000])(
         block.type === 'tool-call' ? { ...block, state: 'failed' } : block
       )
     }
-    expect(project('Working again', [updated, ...rows.slice(1)]).turns).toEqual(new Set(['0']))
+    expect(floor('Working again', [updated, ...rows.slice(1)]).turns).toEqual(new Set(['0']))
   }
 )
 

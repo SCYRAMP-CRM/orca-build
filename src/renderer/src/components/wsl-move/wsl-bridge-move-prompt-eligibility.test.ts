@@ -6,8 +6,8 @@ import {
   type WslBridgeMovePromptInput
 } from './wsl-bridge-move-prompt-eligibility'
 
-type Project = WslBridgeMovePromptInput['repos'][number]
-const repo = (id: string, path: string): Project => ({ id, path })
+type Floor = WslBridgeMovePromptInput['repos'][number]
+const repo = (id: string, path: string): Floor => ({ id, path })
 const folder = (id: string, folderPath: string): WslBridgeMovePromptInput['folders'][number] => ({
   id,
   folderPath

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectExecutionRuntimeRepair } from './project-execution-runtime'
+import type { FloorExecutionRuntimeRepair } from './project-execution-runtime'
 import {
   findMissingWslDistroTerminalRefusal,
   terminalSpawnRepairRefusal
@@ -9,10 +9,10 @@ import { resolveLocalWindowsTerminalRuntimeOptions } from '../shell/launch/local
 const PREFIX = 'Project runtime requires repair before terminal spawn: '
 
 function repair(
-  reason: ProjectExecutionRuntimeRepair['reason'],
+  reason: FloorExecutionRuntimeRepair['reason'],
   distro: string | null,
-  source: ProjectExecutionRuntimeRepair['source'] = 'project-override'
-): ProjectExecutionRuntimeRepair {
+  source: FloorExecutionRuntimeRepair['source'] = 'project-override'
+): FloorExecutionRuntimeRepair {
   return {
     projectId: 'p1',
     preferredRuntime: { kind: 'wsl', distro },
@@ -65,5 +65,18 @@ describe('terminal spawn repair refusal', () => {
     expect(findMissingWslDistroTerminalRefusal(`${PREFIX}wsl-distro-missing-v2`)).toBeNull()
     expect(findMissingWslDistroTerminalRefusal(`${PREFIX}wsl-distro-missingness`)).toBeNull()
     expect(findMissingWslDistroTerminalRefusal(`${PREFIX}wsl-unavailable`)).toBeNull()
+  })
+})
+
+describe('refusals from hosts that name Floors', () => {
+  it('reads the Project spelling of the prefix the same as the Project one', () => {
+    const floorText = `${PREFIX.replace('Project', 'Project')}wsl-distro-missing "Ubuntu" global-default`
+    expect(findMissingWslDistroTerminalRefusal(floorText)).toEqual({
+      distro: 'Ubuntu',
+      source: 'global-default'
+    })
+    expect(findMissingWslDistroTerminalRefusal(floorText.replace('Project', 'Project'))).toEqual(
+      findMissingWslDistroTerminalRefusal(floorText)
+    )
   })
 })

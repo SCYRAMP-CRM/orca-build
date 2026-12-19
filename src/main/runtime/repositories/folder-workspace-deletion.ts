@@ -11,7 +11,7 @@ import { hasEffectiveArchiveScriptAsync } from '../../workspace-hooks/archive-ho
 import { gateFolderWorkspaceRemovalOnArchiveHook } from '../../workspaces/removal/folder-workspace-archive-hook'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 import {
-  assertWslMoveProjectWritable,
+  assertWslMoveFloorWritable,
   isLocalWslMoveRow
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import {
@@ -92,7 +92,7 @@ export async function deleteFolderWorkspaceRow(
     }
   }
   if (local) {
-    assertWslMoveProjectWritable(store, { folderWorkspaceId })
+    assertWslMoveFloorWritable(store, { folderWorkspaceId })
   }
   // The purge drops the session's unsaved editor text, which lives nowhere else; desktop blocks first.
   // Checked again before the purge: a draft can land while the archive hook or teardown runs.

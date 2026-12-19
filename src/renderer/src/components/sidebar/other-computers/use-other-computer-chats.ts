@@ -49,7 +49,7 @@ export function useOtherComputerChats(): OtherComputerChatsModel {
     if (!status) {
       return { ready: false, connected: false, chats: [], computers: [], saveAddress }
     }
-    const { chats, computers } = otherComputerChats({ status, reachable, now: Date.now() })
+    const { chats, computers } = otherComputerChats({ status, reachable, now: status.observedAt })
     return { ready: true, connected: status.connected, chats, computers, saveAddress }
   }, [status, reachable, saveAddress])
 }

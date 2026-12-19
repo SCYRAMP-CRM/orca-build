@@ -4,13 +4,13 @@ import {
   type WorktreeSidebarHeaderDropPreview
 } from './worktree-sidebar-header-drop-preview'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 
-export type ProjectGroupHeaderDragBucketKey = string
+export type FloorGroupHeaderDragBucketKey = string
 
-export type ProjectGroupHeaderDragRect = {
+export type FloorGroupHeaderDragRect = {
   groupId: string
-  bucketKey: ProjectGroupHeaderDragBucketKey
+  bucketKey: FloorGroupHeaderDragBucketKey
   // Index among sibling Project Group headers in the row model, not mounted DOM.
   headerIndex: number
   top: number
@@ -18,55 +18,53 @@ export type ProjectGroupHeaderDragRect = {
   sectionBottom?: number
 }
 
-export type ProjectGroupHeaderDropPreview = WorktreeSidebarHeaderDropPreview
+export type FloorGroupHeaderDropPreview = WorktreeSidebarHeaderDropPreview
 
 /** What the drag reads of a header: its bucket and its order. The Bots section's rows reuse it. */
-export type ProjectGroupHeaderDragItem = Pick<ProjectGroup, 'parentGroupId' | 'tabOrder'>
+export type FloorGroupHeaderDragItem = Pick<FloorGroup, 'parentGroupId' | 'tabOrder'>
 
-export type ProjectGroupTabOrderUpdate = {
+export type FloorGroupTabOrderUpdate = {
   groupId: string
   tabOrder: number
 }
 
 export const ROOT_PROJECT_GROUP_HEADER_BUCKET = 'root'
 
-type SidebarProjectGroupHeader = ProjectGroup | { id: null } | undefined
+type SidebarFloorGroupHeader = FloorGroup | { id: null } | undefined
 
-function isConcreteProjectGroup(
-  projectGroup: SidebarProjectGroupHeader
-): projectGroup is ProjectGroup {
-  return typeof projectGroup?.id === 'string'
+function isConcreteFloorGroup(floorGroup: SidebarFloorGroupHeader): floorGroup is FloorGroup {
+  return typeof floorGroup?.id === 'string'
 }
 
-export function getProjectGroupHeaderDragBucketKey(
-  group: Pick<ProjectGroup, 'parentGroupId'>,
-  projectGroupById?: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-): ProjectGroupHeaderDragBucketKey {
+export function getFloorGroupHeaderDragBucketKey(
+  group: Pick<FloorGroup, 'parentGroupId'>,
+  floorGroupById?: ReadonlyMap<string, FloorGroupHeaderDragItem>
+): FloorGroupHeaderDragBucketKey {
   const parentGroupId = group.parentGroupId ?? null
   if (!parentGroupId) {
     return ROOT_PROJECT_GROUP_HEADER_BUCKET
   }
-  if (projectGroupById && !projectGroupById.has(parentGroupId)) {
+  if (floorGroupById && !floorGroupById.has(parentGroupId)) {
     return ROOT_PROJECT_GROUP_HEADER_BUCKET
   }
   return `parent:${parentGroupId}`
 }
 
-export function getSidebarOrderedProjectGroupHeaderIdsByBucket(
+export function getSidebarOrderedFloorGroupHeaderIdsByBucket(
   rows: readonly Row[],
-  projectGroupById?: ReadonlyMap<string, ProjectGroup>
-): Map<ProjectGroupHeaderDragBucketKey, string[]> {
-  const buckets = new Map<ProjectGroupHeaderDragBucketKey, string[]>()
+  floorGroupById?: ReadonlyMap<string, FloorGroup>
+): Map<FloorGroupHeaderDragBucketKey, string[]> {
+  const buckets = new Map<FloorGroupHeaderDragBucketKey, string[]>()
   for (const row of rows) {
     if (
       row.type !== 'header' ||
       row.repo ||
       row.repeated ||
-      !isConcreteProjectGroup(row.projectGroup)
+      !isConcreteFloorGroup(row.projectGroup)
     ) {
       continue
     }
-    const bucketKey = getProjectGroupHeaderDragBucketKey(row.projectGroup, projectGroupById)
+    const bucketKey = getFloorGroupHeaderDragBucketKey(row.projectGroup, floorGroupById)
     const list = buckets.get(bucketKey) ?? []
     list.push(row.projectGroup.id)
     buckets.set(bucketKey, list)
@@ -74,7 +72,7 @@ export function getSidebarOrderedProjectGroupHeaderIdsByBucket(
   return buckets
 }
 
-export function mapSidebarProjectGroupDropIndexToSiblingInsertIndex(args: {
+export function mapSidebarFloorGroupDropIndexToSiblingInsertIndex(args: {
   sidebarDropIndex: number
   sourceIndex: number
   siblingCount: number
@@ -87,20 +85,20 @@ export function mapSidebarProjectGroupDropIndexToSiblingInsertIndex(args: {
   return Math.max(0, Math.min(args.siblingCount, adjustedDropIndex))
 }
 
-export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
-  sidebarProjectGroupHeaderIds: readonly string[]
+export function getFloorGroupTabOrderUpdatesForSidebarDrop(args: {
+  sidebarFloorGroupHeaderIds: readonly string[]
   draggedGroupId: string
   sidebarDropIndex: number
-  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-}): ProjectGroupTabOrderUpdate[] {
-  const sourceIndex = args.sidebarProjectGroupHeaderIds.indexOf(args.draggedGroupId)
+  floorGroupById: ReadonlyMap<string, FloorGroupHeaderDragItem>
+}): FloorGroupTabOrderUpdate[] {
+  const sourceIndex = args.sidebarFloorGroupHeaderIds.indexOf(args.draggedGroupId)
   if (sourceIndex === -1) {
     return []
   }
-  const siblingIds = args.sidebarProjectGroupHeaderIds.filter(
+  const siblingIds = args.sidebarFloorGroupHeaderIds.filter(
     (groupId) => groupId !== args.draggedGroupId
   )
-  const siblingDropIndex = mapSidebarProjectGroupDropIndexToSiblingInsertIndex({
+  const siblingDropIndex = mapSidebarFloorGroupDropIndexToSiblingInsertIndex({
     sidebarDropIndex: args.sidebarDropIndex,
     sourceIndex,
     siblingCount: siblingIds.length
@@ -113,9 +111,9 @@ export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
   const orderedIds = siblingIds.slice()
   orderedIds.splice(siblingDropIndex, 0, args.draggedGroupId)
 
-  const updates: ProjectGroupTabOrderUpdate[] = []
+  const updates: FloorGroupTabOrderUpdate[] = []
   for (const [index, groupId] of orderedIds.entries()) {
-    const group = args.projectGroupById.get(groupId)
+    const group = args.floorGroupById.get(groupId)
     if (!group) {
       continue
     }
@@ -127,12 +125,12 @@ export function getProjectGroupTabOrderUpdatesForSidebarDrop(args: {
   return updates
 }
 
-export function measureProjectGroupHeaderDragRects(
+export function measureFloorGroupHeaderDragRects(
   container: HTMLElement,
-  bucketKey?: ProjectGroupHeaderDragBucketKey
-): ProjectGroupHeaderDragRect[] {
+  bucketKey?: FloorGroupHeaderDragBucketKey
+): FloorGroupHeaderDragRect[] {
   const containerRect = container.getBoundingClientRect()
-  const rects: ProjectGroupHeaderDragRect[] = []
+  const rects: FloorGroupHeaderDragRect[] = []
   container.querySelectorAll<HTMLElement>('[data-project-group-header-id]').forEach((element) => {
     const groupId = element.getAttribute('data-project-group-header-id')
     const elementBucketKey = element.getAttribute('data-project-group-header-bucket')
@@ -160,21 +158,21 @@ export function measureProjectGroupHeaderDragRects(
   return rects
 }
 
-export function computeProjectGroupHeaderDropPreview(args: {
+export function computeFloorGroupHeaderDropPreview(args: {
   pointerY: number
   containerTop: number
   scrollTop: number
-  rects: readonly ProjectGroupHeaderDragRect[]
-  sidebarProjectGroupHeaderIds: readonly string[]
+  rects: readonly FloorGroupHeaderDragRect[]
+  sidebarFloorGroupHeaderIds: readonly string[]
   contentBottom?: number
-}): ProjectGroupHeaderDropPreview | null {
-  const { rects, sidebarProjectGroupHeaderIds } = args
+}): FloorGroupHeaderDropPreview | null {
+  const { rects, sidebarFloorGroupHeaderIds } = args
   return computeWorktreeSidebarHeaderDropPreview({
     pointerY: args.pointerY,
     containerTop: args.containerTop,
     scrollTop: args.scrollTop,
     rects,
-    headerCount: sidebarProjectGroupHeaderIds.length,
+    headerCount: sidebarFloorGroupHeaderIds.length,
     getId: (rect) => rect.groupId,
     contentBottom: args.contentBottom
   })

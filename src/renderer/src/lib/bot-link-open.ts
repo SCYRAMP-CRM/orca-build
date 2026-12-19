@@ -85,7 +85,7 @@ function sayUnreachable(hostIds: readonly ExecutionHostId[]): void {
   toast.info(
     translate(
       'bots.deepLink.unreachable',
-      "Couldn't reach {{hosts}}. The bot may be there; open the link again once it's back.",
+      "Couldn't reach {{hosts}}. The agent may be there; open the link again once it's back.",
       { hosts: hostNames(hostIds) }
     )
   )
@@ -96,8 +96,7 @@ async function serverThreadSession(
   bot: Bot,
   conversation: LinkConversation
 ): Promise<string | null> {
-  const store = useAppStore.getState()
-  await store.fetchFolderWorkspaces({
+  await useAppStore.getState().fetchFolderWorkspaces({
     runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(bot))
   })
   const home = selectFolderWorkspaces(useAppStore.getState()).find((workspace) =>
@@ -232,7 +231,7 @@ function sayNotOpened(
       toast.info(
         translate(
           'bots.deepLink.pick',
-          'More than one computer has a bot for this link: {{hosts}}. Open it from the sidebar.',
+          'More than one computer has an agent for this link: {{hosts}}. Open it from the sidebar.',
           { hosts: hostNames(resolution.matches.map((match) => match.hostId)) }
         )
       )
@@ -242,9 +241,13 @@ function sayNotOpened(
       return
     case 'update-needed':
       toast.info(
-        translate('bots.deepLink.updateNeeded', 'Update Orca on {{hosts}} to open this bot here.', {
-          hosts: hostNames(resolution.hostIds)
-        })
+        translate(
+          'bots.deepLink.updateNeeded',
+          'Update Orca on {{hosts}} to open this agent here.',
+          {
+            hosts: hostNames(resolution.hostIds)
+          }
+        )
       )
   }
 }

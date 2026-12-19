@@ -71,8 +71,14 @@ describe('phone layout rule', () => {
 describe('the soft keyboard does not change the layout', () => {
   it('keeps the tallest height at one width', () => {
     const open = nextStableViewport(null, { width: 1280, height: 800 })
-    expect(nextStableViewport(open, { width: 1280, height: 400 })).toEqual({ width: 1280, height: 800 })
-    expect(nextStableViewport(open, { width: 1280, height: 820 })).toEqual({ width: 1280, height: 820 })
+    expect(nextStableViewport(open, { width: 1280, height: 400 })).toEqual({
+      width: 1280,
+      height: 800
+    })
+    expect(nextStableViewport(open, { width: 1280, height: 820 })).toEqual({
+      width: 1280,
+      height: 820
+    })
   })
 
   it('starts over when the width changes (rotation)', () => {

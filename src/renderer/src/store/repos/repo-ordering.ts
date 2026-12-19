@@ -12,7 +12,7 @@ export function createRepoOrderingActions(
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<RepoSlice, 'setActiveRepo' | 'reorderRepos'> {
   return {
-    setActiveRepo: (projectId) => set({ activeRepoId: projectId }),
+    setActiveRepo: (floorId) => set({ activeRepoId: floorId }),
 
     reorderRepos: async (orderedIds) => {
       // Optimistically apply the new order for instant sidebar update; resync only if main rejects (racing add/remove).

@@ -16,7 +16,7 @@ import {
   activityThreadRowCopy,
   activityThreadRowIdentity
 } from '../threads/activity-thread-presentation'
-import { ProjectChip } from '@/components/repo/project-chip'
+import { FloorChip } from '@/components/repo/project-chip'
 import type { ActivityGroupBy } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
 import type { ActivityThreadClickEvent } from './use-activity-thread-selection'
@@ -183,7 +183,7 @@ export const ActivityThreadRow = React.memo(function ActivityThreadRow({
               <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 {showProject && thread.repo ? (
                   // Why: the workspace name yields width first, keeping a few characters visible.
-                  <ProjectChip
+                  <FloorChip
                     repo={thread.repo}
                     className={showWorkspace ? 'max-w-[calc(100%-3rem)]' : 'max-w-full'}
                   />

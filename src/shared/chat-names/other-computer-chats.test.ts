@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatNamesStatus, ListedChatName } from './chat-names-contract'
-import {
-  otherComputerChats,
-  placeOtherComputerChats,
-  projectNameKey
-} from './other-computer-chats'
+import { otherComputerChats, placeOtherComputerChats, projectNameKey } from './other-computer-chats'
 
 const NOW = Date.parse('2026-12-17T12:00:00.000Z')
 const chat = (
@@ -105,10 +101,10 @@ describe('otherComputerChats', () => {
   })
 })
 
-describe('placing the other computers\' chats in projects (item 77)', () => {
-  const withProject = (chatId: string, projectName: string | null, at: string | null) => ({
+describe("placing the other computers' chats in projects (item 77)", () => {
+  const withFloor = (chatId: string, floorName: string | null, at: string | null) => ({
     ...chat('lap', chatId, at),
-    ...(projectName === undefined ? {} : { projectName })
+    ...(floorName === undefined ? {} : { projectName: floorName })
   })
   const chatsOf = (...entries: ListedChatName[]): ReturnType<typeof otherComputerChats>['chats'] =>
     otherComputerChats({
@@ -120,8 +116,8 @@ describe('placing the other computers\' chats in projects (item 77)', () => {
   it('puts a chat inside the project of this computer that has the same name', () => {
     const placed = placeOtherComputerChats(
       chatsOf(
-        withProject('a', 'shared-project', '2026-12-17T11:00:00.000Z'),
-        withProject('b', 'shared-project', '2026-12-17T11:30:00.000Z')
+        withFloor('a', 'shared-project', '2026-12-17T11:00:00.000Z'),
+        withFloor('b', 'shared-project', '2026-12-17T11:30:00.000Z')
       ),
       ['shared-project', 'other']
     )
@@ -134,9 +130,9 @@ describe('placing the other computers\' chats in projects (item 77)', () => {
   it('keeps a chat whose project this computer does not have, grouped under the name it came with, newest group first', () => {
     const placed = placeOtherComputerChats(
       chatsOf(
-        withProject('a', 'Only On Laptop', '2026-12-17T09:00:00.000Z'),
-        withProject('b', 'Second', '2026-12-17T11:00:00.000Z'),
-        withProject('c', 'only on laptop', '2026-12-17T10:00:00.000Z')
+        withFloor('a', 'Only On Laptop', '2026-12-17T09:00:00.000Z'),
+        withFloor('b', 'Second', '2026-12-17T11:00:00.000Z'),
+        withFloor('c', 'only on laptop', '2026-12-17T10:00:00.000Z')
       ),
       ['shared-project']
     )
@@ -150,8 +146,8 @@ describe('placing the other computers\' chats in projects (item 77)', () => {
   it('leaves a chat with no project name in the block as before: older computer, null, empty or blank', () => {
     const placed = placeOtherComputerChats(
       chatsOf(
-        withProject('a', null, '2026-12-17T11:00:00.000Z'),
-        withProject('b', '   ', '2026-12-17T10:00:00.000Z'),
+        withFloor('a', null, '2026-12-17T11:00:00.000Z'),
+        withFloor('b', '   ', '2026-12-17T10:00:00.000Z'),
         { ...chat('lap', 'c', '2026-12-17T09:00:00.000Z') }
       ),
       ['shared-project', '']
@@ -163,8 +159,8 @@ describe('placing the other computers\' chats in projects (item 77)', () => {
   it('treats two local projects of one name as one place, and two spellings of a remote name as one project', () => {
     const placed = placeOtherComputerChats(
       chatsOf(
-        withProject('a', 'Shared Project', '2026-12-17T11:00:00.000Z'),
-        withProject('b', ' shared   project ', '2026-12-17T10:00:00.000Z')
+        withFloor('a', 'Shared Project', '2026-12-17T11:00:00.000Z'),
+        withFloor('b', ' shared   project ', '2026-12-17T10:00:00.000Z')
       ),
       ['shared project', 'SHARED PROJECT']
     )
@@ -182,7 +178,7 @@ describe('placing the other computers\' chats in projects (item 77)', () => {
     expect(projectNameKey('App')).not.toBe(projectNameKey('App 2'))
   })
 
-  it('carries each chat\'s own device tag through, so one project can hold chats from two computers', () => {
+  it("carries each chat's own device tag through, so one project can hold chats from two computers", () => {
     const placed = placeOtherComputerChats(
       otherComputerChats({
         status: status({

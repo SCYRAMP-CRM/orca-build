@@ -4,7 +4,7 @@ import { PLUGIN_HOST_API } from '../../../../shared/plugins/workers/plugin-host-
 import { bind, type BoundPluginHostMethod } from './plugin-host-method-bind'
 import { PluginHostCallError } from './plugin-host-call-scope'
 import { pluginHostEffect as effect, pluginHostRpc as rpc } from './plugin-host-runtime-call'
-import { resolvePluginProject } from './plugin-host-project-target'
+import { resolvePluginFloor } from './plugin-host-project-target'
 
 // Optional: a host that predates hidden projects answers without `hidden`, which must read as a
 // refusal, never as done.
@@ -12,7 +12,7 @@ const repoSetHiddenAnswer = lazyZodSchema(() => z.object({ hidden: z.boolean().o
 
 export const PLUGIN_PROJECT_VISIBILITY_HANDLERS = {
   'project.setHidden': bind(PLUGIN_HOST_API['project.setHidden'], async (params, ctx) => {
-    const project = await resolvePluginProject(
+    const floor = await resolvePluginFloor(
       rpc(ctx.services),
       params.projectId,
       params.hostId,
@@ -22,8 +22,8 @@ export const PLUGIN_PROJECT_VISIBILITY_HANDLERS = {
     // another host's copy.
     const { hidden } = repoSetHiddenAnswer.parse(
       await effect(ctx, 'repo.setHidden', {
-        repo: `id:${project.id}`,
-        repoHostId: project.ownerHostId,
+        repo: `id:${floor.id}`,
+        repoHostId: floor.ownerHostId,
         hidden: params.hidden
       })
     )
@@ -33,6 +33,6 @@ export const PLUGIN_PROJECT_VISIBILITY_HANDLERS = {
         "this project's host could not change it; it may need an Orca update"
       )
     }
-    return { hostId: project.ownerHostId, hidden }
+    return { hostId: floor.ownerHostId, hidden }
   })
 } satisfies Record<string, BoundPluginHostMethod>

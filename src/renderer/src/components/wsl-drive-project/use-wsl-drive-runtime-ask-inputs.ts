@@ -76,7 +76,7 @@ export function useWorktreePathsByRepo(): Readonly<Record<string, readonly strin
 export function useReleaseAccountHold(
   worktreePathsByRepo: Readonly<Record<string, readonly string[]>>
 ): void {
-  const projects = useAppStore((s) => s.projects)
+  const floors = useAppStore((s) => s.projects)
   const repos = useAppStore((s) => s.repos)
   const settings = useAppStore((s) => s.settings)
   // A degraded startup forces the session ready over a possibly empty catalog; only a full one counts.
@@ -86,11 +86,11 @@ export function useReleaseAccountHold(
     // Releasing deletes the hold record, so wait until no WSL project can still be loading.
     if (
       saving.current ||
-      !accountHoldReleaseReady({ sessionReady, projects, repos, worktreePathsByRepo })
+      !accountHoldReleaseReady({ sessionReady, projects: floors, repos, worktreePathsByRepo })
     ) {
       return
     }
-    const release = releaseAccountHold({ projects, repos, settings, worktreePathsByRepo })
+    const release = releaseAccountHold({ projects: floors, repos, settings, worktreePathsByRepo })
     if (!release) {
       return
     }
@@ -104,5 +104,5 @@ export function useReleaseAccountHold(
       .finally(() => {
         saving.current = false
       })
-  }, [sessionReady, projects, repos, settings, worktreePathsByRepo])
+  }, [sessionReady, floors, repos, settings, worktreePathsByRepo])
 }

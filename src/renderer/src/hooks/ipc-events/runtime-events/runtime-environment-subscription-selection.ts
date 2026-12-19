@@ -136,7 +136,7 @@ function getNewlyDisconnectedRuntimeEnvironmentIds(
   return getNewlyConnectedRuntimeEnvironmentIds(next, previous)
 }
 
-function getRuntimeProjectRefreshEnvironmentIds(args: {
+function getRuntimeFloorRefreshEnvironmentIds(args: {
   previousDesired: readonly string[]
   nextDesired: readonly string[]
   previousReachable: readonly string[]
@@ -156,7 +156,7 @@ type RuntimeEnvironmentStoreSyncSubscriberDeps = {
   buildEnvironmentKey: (environmentIds: string[]) => string
   getDesiredEnvironmentIds: (state: RuntimeEnvironmentStoreSyncState) => string[]
   getReachableEnvironmentIds: (state: RuntimeEnvironmentStoreSyncState) => string[]
-  requestProjectRefresh: (environmentId: string) => void
+  requestFloorRefresh: (environmentId: string) => void
   markEnvironmentSshStateStale: (environmentId: string) => void
   sync: (recoveryEnvironmentIds?: readonly string[]) => void
 }
@@ -186,7 +186,7 @@ export function createRuntimeEnvironmentStoreSyncSubscriber(
     try {
       const nextDesiredEnvironmentIds = deps.getDesiredEnvironmentIds(state)
       const nextReachableEnvironmentIds = deps.getReachableEnvironmentIds(state)
-      const refreshEnvironmentIds = getRuntimeProjectRefreshEnvironmentIds({
+      const refreshEnvironmentIds = getRuntimeFloorRefreshEnvironmentIds({
         previousDesired: desiredEnvironmentIds,
         nextDesired: nextDesiredEnvironmentIds,
         previousReachable: reachableEnvironmentIds,
@@ -200,7 +200,7 @@ export function createRuntimeEnvironmentStoreSyncSubscriber(
       desiredEnvironmentIds = nextDesiredEnvironmentIds
       reachableEnvironmentIds = nextReachableEnvironmentIds
       for (const environmentId of refreshEnvironmentIds) {
-        deps.requestProjectRefresh(environmentId)
+        deps.requestFloorRefresh(environmentId)
       }
       for (const environmentId of disconnectedEnvironmentIds) {
         deps.markEnvironmentSshStateStale(environmentId)
@@ -227,7 +227,7 @@ export function createRuntimeEnvironmentStoreSyncSubscriber(
 type RuntimeClientEventReplayInvalidationDeps = {
   getSshStateReference: () => RuntimeEnvironmentStoreSyncState['sshStateByEnvironment']
   refreshRuntimeStatus: () => void
-  requestProjectRefresh: () => void
+  requestFloorRefresh: () => void
   markEnvironmentSshStateStale: () => void
   hydrateEnvironmentSshState: () => Promise<unknown>
   sync: () => void
@@ -239,7 +239,7 @@ export function invalidateRuntimeClientEventReplay(
 ): void {
   // Re-probe after reconnect or the host can stay visually disconnected while RPCs/terminals work.
   deps.refreshRuntimeStatus()
-  deps.requestProjectRefresh()
+  deps.requestFloorRefresh()
   const previousSshStateReference = deps.getSshStateReference()
   deps.markEnvironmentSshStateStale()
   if (deps.getSshStateReference() === previousSshStateReference) {

@@ -6,7 +6,7 @@ import type { WslMoveOrchestratorRecord } from '../../../../shared/wsl-move/wsl-
 import { wslMoveOrchestratorAnswerOf } from '../../../../shared/wsl-move/wsl-move-orchestrator-answer'
 import {
   wslBridgeDistros,
-  wslBridgeProjectCount,
+  wslBridgeFloorCount,
   type WslBridgeMovePrompt,
   type WslBridgeMovePromptInput
 } from './wsl-bridge-move-prompt-eligibility'
@@ -100,9 +100,9 @@ export function wslBridgeRemovalNotices(
       continue
     }
     const key = wslBridgeRemovalNoticeKey(distroKey, cohort)
-    const projects = dismissed.has(key) ? 0 : wslBridgeProjectCount(input, distro)
-    if (projects > 0) {
-      notices.push({ distro, key, projects, cohort })
+    const floors = dismissed.has(key) ? 0 : wslBridgeFloorCount(input, distro)
+    if (floors > 0) {
+      notices.push({ distro, key, projects: floors, cohort })
     }
   }
   return notices

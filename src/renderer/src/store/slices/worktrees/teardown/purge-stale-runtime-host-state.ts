@@ -2,7 +2,7 @@ import { beginEnclosingWorktreeRemoval } from '@/store/workspaces/selection/acti
 import type { WorktreePurgeTarget } from './worktree-purge-target'
 import type { WorktreeSlice } from '../worktree-slice-contract'
 import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { DetectedWorktreeListResult } from '../../../../../../shared/worktree/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -64,7 +64,7 @@ export function createPurgeStaleRuntimeHostState(
           const reposChanged = survivingRepos.length !== s.repos.length
 
           // Why: a repoId-less setup on the removed host can still split a surviving project group, so drop every setup it owns.
-          const survivingSetups: ProjectHostSetup[] = []
+          const survivingSetups: FloorHostSetup[] = []
           for (const setup of s.projectHostSetups) {
             if (isRemovedRuntimeHostId(setup.hostId, removed)) {
               if (setup.repoId) {
@@ -78,10 +78,10 @@ export function createPurgeStaleRuntimeHostState(
             }
           }
           const setupsChanged = survivingSetups.length !== s.projectHostSetups.length
-          const projectGroups = dropRuntimeHostedCatalogRows(s.projectGroups, removed)
+          const floorGroups = dropRuntimeHostedCatalogRows(s.projectGroups, removed)
           const folderWorkspaces = dropRuntimeHostedCatalogRows(s.folderWorkspaces, removed)
           const groupsChanged =
-            projectGroups !== s.projectGroups || folderWorkspaces !== s.folderWorkspaces
+            floorGroups !== s.projectGroups || folderWorkspaces !== s.folderWorkspaces
           const detectedRows: Record<string, DetectedWorktreeListResult['worktrees']> =
             Object.fromEntries(
               Object.entries(s.detectedWorktreesByRepo).map(([repoId, result]) => [
@@ -276,7 +276,7 @@ export function createPurgeStaleRuntimeHostState(
             ...hostMetadataPatch,
             ...(reposChanged ? { repos: survivingRepos } : {}),
             ...(setupsChanged ? { projectHostSetups: survivingSetups } : {}),
-            ...(groupsChanged ? { projectGroups, folderWorkspaces } : {}),
+            ...(groupsChanged ? { projectGroups: floorGroups, folderWorkspaces } : {}),
             ...(worktreesChanged ? { worktreesByRepo: worktreeDrop.rowsByRepo } : {}),
             ...(detectedChanged ? { detectedWorktreesByRepo } : {}),
             ...(restoredSessionOwnersChanged

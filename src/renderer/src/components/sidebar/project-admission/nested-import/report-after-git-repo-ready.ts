@@ -1,9 +1,9 @@
 import type { PausedLocalPathAdd } from '../dialog/add-repo-local-path-batch'
-import type { NestedProjectReporter } from './useAddRepoNestedReviewState'
+import type { NestedFloorReporter } from './useAddRepoNestedReviewState'
 
 /** Reports the added projects once ready resolves, and null if it throws, so the wait always settles. */
 export async function reportAfterGitRepoReady(
-  reportProject: NestedProjectReporter | null,
+  reportFloor: NestedFloorReporter | null,
   ready: () => Promise<unknown>,
   added: PausedLocalPathAdd
 ): Promise<void> {
@@ -12,6 +12,6 @@ export async function reportAfterGitRepoReady(
     await ready()
     settled = true
   } finally {
-    reportProject?.(settled ? added : null)
+    reportFloor?.(settled ? added : null)
   }
 }

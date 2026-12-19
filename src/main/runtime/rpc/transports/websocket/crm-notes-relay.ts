@@ -32,7 +32,7 @@ export { NOTES_RELAY_PREFIX, crmNotesRelayConfigured } from './crm-notes-relay-p
  * A small relay for the web app's Notes screen (the CRM's private notebook): only the routes of `route()`, always to the one
  * CRM address, an allow-list and not a proxy. It keeps nothing: the CRM token lives in an HttpOnly, SameSite=Strict cookie of
  * the person's own browser; nothing is stored or logged (no password, token or note text). Sign-in attempts are rate limited.
- * Off unless `<profile>/crm-notes-relay.json` says `{"enabled":true}`; deleting the file turns it off at once.
+ * Off unless `<profile>/crm-notes-relay.json` says `{"enabled":true}`. The switch is checked every three seconds on use.
  */
 
 export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRelay {
@@ -237,7 +237,7 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
 
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     try {
-      if (!options.enabled()) {
+      if (!(await options.enabled())) {
         reply(response, 404, { error: 'notes-off' })
         return
       }

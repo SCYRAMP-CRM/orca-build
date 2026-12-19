@@ -38,6 +38,7 @@ describe('bots.chats at fleet scale', () => {
   it('lists the same rows from the workspace index and one party query per bot', async () => {
     const root = await scaleDirectory()
     const bots = Array.from({ length: BOTS }, (_, i) => ({
+      id: `perf-bot-${i}`,
       folderWorkspaceId: `home-${i}`,
       chatSessionId: id(i),
       shares: []

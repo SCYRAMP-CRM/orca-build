@@ -18,7 +18,7 @@ import { windowsFsPath } from '../wsl/filesystem/wsl-unc-drive-fs-path'
 import type { HookRuntimeTarget } from './hook-runtime-target'
 import type { OrcaHooks } from '../../shared/workspace-setup/orca-yaml-hook-types'
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
-import type { ProjectExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
 import { spawn } from 'node:child_process'
 import {
   forceTerminateProcessTree,
@@ -205,7 +205,7 @@ export async function runHook(
   cwd: string,
   repo: WorkspaceHookOwner,
   hooksPath?: string,
-  projectRuntime?: ProjectExecutionRuntimeResolution | HookRuntimeTarget,
+  floorRuntime?: FloorExecutionRuntimeResolution | HookRuntimeTarget,
   options: {
     identity?: HookWorkspaceIdentity
     timeoutMs?: number
@@ -223,7 +223,7 @@ export async function runHook(
     return { success: true, output: '' }
   }
 
-  const runtimeTarget = getHookRuntimeTarget(projectRuntime)
+  const runtimeTarget = getHookRuntimeTarget(floorRuntime)
   const wslInfo = getHookWslContext(cwd, runtimeTarget)
 
   if (wslInfo) {

@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 
-export async function pickLocalProjectLocationFolder(
+export async function pickLocalFloorLocationFolder(
   onPicked: (path: string) => void
 ): Promise<void> {
   try {

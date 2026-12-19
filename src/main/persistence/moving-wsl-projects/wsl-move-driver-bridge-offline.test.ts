@@ -44,7 +44,7 @@ vi.mock('../../wsl/discovery/wsl-background-distro-gate', async (importOriginal)
   isWslDistroRunningForBackgroundWork: async () => true
 }))
 
-const { moveProjectsToWslHost } = await import('./wsl-move-driver')
+const { moveFloorsToWslHost } = await import('./wsl-move-driver')
 const {
   assertWslBridgePathOnline,
   noteWslBridgeOffline,
@@ -84,7 +84,7 @@ describe('a move of an offline bridge project', () => {
         activeWorkspaceExecutionHostId: null
       })
     } as unknown as WslMoveDriverDeps
-    await moveProjectsToWslHost(deps, { distro: 'Ubuntu' })
+    await moveFloorsToWslHost(deps, { distro: 'Ubuntu' })
     expect(reads).toEqual(['read'])
     // The run reached its journal, not a put-back for the offline refusal.
     expect(journalSleptWslMove).toHaveBeenCalledOnce()

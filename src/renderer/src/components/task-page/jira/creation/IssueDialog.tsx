@@ -156,13 +156,13 @@ export function TaskPageJiraIssueDialog({
                   >
                     <CommandInput
                       ref={newJiraIssueProjectSearchInputRef}
-                      placeholder={t('auto.components.TaskPage.cfb56a7868', 'Search projects...')}
+                      placeholder={t('auto.components.TaskPage.cfb56a7868', 'Search floors...')}
                       value={newJiraIssueProjectQuery}
                       onValueChange={setNewJiraIssueProjectQuery}
                     />
                     <CommandList className="max-h-56">
                       <CommandEmpty>
-                        {t('auto.components.TaskPage.93c57f15e5', 'No projects found.')}
+                        {t('auto.components.TaskPage.93c57f15e5', 'No floors found.')}
                       </CommandEmpty>
                       {filteredNewJiraIssueProjects.map((project) => {
                         const selectionKey = getJiraProjectSelectionKey(project)

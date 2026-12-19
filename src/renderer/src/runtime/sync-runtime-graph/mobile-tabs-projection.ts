@@ -39,12 +39,12 @@ function projectionEntry<TBucket>(
   worktreeId: string,
   bucket: TBucket,
   previous: BucketProjectionCacheEntry<TBucket> | undefined,
-  projectBucket: (bucket: TBucket) => string
+  floorBucket: (bucket: TBucket) => string
 ): BucketProjectionCacheEntry<TBucket> {
   if (previous?.bucket === bucket) {
     return previous
   }
-  return { worktreeId, bucket, projection: projectBucket(bucket) }
+  return { worktreeId, bucket, projection: floorBucket(bucket) }
 }
 
 function buildBucketProjectionRevision<
@@ -54,7 +54,7 @@ function buildBucketProjectionRevision<
   source: TSource,
   cached: BucketProjectionCache<TSource, TBucket> | null,
   setCache: (next: BucketProjectionCache<TSource, TBucket>) => void,
-  projectBucket: (bucket: TBucket) => string
+  floorBucket: (bucket: TBucket) => string
 ): number {
   if (cached?.source === source) {
     return cached.revision
@@ -74,7 +74,7 @@ function buildBucketProjectionRevision<
         cached.entries.delete(worktreeId)
         continue
       }
-      const entry = projectionEntry(worktreeId, bucket, previous, projectBucket)
+      const entry = projectionEntry(worktreeId, bucket, previous, floorBucket)
       changed ||= entry.projection !== previous?.projection
       cached.entries.set(worktreeId, entry)
     }
@@ -91,12 +91,7 @@ function buildBucketProjectionRevision<
       continue
     }
     const prior = previousOrder[index++]
-    const entry = projectionEntry(
-      worktreeId,
-      bucket,
-      cached?.entries.get(worktreeId),
-      projectBucket
-    )
+    const entry = projectionEntry(worktreeId, bucket, cached?.entries.get(worktreeId), floorBucket)
     changed ||= prior?.worktreeId !== worktreeId || prior.projection !== entry.projection
     entries.set(worktreeId, entry)
   }

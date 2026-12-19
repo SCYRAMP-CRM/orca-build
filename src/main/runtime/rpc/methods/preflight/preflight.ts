@@ -17,7 +17,7 @@ import {
 import {
   PreflightAgentRefresh,
   PreflightAgentDetection,
-  PreflightProjectAgentDetection,
+  PreflightFloorAgentDetection,
   PreflightCheck,
   PreflightDetectRemoteAgents,
   PreflightDetectRemoteWindowsTerminalCapabilities,
@@ -65,7 +65,7 @@ export const PREFLIGHT_METHODS = [
     name: 'preflight.detectAgents',
     permission: 'workspace',
     share: 'not-shared',
-    params: PreflightProjectAgentDetection,
+    params: PreflightFloorAgentDetection,
     // Only the host knows the workspace's actual project runtime, including WSL.
     handler: async (params, { runtime }) => {
       if (params.project) {

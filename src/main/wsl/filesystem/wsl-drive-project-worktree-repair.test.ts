@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { repairWslDriveProjectWorktrees } from './wsl-drive-project-worktree-repair'
+import { repairWslDriveFloorWorktrees } from './wsl-drive-project-worktree-repair'
 
 const repo = { id: 'r1', path: 'C:\\src\\app' }
-const project = { id: 'p1', sourceRepoIds: ['r1'] }
+const floor = { id: 'p1', sourceRepoIds: ['r1'] }
 const ADMIN = 'C:\\src\\app\\.git\\worktrees'
 
 type Worktree = {
@@ -54,7 +54,7 @@ function fixture(worktrees: Worktree[], options: { gitVersion?: string; repairs?
     records,
     runWindowsGit,
     deps: {
-      getProjects: () => [project],
+      getProjects: () => [floor],
       getRepos: () => [repo],
       runWindowsGit,
       readWorktreeRecords: async () => records.map((record) => ({ ...record })),
@@ -80,7 +80,7 @@ const repairCalls = (run: ReturnType<typeof vi.fn>) =>
 describe('repairWslDriveProjectWorktrees', () => {
   it('names every live worktree that points back at this repo to Git for Windows', async () => {
     const { deps, records, runWindowsGit } = fixture([live('wt-a'), live('wt-b')])
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'repaired',
       repaired: 2
     })
@@ -98,7 +98,7 @@ describe('repairWslDriveProjectWorktrees', () => {
       // The folder now holds repo B's worktree; repairing it would re-point B's `.git` here.
       { id: 'taken', link: '/mnt/c/src/taken/.git', gitFile: '/mnt/c/src/other/.git/worktrees/x' }
     ])
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'blocked',
       createdBy: 'wsl-git',
       records: [
@@ -116,7 +116,7 @@ describe('repairWslDriveProjectWorktrees', () => {
       live('wt-a'),
       { id: 'locked', link: '/mnt/c/src/locked/.git', unreadable: true }
     ])
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'blocked',
       createdBy: 'wsl-git',
       records: [{ path: '/mnt/c/src/locked', reason: 'unreadable' }]
@@ -126,7 +126,7 @@ describe('repairWslDriveProjectWorktrees', () => {
 
   it('is idempotent: nothing left to fix runs no repair', async () => {
     const { deps, runWindowsGit } = fixture([{ id: 'wt', link: 'C:/src/wt/.git' }])
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'repaired',
       repaired: 0
     })
@@ -137,7 +137,7 @@ describe('repairWslDriveProjectWorktrees', () => {
     const { deps, runWindowsGit } = fixture([live('wt')], {
       gitVersion: 'git version 2.30.2.windows.1'
     })
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'git-too-old',
       distro: null,
       version: '2.30.2.windows.1'
@@ -147,11 +147,11 @@ describe('repairWslDriveProjectWorktrees', () => {
 
   it('fails when Git leaves the links unchanged, and refuses a repo outside the project', async () => {
     const { deps } = fixture([live('wt')], { repairs: false })
-    expect(await repairWslDriveProjectWorktrees(deps, request)).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, request)).toEqual({
       outcome: 'failed',
       detail: 'links-unchanged'
     })
-    expect(await repairWslDriveProjectWorktrees(deps, { ...request, repoId: 'other' })).toEqual({
+    expect(await repairWslDriveFloorWorktrees(deps, { ...request, repoId: 'other' })).toEqual({
       outcome: 'failed',
       detail: 'repo-not-in-project'
     })

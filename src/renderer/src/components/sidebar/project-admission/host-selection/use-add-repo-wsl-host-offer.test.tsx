@@ -47,8 +47,8 @@ function renderOffer() {
       {
         selectedHostId: LOCAL_EXECUTION_HOST_ID,
         requestedHostId: LOCAL_EXECUTION_HOST_ID,
-        handleSelectAddProjectHost: vi.fn(async () => true),
-        handleConnectAddProjectHost: vi.fn(async () => true)
+        handleSelectAddFloorHost: vi.fn(async () => true),
+        handleConnectAddFloorHost: vi.fn(async () => true)
       },
       null
     )
@@ -178,8 +178,8 @@ describe('useAddRepoWslHostOffer', () => {
         {
           selectedHostId: LOCAL_EXECUTION_HOST_ID,
           requestedHostId: LOCAL_EXECUTION_HOST_ID,
-          handleSelectAddProjectHost: select,
-          handleConnectAddProjectHost: vi.fn(async () => false)
+          handleSelectAddFloorHost: select,
+          handleConnectAddFloorHost: vi.fn(async () => false)
         },
         null
       )
@@ -314,8 +314,8 @@ describe('useAddRepoWslHostOffer', () => {
             selectedHostId: hostId,
             // The user chose another host: a new request, unlike the selected host settling.
             requestedHostId: hostId,
-            handleSelectAddProjectHost: vi.fn(async () => true),
-            handleConnectAddProjectHost: vi.fn(async () => true)
+            handleSelectAddFloorHost: vi.fn(async () => true),
+            handleConnectAddFloorHost: vi.fn(async () => true)
           },
           null
         ),

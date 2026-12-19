@@ -1,5 +1,5 @@
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
-import { resolveProjectSubPage } from '../repository/project/ProjectSettingsHub'
+import { resolveFloorSubPage } from '../repository/project/ProjectSettingsHub'
 import { resolveGeneralSubPage } from '../general/general-sub-pages'
 import { mcpServerSubPageFromNavigation } from '../mcp-servers/mcp-server-sub-page'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -235,7 +235,7 @@ export function useSettingsPageEffects(
       }
     }
     if (settingsNavigationTarget.pane === 'repo') {
-      setProjectSubPage(resolveProjectSubPage(settingsNavigationTarget.sectionId))
+      setProjectSubPage(resolveFloorSubPage(settingsNavigationTarget.sectionId))
     } else if (settingsNavigationTarget.pane === 'general') {
       setGeneralSubPage(resolveGeneralSubPage(settingsNavigationTarget.sectionId))
     } else if (settingsNavigationTarget.pane === 'mcp-servers') {

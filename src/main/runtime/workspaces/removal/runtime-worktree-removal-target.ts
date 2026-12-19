@@ -13,7 +13,7 @@ import {
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isRuntimePathAbsolute } from '../../../../shared/file-access/cross-platform-path'
 import { differentCheckoutAtPathError } from '../../../../shared/worktree/removal/removal'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   captureAcceptedCheckoutGuard,
   type AcceptedCheckoutGuard
@@ -140,7 +140,7 @@ export async function captureCheckoutGuardForRemovalTarget(
   ) {
     return undefined
   }
-  return captureAcceptedCheckoutGuard(target.path, getLocalProjectWorktreeGitOptions(store, repo))
+  return captureAcceptedCheckoutGuard(target.path, getLocalFloorWorktreeGitOptions(store, repo))
 }
 
 export async function resolveRuntimeWorktreeRemovalTarget(

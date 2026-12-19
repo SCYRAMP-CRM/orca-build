@@ -100,7 +100,7 @@ export function ActivityScopeFilterMenuItems(): React.JSX.Element {
         >
           {t(
             'auto.components.activity.ActivityScopeFilterControls.resetScope',
-            'Show all hosts and projects'
+            'Show all hosts and floors'
           )}
         </DropdownMenuItem>
       ) : null}

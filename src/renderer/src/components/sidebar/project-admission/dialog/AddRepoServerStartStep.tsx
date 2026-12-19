@@ -79,12 +79,12 @@ export function AddRepoServerPathStartStep({
       <>
         <DialogHeader>
           <DialogTitle>
-            {t('auto.components.sidebar.AddRepoServerStartStep.39bd249b3a', 'Add a project')}
+            {t('auto.components.sidebar.AddRepoServerStartStep.39bd249b3a', 'Add a floor')}
           </DialogTitle>
           <DialogDescription>
             {t(
               'auto.components.sidebar.AddRepoServerStartStep.8efa930eb5',
-              'Add another project from the selected host.'
+              'Add another floor from the selected host.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -98,7 +98,7 @@ export function AddRepoServerPathStartStep({
               title={t('auto.components.sidebar.AddRepoServerStartStep.0adf083af7', 'Browse host')}
               description={t(
                 'auto.components.sidebar.AddRepoServerStartStep.516187414c',
-                'Existing project or folder'
+                'Existing floor or folder'
               )}
               disabled={disabled}
               onClick={() => setBrowsing(true)}
@@ -160,7 +160,7 @@ export function AddRepoServerPathStartStep({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('auto.components.sidebar.AddRepoServerStartStep.3d0c035483', 'Open host project')}
+          {t('auto.components.sidebar.AddRepoServerStartStep.3d0c035483', 'Open host floor')}
         </DialogTitle>
         <DialogDescription>
           {t(
@@ -226,7 +226,7 @@ export function AddRepoServerPathStartStep({
             disabled={!serverPath.trim() || isAddingServerPath}
             className="h-10"
           >
-            {t('auto.components.sidebar.AddRepoServerStartStep.8da4d1a5be', 'Add Git Project')}
+            {t('auto.components.sidebar.AddRepoServerStartStep.8da4d1a5be', 'Add Git Floor')}
           </Button>
           <Button
             onClick={() => onAddServerPath('folder')}

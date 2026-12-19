@@ -6,7 +6,7 @@ import type {
   OrcadMigrationManifestSource
 } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { StoreRuntimeState } from '../../../loading-store/store-runtime-state'
 import { subtractOrcadSourceCatalogState } from './orcad-source-catalog-subtraction'
@@ -21,7 +21,7 @@ import { subtractOrcadMigrationScopeWorkspaceSession } from '../sessions/orcad-s
 export type OrcadMigrationDeltaView = {
   getRepos: () => Repo[]
   getFolderWorkspaces: () => FolderWorkspace[]
-  getProjectGroups: () => ProjectGroup[]
+  getProjectGroups: () => FloorGroup[]
   collectOrcadMigrationSourceDormantState: (
     source: OrcadMigrationManifestSource,
     catalog: OrcadMigrationCatalogPayload,

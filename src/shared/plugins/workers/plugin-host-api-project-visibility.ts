@@ -5,7 +5,7 @@ import { spec, WORKER_ONLY } from './plugin-host-method-spec'
 
 /** Host API 1.9: hide a project from Orca's sidebar, or show it again, as its project menu does. */
 
-const projectSetHiddenParams = lazyZodSchema(() =>
+const floorSetHiddenParams = lazyZodSchema(() =>
   z.strictObject({
     /** The project, as `project.list` gives its id. */
     projectId: z.string().min(1).max(PLUGIN_HOST_ID_MAX_LENGTH),
@@ -15,7 +15,7 @@ const projectSetHiddenParams = lazyZodSchema(() =>
     hidden: z.boolean()
   })
 )
-const projectSetHiddenResult = lazyZodSchema(() =>
+const floorSetHiddenResult = lazyZodSchema(() =>
   z.object({
     /** The host whose copy changed, as `project.list` names it. */
     hostId: z.string().min(1).max(PLUGIN_HOST_ID_MAX_LENGTH),
@@ -33,7 +33,7 @@ export const PLUGIN_PROJECT_VISIBILITY_API = {
     capability: 'workspace:write',
     mutation: true,
     surfaces: WORKER_ONLY,
-    params: projectSetHiddenParams,
-    result: projectSetHiddenResult
+    params: floorSetHiddenParams,
+    result: floorSetHiddenResult
   })
 }

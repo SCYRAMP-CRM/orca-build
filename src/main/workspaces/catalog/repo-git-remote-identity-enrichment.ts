@@ -8,12 +8,12 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../shared/repository/repo-host-identity'
 import { githubAvatarIcon, type RepoIcon } from '../../../shared/repository/appearance/repo-icon'
 import { isUnresolvedSshHostAlias } from '../../../shared/git/remotes/git-remote-host-alias'
-import { getProjectProviderIdentity } from '../../../shared/project/host-setup/project-host-setup-projection'
+import { getFloorProviderIdentity } from '../../../shared/project/host-setup/project-host-setup-projection'
 import { getStoredRepoExecutionHostId } from '../execution-host/repo-execution-host'
 import { probeGitRemoteIdentity } from './repo-git-remote-identity'
-import { getProjectRuntimeReadGitOptions } from '../execution-host/project-runtime-git-options'
+import { getFloorRuntimeReadGitOptions } from '../execution-host/project-runtime-git-options'
 import { isLocalGitRuntimeRouterInstalled } from '../../git/command-runner/host-routing/local-git-runtime-route'
-import type { ProjectRuntimeResolutionStore } from '../execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../execution-host/local-project-runtime-resolution'
 import { isWslMoveRepoBlocked } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-background-backoff'
 import { blockedWslDistroForPath, wslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 
@@ -25,7 +25,7 @@ const RESOLVED_IDENTITY_REFRESH_STARTUP_DELAY_MS = 5 * 60 * 1000
 // Bound speculative probes so large repo lists do not stall a sweep.
 const MAX_IDENTITY_REFRESHES_PER_SWEEP = 4
 
-type RepoIdentityStore = ProjectRuntimeResolutionStore & {
+type RepoIdentityStore = FloorRuntimeResolutionStore & {
   getRepos(): Repo[]
   getRepo?(id: string, hostId?: ExecutionHostId): Repo | undefined
   updateRepo(
@@ -100,7 +100,7 @@ function getAutomaticGitHubIconRefresh(
   ) {
     return undefined
   }
-  const identity = getProjectProviderIdentity({
+  const identity = getFloorProviderIdentity({
     upstream: null,
     repoIcon: undefined,
     gitRemoteIdentity: probed
@@ -164,7 +164,7 @@ async function enrichRepoGitRemoteIdentity(store: RepoIdentityStore, repo: Repo)
   const controller = new AbortController()
   const promise = (async () => {
     // A local project's runtime may run its Git in a distro, whatever its path.
-    const git = getProjectRuntimeReadGitOptions(store, repo)
+    const git = getFloorRuntimeReadGitOptions(store, repo)
     // E9: git on a stopped distro's repo boots it; no deadline, so the next sweep retries once it runs.
     // Checked synchronously first so host repos keep probing without an extra await.
     if (

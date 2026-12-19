@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { deleteFolderWorkspaceRow } from './folder-workspace-deletion'
-import type { RuntimeProjectGroupDependencies } from './runtime-project-group-contract'
+import type { RuntimeFloorGroupDependencies } from './runtime-project-group-contract'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 
 function createDeps(args: {
@@ -29,7 +29,7 @@ function createDeps(args: {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Minimal test double implementing only the RuntimeStore methods read by deleteFolderWorkspaceRow.
   const store = rawStore as unknown as RuntimeStore
 
-  const deps: RuntimeProjectGroupDependencies = {
+  const deps: RuntimeFloorGroupDependencies = {
     getStore: () => store,
     resolveRepo: vi.fn(),
     notifyReposChanged: vi.fn(),

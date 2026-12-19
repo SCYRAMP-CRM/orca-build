@@ -3,7 +3,7 @@ import { CircleX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { everyUserProjectHidden } from '../../../../../../shared/project/catalog/hidden-projects'
+import { everyUserFloorHidden } from '../../../../../../shared/project/catalog/hidden-projects'
 
 export function SidebarWorktreeListEmptyState({
   hasFilters,
@@ -15,7 +15,7 @@ export function SidebarWorktreeListEmptyState({
   const t = useTranslate()
   const discoveryCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const repos = useAppStore((s) => s.repos)
-  const everyProjectHidden = useMemo(() => everyUserProjectHidden(repos), [repos])
+  const everyFloorHidden = useMemo(() => everyUserFloorHidden(repos), [repos])
   return (
     <div
       data-worktree-sidebar-container
@@ -29,11 +29,11 @@ export function SidebarWorktreeListEmptyState({
               {t('auto.components.sidebar.WorktreeList.b7acbf038b', 'No workspaces found')}
             </span>
           )}
-          {everyProjectHidden && (
+          {everyFloorHidden && (
             <span>
               {t(
                 'sidebar.hiddenProjects.allHidden',
-                'Every project is hidden. Show one from Hidden projects below.'
+                'Every floor is hidden. Show one from Hidden floors below.'
               )}
             </span>
           )}

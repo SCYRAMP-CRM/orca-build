@@ -8,7 +8,7 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-types'
 import type { GitPushTarget, GitWorktreeInfo } from '../../../../shared/worktree/types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { preservedBranchCleanupScopeKey } from '../../../../shared/git/branches/preserved-branch-cleanup'
 import {
   assertWorktreeDoesNotContainRegisteredWorktree,
@@ -50,7 +50,7 @@ export async function removeUnregisteredWorktree(
   registeredWorktrees: GitWorktreeInfo[],
   removedMeta: WorktreeMeta | undefined,
   removedPushTarget: GitPushTarget | undefined,
-  localWorktreeGitOptions: LocalProjectWorktreeGitOptions
+  localWorktreeGitOptions: LocalFloorWorktreeGitOptions
 ): Promise<RemoveWorktreeResult> {
   const { mainWindow, store, runtime } = context
   const removalHome = resolveWorktreeRemovalHomeForHost(removalHostId)

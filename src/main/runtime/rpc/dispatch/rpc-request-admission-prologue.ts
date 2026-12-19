@@ -7,6 +7,7 @@ import type {
   RpcStreamingMethod
 } from '../core'
 import { reportAgentShareFailure } from '../../../telemetry/agent-share-failure'
+import { restrictedDeviceDenial } from '../../../agents/agents-member-gate'
 import { errorResponse } from '../responses/rpc-response'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { orchestrationMigrationFence } from '../orchestration/compatibility/orchestration-contract-fence'
@@ -74,6 +75,44 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
     }
     return reject(errorResponse(rawRequest.id, meta, 'forbidden', denial))
   }
+  // Agents members and unlisted devices are denied everything but Agents once the owner provisioned it.
+  const memberDenial = restrictedDeviceDenial(
+    runtime,
+    callerScope,
+    options?.pairedDeviceId,
+    rawRequest.method
+  )
+  const continueAdmission = () =>
+    admitAuthorizedRequest(
+      { runtime, method, meta, callerScope },
+      rawRequest,
+      options,
+      isTransportSupported
+    )
+  return memberDenial
+    ? memberDenial.then((reason) =>
+        reason
+          ? reject(errorResponse(rawRequest.id, meta, 'forbidden', reason))
+          : continueAdmission()
+      )
+    : continueAdmission()
+}
+
+function admitAuthorizedRequest<M extends RpcMethod | RpcStreamingMethod>(
+  {
+    runtime,
+    method,
+    meta,
+    callerScope
+  }: Pick<RpcRequestAdmissionDeps, 'runtime' | 'meta'> & {
+    method: ReturnType<RpcRegistry['get']>
+    callerScope: RpcCallerScope
+  },
+  rawRequest: RpcRequest,
+  options: RpcDispatchStreamingOptions | undefined,
+  isTransportSupported: (method: RpcMethod | RpcStreamingMethod) => method is M
+) {
+  const reject = (rejected: RpcResponse) => ({ rejected })
   if (!method) {
     return reject(
       errorResponse(rawRequest.id, meta, 'method_not_found', `Unknown method: ${rawRequest.method}`)
@@ -146,7 +185,7 @@ export function admitRpcRequest<M extends RpcMethod | RpcStreamingMethod>(
         runtime,
         request,
         options,
-        pinnedCallerScope,
+        callerScope,
         caller,
         admitted.params
       )

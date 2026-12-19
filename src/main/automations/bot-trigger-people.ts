@@ -77,7 +77,7 @@ export const CI_FINISHED_TRIGGERS_UNSUPPORTED =
 export const PROJECT_TRIGGERS_UNSUPPORTED =
   "This computer's Orca Cloud doesn't take project= yet: narrow by team with in=, or try again after it updates."
 
-const needsProject = (rule: AutomationEventTrigger) =>
+const needsFloor = (rule: AutomationEventTrigger) =>
   isConnectorTrigger(rule) && (rule.project?.length ?? 0) > 0
 
 export const EXCEPT_TRIGGERS_UNSUPPORTED =
@@ -120,7 +120,7 @@ export function assertCloudTakesTriggers(
   refuseNewRules(takes.workflows, needsWorkflows, WORKFLOW_TRIGGERS_UNSUPPORTED, on, saved)
   refuseNewRules(takes.ciFinished, needsCiFinished, CI_FINISHED_TRIGGERS_UNSUPPORTED, on, saved)
   refuseNewRules(takes.except, needsExcept, EXCEPT_TRIGGERS_UNSUPPORTED, on, saved)
-  refuseNewRules(takes.project, needsProject, PROJECT_TRIGGERS_UNSUPPORTED, on, saved)
+  refuseNewRules(takes.project, needsFloor, PROJECT_TRIGGERS_UNSUPPORTED, on, saved)
 }
 
 export const TRIGGER_PEOPLE_UNSUPPORTED =

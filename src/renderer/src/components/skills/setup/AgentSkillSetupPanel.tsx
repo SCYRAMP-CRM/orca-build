@@ -1,7 +1,7 @@
 import { skillPlanHasDetails } from '@/lib/skills/presentation/skill-freshness-display-status'
 import { SkillSetupRow } from './SkillSetupRow'
 import { bundledSkillSetupActionLabel } from './bundled-skill-setup-copy'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { buildAgentFeatureSkillInstallCommand } from '@/lib/skills/installation/agent-feature-install-commands'
 import { buildSkillCommandForRuntime } from '../../../lib/skills/runtime/skill-runtime-command'
 import { WslAgentSkillSetupPanel } from './WslAgentSkillSetupPanel'
@@ -305,7 +305,7 @@ function BundledAgentSkillSetupPanel({
 }
 
 export function AgentSkillSetupPanel(props: AgentSkillSetupPanelProps): React.JSX.Element {
-  const activeRuntime = useActiveProjectSkillRuntime()
+  const activeRuntime = useActiveFloorSkillRuntime()
   const runtime =
     props.terminalRuntime ?? (props.target === undefined ? activeRuntime.agentRuntime : undefined)
   // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.

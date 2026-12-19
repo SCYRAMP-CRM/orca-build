@@ -1,4 +1,4 @@
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import {
   nativeChatPreferenceFor,
   resolveStructuredNativeChatSupport,
@@ -22,7 +22,7 @@ export type AgentLaunchRoutingInput = {
   clientCapabilities?: readonly string[]
   workspaceKind?: WorkspaceLaunchKind
   projectExecutionKind?: 'host' | 'ssh'
-  projectRuntime?: ProjectExecutionRuntimeResolution | null
+  projectRuntime?: FloorExecutionRuntimeResolution | null
   promptDelivery?: NativeChatLaunchPromptDelivery
   launchText?: string
   nativeChatTranscriptIsLocalReadable?: boolean

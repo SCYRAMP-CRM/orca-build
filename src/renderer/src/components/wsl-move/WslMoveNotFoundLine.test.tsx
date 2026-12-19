@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WslMoveNewDistroProject } from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
+import type { WslMoveNewDistroFloor } from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
 
 const store = vi.hoisted(() => ({
   addRepoPath: vi.fn(),
@@ -12,8 +12,8 @@ vi.mock('@/store', () => ({ useAppStore: { getState: () => store } }))
 import { WslMoveNotFoundLine } from './WslMoveNotFoundLine'
 
 const userAction = vi.fn(async () => null)
-const project = (id: string, folder: 'missing' | 'present', kind: 'repo' | 'folder' = 'repo') =>
-  ({ kind, id, name: id, path: `/home/dev/${id}`, folder }) satisfies WslMoveNewDistroProject
+const floor = (id: string, folder: 'missing' | 'present', kind: 'repo' | 'folder' = 'repo') =>
+  ({ kind, id, name: id, path: `/home/dev/${id}`, folder }) satisfies WslMoveNewDistroFloor
 
 beforeEach(() => {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the line calls only orchestratorUserAction.
@@ -30,10 +30,10 @@ describe('the line naming what a replaced distro’s host could not re-take', ()
       <WslMoveNotFoundLine
         distro="Ubuntu"
         environmentId="wsl:ubuntu"
-        projects={[project('gone', 'missing'), { ...project('old', 'missing'), removed: true }]}
+        projects={[floor('gone', 'missing'), { ...floor('old', 'missing'), removed: true }]}
       />
     )
-    expect(screen.getByText("1 project wasn't found in the new Ubuntu: gone")).toBeTruthy()
+    expect(screen.getByText("1 floor wasn't found in the new Ubuntu: gone")).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Remove from Orca' }))
     expect(userAction).not.toHaveBeenCalled()
     expect(screen.getByText(/read-only chats on this computer are hidden/)).toBeTruthy()
@@ -51,11 +51,11 @@ describe('the line naming what a replaced distro’s host could not re-take', ()
       <WslMoveNotFoundLine
         distro="Ubuntu"
         environmentId="wsl:ubuntu"
-        projects={[project('ok', 'present'), project('bad', 'present', 'folder')]}
+        projects={[floor('ok', 'present'), floor('bad', 'present', 'folder')]}
       />
     )
     expect(
-      screen.getByText("2 projects are in Ubuntu but weren't added to its host: ok, bad")
+      screen.getByText("2 floors are in Ubuntu but weren't added to its host: ok, bad")
     ).toBeTruthy()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add on host' })))
     expect(store.addRepoPath).toHaveBeenCalledWith('/home/dev/ok', 'git', {
@@ -73,14 +73,14 @@ describe('the line naming what a replaced distro’s host could not re-take', ()
     })
   })
 
-  it('shows nothing once every project was removed or added', () => {
+  it('shows nothing once every floor was removed or added', () => {
     const { container } = render(
       <WslMoveNotFoundLine
         distro="Ubuntu"
         environmentId="wsl:ubuntu"
         projects={[
-          { ...project('a', 'missing'), removed: true },
-          { ...project('b', 'present'), added: true }
+          { ...floor('a', 'missing'), removed: true },
+          { ...floor('b', 'present'), added: true }
         ]}
       />
     )

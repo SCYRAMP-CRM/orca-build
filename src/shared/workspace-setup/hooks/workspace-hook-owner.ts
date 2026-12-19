@@ -1,4 +1,4 @@
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import {
   getRepoExecutionHostId,
@@ -10,7 +10,7 @@ export type WorkspaceHookOwner = Pick<
   'id' | 'path' | 'displayName' | 'kind' | 'hookSettings' | 'connectionId' | 'executionHostId'
 >
 
-export function projectGroupHookOwner(group: ProjectGroup): WorkspaceHookOwner | null {
+export function projectGroupHookOwner(group: FloorGroup): WorkspaceHookOwner | null {
   return group.parentPath
     ? {
         id: projectGroupHookTrustKey(group),
@@ -27,19 +27,19 @@ export function projectGroupHookOwner(group: ProjectGroup): WorkspaceHookOwner |
 const GROUP_HOOK_PREFIX = 'group-hooks:'
 
 export function projectGroupHookTrustKey(
-  group: Pick<ProjectGroup, 'id'> & Partial<Pick<ProjectGroup, 'executionHostId' | 'connectionId'>>
+  group: Pick<FloorGroup, 'id'> & Partial<Pick<FloorGroup, 'executionHostId' | 'connectionId'>>
 ): string {
   return `${GROUP_HOOK_PREFIX}${JSON.stringify([getRepoExecutionHostId(group), group.id])}`
 }
 
-export function isProjectGroupHookTrustKey(key: string): boolean {
+export function isFloorGroupHookTrustKey(key: string): boolean {
   return key.startsWith(GROUP_HOOK_PREFIX)
 }
 
 export function projectGroupHookTrustHost(
   key: string
 ): ReturnType<typeof normalizeExecutionHostId> {
-  if (!isProjectGroupHookTrustKey(key)) {
+  if (!isFloorGroupHookTrustKey(key)) {
     return null
   }
   try {

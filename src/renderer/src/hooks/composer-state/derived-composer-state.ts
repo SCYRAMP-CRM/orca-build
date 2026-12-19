@@ -1,4 +1,4 @@
-import { useProjectGroupSetup } from './workspace-setup/use-project-group-setup'
+import { useFloorGroupSetup } from './workspace-setup/use-project-group-setup'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 import type { DerivedComposerStateInput } from './composer-target-input-contracts'
 
@@ -57,7 +57,7 @@ export function useDerivedComposerState(input: DerivedComposerStateInput) {
     yamlHooks
   } = input
 
-  const groupSetup = useProjectGroupSetup(isProjectGroupTarget ? selectedProjectGroup : null)
+  const groupSetup = useFloorGroupSetup(isProjectGroupTarget ? selectedProjectGroup : null)
 
   const sparsePresetsForRepo = sparsePresetsByRepo[repoId]
 

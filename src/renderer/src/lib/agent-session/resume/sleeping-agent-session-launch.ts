@@ -15,7 +15,7 @@ import {
 import type { AgentResumeLaunchTarget } from '@/lib/agent-session/resume/agent-resume-launch-target'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { resolveResumeLaunchRecipe } from '../../../../../shared/agent-launch/choices/resume-launch-recipe'
 import { translate } from '@/i18n/i18n'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
@@ -38,7 +38,7 @@ function getResumeLaunchTarget(worktreeId: string): AgentResumeLaunchTarget {
   // Why: a folder or nested-SSH workspace on a server runs on its SSH target, not the server.
   const connectionId = repo?.connectionId ?? getConnectionIdFromState(state, worktreeId)
   return resolveAgentResumeLaunchTarget({
-    projectRuntime: getLocalProjectExecutionRuntimeContext(state, worktreeId),
+    projectRuntime: getLocalFloorExecutionRuntimeContext(state, worktreeId),
     connectionId,
     executionHostId,
     worktreePath: worktree?.path,

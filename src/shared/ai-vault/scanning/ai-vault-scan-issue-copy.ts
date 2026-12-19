@@ -31,7 +31,7 @@ export const AI_VAULT_SCAN_ISSUE_COPY = {
   wslDistroUnverifiable:
     "WSL transcript files are unavailable because WSL didn't answer whether '{{distro}}' is running. Try again shortly.",
   wslSessionsFromLastScan: 'WSL could not be checked; its sessions are from the last scan.',
-  scopePathsTruncated: 'Only the first {{limit}} project paths were scanned.',
+  scopePathsTruncated: 'Only the first {{limit}} floor paths were scanned.',
   invalidResultsSkipped: 'Skipped {{count}} invalid Agent Session History result entries.',
   scanTimedOutOnSshHost:
     'Session scan timed out after {{seconds}}s on this SSH host. Refresh to try again.',

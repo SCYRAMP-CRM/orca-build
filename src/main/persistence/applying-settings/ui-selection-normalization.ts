@@ -61,11 +61,11 @@ export function normalizeSortBy(sortBy: unknown): PersistedState['ui']['sortBy']
   return getDefaultUIState().sortBy
 }
 
-export function normalizeProjectOrderBy(
-  projectOrderBy: unknown
+export function normalizeFloorOrderBy(
+  floorOrderBy: unknown
 ): PersistedState['ui']['projectOrderBy'] {
-  if (projectOrderBy === 'manual' || projectOrderBy === 'recent') {
-    return projectOrderBy
+  if (floorOrderBy === 'manual' || floorOrderBy === 'recent') {
+    return floorOrderBy
   }
   return getDefaultUIState().projectOrderBy
 }

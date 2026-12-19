@@ -1,13 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
-import { ProjectSecretResolver } from '../credentials/project-secrets/project-secret-resolver'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
+import { FloorSecretResolver } from '../credentials/project-secrets/project-secret-resolver'
 import type {
-  ProjectRuntimeContextStore,
-  ResolveProjectRuntimeContextArgs
+  FloorRuntimeContextStore,
+  ResolveFloorRuntimeContextArgs
 } from '../runtime/project-context/project-runtime-context-resolver'
-import { resolveBotProjectRuntimeEnv } from './bot-project-runtime-env'
+import { resolveBotFloorRuntimeEnv } from './bot-project-runtime-env'
+import { makeTestBot } from './bot.test-fixture'
+import { botSatelliteSessions, sessionSkillKey } from './bot-satellite-sessions'
 
-const sampleProject: Project = {
+it('keeps skill directories and project grants separate across parallel Floor sessions', () => {
+  const bot = { ...makeTestBot(), id: 'agent', projectId: 'old', projectSecretGrants: ['SAMPLE'] }
+  const scope = {
+    instanceId: bot.id,
+    role: 'lead' as const,
+    floorId: 'alpha',
+    workspaceId: 'folder:lead'
+  }
+  const { sessionBot } = botSatelliteSessions(
+    () => bot,
+    (id) => (id === 'lead' ? scope : null)
+  )
+  expect(sessionBot(bot.id, 'lead')?.projectId).toBe('alpha')
+  expect(sessionBot(bot.id, 'lead')?.projectSecretGrants).toBeUndefined()
+  expect(sessionBot(bot.id, 'home')?.projectSecretGrants).toEqual(['SAMPLE'])
+  expect(sessionSkillKey(bot.id, scope)).toBe('agent-folder:lead')
+  expect(sessionSkillKey(bot.id, { ...scope, workspaceId: 'folder:other' })).toBe(
+    'agent-folder:other'
+  )
+  expect(sessionSkillKey(bot.id, null)).toBe('agent')
+})
+
+const sampleProject: Floor = {
   id: 'proj_bot',
   displayName: 'Bot Project',
   badgeColor: '#3b82f6',
@@ -27,8 +51,8 @@ const sampleProject: Project = {
   updatedAt: 1
 }
 
-function makeStore(): ProjectRuntimeContextStore {
-  const setup: ProjectHostSetup = {
+function makeStore(): FloorRuntimeContextStore {
+  const setup: FloorHostSetup = {
     id: 'setup-1',
     projectId: 'proj_bot',
     repoId: 'repo-api',
@@ -47,8 +71,8 @@ function makeStore(): ProjectRuntimeContextStore {
   }
 }
 
-function makeSecretResolver(): NonNullable<ResolveProjectRuntimeContextArgs['resolveSecrets']> {
-  const resolver = new ProjectSecretResolver({
+function makeSecretResolver(): NonNullable<ResolveFloorRuntimeContextArgs['resolveSecrets']> {
+  const resolver = new FloorSecretResolver({
     readHostVaultSecret: async () => 'secret-api-value'
   })
   return (args) =>
@@ -70,7 +94,7 @@ function makeSecretResolver(): NonNullable<ResolveProjectRuntimeContextArgs['res
 
 describe('resolveBotProjectRuntimeEnv', () => {
   it('leaves standalone bots without projectId untouched', async () => {
-    const res = await resolveBotProjectRuntimeEnv({
+    const res = await resolveBotFloorRuntimeEnv({
       bot: { id: 'bot-1', skillProjects: ['repo-local'] },
       store: makeStore(),
       isOwnerTurn: true,
@@ -83,7 +107,7 @@ describe('resolveBotProjectRuntimeEnv', () => {
     const store = makeStore()
     const resolveSecrets = makeSecretResolver()
 
-    const ownerOk = await resolveBotProjectRuntimeEnv({
+    const ownerOk = await resolveBotFloorRuntimeEnv({
       bot: {
         id: 'bot-2',
         projectId: 'proj_bot',
@@ -97,7 +121,7 @@ describe('resolveBotProjectRuntimeEnv', () => {
     expect(ownerOk.env).toEqual({ APP_ENV: 'staging', API_KEY: 'secret-api-value' })
     expect(ownerOk.effectiveSkillRepoIds).toEqual(['repo-api', 'repo-docs', 'repo-extra'])
 
-    const nonOwner = await resolveBotProjectRuntimeEnv({
+    const nonOwner = await resolveBotFloorRuntimeEnv({
       bot: {
         id: 'bot-2',
         projectId: 'proj_bot',
@@ -110,7 +134,7 @@ describe('resolveBotProjectRuntimeEnv', () => {
     expect(nonOwner.env).toEqual({ APP_ENV: 'staging' })
 
     await expect(
-      resolveBotProjectRuntimeEnv({
+      resolveBotFloorRuntimeEnv({
         bot: {
           id: 'bot-2',
           projectId: 'proj_bot',

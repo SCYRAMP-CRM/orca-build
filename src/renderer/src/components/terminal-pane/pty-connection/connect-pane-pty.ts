@@ -54,7 +54,7 @@ import { installAgentTaskCompleteNotify } from './notifications/agent-task-compl
 import { installPaneAgentTitleLifecycle } from './agent-identity/pane-agent-title-lifecycle'
 import { initializePaneConnectionContext } from './pane-connection-context'
 import { installNativeWindowsPanePolicy } from './emulation/native-windows-pane-policy'
-import { bindPaneProjectRuntime } from './host-ownership/pane-project-runtime'
+import { bindPaneFloorRuntime } from './host-ownership/pane-project-runtime'
 import { installRendererOwnedPaneStatus } from './agent-identity/renderer-owned-pane-status'
 import { installCommandCodeOutputStatusDetector } from './agent-identity/command-code-output-status'
 import {
@@ -272,7 +272,7 @@ export function connectPanePty(
   // host is the authoritative signal: only a 'local' host is a local native PTY.
   session.executionHostId = session.ownerContext.executionHostId
   installNativeWindowsPanePolicy(session)
-  bindPaneProjectRuntime(session)
+  bindPaneFloorRuntime(session)
   installRendererOwnedPaneStatus(session)
 
   // Choose one side-effect consumer at transport creation; main facts replace title/bell/agent byte parsers.

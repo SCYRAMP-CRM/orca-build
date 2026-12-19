@@ -63,13 +63,13 @@ function makeCtx(overrides: Partial<SectionHeaderRowContext> = {}): SectionHeade
       onOpenRepoSettings: vi.fn(),
       onOpenWorktreeVisibility: vi.fn(),
       onCreateGroupFromRepo: vi.fn(),
-      onMoveProjectToGroup: vi.fn(),
-      onRemoveProjectFromGroup: vi.fn(),
-      onRemoveProject: vi.fn(),
+      onMoveFloorToGroup: vi.fn(),
+      onRemoveFloorFromGroup: vi.fn(),
+      onRemoveFloor: vi.fn(),
       onCreateForRepo: vi.fn()
     },
-    onRenameProjectGroup: vi.fn(),
-    onDeleteProjectGroup: vi.fn(),
+    onRenameFloorGroup: vi.fn(),
+    onDeleteFloorGroup: vi.fn(),
     onCreateFolderWorkspace: vi.fn(),
     onWorkspaceStatusDragOver: vi.fn(),
     onWorkspaceStatusDragLeave: vi.fn(),
@@ -303,7 +303,7 @@ describe('renderWorktreeSectionHeaderRow', () => {
 
     const { container } = renderHeader({
       ctx: makeCtx({
-        projectHeaderHostContexts: new Map([
+        floorHeaderHostContexts: new Map([
           ['repo:empty', { hostId: 'runtime:env1', label: 'Build box', detail: 'Paired server' }]
         ])
       }),

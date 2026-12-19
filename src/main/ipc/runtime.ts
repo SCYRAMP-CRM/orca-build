@@ -19,7 +19,7 @@ import {
   EAGER_RPC_METHODS
 } from '../runtime/rpc/methods/eager-rpc-method-registry'
 import { DesktopRuntimeSenderLifecycle } from './runtime-client/desktop-runtime-sender-lifecycle'
-import { publishMobileProjectSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
+import { publishMobileFloorSections } from '../runtime/sidebar-inputs/catalog/mobile-project-sections-snapshot'
 import { setTeammateViewHost } from './runtime-environments/teammate-view/teammate-view-channel'
 import { ensureBundledMobileWebBundleCheckedAsync } from '../runtime/rpc/methods/mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../pty/shell-startup/git-bash'
@@ -78,7 +78,7 @@ export function registerRuntimeHandlers(runtime: OrcaRuntimeService): void {
       // Only the authoritative window's accepted graph may publish its project catalog.
       if (
         graph.projectSectionCatalog &&
-        publishMobileProjectSections(graph.projectSectionCatalog, window.id)
+        publishMobileFloorSections(graph.projectSectionCatalog, window.id)
       ) {
         // Why: phones re-read on main's reposChanged before this publish landed (#37067); every client version handles reposChanged.
         runtime.notifyReposChangedForRemoteClients()

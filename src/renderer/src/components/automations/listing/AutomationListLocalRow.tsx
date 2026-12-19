@@ -40,7 +40,7 @@ import { cn } from '@/lib/class-names'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import { getAutomationRunRepoId } from '../../../../../shared/automations/history/automation-run-identity'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
@@ -52,7 +52,7 @@ import {
 import { AutomationListLastRunCell } from './AutomationListLastRunCell'
 import { formatAutomationDateTime } from '../automation-page-parts'
 import { getAutomationTargetAvailability } from '../hosts/automation-target-availability'
-import { automationProjectName, type AutomationListRow } from './automation-list-row-identity'
+import { automationFloorName, type AutomationListRow } from './automation-list-row-identity'
 import { formatAutomationUsageSummary } from '../runs/automation-usage-model'
 import { automationsTableGridClass } from './automations-table-layout'
 import { automationRowHostLabel } from './automation-list-host'
@@ -68,7 +68,7 @@ import {
 import { AutomationListNextRunCell } from './AutomationListNextRunCell'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { wslMovedProjectForAutomation } from '@/store/repos/wsl-moved-projects'
+import { wslMovedFloorForAutomation } from '@/store/repos/wsl-moved-projects'
 
 export type AutomationListLocalRowProps = {
   row: AutomationListRow
@@ -81,7 +81,7 @@ export type AutomationListLocalRowProps = {
   worktreeMap: ReadonlyMap<string, Worktree>
   repoForRow?: (row: AutomationListRow) => Repo | undefined
   worktreeForRow?: (row: AutomationListRow, repo: Repo | undefined) => Worktree | undefined
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   sshConnectionStates: ReadonlyMap<string, Pick<SshConnectionState, 'status'>>
   sshStateByEnvironment?: ReadonlyMap<string, RuntimeEnvironmentSshBucket>
   runtimeStatusByEnvironmentId: ReadonlyMap<string, RuntimeEnvironmentStatus>
@@ -156,10 +156,10 @@ export function AutomationListLocalRow({
     },
     t
   )
-  const projectLabel = automation.bot
+  const floorLabel = automation.bot
     ? automationTargetLabel(automation, automationRepo, bots)
-    : (automationProjectName(automation, automationRepo, repoMap, !!needsMigration?.(row)) ??
-      t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown project'))
+    : (automationFloorName(automation, automationRepo, repoMap, !!needsMigration?.(row)) ??
+      t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown floor'))
   const scheduleLabel = automationCadenceLabel(automation, t, intlLocale)
   const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale)
   const nextRunTitle = nextRun.scheduledAt
@@ -167,7 +167,7 @@ export function AutomationListLocalRow({
     : undefined
   const isSelected = isSelectedLocal && selectedRowKey === row.key
   const movedToDistro = useAppStore(
-    (state) => wslMovedProjectForAutomation(state.wslMovedProjects, automation)?.distro ?? null
+    (state) => wslMovedFloorForAutomation(state.wslMovedProjects, automation)?.distro ?? null
   )
   const onChatAgent = runsOnChatAgent(automation)
   const agentLabel = automationAgentLabel(automation)
@@ -311,8 +311,8 @@ export function AutomationListLocalRow({
               </span>
             </span>
           </span>
-          <span className="min-w-0 truncate text-muted-foreground" title={projectLabel}>
-            {projectLabel}
+          <span className="min-w-0 truncate text-muted-foreground" title={floorLabel}>
+            {floorLabel}
           </span>
           {showHost ? (
             <span className="min-w-0 truncate text-muted-foreground" title={hostLabel}>

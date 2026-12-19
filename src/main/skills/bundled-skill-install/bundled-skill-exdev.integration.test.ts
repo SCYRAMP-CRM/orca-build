@@ -20,9 +20,9 @@ describe.skipIf(!volume)('cross-volume Replace (real second volume)', () => {
   // Opt-in real-disk run: writing 400 files and hashing them for consent outlast the default timeout.
   it('leaves all bytes in place and does no backup work after the rejected rename', async () => {
     const home = await makeSkillHome()
-    const project = await mkdtemp(join(volume!, 'orca-exdev-'))
+    const floor = await mkdtemp(join(volume!, 'orca-exdev-'))
     try {
-      const skills = join(project, '.agents', 'skills')
+      const skills = join(floor, '.agents', 'skills')
       const skill = join(skills, NAME)
       const backups = join(home.home, '.agents', '.orca-skill-backups')
       const edited = `---\nname: ${NAME}\n---\nmine\n`
@@ -31,7 +31,7 @@ describe.skipIf(!volume)('cross-volume Replace (real second volume)', () => {
         await writeFile(join(skill, `f${index}.bin`), Buffer.alloc(16 * 1024, index))
       }
       expect((await stat(skill)).dev).not.toBe((await stat(home.home)).dev)
-      const input = serviceInput(home, { agents: [], force: [skill], workspaceDirectory: project })
+      const input = serviceInput(home, { agents: [], force: [skill], workspaceDirectory: floor })
       const plan = await previewBundledSkillInstall(input)
       let refused = false
       let treeReadsAfterRefusal = 0
@@ -86,7 +86,7 @@ describe.skipIf(!volume)('cross-volume Replace (real second volume)', () => {
       expect(await readFile(join(skill, 'SKILL.md'), 'utf8')).toBe(edited)
       expect((await previewBundledSkillInstall(input)).planDigest).toBe(plan.planDigest)
     } finally {
-      await rm(project, { recursive: true, force: true })
+      await rm(floor, { recursive: true, force: true })
     }
   }, 120_000)
 })

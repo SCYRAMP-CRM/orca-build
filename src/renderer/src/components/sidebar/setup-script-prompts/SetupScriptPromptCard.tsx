@@ -15,7 +15,7 @@ import {
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import type { SetupScriptImportCandidate } from '../../../../../shared/workspace-setup/setup-script-imports'
 import { buildSetupScriptPromptActionTelemetry } from '../../../../../shared/workspace-setup/setup-script-telemetry'
-import { showSavedInProjectSettingsToast } from './SetupScriptPromptToast'
+import { showSavedInFloorSettingsToast } from './SetupScriptPromptToast'
 import { openSetupScriptSettings } from './open-setup-script-settings'
 import { trackSetupScriptPromptExposure } from './setup-script-prompt-exposure-telemetry'
 import {
@@ -249,7 +249,7 @@ function SetupScriptPromptCard(): React.JSX.Element | null {
                 setPromptState((current) =>
                   markSetupScriptPromptSaved(current, importedRepoHostIdentity)
                 )
-                showSavedInProjectSettingsToast({
+                showSavedInFloorSettingsToast({
                   onOpenSettings: () => openLocalCommandSettings(importedRepoId, importedHostId),
                   description: translate(
                     'auto.components.sidebar.SetupScriptPromptCard.a49196d538',
@@ -264,7 +264,7 @@ function SetupScriptPromptCard(): React.JSX.Element | null {
                 markSetupScriptPromptSaved(current, importedRepoHostIdentity)
               )
               // Skipped fields were listed in the review dialog before saving; the toast only confirms.
-              showSavedInProjectSettingsToast({
+              showSavedInFloorSettingsToast({
                 onOpenSettings: () => openLocalCommandSettings(importedRepoId, importedHostId),
                 description: translate(
                   'auto.components.sidebar.SetupScriptPromptCard.savedSetupCommand',

@@ -354,11 +354,11 @@ export function RemoteFileBrowser({
         {fileHint
           ? t(
               'auto.components.sidebar.RemoteFileBrowser.fileHint',
-              "Files can't be opened as a project"
+              "Files can't be opened as a floor"
             )
           : t(
               'auto.components.sidebar.RemoteFileBrowser.971d85cc84',
-              'Opens as a project on this host · {{value0}}',
+              'Opens as a floor on this host · {{value0}}',
               { value0: resolvedPath }
             )}
       </p>

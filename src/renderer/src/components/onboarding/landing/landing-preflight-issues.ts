@@ -24,7 +24,7 @@ export type LandingPreflightIssueOptions = {
 
 export function hasGitHubBackedProject(repos: readonly Repo[]): boolean {
   const projection = projectHostSetupProjectionFromRepos(repos)
-  return projection.projects.some((project) => project.providerIdentity?.provider === 'github')
+  return projection.projects.some((floor) => floor.providerIdentity?.provider === 'github')
 }
 
 export function getLandingPreflightIssues(
@@ -40,7 +40,7 @@ export function getLandingPreflightIssues(
       title: t('auto.components.Landing.e5b7296d9d', 'Git is not installed'),
       description: t(
         'auto.components.Landing.b673e7cf1b',
-        'Git is required for Git projects, source control, and workspace management.'
+        'Git is required for Git floors, source control, and workspace management.'
       ),
       fixLabel: t('auto.components.Landing.installGit', 'Install Git'),
       fixUrl: 'https://git-scm.com/downloads'

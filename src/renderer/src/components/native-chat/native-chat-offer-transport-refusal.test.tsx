@@ -169,7 +169,7 @@ it.each([
     transport(compatible, answer)
     press()
     await vi.waitFor(() => expect(card.toasts).toHaveLength(1))
-    expect(card.toasts[0]).toBe("Couldn't confirm the bot got this, but it may already have it.")
+    expect(card.toasts[0]).toBe("Couldn't confirm the agent got this, but it may already have it.")
     expect(card.answers).toEqual([{ cardId: 'card', dismissed: true }])
     transport(compatible, sent)
     told = 0

@@ -21,14 +21,64 @@ export type BotHomeOwner = Pick<Bot, 'folderWorkspaceId'> & {
   createdAt?: unknown
 }
 
-/** The bot whose home `workspaceId` is: every chat there is that bot's, and is named by it. */
+// Workspaces that belong to a bot beside its Home: an Agents Floor chat has its own Floor-scoped workspace, and every chat in
+// it is still that bot's chat (listed, reached and named by it). A host-wide table, filled when such a workspace is made and
+// read once from the Agents store when the host first needs it; the Home stays the only home.
+const satelliteOwners = new Map<string, string>()
+let satelliteLoader: (() => readonly (readonly [string, string])[]) | null = null
+let satellitesLoaded = false
+
+export function registerBotSatelliteWorkspace(botId: string, workspaceKey: string): void {
+  satelliteOwners.set(workspaceKey, botId)
+}
+
+/** The host sets this once; `[botId, workspaceKey]` pairs are read the first time a satellite is asked about. */
+export function setBotSatelliteLoader(
+  loader: (() => readonly (readonly [string, string])[]) | null
+): void {
+  satelliteLoader = loader
+  satellitesLoaded = false
+}
+
+function loadedSatellites(): ReadonlyMap<string, string> {
+  if (!satellitesLoaded && satelliteLoader) {
+    satellitesLoaded = true
+    try {
+      for (const [botId, key] of satelliteLoader()) {
+        satelliteOwners.set(key, botId)
+      }
+    } catch {
+      // An unreadable store lists no satellite: the Home chats keep working.
+    }
+  }
+  return satelliteOwners
+}
+
+/** The workspaces this bot owns beside its Home. */
+export function botSatelliteWorkspaces(botId: string): string[] {
+  return [...loadedSatellites()].filter(([, owner]) => owner === botId).map(([key]) => key)
+}
+
+export function botSatelliteOwner(workspaceKey: string): string | undefined {
+  return loadedSatellites().get(workspaceKey)
+}
+
+/** The bot whose home `workspaceId` is, or whose own Floor-scoped workspace it is: every chat there is that bot's. */
 export function botOfHomeWorkspace<B extends Pick<Bot, 'folderWorkspaceId'>>(
   bots: readonly B[],
   workspaceId: string | null | undefined
 ): B | null {
-  return workspaceId
-    ? (bots.find((bot) => folderWorkspaceKey(bot.folderWorkspaceId) === workspaceId) ?? null)
-    : null
+  if (!workspaceId) {
+    return null
+  }
+  const home = bots.find((bot) => folderWorkspaceKey(bot.folderWorkspaceId) === workspaceId)
+  if (home) {
+    return home
+  }
+  const ownerId = workspaceId.startsWith('folder:')
+    ? loadedSatellites().get(workspaceId)
+    : undefined
+  return ownerId ? (bots.find((bot) => 'id' in bot && bot.id === ownerId) ?? null) : null
 }
 
 export function isBotHome(workspace: BotHomeWorkspace, bot: BotHomeOwner): boolean {

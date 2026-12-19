@@ -100,10 +100,10 @@ export function LocalGitToolchainScanBannerSurface({
         )
       : t(
           'auto.components.sidebar.LocalGitToolchainScanBanner.affectedProjects',
-          'Worktree scan paused for {{count}} projects',
+          'Worktree scan paused for {{count}} floors',
           {
             count: block.repos.length,
-            defaultValue_one: 'Worktree scan paused for {{count}} project'
+            defaultValue_one: 'Worktree scan paused for {{count}} floor'
           }
         )
 

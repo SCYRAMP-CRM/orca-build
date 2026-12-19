@@ -261,7 +261,7 @@ export function useNativeChatComposerMentions(
         ? held.pick.why
         : t('components.native-chat.composer.mentionUnavailable', "Can't send to this chat")
     }
-    return t('components.native-chat.composer.mentionChecking', "Checking the bot's chat…")
+    return t('components.native-chat.composer.mentionChecking', "Checking the agent's chat…")
   }, [chosen.held, t])
 
   return {

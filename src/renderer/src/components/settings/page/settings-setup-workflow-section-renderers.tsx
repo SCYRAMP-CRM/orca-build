@@ -37,7 +37,7 @@ export function renderOrcaAccountSettingsSection(
             )
           : t(
               'components.settings.orcaAccount.server.sectionDescription',
-              'The Orca account {{host}} runs as, for its bots’ Slack, GitHub, Linear and webhooks.',
+              'The Orca account {{host}} runs as, for its agents’ Slack, GitHub, Linear and webhooks.',
               { host: serverName }
             )
       }

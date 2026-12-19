@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 const done = (
-  projects: NonNullable<WslMoveOrchestratorRecord['newDistroProjects']>['projects']
+  floors: NonNullable<WslMoveOrchestratorRecord['newDistroProjects']>['projects']
 ): WslMoveOrchestratorRecord => ({
   distro: 'Ubuntu',
   state: { kind: 'done', migrationId: 'm0' },
@@ -33,7 +33,7 @@ const done = (
   appVersion: '1.0.0',
   updatedAt: 0,
   answer: null,
-  newDistroProjects: { projects }
+  newDistroProjects: { projects: floors }
 })
 
 function renderRow(
@@ -72,15 +72,15 @@ function renderRow(
 }
 
 describe('a WSL host row after Move to host on a replaced distro', () => {
-  it('shows the projects its host could not re-take on a done record', () => {
+  it('shows the floors its host could not re-take on a done record', () => {
     renderRow(
       done([{ kind: 'repo', id: 'p2', name: 'p2', path: '/home/qa/p2', folder: 'missing' }])
     )
-    expect(screen.getByText("1 project wasn't found in the new Ubuntu: p2")).toBeTruthy()
+    expect(screen.getByText("1 floor wasn't found in the new Ubuntu: p2")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove from Orca' })).toBeTruthy()
   })
 
-  it('shows nothing for a done record once every project was handled', () => {
+  it('shows nothing for a done record once every floor was handled', () => {
     renderRow(
       done([
         {
@@ -98,7 +98,7 @@ describe('a WSL host row after Move to host on a replaced distro', () => {
 })
 
 // #53572: Move lived only in the row's overflow menu, so users with legacy projects never found it.
-describe('a WSL host row with projects still opened from Windows', () => {
+describe('a WSL host row with floors still opened from Windows', () => {
   const repo = (id: string, path: string) => ({
     id,
     path,
@@ -107,7 +107,7 @@ describe('a WSL host row with projects still opened from Windows', () => {
     addedAt: 0
   })
 
-  it("shows a Move button counting the distro's legacy projects, which opens the move", () => {
+  it("shows a Move button counting the distro's legacy floors, which opens the move", () => {
     useAppStore.setState({
       repos: [
         repo('a', '\\\\wsl.localhost\\Ubuntu\\home\\me\\a'),
@@ -117,15 +117,15 @@ describe('a WSL host row with projects still opened from Windows', () => {
       ]
     })
     renderRow(null)
-    expect(screen.getByText("2 projects open this distro's files from Windows.")).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Move projects…' }))
+    expect(screen.getByText("2 floors open this distro's files from Windows.")).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Move floors…' }))
     expect(openWslMoveDialog).toHaveBeenCalledWith(
       expect.objectContaining({ distro: 'Ubuntu', only: undefined })
     )
   })
 
   it.each<[string, Partial<WslHostRowProps>, string]>([
-    ['no project opens the distro from Windows', {}, '\\\\wsl.localhost\\Debian\\home\\me\\a'],
+    ['no floor opens the distro from Windows', {}, '\\\\wsl.localhost\\Debian\\home\\me\\a'],
     ['new work is paused', { acceptsNewWork: false }, '\\\\wsl.localhost\\Ubuntu\\home\\me\\a'],
     [
       'an SSH host started its server',
@@ -156,7 +156,7 @@ describe('a WSL host row with projects still opened from Windows', () => {
     expect(screen.queryByTestId('wsl-move-host-offer')).toBeNull()
   })
 
-  it('counts a drive-letter project whose drive maps into the distro, as the move preview does', async () => {
+  it('counts a drive-letter floor whose drive maps into the distro, as the move preview does', async () => {
     const mappedDrives = vi.fn(async (letters: string[]) =>
       letters.map((letter) => ({
         letter,
@@ -168,9 +168,7 @@ describe('a WSL host row with projects still opened from Windows', () => {
       repos: [repo('mapped', 'W:\\api'), repo('unmapped', 'V:\\web')]
     })
     renderRow(null)
-    expect(
-      await screen.findByText("1 project opens this distro's files from Windows.")
-    ).toBeTruthy()
+    expect(await screen.findByText("1 floor opens this distro's files from Windows.")).toBeTruthy()
     // STA-25539: every cold letter in one ask, so main classifies them in one run.
     expect(mappedDrives).toHaveBeenCalledTimes(1)
     expect([...mappedDrives.mock.calls[0][0]].sort()).toEqual(['V', 'W'])

@@ -111,9 +111,9 @@ describe('credit placement (§H)', () => {
       { clientKind: 'mobile' as const, clientCapabilities: [] }
     ]) {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test double; supplies only the fields this path reads
-      const project = backgroundTaskSubscriberProjection(ctx as never)
-      expect(project).toBeDefined()
-      const reader = subscriber({ projectBackgroundTasks: project })
+      const floor = backgroundTaskSubscriberProjection(ctx as never)
+      expect(floor).toBeDefined()
+      const reader = subscriber({ projectBackgroundTasks: floor })
       await emitSubscriberFrame({}, reader, opening(roster(), 4))
       expect(reader.detailCredit).toBe(false)
       const fingerprint = reader.backgroundTasks

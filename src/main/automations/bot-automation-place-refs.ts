@@ -176,22 +176,18 @@ export async function withPlaceRefs(
         }
         const places =
           rule.in && (await Promise.all(rule.in.map((place) => lookUp(rule, 'place', place))))
-        const projects =
+        const floors =
           rule.project &&
-          (await Promise.all(rule.project.map((project) => lookUp(rule, 'project', project))))
+          (await Promise.all(rule.project.map((floor) => lookUp(rule, 'project', floor))))
         const subject = rule.subject ? await lookUp(rule, 'subject', rule.subject) : undefined
-        const found = [
-          ...(places ?? []),
-          ...(projects ?? []),
-          ...(subject ? [subject] : [])
-        ].flatMap((each) => (shownName(rule.source, each) ? [[each.ref, each.label] as const] : []))
+        const found = [...(places ?? []), ...(floors ?? []), ...(subject ? [subject] : [])].flatMap(
+          (each) => (shownName(rule.source, each) ? [[each.ref, each.label] as const] : [])
+        )
         return withTriggerNames(
           {
             ...rule,
             ...(places ? { in: [...new Set(places.map((place) => place.ref))].sort() } : {}),
-            ...(projects
-              ? { project: [...new Set(projects.map((project) => project.ref))].sort() }
-              : {}),
+            ...(floors ? { project: [...new Set(floors.map((floor) => floor.ref))].sort() } : {}),
             ...(subject ? { subject: subject.ref } : {})
           },
           { ...rule.names, ...Object.fromEntries(found) }

@@ -41,9 +41,9 @@ import { botItemOfReport } from '../bots/bot-item-report-fact'
 import { botItemOwnerOfMail } from '../bots/bot-item-owner-admission'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 import {
-  diffProjectBoundBotMcpScopes,
-  snapshotProjectBoundBotMcpScopes,
-  type ProjectBoundBotMcpScopesSnapshot
+  diffFloorBoundBotMcpScopes,
+  snapshotFloorBoundBotMcpScopes,
+  type FloorBoundBotMcpScopesSnapshot
 } from '../bots/bot-project-session-context'
 
 export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
@@ -67,7 +67,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   larkHost: LarkHostService | null = null
 
   private readonly botWriteListeners = new Set<() => void>()
-  private lastProjectBoundBotMcpScopes: ProjectBoundBotMcpScopesSnapshot | null = null
+  private lastFloorBoundBotMcpScopes: FloorBoundBotMcpScopesSnapshot | null = null
   readonly unsettledBotSessions = new UnsettledBotSessions()
 
   /** Every bot record save or removal on this host, for its own readers (webhooks, avatars, the
@@ -84,7 +84,7 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
       if (catalogChanged) {
         this.notifyReposChanged()
       } else {
-        this.syncProjectBoundBotMcpScopesSnapshot()
+        this.syncFloorBoundBotMcpScopesSnapshot()
       }
       this.botWriteListeners.forEach((listener) => listener())
       this.botChangeNotices.changed({ kinds: ['bot'] })
@@ -214,6 +214,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
 
   /** The runtime's one bots DB worker: every bot store's SQL runs in it, off this thread. */
   private readonly botsDb = this.createBotsDbWorkerClient()
+  async persistChatNames(dir: string, op: 'state' | 'addresses', value: unknown): Promise<void> {
+    await this.botsDb.call('chatNames', dir, op, [value])
+  }
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)
@@ -293,12 +296,12 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
     this.botChangeNotices.changed({ kinds: ['settings'] })
   )
 
-  private syncProjectBoundBotMcpScopesSnapshot(): void {
+  private syncFloorBoundBotMcpScopesSnapshot(): void {
     if (!this.bots.enabled()) {
-      this.lastProjectBoundBotMcpScopes = null
+      this.lastFloorBoundBotMcpScopes = null
       return
     }
-    this.lastProjectBoundBotMcpScopes = snapshotProjectBoundBotMcpScopes(
+    this.lastFloorBoundBotMcpScopes = snapshotFloorBoundBotMcpScopes(
       this.bots.list(),
       this.store ?? undefined
     )
@@ -307,15 +310,15 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   /** Project/repo catalog changes can shift a project-bound bot's MCP workspace key and checklist exclusions. */
   notifyProjectBoundBotMcpScopesChanged(): void {
     if (!this.bots.enabled()) {
-      this.lastProjectBoundBotMcpScopes = null
+      this.lastFloorBoundBotMcpScopes = null
       return
     }
-    const next = snapshotProjectBoundBotMcpScopes(this.bots.list(), this.store ?? undefined)
-    const { changedBotIds, homeKeysChanged } = diffProjectBoundBotMcpScopes(
-      this.lastProjectBoundBotMcpScopes,
+    const next = snapshotFloorBoundBotMcpScopes(this.bots.list(), this.store ?? undefined)
+    const { changedBotIds, homeKeysChanged } = diffFloorBoundBotMcpScopes(
+      this.lastFloorBoundBotMcpScopes,
       next
     )
-    this.lastProjectBoundBotMcpScopes = next
+    this.lastFloorBoundBotMcpScopes = next
     if (homeKeysChanged) {
       this.notifyMcpServersChanged()
     }

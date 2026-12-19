@@ -21,12 +21,12 @@ import { ProtectedSecretPersistence } from '../../credentials/protected-secret-p
 import { getDataFile, getGithubCacheFile } from './user-data-path'
 import { dirname, join } from 'node:path'
 import { STALE_DURABLE_WRITE_TEMP_AGE_MS } from '../tracking-repos/worktree-metadata-normalization'
-import type { ProjectGroupPersistenceOperations } from '../tracking-repos/project-group-operations'
+import type { FloorGroupPersistenceOperations } from '../tracking-repos/project-group-operations'
 import type { FolderWorkspacePersistenceOperations } from '../restoring-sessions/folder-workspace-operations'
 import type { RepoOrderPersistenceOperations } from '../tracking-repos/repo-order-operations'
-import type { ProjectHostPersistenceOperations } from '../tracking-repos/project-host-operations'
+import type { FloorHostPersistenceOperations } from '../tracking-repos/project-host-operations'
 import type { RepoUpdatePersistenceOperations } from '../tracking-repos/repo-update-operations'
-import type { ProjectHostSetupPersistenceOperations } from '../tracking-repos/project-host-setup-update'
+import type { FloorHostSetupPersistenceOperations } from '../tracking-repos/project-host-setup-update'
 import type {
   AutomationListProjectionCache,
   AutomationStorageAuthority
@@ -126,12 +126,12 @@ export class StoreRuntimeState {
   readonly worktreeMetaWriteListeners = new Set<WorktreeMetaWriteListener>()
   // This store's workspaceMetadata position: a new epoch per process, one seq per published record.
   readonly workspaceMetadataCursor = { epoch: randomUUID(), seq: 0 }
-  projectHostOperations: ProjectHostPersistenceOperations | null = null
-  projectGroupOperations: ProjectGroupPersistenceOperations | null = null
+  projectHostOperations: FloorHostPersistenceOperations | null = null
+  projectGroupOperations: FloorGroupPersistenceOperations | null = null
   folderWorkspaceOperations: FolderWorkspacePersistenceOperations | null = null
   repoOrderOperations: RepoOrderPersistenceOperations | null = null
   repoUpdateOperations: RepoUpdatePersistenceOperations | null = null
-  projectHostSetupOperations: ProjectHostSetupPersistenceOperations | null = null
+  projectHostSetupOperations: FloorHostSetupPersistenceOperations | null = null
 
   constructor(options: StoreRuntimeOptions = {}) {
     this.dataFile = options.dataFile ?? getDataFile()

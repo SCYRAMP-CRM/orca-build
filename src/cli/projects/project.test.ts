@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PROJECT_HOST_SETUP_HOST_TARGET_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
-import { ProjectHostSetupUpdate } from '../../shared/rpc-contract/projects/project-runtime-params'
+import { FloorHostSetupUpdate } from '../../shared/rpc-contract/projects/project-runtime-params'
 import { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { wslHostWindowsDriveRefusalMessage } from '../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
@@ -135,7 +135,7 @@ describe('project setup-update clearing flags', () => {
       .mocked(client.call)
       .mock.calls.find(([method]) => method === 'projectHostSetup.update')
     expect(call).toBeDefined()
-    const parsed = ProjectHostSetupUpdate.parse(call?.[1])
+    const parsed = FloorHostSetupUpdate.parse(call?.[1])
     expect(parsed.updates.worktreeBasePath).toBe('')
     expect(parsed.updates.gitUsername).toBe('')
   })
@@ -179,6 +179,6 @@ describe('project setup-update --kind git on a WSL host Windows-drive folder', (
     const call = vi
       .mocked(client.call)
       .mock.calls.find(([method]) => method === 'projectHostSetup.update')
-    expect(ProjectHostSetupUpdate.parse(call?.[1]).updates.kind).toBe('git')
+    expect(FloorHostSetupUpdate.parse(call?.[1]).updates.kind).toBe('git')
   })
 })

@@ -58,7 +58,7 @@ export function AddWslHostFormPanel({
   onCancel: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const autoMovesBridgeProjects = useAppStore((s) => s.wslMoveAutoMovesBridgeProjects)
+  const autoMovesBridgeFloors = useAppStore((s) => s.wslMoveAutoMovesBridgeProjects)
   const optedIn = useWslHostsAcceptNewWork()
   const moveRecords = useWslMoveOrchestratorStatus((s) => s.records)
   const moveChoicesLoaded = useWslMoveOrchestratorStatus((s) => s.choicesLoaded)
@@ -72,7 +72,7 @@ export function AddWslHostFormPanel({
   const saysAutoMove =
     selectedDistro !== '' &&
     wslAddHostSaysAutoMove({
-      autoMovesBridgeProjects,
+      autoMovesBridgeProjects: autoMovesBridgeFloors,
       optedIn,
       choicesLoaded: moveChoicesLoaded,
       record: wslMoveOrchestratorRecordFor(moveRecords, selectedDistro)
@@ -87,11 +87,11 @@ export function AddWslHostFormPanel({
           {saysAutoMove
             ? t(
                 'auto.components.sidebar.AddWslHostFormPanel.descriptionAutoMove',
-                'Git, files and terminals run natively in Linux. Your WSL projects move here once their terminals are idle.'
+                'Git, files and terminals run natively in Linux. Your WSL floors move here once their terminals are idle.'
               )
             : t(
                 'auto.components.sidebar.AddWslHostFormPanel.descriptionMoveFromSidebar',
-                'Git, files and terminals run natively in Linux. Existing WSL projects stay on Windows until you choose Move to … host in their project menu.'
+                'Git, files and terminals run natively in Linux. Existing WSL floors stay on Windows until you choose Move to … host in their floor menu.'
               )}
         </DialogDescription>
       </DialogHeader>

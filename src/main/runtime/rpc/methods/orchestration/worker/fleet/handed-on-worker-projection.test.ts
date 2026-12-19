@@ -45,7 +45,7 @@ function handedOnPair(releaseState: string) {
   return { predecessor, followUp }
 }
 
-function project(dispatchId: string) {
+function floor(dispatchId: string) {
   const rows = db.listWorkerTerminalResources({ dispatchIds: [dispatchId], limit: 1 })
   return projectWorkerFleet({
     rows,
@@ -59,7 +59,7 @@ function project(dispatchId: string) {
 describe('a settled worker whose terminal went to its follow-up', () => {
   it('reads as handed on to that follow-up, needing no action', () => {
     const { predecessor, followUp } = handedOnPair('not_requested')
-    const worker = project(predecessor)
+    const worker = floor(predecessor)
     expect(worker.liveness).toEqual({ verdict: 'unverifiable', reason: 'handed_on' })
     expect(worker.resource).toMatchObject({
       state: 'transferred',
@@ -72,7 +72,7 @@ describe('a settled worker whose terminal went to its follow-up', () => {
 
   it('reads as exited once the follow-up released the shared terminal', () => {
     const { predecessor } = handedOnPair('released')
-    const worker = project(predecessor)
+    const worker = floor(predecessor)
     expect(worker.liveness).toEqual({ verdict: 'exited', source: 'resource_release' })
     expect(worker.attention.requiresAction).toBe(false)
   })

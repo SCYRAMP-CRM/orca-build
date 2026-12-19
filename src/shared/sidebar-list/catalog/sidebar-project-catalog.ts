@@ -4,21 +4,21 @@ import {
   type ExecutionHostId
 } from '../../execution-host/execution-host'
 import {
-  adoptEndpointProjectCatalog,
+  adoptEndpointFloorCatalog,
   adoptEndpointRepo
 } from '../../project/catalog/endpoint-catalog-adoption'
 import { applyManualRepoOrder } from '../../repository/manual-repo-order'
-import { applyInheritedProjectGroups } from '../../project/groups/project-group-inheritance'
+import { applyInheritedFloorGroups } from '../../project/groups/project-group-inheritance'
 import {
-  buildMobileProjectSectionCatalog,
-  type MobileProjectSectionCatalog
+  buildMobileFloorSectionCatalog,
+  type MobileFloorSectionCatalog
 } from './mobile-project-sections-contract'
-import type { ProjectCatalogRows } from '../../project/catalog/project-compatibility-merge'
-import { mergeFetchedHostProjectCatalog } from '../../project/catalog/project-compatibility-host-merge'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorCatalogRows } from '../../project/catalog/project-compatibility-merge'
+import { mergeFetchedHostFloorCatalog } from '../../project/catalog/project-compatibility-host-merge'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { ProjectHostSetupProjection } from '../../project/host-setup/project-host-setup-projection'
 import { resolveProjectHostSetupProjection } from '../../project/host-setup/project-host-setup-hydration'
-import type { Project, ProjectHostSetup } from '../../project/project-types'
+import type { Floor, FloorHostSetup } from '../../project/project-types'
 import type { PersistedUIState } from '../../orca-profiles/persisted-ui-state-types'
 import type { Repo } from '../../repository/repo-types'
 
@@ -26,43 +26,43 @@ import type { Repo } from '../../repository/repo-types'
 export type PairedServerCatalog = {
   hostId: ExecutionHostId
   repos: Repo[]
-  projectGroups: ProjectGroup[]
+  projectGroups: FloorGroup[]
   projection: ProjectHostSetupProjection
 }
 
 /** This host's own catalog rows, as its store lists them to clients. */
-export type OwnProjectCatalog = {
+export type OwnFloorCatalog = {
   repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
-  projects: readonly Project[]
-  setups: readonly ProjectHostSetup[]
+  projectGroups: readonly FloorGroup[]
+  projects: readonly Floor[]
+  setups: readonly FloorHostSetup[]
 }
 
 /** Merge own then paired catalogs host by host like the window’s all-host fetch, respecting desktop manual repo order. */
-export function buildSidebarProjectCatalog(
-  own: OwnProjectCatalog,
+export function buildSidebarFloorCatalog(
+  own: OwnFloorCatalog,
   servers: readonly PairedServerCatalog[],
   ui: Pick<PersistedUIState, 'manualRepoOrder' | 'projectOrderBy'> | undefined
-): MobileProjectSectionCatalog {
+): MobileFloorSectionCatalog {
   const local = { kind: 'local' } as const
   // Fold each server into project groups established by earlier copies, matching mergeFetchedReposForHost.
   let merged: Repo[] = own.repos.map((repo) => adoptEndpointRepo(local, repo))
   for (const server of servers) {
-    merged = [...merged, ...applyInheritedProjectGroups(merged, server.repos)]
+    merged = [...merged, ...applyInheritedFloorGroups(merged, server.repos)]
   }
   const repos = applyManualRepoOrder(merged, ui?.manualRepoOrder)
   const hosts = [
     {
       hostId: LOCAL_EXECUTION_HOST_ID,
-      projection: adoptEndpointProjectCatalog(local, own.projects, own.setups)
+      projection: adoptEndpointFloorCatalog(local, own.projects, own.setups)
     },
     ...servers
   ]
-  let rows: ProjectCatalogRows = { projects: [], projectHostSetups: [] }
+  let rows: FloorCatalogRows = { projects: [], projectHostSetups: [] }
   for (const { hostId, projection } of hosts) {
-    rows = mergeFetchedHostProjectCatalog({ previous: rows, fetched: projection, repos, hostId })
+    rows = mergeFetchedHostFloorCatalog({ previous: rows, fetched: projection, repos, hostId })
   }
-  return buildMobileProjectSectionCatalog(
+  return buildMobileFloorSectionCatalog(
     repos,
     resolveProjectHostSetupProjection(repos, rows.projects, rows.projectHostSetups),
     ui?.projectOrderBy ?? 'manual',

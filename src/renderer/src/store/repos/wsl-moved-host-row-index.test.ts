@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
 import { makeStructuredChatTab } from '../slices/tabs/tab-group.test-fixture'
 import { canHideWslMovedEntry } from './wsl-moved-projects'
@@ -15,7 +15,7 @@ const ENVIRONMENTS = [
   })
 ]
 
-function moved(id: string, kind: WslMovedProject['kind'] = 'repo'): WslMovedProject {
+function moved(id: string, kind: WslMovedFloor['kind'] = 'repo'): WslMovedFloor {
   return {
     kind,
     id,
@@ -90,15 +90,15 @@ describe('the moved section’s host-row lookup', () => {
 })
 
 describe('the moved section’s tab input', () => {
-  const projects = [moved('p1')]
+  const floors = [moved('p1')]
   const movedKey = 'p1::/home/dev/p1'
   const movedTabs = [makeStructuredChatTab({ id: 'c1', worktreeId: movedKey, entityId: 's1' })]
 
   it('keeps the same object when only another workspace’s tabs change', () => {
-    const first = selectStableWslMovedTabs(projects, { [movedKey]: movedTabs, 'other::/x': [] })
-    const second = selectStableWslMovedTabs(projects, { [movedKey]: movedTabs, 'other::/x': [] })
+    const first = selectStableWslMovedTabs(floors, { [movedKey]: movedTabs, 'other::/x': [] })
+    const second = selectStableWslMovedTabs(floors, { [movedKey]: movedTabs, 'other::/x': [] })
     expect(second).toBe(first)
-    const changed = selectStableWslMovedTabs(projects, {
+    const changed = selectStableWslMovedTabs(floors, {
       [movedKey]: [...movedTabs],
       'other::/x': []
     })
@@ -107,16 +107,16 @@ describe('the moved section’s tab input', () => {
 
   it('returns a new object when a project is added to or removed from the move journal', () => {
     const tabs = { [movedKey]: movedTabs }
-    const before = selectStableWslMovedTabs(projects, tabs)
-    const added = selectStableWslMovedTabs([...projects, moved('p9')], tabs)
+    const before = selectStableWslMovedTabs(floors, tabs)
+    const added = selectStableWslMovedTabs([...floors, moved('p9')], tabs)
     expect(added).not.toBe(before)
     expect(selectStableWslMovedTabs([], tabs)).toEqual({})
   })
 
   it('returns a new object without a moved workspace whose tabs went away', () => {
     const otherKey = 'p1::/home/dev/p1-b'
-    const both = selectStableWslMovedTabs(projects, { [movedKey]: movedTabs, [otherKey]: [] })
-    const one = selectStableWslMovedTabs(projects, { [movedKey]: movedTabs })
+    const both = selectStableWslMovedTabs(floors, { [movedKey]: movedTabs, [otherKey]: [] })
+    const one = selectStableWslMovedTabs(floors, { [movedKey]: movedTabs })
     expect(one).not.toBe(both)
     expect(Object.keys(one)).toEqual([movedKey])
   })

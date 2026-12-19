@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { useWslBridgeDistroRegistry } from '@/components/wsl-move/wsl-bridge-distro-registry'
 import { FolderGroupWslBridgeOfflineIndicator } from './FolderGroupWslBridgeOfflineIndicator'
@@ -15,7 +15,7 @@ const moveWslBridgeDistro = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@/components/wsl-move/wsl-bridge-move-distro', () => ({ moveWslBridgeDistro }))
 
 const ROOT = '\\\\wsl.localhost\\Ubuntu\\home\\me\\notes'
-const group: ProjectGroup = {
+const group: FloorGroup = {
   id: 'group-1',
   name: 'notes',
   parentPath: ROOT,
@@ -27,9 +27,9 @@ const group: ProjectGroup = {
   createdAt: 0,
   updatedAt: 0
 }
-const folder = (id: string, folderPath: string, projectGroupId = 'group-1'): FolderWorkspace => ({
+const folder = (id: string, folderPath: string, floorGroupId = 'group-1'): FolderWorkspace => ({
   id,
-  projectGroupId,
+  projectGroupId: floorGroupId,
   name: id,
   folderPath,
   linkedTask: null,

@@ -1,16 +1,16 @@
 import { isDeepStrictEqual } from 'node:util'
 import type {
-  MobileProjectSectionCatalog,
-  MobileProjectSectionsResult
+  MobileFloorSectionCatalog,
+  MobileFloorSectionsResult
 } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 
 // Retain the last catalog after window close; stale grouping is better than none.
-let latestCatalog: MobileProjectSectionCatalog | null = null
+let latestCatalog: MobileFloorSectionCatalog | null = null
 let latestWindowId: number | null = null
 
 /** Returns whether paired clients would now read a different catalog. */
-export function publishMobileProjectSections(
-  catalog: MobileProjectSectionCatalog,
+export function publishMobileFloorSections(
+  catalog: MobileFloorSectionCatalog,
   windowId: number | null = null
 ): boolean {
   const changed = !isDeepStrictEqual(catalog, latestCatalog) || latestWindowId !== windowId
@@ -19,11 +19,11 @@ export function publishMobileProjectSections(
   return changed
 }
 
-export function readMobileProjectSections(): MobileProjectSectionsResult {
+export function readMobileFloorSections(): MobileFloorSectionsResult {
   return { catalog: latestCatalog }
 }
 
-export function readMobileProjectSectionsWithWindow(): MobileProjectSectionsResult & {
+export function readMobileFloorSectionsWithWindow(): MobileFloorSectionsResult & {
   windowId: number | null
 } {
   return { catalog: latestCatalog, windowId: latestWindowId }

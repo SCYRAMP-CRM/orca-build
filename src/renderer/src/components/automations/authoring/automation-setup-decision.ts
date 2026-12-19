@@ -5,7 +5,7 @@ import type {
   OrcaHooks,
   SetupRunPolicy
 } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SetupDecision } from '../../../../../shared/worktree/create-types'
 import { findAutomationRepo } from '../../../../../shared/automations/ownership/automation-repo-target'
@@ -20,14 +20,14 @@ type AutomationSetupSource = {
 function getAutomationSetupSource(
   repoId: string,
   repos: readonly Repo[],
-  projectHostSetups: readonly ProjectHostSetup[],
+  floorHostSetups: readonly FloorHostSetup[],
   yamlHooks: OrcaHooks | null | undefined
 ): AutomationSetupSource | null {
   const repo = findAutomationRepo(repos, repoId)
   if (!repo) {
     return null
   }
-  const setup = projectHostSetups.find(
+  const setup = floorHostSetups.find(
     (candidate) =>
       candidate.repoId === repoId &&
       candidate.setupState === 'ready' &&
@@ -52,7 +52,7 @@ export function getVisibleAutomationSetupDecision(args: {
   workspaceMode: AutomationWorkspaceMode
   repoId: string
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   yamlHooks?: OrcaHooks | null
 }): Extract<SetupDecision, 'run' | 'skip'> | undefined {
   if (args.workspaceMode !== 'new_per_run') {
@@ -67,7 +67,7 @@ export function resolveAutomationSetupDecisionForSave(args: {
   workspaceMode: AutomationWorkspaceMode
   repoId: string
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   yamlHooks?: OrcaHooks | null
   draftSetupDecision: Extract<SetupDecision, 'run' | 'skip'> | undefined
 }): Extract<SetupDecision, 'run' | 'skip'> | undefined {

@@ -28,7 +28,7 @@ export function NativeChatBotCreatedRow({
     ? t('components.native-chat.botCreated.again', '{{name}} started setting up again', {
         name: bot.name
       })
-    : t('components.native-chat.botCreated.unnamed', 'Bot created')
+    : t('components.native-chat.botCreated.unnamed', 'Agent created')
   return (
     <NativeChatDividerRow label={label}>
       {label}

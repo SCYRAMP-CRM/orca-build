@@ -12,8 +12,8 @@ import {
 } from '../../github/pull-requests/refresh/pr-refresh-validation-backoff'
 import type { Store } from '../../persistence/loading-store/store'
 import {
-  getLocalProjectGhExecOptions,
-  type LocalProjectGhExecOptions
+  getLocalFloorGhExecOptions,
+  type LocalFloorGhExecOptions
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import {
   guardWslUncPathAccess,
@@ -156,8 +156,8 @@ export function getGitHubRepoConnectionId(repo: Repo): string | null {
 export function getGitHubLocalGitOptionArgs(
   store: Store,
   repo: Repo
-): [] | [LocalProjectGhExecOptions] {
-  const localGitOptions = getLocalProjectGhExecOptions(store, repo)
+): [] | [LocalFloorGhExecOptions] {
+  const localGitOptions = getLocalFloorGhExecOptions(store, repo)
   return Object.keys(localGitOptions).length > 0 ? [localGitOptions] : []
 }
 
@@ -175,7 +175,7 @@ export async function readGitHubRepoUnlessWslStopped<T>(
   try {
     return await guardWslUncPathAccess(repo.path, read, {
       wake: options.wake,
-      wslDistro: getLocalProjectGhExecOptions(store, repo).wslDistro
+      wslDistro: getLocalFloorGhExecOptions(store, repo).wslDistro
     })
   } catch (error) {
     if (options.retryStartsIt === false && error instanceof WslDistroStoppedError) {

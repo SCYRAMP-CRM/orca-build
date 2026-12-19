@@ -1,7 +1,7 @@
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 import type { SidebarHostOption } from '../controls/sidebar-host-options'
 import { getExecutionHostLabel } from '../../../../../../shared/execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { DetectedWorktree, Worktree } from '../../../../../../shared/worktree/types'
 
@@ -54,7 +54,7 @@ export const remoteWorktree: Worktree = {
   displayName: 'remote feature'
 }
 
-export const project: Project = {
+export const floor: Floor = {
   id: 'github:stablyai/orca',
   displayName: 'Orca',
   badgeColor: '#737373',
@@ -63,10 +63,10 @@ export const project: Project = {
   updatedAt: 1
 }
 
-export const projectHostSetups: ProjectHostSetup[] = [
+export const floorHostSetups: FloorHostSetup[] = [
   {
     id: repo.id,
-    projectId: project.id,
+    projectId: floor.id,
     hostId: 'local',
     repoId: repo.id,
     path: repo.path,
@@ -78,7 +78,7 @@ export const projectHostSetups: ProjectHostSetup[] = [
   },
   {
     id: remoteRepo.id,
-    projectId: project.id,
+    projectId: floor.id,
     hostId: 'ssh:gpu-vm',
     repoId: remoteRepo.id,
     path: remoteRepo.path,

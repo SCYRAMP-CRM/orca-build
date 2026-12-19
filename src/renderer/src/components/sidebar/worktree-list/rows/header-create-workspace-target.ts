@@ -1,7 +1,7 @@
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { normalizeDefaultWorktreeHostId } from '../../../../../../shared/execution-host/default-worktree-host'
-import { getProjectIdentityKey } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import { getFloorIdentityKey } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   getRepoHostIdentity,
@@ -18,7 +18,7 @@ import {
 export function getHeaderCreateWorkspaceTarget(
   repo: Repo,
   repos: readonly Repo[],
-  projectHostSetups: readonly ProjectHostSetup[],
+  floorHostSetups: readonly FloorHostSetup[],
   options: { hostLocalized?: boolean; hasDefaultWorktreeHost?: boolean } = {}
 ): { initialWorkspaceTarget?: WorkspaceCreationTargetHint } {
   // A unified project header must not pin whichever host owns existing worktrees over defaultWorktreeHostId.
@@ -35,18 +35,18 @@ export function getHeaderCreateWorkspaceTarget(
   if (!eligible.some((candidate) => getRepoHostIdentity(candidate) === identity)) {
     return {}
   }
-  const targetHint = getRepoWorkspaceCreationTargetHint(repo, projectHostSetups)
+  const targetHint = getRepoWorkspaceCreationTargetHint(repo, floorHostSetups)
   if (!targetHint.projectHostSetupId) {
     // Without a stored setup in a populated setup store, { projectId, hostId } fails closed.
-    if (projectHostSetups.length > 0) {
+    if (floorHostSetups.length > 0) {
       return {}
     }
     const repoHostId = getRepoExecutionHostId(repo)
-    const repoProjectKey = getProjectIdentityKey(repo)
+    const repoFloorKey = getFloorIdentityKey(repo)
     const sameHostCheckouts = eligible.filter(
       (candidate) =>
         getRepoExecutionHostId(candidate) === repoHostId &&
-        getProjectIdentityKey(candidate) === repoProjectKey
+        getFloorIdentityKey(candidate) === repoFloorKey
     )
     if (sameHostCheckouts.length > 1) {
       return {}

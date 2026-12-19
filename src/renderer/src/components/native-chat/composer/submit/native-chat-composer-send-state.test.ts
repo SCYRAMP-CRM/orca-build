@@ -57,7 +57,7 @@ describe('nativeChatComposerSendState', () => {
 
     const mentionChecking = nativeChatComposerSendState(baseInput({ mentionHold: true }))
     expect(mentionChecking.sendButtonDisabled).toBe(true)
-    expect(mentionChecking.sendBlockedReason).toBe("Checking the bot's chat…")
+    expect(mentionChecking.sendBlockedReason).toBe("Checking the agent's chat…")
 
     const mentionUnavailable = nativeChatComposerSendState(
       baseInput({ mentionHold: true, mentionHoldReason: 'This chat is closed' })

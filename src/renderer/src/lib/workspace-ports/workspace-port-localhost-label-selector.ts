@@ -1,6 +1,6 @@
 import type { LocalhostWorktreeLabelRoute } from '../../../../shared/workspace/ports/localhost-worktree-labels'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { WorkspacePort } from '../../../../shared/workspace/ports/workspace-ports'
 import { useAppStore } from '@/store/index'
@@ -10,7 +10,7 @@ import { localhostWorktreeLabelRouteForPort } from './workspace-port-localhost-l
 type LocalhostLabelLookupState = {
   settings?: Pick<GlobalSettings, 'localhostWorktreeLabelsEnabled'> | null
   repos?: readonly Repo[]
-  projects?: readonly Project[]
+  projects?: readonly Floor[]
   getKnownWorktreeById?: (worktreeId: string) => { projectId?: string | null } | null | undefined
 }
 
@@ -23,10 +23,15 @@ export function resolveLocalhostLabelRouteForPort(
   }
   const repo = (state.repos ?? []).find((entry) => entry.id === port.owner.repoId) ?? null
   const worktree = state.getKnownWorktreeById?.(port.owner.worktreeId) ?? null
-  const project = worktree?.projectId
+  const floor = worktree?.projectId
     ? ((state.projects ?? []).find((entry) => entry.id === worktree.projectId) ?? null)
     : null
-  return localhostWorktreeLabelRouteForPort({ port, repo, project, settings: state.settings })
+  return localhostWorktreeLabelRouteForPort({
+    port,
+    repo,
+    project: floor,
+    settings: state.settings
+  })
 }
 
 export function useLocalhostLabelRouteForPort(
@@ -41,10 +46,10 @@ export function useLocalhostLabelRouteForPort(
   const worktree = useAppStore((s) =>
     portWorktreeId ? (s.getKnownWorktreeById?.(portWorktreeId) ?? null) : null
   )
-  const project = useAppStore((s) =>
+  const floor = useAppStore((s) =>
     worktree?.projectId
       ? ((s.projects ?? []).find((entry) => entry.id === worktree.projectId) ?? null)
       : null
   )
-  return localhostWorktreeLabelRouteForPort({ port, repo, project, settings })
+  return localhostWorktreeLabelRouteForPort({ port, repo, project: floor, settings })
 }

@@ -18,7 +18,7 @@ type ServerRow = {
 }
 
 /** Prefer server-owned groups over retained copies. Without a group catalog, infer from server rows/ancestors but retain ancestors needed by moving rows: the server may lack them. */
-export function serverHeldProjectGroups(
+export function serverHeldFloorGroups(
   payload: Pick<
     OrcadMigrationCatalogPayload,
     'repositories' | 'folderWorkspaces' | 'projectGroups'

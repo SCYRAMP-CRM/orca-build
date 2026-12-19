@@ -57,7 +57,7 @@ type TabSessions = ReadonlyMap<
 
 export function createStructuredAgentSessionTabSurface(
   host: Parameters<typeof setStructuredAgentSessionTabVisibility>[0] & {
-    deps: Pick<StructuredAgentSessionHostDeps, 'recoveryCapsule' | 'now'> & {
+    deps: Pick<StructuredAgentSessionHostDeps, 'recoveryCapsule' | 'now' | 'agentChats'> & {
       store: Pick<
         AgentSessionRecordStore,
         | 'getVisibleSessionTabIndex'
@@ -77,19 +77,23 @@ export function createStructuredAgentSessionTabSurface(
   >,
   recover: (ids: readonly string[]) => Promise<void>
 ) {
+  const active = (id: string) => !host.deps.agentChats?.retired(id)
   return {
     listSessionTabs: (): StructuredAgentSessionTab[] =>
-      host.deps.store.listVisibleSessionIds().flatMap((sessionId) => {
-        const record = host.deps.store.getConversation(sessionId)
-        return record
-          ? [{ sessionId, workspaceId: record.location.workspaceId, agent: record.provider }]
-          : []
-      }),
+      host.deps.store
+        .listVisibleSessionIds()
+        .filter(active)
+        .flatMap((sessionId) => {
+          const record = host.deps.store.getConversation(sessionId)
+          return record
+            ? [{ sessionId, workspaceId: record.location.workspaceId, agent: record.provider }]
+            : []
+        }),
     isSessionTabVisible: (id: string) => host.deps.store.isSessionTabVisible(id),
     seedSessionTabs: (ids?: readonly string[]): Promise<void> =>
       seedSavedStructuredSessionTabs(
         host.deps,
-        ids,
+        (ids ?? host.deps.store.listVisibleSessionIds()).filter(active),
         (visit) =>
           delivery.publishSavedStatusGroup((publish) =>
             visit((record, markerAt) => {
@@ -98,12 +102,16 @@ export function createStructuredAgentSessionTabSurface(
           ),
         recover
       ),
-    getPersistedVisibleSessionTabIndex: () => host.deps.store.getVisibleSessionTabIndex(),
+    getPersistedVisibleSessionTabIndex: () => {
+      const index = host.deps.store.getVisibleSessionTabIndex()
+      return { ...index, sessionIds: index.sessionIds.filter(active) }
+    },
     getSessionTabId: (sessionId: string): string | null =>
       host.deps.store.getSessionTabId(sessionId),
     showSessionTabs: async (sessionIds: readonly string[]) => {
-      const result = await host.deps.store.showSessionTabs(sessionIds)
-      sessionIds.forEach(delivery.publishStatus)
+      const allowed = sessionIds.filter(active)
+      const result = await host.deps.store.showSessionTabs(allowed)
+      allowed.forEach(delivery.publishStatus)
       return result
     },
     notifySessionTabHidden: (sessionId: string, tabId?: string): void =>

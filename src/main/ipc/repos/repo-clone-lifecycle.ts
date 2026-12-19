@@ -21,7 +21,7 @@ import {
   deriveValidatedClonePath,
   ensureCloneDestination,
   getClonePathComparisonKey,
-  getSavedProjectPathKeys
+  getSavedFloorPathKeys
 } from '../../git/repositories/cloning/repo-clone-path'
 import {
   getRepoExecutionHostId,
@@ -96,7 +96,7 @@ export function registerRepoCloneHandlers(
         async ({ lockKey, resolvedClonePath, resolvedDestination }) => {
           await waitPendingDesktopAbortCleanup(lockKey, pendingController.signal)
           // Read after the lock with the typed path so symlinked folder projects match by both typed and resolved keys.
-          savedPathKeys = await getSavedProjectPathKeys(clonePath)
+          savedPathKeys = await getSavedFloorPathKeys(clonePath)
           const cloneMetadataRef: { current: ActiveCloneMetadata | null } = { current: null }
           let claimedTarget: ClaimedCloneTarget
           let proc: Awaited<ReturnType<typeof gitSpawnAfterWindowsEnvironmentReady>>
@@ -204,7 +204,7 @@ export function registerRepoCloneHandlers(
             })
 
             // Clone may land in an existing folder project; upgrade it instead of duplicating registration.
-            savedPathKeys = await getSavedProjectPathKeys(clonePath)
+            savedPathKeys = await getSavedFloorPathKeys(clonePath)
             const existing = findSaved()
             if (existing) {
               const conversion = await resolveClonedFolderConversion(store, existing)

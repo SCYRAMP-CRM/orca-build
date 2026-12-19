@@ -3,7 +3,7 @@ import { isOrcaYamlConversionWithinLimit } from './orca-yaml-merge-expansion'
 import type { OrcaHooks, OrcaVmRecipe, OrcaVmRecipeDiagnostic } from './orca-yaml-hook-types'
 import {
   normalizeDefaultTabs,
-  normalizeProjectCommands,
+  normalizeFloorCommands,
   normalizeSecretDeclarations
 } from './orca-yaml-project-fields'
 import {
@@ -226,7 +226,7 @@ export function parseOrcaYaml(content: string): OrcaHooks | null {
       : undefined
   const issueCommand = asTrimmedString(record.issueCommand)
   const defaultTabs = normalizeDefaultTabs(record.defaultTabs)
-  const commands = normalizeProjectCommands(record.commands)
+  const commands = normalizeFloorCommands(record.commands)
   const secrets = normalizeSecretDeclarations(record.secrets)
   const environmentRecipeParse = normalizeVmRecipes(record.environmentRecipes)
   const environmentRecipes = environmentRecipeParse.recipes

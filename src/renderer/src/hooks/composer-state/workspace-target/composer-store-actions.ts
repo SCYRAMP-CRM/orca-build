@@ -7,7 +7,7 @@ export type ComposerStoreActions = {
   setNewWorkspaceDraft: (draft: NonNullable<UISlice['newWorkspaceDraft']>) => void
   clearNewWorkspaceDraft: () => void
   updateRepo: (
-    projectId: string,
+    floorId: string,
     updates: RepoUpdate,
     options?: { hostId?: ExecutionHostId }
   ) => Promise<boolean>

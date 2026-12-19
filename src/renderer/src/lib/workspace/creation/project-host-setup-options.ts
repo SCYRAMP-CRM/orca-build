@@ -8,31 +8,28 @@ import {
 import type { ExecutionHostRegistryEntry } from '../../../../../shared/execution-host/execution-host-registry-entry'
 import { getHostHealthUnavailableDetail } from './project-host-health-detail'
 import { getNeedsSetupDetail } from './project-host-needs-setup-detail'
-import { isHostLocalProjectId } from '../../../../../shared/project/host-setup/project-host-setup-projection'
+import { isHostLocalFloorId } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import { isEphemeralVmRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { isMergedAwayExecutionHost } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import {
   PROJECT_HOST_SETUP_RUNTIME_CAPABILITY,
   WORKSPACE_RUN_CONTEXT_RUNTIME_CAPABILITY
 } from '../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo, RepoKind } from '../../../../../shared/repository/repo-types'
 import { getRepoKind } from '../../../../../shared/repository/repo-kind'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
+import { dedupeReadySetupRows, type SelectedFloorHostSetup } from './project-host-setup-row-dedupe'
 import {
-  dedupeReadySetupRows,
-  type SelectedProjectHostSetup
-} from './project-host-setup-row-dedupe'
-import {
-  resolveProjectGroupingMode,
-  type ProjectGroupingSettings
+  resolveFloorGroupingMode,
+  type FloorGroupingSettings
 } from '../../../../../shared/project/grouping/project-grouping-settings'
 
-export type ProjectHostSetupSelection = { id: string; hostId: ExecutionHostId }
+export type FloorHostSetupSelection = { id: string; hostId: ExecutionHostId }
 
-export type ProjectHostSetupOption =
+export type FloorHostSetupOption =
   | {
       id: string
       kind: 'ready'
@@ -43,7 +40,7 @@ export type ProjectHostSetupOption =
       detail: string
       path: string
       /** Same-checkout setups on this machine's other host id that this row stands for. */
-      aliasSetups?: readonly ProjectHostSetupSelection[]
+      aliasSetups?: readonly FloorHostSetupSelection[]
     }
   | {
       id: string
@@ -60,51 +57,51 @@ export type ProjectHostSetupOption =
       connectAction?: { kind: 'ssh'; targetId: string } | { kind: 'runtime'; environmentId: string }
     }
 
-export type ReadyProjectHostSetupOption = Extract<ProjectHostSetupOption, { kind: 'ready' }>
+export type ReadyFloorHostSetupOption = Extract<FloorHostSetupOption, { kind: 'ready' }>
 
-export type NeedsSetupProjectHostOption = Extract<ProjectHostSetupOption, { kind: 'needs-setup' }>
+export type NeedsSetupFloorHostOption = Extract<FloorHostSetupOption, { kind: 'needs-setup' }>
 
-export function getProjectHostSetupSelectionKey(
-  option: Pick<ProjectHostSetupOption, 'id' | 'hostId'>
+export function getFloorHostSetupSelectionKey(
+  option: Pick<FloorHostSetupOption, 'id' | 'hostId'>
 ): string {
   return JSON.stringify([option.id, option.hostId])
 }
 
 type BuildReadySetupOptionsInput = {
   projectId: string
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   eligibleRepos: readonly Repo[]
   hosts: readonly ExecutionHostRegistryEntry[]
-  selectedSetup?: SelectedProjectHostSetup | null
-  groupingSettings?: ProjectGroupingSettings
+  selectedSetup?: SelectedFloorHostSetup | null
+  groupingSettings?: FloorGroupingSettings
 }
 
 type BuildNeedsSetupOptionsInput = {
   projectId: string
   hostLocalKind: RepoKind | null
   hosts: readonly ExecutionHostRegistryEntry[]
-  readySetupByHost: ReadonlyMap<ExecutionHostId, ReadyProjectHostSetupOption>
-  pendingSetupByHost: ReadonlyMap<ExecutionHostId, ProjectHostSetup>
+  readySetupByHost: ReadonlyMap<ExecutionHostId, ReadyFloorHostSetupOption>
+  pendingSetupByHost: ReadonlyMap<ExecutionHostId, FloorHostSetup>
 }
 
-type BuildProjectHostSetupOptionsInput = {
+type BuildFloorHostSetupOptionsInput = {
   projectId: string | null
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   eligibleRepos: readonly Repo[]
   hosts: readonly ExecutionHostRegistryEntry[]
   /** Shown as its host's row when that host has several checkouts of the project. */
-  selectedSetup?: SelectedProjectHostSetup | null
-  groupingSettings?: ProjectGroupingSettings
+  selectedSetup?: SelectedFloorHostSetup | null
+  groupingSettings?: FloorGroupingSettings
 }
 
-export function buildProjectHostSetupOptions({
+export function buildFloorHostSetupOptions({
   projectId,
   projectHostSetups,
   eligibleRepos,
   hosts,
   selectedSetup,
   groupingSettings
-}: BuildProjectHostSetupOptionsInput): ProjectHostSetupOption[] {
+}: BuildFloorHostSetupOptionsInput): FloorHostSetupOption[] {
   if (!projectId) {
     return []
   }
@@ -122,32 +119,32 @@ export function buildProjectHostSetupOptions({
     ...readyOptions,
     ...buildNeedsSetupOptions({
       projectId,
-      hostLocalKind: getHostLocalProjectKind(projectId, projectHostSetups),
+      hostLocalKind: getHostLocalFloorKind(projectId, projectHostSetups),
       hosts,
       readySetupByHost,
       pendingSetupByHost
     })
-  ].sort((a, b) => compareProjectHostSetupOptions(a, b))
+  ].sort((a, b) => compareFloorHostSetupOptions(a, b))
 }
 
-function getHostLocalProjectKind(
-  projectId: string,
-  projectHostSetups: readonly ProjectHostSetup[]
+function getHostLocalFloorKind(
+  floorId: string,
+  floorHostSetups: readonly FloorHostSetup[]
 ): RepoKind | null {
-  if (!isHostLocalProjectId(projectId)) {
+  if (!isHostLocalFloorId(floorId)) {
     return null
   }
-  const setup = projectHostSetups.find((candidate) => candidate.projectId === projectId)
+  const setup = floorHostSetups.find((candidate) => candidate.projectId === floorId)
   return setup ? getRepoKind(setup) : 'git'
 }
 
 function getPendingSetupByHost(
-  projectId: string,
-  projectHostSetups: readonly ProjectHostSetup[]
-): Map<ExecutionHostId, ProjectHostSetup> {
-  const setups = new Map<ExecutionHostId, ProjectHostSetup>()
-  for (const setup of projectHostSetups) {
-    if (setup.projectId !== projectId || setup.setupState === 'ready') {
+  floorId: string,
+  floorHostSetups: readonly FloorHostSetup[]
+): Map<ExecutionHostId, FloorHostSetup> {
+  const setups = new Map<ExecutionHostId, FloorHostSetup>()
+  for (const setup of floorHostSetups) {
+    if (setup.projectId !== floorId || setup.setupState === 'ready') {
       continue
     }
     if (!setups.has(setup.hostId)) {
@@ -164,7 +161,7 @@ function buildReadySetupOptions({
   hosts,
   selectedSetup,
   groupingSettings
-}: BuildReadySetupOptionsInput): ReadyProjectHostSetupOption[] {
+}: BuildReadySetupOptionsInput): ReadyFloorHostSetupOption[] {
   const eligibleRepoIds = new Set(eligibleRepos.map((repo) => repo.id))
   const hostById = new Map(hosts.map((host) => [host.id, host]))
   const readySetups = projectHostSetups.filter((setup) => {
@@ -174,13 +171,13 @@ function buildReadySetupOptions({
       setup.setupState === 'ready' &&
       eligibleRepoIds.has(setup.repoId) &&
       Boolean(host) &&
-      !isEphemeralVmProjectHost(host) &&
+      !isEphemeralVmFloorHost(host) &&
       !isRuntimeOwnedSshSetupHost(setup.hostId)
     )
   })
   const combinedSetupIds = new Set<string>()
   const options = readySetups.map((setup) => {
-    if (resolveProjectGroupingMode(setup, groupingSettings) === 'repository') {
+    if (resolveFloorGroupingMode(setup, groupingSettings) === 'repository') {
       combinedSetupIds.add(setup.id)
     }
     return {
@@ -205,12 +202,12 @@ function buildNeedsSetupOptions({
   hosts,
   readySetupByHost,
   pendingSetupByHost
-}: BuildNeedsSetupOptionsInput): NeedsSetupProjectHostOption[] {
+}: BuildNeedsSetupOptionsInput): NeedsSetupFloorHostOption[] {
   return hosts
     .filter(
       (host) =>
         !readySetupByHost.has(host.id) &&
-        !isEphemeralVmProjectHost(host) &&
+        !isEphemeralVmFloorHost(host) &&
         !isRuntimeOwnedSshSetupHost(host.id) &&
         !isMergedAwayExecutionHost(host) &&
         // Why: a machine whose other id already holds the project shows that ready row only.
@@ -232,13 +229,13 @@ function buildNeedsSetupOptions({
         detail: unavailableDetail ?? getNeedsSetupDetail(hostLocalKind, pendingSetup),
         isAvailable,
         attention: host.health === 'error',
-        canSetLocation: canSetProjectLocation(hostLocalKind !== null, isAvailable, pendingSetup),
+        canSetLocation: canSetFloorLocation(hostLocalKind !== null, isAvailable, pendingSetup),
         ...(connectAction ? { connectAction } : {})
       }
     })
 }
 
-export function isEphemeralVmProjectHost(host: ExecutionHostRegistryEntry | undefined): boolean {
+export function isEphemeralVmFloorHost(host: ExecutionHostRegistryEntry | undefined): boolean {
   return host?.kind === 'runtime' && isEphemeralVmRuntimeEnvironment(host)
 }
 
@@ -273,16 +270,16 @@ export function getHostSetupUnavailableDetail(
   ) {
     return t(
       'auto.components.settings.RepositoryPane.hostSetupMissingCapability',
-      'Update Orca on this host to set up projects'
+      'Update Orca on this host to set up floors'
     )
   }
   return null
 }
 
-function canSetProjectLocation(
+function canSetFloorLocation(
   isHostLocal: boolean,
   isAvailable: boolean,
-  pendingSetup: ProjectHostSetup | undefined
+  pendingSetup: FloorHostSetup | undefined
 ): boolean {
   // Cross-host setup links project identity; host-local repo:<id> has no match, so show status instead of a guaranteed error button.
   if (!isAvailable || isHostLocal) {
@@ -296,7 +293,7 @@ function canSetProjectLocation(
 
 function getHostConnectAction(
   host: ExecutionHostRegistryEntry
-): NeedsSetupProjectHostOption['connectAction'] | undefined {
+): NeedsSetupFloorHostOption['connectAction'] | undefined {
   if (host.health !== 'disconnected' && host.health !== 'error') {
     return undefined
   }
@@ -310,10 +307,7 @@ function getHostConnectAction(
   return undefined
 }
 
-function compareProjectHostSetupOptions(
-  a: ProjectHostSetupOption,
-  b: ProjectHostSetupOption
-): number {
+function compareFloorHostSetupOptions(a: FloorHostSetupOption, b: FloorHostSetupOption): number {
   if (a.hostId === LOCAL_EXECUTION_HOST_ID && b.hostId !== LOCAL_EXECUTION_HOST_ID) {
     return -1
   }

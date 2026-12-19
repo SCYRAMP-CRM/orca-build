@@ -1,4 +1,4 @@
-import type { MobileProjectSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
+import type { MobileFloorSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { AppState } from '@/store/types'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
@@ -36,7 +36,7 @@ export const EMPTY_WORKTREE_OPEN_FILE_IDS: readonly string[] = []
 
 export const mobilePublicationEpoch = `renderer:${createBrowserUuid()}`
 
-function noPublishedProjectSectionCatalog(): MobileProjectSectionCatalog | null {
+function noPublishedFloorSectionCatalog(): MobileFloorSectionCatalog | null {
   return null
 }
 
@@ -100,7 +100,7 @@ export const graphState = {
   /** Last group grid sizes main accepted, so a refit republishes only when one changed. */
   publishedTerminalGroupGridSizesKey: '',
   /** Last sidebar Project catalog main accepted, so the graph carries it only when it changed. */
-  publishedProjectSectionCatalog: noPublishedProjectSectionCatalog(),
+  publishedProjectSectionCatalog: noPublishedFloorSectionCatalog(),
   /** Each main-owned workspace's view as main last accepted it, as JSON (layout-owner builds). */
   publishedWindowViews: new Map<string, string>(),
   /** The store slices the last view report read; null forces the next one. */

@@ -6,7 +6,7 @@ import {
 import { catalogOwnsHost } from './project-group-owner-routing'
 import type { AppState } from '../types'
 import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runtime-client-target'
-import type { FetchedProjectGroupCatalog } from './project-group-catalog'
+import type { FetchedFloorGroupCatalog } from './project-group-catalog'
 import type { HostCatalogFence } from '../host-catalog/host-catalog-fence'
 import type { RepoSlice } from '../repos/repo-state'
 import { arrayElementsUnchanged } from '../../lib/catalog-reconciliation/catalog-identity'
@@ -16,15 +16,15 @@ import {
   loadRuntimeHostCatalogs
 } from '../host-catalog/host-catalog-fence'
 import {
-  fetchProjectGroupCatalogForTarget,
-  mergeFetchedProjectGroupCatalog
+  fetchFloorGroupCatalogForTarget,
+  mergeFetchedFloorGroupCatalog
 } from './project-group-catalog'
 
-export function createProjectGroupCatalogActions(
+export function createFloorGroupCatalogActions(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<RepoSlice, 'fetchProjectGroups' | 'fetchProjectGroupsForAllHosts'> {
-  const applyCatalog = (catalog: FetchedProjectGroupCatalog, fence: HostCatalogFence): void => {
+  const applyCatalog = (catalog: FetchedFloorGroupCatalog, fence: HostCatalogFence): void => {
     if (!isHostCatalogFenceCurrent(get, fence)) {
       return
     }
@@ -32,7 +32,7 @@ export function createProjectGroupCatalogActions(
       if (!isHostCatalogFenceCurrent(get, fence)) {
         return s
       }
-      const { projectGroups } = mergeFetchedProjectGroupCatalog(catalog, s.projectGroups)
+      const { projectGroups } = mergeFetchedFloorGroupCatalog(catalog, s.projectGroups)
       const validHookOwners = new Set(
         projectGroups.filter((group) => group.parentPath).map(projectGroupHookTrustKey)
       )
@@ -60,7 +60,7 @@ export function createProjectGroupCatalogActions(
       try {
         const target = runtimeTargetForOwnerEnvironment(options.runtimeEnvironmentId)
         const fence = claimHostCatalogFence(get, 'project-groups', target)
-        applyCatalog(await fetchProjectGroupCatalogForTarget(target), fence)
+        applyCatalog(await fetchFloorGroupCatalogForTarget(target), fence)
       } catch (err) {
         console.error('Failed to fetch project groups:', err)
         if (options.throwOnError) {
@@ -74,7 +74,7 @@ export function createProjectGroupCatalogActions(
       try {
         const target = { kind: 'local' as const }
         const fence = claimHostCatalogFence(get, 'project-groups', target)
-        applyCatalog(await fetchProjectGroupCatalogForTarget(target), fence)
+        applyCatalog(await fetchFloorGroupCatalogForTarget(target), fence)
       } catch (err) {
         console.error('Failed to fetch local project groups for all-host load:', err)
       }
@@ -83,7 +83,7 @@ export function createProjectGroupCatalogActions(
       }
       await loadRuntimeHostCatalogs(get, 'project-groups', async (target, fence) => {
         try {
-          applyCatalog(await fetchProjectGroupCatalogForTarget(target), fence)
+          applyCatalog(await fetchFloorGroupCatalogForTarget(target), fence)
         } catch (err) {
           console.warn(
             `Skipped project groups for runtime environment ${target.environmentId}:`,

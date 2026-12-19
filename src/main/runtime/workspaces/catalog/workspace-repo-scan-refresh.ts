@@ -1,6 +1,6 @@
 import { RuntimeWorkspaceCatalog } from './workspace-catalog'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import {
   adaptiveWorktreeScanTtlMs,
   MAX_ADAPTIVE_RUNTIME_SCAN_TTL_MS,
@@ -8,7 +8,7 @@ import {
   resolveWorktreeScanCacheTtlMs,
   resolveWorktreeScanRuntime
 } from './runtime-worktree-scan-cache'
-import { getLocalProjectWorktreeGitOptionsForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptionsForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { createLocalAdminFingerprintVerifier } from './repo-worktree-admin-fingerprint'
 import type { RuntimeWorktreeScanResult } from './repo-worktree-resolution-scan'
 import { scanLocalRepoWorktreesForResolution } from './repo-worktree-resolution-scan'
@@ -61,11 +61,11 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
   /** Runtime readers accept the owner's observation for the scan TTL, then its admin-fingerprint verifier. */
   protected async readRepoWorktreeCatalog(
     repo: Repo,
-    projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+    floorRuntime: FloorExecutionRuntimeResolution | undefined,
     runtimeKey: string,
     claimsHygiene: boolean
   ): Promise<RuntimeWorktreeScanResult> {
-    const gitOptions = getLocalProjectWorktreeGitOptionsForRuntime(repo, projectRuntime)
+    const gitOptions = getLocalFloorWorktreeGitOptionsForRuntime(repo, floorRuntime)
     // E9: the admin reads below and the Git scan both boot a stopped distro; keep known rows until it runs.
     if (
       wslDistroForPath(repo.path, gitOptions.wslDistro) &&
@@ -80,10 +80,10 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
     // Admission and the owner route must agree: a route replaced while the distro check ran is not read.
     const live = this.store
       ? resolveWorktreeScanRuntime(this.requireStore(), repo)
-      : { runtimeKey, projectRuntime }
+      : { runtimeKey, projectRuntime: floorRuntime }
     if (
       live.runtimeKey !== runtimeKey ||
-      getLocalProjectWorktreeGitOptionsForRuntime(repo, live.projectRuntime).wslDistro !==
+      getLocalFloorWorktreeGitOptionsForRuntime(repo, live.projectRuntime).wslDistro !==
         gitOptions.wslDistro
     ) {
       return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo), storedRows: true }

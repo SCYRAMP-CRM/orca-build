@@ -15,7 +15,7 @@ import {
   mergeRetiredNameRegistryMaps
 } from './profile-project-retired-name-transfer'
 
-import { rebuildRepoBackedProjectState } from './profile-project-state-file'
+import { rebuildRepoBackedFloorState } from './profile-project-state-file'
 import { mergeHostWorkspaceSessions, mergeWorkspaceSessions } from './profile-project-session-state'
 import {
   extractHostSessionsForTransfer,
@@ -151,7 +151,7 @@ export function createTransferPayload(args: {
   assertRepoHasNoCrossStoreLinkedWorkspace(sourceState, oldRepoId)
   const worktreeIds = collectTransferWorktreeIds(sourceState, oldRepoId)
   const targetProjection = projectHostSetupProjectionFromRepos([targetRepo])
-  const targetProjectId =
+  const targetFloorId =
     targetProjection.setups[0]?.projectId ?? targetProjection.projects[0]?.id ?? null
   return {
     repo: targetRepo,
@@ -171,7 +171,7 @@ export function createTransferPayload(args: {
       newRepoId,
       (meta) => ({
         ...structuredClone(meta),
-        ...(targetProjectId ? { projectId: targetProjectId } : {}),
+        ...(targetFloorId ? { projectId: targetFloorId } : {}),
         hostId: getRepoExecutionHostId(targetRepo),
         projectHostSetupId: targetRepo.id
       })
@@ -204,7 +204,7 @@ export function createTransferPayload(args: {
     sshTargets: sourceRepo.connectionId
       ? sourceState.sshTargets.filter((target) => target.id === sourceRepo.connectionId)
       : [],
-    targetProjectId
+    targetProjectId: targetFloorId
   }
 }
 
@@ -248,7 +248,7 @@ export function applyPayloadToTarget(
       payload.workspaceSessionsByHostId
     )
   }
-  return rebuildRepoBackedProjectState(next)
+  return rebuildRepoBackedFloorState(next)
 }
 
 function mergeSshTargets(existing: SshTarget[], incoming: SshTarget[]): SshTarget[] {

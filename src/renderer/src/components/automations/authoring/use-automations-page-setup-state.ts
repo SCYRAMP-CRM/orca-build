@@ -48,7 +48,7 @@ export function useAutomationsPageSetupState({
     ): AutomationDraft['setupDecision'] => {
       const owners = draftRepos.filter((repo) => repo.id === candidate.projectId)
       const setupHostId = owners.length === 1 ? getRepoExecutionHostId(owners[0]) : undefined
-      const setupProjectHostSetups = setupHostId
+      const setupFloorHostSetups = setupHostId
         ? projectHostSetups.filter(
             (setup) => setup.repoId !== candidate.projectId || setup.hostId === setupHostId
           )
@@ -58,7 +58,7 @@ export function useAutomationsPageSetupState({
         workspaceMode: candidate.workspaceMode,
         repoId: candidate.projectId,
         repos: draftRepos,
-        projectHostSetups: setupProjectHostSetups,
+        projectHostSetups: setupFloorHostSetups,
         yamlHooks: automationYamlHooksByRepoKey[hookKey]
       })
     },

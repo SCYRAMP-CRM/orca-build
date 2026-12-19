@@ -4,14 +4,14 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { useAppStore } from '@/store/index'
 import { AgentSkillSetupPanel } from '../../skills/setup/AgentSkillSetupPanel'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function ComputerUseSkillSetupPanel(): React.JSX.Element {
   const t = useTranslate()
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   const {
     installed: computerUseSkillDetected,
     loading: computerUseSkillLoading,

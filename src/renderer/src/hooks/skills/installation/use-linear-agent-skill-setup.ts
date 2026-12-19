@@ -5,7 +5,7 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkillNames
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 
 export function useLinearAgentSkillSetup(): {
   // Legacy-only installs update the legacy name.
@@ -21,7 +21,7 @@ export function useLinearAgentSkillSetup(): {
   error: string | null
   refreshSkill: () => Promise<boolean>
 } {
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   const {
     installed: skillInstalled,
     loading: skillLoading,

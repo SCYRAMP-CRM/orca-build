@@ -9,9 +9,9 @@ function sectionLabel(domain: string, translate: ProfileStateSectionLabelTransla
     case 'projects':
     case 'projectHostSetups':
     case 'hostRepoCatalogSnapshots':
-      return translate('profileState.section.projects', 'Projects')
+      return translate('profileState.section.projects', 'Floors')
     case 'projectGroups':
-      return translate('profileState.section.projectGroups', 'Project groups')
+      return translate('profileState.section.projectGroups', 'Floor groups')
     case 'folderWorkspaces':
       return translate('profileState.section.folderWorkspaces', 'Folder workspaces')
     case 'folderWorkspaceDiffComments':
@@ -53,6 +53,6 @@ export function profileStateSectionLabels(
   return [...new Set(domains.map((domain) => sectionLabel(domain, translate)))]
 }
 
-export function includesProjectListSection(domains: readonly string[]): boolean {
+export function includesFloorListSection(domains: readonly string[]): boolean {
   return domains.some((domain) => PROJECT_LIST_SECTIONS.has(domain))
 }

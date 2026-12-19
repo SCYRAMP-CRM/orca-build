@@ -4,11 +4,11 @@ import {
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { isProjectsHiddenHost } from '../../../../../shared/project/catalog/hidden-projects'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import { isFloorsHiddenHost } from '../../../../../shared/project/catalog/hidden-projects'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { ProjectOrderBy } from '../../../../../shared/ui-chrome/ui-chrome-types'
-import { walkProjectGroupTree } from '../../../../../shared/sidebar-list/sections/project-group-tree'
+import type { FloorOrderBy } from '../../../../../shared/ui-chrome/ui-chrome-types'
+import { walkFloorGroupTree } from '../../../../../shared/sidebar-list/sections/project-group-tree'
 import type { ProjectSectionEntry } from '../../../../../shared/sidebar-list/sections/project-section-grouping'
 import {
   getLogicalRepoOrderRankById,
@@ -24,35 +24,35 @@ import {
   MAX_PROJECT_GROUP_HEADER_DEPTH,
   PROJECT_GROUP_HEADER_INDENT
 } from '@/components/sidebar/worktree-list/rows/indentation'
-import type { SettingsProject } from './settings-project-list'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import type { SettingsFloor } from './settings-project-list'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 
 export const SETTINGS_NAV_BASE_PADDING = 12
 export const SETTINGS_CHECKOUT_EXTRA_INDENT = 24
 
 const EMPTY_FOLDER_COUNTS: ReadonlyMap<string, number> = new Map()
-const EMPTY_SCRIPTS_ENTRIES: readonly SettingsProjectGroupScriptsEntry[] = []
+const EMPTY_SCRIPTS_ENTRIES: readonly SettingsFloorGroupScriptsEntry[] = []
 
-export type SettingsProjectGroupScriptsEntry = { sectionId: string; group: ProjectGroup }
+export type SettingsFloorGroupScriptsEntry = { sectionId: string; group: FloorGroup }
 
-export type SettingsProjectGroupTreeNode = {
+export type SettingsFloorGroupTreeNode = {
   kind: 'group'
-  group: ProjectGroup
+  group: FloorGroup
   depth: number
   /** Folder-backed hook pages belonging to this group ID (more than one when hosts share a group ID). */
-  scriptsEntries: readonly SettingsProjectGroupScriptsEntry[]
-  children: SettingsProjectTreeNode[]
+  scriptsEntries: readonly SettingsFloorGroupScriptsEntry[]
+  children: SettingsFloorTreeNode[]
 }
 
-export type SettingsProjectRepoTreeNode = {
+export type SettingsFloorRepoTreeNode = {
   kind: 'repo'
-  section: SettingsProjectNavSection
+  section: SettingsFloorNavSection
   depth: number
 }
 
-export type SettingsProjectTreeNode = SettingsProjectGroupTreeNode | SettingsProjectRepoTreeNode
+export type SettingsFloorTreeNode = SettingsFloorGroupTreeNode | SettingsFloorRepoTreeNode
 
-export function getSettingsProjectNavPaddingStart(depth: number, extra = 0): number {
+export function getSettingsFloorNavPaddingStart(depth: number, extra = 0): number {
   const clampedDepth = Math.min(Math.max(0, Math.floor(depth)), MAX_PROJECT_GROUP_HEADER_DEPTH)
   return SETTINGS_NAV_BASE_PADDING + clampedDepth * PROJECT_GROUP_HEADER_INDENT + extra
 }
@@ -78,7 +78,7 @@ function indexRepos(repos: readonly Repo[]) {
 
 /** Pick the checkout the sidebar uses for a project's header: local first, then earliest catalog rank. */
 function selectHeaderRepoFromIndex(
-  project: SettingsProject,
+  floor: SettingsFloor,
   reposByHostAndId: ReadonlyMap<string, Repo>,
   reposById: ReadonlyMap<string, Repo>,
   repoOrder: ReadonlyMap<string, number>
@@ -88,7 +88,7 @@ function selectHeaderRepoFromIndex(
   let bestAny: Repo | undefined
   let bestAnyRank = Number.POSITIVE_INFINITY
 
-  for (const setup of project.setups) {
+  for (const setup of floor.setups) {
     const repo =
       reposByHostAndId.get(`${setup.hostId}\0${setup.repoId}`) ?? reposById.get(setup.repoId)
     if (!repo) {
@@ -108,23 +108,23 @@ function selectHeaderRepoFromIndex(
 }
 
 /** Pre-index repos once so multi-project header lookups stay linear. */
-export function createSettingsProjectHeaderRepoLookup(
+export function createSettingsFloorHeaderRepoLookup(
   repos: readonly Repo[]
-): (project: SettingsProject) => Repo | undefined {
+): (floor: SettingsFloor) => Repo | undefined {
   const { reposByHostAndId, reposById } = indexRepos(repos)
   const repoOrder = getLogicalRepoOrderRankById(repos.map((repo) => repo.id))
-  return (project) => selectHeaderRepoFromIndex(project, reposByHostAndId, reposById, repoOrder)
+  return (floor) => selectHeaderRepoFromIndex(floor, reposByHostAndId, reposById, repoOrder)
 }
 
-function getProjectActivityItems(
-  project: SettingsProject,
+function getFloorActivityItems(
+  floor: SettingsFloor,
   repoLastActivityAt: ReadonlyMap<string, number> | undefined
 ): ActivityItem[] {
   if (!repoLastActivityAt?.size) {
     return []
   }
   let maxActivityAt = Number.NEGATIVE_INFINITY
-  for (const setup of project.setups) {
+  for (const setup of floor.setups) {
     const activityAt = repoLastActivityAt.get(setup.repoId)
     if (activityAt !== undefined && activityAt > maxActivityAt) {
       maxActivityAt = activityAt
@@ -134,23 +134,23 @@ function getProjectActivityItems(
 }
 
 type SettingsWalkEntry = ProjectSectionEntry<ActivityItem, Repo> & {
-  section: SettingsProjectNavSection
+  section: SettingsFloorNavSection
 }
 
-export function buildSettingsProjectTree(args: {
-  repoSections: readonly SettingsProjectNavSection[]
+export function buildSettingsFloorTree(args: {
+  repoSections: readonly SettingsFloorNavSection[]
   repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
-  hookSettingsGroups: readonly ProjectGroup[]
-  projectOrderBy?: ProjectOrderBy
+  projectGroups: readonly FloorGroup[]
+  hookSettingsGroups: readonly FloorGroup[]
+  projectOrderBy?: FloorOrderBy
   repoLastActivityAt?: ReadonlyMap<string, number>
-}): SettingsProjectTreeNode[] {
+}): SettingsFloorTreeNode[] {
   const { reposByHostAndId, reposById } = indexRepos(args.repos)
   const repoOrder = getLogicalRepoOrderRankById(args.repos.map((repo) => repo.id))
-  const projectOrderBy = args.projectOrderBy ?? 'manual'
+  const floorOrderBy = args.projectOrderBy ?? 'manual'
 
   // Preserve every host-scoped Scripts page even when two hosts share the same group ID.
-  const scriptsEntriesByGroupId = new Map<string, SettingsProjectGroupScriptsEntry[]>()
+  const scriptsEntriesByGroupId = new Map<string, SettingsFloorGroupScriptsEntry[]>()
   const seenOwnerIds = new Set<string>()
   for (const group of args.hookSettingsGroups) {
     const owner = projectGroupHookOwner(group)
@@ -177,8 +177,8 @@ export function buildSettingsProjectTree(args: {
       {
         label: section.title,
         items:
-          projectOrderBy === 'recent'
-            ? getProjectActivityItems(section.project, args.repoLastActivityAt)
+          floorOrderBy === 'recent'
+            ? getFloorActivityItems(section.project, args.repoLastActivityAt)
             : [],
         repo: selectHeaderRepoFromIndex(section.project, reposByHostAndId, reposById, repoOrder),
         repoIds: new Set(section.project.setups.map((setup) => setup.repoId)),
@@ -187,27 +187,27 @@ export function buildSettingsProjectTree(args: {
     ])
   }
 
-  const roots: SettingsProjectTreeNode[] = []
-  const groupStack: { depth: number; children: SettingsProjectTreeNode[] }[] = []
-  const appendAtDepth = (depth: number, node: SettingsProjectTreeNode): void => {
+  const roots: SettingsFloorTreeNode[] = []
+  const groupStack: { depth: number; children: SettingsFloorTreeNode[] }[] = []
+  const appendAtDepth = (depth: number, node: SettingsFloorTreeNode): void => {
     while (groupStack.length > 0 && (groupStack.at(-1)?.depth ?? -1) >= depth) {
       groupStack.pop()
     }
     ;(groupStack.at(-1)?.children ?? roots).push(node)
   }
 
-  walkProjectGroupTree(
+  walkFloorGroupTree(
     {
       entries,
       projectGroups: args.projectGroups,
       folderCountByGroupId: EMPTY_FOLDER_COUNTS,
       hideEmptyGroups: false,
-      projectOrderBy,
+      projectOrderBy: floorOrderBy,
       repoOrder
     },
     {
       group: (group, depth) => {
-        const node: SettingsProjectGroupTreeNode = {
+        const node: SettingsFloorGroupTreeNode = {
           kind: 'group',
           group,
           depth,
@@ -218,8 +218,8 @@ export function buildSettingsProjectTree(args: {
         groupStack.push({ depth, children: node.children })
         return true
       },
-      projects: (projectEntries, depth) => {
-        for (const [, entry] of projectEntries) {
+      projects: (floorEntries, depth) => {
+        for (const [, entry] of floorEntries) {
           appendAtDepth(depth, { kind: 'repo', section: entry.section, depth })
         }
       }
@@ -244,7 +244,7 @@ export function collectRepoLastActivityAt(
   const visibleHostsByRepoId = new Map<string, Set<ExecutionHostId>>()
   for (const repo of repos) {
     const repoHostId = getRepoExecutionHostId(repo)
-    if (isProjectsHiddenHost(repoHostId)) {
+    if (isFloorsHiddenHost(repoHostId)) {
       continue
     }
     let hosts = visibleHostsByRepoId.get(repo.id)
@@ -263,7 +263,7 @@ export function collectRepoLastActivityAt(
       const worktreeHostId = normalizeExecutionHostId(worktree.hostId)
       if (
         worktreeHostId !== null
-          ? isProjectsHiddenHost(worktreeHostId) || !visibleHosts.has(worktreeHostId)
+          ? isFloorsHiddenHost(worktreeHostId) || !visibleHosts.has(worktreeHostId)
           : !visibleHosts.has(LOCAL_EXECUTION_HOST_ID) && visibleHosts.size !== 1
       ) {
         continue
@@ -281,11 +281,11 @@ export function collectRepoLastActivityAt(
 }
 
 /** Map each section inside a group (repos and Scripts pages) to the ancestor group IDs enclosing it. */
-export function buildSettingsProjectGroupAncestors(
-  nodes: readonly SettingsProjectTreeNode[]
+export function buildSettingsFloorGroupAncestors(
+  nodes: readonly SettingsFloorTreeNode[]
 ): Map<string, readonly string[]> {
   const ancestorsBySectionId = new Map<string, readonly string[]>()
-  const visit = (children: readonly SettingsProjectTreeNode[], path: readonly string[]): void => {
+  const visit = (children: readonly SettingsFloorTreeNode[], path: readonly string[]): void => {
     for (const node of children) {
       if (node.kind === 'group') {
         const nextPath = [...path, node.group.id]

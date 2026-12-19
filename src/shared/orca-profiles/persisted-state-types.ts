@@ -20,11 +20,11 @@ import type { GlobalSettings } from '../settings/global-settings-types'
 import type { IssueInfo, PRInfo } from '../github/pull-requests/pull-request-types'
 import type { OnboardingState } from '../onboarding/onboarding-state-types'
 import type { PersistedUIState } from './persisted-ui-state-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { RemoteLayoutSnapshot } from '../remote-runtime/session-graph/remote-layout-snapshot'
 import type { HostRepoCatalogSnapshot } from '../execution-host/host-repo-catalog-snapshot'
 import type { PairedServerSavedPortForwards } from '../remote-runtime/host-catalog/paired-server-saved-port-forwards'
-import type { Project, ProjectHostSetup } from '../project/project-types'
+import type { Floor, FloorHostSetup } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
 import type { SparsePreset } from '../worktree/create-types'
 import type { RetiredNameRegistry } from '../worktree/naming/retired-name-registry'
@@ -64,9 +64,9 @@ export type PersistedMobileClientTabSelections = Record<
 export type PersistedState = {
   schemaVersion: number
   repos: Repo[]
-  projects: Project[]
-  projectHostSetups: ProjectHostSetup[]
-  projectGroups: ProjectGroup[]
+  projects: Floor[]
+  projectHostSetups: FloorHostSetup[]
+  projectGroups: FloorGroup[]
   folderWorkspaces: FolderWorkspace[]
   /** Keep folder review notes top-level: older normalizers strip nested fields but round-trip unknown top-level keys.
    * Write-only projection: load hydrates FolderWorkspace.diffComments and deletes this key from Store state;

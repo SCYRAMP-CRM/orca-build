@@ -1,7 +1,7 @@
 import type { PersistedUIState } from '../orca-profiles/persisted-ui-state-types'
 import type {
   AgentActivityDisplayMode,
-  ProjectOrderBy,
+  FloorOrderBy,
   WorktreeCardProperty
 } from '../ui-chrome/ui-chrome-types'
 
@@ -20,7 +20,7 @@ export const WORKSPACE_GROUP_BY_CHOICES = [
   { id: 'none', label: 'None' },
   { id: 'workspace-status', label: 'Status' },
   { id: 'pr-status', label: 'PR' },
-  { id: 'repo', label: 'Project' }
+  { id: 'repo', label: 'Floor' }
 ] as const satisfies readonly WorkspaceViewChoice<PersistedUIState['groupBy']>[]
 
 export const WORKSPACE_SORT_BY_CHOICES = [
@@ -31,7 +31,7 @@ export const WORKSPACE_SORT_BY_CHOICES = [
     description: 'Agents that need attention, then most recent activity.'
   },
   { id: 'recent', label: 'Recent' },
-  { id: 'repo', label: 'Project' },
+  { id: 'repo', label: 'Floor' },
   {
     id: 'manual',
     label: 'Manual',
@@ -42,7 +42,7 @@ export const WORKSPACE_SORT_BY_CHOICES = [
 export const WORKSPACE_PROJECT_ORDER_CHOICES = [
   { id: 'manual', label: 'Manual', description: 'Drag projects to arrange them' },
   { id: 'recent', label: 'Recent', description: 'Most recent workspace activity' }
-] as const satisfies readonly WorkspaceViewChoice<ProjectOrderBy>[]
+] as const satisfies readonly WorkspaceViewChoice<FloorOrderBy>[]
 
 /** Card layout is the `compactWorktreeCards` setting, not UI state. */
 export const WORKSPACE_CARD_LAYOUT_CHOICES = [
@@ -100,9 +100,9 @@ export function getWorkspaceCardPropertiesValue(
 /** Project groups can hold folder workspaces, whose identity is a path, not a branch. */
 export function getWorkspaceCardDisplayChoiceLabel(
   choice: (typeof WORKSPACE_CARD_DISPLAY_CHOICES)[number],
-  hasProjectGroups: boolean
+  hasFloorGroups: boolean
 ): string {
-  return choice.id === 'branch' && hasProjectGroups ? 'Branch / folder path' : choice.label
+  return choice.id === 'branch' && hasFloorGroups ? 'Branch / folder path' : choice.label
 }
 
 export type WorkspaceViewSection = 'show' | 'group' | 'arrange' | 'filters'

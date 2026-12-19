@@ -30,12 +30,12 @@ import {
   seedOldDistroHost
 } from '../../wsl/host-lifecycle/wsl-host-replaced-distro.test-support'
 import type { WslMoveOrchestratorRecord } from '../../../shared/wsl-move/wsl-move-orchestrator-types'
-import type { WslMovedProject } from '../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../shared/wsl-move/wsl-moved-project'
 import { wslMoveOrchestratorStorePath } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-orchestrator-store'
 import {
-  filterRemovedWslMovedProjects,
+  filterRemovedWslMovedFloors,
   releaseWslMovesForNewHostNow,
-  withoutRemovedWslMovedProjects
+  withoutRemovedWslMovedFloors
 } from './wsl-move-new-host-wiring'
 
 const wiring = vi.hoisted((): { service: unknown; foldersAsked: unknown[][] } => ({
@@ -210,7 +210,7 @@ describe('Move to host on a replaced distro that runs but is not connected', () 
 })
 
 describe('the moved list without the projects the user removed', () => {
-  const moved = (id: string, distro: string): WslMovedProject => ({
+  const moved = (id: string, distro: string): WslMovedFloor => ({
     kind: 'repo',
     id,
     displayName: id,
@@ -232,7 +232,7 @@ describe('the moved list without the projects the user removed', () => {
 
   it('drops only a removed project of the same distro, matching the name case-insensitively', () => {
     const list = [moved('repo-1', 'Ubuntu'), moved('repo-2', 'Ubuntu'), moved('repo-1', 'Debian')]
-    expect(filterRemovedWslMovedProjects(list, [removedIn('ubuntu', 'repo-1')])).toEqual([
+    expect(filterRemovedWslMovedFloors(list, [removedIn('ubuntu', 'repo-1')])).toEqual([
       moved('repo-2', 'Ubuntu'),
       moved('repo-1', 'Debian')
     ])
@@ -246,7 +246,7 @@ describe('the moved list without the projects the user removed', () => {
         JSON.stringify({ version: 1, distros: { ubuntu: removedIn('Ubuntu', 'repo-1') } })
       )
       await expect(
-        withoutRemovedWslMovedProjects([moved('repo-1', 'Ubuntu')], userDataPath)
+        withoutRemovedWslMovedFloors([moved('repo-1', 'Ubuntu')], userDataPath)
       ).resolves.toEqual([])
     } finally {
       await removeTempDirs([userDataPath])

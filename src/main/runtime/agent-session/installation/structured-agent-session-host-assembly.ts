@@ -101,6 +101,7 @@ export async function installOnJournal(
     journalDatabase,
     claimKeyId: deps.claimKeyId,
     usageLimitAutoContinue: deps.usageLimitAutoContinue,
+    agentChats: deps.agentChats,
     ...(deps.assertQueuedMessageAllowed
       ? { assertQueuedMessageAllowed: deps.assertQueuedMessageAllowed }
       : {}),

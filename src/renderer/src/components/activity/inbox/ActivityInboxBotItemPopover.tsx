@@ -216,8 +216,8 @@ function ActivityInboxBotItemPopoverPane({
   const offline = useBotHostOffline(bot.hostId)
   const openShortcutHint =
     getShortcutPlatform() === 'darwin'
-      ? t('activityInbox.openInBotMacHint', 'Open in bot (⌘-click)')
-      : t('activityInbox.openInBotOtherHint', 'Open in bot (Ctrl-click)')
+      ? t('activityInbox.openInBotMacHint', 'Open in agent (⌘-click)')
+      : t('activityInbox.openInBotOtherHint', 'Open in agent (Ctrl-click)')
 
   useEffect(() => {
     const pane = paneRef.current
@@ -250,7 +250,7 @@ function ActivityInboxBotItemPopoverPane({
         ) : null}
         {canOpenInBot ? (
           <Button variant="ghost-muted" size="xs" onClick={onOpenInBot} title={openShortcutHint}>
-            <span>{t('activityInbox.openInBot', 'Open in bot')}</span>
+            <span>{t('activityInbox.openInBot', 'Open in agent')}</span>
             <ExternalLink className="size-3" aria-hidden />
           </Button>
         ) : null}

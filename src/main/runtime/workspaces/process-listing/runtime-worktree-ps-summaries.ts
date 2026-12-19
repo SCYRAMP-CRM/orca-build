@@ -179,7 +179,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       agents: []
     })
   }
-  const projectGroupById = new Map(
+  const floorGroupById = new Map(
     (args.store?.getProjectGroups?.() ?? []).map((group) => [group.id, group])
   )
   for (const folderWorkspace of runtimeVisibleFolderWorkspaces(args.store)) {
@@ -189,8 +189,8 @@ export function buildRuntimeWorktreePsSummaries(args: {
     ) {
       continue
     }
-    const projectGroup = projectGroupById.get(folderWorkspace.projectGroupId)
-    if (!projectGroup) {
+    const floorGroup = floorGroupById.get(folderWorkspace.projectGroupId)
+    if (!floorGroup) {
       continue
     }
     const worktree = folderWorkspaceToWorktree(folderWorkspace)
@@ -200,7 +200,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       repoId: worktree.repoId,
       // The phone names a row's machine from hostId; without it an SSH folder reads as local.
       hostId: worktree.hostId,
-      repo: projectGroup.name,
+      repo: floorGroup.name,
       path: worktree.path,
       branch: worktree.branch,
       isArchived: worktree.isArchived,

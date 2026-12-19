@@ -1,4 +1,4 @@
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import {
   parseWslUncPath,
@@ -20,13 +20,13 @@ export function getLocalWslDropTarget(
   if (uncDistro) {
     return { distro: uncDistro }
   }
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(state, worktreeId, CLIENT_PLATFORM)
-  if (projectRuntime?.status === 'repair-required') {
-    const preferred = projectRuntime.repair.preferredRuntime
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(state, worktreeId, CLIENT_PLATFORM)
+  if (floorRuntime?.status === 'repair-required') {
+    const preferred = floorRuntime.repair.preferredRuntime
     return preferred.kind === 'wsl' ? { distro: preferred.distro } : null
   }
-  return projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl'
-    ? { distro: projectRuntime.runtime.distro }
+  return floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl'
+    ? { distro: floorRuntime.runtime.distro }
     : null
 }
 

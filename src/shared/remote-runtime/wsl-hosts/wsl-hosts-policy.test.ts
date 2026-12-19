@@ -5,7 +5,7 @@ import {
   wslHostsPolicyBridgeOffline,
   wslHostsPolicyState
 } from './wsl-hosts-policy'
-import { wslMoveAutoMovesBridgeProjects } from '../../wsl-move/wsl-move-rollout-stage'
+import { wslMoveAutoMovesBridgeFloors } from '../../wsl-move/wsl-move-rollout-stage'
 
 function autoMoveOf(fields: Record<string, unknown>) {
   const parsed = parseWslHostsPolicy(
@@ -57,19 +57,19 @@ describe('the WSL hosts policy autoMoveStage2 field', () => {
 
 describe('wslMoveAutoMovesBridgeProjects', () => {
   it('follows on and off whatever the bucket', () => {
-    expect(wslMoveAutoMovesBridgeProjects(true, null)).toBe(true)
-    expect(wslMoveAutoMovesBridgeProjects(false, 0)).toBe(false)
+    expect(wslMoveAutoMovesBridgeFloors(true, null)).toBe(true)
+    expect(wslMoveAutoMovesBridgeFloors(false, 0)).toBe(false)
   })
 
   it('takes installs whose bucket is below the percent', () => {
-    expect(wslMoveAutoMovesBridgeProjects(25, 24)).toBe(true)
-    expect(wslMoveAutoMovesBridgeProjects(25, 25)).toBe(false)
-    expect(wslMoveAutoMovesBridgeProjects(0, 0)).toBe(false)
+    expect(wslMoveAutoMovesBridgeFloors(25, 24)).toBe(true)
+    expect(wslMoveAutoMovesBridgeFloors(25, 25)).toBe(false)
+    expect(wslMoveAutoMovesBridgeFloors(0, 0)).toBe(false)
   })
 
   it('leaves an install without a bucket out until the rollout reaches everyone', () => {
-    expect(wslMoveAutoMovesBridgeProjects(99, null)).toBe(false)
-    expect(wslMoveAutoMovesBridgeProjects(100, null)).toBe(true)
+    expect(wslMoveAutoMovesBridgeFloors(99, null)).toBe(false)
+    expect(wslMoveAutoMovesBridgeFloors(100, null)).toBe(true)
   })
 })
 

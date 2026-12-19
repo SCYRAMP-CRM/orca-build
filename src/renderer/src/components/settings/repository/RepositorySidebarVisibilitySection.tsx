@@ -1,6 +1,6 @@
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
-import { setProjectHidden } from '@/components/sidebar/hidden-projects/set-project-hidden'
+import { setFloorHidden } from '@/components/sidebar/hidden-projects/set-project-hidden'
 import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -34,7 +34,7 @@ export function RepositorySidebarVisibilitySection({
           </div>
           <Switch
             checked={isRepoHidden(repo)}
-            onCheckedChange={(checked) => void setProjectHidden([repo], checked, repo.displayName)}
+            onCheckedChange={(checked) => void setFloorHidden([repo], checked, repo.displayName)}
             aria-label={t(
               'sidebar.hiddenProjects.settingsToggleLabel',
               'Hide {{name}} from the sidebar',

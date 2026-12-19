@@ -19,7 +19,7 @@ import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
 import { useTaskFolderSourceControlRoute } from './use-task-folder-source-control-route'
-import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { FloorSecretsMissingBanner } from './ProjectSecretsMissingBanner'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const { currentWorktreeId, model, worktreePath } = props
@@ -200,7 +200,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           )}
           style={{ paddingBottom: selectedKeys.size > 0 ? 50 : undefined }}
         >
-          <ProjectSecretsMissingBanner
+          <FloorSecretsMissingBanner
             repoId={props.activeWorktree.repoId}
             projectId={props.activeWorktree.projectId}
             hostId={props.activeWorktree.hostId}

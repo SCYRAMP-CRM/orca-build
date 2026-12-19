@@ -4,18 +4,18 @@ import { parseWslUncPath } from '../file-access/wsl-paths'
  * `git: 'windows-host'` keeps terminals and agents in WSL but runs Orca's own Git on Windows: for a
  * project on a Windows drive, WSL Git is ~300x slower and misses Windows-side edits.
  */
-export type ProjectGitRuntime = 'windows-host'
+export type FloorGitRuntime = 'windows-host'
 
 export type LocalWindowsRuntimePreference =
   | { kind: 'inherit-global' }
   | { kind: 'windows-host' }
-  | { kind: 'wsl'; distro: string; git?: ProjectGitRuntime }
+  | { kind: 'wsl'; distro: string; git?: FloorGitRuntime }
 
 export type GlobalWindowsRuntimeDefault =
   | { kind: 'windows-host' }
   | { kind: 'wsl'; distro: string | null }
 
-export function normalizeProjectRuntimePreference(value: unknown): LocalWindowsRuntimePreference {
+export function normalizeFloorRuntimePreference(value: unknown): LocalWindowsRuntimePreference {
   if (!isRecord(value)) {
     return { kind: 'inherit-global' }
   }
@@ -43,11 +43,11 @@ export function normalizeProjectRuntimePreference(value: unknown): LocalWindowsR
 
 /** A project with no saved runtime runs a workspace that lives in a WSL share inside that distro. */
 export function getWorkspaceRuntimePreference(
-  projectPreference: LocalWindowsRuntimePreference | undefined,
+  floorPreference: LocalWindowsRuntimePreference | undefined,
   workspacePath: string | null | undefined
 ): LocalWindowsRuntimePreference {
-  if (projectPreference) {
-    return projectPreference
+  if (floorPreference) {
+    return floorPreference
   }
   const distro = workspacePath ? parseWslUncPath(workspacePath)?.distro : undefined
   return distro ? { kind: 'wsl', distro } : { kind: 'inherit-global' }

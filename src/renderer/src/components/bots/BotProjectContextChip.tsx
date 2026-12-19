@@ -12,69 +12,67 @@ import type { Bot } from '../../../../shared/bot-types'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { openManageProjectsSettings } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { openManageFloorsSettings } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { BotPanelSection } from './BotPanelSection'
-import { BotProjectMark } from './BotProjectPicker'
+import { BotFloorMark } from './BotProjectPicker'
 
-type BotProjectContextChipProps = {
+type BotFloorContextChipProps = {
   bot: Bot
   readOnly?: boolean
   onOpenBotSettings?: () => void
 }
 
 /** Quiet Project section row in the Bot panel showing the bound Project and opening a context popover. */
-export function BotProjectContextChip({
+export function BotFloorContextChip({
   bot,
   readOnly,
   onOpenBotSettings
-}: BotProjectContextChipProps): React.JSX.Element | null {
+}: BotFloorContextChipProps): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const projects = useAppStore((state) => state.projects)
+  const floors = useAppStore((state) => state.projects)
   const repos = useAppStore((state) => state.repos)
-  const projectHostSetups = useAppStore((state) => state.projectHostSetups)
+  const floorHostSetups = useAppStore((state) => state.projectHostSetups)
 
-  const project = bot.projectId
-    ? (projects.find((entry) => entry.id === bot.projectId) ?? null)
-    : null
+  const floor = bot.projectId ? (floors.find((entry) => entry.id === bot.projectId) ?? null) : null
 
   const contextSummary = useMemo(() => {
-    if (!project) {
+    if (!floor) {
       return null
     }
-    const repoIds = new Set<string>(project.sourceRepoIds)
-    for (const member of project.members ?? []) {
+    const repoIds = new Set<string>(floor.sourceRepoIds)
+    for (const member of floor.members ?? []) {
       if (member.repoId) {
         repoIds.add(member.repoId)
       }
     }
-    for (const setup of projectHostSetups) {
-      if (setup.projectId === project.id) {
+    for (const setup of floorHostSetups) {
+      if (setup.projectId === floor.id) {
         repoIds.add(setup.repoId)
       }
     }
     const matchedRepos = repos.filter((repo) => repoIds.has(repo.id))
     const memberItems =
-      project.members && project.members.length > 0
-        ? project.members.map((member) => ({ key: member.id, label: member.displayName }))
+      floor.members && floor.members.length > 0
+        ? floor.members.map((member) => ({ key: member.id, label: member.displayName }))
         : matchedRepos.map((repo) => ({ key: repo.id, label: repo.displayName }))
-    const envKeys = Object.keys(project.config?.envVars ?? {})
-    const declaredSecrets = project.config?.secretDeclarations ?? []
+    const envKeys = Object.keys(floor.config?.envVars ?? {})
+    const declaredSecrets = floor.config?.secretDeclarations ?? []
     const grantSet = new Set(bot.projectSecretGrants ?? [])
     const grantedCount = declaredSecrets.filter((decl) => grantSet.has(decl.name)).length
-    const instructionsPath = project.config?.instructionsPath?.trim() || null
+    const instructionsPath = floor.config?.instructionsPath?.trim() || null
     return {
       memberItems,
       repoCount: matchedRepos.length,
-      primaryRepoId: matchedRepos[0]?.id ?? project.sourceRepoIds[0] ?? null,
+      primaryRepoId: matchedRepos[0]?.id ?? floor.sourceRepoIds[0] ?? null,
       envKeys,
       declaredSecretsCount: declaredSecrets.length,
       grantedCount,
       instructionsPath
     }
-  }, [bot.projectSecretGrants, project, projectHostSetups, repos])
+  }, [bot.projectSecretGrants, floor, floorHostSetups, repos])
 
-  if (!project || !contextSummary) {
+  if (!floor || !contextSummary) {
     return null
   }
 
@@ -84,7 +82,7 @@ export function BotProjectContextChip({
   const extraEnvKeys = contextSummary.envKeys.length - shownEnvKeys.length
 
   return (
-    <BotPanelSection title={t('bots.panel.projectSection', 'Project')}>
+    <BotPanelSection title={t('bots.panel.projectSection', 'Floor')}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -92,10 +90,10 @@ export function BotProjectContextChip({
             className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent"
           >
             <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-              <BotProjectMark project={project} />
+              <BotFloorMark project={floor} />
             </span>
             <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">
-              {project.displayName}
+              {floor.displayName}
             </span>
             {contextSummary.memberItems.length > 1 ? (
               <span className="shrink-0 whitespace-nowrap text-xs leading-5 tabular-nums text-muted-foreground">
@@ -108,13 +106,13 @@ export function BotProjectContextChip({
         </PopoverTrigger>
         <PopoverContent align="start" tone="panel" className="w-72">
           <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-            <BotProjectMark project={project} />
+            <BotFloorMark project={floor} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-foreground">
-                {project.displayName}
+                {floor.displayName}
               </div>
               <div className="text-2xs text-muted-foreground">
-                {t('bots.panel.linkedProjectSubtitle', 'Linked project context')}
+                {t('bots.panel.linkedProjectSubtitle', 'Linked floor context')}
               </div>
             </div>
           </div>
@@ -142,7 +140,7 @@ export function BotProjectContextChip({
                 </div>
               ) : (
                 <div className="text-2xs text-muted-foreground">
-                  {t('bots.panel.contextNoRepos', 'Standalone project (no repos yet)')}
+                  {t('bots.panel.contextNoRepos', 'Standalone floor (no repos yet)')}
                 </div>
               )}
             </div>
@@ -183,7 +181,7 @@ export function BotProjectContextChip({
             <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
                 <KeyRound className="size-3 shrink-0" />
-                <span>{t('bots.panel.contextSecrets', 'Project secrets')}</span>
+                <span>{t('bots.panel.contextSecrets', 'Floor secrets')}</span>
               </span>
               <span className="text-foreground">
                 {contextSummary.declaredSecretsCount > 0
@@ -199,7 +197,7 @@ export function BotProjectContextChip({
               <div className="flex items-center justify-between gap-2 text-2xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
                   <Sparkles className="size-3 shrink-0" />
-                  <span>{t('bots.panel.contextSkills', 'Project skills')}</span>
+                  <span>{t('bots.panel.contextSkills', 'Floor skills')}</span>
                 </span>
                 <span className="text-foreground">
                   {t('bots.panel.contextSkillsLinked', 'Linked')}
@@ -223,7 +221,7 @@ export function BotProjectContextChip({
               <div className="flex items-center justify-between gap-2 text-2xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
                   <Plug className="size-3 shrink-0" />
-                  <span>{t('bots.panel.contextMcp', 'Project MCP servers')}</span>
+                  <span>{t('bots.panel.contextMcp', 'Floor MCP servers')}</span>
                 </span>
                 <span className="text-foreground">{t('bots.panel.contextEnabled', 'Enabled')}</span>
               </div>
@@ -242,7 +240,7 @@ export function BotProjectContextChip({
                   className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <Settings className="size-3.5 shrink-0" />
-                  <span>{t('bots.panel.manageInBotSettings', 'Manage in Bot Settings')}</span>
+                  <span>{t('bots.panel.manageInBotSettings', 'Manage in Agent Settings')}</span>
                 </button>
               ) : null}
               {contextSummary.primaryRepoId ? (
@@ -250,12 +248,12 @@ export function BotProjectContextChip({
                   type="button"
                   onClick={() => {
                     setOpen(false)
-                    openManageProjectsSettings(contextSummary.primaryRepoId)
+                    openManageFloorsSettings(contextSummary.primaryRepoId)
                   }}
                   className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <FolderGit2 className="size-3.5 shrink-0" />
-                  <span>{t('bots.panel.openProjectSettings', 'Open Project Settings')}</span>
+                  <span>{t('bots.panel.openProjectSettings', 'Open Floor Settings')}</span>
                 </button>
               ) : null}
             </div>

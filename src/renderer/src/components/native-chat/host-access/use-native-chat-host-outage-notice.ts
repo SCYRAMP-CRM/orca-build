@@ -1,7 +1,7 @@
 import { connectRuntimeHostAndReloadProjects } from '@/components/status-bar/host-connections/runtime-environment-explicit-connect'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 import { useTranslate } from '@/i18n/use-translate'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import type { NativeChatComposerNotice } from '../composer/controls/native-chat-composer-notice'
 import type { NativeChatHostOutage } from './use-native-chat-host-outage'
 
@@ -15,7 +15,7 @@ export function useNativeChatHostOutageNotice(
     setConnecting(true)
     void (
       start
-        ? startWslHostAndReloadProjects(environmentId)
+        ? startWslHostAndReloadFloors(environmentId)
         : connectRuntimeHostAndReloadProjects(environmentId)
     ).finally(() => setConnecting(false))
   }

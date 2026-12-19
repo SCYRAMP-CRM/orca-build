@@ -3,7 +3,7 @@ import { isWslHostsInternalGateOpen } from '../../../shared/remote-runtime/wsl-h
 import {
   wslHostsPolicyAutoMove,
   wslHostsPolicyBridgeOffline,
-  wslHostsPolicyMovedProjects,
+  wslHostsPolicyMovedFloors,
   wslHostsPolicyState,
   type WslHostsPolicy
 } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-policy'
@@ -30,7 +30,7 @@ export async function configureWslHostsGateFromDisk(
     // Any journal entry, committed or not: recovery must reset an in-flight move whose host is gone.
     hasWslMoveCutover: () => listWslMoveCutovers(userDataPath).length > 0,
     policy: () => wslHostsPolicyState(readPolicy()),
-    movedProjects: () => wslHostsPolicyMovedProjects(readPolicy())
+    movedProjects: () => wslHostsPolicyMovedFloors(readPolicy())
   })
   // Stage 2 stays off unless the launch opened the gate and the cached policy turns it on; even
   // then it waits for this run's download to confirm it (see wsl-move-auto-move-policy).

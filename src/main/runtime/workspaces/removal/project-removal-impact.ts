@@ -8,7 +8,7 @@ import {
 import { splitWorktreeId } from '../../../../shared/worktree/id'
 import { worktreePtyBelongsToHost, type WorktreePtyHostFence } from './worktree-pty-host-fence'
 
-export type ProjectRemovalImpact = {
+export type FloorRemovalImpact = {
   liveTerminals: number
   workspacesWithMetadata: number
 }
@@ -54,7 +54,7 @@ export function countRepoWorkspacesWithMetadata(
   ).length
 }
 
-export function describeProjectRemovalRefusal(impact: ProjectRemovalImpact): string | null {
+export function describeFloorRemovalRefusal(impact: FloorRemovalImpact): string | null {
   const parts: string[] = []
   if (impact.liveTerminals > 0) {
     parts.push(

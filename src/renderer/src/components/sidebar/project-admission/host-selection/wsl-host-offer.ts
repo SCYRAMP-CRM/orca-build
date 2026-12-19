@@ -10,7 +10,7 @@ import {
   type WslHostWindowsPathAccess
 } from '@/lib/files/os-open/windows-path-access'
 import { wslHostsAvailable } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
-import { routeSidebarProjectDrop } from '../drop/sidebar-project-drop'
+import { routeSidebarFloorDrop } from '../drop/sidebar-project-drop'
 import { isWslHostsSettingOn } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 
 export type WslHostOfferGate = {
@@ -66,7 +66,7 @@ export function existingWslHostOfferFor(
   hosts: readonly WslHostWindowsPathAccess[]
 ): ExistingWslHostOffer | null {
   // Same routing as a drop, so a `\\wsl.localhost\<distro>\mnt\c\…` folder stays on Windows.
-  const route = routeSidebarProjectDrop({ path, focusedRuntimeId: null, wslHosts: hosts })
+  const route = routeSidebarFloorDrop({ path, focusedRuntimeId: null, wslHosts: hosts })
   if (route.kind !== 'wsl-host') {
     return null
   }

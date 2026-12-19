@@ -23,7 +23,7 @@ import {
   reconcileSupersededSshRepos
 } from './repo-catalog-merge'
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
-import { mergeFetchedHostProjectCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
+import { mergeFetchedHostFloorCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import { scheduleSafeAutoForkSync } from './safe-auto-fork-sync'
 import { noteLiveRepoCatalogApplied } from './saved-host-catalog-rows'
 import { dropReplacedDistroSessionBindings } from './live-catalog-stale-bindings'
@@ -65,7 +65,7 @@ export function createRuntimeRepoCatalogActions(
           const finalizedRepos = applyManualRepoOrder(reconciliation.repos, s.manualRepoOrder)
           const validRepoIds = new Set(finalizedRepos.map((repo) => repo.id))
           const validRepoHostIdentities = new Set(finalizedRepos.map(getRepoHostIdentity))
-          const mergedProjectCompatibility = mergeFetchedHostProjectCatalog({
+          const mergedFloorCompatibility = mergeFetchedHostFloorCatalog({
             previous: {
               projects: s.projects,
               projectHostSetups: filterSetupsForPrunedRepoRows(
@@ -127,7 +127,7 @@ export function createRuntimeRepoCatalogActions(
               finalizedRepos,
               reconciliation.pendingReadoptions
             ),
-            ...mergedProjectCompatibility,
+            ...mergedFloorCompatibility,
             activeRepoId:
               s.activeRepoId && validRepoIds.has(s.activeRepoId) ? s.activeRepoId : null,
             filterRepoIds: retainValidFilterRepoIds(

@@ -76,7 +76,7 @@ export const pendingPrompts = defineFixture({
   }
 })
 
-export const projectName = defineFixture({
+export const floorName = defineFixture({
   ...collapsed,
   render: () => <Cards showProjectName />
 })

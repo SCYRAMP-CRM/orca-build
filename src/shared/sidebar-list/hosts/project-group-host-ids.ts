@@ -3,23 +3,23 @@ import {
   type ExecutionHostId
 } from '../../execution-host/execution-host'
 import { isRepoHidden } from '../../project/catalog/hidden-projects'
-import { getDistinctProjectGroups } from '../../project/groups/project-groups'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import { getDistinctFloorGroups } from '../../project/groups/project-groups'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 
 const NO_HOST_IDS: readonly ExecutionHostId[] = []
 
 /** A group's projects' hosts, nested groups' included; built in one pass on first call. */
-export function createProjectGroupHostLookup(
+export function createFloorGroupHostLookup(
   repos: readonly Repo[],
-  projectGroups: readonly ProjectGroup[],
+  floorGroups: readonly FloorGroup[],
   defaultHostId: ExecutionHostId
 ): (groupId: string) => readonly ExecutionHostId[] {
   let hostIdsByGroupId: Map<string, ExecutionHostId[]> | null = null
   const build = (): Map<string, ExecutionHostId[]> => {
     // The tree walk keeps one copy of a same-id group; its parent is the one that counts.
     const parentIdById = new Map(
-      getDistinctProjectGroups(projectGroups).map((group) => [group.id, group.parentGroupId])
+      getDistinctFloorGroups(floorGroups).map((group) => [group.id, group.parentGroupId])
     )
     const built = new Map<string, ExecutionHostId[]>()
     for (const repo of repos) {

@@ -31,10 +31,10 @@ export async function confirmQuitDuringWslMove(
     return true
   }
   return confirm({
-    title: translate('sidebar.wslMoved.quitDuringMoveTitle', 'Quit while a project is moving?'),
+    title: translate('sidebar.wslMoved.quitDuringMoveTitle', 'Quit while a floor is moving?'),
     description: translate(
       'sidebar.wslMoved.quitDuringMoveDescription',
-      'A project is moving to its WSL host. Quit anyway? The move will be undone at next launch.'
+      'A floor is moving to its WSL host. Quit anyway? The move will be undone at next launch.'
     ),
     confirmLabel: translate('sidebar.wslMoved.quitDuringMoveConfirm', 'Quit anyway'),
     confirmVariant: 'destructive'

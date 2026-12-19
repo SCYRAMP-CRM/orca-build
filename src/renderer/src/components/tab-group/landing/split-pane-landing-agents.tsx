@@ -175,7 +175,7 @@ export function LandingAgentResults({
     return null
   }
   return (
-    <CommandGroup heading={t('components.tabGroup.splitPaneLanding.agents', 'Agents')}>
+    <CommandGroup heading={t('components.tabGroup.splitPaneLanding.agents', 'Engines')}>
       {matches.map((row) => (
         <CommandItem
           key={rowId(row)}

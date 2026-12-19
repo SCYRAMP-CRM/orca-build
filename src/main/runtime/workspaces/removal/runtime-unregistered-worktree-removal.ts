@@ -7,7 +7,7 @@ import type { GitPushTarget, GitWorktreeInfo } from '../../../../shared/worktree
 import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   resolveWorktreeRemovalHome,
   type WorktreeRemovalRoute
@@ -51,7 +51,7 @@ export async function removeRuntimeUnregisteredWorktree(args: {
   requireMissingCheckout?: boolean
   /** One resolved host for the whole removal. */
   route: WorktreeRemovalRoute
-  localOptions: LocalProjectWorktreeGitOptions
+  localOptions: LocalFloorWorktreeGitOptions
   store: RuntimeStore
   acquireWatcherRemoval: (path: string) => Promise<RemovalGate>
   /** `accepted` is what an early reply to a caller inside the target reports (replyBeforeCallerStop). */

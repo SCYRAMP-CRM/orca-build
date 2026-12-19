@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 
 const warning = vi.hoisted(() => vi.fn())
 vi.mock('sonner', () => ({ toast: { warning } }))
 
-import { warnIfProjectCrossesWslFilesystemBoundary } from './project-wsl-filesystem-boundary-advisory'
+import { warnIfFloorCrossesWslFilesystemBoundary } from './project-wsl-filesystem-boundary-advisory'
 
 const repo: Repo = {
   id: 'r',
@@ -16,7 +16,7 @@ const repo: Repo = {
 }
 const settings = { localWindowsRuntimeDefault: { kind: 'wsl', distro: 'Ubuntu' } } as const
 
-function project(preference?: Project['localWindowsRuntimePreference']): Project {
+function floor(preference?: Floor['localWindowsRuntimePreference']): Floor {
   return {
     id: 'p',
     displayName: 'app',
@@ -32,16 +32,16 @@ describe('WSL filesystem boundary advisory on add', () => {
   beforeEach(() => warning.mockClear())
 
   it('stays quiet for a new drive project main pinned to Git for Windows', async () => {
-    await warnIfProjectCrossesWslFilesystemBoundary(
+    await warnIfFloorCrossesWslFilesystemBoundary(
       repo,
-      async () => [project({ kind: 'wsl', distro: 'Ubuntu', git: 'windows-host' })],
+      async () => [floor({ kind: 'wsl', distro: 'Ubuntu', git: 'windows-host' })],
       settings
     )
     expect(warning).not.toHaveBeenCalled()
   })
 
   it('warns when the drive project’s Git runs in WSL', async () => {
-    await warnIfProjectCrossesWslFilesystemBoundary(repo, async () => [project()], settings)
+    await warnIfFloorCrossesWslFilesystemBoundary(repo, async () => [floor()], settings)
     expect(warning).toHaveBeenCalledOnce()
   })
 })

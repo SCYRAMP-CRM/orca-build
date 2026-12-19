@@ -16,7 +16,7 @@ import {
   readWorkspaceCleanupUnpushedCommitCount,
   type WorkspaceCleanupRepoRefs
 } from './workspace-cleanup-merge-evidence'
-import type { LocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { isMissingPrunableWorktreeRegistration } from '../../workspaces/removal/worktree-prunable-git-file'
 import {
   hasWorktreeAtRiskLocalFiles,
@@ -133,7 +133,7 @@ async function readGitEvidence(
   signal?: AbortSignal,
   coordinatorBranch?: string | null,
   readHalves: WorkspaceCleanupGitEvidenceReader = readBothHalves,
-  localGitOptions?: LocalProjectWorktreeGitOptions
+  localGitOptions?: LocalFloorWorktreeGitOptions
 ): Promise<WorkspaceCleanupGitEvidence> {
   const route = resolveWorkspaceCleanupWorktreeGitRoute(repoRoute, worktree, repo)
   if (route.kind === 'host-mismatch') {
@@ -167,7 +167,7 @@ async function readLocalGitEvidence(
   worktree: Worktree,
   repo: Repo,
   signal: AbortSignal | undefined,
-  localGitOptions: LocalProjectWorktreeGitOptions | undefined
+  localGitOptions: LocalFloorWorktreeGitOptions | undefined
 ): Promise<WorkspaceCleanupLocalGitEvidence | null> {
   const checkedAt = Date.now()
   if (worktree.prunable === true && !isFolderRepo(repo)) {

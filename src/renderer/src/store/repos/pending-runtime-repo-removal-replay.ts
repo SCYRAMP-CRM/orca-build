@@ -35,7 +35,7 @@ export function replayPendingRuntimeRepoRemovalsIfReady(environmentId: string): 
       toast.error(
         translate(
           'auto.store.slices.repos.pendingRemovalRefused',
-          'The server kept a project you removed while it was offline'
+          'The server kept a floor you removed while it was offline'
         ),
         { description: readIpcErrorMessage(error) ?? String(error), duration: ERROR_TOAST_DURATION }
       )

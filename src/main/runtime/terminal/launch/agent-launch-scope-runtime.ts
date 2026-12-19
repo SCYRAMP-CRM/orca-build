@@ -13,10 +13,10 @@ import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import { isWindowsGitBashShell } from '../../../../shared/shell/launch/windows-terminal-shell'
 import { getWorktreePathSettings } from '../../../ipc/worktrees/paths/worktree-logic'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import {
   resolveLocalLaunchScopeRuntime,
-  resolveLocalProjectRuntimeForWorktreeId,
+  resolveLocalFloorRuntimeForWorktreeId,
   type LaunchScopeRuntimeStore
 } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { resolveLocalPtyOptions } from '../../../workspaces/execution-host/local-project-runtime-pty-options'
@@ -47,15 +47,15 @@ export function agentLaunchPlatformForScope(
 }
 
 /** Apply runtime policy with UNC path authority and temporary folder/OpenCode parity exceptions below. */
-export function agentLaunchProjectRuntime(
+export function agentLaunchFloorRuntime(
   store: LaunchScopeRuntimeStore,
   scope: TerminalWorkspaceLaunchScope,
   agent: TuiAgent | undefined
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   const runtime = resolveLocalLaunchScopeRuntime(store, scope)
   const onWindowsHost = runtime?.status === 'resolved' && runtime.runtime.kind === 'windows-host'
   // Folders can lack project runtime; local repositories have one.
-  const mainHadNone = !resolveLocalProjectRuntimeForWorktreeId(store, scope.id)
+  const mainHadNone = !resolveLocalFloorRuntimeForWorktreeId(store, scope.id)
   const pathDecides =
     // UNC cwd proves WSL execution regardless of Windows-host settings; retain beyond the temporary exceptions.
     (onWindowsHost && isWslUncPath(scope.path)) ||
@@ -73,20 +73,20 @@ export function resolveAgentLaunchRuntime(
   requestedShellOverride: string | undefined,
   agent: TuiAgent | undefined
 ): AgentLaunchRuntime {
-  return resolveAgentLaunchRuntimeForProjectRuntime(
+  return resolveAgentLaunchRuntimeForFloorRuntime(
     store,
     scope,
     requestedShellOverride,
-    scope.connectionId ? undefined : agentLaunchProjectRuntime(store, scope, agent)
+    scope.connectionId ? undefined : agentLaunchFloorRuntime(store, scope, agent)
   )
 }
 
 /** resolveAgentLaunchRuntime from a project runtime the caller already resolved, so a launch resolves it once. */
-function resolveAgentLaunchRuntimeForProjectRuntime(
+function resolveAgentLaunchRuntimeForFloorRuntime(
   store: AgentLaunchRuntimeStore,
   scope: TerminalWorkspaceLaunchScope,
   requestedShellOverride: string | undefined,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): AgentLaunchRuntime {
   if (scope.connectionId) {
     return {
@@ -95,16 +95,16 @@ function resolveAgentLaunchRuntimeForProjectRuntime(
     }
   }
   // Match spawn refusal before launching, on Windows only.
-  if (process.platform === 'win32' && projectRuntime?.status === 'repair-required') {
+  if (process.platform === 'win32' && floorRuntime?.status === 'repair-required') {
     // The launch ledger preserves refusal codes only from OrchestrationError.
     throw new OrchestrationError(
       PROJECT_RUNTIME_REPAIR_REQUIRED_CODE,
-      agentLaunchRepairRefusal(projectRuntime.repair)
+      agentLaunchRepairRefusal(floorRuntime.repair)
     )
   }
   return {
-    platform: executionRuntimePlatform(projectRuntime, scope.path, process.platform),
-    pty: resolveLocalPtyOptions(store.getSettings(), projectRuntime, requestedShellOverride)
+    platform: executionRuntimePlatform(floorRuntime, scope.path, process.platform),
+    pty: resolveLocalPtyOptions(store.getSettings(), floorRuntime, requestedShellOverride)
   }
 }
 
@@ -117,13 +117,13 @@ export async function resolveTerminalAgentLaunchRuntime(
   planned: boolean
 ): Promise<AgentLaunchRuntime | undefined> {
   // A caller-resolved runtime already names its platform, so the project runtime is resolved only when none was given.
-  const projectRuntime =
+  const floorRuntime =
     !launch.launchRuntime && !scope.connectionId
-      ? agentLaunchProjectRuntime(store, scope, agent)
+      ? agentLaunchFloorRuntime(store, scope, agent)
       : undefined
   const platform =
     launch.launchRuntime?.platform ??
-    executionRuntimePlatform(projectRuntime, scope.path, process.platform)
+    executionRuntimePlatform(floorRuntime, scope.path, process.platform)
   const configuredShell = launch.shellOverride ?? store.getSettings().terminalWindowsShell
   // A launch that resolves to WSL never runs Git Bash, so only a Windows-host launch waits for the probe.
   if (
@@ -138,7 +138,7 @@ export async function resolveTerminalAgentLaunchRuntime(
     return launch.launchRuntime
   }
   return planned
-    ? resolveAgentLaunchRuntimeForProjectRuntime(store, scope, launch.shellOverride, projectRuntime)
+    ? resolveAgentLaunchRuntimeForFloorRuntime(store, scope, launch.shellOverride, floorRuntime)
     : undefined
 }
 

@@ -1,5 +1,5 @@
 import type { ComposerModel } from '../composer-model'
-import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 
 type TargetChangeActionsInput = Pick<
   ComposerModel,
@@ -45,10 +45,10 @@ import {
 } from '@/lib/work-items/linear/linear-linked-work-item'
 import { shouldPreserveWorkspaceSourceOnRepoChange } from '../../../../../shared/new-workspace/workspace-source'
 import {
-  buildProjectHostSetupOptions,
-  getProjectHostSetupSelectionKey,
-  type ProjectHostSetupOption,
-  type ReadyProjectHostSetupOption
+  buildFloorHostSetupOptions,
+  getFloorHostSetupSelectionKey,
+  type FloorHostSetupOption,
+  type ReadyFloorHostSetupOption
 } from '@/lib/workspace/creation/project-host-setup-options'
 import { useAppStore } from '@/store/index'
 import { getNewWorkspaceDialogEligibleRepos } from '../../../../../shared/new-workspace/new-workspace-dialog-repo'
@@ -235,25 +235,23 @@ export function useTargetChangeActions(input: TargetChangeActionsInput) {
     ]
   )
 
-  const handleProjectHostSetupChange = useCallback(
+  const handleFloorHostSetupChange = useCallback(
     (setupId: string): void => {
-      const matchesSelection = (
-        candidate: Pick<ProjectHostSetupOption, 'id' | 'hostId'>
-      ): boolean =>
-        candidate.id === setupId || getProjectHostSetupSelectionKey(candidate) === setupId
+      const matchesSelection = (candidate: Pick<FloorHostSetupOption, 'id' | 'hostId'>): boolean =>
+        candidate.id === setupId || getFloorHostSetupSelectionKey(candidate) === setupId
       const option = projectHostSetupOptions.find(matchesSelection)
       // Rebuild new setups through normal eligibility/host/dedupe policy before selecting; raw records can retarget away from the chosen location.
       const target =
         option?.kind === 'ready'
           ? option
-          : buildProjectHostSetupOptions({
+          : buildFloorHostSetupOptions({
               projectId: selectedRepoProjectId,
               projectHostSetups: useAppStore.getState().projectHostSetups,
               eligibleRepos: getNewWorkspaceDialogEligibleRepos(useAppStore.getState().repos),
               hosts: hostOptions,
-              groupingSettings: getProjectGroupingSettings(useAppStore.getState().settings)
+              groupingSettings: getFloorGroupingSettings(useAppStore.getState().settings)
             }).find(
-              (candidate): candidate is ReadyProjectHostSetupOption =>
+              (candidate): candidate is ReadyFloorHostSetupOption =>
                 matchesSelection(candidate) && candidate.kind === 'ready'
             )
       if (!target) {
@@ -282,6 +280,6 @@ export function useTargetChangeActions(input: TargetChangeActionsInput) {
   return {
     handleRepoChange,
     handleFolderSourceRepoChange,
-    handleProjectHostSetupChange
+    handleProjectHostSetupChange: handleFloorHostSetupChange
   }
 }

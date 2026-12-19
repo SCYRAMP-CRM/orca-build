@@ -21,7 +21,7 @@ import type { SidebarInputsFeedDomain } from './feed/sidebar-inputs-feed'
 
 import { readStoreInstallationId } from '../hosts/platform-probe/host-descriptor'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
-import { readSidebarProjectCatalog } from './catalog/sidebar-project-catalog'
+import { readSidebarFloorCatalog } from './catalog/sidebar-project-catalog'
 import {
   buildPairedServerReviewFacts,
   buildWorkspaceReviewFacts
@@ -250,7 +250,7 @@ export function sidebarInputsFeedDomains(
     {
       // Each field its own entity, so a reader holds the catalog only once it is whole.
       name: 'projectCatalog',
-      read: () => readSidebarProjectCatalog(requireStore(), pairedServerRows.catalogs()),
+      read: () => readSidebarFloorCatalog(requireStore(), pairedServerRows.catalogs()),
       watch: (changed) => {
         const detaches = [
           watchCatalog(changed),

@@ -86,7 +86,7 @@ export function botToolSignInFailureWords(
         'Can’t reach this app. Check the address, then try again.'
       )
     case 'no-tool':
-      return t('bots.tools.signInFailure.noTool', 'This bot no longer has that tool.')
+      return t('bots.tools.signInFailure.noTool', 'This agent no longer has that tool.')
     case 'desktop-only':
       return t('bots.tools.signInFailure.desktopOnly', 'Sign in from Orca on {{host}}.', { host })
     case 'denied':

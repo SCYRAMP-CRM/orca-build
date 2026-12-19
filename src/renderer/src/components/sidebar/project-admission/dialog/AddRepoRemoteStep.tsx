@@ -90,7 +90,7 @@ export function RemoteStep({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('auto.components.sidebar.AddRepoRemoteStep.91b93a90a4', 'Open project on SSH host')}
+          {t('auto.components.sidebar.AddRepoRemoteStep.91b93a90a4', 'Open floor on SSH host')}
         </DialogTitle>
         <DialogDescription>
           {t(
@@ -199,7 +199,7 @@ export function RemoteStep({
         >
           {isAddingRemote
             ? t('auto.components.sidebar.AddRepoRemoteStep.35831a7312', 'Adding...')
-            : t('auto.components.sidebar.AddRepoRemoteStep.36d427bb66', 'Add SSH project')}
+            : t('auto.components.sidebar.AddRepoRemoteStep.36d427bb66', 'Add SSH floor')}
         </Button>
       </div>
     </>

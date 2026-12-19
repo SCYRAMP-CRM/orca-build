@@ -17,7 +17,7 @@ export function getWorkspaceCleanupBlockerLabel(blocker: WorkspaceCleanupBlocker
     case 'folder-repo':
       return translate(
         'auto.components.workspace.cleanup.candidateRow.folderProjectBlocker',
-        'Folder project'
+        'Folder floor'
       )
     case 'pinned':
       return translate('auto.components.workspace.cleanup.candidateRow.pinnedBlocker', 'Pinned')
@@ -54,17 +54,17 @@ export function getWorkspaceCleanupBlockerLabel(blocker: WorkspaceCleanupBlocker
     case 'bot-work-active':
       return translate(
         'components.workspace.cleanup.candidateRow.botWorkActiveBlocker',
-        'Bot work active'
+        'Agent work active'
       )
     case 'bot-workspace-shared':
       return translate(
         'components.workspace.cleanup.candidateRow.botWorkspaceSharedBlocker',
-        'Needed by a bot'
+        'Needed by an agent'
       )
     case 'bot-storage-unverified':
       return translate(
         'components.workspace.cleanup.candidateRow.botStorageUnverifiedBlocker',
-        'Bot state unverified'
+        'Agent state unverified'
       )
     case 'open-pr':
       return translate(

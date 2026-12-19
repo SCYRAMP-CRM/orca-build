@@ -15,7 +15,7 @@ import {
   type AddRepoDialogProps
 } from '../host-selection/use-add-repo-hosted-controller'
 
-export function BrowserPreviewProjectDialog({
+export function BrowserPreviewFloorDialog({
   hosted
 }: AddRepoDialogProps): React.JSX.Element | null {
   const open = useAppStore((state) => hosted?.open ?? state.activeModal === 'add-repo')
@@ -24,7 +24,7 @@ export function BrowserPreviewProjectDialog({
     return null
   }
   return (
-    <BrowserPreviewProjectForm
+    <BrowserPreviewFloorForm
       onClose={closeModal}
       onCreated={closeForFolderHandoff}
       onCloseAutoFocus={hosted?.onCloseAutoFocus}
@@ -32,7 +32,7 @@ export function BrowserPreviewProjectDialog({
   )
 }
 
-function BrowserPreviewProjectForm({
+function BrowserPreviewFloorForm({
   onClose,
   onCreated,
   onCloseAutoFocus
@@ -58,10 +58,10 @@ function BrowserPreviewProjectForm({
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>
-            {t('auto.components.sidebar.AddRepoCreateStep.c7b9f94456', 'Create a new project')}
+            {t('auto.components.sidebar.AddRepoCreateStep.c7b9f94456', 'Create a new floor')}
           </DialogTitle>
           <DialogDescription>
-            {t('auto.web.previewProject.storage', 'This project is saved in your browser.')}
+            {t('auto.web.previewProject.storage', 'This floor is saved in your browser.')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -98,7 +98,7 @@ function BrowserPreviewProjectForm({
           <Button type="submit" disabled={!createName.trim() || isCreating} className="w-full">
             {isCreating
               ? t('auto.components.sidebar.AddRepoCreateStep.85085d74d2', 'Creating…')
-              : t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create project')}
+              : t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create floor')}
           </Button>
         </form>
       </DialogContent>

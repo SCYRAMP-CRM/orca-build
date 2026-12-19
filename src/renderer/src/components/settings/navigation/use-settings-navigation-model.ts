@@ -24,9 +24,9 @@ import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-sear
 import { GENERAL_SUB_PAGE_ENTRY_ANCHORS } from '../general/general-setting-anchors'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { translate } from '@/i18n/i18n'
-import { createSettingsProjectHeaderRepoLookup } from './settings-project-tree'
-import { useSettingsProjectTree } from './use-settings-project-tree'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import { createSettingsFloorHeaderRepoLookup } from './settings-project-tree'
+import { useSettingsFloorTree } from './use-settings-project-tree'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 
 export function useSettingsNavigationModel(
   model: SettingsStoreModel,
@@ -190,21 +190,21 @@ export function useSettingsNavigationModel(
     () => new Set(visibleNavSections.map((section) => section.id)),
     [visibleNavSections]
   )
-  const projectByRepoId = useMemo(() => {
+  const floorByRepoId = useMemo(() => {
     const projection = getProjectHostSetupProjectionFromState({
       repos: model.repos,
       projects: model.projects,
       projectHostSetups: model.projectHostSetups
     })
-    const projectById = new Map(projection.projects.map((project) => [project.id, project]))
-    const nextProjectByRepoId = new Map<string, (typeof projection.projects)[number]>()
+    const floorById = new Map(projection.projects.map((floor) => [floor.id, floor]))
+    const nextFloorByRepoId = new Map<string, (typeof projection.projects)[number]>()
     for (const setup of projection.setups) {
-      const project = projectById.get(setup.projectId)
-      if (project && setup.repoId.trim()) {
-        nextProjectByRepoId.set(setup.repoId, project)
+      const floor = floorById.get(setup.projectId)
+      if (floor && setup.repoId.trim()) {
+        nextFloorByRepoId.set(setup.repoId, floor)
       }
     }
-    return nextProjectByRepoId
+    return nextFloorByRepoId
   }, [model.projectHostSetups, model.projects, model.repos])
   const neededSectionIds = useMemo(
     () =>
@@ -226,33 +226,33 @@ export function useSettingsNavigationModel(
     ]
   )
 
-  const projectNavSections = useMemo<SettingsProjectNavSection[]>(() => {
-    const projectBySection = new Map(
-      model.settingsProjectList.map((project) => [`repo-${project.representativeRepoId}`, project])
+  const floorNavSections = useMemo<SettingsFloorNavSection[]>(() => {
+    const floorBySection = new Map(
+      model.settingsProjectList.map((floor) => [`repo-${floor.representativeRepoId}`, floor])
     )
-    const getHeaderRepo = createSettingsProjectHeaderRepoLookup(model.repos)
+    const getHeaderRepo = createSettingsFloorHeaderRepoLookup(model.repos)
     return navSections.flatMap((section) => {
       if (section.group !== 'repositories') {
         return []
       }
-      const project = projectBySection.get(section.id)
-      if (!project) {
+      const floor = floorBySection.get(section.id)
+      if (!floor) {
         return []
       }
-      const repo = getHeaderRepo(project)
+      const repo = getHeaderRepo(floor)
       return [
         {
           ...section,
           badgeColor: repo?.badgeColor,
           repoIcon: repo?.repoIcon,
           upstream: repo?.upstream,
-          project
+          project: floor
         }
       ]
     })
   }, [model.repos, model.settingsProjectList, navSections])
-  const projectTree = useSettingsProjectTree({
-    repoSections: projectNavSections,
+  const floorTree = useSettingsFloorTree({
+    repoSections: floorNavSections,
     repos: model.repos,
     hookSettingsGroups: model.hookSettingsGroups
   })
@@ -261,13 +261,13 @@ export function useSettingsNavigationModel(
     applyTheme,
     displayedGitUsername,
     navSections,
-    projectNavSections,
-    projectTree,
+    projectNavSections: floorNavSections,
+    projectTree: floorTree,
     getSectionSearchEntries,
     searchCandidates,
     visibleNavSections,
     visibleSectionIds,
-    projectByRepoId,
+    projectByRepoId: floorByRepoId,
     neededSectionIds
   }
 }

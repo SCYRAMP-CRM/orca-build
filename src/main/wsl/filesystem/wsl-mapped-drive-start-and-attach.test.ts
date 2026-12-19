@@ -46,7 +46,7 @@ vi.mock('../../ipc/worktrees/listing/worktree-host-ownership', () => ({
   isCapturedRepoCurrent: () => true
 }))
 vi.mock('../../workspaces/execution-host/project-runtime-git-options', () => ({
-  getLocalProjectWorktreeGitOptions: () => ({ wslDistro: 'Ubuntu' })
+  getLocalFloorWorktreeGitOptions: () => ({ wslDistro: 'Ubuntu' })
 }))
 // The scan's own gate: what it would see inside the user act.
 vi.mock('../../ipc/worktrees/listing/detected-provider-listing', () => ({

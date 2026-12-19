@@ -1,5 +1,5 @@
 /** Ephemeral per-project member base branch overrides chosen in the New Workspace composer. */
-const overridesByProjectId = new Map<string, Record<string, string>>()
+const overridesByFloorId = new Map<string, Record<string, string>>()
 const listeners = new Set<() => void>()
 
 function emitChange(): void {
@@ -18,21 +18,21 @@ export function subscribeComposerMemberBaseBranches(listener: () => void): () =>
 const EMPTY_OVERRIDES: Readonly<Record<string, string>> = Object.freeze({})
 
 export function getComposerMemberBaseBranchesSnapshot(
-  projectId: string | null | undefined
+  floorId: string | null | undefined
 ): Readonly<Record<string, string>> {
-  if (!projectId) {
+  if (!floorId) {
     return EMPTY_OVERRIDES
   }
-  return overridesByProjectId.get(projectId) ?? EMPTY_OVERRIDES
+  return overridesByFloorId.get(floorId) ?? EMPTY_OVERRIDES
 }
 
 export function getComposerMemberBaseBranches(
-  projectId: string | null | undefined
+  floorId: string | null | undefined
 ): Record<string, string> | undefined {
-  if (!projectId) {
+  if (!floorId) {
     return undefined
   }
-  const entries = overridesByProjectId.get(projectId)
+  const entries = overridesByFloorId.get(floorId)
   if (!entries) {
     return undefined
   }
@@ -47,11 +47,11 @@ export function getComposerMemberBaseBranches(
 }
 
 export function setComposerMemberBaseBranch(
-  projectId: string,
+  floorId: string,
   memberId: string,
   value: string
 ): void {
-  const existing = overridesByProjectId.get(projectId) ?? {}
+  const existing = overridesByFloorId.get(floorId) ?? {}
   const next = { ...existing }
   const trimmed = value.trim()
   if (trimmed) {
@@ -60,22 +60,22 @@ export function setComposerMemberBaseBranch(
     delete next[memberId]
   }
   if (Object.keys(next).length === 0) {
-    overridesByProjectId.delete(projectId)
+    overridesByFloorId.delete(floorId)
   } else {
-    overridesByProjectId.set(projectId, next)
+    overridesByFloorId.set(floorId, next)
   }
   emitChange()
 }
 
-export function clearComposerMemberBaseBranches(projectId: string | null | undefined): void {
-  if (projectId && overridesByProjectId.delete(projectId)) {
+export function clearComposerMemberBaseBranches(floorId: string | null | undefined): void {
+  if (floorId && overridesByFloorId.delete(floorId)) {
     emitChange()
   }
 }
 
 export function clearAllComposerMemberBaseBranches(): void {
-  if (overridesByProjectId.size > 0) {
-    overridesByProjectId.clear()
+  if (overridesByFloorId.size > 0) {
+    overridesByFloorId.clear()
     emitChange()
   }
 }

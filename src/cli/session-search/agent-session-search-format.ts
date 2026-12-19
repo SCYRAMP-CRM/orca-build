@@ -78,7 +78,7 @@ function formatUnavailable(
   }
   // Only hand-built requests can select an unknown identity; the CLI scopes by path.
   if (reason === 'scope-unknown') {
-    return 'This host does not know the workspace or project that search was scoped to.'
+    return 'This host does not know the workspace or floor that search was scoped to.'
   }
   if (reason === 'not-ready') {
     return 'Session search is not ready on this host yet. Try again once its index has started.'

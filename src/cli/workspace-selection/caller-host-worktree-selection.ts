@@ -223,16 +223,16 @@ export function selectEnclosingRepoOnHost(
     .filter(([key]) => callerCheckouts.size === 0 || callerCheckouts.has(key))
     .map(([, row]) => row)
   if (matches.length > 1) {
-    const projects = matches
+    const floors = matches
       .map((row) => ({ repo: `id:${row.repoId}`, hostId: row.hostId, path: row.path }))
       .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
     throw new RuntimeClientError(
       'selector_ambiguous',
       `More than one Orca project contains the current directory: ${currentPath}. Choose the project with --repo or --project.`,
       {
-        projects,
+        projects: floors,
         nextSteps: [
-          'Run `orca repo list --json` or `orca project list --json`, then pass the intended --repo or --project selector.'
+          'Run `orca repo list --json` or `orca floor list --json`, then pass the intended --repo or --floor selector.'
         ]
       }
     )

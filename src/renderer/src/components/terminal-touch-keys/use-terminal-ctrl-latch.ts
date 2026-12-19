@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import { applyCtrlToCharacter } from './terminal-touch-keys-model'
 
 /**
@@ -12,8 +13,7 @@ export function useTerminalCtrlLatch(send: (bytes: string) => void): {
 } {
   const [armed, setArmed] = useState(false)
   const armedRef = useRef(false)
-  const sendRef = useRef(send)
-  sendRef.current = send
+  const sendBytes = useLatestHandler(send)
   const set = useCallback((next: boolean) => {
     armedRef.current = next
     setArmed(next)
@@ -32,7 +32,7 @@ export function useTerminalCtrlLatch(send: (bytes: string) => void): {
       }
       event.preventDefault()
       event.stopImmediatePropagation()
-      sendRef.current(code)
+      sendBytes(code)
       set(false)
     }
     // Soft keyboards type through input events; a hardware keyboard sends key events.
@@ -52,7 +52,7 @@ export function useTerminalCtrlLatch(send: (bytes: string) => void): {
       document.removeEventListener('beforeinput', onBeforeInput, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [armed, set])
+  }, [armed, sendBytes, set])
 
   return {
     armed,

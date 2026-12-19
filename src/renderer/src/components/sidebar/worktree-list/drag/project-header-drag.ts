@@ -2,23 +2,20 @@ import {
   requestVirtualizedScrollAnchorRecord,
   supersedeVirtualizedScrollAnchorRestore
 } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
-import { measureRootProjectHeaderDragRects } from './root-project-header-drop'
+import { measureRootFloorHeaderDragRects } from './root-project-header-drop'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import {
-  computeProjectHeaderDropPreview,
-  measureProjectHeaderDragRects
-} from './project-header-drop'
-import { commitProjectHeaderDragDrop } from './project-header-drag-commit'
+import { computeFloorHeaderDropPreview, measureFloorHeaderDragRects } from './project-header-drop'
+import { commitFloorHeaderDragDrop } from './project-header-drag-commit'
 import {
   INITIAL_REPO_DRAG_STATE,
   PROJECT_HEADER_DRAG_THRESHOLD_PX,
-  type ProjectHeaderDragSession,
+  type FloorHeaderDragSession,
   type RepoDragState,
   type RepoHeaderDragController,
   type UseRepoHeaderDragArgs
 } from './project-header-drag-contract'
-import { createProjectHeaderDragSession } from './project-header-drag-start'
+import { createFloorHeaderDragSession } from './project-header-drag-start'
 import { getWorktreeSidebarDragAutoscroll } from './worktree-sidebar-drag-autoscroll'
 import { hasPointerBeenReleased } from './header-drag-pointer-release'
 import { swallowNextClickOnDragHandle } from './header-drag-click-swallow'
@@ -31,9 +28,9 @@ export function useRepoHeaderDrag({
   sidebarRepoHeaderIdsByBucket,
   repoById,
   getLiveRepos,
-  usesProjectGroupOrdering,
+  usesFloorGroupOrdering,
   onCommitRepoOrder,
-  onCommitProjectGroupOrder,
+  onCommitFloorGroupOrder,
   rootProjectHeaderKeys,
   onCommitRootProjectOrder,
   getScrollContainer
@@ -48,14 +45,14 @@ export function useRepoHeaderDrag({
   sidebarRepoHeaderIdsByBucketRef.current = sidebarRepoHeaderIdsByBucket
   const repoByIdRef = useRef(repoById)
   repoByIdRef.current = repoById
-  const usesProjectGroupOrderingRef = useRef(usesProjectGroupOrdering)
-  usesProjectGroupOrderingRef.current = usesProjectGroupOrdering
+  const usesFloorGroupOrderingRef = useRef(usesFloorGroupOrdering)
+  usesFloorGroupOrderingRef.current = usesFloorGroupOrdering
   const onCommitRepoOrderRef = useRef(onCommitRepoOrder)
   onCommitRepoOrderRef.current = onCommitRepoOrder
   // Read once: callers pass a stable store reader.
   const getLiveReposRef = useRef(getLiveRepos)
-  const onCommitProjectGroupOrderRef = useRef(onCommitProjectGroupOrder)
-  onCommitProjectGroupOrderRef.current = onCommitProjectGroupOrder
+  const onCommitFloorGroupOrderRef = useRef(onCommitFloorGroupOrder)
+  onCommitFloorGroupOrderRef.current = onCommitFloorGroupOrder
   const rootDragRef = useRef({ rootProjectHeaderKeys, onCommitRootProjectOrder })
   useLayoutEffect(() => {
     rootDragRef.current = { rootProjectHeaderKeys, onCommitRootProjectOrder }
@@ -65,7 +62,7 @@ export function useRepoHeaderDrag({
   const autoscrollLastFrameTimeRef = useRef<number | null>(null)
   const autoscrollFrameIdRef = useRef<number | null>(null)
 
-  const dragSessionRef = useRef<ProjectHeaderDragSession | null>(null)
+  const dragSessionRef = useRef<FloorHeaderDragSession | null>(null)
   const clickSwallowTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const refreshHeaderRects = useCallback(() => {
@@ -75,12 +72,12 @@ export function useRepoHeaderDrag({
       return []
     }
     const rects = session.rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
+      ? measureRootFloorHeaderDragRects(
           container,
           session.rootProjectHeaderKeys,
-          session.rootProjectHeaderHostId
+          session.rootFloorHeaderHostId
         ).map((rect) => ({ ...rect, repoId: rect.key }))
-      : measureProjectHeaderDragRects(container, session.bucketKey)
+      : measureFloorHeaderDragRects(container, session.bucketKey)
     session.headerRects = rects
     return rects
   }, [])
@@ -92,7 +89,7 @@ export function useRepoHeaderDrag({
       if (!session || !container) {
         return null
       }
-      return computeProjectHeaderDropPreview({
+      return computeFloorHeaderDropPreview({
         pointerY,
         containerTop: container.getBoundingClientRect().top,
         scrollTop: container.scrollTop,
@@ -157,16 +154,16 @@ export function useRepoHeaderDrag({
         return
       }
 
-      commitProjectHeaderDragDrop({
+      commitFloorHeaderDragDrop({
         session,
         sidebarDropIndex,
         onCommitRootProjectOrder: rootDragRef.current.onCommitRootProjectOrder,
         orderedRepoIds: orderedIdsRef.current,
         repoById: repoByIdRef.current,
         liveRepos: getLiveReposRef.current(),
-        usesProjectGroupOrdering: usesProjectGroupOrderingRef.current,
+        usesFloorGroupOrdering: usesFloorGroupOrderingRef.current,
         onCommitRepoOrder: onCommitRepoOrderRef.current,
-        onCommitProjectGroupOrder: onCommitProjectGroupOrderRef.current
+        onCommitFloorGroupOrder: onCommitFloorGroupOrderRef.current
       })
     },
     [cancelAutoscroll]
@@ -306,7 +303,7 @@ export function useRepoHeaderDrag({
   }, [state.draggingRepoId])
 
   const onHandlePointerDown = useCallback((event: React.PointerEvent<HTMLElement>, repo: Repo) => {
-    const session = createProjectHeaderDragSession({
+    const session = createFloorHeaderDragSession({
       event,
       repo,
       rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,

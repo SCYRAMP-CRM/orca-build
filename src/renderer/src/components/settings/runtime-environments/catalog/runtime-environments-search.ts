@@ -12,7 +12,7 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
     ),
     description: translate(
       'auto.components.settings.runtime.environments.search.addShareDefault',
-      'Add a remote Orca server, share this computer, or choose where new projects open.'
+      'Add a remote Orca server, share this computer, or choose where new floors open.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -65,7 +65,7 @@ export const getRuntimeEnvironmentsSearchEntry = createLocalizedCatalog(
       ),
       ...translateSearchKeyword(
         'auto.components.settings.runtime.environments.search.newProjectsKeyword',
-        'new projects'
+        'new floors'
       ),
       // Retain the former setting name for existing users’ searches.
       ...translateSearchKeyword(

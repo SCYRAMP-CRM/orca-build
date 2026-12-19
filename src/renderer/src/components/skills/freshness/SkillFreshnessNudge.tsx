@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSkillFreshness } from '@/hooks/skills/freshness/useSkillFreshness'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { bundledSkillTargetKey } from '@/lib/skills/runtime/bundled-skill-target'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
@@ -23,7 +23,7 @@ type ActiveFreshnessNudge = {
 }
 
 export function SkillFreshnessNudge(): null {
-  const target = useActiveProjectSkillRuntime().bundledSkillTarget
+  const target = useActiveFloorSkillRuntime().bundledSkillTarget
   const targetKey = target ? bundledSkillTargetKey(target) : null
   const state = useSkillFreshness(target)
   const settingsLoaded = useAppStore((store) => store.settings !== null)

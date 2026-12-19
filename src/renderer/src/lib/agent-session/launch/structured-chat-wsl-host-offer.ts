@@ -18,7 +18,7 @@ import { wslHostAddRefusalMessage } from '@/components/sidebar/host-admission/ws
 import { openWslMoveDialogFor } from '@/components/wsl-move/wsl-move-entry'
 import {
   findWslHostForDistro,
-  wslMoveProjectOfWorkspace
+  wslMoveFloorOfWorkspace
 } from '@/components/wsl-move/wsl-move-scope-rows'
 import type { WslMoveRowRef } from '../../../../../shared/wsl-move/wsl-move-driver-types'
 import { isWslHostsSettingOn } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
@@ -26,7 +26,7 @@ import { isWslHostsSettingOn } from '../../../../../shared/remote-runtime/wsl-ho
 /** Flat so a shallow-compared selector can return it. */
 export type WslHostChatOffer = {
   distro: string
-  projectKind: WslMoveRowRef['kind']
+  floorKind: WslMoveRowRef['kind']
   projectId: string
   /** The distro is already a host and the setting is on, so only the move remains. */
   hostReady: boolean
@@ -41,8 +41,8 @@ export type WslHostChatAction = {
 
 /** This workspace's local WSL project, while this desktop can add WSL hosts; else null. */
 export type WslHostChatOfferState = Parameters<typeof readWslHostOfferGate>[0] & {
-  repos: Parameters<typeof wslMoveProjectOfWorkspace>[0]['repos']
-  folderWorkspaces?: Parameters<typeof wslMoveProjectOfWorkspace>[0]['folders']
+  repos: Parameters<typeof wslMoveFloorOfWorkspace>[0]['repos']
+  folderWorkspaces?: Parameters<typeof wslMoveFloorOfWorkspace>[0]['folders']
   runtimeEnvironments: Parameters<typeof findWslHostForDistro>[0]
 }
 
@@ -53,20 +53,20 @@ export function readWslHostChatOffer(
   if (!worktreeId || !readWslHostOfferGate(state).gateOpen) {
     return null
   }
-  const project = wslMoveProjectOfWorkspace(
+  const floor = wslMoveFloorOfWorkspace(
     { repos: state.repos, folders: selectFolderWorkspaces(state) ?? [] },
     worktreeId
   )
-  if (!project) {
+  if (!floor) {
     return null
   }
   return {
-    distro: project.distro,
-    projectKind: project.ref.kind,
-    projectId: project.ref.id,
+    distro: floor.distro,
+    floorKind: floor.ref.kind,
+    projectId: floor.ref.id,
     hostReady:
       isWslHostsSettingOn(state.settings) &&
-      findWslHostForDistro(state.runtimeEnvironments, project.distro) !== null
+      findWslHostForDistro(state.runtimeEnvironments, floor.distro) !== null
   }
 }
 
@@ -84,7 +84,7 @@ export function readWslHostChatOfferForLaunch(
 export function wslHostChatOfferText(t: Translate = translate): string {
   return t(
     'components.native-chat.explicitChatWslMoveToHost',
-    'Chat is not available in a WSL folder opened from Windows. Run the project on a WSL host to chat there, or open the agent in a terminal.'
+    'Chat is not available in a WSL folder opened from Windows. Run the floor on a WSL host to chat there, or open the agent in a terminal.'
   )
 }
 
@@ -105,7 +105,7 @@ export function wslHostChatOfferAction(
   t: Translate = translate,
   settingUpNow = false
 ): WslHostChatAction {
-  const only: WslMoveRowRef = { kind: offer.projectKind, id: offer.projectId }
+  const only: WslMoveRowRef = { kind: offer.floorKind, id: offer.projectId }
   return {
     label: settingUpNow
       ? t('auto.components.sidebar.AddWslHostFormPanel.adding', 'Setting up…')

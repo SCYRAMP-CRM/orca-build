@@ -23,9 +23,9 @@ export function ConnectorDefaultBotPicker(p: {
   const t = useTranslate()
   const elsewhere =
     p.defaultBotId && !p.bots.some((b) => b.id === p.defaultBotId) ? p.defaultBotId : null
-  const askLabel = p.askEachTimeLabel ?? t('bots.linear.account.askEachTime', 'Ask which bot')
+  const askLabel = p.askEachTimeLabel ?? t('bots.linear.account.askEachTime', 'Ask which agent')
   const otherLabel =
-    p.otherComputerLabel ?? t('bots.linear.account.otherComputer', 'A bot on another computer')
+    p.otherComputerLabel ?? t('bots.linear.account.otherComputer', 'An agent on another computer')
   return (
     <Select
       value={p.defaultBotId ?? ASK_EACH_TIME}

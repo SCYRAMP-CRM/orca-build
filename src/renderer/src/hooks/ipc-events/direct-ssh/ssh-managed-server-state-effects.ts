@@ -1,6 +1,6 @@
 import type {
   SshConnectionState,
-  SshManagedServerLinkedProject
+  SshManagedServerLinkedFloor
 } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
 import { splitWorktreeId } from '../../../../../shared/worktree/id'
@@ -83,7 +83,7 @@ function remountBridgedTabsOnce(targetId: string, next: ManagedServerStatus): vo
 
 type CatalogLoad = {
   environmentId: string
-  linked: readonly SshManagedServerLinkedProject[]
+  linked: readonly SshManagedServerLinkedFloor[]
   pending: boolean
   reconnectedWhilePending: boolean
 }
@@ -93,7 +93,7 @@ const catalogLoadByTarget = new Map<string, CatalogLoad>()
 function startManagedServerCatalogLoad(
   targetId: string,
   environmentId: string,
-  linked: readonly SshManagedServerLinkedProject[]
+  linked: readonly SshManagedServerLinkedFloor[]
 ): void {
   const load: CatalogLoad = { environmentId, linked, pending: true, reconnectedWhilePending: false }
   catalogLoadByTarget.set(targetId, load)
@@ -230,7 +230,7 @@ function linkedServerRepoIds(
   repos: readonly Repo[],
   targetId: string,
   environmentId: string,
-  linked: readonly SshManagedServerLinkedProject[]
+  linked: readonly SshManagedServerLinkedFloor[]
 ): Map<string, string> {
   const linkedPaths = new Set(linked.map((entry) => normalizeRuntimePathForComparison(entry.path)))
   const sshHostId = toSshExecutionHostId(targetId)

@@ -56,7 +56,7 @@ export const getAutomationTemplates = createLocalizedCatalog((): AutomationTempl
     ),
     description: translate(
       'auto.components.automations.automation.templates.513401db93',
-      'Prepare a weekly release risk summary from the current project state.'
+      'Prepare a weekly release risk summary from the current floor state.'
     ),
     name: translate(
       'auto.components.automations.automation.templates.releasePrep.name',

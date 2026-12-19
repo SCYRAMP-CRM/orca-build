@@ -275,19 +275,19 @@ export class WorkspaceLayoutStream {
     }
   }
 
-  private reconcile(reproject: boolean, liveRefs: ReadonlySet<string>): void {
-    const projected = reproject
+  private reconcile(refloor: boolean, liveRefs: ReadonlySet<string>): void {
+    const projected = refloor
       ? this.projection.projectChanged(this.hasStateWatcher)
       : { published: this.projection.published, changedKeys: null }
     const next = projected.published
     const recheckAll = this.recheckAll
     this.recheckAll = false
     const before = captureObservedShown(this.shown)
-    const phase = reproject ? 'reconcile' : 'reconcile-titles'
+    const phase = refloor ? 'reconcile' : 'reconcile-titles'
     const fresh = () => this.freshLayouts()
     const { removed, changed } = updateShownLayouts(this.shown, next, this.deps, {
       liveRefs,
-      reprojected: reproject,
+      reprojected: refloor,
       recheckAll,
       changedKeys: projected.changedKeys
     })
@@ -315,7 +315,7 @@ export class WorkspaceLayoutStream {
     }
     const frame = { type: 'records' as const, epoch: this.epoch, seq: ++this.seq, workspaces }
     this.deliver(frame)
-    notifyLayoutStreamState(this.shown, fresh, `${phase}-frame`, frame, before, !reproject)
+    notifyLayoutStreamState(this.shown, fresh, `${phase}-frame`, frame, before, !refloor)
   }
 
   private freshLayouts(): Map<string, PublishedWorkspaceLayout> {

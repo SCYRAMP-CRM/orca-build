@@ -173,7 +173,7 @@ export function getWorktreeParentPickerAnchor(
   return scope
 }
 
-export function shouldRemoveProjectFromContextMenu(
+export function shouldRemoveFloorFromContextMenu(
   repo: Pick<Repo, 'id'> | null | undefined,
   worktree: Pick<Worktree, 'isMainWorktree'>
 ): boolean {

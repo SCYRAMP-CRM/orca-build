@@ -77,10 +77,10 @@ export function listUncachedAgentSessionConversations(
 
 function projectAgentSessionConversations(
   state: AgentSessionStoreState,
-  project: (record: AgentSessionRecord) => AgentSessionConversationView
+  floor: (record: AgentSessionRecord) => AgentSessionConversationView
 ): AgentSessionConversationView[] {
   return [...state.records.values()]
-    .map(project)
+    .map(floor)
     .concat(
       [...state.unreadableRecords.values()].flatMap((row) =>
         row.conversation ? [row.conversation] : []

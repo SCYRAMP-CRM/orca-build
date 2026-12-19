@@ -1,30 +1,30 @@
 import { parseWslPath } from '../wsl/filesystem/unc-path-access'
 import { toLinuxPath } from '../../shared/file-access/wsl-paths'
-import type { ProjectExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
 
 export type HookRuntimeTarget = {
   wslDistro?: string | null
 }
 
 export function getHookRuntimeTarget(
-  projectRuntime?: ProjectExecutionRuntimeResolution | HookRuntimeTarget
+  floorRuntime?: FloorExecutionRuntimeResolution | HookRuntimeTarget
 ): HookRuntimeTarget | undefined {
-  if (!projectRuntime) {
+  if (!floorRuntime) {
     return undefined
   }
 
-  if ('status' in projectRuntime) {
-    if (projectRuntime.status === 'repair-required') {
-      return projectRuntime.repair.preferredRuntime.kind === 'wsl'
-        ? { wslDistro: projectRuntime.repair.preferredRuntime.distro }
+  if ('status' in floorRuntime) {
+    if (floorRuntime.status === 'repair-required') {
+      return floorRuntime.repair.preferredRuntime.kind === 'wsl'
+        ? { wslDistro: floorRuntime.repair.preferredRuntime.distro }
         : undefined
     }
-    return projectRuntime.runtime.kind === 'wsl'
-      ? { wslDistro: projectRuntime.runtime.distro }
+    return floorRuntime.runtime.kind === 'wsl'
+      ? { wslDistro: floorRuntime.runtime.distro }
       : undefined
   }
 
-  return projectRuntime.wslDistro ? { wslDistro: projectRuntime.wslDistro } : undefined
+  return floorRuntime.wslDistro ? { wslDistro: floorRuntime.wslDistro } : undefined
 }
 
 export function getHookWslContext(

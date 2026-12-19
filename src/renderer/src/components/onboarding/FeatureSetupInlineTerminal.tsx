@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, type KeyboardEvent } from 'react'
 import { track } from '@/diagnostics/telemetry/telemetry'
 import { notifyInstalledAgentSkillsChanged } from '@/hooks/skills/discovery/installed-agent-skill-discovery'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import {
   buildSkillCommandForRuntime,
   buildSkillSetupTerminalCommand
@@ -32,7 +32,7 @@ export function FeatureSetupInlineTerminal({
   const t = useTranslate()
   const terminalOpenedTrackedRef = useRef(false)
   const terminalInteractedTrackedRef = useRef(false)
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   const setupRuntime = runtimeContext ?? activeSkillRuntime
   const agentRuntime = getOnboardingFeatureSetupAgentRuntime(setupRuntime)
   const copiedCommand = buildSkillCommandForRuntime(command, agentRuntime)

@@ -11,7 +11,7 @@ import { parseWorkspaceKey } from '../../workspace/identity/workspace-scope'
 type HiddenRepoRow = Pick<Repo, 'id' | 'hiddenAt' | 'connectionId' | 'executionHostId'>
 
 /** A workspace row as the hidden-project check reads it; `hostId` is its own stamp, if any. */
-export type HiddenProjectRowRef = { repoId: string; hostId?: string | null }
+export type HiddenFloorRowRef = { repoId: string; hostId?: string | null }
 
 /** The user's own Hide project toggle. Projects lists read `isRepoHiddenFromProjects`. */
 export function isRepoHidden(repo: Pick<Repo, 'hiddenAt'> | null | undefined): boolean {
@@ -22,62 +22,62 @@ type HostedRepoRow = Pick<Repo, 'hiddenAt' | 'connectionId' | 'executionHostId'>
 
 // Hosts whose projects this window reaches but never lists: a shared agent's host, whose repos load
 // only for its workers' workspace pages (design G8). Set by the window that knows them.
-let projectsHiddenHosts: ReadonlySet<string> = new Set()
-let projectsHiddenRevision = 0
+let floorsHiddenHosts: ReadonlySet<string> = new Set()
+let floorsHiddenRevision = 0
 
 /** Moves whenever the projects-hidden hosts change; caches of hidden-project reads key on it. */
-export function projectsHiddenHostsRevision(): number {
-  return projectsHiddenRevision
+export function floorsHiddenHostsRevision(): number {
+  return floorsHiddenRevision
 }
 
-export function setProjectsHiddenHosts(hostIds: ReadonlySet<ExecutionHostId>): void {
-  projectsHiddenHosts = hostIds
-  projectsHiddenRevision += 1
+export function setFloorsHiddenHosts(hostIds: ReadonlySet<ExecutionHostId>): void {
+  floorsHiddenHosts = hostIds
+  floorsHiddenRevision += 1
 }
 
 /** Whether `hostId` is a host whose projects are never listed here (a shared agent's host). */
-export function isProjectsHiddenHost(hostId: string | null | undefined): boolean {
-  return !!hostId && projectsHiddenHosts.has(hostId)
+export function isFloorsHiddenHost(hostId: string | null | undefined): boolean {
+  return !!hostId && floorsHiddenHosts.has(hostId)
 }
 
 /** Whether a repo is on a host whose projects are never listed here; false for unstamped repos. */
-export function isRepoOnProjectsHiddenHost(
+export function isRepoOnFloorsHiddenHost(
   repo: Pick<Repo, 'connectionId' | 'executionHostId'>,
-  hosts: ReadonlySet<string> = projectsHiddenHosts
+  hosts: ReadonlySet<string> = floorsHiddenHosts
 ) {
   return hosts.size > 0 && hosts.has(getRepoExecutionHostIdOrDefault(repo, LOCAL_EXECUTION_HOST_ID))
 }
 
 /** Whether the user hid every project they have; a shared host's projects are not theirs to show. */
-export function everyUserProjectHidden(repos: readonly HostedRepoRow[]): boolean {
+export function everyUserFloorHidden(repos: readonly HostedRepoRow[]): boolean {
   const managed = userManagedRepos(repos)
   return managed.length > 0 && managed.every(isRepoHidden)
 }
 
 /** The one "kept out of Projects" check: hidden by the user, or on a host whose projects aren't listed. */
-export function isRepoHiddenFromProjects(repo: HostedRepoRow | null | undefined): boolean {
-  return !!repo && (isRepoHidden(repo) || isRepoOnProjectsHiddenHost(repo))
+export function isRepoHiddenFromFloors(repo: HostedRepoRow | null | undefined): boolean {
+  return !!repo && (isRepoHidden(repo) || isRepoOnFloorsHiddenHost(repo))
 }
 
 /** The repos this user configures here: never a projects-hidden host's (its owner's to manage). */
 export function userManagedRepos<R extends Pick<Repo, 'connectionId' | 'executionHostId'>>(
   repos: readonly R[],
-  hosts: ReadonlySet<string> = projectsHiddenHosts
+  hosts: ReadonlySet<string> = floorsHiddenHosts
 ): readonly R[] {
-  const onHidden = (repo: R) => isRepoOnProjectsHiddenHost(repo, hosts)
+  const onHidden = (repo: R) => isRepoOnFloorsHiddenHost(repo, hosts)
   return repos.some(onHidden) ? repos.filter((repo) => !onHidden(repo)) : repos
 }
 
 /** Hidden projects, host-qualified: hiding one host's copy leaves the others listed. */
-export type HiddenProjects = {
+export type HiddenFloors = {
   readonly any: boolean
   /** The row's own host copy is hidden. */
-  isRowHidden: (row: HiddenProjectRowRef) => boolean
+  isRowHidden: (row: HiddenFloorRowRef) => boolean
   /** Every copy of the project is hidden, so nothing of it is listed (stale filter ids). */
   isProjectHidden: (repoId: string) => boolean
 }
 
-export const NO_HIDDEN_PROJECTS: HiddenProjects = {
+export const NO_HIDDEN_PROJECTS: HiddenFloors = {
   any: false,
   isRowHidden: () => false,
   isProjectHidden: () => false
@@ -85,7 +85,7 @@ export const NO_HIDDEN_PROJECTS: HiddenProjects = {
 
 const cache = new WeakMap<
   readonly HiddenRepoRow[],
-  { defaultHostId: ExecutionHostId; revision: number; hidden: HiddenProjects }
+  { defaultHostId: ExecutionHostId; revision: number; hidden: HiddenFloors }
 >()
 
 const rowKey = (repoId: string, hostId: ExecutionHostId): string => `${hostId}\0${repoId}`
@@ -95,16 +95,16 @@ const rowKey = (repoId: string, hostId: ExecutionHostId): string => `${hostId}\0
  * unstamped row belongs to its project's only copy, else to `defaultHostId`, never to whichever
  * copy a bare-id lookup happens to return.
  */
-export function indexHiddenProjects(
+export function indexHiddenFloors(
   repos: readonly HiddenRepoRow[],
   defaultHostId: ExecutionHostId
-): HiddenProjects {
+): HiddenFloors {
   const cached = cache.get(repos)
-  if (cached?.defaultHostId === defaultHostId && cached.revision === projectsHiddenRevision) {
+  if (cached?.defaultHostId === defaultHostId && cached.revision === floorsHiddenRevision) {
     return cached.hidden
   }
   // A hidden host hides repos that carry no hiddenAt of their own, so only no hidden hosts allows the shortcut.
-  let anyHidden = projectsHiddenHosts.size > 0
+  let anyHidden = floorsHiddenHosts.size > 0
   for (let i = 0; !anyHidden && i < repos.length; i += 1) {
     if (isRepoHidden(repos[i])) {
       anyHidden = true
@@ -114,7 +114,7 @@ export function indexHiddenProjects(
   if (!anyHidden) {
     cache.set(repos, {
       defaultHostId,
-      revision: projectsHiddenRevision,
+      revision: floorsHiddenRevision,
       hidden: NO_HIDDEN_PROJECTS
     })
     return NO_HIDDEN_PROJECTS
@@ -130,13 +130,13 @@ export function indexHiddenProjects(
     } else {
       hostsByRepoId.set(repo.id, [hostId])
     }
-    if (isRepoHidden(repo) || projectsHiddenHosts.has(hostId)) {
+    if (isRepoHidden(repo) || floorsHiddenHosts.has(hostId)) {
       hiddenKeys.add(rowKey(repo.id, hostId))
     } else {
       listedRepoIds.add(repo.id)
     }
   }
-  const hidden: HiddenProjects =
+  const hidden: HiddenFloors =
     hiddenKeys.size === 0
       ? NO_HIDDEN_PROJECTS
       : {
@@ -150,7 +150,7 @@ export function indexHiddenProjects(
           },
           isProjectHidden: (repoId) => hostsByRepoId.has(repoId) && !listedRepoIds.has(repoId)
         }
-  cache.set(repos, { defaultHostId, revision: projectsHiddenRevision, hidden })
+  cache.set(repos, { defaultHostId, revision: floorsHiddenRevision, hidden })
   return hidden
 }
 
@@ -194,15 +194,15 @@ export function isListedByFolderWorkspace(
 
 /** Drops hidden rows; returns the same array when nothing is hidden so memoized readers stay stable. */
 export function withoutHiddenRepos<R extends HostedRepoRow>(repos: readonly R[]): readonly R[] {
-  return repos.some(isRepoHiddenFromProjects)
-    ? repos.filter((repo) => !isRepoHiddenFromProjects(repo))
+  return repos.some(isRepoHiddenFromFloors)
+    ? repos.filter((repo) => !isRepoHiddenFromFloors(repo))
     : repos
 }
 
 /** Filter ids whose every copy is hidden select nothing visible; drop them rather than show an empty list. */
 export function withoutHiddenFilterRepoIds(
   filterRepoIds: readonly string[],
-  hidden: HiddenProjects
+  hidden: HiddenFloors
 ): readonly string[] {
   return hidden.any && filterRepoIds.some(hidden.isProjectHidden)
     ? filterRepoIds.filter((id) => !hidden.isProjectHidden(id))
@@ -210,8 +210,8 @@ export function withoutHiddenFilterRepoIds(
 }
 
 /** The two row-filter facts every workspace list reads, from the one shared check. */
-export function hiddenProjectRowFacts(hidden: HiddenProjects): {
-  isInHiddenProject: (row: HiddenProjectRowRef) => boolean
+export function hiddenFloorRowFacts(hidden: HiddenFloors): {
+  isInHiddenProject: (row: HiddenFloorRowRef) => boolean
   isProjectHidden: (repoId: string) => boolean
 } {
   return { isInHiddenProject: hidden.isRowHidden, isProjectHidden: hidden.isProjectHidden }
@@ -230,7 +230,10 @@ export function pickerRepos<R extends Pick<Repo, 'id'> & HostedRepoRow>(
   repos: readonly R[],
   chosenRepoId?: string | null
 ): readonly R[] {
-  return repos.some(isRepoHiddenFromProjects)
-    ? repos.filter((repo) => !isRepoHiddenFromProjects(repo) || repo.id === chosenRepoId)
+  return repos.some(isRepoHiddenFromFloors)
+    ? repos.filter((repo) => !isRepoHiddenFromFloors(repo) || repo.id === chosenRepoId)
     : repos
 }
+
+/** Compatibility for existing mobile and extension clients. */
+export type { HiddenFloors as HiddenProjects }

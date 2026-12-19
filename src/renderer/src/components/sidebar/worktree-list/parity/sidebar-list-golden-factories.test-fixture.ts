@@ -1,6 +1,6 @@
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { PRState } from '../../../../../../shared/github/pull-requests/pull-request-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -64,11 +64,7 @@ export function repo(id: string, displayName: string, overrides: Partial<Repo> =
   }
 }
 
-export function group(
-  id: string,
-  name: string,
-  overrides: Partial<ProjectGroup> = {}
-): ProjectGroup {
+export function group(id: string, name: string, overrides: Partial<FloorGroup> = {}): FloorGroup {
   return {
     id,
     name,
@@ -86,12 +82,12 @@ export function group(
 
 export function folder(
   id: string,
-  projectGroupId: string,
+  floorGroupId: string,
   overrides: Partial<FolderWorkspace> = {}
 ): FolderWorkspace {
   return {
     id,
-    projectGroupId,
+    projectGroupId: floorGroupId,
     name: id,
     folderPath: `/folders/${id}`,
     connectionId: null,

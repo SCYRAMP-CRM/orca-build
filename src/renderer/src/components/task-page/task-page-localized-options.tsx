@@ -157,13 +157,13 @@ export const getJiraPresets = createLocalizedCatalog((): JiraPreset[] => [
 export const getGitHubModeButtons = createLocalizedCatalog((): GitHubModeButton[] => [
   { id: 'prs', label: translate('auto.components.TaskPage.137e2a8a01', 'PRs') },
   { id: 'issues', label: translate('auto.components.TaskPage.dfc0c79bd8', 'Issues') },
-  { id: 'project', label: translate('auto.components.TaskPage.727069bee5', 'Projects') }
+  { id: 'project', label: translate('auto.components.TaskPage.727069bee5', 'Floors') }
 ])
 
 export const getLinearModeOptions = createLocalizedCatalog(
   (): { id: LinearMode; label: string }[] => [
     { id: 'issues', label: translate('auto.components.TaskPage.dfc0c79bd8', 'Issues') },
-    { id: 'projects', label: translate('auto.components.TaskPage.727069bee5', 'Projects') },
+    { id: 'projects', label: translate('auto.components.TaskPage.727069bee5', 'Floors') },
     { id: 'views', label: translate('auto.components.TaskPage.e78ec261ed', 'Views') },
     {
       id: 'in-orca',

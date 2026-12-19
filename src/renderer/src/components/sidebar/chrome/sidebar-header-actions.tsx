@@ -8,11 +8,11 @@ import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLa
 import { useTranslate } from '@/i18n/use-translate'
 import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import type { AddRepoDialogEntryRequest } from '../project-admission/dialog/add-repo-dialog-types'
-import { AddProjectMenu } from '../project-admission/menu/AddProjectMenu'
+import { AddFloorMenu } from '../project-admission/menu/AddProjectMenu'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
 import { SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS } from '../sidebar-header-reveal'
 
-function AddProjectButton({
+function AddFloorButton({
   preserveWorkspaceBoardOpen,
   onMenuOpenChange
 }: {
@@ -21,7 +21,7 @@ function AddProjectButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const openModal = useAppStore((s) => s.openModal)
-  const label = t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')
+  const label = t('auto.components.sidebar.SidebarHeader.addProject', 'Add floor')
   const handleOpenEntryRequest = useCallback(
     (entryRequest: AddRepoDialogEntryRequest) => {
       openModal('add-repo', { entryRequest })
@@ -30,7 +30,7 @@ function AddProjectButton({
   )
 
   return (
-    <AddProjectMenu
+    <AddFloorMenu
       side="bottom"
       align="start"
       tooltipLabel={label}
@@ -49,7 +49,7 @@ function AddProjectButton({
       >
         <FolderPlus className="size-3.5" strokeWidth={2.25} />
       </Button>
-    </AddProjectMenu>
+    </AddFloorMenu>
   )
 }
 
@@ -109,7 +109,7 @@ export function SidebarHeaderActions({
 }): React.JSX.Element {
   const openMenusRef = useRef({ options: false, addProject: false })
   const [optionsOpen, setOptionsOpen] = useState(false)
-  const [addProjectOpen, setAddProjectOpen] = useState(false)
+  const [addFloorOpen, setAddFloorOpen] = useState(false)
   const keptHintOpen = useAppStore((s) => s.worktreeCardsIntroKeptHintOpen)
   const updateMenuOpen = useCallback(
     (menu: 'options' | 'addProject', open: boolean) => {
@@ -117,7 +117,7 @@ export function SidebarHeaderActions({
       if (menu === 'options') {
         setOptionsOpen(open)
       } else {
-        setAddProjectOpen(open)
+        setAddFloorOpen(open)
       }
       onWorkspaceBoardMenuOpenChange(
         openMenusRef.current.options || openMenusRef.current.addProject
@@ -157,10 +157,10 @@ export function SidebarHeaderActions({
               className={cn(
                 'flex shrink-0 items-center',
                 SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS,
-                addProjectOpen && 'can-hover:opacity-100'
+                addFloorOpen && 'can-hover:opacity-100'
               )}
             >
-              <AddProjectButton
+              <AddFloorButton
                 preserveWorkspaceBoardOpen
                 onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
               />

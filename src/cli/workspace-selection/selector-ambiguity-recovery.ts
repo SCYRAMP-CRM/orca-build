@@ -8,7 +8,7 @@ export type SelectorAmbiguityRecovery = {
 const EXACT_FORMS = {
   repo: {
     forms:
-      'id:<repo-id> or path:<absolute-path>; if two hosts share that id or path, use --project <id> --host <host> where the command takes them',
+      'id:<repo-id> or path:<absolute-path>; if two hosts share that id or path, use --floor <id> --host <host> where the command takes them',
     list: 'orca repo list --json',
     noun: 'project'
   },

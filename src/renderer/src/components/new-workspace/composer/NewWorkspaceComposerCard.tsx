@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
 import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-shortcut'
-import { resolveProjectCloneUrlPrefill } from '@/lib/workspace/creation/project-clone-url-prefill'
+import { resolveFloorCloneUrlPrefill } from '@/lib/workspace/creation/project-clone-url-prefill'
 import { useContextualTour } from '@/components/contextual-tours/use-contextual-tour'
 import {
   AddRemoteHostDialog,
@@ -24,14 +24,14 @@ import { NewWorkspaceComposerAgentSection } from './NewWorkspaceComposerAgentSec
 import { NewWorkspaceComposerFooter } from './NewWorkspaceComposerFooter'
 import { NewWorkspaceComposerNameSection } from './NewWorkspaceComposerNameSection'
 import { ComposerMemberBaseBranchesSection } from '../branch-selection/ComposerMemberBaseBranchesSection'
-import { NewWorkspaceComposerProjectSection } from './NewWorkspaceComposerProjectSection'
+import { NewWorkspaceComposerFloorSection } from './NewWorkspaceComposerProjectSection'
 import {
   EMPTY_EPHEMERAL_VM_RECIPES,
   EMPTY_PROJECT_HOST_SETUP_OPTIONS,
   EMPTY_PROJECT_OPTIONS,
   type NewWorkspaceComposerCardProps
 } from './new-workspace-composer-card-props'
-import type { NeedsSetupProjectHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
+import type { NeedsSetupFloorHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
 import { toastHostConnectFailure } from './new-workspace-composer-host-connect-failure'
 import { getSshStatusLabel } from './new-workspace-composer-ssh-status'
 import { useNewWorkspaceComposerFileDrop } from './use-new-workspace-composer-file-drop'
@@ -39,13 +39,13 @@ import { useComposerFileDragOver } from './use-composer-file-drag-over'
 import { buildDefaultAgentSettingsUpdate } from '../../../../../shared/agent-launch/choices/default-agent-settings'
 
 // Lazy-load the project-location browser outside boot; warming shares this module entry with the click.
-const loadSetProjectLocationDialog = (): Promise<typeof SetProjectLocationDialogModule> =>
+const loadSetFloorLocationDialog = (): Promise<typeof SetProjectLocationDialogModule> =>
   import('@/components/new-workspace/project-location/SetProjectLocationDialog')
 
-const SetProjectLocationDialog = lazyWithRetry(
+const SetFloorLocationDialog = lazyWithRetry(
   () =>
-    loadSetProjectLocationDialog().then((module) => ({
-      default: module.SetProjectLocationDialog
+    loadSetFloorLocationDialog().then((module) => ({
+      default: module.SetFloorLocationDialog
     })),
   { reloadKey: 'set-project-location-dialog' }
 )
@@ -65,7 +65,7 @@ export default function NewWorkspaceComposerCard(
     eligibleRepos,
     repoId,
     selectedRepoIsGit,
-    onProjectHostSetupChange,
+    onFloorHostSetupChange,
     selectedRepoSshStatus,
     setupConfig,
     setupControlsEnabled = true,
@@ -79,8 +79,8 @@ export default function NewWorkspaceComposerCard(
     onAddProjectEntryRequest,
     onNestedDialogOpenChange
   } = props
-  const projectOptions = props.projectOptions ?? EMPTY_PROJECT_OPTIONS
-  const projectHostSetupOptions = props.projectHostSetupOptions ?? EMPTY_PROJECT_HOST_SETUP_OPTIONS
+  const floorOptions = props.projectOptions ?? EMPTY_PROJECT_OPTIONS
+  const floorHostSetupOptions = props.projectHostSetupOptions ?? EMPTY_PROJECT_HOST_SETUP_OPTIONS
   const ephemeralVmRecipes = props.ephemeralVmRecipes ?? EMPTY_EPHEMERAL_VM_RECIPES
   const { isFileDragOver, dragHandlers } = useComposerFileDragOver()
   const attachDropOwner = useNewWorkspaceComposerFileDrop({
@@ -93,11 +93,11 @@ export default function NewWorkspaceComposerCard(
   const activeModal = useAppStore((state) => state.activeModal)
   const defaultTuiAgent = useAppStore((state) => state.settings?.defaultTuiAgent ?? null)
   const updateSettings = useAppStore((state) => state.updateSettings)
-  const projects = useAppStore((state) => state.projects)
+  const floors = useAppStore((state) => state.projects)
   const repos = useAppStore((state) => state.repos)
   const nameInputFocusFrameRef = React.useRef<number | null>(null)
   const branchNameInputId = React.useId()
-  const projectDescriptionId = React.useId()
+  const floorDescriptionId = React.useId()
   const [sparseDraftState, setSparseDraftState] = React.useState<SparsePresetDraftState>('idle')
   const sparseHasUnsavedChanges = sparseDraftState === 'unsaved'
   const [addRemoteHostMode, setAddRemoteHostMode] = React.useState<AddRemoteHostMode | null>(null)
@@ -115,35 +115,35 @@ export default function NewWorkspaceComposerCard(
     [onNestedDialogOpenChange]
   )
   const [setLocationOption, setSetLocationOption] =
-    React.useState<NeedsSetupProjectHostOption | null>(null)
+    React.useState<NeedsSetupFloorHostOption | null>(null)
   // Retain the dialog while its cleared option drives the close animation.
   const [setLocationDialogMounted, setSetLocationDialogMounted] = React.useState(false)
 
   const selectedRepo = eligibleRepos.find((candidate) => candidate.id === repoId)
   const selectedRepoName = selectedRepo?.displayName ?? selectedRepo?.path ?? 'This project'
-  const selectedProjectName =
-    projectOptions.find((candidate) => candidate.id === selectedProjectId)?.displayName ??
+  const selectedFloorName =
+    floorOptions.find((candidate) => candidate.id === selectedProjectId)?.displayName ??
     selectedRepoName
-  const defaultCloneUrl = resolveProjectCloneUrlPrefill(projects, repos, selectedProjectId)
-  const readyProjectHostSetupOptions = projectHostSetupOptions.filter(
+  const defaultCloneUrl = resolveFloorCloneUrlPrefill(floors, repos, selectedProjectId)
+  const readyFloorHostSetupOptions = floorHostSetupOptions.filter(
     (option) => option.kind === 'ready'
   )
-  const needsSetupProjectHostSetupOptions = projectHostSetupOptions.filter(
+  const needsSetupFloorHostSetupOptions = floorHostSetupOptions.filter(
     (option) => option.kind === 'needs-setup'
   )
   // Warm when a usable Set location row appears so reading the picker overlaps the chunk load.
-  const hasSetLocationOption = needsSetupProjectHostSetupOptions.some(
+  const hasSetLocationOption = needsSetupFloorHostSetupOptions.some(
     (option) => option.canSetLocation
   )
   React.useEffect(() => {
     if (hasSetLocationOption) {
-      void loadSetProjectLocationDialog().catch(() => {})
+      void loadSetFloorLocationDialog().catch(() => {})
     }
   }, [hasSetLocationOption])
   const shouldShowRunTargetPicker =
-    readyProjectHostSetupOptions.length > 0 ||
+    readyFloorHostSetupOptions.length > 0 ||
     ephemeralVmRecipes.length > 0 ||
-    needsSetupProjectHostSetupOptions.length > 0
+    needsSetupFloorHostSetupOptions.length > 0
   const sshStatusLabel = selectedRepoSshStatus
     ? getSshStatusLabel(selectedRepoSshStatus)
     : t('auto.components.NewWorkspaceComposerCard.notConnected', 'Not connected')
@@ -180,14 +180,14 @@ export default function NewWorkspaceComposerCard(
       nameInputRef?.current?.focus()
     })
   }, [cancelNameInputFocusFrame, nameInputRef])
-  const handleAddProject = React.useCallback((): void => {
+  const handleAddFloor = React.useCallback((): void => {
     if (onAddProjectOverride) {
       onAddProjectOverride()
       return
     }
     openModal('add-repo')
   }, [onAddProjectOverride, openModal])
-  const handleAddProjectEntryRequest = React.useCallback(
+  const handleAddFloorEntryRequest = React.useCallback(
     (entryRequest: AddRepoDialogEntryRequest): void => {
       if (onAddProjectEntryRequest) {
         onAddProjectEntryRequest(entryRequest)
@@ -198,7 +198,7 @@ export default function NewWorkspaceComposerCard(
     [onAddProjectEntryRequest, openModal]
   )
   const handleSetLocation = React.useCallback(
-    (option: NeedsSetupProjectHostOption): void => {
+    (option: NeedsSetupFloorHostOption): void => {
       setSetLocationDialogMounted(true)
       setSetLocationOption(option)
       onNestedDialogOpenChange?.(true)
@@ -212,12 +212,12 @@ export default function NewWorkspaceComposerCard(
   const handleSetLocationReady = React.useCallback(
     (setupId: string): void => {
       handleSetLocationClose()
-      onProjectHostSetupChange?.(setupId)
+      onFloorHostSetupChange?.(setupId)
     },
-    [handleSetLocationClose, onProjectHostSetupChange]
+    [handleSetLocationClose, onFloorHostSetupChange]
   )
   const handleConnectRunTargetHost = React.useCallback(
-    async (option: NeedsSetupProjectHostOption): Promise<void> => {
+    async (option: NeedsSetupFloorHostOption): Promise<void> => {
       const action = option.connectAction
       if (!action) {
         return
@@ -263,7 +263,7 @@ export default function NewWorkspaceComposerCard(
 
   useContextualTour(
     'workspace-creation',
-    projectOptions.length > 0 && Boolean(selectedProjectId),
+    floorOptions.length > 0 && Boolean(selectedProjectId),
     contextualTourSource ??
       (activeModal === 'new-workspace-composer'
         ? 'workspace_creation_modal'
@@ -288,19 +288,19 @@ export default function NewWorkspaceComposerCard(
       )}
     >
       <div className={cn('min-h-0 min-w-0 space-y-4 pt-3', contentClassName)}>
-        <NewWorkspaceComposerProjectSection
+        <NewWorkspaceComposerFloorSection
           {...props}
           disabled={sparseHasUnsavedChanges}
-          projectOptions={projectOptions}
-          projectHostSetupOptions={projectHostSetupOptions}
+          projectOptions={floorOptions}
+          projectHostSetupOptions={floorHostSetupOptions}
           ephemeralVmRecipes={ephemeralVmRecipes}
-          projectDescriptionId={projectDescriptionId}
-          onAddProject={handleAddProject}
-          onAddProjectEntryRequest={handleAddProjectEntryRequest}
+          projectDescriptionId={floorDescriptionId}
+          onAddProject={handleAddFloor}
+          onAddProjectEntryRequest={handleAddFloorEntryRequest}
           handleOpenRemoteHostDialog={handleRemoteHostModeChange}
           focusNameInput={focusNameInput}
           shouldShowRunTargetPicker={shouldShowRunTargetPicker}
-          handleProjectHostSetupChange={(setupId) => onProjectHostSetupChange?.(setupId)}
+          handleProjectHostSetupChange={(setupId) => onFloorHostSetupChange?.(setupId)}
           handleAddSshHost={() => handleRemoteHostModeChange('ssh')}
           handleAddRemoteServer={() => handleRemoteHostModeChange('server')}
           handleAddWslDistro={(distro) => {
@@ -311,7 +311,7 @@ export default function NewWorkspaceComposerCard(
           handleSetLocation={handleSetLocation}
           sshStatusLabel={sshStatusLabel}
           connectButtonLabel={connectButtonLabel}
-          selectedProjectName={selectedProjectName}
+          selectedProjectName={selectedFloorName}
         />
         <NewWorkspaceComposerNameSection {...props} onNamePlainEnter={handleNamePlainEnter} />
         <ComposerMemberBaseBranchesSection
@@ -364,9 +364,9 @@ export default function NewWorkspaceComposerCard(
       />
       {setLocationDialogMounted ? (
         <React.Suspense fallback={null}>
-          <SetProjectLocationDialog
+          <SetFloorLocationDialog
             option={setLocationOption}
-            projectName={selectedProjectName}
+            projectName={selectedFloorName}
             projectKind={selectedRepoIsGit ? 'git' : 'folder'}
             defaultCloneUrl={defaultCloneUrl}
             onClose={handleSetLocationClose}

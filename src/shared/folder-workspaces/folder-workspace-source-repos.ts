@@ -5,37 +5,37 @@ import {
   normalizeExecutionHostId,
   type ExecutionHostId
 } from '../execution-host/execution-host'
-import { getProjectGroupSubtreeIds } from '../project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../project/groups/project-groups'
 import { isGitRepoKind } from '../repository/repo-kind'
 
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 
 const EMPTY_REPOS: Repo[] = []
 
-function getProjectGroupExecutionHostId(projectGroup: ProjectGroup): ExecutionHostId {
-  const executionHostId = normalizeExecutionHostId(projectGroup.executionHostId)
+function getFloorGroupExecutionHostId(floorGroup: FloorGroup): ExecutionHostId {
+  const executionHostId = normalizeExecutionHostId(floorGroup.executionHostId)
   if (executionHostId) {
     return executionHostId
   }
-  return getConnectionExecutionHostId(projectGroup.connectionId)
+  return getConnectionExecutionHostId(floorGroup.connectionId)
 }
 
 export function getFolderSourceRepos(
   repos: readonly Repo[],
-  projectGroups: readonly ProjectGroup[],
-  projectGroup: ProjectGroup | null
+  floorGroups: readonly FloorGroup[],
+  floorGroup: FloorGroup | null
 ): Repo[] {
-  if (!projectGroup?.parentPath) {
+  if (!floorGroup?.parentPath) {
     return EMPTY_REPOS
   }
-  const folderPath = projectGroup.parentPath
-  const groupIds = getProjectGroupSubtreeIds(projectGroups, projectGroup.id)
-  const projectGroupHostId = getProjectGroupExecutionHostId(projectGroup)
+  const folderPath = floorGroup.parentPath
+  const groupIds = getFloorGroupSubtreeIds(floorGroups, floorGroup.id)
+  const floorGroupHostId = getFloorGroupExecutionHostId(floorGroup)
   return repos.filter(
     (repo) =>
       isGitRepoKind(repo) &&
-      getRepoExecutionHostId(repo) === projectGroupHostId &&
+      getRepoExecutionHostId(repo) === floorGroupHostId &&
       ((typeof repo.projectGroupId === 'string' && groupIds.has(repo.projectGroupId)) ||
         isPathInsideOrEqual(folderPath, repo.path))
   )

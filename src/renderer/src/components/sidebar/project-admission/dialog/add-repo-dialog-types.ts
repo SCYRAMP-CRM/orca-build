@@ -3,7 +3,7 @@ import type { WslHostWindowsDriveRefusal } from '../../../../../../shared/remote
 
 export type AddRepoDialogStep = 'add' | 'clone' | 'remote' | 'server-path' | 'create' | 'nested'
 
-export type AddProjectMenuAction = 'browse' | 'clone' | 'create'
+export type AddFloorMenuAction = 'browse' | 'clone' | 'create'
 
 export type AddRepoDialogEntryRequest =
   | {
@@ -32,7 +32,7 @@ export type AddRepoDialogEntryRequest =
       refusal: WslHostWindowsDriveRefusal
     }
 
-export function defaultProjectGroupNameForPath(path: string): string {
+export function defaultFloorGroupNameForPath(path: string): string {
   return (
     path
       .replace(/[\\/]+$/g, '')

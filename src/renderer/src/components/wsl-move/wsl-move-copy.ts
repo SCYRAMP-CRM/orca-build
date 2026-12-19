@@ -13,7 +13,7 @@ import {
 export function wslMoveChatsStayCopy(t: Translate = translate): string {
   return t(
     'wslMove.preview.chatsStay',
-    'Existing chats stay on this computer. New chats in this project start on the WSL host.'
+    'Existing chats stay on this computer. New chats in this floor start on the WSL host.'
   )
 }
 
@@ -40,12 +40,12 @@ export function wslMoveRefusalMessage(
   switch (refusal.code) {
     case 'wsl_move_unavailable':
       if (refusal.detail === 'preview-failed') {
-        return t('wslMove.refusal.previewFailed', 'Orca could not check these projects. Try again.')
+        return t('wslMove.refusal.previewFailed', 'Orca could not check these floors. Try again.')
       }
       if (refusal.detail === WSL_MOVE_MAPPED_DRIVE_UNVERIFIABLE_DETAIL) {
         return t(
           'wslMove.refusal.mappedDriveUnverifiable',
-          'Orca could not check a drive letter some projects are saved on. Make sure the drive is connected, then try again.'
+          'Orca could not check a drive letter some floors are saved on. Make sure the drive is connected, then try again.'
         )
       }
       if (refusal.detail === 'start-failed') {
@@ -56,7 +56,7 @@ export function wslMoveRefusalMessage(
       }
       return t(
         'wslMove.refusal.unavailable',
-        'Moving projects to a WSL host is not available in this window.'
+        'Moving floors to a WSL host is not available in this window.'
       )
     case 'wsl_move_already_running':
       return t(
@@ -67,7 +67,7 @@ export function wslMoveRefusalMessage(
     case 'wsl_move_undo_running':
       return t(
         'wslMove.refusal.undoRunning',
-        'A project is coming back from {{distro}}. Try again once that finishes.',
+        'A floor is coming back from {{distro}}. Try again once that finishes.',
         { distro }
       )
     case 'wsl_move_already_in_flight':
@@ -86,18 +86,18 @@ export function wslMoveRefusalMessage(
       if (refusal.refused?.length) {
         return t(
           'wslMove.refusal.nothingMovable',
-          'None of these projects can move to the {{distro}} host yet. Each one says why.',
+          'None of these floors can move to the {{distro}} host yet. Each one says why.',
           { distro }
         )
       }
-      return t('wslMove.refusal.nothingNew', 'These projects are already on the {{distro}} host.', {
+      return t('wslMove.refusal.nothingNew', 'These floors are already on the {{distro}} host.', {
         distro
       })
     case 'wsl_move_host_unavailable':
       return refusal.detail === 'destination_changed'
         ? t(
             'wslMove.refusal.destinationChanged',
-            'Earlier projects from {{distro}} moved to a different WSL host. Connect that host to move more.',
+            'Earlier floors from {{distro}} moved to a different WSL host. Connect that host to move more.',
             { distro }
           )
         : t(
@@ -110,36 +110,36 @@ export function wslMoveRefusalMessage(
     case 'wsl_move_terminals_blocked':
       return t(
         'wslMove.refusal.terminalsBlocked',
-        'Some terminals, agents or automations in these projects are busy. Nothing was moved.'
+        'Some terminals, agents or automations in these floors are busy. Nothing was moved.'
       )
     case 'wsl_move_export_incomplete':
       if (context === 'preview') {
         return t(
           'wslMove.refusal.exportIncompletePreview',
-          "Some saved state in these projects can't move yet:"
+          "Some saved state in these floors can't move yet:"
         )
       }
       return t(
         'wslMove.refusal.exportIncomplete',
-        'Some saved state in these projects cannot move yet, so nothing was moved:'
+        'Some saved state in these floors cannot move yet, so nothing was moved:'
       )
     case 'wsl_move_manifest_too_large':
       return (
         refusal.message ??
         t(
           'wslMove.refusal.tooLarge',
-          'These projects have too much saved state to move in one step. Move fewer projects at a time.'
+          'These floors have too much saved state to move in one step. Move fewer floors at a time.'
         )
       )
     case 'wsl_move_pause_failed':
       return t(
         'wslMove.refusal.pauseFailed',
-        'Orca could not pause the terminals in these projects, so nothing was moved. Paused terminals start again when you open them. Try again.'
+        'Orca could not pause the terminals in these floors, so nothing was moved. Paused terminals start again when you open them. Try again.'
       )
     case 'wsl_move_scope_changed':
       return t(
         'wslMove.refusal.scopeChanged',
-        'A project changed while the move was getting ready, so nothing was moved. Check the projects and try again.'
+        'A floor changed while the move was getting ready, so nothing was moved. Check the floors and try again.'
       )
     case 'wsl_move_cancelled':
       return t('wslMove.refusal.cancelled', 'Move cancelled. Nothing was moved.')

@@ -126,7 +126,7 @@ type ProgramStatusProjector = {
   }
 }
 
-export function createProgramStatusProjector(now: () => number = Date.now): ProgramStatusProjector {
+export function createProgramStatusFlooror(now: () => number = Date.now): ProgramStatusProjector {
   const scan = createProgramStatusOscScanner()
   const records = new ProgramStatusRecordSet()
   let lastRoot: RootProjection | null = null
@@ -209,7 +209,7 @@ export function createProgramStatusProjector(now: () => number = Date.now): Prog
     return children
   }
 
-  const project = (): ParsedAgentStatusPayload | null => {
+  const floor = (): ParsedAgentStatusPayload | null => {
     const root = records.root()
     const newInvocation = invocationEnded
     invocationEnded = false
@@ -309,7 +309,7 @@ export function createProgramStatusProjector(now: () => number = Date.now): Prog
           const facet = root ? programStatusFacetFromRecord(root, now()) : undefined
           // Keep the earlier facet object (and its observedAt) when the report repeats it.
           lastFacet = programStatusFacetsEqual(lastFacet, facet) ? lastFacet : facet
-          const payload = project()
+          const payload = floor()
           // A removal is news even when the last projection was already an at-rest boundary.
           if (root === undefined && records.descendants().length === 0) {
             payloads.push({

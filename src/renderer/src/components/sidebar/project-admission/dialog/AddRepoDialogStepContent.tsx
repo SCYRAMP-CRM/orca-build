@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { CloneStep } from './AddRepoCloneStep'
 import { RemoteStep } from './AddRepoRemoteStep'
-import { useServerSshProjects } from '../host-selection/use-server-ssh-projects'
+import { useServerSshFloors } from '../host-selection/use-server-ssh-projects'
 import { CreateStep } from './AddRepoCreateStep'
 import { AddRepoLocalStartStep } from './AddRepoStartSteps'
 import { AddRepoServerPathStartStep } from './AddRepoServerStartStep'
@@ -153,7 +153,7 @@ export function AddRepoDialogStepContent({
   onCreate
 }: AddRepoDialogStepContentProps): React.JSX.Element | null {
   // The selected server owns the SSH hosts eligible for project creation.
-  const serverSsh = useServerSshProjects(
+  const serverSsh = useServerSshFloors(
     activeRuntimeEnvironmentId ?? null,
     selectedHostLabel ?? null,
     onOpenRemoteStep

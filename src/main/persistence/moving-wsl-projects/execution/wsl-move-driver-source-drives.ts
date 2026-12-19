@@ -5,7 +5,7 @@
  */
 import {
   WSL_MOVE_MAPPED_DRIVE_UNVERIFIABLE_DETAIL,
-  type WslMoveDroppedProject,
+  type WslMoveDroppedFloor,
   type WslMoveRefusal,
   type WslMoveRequest
 } from '../../../../shared/wsl-move/wsl-move-driver-types'
@@ -125,13 +125,13 @@ type WslMoveIds = { repoIds: readonly string[]; folderWorkspaceIds: readonly str
  * none goes unreported. A request without the preview's rows (an older window) falls back to the
  * local rows on a drive that changed since the preview.
  */
-export function wslMoveStartDroppedProjects(
+export function wslMoveStartDroppedFloors(
   catalog: WslMoveCatalogRows,
   request: Pick<WslMoveRequest, 'repoIds' | 'folderWorkspaceIds' | 'previewMoving'>,
   fresh: readonly WslMappedDrive[],
   expected: readonly WslMappedDrive[],
   moving: WslMoveIds
-): WslMoveDroppedProject[] {
+): WslMoveDroppedFloor[] {
   const asked: WslMoveIds | null =
     request.repoIds || request.folderWorkspaceIds
       ? { repoIds: request.repoIds ?? [], folderWorkspaceIds: request.folderWorkspaceIds ?? [] }

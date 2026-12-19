@@ -1,6 +1,6 @@
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 
-export type ProjectSecretProviderKind =
+export type FloorSecretProviderKind =
   | 'host-vault'
   | 'aws-secrets-manager'
   | 'onepassword'
@@ -34,7 +34,7 @@ export type HostSecretBindingValue =
 
 /** Host-local binding mapping a Project's declared secret name to a host-resolvable source.
  * Stored strictly per execution host — never embedded on portable Project rows. */
-export type HostProjectSecretBinding = {
+export type HostFloorSecretBinding = {
   projectId: string
   hostId: ExecutionHostId
   name: string
@@ -43,38 +43,36 @@ export type HostProjectSecretBinding = {
 }
 
 /** Wire-safe summary returned to UI/clients — never carries raw secret values or sealed blobs. */
-export type ProjectSecretBindingSummary = {
+export type FloorSecretBindingSummary = {
   name: string
-  kind: ProjectSecretProviderKind
+  kind: FloorSecretProviderKind
   /** Non-secret external reference display (e.g. `op://...` or AWS secretId/jsonKey). */
   referenceDisplay?: string
   updatedAt: number
 }
 
-export type ProjectSecretResolutionStatus =
+export type FloorSecretResolutionStatus =
   | 'resolved'
   | 'missing-binding'
   | 'resolution-failed'
   | 'ref-rejected'
 
-export type ProjectSecretCheckEntry = {
+export type FloorSecretCheckEntry = {
   name: string
   required: boolean
-  status: ProjectSecretResolutionStatus
-  providerKind?: ProjectSecretProviderKind
+  status: FloorSecretResolutionStatus
+  providerKind?: FloorSecretProviderKind
   error?: string
 }
 
-export type ProjectSecretReadinessResult = {
+export type FloorSecretReadinessResult = {
   ready: boolean
-  entries: ProjectSecretCheckEntry[]
+  entries: FloorSecretCheckEntry[]
   /** Resolved plaintext env map — stays strictly in-memory on the executing host for process injection. */
   resolvedEnv: Record<string, string>
 }
 
-export function summarizeSecretBinding(
-  binding: HostProjectSecretBinding
-): ProjectSecretBindingSummary {
+export function summarizeSecretBinding(binding: HostFloorSecretBinding): FloorSecretBindingSummary {
   const { value } = binding
   switch (value.kind) {
     case 'host-vault':

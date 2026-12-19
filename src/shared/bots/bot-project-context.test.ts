@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Project } from '../project/project-types'
+import type { Floor } from '../project/project-types'
 import { BotSchema } from './bot-record-schemas'
-import { resolveBotProjectContext } from './bot-project-context'
+import { resolveBotFloorContext } from './bot-project-context'
 
-const sampleProject: Project = {
+const sampleProject: Floor = {
   id: 'proj_acme',
   displayName: 'Acme Platform',
   badgeColor: '#146c54',
@@ -27,7 +27,7 @@ const sampleProject: Project = {
 
 describe('Bot optional Project binding', () => {
   it('preserves standalone folder-bot behavior when projectId is absent', () => {
-    const ctx = resolveBotProjectContext({
+    const ctx = resolveBotFloorContext({
       bot: { skillProjects: ['repo-local'] },
       projects: [sampleProject],
       isOwnerTurn: true
@@ -39,7 +39,7 @@ describe('Bot optional Project binding', () => {
   })
 
   it('inherits Project repos/config and enforces explicit owner-only secret grants', () => {
-    const ownerCtx = resolveBotProjectContext({
+    const ownerCtx = resolveBotFloorContext({
       bot: {
         projectId: 'proj_acme',
         projectSecretGrants: ['DATABASE_URL', 'UNDECLARED_SECRET'],
@@ -56,7 +56,7 @@ describe('Bot optional Project binding', () => {
     expect(ownerCtx.instructionsPath).toBe('AGENTS.md')
 
     // Non-owner teammate turns receive zero owner secret grants.
-    const teammateCtx = resolveBotProjectContext({
+    const teammateCtx = resolveBotFloorContext({
       bot: {
         projectId: 'proj_acme',
         projectSecretGrants: ['DATABASE_URL']

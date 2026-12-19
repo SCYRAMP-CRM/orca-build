@@ -33,7 +33,7 @@ function summary(overrides: Partial<AgentSessionStatusSummary> = {}): AgentSessi
   }
 }
 
-function project(
+function floor(
   next: AgentSessionStatusSummary | null,
   failedAt: number | null = null
 ): ReturnType<typeof useAppStore.getState>['agentStatusByPaneKey'] {
@@ -63,7 +63,7 @@ afterEach(() => {
 })
 
 it('shows a chat with no request yet as an idle session-boundary row, updated in place by the first send', () => {
-  expect(project(summary()).get(paneKey)).toMatchObject({
+  expect(floor(summary()).get(paneKey)).toMatchObject({
     state: 'done',
     prompt: '',
     sessionBoundary: true,
@@ -73,8 +73,8 @@ it('shows a chat with no request yet as an idle session-boundary row, updated in
   expect(sidebarRows()).toEqual([paneKey])
   // An unchanged host tick must not write the store.
   const before = useAppStore.getState().agentStatusByPaneKey
-  expect(project(summary())).toBe(before)
-  const sent = project(
+  expect(floor(summary())).toBe(before)
+  const sent = floor(
     summary({ status: 'working', latestPrompt: 'hello', updatedAt: openedAt + 1 })
   ).get(paneKey)
   expect(sent).toMatchObject({ state: 'working', prompt: 'hello', sessionBoundary: false })
@@ -82,23 +82,23 @@ it('shows a chat with no request yet as an idle session-boundary row, updated in
 })
 
 it('still removes the row when the host knows no session and publishes a failed launch', () => {
-  project(summary())
-  expect(project(null).get(paneKey)).toBeUndefined()
-  const failed = project(summary(), 500).get(paneKey)
+  floor(summary())
+  expect(floor(null).get(paneKey)).toBeUndefined()
+  const failed = floor(summary(), 500).get(paneKey)
   expect(failed).toMatchObject({ state: 'done', mainAgent: { outcome: 'failure' } })
 })
 
 it('keeps the opened time when the host republishes a chat that has no request yet', () => {
-  project(summary())
-  const republished = project(summary({ model: 'opus', updatedAt: openedAt + 60_000 })).get(paneKey)
+  floor(summary())
+  const republished = floor(summary({ model: 'opus', updatedAt: openedAt + 60_000 })).get(paneKey)
   expect(republished).toMatchObject({ model: 'opus', stateStartedAt: openedAt })
 })
 
 it('accepts an authoritative harness switch on reconnect within 30 minutes without terminal child suppression', () => {
-  project(
+  floor(
     summary({ agent: 'claude', status: 'working', latestPrompt: 'hello', updatedAt: openedAt + 1 })
   )
-  const switched = project(
+  const switched = floor(
     summary({ agent: 'codex', status: 'idle', latestPrompt: 'hello', updatedAt: openedAt + 5_000 })
   )
   expect(switched.get(paneKey)?.agentType).toBe('codex')

@@ -6,6 +6,8 @@ import type { BotRunFields } from './bot-run-message-body'
 export type BotSessionStart = {
   sessionId?: string
   message?: { text: string; clientMessageId: string; run?: BotRunFields }
+  /** The workspace selector the chat is made in, when it is not the bot's Home (an Agents Floor chat has its own). */
+  workspaceSelector?: string
   /** Background work that cancels instead of installing the host once it is shutting down. */
   refuseDuringShutdown?: true
 } & (

@@ -5,7 +5,7 @@ import type { AddRepoDefaultCheckoutHandoffSource } from '../../../../../../shar
 import type { EventProps } from '../../../../../../shared/telemetry/telemetry-event-classification'
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
 import { relativePathInsideRoot } from '../../../../../../shared/file-access/cross-platform-path'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
+import { markOnboardingFloorAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { finalizeImportedRepoAfterSkip } from './add-repo-skip-finalization'
 import {
   parseExecutionHostId,
@@ -18,11 +18,11 @@ import {
 
 type DefaultCheckoutHandoffReason = EventProps<'add_repo_default_checkout_handoff'>['reason']
 
-export function getProjectDefaultCheckout(worktrees: readonly Worktree[]): Worktree | null {
+export function getFloorDefaultCheckout(worktrees: readonly Worktree[]): Worktree | null {
   return worktrees.find((worktree) => worktree.isMainWorktree) ?? null
 }
 
-function getProjectWorktreesForHost<T extends Worktree>(
+function getFloorWorktreesForHost<T extends Worktree>(
   worktrees: readonly T[],
   executionHostId?: ExecutionHostId
 ): T[] {
@@ -55,14 +55,14 @@ function ownerRefreshOptions(executionHostId?: ExecutionHostId) {
   }
 }
 
-function getDetectedProjectDefaultCheckout(
+function getDetectedFloorDefaultCheckout(
   detected: DetectedWorktreeListResult | undefined,
   executionHostId?: ExecutionHostId
 ): DetectedWorktreeListResult['worktrees'][number] | null {
   if (detected?.authoritative !== true) {
     return null
   }
-  const worktrees = getProjectWorktreesForHost(detected.worktrees, executionHostId)
+  const worktrees = getFloorWorktreesForHost(detected.worktrees, executionHostId)
   // Adding a project never reveals discovered worktrees: a picked linked worktree opens itself.
   return (
     worktrees.find((worktree) => worktree.isMainWorktree && worktree.visible) ??
@@ -81,7 +81,7 @@ async function findDetectedDefaultCheckout(
 }> {
   const state = useAppStore.getState()
   const detected = selectDetectedWorktreesByRepo(state)[repoId]
-  const detectedDefaultCheckout = getDetectedProjectDefaultCheckout(detected, executionHostId)
+  const detectedDefaultCheckout = getDetectedFloorDefaultCheckout(detected, executionHostId)
   if (!detectedDefaultCheckout) {
     return {
       worktree: null,
@@ -110,7 +110,7 @@ async function findDetectedDefaultCheckout(
     return { worktree: null, reason: 'authoritative_refresh_failed' }
   }
   const worktree =
-    getProjectWorktreesForHost(
+    getFloorWorktreesForHost(
       selectWorktreesByRepo(useAppStore.getState())[repoId] ?? [],
       executionHostId
     ).find((candidate) => candidate.id === detectedDefaultCheckout.id) ?? null
@@ -131,7 +131,7 @@ function resolveInitialCwdForDefaultCheckout(
   return relativePath && relativePath.length > 0 ? selectedPath : undefined
 }
 
-export async function openProjectDefaultCheckout({
+export async function openFloorDefaultCheckout({
   repoId,
   source,
   selectedPath,
@@ -142,8 +142,8 @@ export async function openProjectDefaultCheckout({
   selectedPath?: string
   executionHostId?: ExecutionHostId
 }): Promise<void> {
-  let defaultCheckout = getProjectDefaultCheckout(
-    getProjectWorktreesForHost(
+  let defaultCheckout = getFloorDefaultCheckout(
+    getFloorWorktreesForHost(
       selectWorktreesByRepo(useAppStore.getState())[repoId] ?? [],
       executionHostId
     )
@@ -179,7 +179,7 @@ export async function openProjectDefaultCheckout({
   finalizeImportedRepoAfterSkip(useAppStore.getState(), repoId)
 }
 
-export async function finishProjectAddWithDefaultCheckout({
+export async function finishFloorAddWithDefaultCheckout({
   repoId,
   source,
   selectedPath,
@@ -192,9 +192,9 @@ export async function finishProjectAddWithDefaultCheckout({
   closeModal: () => void
   executionHostId?: ExecutionHostId
 }): Promise<void> {
-  await markOnboardingProjectAdded('addedRepo')
+  await markOnboardingFloorAdded('addedRepo')
   closeModal()
-  await openProjectDefaultCheckout({
+  await openFloorDefaultCheckout({
     repoId,
     source,
     selectedPath,

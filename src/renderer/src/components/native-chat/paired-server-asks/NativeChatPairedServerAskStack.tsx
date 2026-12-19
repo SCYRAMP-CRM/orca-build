@@ -106,7 +106,7 @@ export function PairedServerAskCardView({
       )
     : t(
         'components.native-chat.pairedServerAsk.serverTitle',
-        'Let agents on {{server}} message bots here?',
+        'Let Claude and Codex sessions on {{server}} message agents here?',
         { server }
       )
   return (
@@ -118,7 +118,7 @@ export function PairedServerAskCardView({
             i18n={i18n}
             defaults={t(
               'components.native-chat.pairedServerAsk.serverTitlePills',
-              'Let agents on <server>{{server}}</server> message bots here?'
+              'Let Claude and Codex sessions on <server>{{server}}</server> message agents here?'
             )}
             values={{ server }}
             components={{

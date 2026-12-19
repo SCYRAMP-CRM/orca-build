@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import type { Worktree } from '../../worktree/types'
 import { renderSidebarFeedRows } from '../feed/sidebar-feed-rows'
@@ -32,7 +32,7 @@ const worktree = (id: string, repoId: string, isPinned = false): Worktree => ({
   sortOrder: 0,
   lastActivityAt: 0
 })
-const group = (id: string, extra: Partial<ProjectGroup> = {}): ProjectGroup => ({
+const group = (id: string, extra: Partial<FloorGroup> = {}): FloorGroup => ({
   id,
   name: id,
   parentPath: null,
@@ -48,7 +48,7 @@ const group = (id: string, extra: Partial<ProjectGroup> = {}): ProjectGroup => (
 const SSH = { connectionId: 'box' }
 
 /** The rendered rows with both hosts in the filter. */
-function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: ProjectGroup[]) {
+function hostSectionRows(repos: Repo[], worktrees: Worktree[], floorGroups: FloorGroup[]) {
   const plan = planSidebarRows({
     groupBy: 'repo',
     sortBy: 'manual',
@@ -61,7 +61,7 @@ function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: Pr
     lineageById: {},
     worktreeMap: new Map(worktrees.map((entry) => [entry.id, entry])),
     nestLineage: false,
-    projectGroups,
+    projectGroups: floorGroups,
     placeholderRepoIds: new Set(),
     importedWorktreesByRepo: new Map(),
     newExternalWorktreesInboxByRepo: new Map(),
@@ -92,10 +92,10 @@ function hostSectionRows(repos: Repo[], worktrees: Worktree[], projectGroups: Pr
 }
 
 /** The host section each project group header is drawn in, with both hosts in the filter. */
-function groupPlacement(repos: Repo[], worktrees: Worktree[], projectGroups: ProjectGroup[]) {
+function groupPlacement(repos: Repo[], worktrees: Worktree[], floorGroups: FloorGroup[]) {
   const placement: Record<string, string[]> = {}
   let section = 'above host sections'
-  for (const row of hostSectionRows(repos, worktrees, projectGroups)) {
+  for (const row of hostSectionRows(repos, worktrees, floorGroups)) {
     if (row.type === 'host-header') {
       section = row.hostId
     } else if (row.type === 'header' && row.projectGroup && !row.repo) {

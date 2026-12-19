@@ -5,7 +5,7 @@ import {
   type FolderWorkspacePathStatusRequest
 } from '../../../../shared/folder-workspaces/folder-workspace-path-status'
 
-import { getProjectGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
 import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platform-path'
 import {
   getRepoExecutionHostId,
@@ -100,11 +100,11 @@ export function getFolderWorkspaceStatusRequestDependencies(
   if (!scope) {
     return null
   }
-  const projectGroups = state.projectGroups.filter((group) =>
+  const floorGroups = state.projectGroups.filter((group) =>
     catalogOwnsHost(ownerHostId, getRepoExecutionHostId(group))
   )
   const groupIds = scope.projectGroupId
-    ? getProjectGroupSubtreeIds(projectGroups, scope.projectGroupId)
+    ? getFloorGroupSubtreeIds(floorGroups, scope.projectGroupId)
     : new Set<string>()
   const candidateRepos = state.repos.filter(
     (repo) =>

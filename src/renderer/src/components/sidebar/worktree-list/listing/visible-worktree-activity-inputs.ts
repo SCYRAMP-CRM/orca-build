@@ -17,7 +17,7 @@ export function createVisibleWorktreeTerminalActivityProjection(
   onInspectBucket?: (worktreeId: string) => void
 ) {
   return createWorktreeTabBucketProjection<TerminalTab, TerminalActivityTab>({
-    projectTab: (tab) => ({ id: tab.id }),
+    floorTab: (tab) => ({ id: tab.id }),
     isSameProjectedTab: (previousTab, nextTab) => previousTab.id === nextTab.id,
     onInspectBucket
   })
@@ -32,7 +32,7 @@ export function getVisibleWorktreeTerminalActivityTabs(
 }
 
 const browserProjection = createWorktreeTabBucketProjection<BrowserWorkspace, BrowserActivityTab>({
-  projectTab: (tab) => ({ id: tab.id }),
+  floorTab: (tab) => ({ id: tab.id }),
   isSameProjectedTab: (previousTab, nextTab) => previousTab.id === nextTab.id
 })
 

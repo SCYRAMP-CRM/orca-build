@@ -9,7 +9,7 @@ import {
 } from '../../../shared/execution-host/execution-host'
 import { resolveFolderWorkspaceHost } from '../../../shared/folder-workspaces/folder-workspace-execution-host'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { rewriteWorktreeIdPath } from '../../../shared/worktree/id'
@@ -40,7 +40,7 @@ export type WslDriveUncScope = {
 type WslDriveUncScopeState = {
   repos: readonly Repo[]
   folderWorkspaces: readonly FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
 }
 
 /** A folder workspace row alone: another host may hold one with the same id. */
@@ -147,7 +147,7 @@ function refuseOverlaps(
   state: WslDriveUncScopeState,
   distro: string
 ): void {
-  const projects = [
+  const floors = [
     ...state.repos.map((repo) => ({
       kind: 'repo' as const,
       id: repo.id,
@@ -169,29 +169,29 @@ function refuseOverlaps(
     const refusedRoots = scope.refused
       .filter((entry) => entry.reason !== 'duplicate-windows-project')
       .flatMap((entry) =>
-        projects.filter(
-          (project) =>
-            project.kind === entry.kind &&
-            project.id === entry.id &&
+        floors.filter(
+          (floor) =>
+            floor.kind === entry.kind &&
+            floor.id === entry.id &&
             // An accepted id's local row is the converting one; only another host's row is refused.
-            !(project.local && accepted(entry.kind).includes(entry.id))
+            !(floor.local && accepted(entry.kind).includes(entry.id))
         )
       )
-      .flatMap((project) => project.roots)
-    for (const project of projects) {
+      .flatMap((floor) => floor.roots)
+    for (const floor of floors) {
       if (
-        project.local &&
-        accepted(project.kind).includes(project.id) &&
-        project.roots.some((root) => refusedRoots.some((refused) => nests(root, refused)))
+        floor.local &&
+        accepted(floor.kind).includes(floor.id) &&
+        floor.roots.some((root) => refusedRoots.some((refused) => nests(root, refused)))
       ) {
-        if (project.kind === 'repo') {
-          scope.repoIds = scope.repoIds.filter((id) => id !== project.id)
+        if (floor.kind === 'repo') {
+          scope.repoIds = scope.repoIds.filter((id) => id !== floor.id)
         } else {
-          scope.folderWorkspaceIds = scope.folderWorkspaceIds.filter((id) => id !== project.id)
+          scope.folderWorkspaceIds = scope.folderWorkspaceIds.filter((id) => id !== floor.id)
         }
         scope.refused.push({
-          kind: project.kind,
-          id: project.id,
+          kind: floor.kind,
+          id: floor.id,
           reason: 'overlaps-refused-project'
         })
         added = true
@@ -201,12 +201,12 @@ function refuseOverlaps(
 }
 
 /** The picked projects and every convertible one nesting with them, which must convert together. */
-export function withNestedWslDriveUncProjects(
+export function withNestedWslDriveUncFloors(
   scope: WslDriveUncScope,
   distro: string,
   picked: { repoIds: readonly string[]; folderWorkspaceIds: readonly string[] },
   /** The folders a conversion of just this project rewrites, its saved worktrees included. */
-  rewriteRoots: (project: { repoIds: string[]; folderWorkspaceIds: string[] }) => string[]
+  rewriteRoots: (floor: { repoIds: string[]; folderWorkspaceIds: string[] }) => string[]
 ): { repoIds: string[]; folderWorkspaceIds: string[] } {
   const repoIds = new Set(picked.repoIds)
   const folderWorkspaceIds = new Set(picked.folderWorkspaceIds)

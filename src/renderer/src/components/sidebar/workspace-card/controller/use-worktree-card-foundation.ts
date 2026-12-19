@@ -70,7 +70,7 @@ export function useWorktreeCardFoundation({
   const cardProps = useAppStore((s) => s.worktreeCardProperties)
   const agentActivityDisplayMode =
     useAppStore((s) => s.agentActivityDisplayMode) ?? DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE
-  const hasProjectGroups = useAppStore((s) => s.projectGroups.length > 0)
+  const hasFloorGroups = useAppStore((s) => s.projectGroups.length > 0)
   // A one-line card is always the Compact card, which only the default style has.
   const drawsNewCards = useAppStore(selectDrawsNewWorktreeCards)
   const drawsCardV2 = useAppStore(selectDrawsWorktreeCardV2)
@@ -261,7 +261,7 @@ export function useWorktreeCardFoundation({
     fetchLinearIssue,
     cardProps,
     agentActivityDisplayMode,
-    hasProjectGroups,
+    hasProjectGroups: hasFloorGroups,
     newCardStyle,
     newCardStyleV2,
     compactCards,

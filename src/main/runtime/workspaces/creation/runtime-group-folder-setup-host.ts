@@ -1,6 +1,6 @@
 import { OrcaRuntimeWithGetWorktreeTerminalProvisioningHost } from '../startup/workspace-terminal-provisioning'
 import type { RuntimeGroupFolderCreateInput } from './runtime-group-folder-setup'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { RuntimeNavigationTarget } from '../../../../shared/remote-runtime/session-graph/runtime-navigation'
@@ -13,7 +13,7 @@ import type { TerminalCreateOptions } from '../../terminal/launch/terminal-creat
 export abstract class OrcaRuntimeWithGroupFolderSetup extends OrcaRuntimeWithGetWorktreeTerminalProvisioningHost {
   protected finishGroupFolderCreation = async (
     input: RuntimeGroupFolderCreateInput,
-    group: ProjectGroup,
+    group: FloorGroup,
     workspace: FolderWorkspace
   ) => {
     const store = this.requireStore()

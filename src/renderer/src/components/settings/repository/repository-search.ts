@@ -1,7 +1,7 @@
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getRepositoryPresenceSearchEntries } from './repository-project-presence-search'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
-import { showsProjectRuntimeSetting } from './runtime/project-runtime-setting-visibility'
+import { showsFloorRuntimeSetting } from './runtime/project-runtime-setting-visibility'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -30,9 +30,9 @@ function getRepositorySearchParts(
 ) {
   const translateSearchKeyword = searchKeywordTranslator(t)
   const isFolder = isFolderRepo(repo)
-  const isLocalWindowsProject =
+  const isLocalWindowsFloor =
     options.isLocalWindowsProject ??
-    showsProjectRuntimeSetting(repo, Boolean(options.windowsRuntimeSupported))
+    showsFloorRuntimeSetting(repo, Boolean(options.windowsRuntimeSupported))
 
   const jira = {
     title: t('components.RepositoryJiraProjectSection.title', 'Default Jira project'),
@@ -57,14 +57,14 @@ function getRepositorySearchParts(
     title: t('auto.components.settings.repository.search.7f380f89ea', 'Display name'),
     description: t(
       'auto.components.settings.repository.search.883aad2801',
-      'Project-specific display details for the sidebar and tabs.'
+      'Floor-specific display details for the sidebar and tabs.'
     ),
     keywords: [
       repo.displayName,
       repo.path,
       ...translateSearchKeyword(
         'auto.components.settings.repository.search.92af66c7ce',
-        'project name'
+        'floor name'
       ),
       ...translateSearchKeyword(
         'auto.components.settings.repository.search.cd73b976d7',
@@ -73,16 +73,16 @@ function getRepositorySearchParts(
     ]
   }
   const icon = {
-    title: t('auto.components.settings.repository.search.0fe07b9e90', 'Project icon'),
+    title: t('auto.components.settings.repository.search.0fe07b9e90', 'Floor icon'),
     description: t(
       'auto.components.settings.repository.search.a1f3a2bd47',
-      'Project icon and color used in the sidebar and tabs.'
+      'Floor icon and color used in the sidebar and tabs.'
     ),
     keywords: [
       repo.displayName,
       ...translateSearchKeyword(
         'auto.components.settings.repository.search.6438a94c63',
-        'project icon'
+        'floor icon'
       ),
       ...translateSearchKeyword(
         'auto.components.settings.repository.search.b2546efab5',
@@ -102,7 +102,7 @@ function getRepositorySearchParts(
         title: t('auto.components.settings.repository.search.eefc3e51ef', 'GitHub account'),
         description: t(
           'auto.components.settings.repository.search.githubAccountDescription',
-          'Bind a keyring gh login for this project’s GitHub API calls.'
+          'Bind a keyring gh login for this floor’s GitHub API calls.'
         ),
         keywords: [
           repo.displayName,
@@ -163,13 +163,13 @@ function getRepositorySearchParts(
           ]
         }
       : undefined
-  const projectRuntime = !isLocalWindowsProject
+  const floorRuntime = !isLocalWindowsFloor
     ? undefined
     : {
-        title: t('auto.components.settings.repository.search.7a89e2dc09', 'Project runtime'),
+        title: t('auto.components.settings.repository.search.7a89e2dc09', 'Floor runtime'),
         description: t(
           'auto.components.settings.repository.search.projectRuntimeDescription',
-          'Choose whether this project runs on Windows or WSL.'
+          'Choose whether this floor runs on Windows or WSL.'
         ),
         keywords: [
           repo.displayName,
@@ -206,7 +206,7 @@ function getRepositorySearchParts(
     icon,
     github,
     fork,
-    projectRuntime,
+    projectRuntime: floorRuntime,
     sidebarVisibility,
     removeProject,
     sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),

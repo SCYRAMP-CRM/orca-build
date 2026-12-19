@@ -60,7 +60,7 @@ export function botHostUnavailableNotice(
     return {
       message: translate(
         'automations.botTarget.hostNeedsUpdate',
-        'Update the Orca server on {host} so its bots can have automations.'
+        'Update the Orca server on {host} so its agents can have automations.'
       ).replace('{host}', () => botHost.authorityLabel),
       recovery,
       severity: 'owner'
@@ -69,7 +69,7 @@ export function botHostUnavailableNotice(
   return {
     message: translate(
       'automations.botTarget.hostUnavailable',
-      "The bot's computer can't hold a new automation yet. Try again in a moment."
+      "The agent's computer can't hold a new automation yet. Try again in a moment."
     ),
     recovery: recovery ?? 'retry',
     severity: 'owner'

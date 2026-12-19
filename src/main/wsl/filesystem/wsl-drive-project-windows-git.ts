@@ -9,26 +9,26 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
-import type { Project } from '../../../shared/project/project-types'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { Floor } from '../../../shared/project/project-types'
 import type { LocalWindowsRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { isWslUncPath } from '../../../shared/file-access/wsl-paths'
 import { isForeignLink } from '../../git/worktrees/removal/worktree-prune-guard'
 import type {
-  WslDriveProjectConversionResult,
-  WslDriveProjectPreview,
-  WslDriveProjectTarget
+  WslDriveFloorConversionResult,
+  WslDriveFloorPreview,
+  WslDriveFloorTarget
 } from '../../../shared/wsl-move/wsl-drive-project-types'
 
 /** Windows Git only: the runner never routes through WSL. */
 export type WindowsGitRunner = (args: string[], cwd: string) => Promise<string>
 
-export type WslDriveProjectDeps = {
-  getProjects: () => readonly Project[]
+export type WslDriveFloorDeps = {
+  getProjects: () => readonly Floor[]
   getRepos: () => readonly Repo[]
-  resolveRuntime: (project: Project) => ProjectExecutionRuntimeResolution
+  resolveRuntime: (floor: Floor) => FloorExecutionRuntimeResolution
   runWindowsGit: WindowsGitRunner
   /** The `gitdir` link of each linked worktree under `<commonDir>/worktrees`. */
   readWorktreeLinks: (commonDir: string) => Promise<string[]>
@@ -36,17 +36,22 @@ export type WslDriveProjectDeps = {
   driveMapsIntoWsl?: (path: string) => boolean
 }
 
-export async function previewWslDriveProjectWindowsGit(
-  deps: WslDriveProjectDeps,
-  projectId: string,
-  target: WslDriveProjectTarget = 'windows-git'
-): Promise<WslDriveProjectPreview> {
-  const project = deps.getProjects().find((entry) => entry.id === projectId)
-  if (!project) {
+export async function previewWslDriveFloorWindowsGit(
+  deps: WslDriveFloorDeps,
+  floorId: string,
+  target: WslDriveFloorTarget = 'windows-git'
+): Promise<WslDriveFloorPreview> {
+  const floor = deps.getProjects().find((entry) => entry.id === floorId)
+  if (!floor) {
     throw new Error('wsl_drive_project_missing')
   }
-  const preview: WslDriveProjectPreview = { projectId, distro: null, repos: [], blockers: [] }
-  const runtime = deps.resolveRuntime(project)
+  const preview: WslDriveFloorPreview = {
+    projectId: floorId,
+    distro: null,
+    repos: [],
+    blockers: []
+  }
+  const runtime = deps.resolveRuntime(floor)
   if (runtime.status === 'repair-required') {
     // Leaving WSL needs no working distro, so only the WSL Git route waits for a repair.
     if (target === 'windows-git') {
@@ -68,7 +73,7 @@ export async function previewWslDriveProjectWindowsGit(
     .getRepos()
     .filter(
       (repo) =>
-        project.sourceRepoIds.includes(repo.id) &&
+        floor.sourceRepoIds.includes(repo.id) &&
         !isFolderRepo(repo) &&
         (target === 'windows-git' || getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID)
     )
@@ -113,13 +118,13 @@ export async function previewWslDriveProjectWindowsGit(
  * writes to the user's repo. Never `core.checkStat`, which hides same-size edits from Windows Git.
  * The `windows` target never writes here: the caller aligns only once the runtime is saved.
  */
-export async function convertWslDriveProjectToWindowsGit(
-  deps: WslDriveProjectDeps,
-  projectId: string,
-  options: { alignLineEndings: boolean; target?: WslDriveProjectTarget }
-): Promise<WslDriveProjectConversionResult> {
+export async function convertWslDriveFloorToWindowsGit(
+  deps: WslDriveFloorDeps,
+  floorId: string,
+  options: { alignLineEndings: boolean; target?: WslDriveFloorTarget }
+): Promise<WslDriveFloorConversionResult> {
   const target = options.target ?? 'windows-git'
-  const preview = await previewWslDriveProjectWindowsGit(deps, projectId, target)
+  const preview = await previewWslDriveFloorWindowsGit(deps, floorId, target)
   if (target === 'windows' && isAlreadyWindows(preview)) {
     // A repeated click (or a second window) finds it done; nothing is written again.
     return { ok: true, preference: { kind: 'windows-host' }, alignedLineEndingRepoIds: [] }
@@ -142,25 +147,25 @@ export async function convertWslDriveProjectToWindowsGit(
 }
 
 /** The `windows` target's opt-in line-ending write, run after its runtime was saved. */
-export async function alignWslDriveProjectLineEndings(
-  deps: WslDriveProjectDeps,
-  projectId: string
+export async function alignWslDriveFloorLineEndings(
+  deps: WslDriveFloorDeps,
+  floorId: string
 ): Promise<string[]> {
-  const project = deps.getProjects().find((entry) => entry.id === projectId)
-  if (!project) {
+  const floor = deps.getProjects().find((entry) => entry.id === floorId)
+  if (!floor) {
     throw new Error('wsl_drive_project_missing')
   }
   const repos = deps
     .getRepos()
     .filter(
       (repo) =>
-        project.sourceRepoIds.includes(repo.id) &&
+        floor.sourceRepoIds.includes(repo.id) &&
         !isFolderRepo(repo) &&
         getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID &&
         isWindowsDrivePath(repo.path) &&
         deps.driveMapsIntoWsl?.(repo.path) !== true
     )
-  const previews: WslDriveProjectPreview['repos'] = []
+  const previews: WslDriveFloorPreview['repos'] = []
   for (const repo of repos) {
     previews.push({
       repoId: repo.id,
@@ -174,7 +179,7 @@ export async function alignWslDriveProjectLineEndings(
 
 async function alignRepoLineEndings(
   run: WindowsGitRunner,
-  repos: readonly WslDriveProjectPreview['repos'][number][]
+  repos: readonly WslDriveFloorPreview['repos'][number][]
 ): Promise<string[]> {
   const aligned: string[] = []
   for (const repo of repos) {
@@ -186,7 +191,7 @@ async function alignRepoLineEndings(
   return aligned
 }
 
-function isAlreadyWindows(preview: WslDriveProjectPreview): boolean {
+function isAlreadyWindows(preview: WslDriveFloorPreview): boolean {
   return preview.blockers.length === 1 && preview.blockers[0]?.kind === 'not-wsl-runtime'
 }
 
@@ -214,7 +219,7 @@ export async function windowsGitAvailable(
  * files themselves: Windows Git may print a Linux path as a drive path under the current drive.
  */
 export async function wslAuthoredWorktreePaths(
-  deps: Pick<WslDriveProjectDeps, 'runWindowsGit' | 'readWorktreeLinks'>,
+  deps: Pick<WslDriveFloorDeps, 'runWindowsGit' | 'readWorktreeLinks'>,
   repoPath: string
 ): Promise<string[]> {
   const commonDir = (await deps.runWindowsGit(['rev-parse', '--git-common-dir'], repoPath)).trim()

@@ -90,7 +90,7 @@ export function getWslHostRowTurnedOffDetail(t: Translate = translate): string {
 export function getWslHostsPausedLabel(t: Translate = translate): string {
   return t(
     'auto.components.sidebar.wslHostRowStatus.paused',
-    'WSL hosts are paused in this build. Your saved hosts and their projects keep working; adding hosts and moving projects onto them is paused.'
+    'WSL hosts are paused in this build. Your saved hosts and their floors keep working; adding hosts and moving floors onto them is paused.'
   )
 }
 

@@ -22,7 +22,7 @@ import {
   realpathAcrossWslDriveMount,
   windowsFsPath
 } from '../../../wsl/filesystem/wsl-unc-drive-fs-path'
-import { resolveProjectFolderLinkPath } from '../../shell/project-folder-link-path'
+import { resolveFloorFolderLinkPath } from '../../shell/project-folder-link-path'
 
 const USER_FILE_NEEDS_ABSOLUTE_PATH_MESSAGE =
   'Access denied: a file opened by name needs an absolute path.'
@@ -248,7 +248,7 @@ function declaredKindRule(
       return operation === 'list'
         ? (targetPath) =>
             // Why project roots only: Orca's floating folder is not a project a link can lead out of.
-            resolveProjectFolderLinkPath(targetPath, (path) => resolveAuthorizedPath(path, store))
+            resolveFloorFolderLinkPath(targetPath, (path) => resolveAuthorizedPath(path, store))
         : undefined
   }
 }

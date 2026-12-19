@@ -140,7 +140,7 @@ export function DiscordAccountSettings(p: {
             const def = discordGuildDefaultBot(g, primary.userId)
             const sub = list.length
               ? t('bots.discord.account.yourDefaultHere', 'Your default in this server')
-              : t('bots.discord.account.noBotsInServer', 'No bots in this server')
+              : t('bots.discord.account.noBotsInServer', 'No agents in this server')
             return row(
               g.guildId,
               g.name,

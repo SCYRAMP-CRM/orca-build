@@ -12,7 +12,7 @@ import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
  * where it runs now: a Windows-drive folder the WSL default sends into a distro needs this to come
  * back to Windows.
  */
-export function showsProjectRuntimeSetting(
+export function showsFloorRuntimeSetting(
   repo: Pick<Repo, 'kind' | 'path' | 'connectionId' | 'executionHostId'>,
   windowsHost: boolean
 ): boolean {

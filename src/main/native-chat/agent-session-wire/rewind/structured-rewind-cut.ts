@@ -11,6 +11,7 @@ import type {
   AgentJournalItemBody
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionJournal } from '../../agent-session-journal/journal-store'
+import type { StructuredAgentSessionHostDeps } from '../host/structured-agent-session-host-types'
 import type {
   JournalRewindCut,
   JournalRewindSelection
@@ -24,8 +25,16 @@ export function structuredRewindCut(journal: AgentSessionJournal, target: Journa
 }
 
 /** Admission only; already-saved rewinds complete even if their target is no longer eligible. */
-export async function isStructuredRewindTarget(journal: AgentSessionJournal, itemId: string) {
-  return (await journal.reads.rewindTarget(itemId)).eligible
+export async function isStructuredRewindTarget(
+  journal: AgentSessionJournal,
+  itemId: string,
+  deps?: Pick<StructuredAgentSessionHostDeps, 'agentChats'>
+) {
+  const target = await journal.reads.rewindTarget(itemId)
+  const through = deps?.agentChats?.protectedThrough(journal.identity.sessionId)
+  return (
+    target.eligible && (through == null || (target.sequence !== null && target.sequence > through))
+  )
 }
 
 export async function providerItemIdOf(

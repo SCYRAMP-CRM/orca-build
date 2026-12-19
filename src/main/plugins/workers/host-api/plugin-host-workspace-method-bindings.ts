@@ -12,7 +12,7 @@ import {
   pluginHostRpc as rpc,
   pluginWorkspaceSelector as workspaceSelector
 } from './plugin-host-runtime-call'
-import { listPluginProjects, listPluginWorkspaces } from './plugin-host-workspace-list'
+import { listPluginFloors, listPluginWorkspaces } from './plugin-host-workspace-list'
 import { recordPluginOpenedTerminal } from './plugin-opened-terminals'
 
 const api = PLUGIN_HOST_API
@@ -62,7 +62,7 @@ export const PLUGIN_WORKSPACE_ACTION_HANDLERS = {
     )
   ),
   'project.list': bind(api['project.list'], async (_params, { services }) =>
-    listPluginProjects(rpc(services))
+    listPluginFloors(rpc(services))
   ),
   'workspace.open': bind(api['workspace.open'], async ({ workspaceId }, ctx) => {
     const scope = parseWorkspaceKey(workspaceId)

@@ -46,7 +46,7 @@ import { saveWorktreeCardStyle } from '../../workspace-card/template/save-worktr
 import { useWorktreeCardStyleLabels } from '../../workspace-card/template/use-worktree-card-style-labels'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
-const clearProjectFilter = (): void => getAppStoreState().setFilterRepoIds([])
+const clearFloorFilter = (): void => getAppStoreState().setFilterRepoIds([])
 
 type OptionItemProps = {
   preserveWorkspaceBoardOpen: boolean
@@ -135,16 +135,16 @@ function SortByOptionItem({ preserveWorkspaceBoardOpen }: OptionItemProps): JSX.
   )
 }
 
-function ProjectOrderOptionItem({ preserveWorkspaceBoardOpen }: OptionItemProps): JSX.Element {
+function FloorOrderOptionItem({ preserveWorkspaceBoardOpen }: OptionItemProps): JSX.Element {
   const t = useTranslate()
-  const projectOrderBy = useAppStore((s) => s.projectOrderBy)
-  const { setProjectOrderBy } = getAppStoreState()
+  const floorOrderBy = useAppStore((s) => s.projectOrderBy)
+  const { setFloorOrderBy } = getAppStoreState()
   return (
     <OptionChoiceSubmenu
-      label={t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.09faabd875', 'Project order')}
+      label={t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.09faabd875', 'Floor order')}
       choices={PROJECT_ORDER_OPTIONS}
-      value={projectOrderBy}
-      onChange={setProjectOrderBy}
+      value={floorOrderBy}
+      onChange={setFloorOrderBy}
       preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
     />
   )
@@ -156,7 +156,7 @@ const OPTION_ITEMS: Record<WorkspaceViewOptionKey, ComponentType<OptionItemProps
   projects: SidebarRepositoryFilterSection,
   groupBy: GroupByOptionItem,
   sortBy: SortByOptionItem,
-  projectOrderBy: ProjectOrderOptionItem,
+  projectOrderBy: FloorOrderOptionItem,
   cardLayout: WorktreeCardLayoutMenuItem,
   cardProperties: WorktreeCardPropertiesMenuItem,
   cardDisplay: WorktreeCardDisplayMenuItem,
@@ -239,10 +239,10 @@ export function WorkspaceOptionsMenuItems({
     <>
       {showClearProjectFilter && (
         <>
-          <DropdownMenuItem onSelect={clearProjectFilter}>
+          <DropdownMenuItem onSelect={clearFloorFilter}>
             {t(
               'auto.components.sidebar.SidebarWorkspaceOptionsMenu.clearProjectFilter',
-              'Clear project filter'
+              'Clear floor filter'
             )}
           </DropdownMenuItem>
           <DropdownMenuSeparator />

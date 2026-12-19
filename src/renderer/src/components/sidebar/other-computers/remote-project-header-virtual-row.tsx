@@ -3,21 +3,21 @@ import type { VirtualItem } from '@tanstack/react-virtual'
 import { ChevronDown } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { RemoteProjectHeaderRow } from '../../../../../shared/sidebar-list/row-types'
+import type { RemoteFloorHeaderRow } from '../../../../../shared/sidebar-list/row-types'
 import { getVirtualRowTransform } from '../worktree-list/viewport/virtual-rows'
 
 /** The header of a project that exists only on other computers, inside the virtual list: one measured slot
  *  that folds its threads with a tap anywhere on it (a finger-sized button), like a project header. It has no
  *  project menu and no drag, because there is no project of this computer behind it. */
-export function renderRemoteProjectHeaderVirtualRow(args: {
-  row: RemoteProjectHeaderRow
+export function renderRemoteFloorHeaderVirtualRow(args: {
+  row: RemoteFloorHeaderRow
   vItem: VirtualItem
   collapsed: boolean
   onToggle: (collapseKey: string) => void
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
 }): React.JSX.Element {
   return (
-    <RemoteProjectHeader
+    <RemoteFloorHeader
       key={args.vItem.key}
       row={args.row}
       vItem={args.vItem}
@@ -28,21 +28,21 @@ export function renderRemoteProjectHeaderVirtualRow(args: {
   )
 }
 
-function RemoteProjectHeader({
+function RemoteFloorHeader({
   row,
   vItem,
   collapsed,
   onToggle,
   measureVirtualRowElement
 }: {
-  row: RemoteProjectHeaderRow
+  row: RemoteFloorHeaderRow
   vItem: VirtualItem
   collapsed: boolean
   onToggle: (collapseKey: string) => void
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const name = row.label ?? t('web.chatListView.noProject', 'No project name')
+  const name = row.label ?? t('web.chatListView.noProject', 'No floor name')
   return (
     <div
       role="presentation"

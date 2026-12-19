@@ -3,7 +3,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
 import type { DetectedWorktree, GitWorktreeInfo } from '../../../../shared/worktree/types'
 import { composeWorktreeId } from '../../../../shared/worktree/id'
-import { getProjectHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
 import { hasStrongOrcaMetadata } from '../../../../shared/worktree/visibility/ownership'
 import type { Store } from '../../../persistence/loading-store/store'
 import { readWorktreeMetaForRepo } from '../../../persistence/host-qualified-worktree-meta'
@@ -162,7 +162,7 @@ export async function buildDetectedGitWorktreesAsync(
         liveMetaById.set(id, liveMeta)
       }
     }
-    const hostSetup = getProjectHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
+    const hostSetup = getFloorHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
     const liveMetas = result.rows.map((row) =>
       liveMetaById
         ? liveMetaById.get(row.id)

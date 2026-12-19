@@ -11,9 +11,9 @@ export type ImportedWorktreeCardActionState = {
 type ImportedWorktreeCardActionDeps = {
   projectId: string
   forceVisible?: boolean
-  setCardState: (projectId: string, state: ImportedWorktreeCardActionState | null) => void
+  setCardState: (floorId: string, state: ImportedWorktreeCardActionState | null) => void
   updateRepo: (
-    projectId: string,
+    floorId: string,
     updates: Partial<
       Pick<
         Repo,
@@ -26,7 +26,7 @@ type ImportedWorktreeCardActionDeps = {
   hiddenWorktreePaths?: readonly string[]
   existingBaselinePaths?: readonly string[]
   fetchWorktrees: (
-    projectId: string,
+    floorId: string,
     options?: { requireAuthoritative?: boolean }
   ) => Promise<boolean>
 }

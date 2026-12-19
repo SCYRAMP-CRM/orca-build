@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { importOneSource } from './filesystem-import-local'
 
 let root = ''
-let project = ''
+let floor = ''
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'orca-import-nesting-'))
-  project = join(root, 'project')
-  await mkdir(join(project, 'sub'), { recursive: true })
-  await writeFile(join(project, 'readme.md'), 'hello')
+  floor = join(root, 'project')
+  await mkdir(join(floor, 'sub'), { recursive: true })
+  await writeFile(join(floor, 'readme.md'), 'hello')
 })
 
 afterEach(async () => {
@@ -20,12 +20,12 @@ afterEach(async () => {
 
 describe('importOneSource into the dropped folder', () => {
   it.each([
-    ['its own subfolder', () => join(project, 'sub')],
-    ['itself', () => project]
+    ['its own subfolder', () => join(floor, 'sub')],
+    ['itself', () => floor]
   ])('refuses a folder dropped onto %s', async (_label, destDir) => {
     const before = await readdir(destDir())
 
-    const result = await importOneSource(project, destDir(), new Set())
+    const result = await importOneSource(floor, destDir(), new Set())
 
     expect(result).toMatchObject({
       status: 'failed',
@@ -36,19 +36,19 @@ describe('importOneSource into the dropped folder', () => {
 
   it('refuses a destination reached through a link to the dropped folder', async () => {
     const link = join(root, 'link')
-    await symlink(project, link, process.platform === 'win32' ? 'junction' : 'dir')
+    await symlink(floor, link, process.platform === 'win32' ? 'junction' : 'dir')
 
-    const result = await importOneSource(project, join(link, 'sub'), new Set())
+    const result = await importOneSource(floor, join(link, 'sub'), new Set())
 
     expect(result).toMatchObject({
       status: 'failed',
       reason: expect.stringContaining('subdirectory of self')
     })
-    expect(await readdir(join(project, 'sub'))).toEqual([])
+    expect(await readdir(join(floor, 'sub'))).toEqual([])
   })
 
   it('still imports a folder dropped onto its parent as a renamed copy', async () => {
-    const result = await importOneSource(project, root, new Set())
+    const result = await importOneSource(floor, root, new Set())
 
     expect(result).toMatchObject({
       status: 'imported',

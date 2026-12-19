@@ -46,12 +46,16 @@ export function tabOfBotHost(tab: Tab, hostId: string): boolean {
  *  current marker from it (by chat id, any host), and the fold holds its chat (this host or none). */
 export type BotHomeFrontTab = Pick<Tab, 'id' | 'entityId' | 'executionHostId'>
 
-export function useBotHomeFrontTab(folderWorkspaceId: string): BotHomeFrontTab | null {
+export function useBotHomeFrontTab(
+  folderWorkspaceId: string,
+  chatWorkspaces: ReadonlySet<string>
+): BotHomeFrontTab | null {
   const homeKey = useMemo(() => folderWorkspaceKey(folderWorkspaceId), [folderWorkspaceId])
   const front = useAppStore(
     useShallow((s) => {
       const activeKey = s.activeWorkspaceKey ?? s.activeWorktreeId
-      if (!activeKey || physicalWorkspaceOf(activeKey) !== homeKey) {
+      const physical = activeKey && physicalWorkspaceOf(activeKey)
+      if (!physical || (physical !== homeKey && !chatWorkspaces.has(physical))) {
         return null
       }
       const tab = selectFrontTab(s)

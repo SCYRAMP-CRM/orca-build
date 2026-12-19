@@ -142,7 +142,7 @@ export async function rewindStructuredAgentSession(
           if (ctx.journal.cursor().epoch !== params.expectedEpoch) {
             return rewindRefusal('stale-epoch')
           }
-          if (!(await isStructuredRewindTarget(ctx.journal, params.itemId))) {
+          if (!(await isStructuredRewindTarget(ctx.journal, params.itemId, context.deps))) {
             return rewindRefusal('invalid-target')
           }
           const head = agentSessionProviderHandleChainHead(record.providerHandleChain)?.handle

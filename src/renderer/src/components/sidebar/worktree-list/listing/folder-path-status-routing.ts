@@ -6,7 +6,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspacePathStatusRequest } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { getFolderWorkspaceExecutionHostIdForRows } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 
 export function getRuntimeEnvironmentIdForFolderPathStatusHost(
@@ -16,8 +16,8 @@ export function getRuntimeEnvironmentIdForFolderPathStatusHost(
   return parsed?.kind === 'runtime' ? parsed.environmentId : null
 }
 
-function getProjectGroupExecutionHostIdForFolderPathStatus(
-  group: Pick<ProjectGroup, 'connectionId' | 'executionHostId'>
+function getFloorGroupExecutionHostIdForFolderPathStatus(
+  group: Pick<FloorGroup, 'connectionId' | 'executionHostId'>
 ): ExecutionHostId {
   const executionHostId = normalizeExecutionHostId(group.executionHostId)
   if (executionHostId) {
@@ -28,11 +28,11 @@ function getProjectGroupExecutionHostIdForFolderPathStatus(
 
 export function getFolderPathStatusRouteOptionsForRows({
   request,
-  projectGroupsById,
+  floorGroupsById,
   folderWorkspacesById
 }: {
   request: FolderWorkspacePathStatusRequest
-  projectGroupsById: ReadonlyMap<string, ProjectGroup>
+  floorGroupsById: ReadonlyMap<string, FloorGroup>
   folderWorkspacesById: ReadonlyMap<string, FolderWorkspace>
 }): { runtimeEnvironmentId: string | null } | undefined {
   const folderWorkspace =
@@ -41,18 +41,18 @@ export function getFolderPathStatusRouteOptionsForRows({
       : undefined
   const group =
     request.scope === 'project-group'
-      ? projectGroupsById.get(request.projectGroupId)
-      : projectGroupsById.get(folderWorkspace?.projectGroupId ?? '')
+      ? floorGroupsById.get(request.projectGroupId)
+      : floorGroupsById.get(folderWorkspace?.projectGroupId ?? '')
   if (!group) {
     return undefined
   }
   const hostId =
     request.scope === 'project-group'
-      ? getProjectGroupExecutionHostIdForFolderPathStatus(group)
+      ? getFloorGroupExecutionHostIdForFolderPathStatus(group)
       : getFolderWorkspaceExecutionHostIdForRows({
           folderWorkspace: folderWorkspace ?? { connectionId: null, executionHostId: null },
           projectGroup: group,
-          defaultHostId: getProjectGroupExecutionHostIdForFolderPathStatus(group)
+          defaultHostId: getFloorGroupExecutionHostIdForFolderPathStatus(group)
         })
   const runtimeEnvironmentId = getRuntimeEnvironmentIdForFolderPathStatusHost(hostId)
   return { runtimeEnvironmentId }

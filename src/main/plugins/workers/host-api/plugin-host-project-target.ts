@@ -20,7 +20,7 @@ const repoListAnswer = lazyZodSchema(() =>
   })
 )
 
-export type PluginProjectTarget = {
+export type PluginFloorTarget = {
   id: string
   kind: 'git' | 'folder'
   /** The host the plugin named; null when it named none. */
@@ -33,18 +33,18 @@ export type PluginProjectTarget = {
  * The project a plugin names by its `project.list` id, refused with a fixed message when no
  * project has it, or when two hosts do and `hostId` does not pick one.
  */
-export async function resolvePluginProject(
+export async function resolvePluginFloor(
   call: PluginRuntimeRpc,
-  projectId: string,
+  floorId: string,
   hostId: string | undefined,
   ambiguousHint: string
-): Promise<PluginProjectTarget> {
+): Promise<PluginFloorTarget> {
   const wantedHost = hostId === undefined ? undefined : normalizeExecutionHostId(hostId)
   const matches = repoListAnswer
     .parse(await call('repo.list', {}))
     .repos.filter(
       (repo) =>
-        repo.id === projectId &&
+        repo.id === floorId &&
         (wantedHost === undefined || getRepoExecutionHostId(repo) === wantedHost)
     )
   if (matches.length > 1) {

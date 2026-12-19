@@ -3,19 +3,19 @@ import { ChevronRight, Plus, Settings } from 'lucide-react'
 import type { AddRemoteHostMode } from '@/components/sidebar/host-admission/ssh/AddRemoteHostDialog'
 import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
 import { ADD_PROJECT_MENU_ATTRIBUTE } from '@/components/sidebar/project-admission/menu/add-project-menu-dom'
-import { AddProjectMenu } from '@/components/sidebar/project-admission/menu/AddProjectMenu'
+import { AddFloorMenu } from '@/components/sidebar/project-admission/menu/AddProjectMenu'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { COMBOBOX_MENU_ROW } from '../type-ahead/type-ahead-combobox-styles'
 
-export type ProjectComboboxAddProjectMenu = {
+export type FloorComboboxAddFloorMenu = {
   defaultHostId?: ExecutionHostId | null
   onOpenEntryRequest: (request: AddRepoDialogEntryRequest) => void
   onOpenRemoteHostDialog: (mode: AddRemoteHostMode) => void
 }
 
-export function focusCascadedAddProjectMenuFirstItem(): void {
+export function focusCascadedAddFloorMenuFirstItem(): void {
   requestAnimationFrame(() => {
     document
       .querySelector<HTMLElement>(
@@ -25,7 +25,7 @@ export function focusCascadedAddProjectMenuFirstItem(): void {
   })
 }
 
-export function ProjectComboboxAddProjectOption({
+export function FloorComboboxAddFloorOption({
   optionId,
   armed,
   manageOptionId,
@@ -50,7 +50,7 @@ export function ProjectComboboxAddProjectOption({
   manageArmed?: boolean
   cascadeOpen: boolean
   cascadeAutoFocus: boolean
-  addProjectMenu?: ProjectComboboxAddProjectMenu
+  addProjectMenu?: FloorComboboxAddFloorMenu
   onAddProject?: () => void
   onManageProjects?: () => void
   onArm: () => void
@@ -65,10 +65,10 @@ export function ProjectComboboxAddProjectOption({
   const t = useTranslate()
   const addRowRef = useRef<HTMLDivElement>(null)
   const [cascadeSide, setCascadeSide] = useState<'right' | 'bottom'>('right')
-  const label = t('auto.components.new.workspace.ProjectCombobox.addProject', 'Add project')
+  const label = t('auto.components.new.workspace.ProjectCombobox.addProject', 'Add floor')
   const manageLabel = t(
     'auto.components.new.workspace.ProjectCombobox.manageProjects',
-    'Manage projects'
+    'Manage floors'
   )
 
   const syncCascadeSide = (): void => {
@@ -96,7 +96,7 @@ export function ProjectComboboxAddProjectOption({
   return (
     <div className="shrink-0 border-t border-border p-1.5">
       {addProjectMenu ? (
-        <AddProjectMenu
+        <AddFloorMenu
           open={cascadeOpen}
           onOpenChange={onCascadeOpenChange}
           side={cascadeSide}
@@ -142,7 +142,7 @@ export function ProjectComboboxAddProjectOption({
               onArm()
               onCascadeAutoFocusChange(true)
               if (cascadeOpen) {
-                focusCascadedAddProjectMenuFirstItem()
+                focusCascadedAddFloorMenuFirstItem()
               } else {
                 onCascadeOpenChange(true)
               }
@@ -159,7 +159,7 @@ export function ProjectComboboxAddProjectOption({
             <span className="truncate">{label}</span>
             <ChevronRight className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
           </div>
-        </AddProjectMenu>
+        </AddFloorMenu>
       ) : onAddProject ? (
         <div
           role="option"

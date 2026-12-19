@@ -18,7 +18,7 @@ import { wslMoveDistroOfPath } from './wsl-move-scope-rows'
 import type { WslHostOffer } from '../sidebar/project-admission/host-selection/wsl-host-offer-actions'
 
 /** The local project saved at exactly `path`, in either catalog; null when none is. */
-function savedProjectRef(path: string): WslMoveRowRef | null {
+function savedFloorRef(path: string): WslMoveRowRef | null {
   const state = useAppStore.getState()
   const wanted = normalizeRuntimePathForComparison(path)
   const repo = state.repos.find(
@@ -39,8 +39,8 @@ function savedProjectRef(path: string): WslMoveRowRef | null {
 }
 
 /** The local project an add of `path` lands in (just added, or already saved); else null. */
-export function wslHostOfferProjectRef(path: string): WslMoveRowRef | null {
-  const saved = savedProjectRef(path)
+export function wslHostOfferFloorRef(path: string): WslMoveRowRef | null {
+  const saved = savedFloorRef(path)
   if (saved) {
     return saved
   }
@@ -108,7 +108,7 @@ async function moveSavedUnderMappedDrive(
   toast.error(
     translate(
       'sidebar.wslHostOffer.savedUnderAnotherPath',
-      "This folder is already a project here as {{path}}, which can't move to the {{distro}} host yet. Remove that project, then add the folder again to move it.",
+      "This folder is already a floor here as {{path}}, which can't move to the {{distro}} host yet. Remove that floor, then add the folder again to move it.",
       { path: repo.path, distro: offer.distro }
     )
   )
@@ -118,7 +118,7 @@ async function moveSavedUnderMappedDrive(
  * Opens the move with only what the offer added checked; the user's Move is what moves it.
  * `added` is the add's answer, which names an already-saved project the path resolved to.
  */
-export function moveWslHostOfferProject(offer: WslHostOffer, added?: unknown): void {
+export function moveWslHostOfferFloor(offer: WslHostOffer, added?: unknown): void {
   const repo = addedRepoOf(added)
   // The same folder was already saved under another spelling (`W:\…`).
   if (repo && wslMoveDistroOfPath(repo.path)?.toLowerCase() !== offer.distro.toLowerCase()) {
@@ -127,7 +127,7 @@ export function moveWslHostOfferProject(offer: WslHostOffer, added?: unknown): v
   }
   const only = repo
     ? (importedRefsOf(added) ?? ({ kind: 'repo', id: repo.id } as const))
-    : wslHostOfferProjectRef(offer.sharePath ?? offer.path)
+    : wslHostOfferFloorRef(offer.sharePath ?? offer.path)
   if (only) {
     openWslMoveDialogFor(offer.distro, only)
     return
@@ -135,7 +135,7 @@ export function moveWslHostOfferProject(offer: WslHostOffer, added?: unknown): v
   toast.error(
     translate(
       'sidebar.wslHostOffer.projectNotFound',
-      'Could not find the added project to move. Use "Move to {{distro}} host…" on the project in the sidebar.',
+      'Could not find the added floor to move. Use "Move to {{distro}} host…" on the floor in the sidebar.',
       { distro: offer.distro }
     )
   )

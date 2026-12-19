@@ -5,14 +5,14 @@ import { useAppStore } from '../../../store'
 import { refreshRemoteAgentOrchestration } from '@/runtime/agent-orchestration/remote-agent-orchestration'
 import { readHostActivityMarks } from '@/runtime/activity-marks/activity-mark-host-reads'
 import {
-  createRuntimeProjectRefreshScheduler,
-  refreshRuntimeProjectWorktreesAndLineage,
-  type RuntimeProjectRefreshScheduler
+  createRuntimeFloorRefreshScheduler,
+  refreshRuntimeFloorWorktreesAndLineage,
+  type RuntimeFloorRefreshScheduler
 } from './runtime-project-refresh-scheduler'
 
 /** Re-reads a paired server's projects, coalesced per server, on its project events, its connecting and its stream's replay. */
-export function createRuntimeProjectCatalogRefreshScheduler(): RuntimeProjectRefreshScheduler {
-  return createRuntimeProjectRefreshScheduler({
+export function createRuntimeFloorCatalogRefreshScheduler(): RuntimeFloorRefreshScheduler {
+  return createRuntimeFloorRefreshScheduler({
     refresh: async (environmentId) => {
       // Why: project events can reveal target CRUD, but known target states already arrive by push.
       void refreshRuntimeEnvironmentSshTargetMetadata(environmentId).catch(() => {})
@@ -33,7 +33,7 @@ export function createRuntimeProjectCatalogRefreshScheduler(): RuntimeProjectRef
           await useAppStore.getState().fetchProjectGroups(runtimeOwner)
           await useAppStore.getState().fetchFolderWorkspaces(runtimeOwner)
         })(),
-        refreshRuntimeProjectWorktreesAndLineage(
+        refreshRuntimeFloorWorktreesAndLineage(
           environmentId,
           repos,
           (repoId, options) => useAppStore.getState().fetchWorktrees(repoId, options),

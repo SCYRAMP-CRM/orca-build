@@ -6,16 +6,16 @@ import { migrateProfileStateToSqlite } from '../../persistence/profile-state/sta
 import { getOrcaProfileDataFile, getOrcaProfileStateDatabaseFile } from '../profile-storage-paths'
 import type { ReadProfileStateResult } from './profile-project-state-file'
 import {
-  readProfileProjectTransferState,
-  type ReadProfileProjectTransferResult
+  readProfileFloorTransferState,
+  type ReadProfileFloorTransferResult
 } from './profile-project-domain-state'
 
 /** Adopt inactive storage without running Store's active-profile listeners or secret transforms. */
-export function migrateProfileProjectTransferParticipant(
+export function migrateProfileFloorTransferParticipant(
   profileId: string,
   userDataPath: string,
   snapshot: ReadProfileStateResult
-): ReadProfileProjectTransferResult {
+): ReadProfileFloorTransferResult {
   const migrated = migrateProfileStateToSqlite({
     dataFile: getOrcaProfileDataFile(profileId, userDataPath),
     databaseFile: getOrcaProfileStateDatabaseFile(profileId, userDataPath),
@@ -28,7 +28,7 @@ export function migrateProfileProjectTransferParticipant(
         : seedTelemetryOnlyProfileJson(snapshot.serialized)
   })
   try {
-    return readProfileProjectTransferState(profileId, userDataPath)
+    return readProfileFloorTransferState(profileId, userDataPath)
   } finally {
     migrated.authority.close()
   }

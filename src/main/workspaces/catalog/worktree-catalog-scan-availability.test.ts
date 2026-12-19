@@ -43,35 +43,35 @@ afterEach(async () => {
 })
 
 it('accepts a bare-store project registered at its root or its worktrees folder (#56444)', async () => {
-  const project = join(scratch, 'project')
+  const floor = join(scratch, 'project')
   const seed = join(scratch, 'seed')
-  await git(scratch, 'init', '-q', '--bare', join(project, '.bare'))
-  await writeFile(join(project, '.git'), 'gitdir: ./.bare\n')
-  await git(scratch, 'clone', '-q', join(project, '.bare'), seed)
+  await git(scratch, 'init', '-q', '--bare', join(floor, '.bare'))
+  await writeFile(join(floor, '.git'), 'gitdir: ./.bare\n')
+  await git(scratch, 'clone', '-q', join(floor, '.bare'), seed)
   await git(seed, 'commit', '--allow-empty', '-qm', 'seed')
   await git(seed, 'push', '-q', 'origin', 'HEAD:main')
   // Before any worktree sits in wt/, the project root is proven by its .bare store, while an empty
   // sibling folder (such as an unmounted volume directly inside project/) must be rejected.
-  await mkdir(join(project, 'wt'))
-  await mkdir(join(project, 'mount'))
+  await mkdir(join(floor, 'wt'))
+  await mkdir(join(floor, 'mount'))
   const outside = join(scratch, 'outside')
-  await git(project, 'worktree', 'add', '-q', '-b', 'outside', outside, 'main')
-  expect(await listsWorktree(project, outside)).toBe(true)
-  await expect(listRegisteredWorktreeCatalog(join(project, 'mount'))).rejects.toBeInstanceOf(
+  await git(floor, 'worktree', 'add', '-q', '-b', 'outside', outside, 'main')
+  expect(await listsWorktree(floor, outside)).toBe(true)
+  await expect(listRegisteredWorktreeCatalog(join(floor, 'mount'))).rejects.toBeInstanceOf(
     WorktreeCatalogUnavailableError
   )
-  await git(project, 'worktree', 'add', '-q', join('wt', 'main'), 'main')
+  await git(floor, 'worktree', 'add', '-q', join('wt', 'main'), 'main')
   // Outside the project's parent, so only the realpath fallback can tie the link to the project.
   await mkdir(join(scratch, 'links'))
   const link = join(scratch, 'links', 'linked-wt')
-  await symlink(join(project, 'wt'), link, 'junction')
+  await symlink(join(floor, 'wt'), link, 'junction')
 
-  for (const registered of [join(project, 'wt'), project, link]) {
-    expect(await listsWorktree(registered, join(project, 'wt', 'main'))).toBe(true)
+  for (const registered of [join(floor, 'wt'), floor, link]) {
+    expect(await listsWorktree(registered, join(floor, 'wt', 'main'))).toBe(true)
   }
   // Empty mounts must be rejected whether directly inside the bare-store project or nested deeper.
-  await mkdir(join(project, 'wt', 'mount'))
-  for (const emptyMount of [join(project, 'mount'), join(project, 'wt', 'mount')]) {
+  await mkdir(join(floor, 'wt', 'mount'))
+  for (const emptyMount of [join(floor, 'mount'), join(floor, 'wt', 'mount')]) {
     await expect(listRegisteredWorktreeCatalog(emptyMount)).rejects.toBeInstanceOf(
       WorktreeCatalogUnavailableError
     )
@@ -79,21 +79,21 @@ it('accepts a bare-store project registered at its root or its worktrees folder 
 })
 
 it('lists external checkouts only while their bare store is available', async () => {
-  const project = join(scratch, 'projects', 'project')
+  const floor = join(scratch, 'projects', 'project')
   const seed = join(scratch, 'seed')
   const store = join(scratch, 'bare.git')
   const offlineStore = join(scratch, 'offline.git')
   const checkout = join(scratch, 'checkout')
   const offlineCheckout = join(scratch, 'offline-checkout')
-  await mkdir(project, { recursive: true })
+  await mkdir(floor, { recursive: true })
   await git(scratch, 'init', '-qb', 'main', seed)
   await git(seed, 'commit', '--allow-empty', '-qm', 'seed')
   await git(scratch, 'clone', '-q', '--bare', seed, store)
   await git(store, 'worktree', 'add', '-q', checkout, 'main')
   await git(store, 'worktree', 'add', '-qb', 'another', join(scratch, 'another-checkout'), 'main')
-  await writeFile(join(project, '.git'), 'gitdir: ../../bare.git\n')
+  await writeFile(join(floor, '.git'), 'gitdir: ../../bare.git\n')
 
-  expect(await listsWorktree(project, checkout)).toBe(true)
+  expect(await listsWorktree(floor, checkout)).toBe(true)
 
   const mount = join(store, 'empty-mount')
   await mkdir(mount)
@@ -102,18 +102,18 @@ it('lists external checkouts only while their bare store is available', async ()
   )
 
   await rename(store, offlineStore)
-  await expect(listRegisteredWorktreeCatalog(project)).rejects.toSatisfy(
+  await expect(listRegisteredWorktreeCatalog(floor)).rejects.toSatisfy(
     isUnavailableWorktreeCatalogRoot
   )
   await rename(offlineStore, store)
-  expect(await listsWorktree(project, checkout)).toBe(true)
+  expect(await listsWorktree(floor, checkout)).toBe(true)
 
   await rename(checkout, offlineCheckout)
-  await expect(listRegisteredWorktreeCatalog(project)).rejects.toBeInstanceOf(
+  await expect(listRegisteredWorktreeCatalog(floor)).rejects.toBeInstanceOf(
     WorktreeCatalogUnavailableError
   )
   await rename(offlineCheckout, checkout)
-  expect(await listsWorktree(project, checkout)).toBe(true)
+  expect(await listsWorktree(floor, checkout)).toBe(true)
 })
 
 it('rejects an ancestor repository whose only rows under the empty mount are unproven', async () => {

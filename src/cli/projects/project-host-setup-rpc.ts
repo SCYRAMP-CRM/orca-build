@@ -1,11 +1,11 @@
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
-import { findProjectHostSetup } from '../../shared/project/host-setup/project-host-setup-target'
-import type { ProjectHostSetup } from '../../shared/project/project-types'
+import { findFloorHostSetup } from '../../shared/project/host-setup/project-host-setup-target'
+import type { FloorHostSetup } from '../../shared/project/project-types'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 
-export async function callProjectHostSetup<TResult>(
+export async function callFloorHostSetup<TResult>(
   client: HandlerContext['client'],
   method: string,
   params?: unknown
@@ -19,7 +19,7 @@ export async function callProjectHostSetup<TResult>(
     if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        'This Orca server does not support project host setup yet. Update Orca on the server and try again.'
+        'This Orca server does not support floor host setup yet. Update Orca on the server and try again.'
       )
     }
     throw error
@@ -35,9 +35,9 @@ export async function getSetupUpdatePathHostId(
   if (hostId !== undefined || client.isRemote) {
     return hostId
   }
-  const { result } = await callProjectHostSetup<{ setups: ProjectHostSetup[] }>(
+  const { result } = await callFloorHostSetup<{ setups: FloorHostSetup[] }>(
     client,
     'projectHostSetup.list'
   )
-  return findProjectHostSetup(result.setups, { setupId })?.hostId
+  return findFloorHostSetup(result.setups, { setupId })?.hostId
 }

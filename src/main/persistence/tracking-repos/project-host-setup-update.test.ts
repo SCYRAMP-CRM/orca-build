@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
-import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { ProjectHostSetupPersistenceOperations } from './project-host-setup-update'
+import { FloorHostSetupPersistenceOperations } from './project-host-setup-update'
 
 const repo: Repo = {
   id: 'repo-1',
@@ -12,7 +12,7 @@ const repo: Repo = {
   addedAt: 1000
 }
 
-const setup: ProjectHostSetup = {
+const setup: FloorHostSetup = {
   id: 'setup-1',
   projectId: 'project-1',
   hostId: 'local',
@@ -28,7 +28,7 @@ const setup: ProjectHostSetup = {
 describe('updateRepoBackedProjectHostSetup', () => {
   it.each(['octocat', ''])('rejects git username %j without writing the repo', (gitUsername) => {
     const updateRepo = vi.fn((target: Repo) => target)
-    const operations = new ProjectHostSetupPersistenceOperations({
+    const operations = new FloorHostSetupPersistenceOperations({
       state: getDefaultPersistedState('/home/me'),
       updateRepo,
       scheduleSave: () => {}

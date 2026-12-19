@@ -693,7 +693,7 @@ describe('provider retry activity mapping and clearing', () => {
       }
     ]
 
-    const reopenAndProject = (items: AgentJournalRenderItem[], epoch: string) => {
+    const reopenAndFloor = (items: AgentJournalRenderItem[], epoch: string) => {
       const reopened = reduceStructuredAgentSession(
         EMPTY_STRUCTURED_AGENT_SESSION,
         {
@@ -731,7 +731,7 @@ describe('provider retry activity mapping and clearing', () => {
     }
 
     // Older host / old saved chat (no liveRetryShown flag): keeps the collapsed root retry row plus subagent, reply, and terminal failure.
-    expect(reopenAndProject(makeItems(false), 'e1').map((row) => row.id)).toEqual([
+    expect(reopenAndFloor(makeItems(false), 'e1').map((row) => row.id)).toEqual([
       'user-1',
       'codex-retry-root',
       'subagent-retry',
@@ -740,7 +740,7 @@ describe('provider retry activity mapping and clearing', () => {
     ])
 
     // Reopen after recovery on a fresh client / new epoch: stamped root retry rows stay hidden while subagent retry, reply, and terminal failure render.
-    expect(reopenAndProject(makeItems(true), 'e2').map((row) => row.id)).toEqual([
+    expect(reopenAndFloor(makeItems(true), 'e2').map((row) => row.id)).toEqual([
       'user-1',
       'subagent-retry',
       'assistant-1',

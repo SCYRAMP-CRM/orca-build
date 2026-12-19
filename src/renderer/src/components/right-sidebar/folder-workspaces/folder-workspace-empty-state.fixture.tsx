@@ -1,7 +1,7 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import {
   makeFolderWorkspace,
-  makeProjectGroup
+  makeFloorGroup
 } from '../../sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 import { FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
 
@@ -22,7 +22,7 @@ const props = {
 export const repositories = defineFixture({
   width: 305,
   store: {
-    projectGroups: [makeProjectGroup()],
+    projectGroups: [makeFloorGroup()],
     repos: [
       repo('api'),
       repo('web'),
@@ -35,7 +35,7 @@ export const repositories = defineFixture({
 
 export const noRepositories = defineFixture({
   width: 305,
-  store: { projectGroups: [makeProjectGroup()], repos: [] },
+  store: { projectGroups: [makeFloorGroup()], repos: [] },
   render: () => <FolderWorkspaceEmptyState {...props} />
 })
 
@@ -49,7 +49,7 @@ export const narrow = defineFixture({
 export const manyRepositories = defineFixture({
   width: 220,
   store: {
-    projectGroups: [makeProjectGroup()],
+    projectGroups: [makeFloorGroup()],
     repos: Array.from({ length: 20 }, (_, index) => repo(`service-${index + 1}`))
   },
   render: () => (

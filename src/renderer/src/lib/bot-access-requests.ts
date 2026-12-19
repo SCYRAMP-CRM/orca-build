@@ -75,9 +75,13 @@ function announce(fresh: readonly HostAccessRequest[]): void {
   }
   if (unseen.length > 1) {
     toast.info(
-      translate('bots.accessRequest.toastMany', '{{count}} people asked for access to your bots', {
-        count: unseen.length
-      }),
+      translate(
+        'bots.accessRequest.toastMany',
+        '{{count}} people asked for access to your agents',
+        {
+          count: unseen.length
+        }
+      ),
       {
         action: {
           label: translate('bots.accessRequest.review', 'Review'),

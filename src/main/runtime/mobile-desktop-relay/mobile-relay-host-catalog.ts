@@ -41,7 +41,7 @@ import {
 import type { PairedServerCatalog } from '../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 import { newerServerRows } from './on-demand-server-worktree-rows'
 import {
-  MobileRelayServerProjectCatalogs,
+  MobileRelayServerFloorCatalogs,
   withinFetchBound
 } from './mobile-relay-server-project-catalogs'
 
@@ -94,7 +94,7 @@ export const PAIRED_WORKSPACE_CONTEXT_MISS_REFETCH_MS = 10_000
 
 /** Desktop-known health and workspace rows remain listable for offline/old servers; never inspect relayed replies. */
 export class MobileRelayHostCatalog {
-  private serverCatalogs: MobileRelayServerProjectCatalogs | null = null
+  private serverCatalogs: MobileRelayServerFloorCatalogs | null = null
 
   constructor(
     private readonly options: {
@@ -249,7 +249,7 @@ export class MobileRelayHostCatalog {
   /** Paired servers' project catalogs for windowless/startup mobileRelay.projectSections reads. */
   projectCatalogs(onCatalogsChanged?: () => void): Promise<PairedServerCatalog[]> {
     const { hosts, hostLabelOverrides, now } = this.options
-    this.serverCatalogs ??= new MobileRelayServerProjectCatalogs(hosts, hostLabelOverrides, now)
+    this.serverCatalogs ??= new MobileRelayServerFloorCatalogs(hosts, hostLabelOverrides, now)
     return this.serverCatalogs.read(onCatalogsChanged)
   }
 
@@ -259,7 +259,7 @@ export class MobileRelayHostCatalog {
   }
 
   /** Dispose windowless paired-server catalog watches and listeners on host replacement or shutdown. */
-  disposeProjectCatalogs(): void {
+  disposeFloorCatalogs(): void {
     this.serverCatalogs?.dispose()
     this.serverCatalogs = null
   }

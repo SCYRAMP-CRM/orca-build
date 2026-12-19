@@ -13,7 +13,7 @@ import type { GitWorktreeInfo, Worktree } from '../../../../shared/worktree/type
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 
 import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-path-comparison'
@@ -67,7 +67,7 @@ export type RepoWorktreeRowDeps = {
   /** The cache-aware per-repo scan. Injected so this module never owns scan-cache state. */
   scanRepo: (
     repo: Repo,
-    projectRuntimeByRepoId: ReadonlyMap<string, ProjectExecutionRuntimeResolution>
+    floorRuntimeByRepoId: ReadonlyMap<string, FloorExecutionRuntimeResolution>
   ) => Promise<RuntimeWorktreeScanResult>
   getCachedSuccessfulScan?: (repo: Repo) => RuntimeWorktreeScanResult | undefined
   /** Once per new observation, with its scan-start generation; absent keeps per-read pruning. */
@@ -135,7 +135,7 @@ function withoutLocalInFlightCreates(repo: Repo, rows: GitWorktreeInfo[]): GitWo
 export async function scanRepoWorktreeRows(
   deps: Omit<RepoWorktreeRowDeps, 'listFolderWorkspaces'>,
   repo: Repo,
-  projectRuntimeByRepoId: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
+  floorRuntimeByRepoId: ReadonlyMap<string, FloorExecutionRuntimeResolution>,
   repoOwnerCount = deps.store.getRepos().filter((candidate) => candidate.id === repo.id).length
 ): Promise<RepoWorktreeRowsScan> {
   const { store } = deps
@@ -145,7 +145,7 @@ export async function scanRepoWorktreeRows(
       : undefined
   const scanGeneration = getLocalWorktreeScanGeneration(repo.id)
   const rawScan = await withTimeout<RuntimeWorktreeScanResult | null>(
-    deps.scanRepo(repo, projectRuntimeByRepoId).catch(() => null),
+    deps.scanRepo(repo, floorRuntimeByRepoId).catch(() => null),
     RESOLVED_WORKTREE_REPO_TIMEOUT_MS,
     null
   )
@@ -320,11 +320,11 @@ export async function resolveRepoWorktreeRows(
   deps: RepoWorktreeRowDeps,
   repo: Repo,
   metaById: Record<string, WorktreeMeta>,
-  projectRuntimeByRepoId: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
+  floorRuntimeByRepoId: ReadonlyMap<string, FloorExecutionRuntimeResolution>,
   repoOwnerCount = deps.store.getRepos().filter((candidate) => candidate.id === repo.id).length
 ): Promise<RepoWorktreeRow[]> {
   const scan = isFolderRepo(repo)
     ? null
-    : await scanRepoWorktreeRows(deps, repo, projectRuntimeByRepoId, repoOwnerCount)
+    : await scanRepoWorktreeRows(deps, repo, floorRuntimeByRepoId, repoOwnerCount)
   return joinRepoWorktreeRows(deps, repo, scan, metaById, repoOwnerCount)
 }

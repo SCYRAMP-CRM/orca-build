@@ -134,7 +134,7 @@ function BotSetupSteps({
     {
       id: 'create',
       step: { state: 'done' as const },
-      label: t('bots.firstScreen.stepCreate', 'Create bot')
+      label: t('bots.firstScreen.stepCreate', 'Create agent')
     },
     {
       id: 'start',
@@ -245,7 +245,7 @@ export function BotFirstScreen({
       />
       <span className="pt-4 text-xl font-semibold text-chat-foreground-strong">{bot.name}</span>
       <span className="pt-1 text-sm text-chat-foreground-faint">
-        {t('bots.firstScreen.subtitle', 'Your new bot · runs your {{agent}}', {
+        {t('bots.firstScreen.subtitle', 'Your new agent · runs your {{agent}}', {
           agent: botAgentLabel(bot.agent)
         })}
       </span>

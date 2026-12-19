@@ -33,7 +33,7 @@ export function AutomationBotAgentField({
   return (
     <Field
       labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS}
-      label={t('automations.botTarget.agent', 'Agent')}
+      label={t('automations.botTarget.agent', 'Engine')}
     >
       <BotAgentLaunchPicker
         model={menu.model}

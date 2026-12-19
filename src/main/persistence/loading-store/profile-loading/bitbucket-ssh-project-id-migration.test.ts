@@ -7,7 +7,7 @@ import type { PersistedState } from '../../../../shared/orca-profiles/persisted-
 import {
   closeTestStores,
   createStore,
-  makeProject,
+  makeFloor,
   makeRepo,
   testState,
   writeDataFile
@@ -77,13 +77,13 @@ describe('migrateBitbucketSshProjectIds', () => {
       ...getDefaultPersistedState(testState.dir),
       repos: [bitbucketRepo('r1', 'ssh.bitbucket.org/ws/repo')],
       projects: [
-        makeProject({ id: 'git:ssh.bitbucket.org/ws/repo', shortCode: 'RP', sourceRepoIds: ['r1'] })
+        makeFloor({ id: 'git:ssh.bitbucket.org/ws/repo', shortCode: 'RP', sourceRepoIds: ['r1'] })
       ]
     })
 
-    const projects = createStore().getProjects()
+    const floors = createStore().getProjects()
 
-    expect(projects.map((project) => [project.id, project.shortCode])).toEqual([
+    expect(floors.map((floor) => [floor.id, floor.shortCode])).toEqual([
       ['git:bitbucket.org/ws/repo', 'RP']
     ])
   })
@@ -96,14 +96,14 @@ describe('migrateBitbucketSshProjectIds', () => {
         bitbucketRepo('r2', 'bitbucket.org/ws/repo')
       ],
       projects: [
-        makeProject({
+        makeFloor({
           id: 'git:ssh.bitbucket.org/ws/repo',
           shortCode: 'SSH',
           localWindowsRuntimePreference: { kind: 'windows-host' },
           config: { envVars: { FROM: 'ssh' }, instructionsPath: 'AGENTS.md' },
           sourceRepoIds: ['r1']
         }),
-        makeProject({
+        makeFloor({
           id: 'git:bitbucket.org/ws/repo',
           shortCode: 'WEB',
           config: { envVars: { FROM: 'web' } },
@@ -112,14 +112,14 @@ describe('migrateBitbucketSshProjectIds', () => {
       ]
     })
 
-    const projects = createStore().getProjects()
+    const floors = createStore().getProjects()
 
     expect(
-      projects.map((project) => [
-        project.id,
-        project.shortCode,
-        project.localWindowsRuntimePreference,
-        project.config
+      floors.map((floor) => [
+        floor.id,
+        floor.shortCode,
+        floor.localWindowsRuntimePreference,
+        floor.config
       ])
     ).toEqual([
       [
@@ -139,12 +139,12 @@ describe('migrateBitbucketSshProjectIds', () => {
         bitbucketRepo('r2', 'altssh.bitbucket.org/ws/repo')
       ],
       projects: [
-        makeProject({
+        makeFloor({
           id: 'git:ssh.bitbucket.org/ws/repo',
           shortCode: 'SSH',
           sourceRepoIds: ['r1']
         }),
-        makeProject({
+        makeFloor({
           id: 'git:altssh.bitbucket.org/ws/repo',
           config: { envVars: { FROM: 'altssh' } },
           sourceRepoIds: ['r2']
@@ -152,9 +152,9 @@ describe('migrateBitbucketSshProjectIds', () => {
       ]
     })
 
-    const projects = createStore().getProjects()
+    const floors = createStore().getProjects()
 
-    expect(projects.map((project) => [project.id, project.shortCode, project.config])).toEqual([
+    expect(floors.map((floor) => [floor.id, floor.shortCode, floor.config])).toEqual([
       ['git:bitbucket.org/ws/repo', 'SSH', { envVars: { FROM: 'altssh' } }]
     ])
   })

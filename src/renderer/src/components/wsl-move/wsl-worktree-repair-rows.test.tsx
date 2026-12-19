@@ -4,8 +4,8 @@
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WslMovePreview } from '../../../../shared/wsl-move/wsl-move-driver-types'
-import type { WslDriveProjectBlocker } from '../../../../shared/wsl-move/wsl-drive-project-types'
-import { WslDriveProjectBlockers } from '../wsl-drive-project/WslDriveProjectBlockers'
+import type { WslDriveFloorBlocker } from '../../../../shared/wsl-move/wsl-drive-project-types'
+import { WslDriveFloorBlockers } from '../wsl-drive-project/WslDriveProjectBlockers'
 import { WslMoveNotMovingList } from './WslMoveNotMovingList'
 import { wslMoveNotMovingLines } from './WslMovePreviewBody'
 import { wslWorktreeRepairBlockedMessage } from './wsl-worktree-repair-feedback'
@@ -82,7 +82,7 @@ describe('the move dialog’s Not moving list', () => {
 })
 
 describe('a C:\\ project’s Git blockers', () => {
-  const blockers: WslDriveProjectBlocker[] = [
+  const blockers: WslDriveFloorBlocker[] = [
     { kind: 'not-wsl-runtime' },
     { kind: 'runtime-needs-repair' },
     { kind: 'not-windows-drive', repoId: 'a' },
@@ -98,7 +98,7 @@ describe('a C:\\ project’s Git blockers', () => {
   it('offers Repair only for worktrees WSL Git made', () => {
     const onRepair = vi.fn(async () => {})
     const { container, getByRole } = render(
-      <WslDriveProjectBlockers blockers={blockers} onRepair={onRepair} />
+      <WslDriveFloorBlockers blockers={blockers} onRepair={onRepair} />
     )
     expect(buttons(container)).toEqual(['Repair'])
     fireEvent.click(getByRole('button', { name: 'Repair' }))

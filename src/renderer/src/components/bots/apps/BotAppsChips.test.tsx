@@ -15,7 +15,7 @@ afterEach(() => {
 const naturalWidths = new Map([
   ['All', 50],
   ['Coding', 60],
-  ['Docs and projects', 100],
+  ['Docs and floors', 100],
   ['Mail and meetings', 160],
   ['Sales and support', 150],
   ['Composio', 92],
@@ -91,7 +91,7 @@ it('hands focus to a focused More option’s chip when widening unfolds only tha
   expect(visibleLabels()).toEqual(['All', 'Coding', 'More', 'Composio', 'Custom'])
 
   fireEvent.keyDown(screen.getByRole('radio', { name: 'More' }), { key: 'ArrowDown' })
-  const docsOption = await screen.findByRole('menuitemradio', { name: 'Docs and projects' })
+  const docsOption = await screen.findByRole('menuitemradio', { name: 'Docs and floors' })
   act(() => docsOption.focus())
   expect(document.activeElement).toBe(docsOption)
 
@@ -102,12 +102,12 @@ it('hands focus to a focused More option’s chip when widening unfolds only tha
   expect(visibleLabels()).toEqual([
     'All',
     'Coding',
-    'Docs and projects',
+    'Docs and floors',
     'More',
     'Composio',
     'Custom'
   ])
-  const docsChip = screen.getByRole('radio', { name: 'Docs and projects' })
+  const docsChip = screen.getByRole('radio', { name: 'Docs and floors' })
   expect(document.activeElement).toBe(docsChip)
   expect(docsChip.getAttribute('aria-checked')).toBe('false')
   expect(screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked')).toBe('true')
@@ -132,7 +132,7 @@ it('leaves focus on a More option that stays folded when widening', async () => 
   expect(visibleLabels()).toEqual([
     'All',
     'Coding',
-    'Docs and projects',
+    'Docs and floors',
     'More',
     'Composio',
     'Custom'

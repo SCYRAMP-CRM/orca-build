@@ -1,5 +1,5 @@
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project, ProjectHostSetup } from '../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 
@@ -15,9 +15,9 @@ export type SessionSearchScopeCatalog = {
     | 'connectionId'
     | 'executionHostId'
   >[]
-  projects: readonly Pick<Project, 'id' | 'sourceRepoIds'>[]
+  projects: readonly Pick<Floor, 'id' | 'sourceRepoIds'>[]
   projectHostSetups: readonly Pick<
-    ProjectHostSetup,
+    FloorHostSetup,
     'projectId' | 'repoId' | 'path' | 'worktreeBasePath'
   >[]
   worktreeMeta: Readonly<Record<string, Pick<WorktreeMeta, 'projectId' | 'priorWorktreeIds'>>>

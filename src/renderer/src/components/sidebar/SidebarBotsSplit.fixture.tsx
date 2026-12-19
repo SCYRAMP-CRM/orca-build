@@ -10,7 +10,7 @@ import {
 } from '../../../../shared/workspace/identity/workspace-scope'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
 import { SidebarBotsSection } from '../bots/SidebarBotsSection'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
+import { SidebarBotsSplit, SidebarFloorsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import SidebarHeader from './chrome/SidebarHeader'
 import { BOTS_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
@@ -47,7 +47,7 @@ const BOTS = [
 ]
 
 // The Projects rows' scroll container, so bot rows line up against it.
-function ProjectsStandIn(): React.JSX.Element {
+function FloorsStandIn(): React.JSX.Element {
   return (
     <div className="worktree-sidebar-scrollbar h-full overflow-y-auto overflow-x-hidden pl-1">
       {Array.from({ length: 12 }, (_, index) => (
@@ -55,7 +55,7 @@ function ProjectsStandIn(): React.JSX.Element {
           key={index}
           className="my-0.5 rounded-md bg-worktree-sidebar-accent px-2 py-1.5 text-xs"
         >
-          Project workspace {index + 1}
+          Floor workspace {index + 1}
         </div>
       ))}
     </div>
@@ -74,9 +74,9 @@ function SidebarFrame(): React.JSX.Element {
           <SidebarBotsSection onOpenBot={() => {}} />
         </SidebarBotsSplit>
         <SidebarHeader collapsible onWorkspaceBoardMenuOpenChange={() => {}} />
-        <SidebarProjectsListSlot botsShown>
-          <ProjectsStandIn />
-        </SidebarProjectsListSlot>
+        <SidebarFloorsListSlot botsShown>
+          <FloorsStandIn />
+        </SidebarFloorsListSlot>
       </SidebarContentViewport>
     </div>
   )
@@ -177,9 +177,9 @@ function OnboardingSidebarFrame(): React.JSX.Element {
           </SidebarBotsSplit>
         ) : null}
         <SidebarHeader collapsible={botsShown} onWorkspaceBoardMenuOpenChange={() => {}} />
-        <SidebarProjectsListSlot botsShown={botsShown}>
-          <ProjectsStandIn />
-        </SidebarProjectsListSlot>
+        <SidebarFloorsListSlot botsShown={botsShown}>
+          <FloorsStandIn />
+        </SidebarFloorsListSlot>
       </SidebarContentViewport>
     </div>
   )

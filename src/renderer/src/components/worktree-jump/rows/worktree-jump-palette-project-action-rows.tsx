@@ -5,7 +5,7 @@ import { RepoMark } from '@/components/repo/RepoMark'
 import { getPaletteHostBadge } from '@/components/cmd-j/palette-host-badge'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
-  ProjectTargetPaletteItem,
+  FloorTargetPaletteItem,
   QuickActionPaletteItem,
   SettingsPaletteItem
 } from '../worktree-jump-palette-model'
@@ -14,27 +14,27 @@ import { PaletteHostBadgeChip } from './worktree-jump-palette-row-content'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { BROWSER_NAVIGATION_ACTION_ID } from '../../cmd-j/browser-navigation-action'
 
-export function WorktreeJumpPaletteProjectRow({
+export function WorktreeJumpPaletteFloorRow({
   entry,
   renderKey,
   controller
 }: {
-  entry: ProjectTargetPaletteItem
+  entry: FloorTargetPaletteItem
   renderKey: string
   controller: WorktreeJumpPaletteController
 }): React.JSX.Element {
   const t = useTranslate()
   const result = entry.result
-  const isProject = result.kind === 'project'
-  const hostBadge = isProject
+  const isFloor = result.kind === 'project'
+  const hostBadge = isFloor
     ? getPaletteHostBadge(
         getRepoExecutionHostId(result.repo),
         controller.hostOptions,
         controller.hostFilterActive
       )
     : null
-  const badgeLabel = isProject
-    ? t('auto.components.WorktreeJumpPalette.projectBadge', 'Project')
+  const badgeLabel = isFloor
+    ? t('auto.components.WorktreeJumpPalette.projectBadge', 'Floor')
     : t('auto.components.WorktreeJumpPalette.repoGroupBadge', 'Repo group')
 
   return (
@@ -58,7 +58,7 @@ export function WorktreeJumpPaletteProjectRow({
               </span>
             </div>
           </div>
-          {isProject ? (
+          {isFloor ? (
             <div className="flex shrink-0 items-center gap-1.5">
               <PaletteHostBadgeChip badge={hostBadge} />
               <span className="inline-flex max-w-[180px] items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-1 text-[11px] font-semibold leading-none text-foreground">

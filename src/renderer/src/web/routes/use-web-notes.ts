@@ -9,6 +9,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useTranslate } from '@/i18n/use-translate'
+import { useLatestHandler } from '@/lib/use-latest-handler'
 import { NotesError, type CrmNote, type NotesClient } from './web-notes-client'
 import { filterNotes, formatNoteStamp, isNotesShortcut, moveNote } from './web-notes-model'
 
@@ -123,16 +124,15 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
   }, [save, onClose])
 
   // Escape and Alt+N close it (capture phase), unless a menu or dialog inside the notes owns it.
-  const closeRef = useRef(requestClose)
-  closeRef.current = requestClose
-  useEffect(() => registerNotesBack(() => void closeRef.current()), [])
+  const closeLatest = useLatestHandler(requestClose)
+  useEffect(() => registerNotesBack(() => void closeLatest()), [closeLatest])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (isNotesShortcut(event) && !event.repeat) {
         // Alt+N again closes the notes, saving first.
         event.preventDefault()
         event.stopPropagation()
-        void closeRef.current()
+        void closeLatest()
         return
       }
       if (event.key !== 'Escape' || event.isComposing) {
@@ -151,11 +151,11 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
       }
       event.preventDefault()
       event.stopPropagation()
-      void closeRef.current()
+      void closeLatest()
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [])
+  }, [closeLatest])
 
   // Ctrl/Cmd+S saves, as in any editor.
   useEffect(() => {

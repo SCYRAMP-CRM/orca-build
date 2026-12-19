@@ -188,10 +188,10 @@ const LazyAdvancedGroup = lazyWithPreload(() =>
   }))
 )
 
-const LazyProjectGroup = lazyWithPreload(() =>
+const LazyFloorGroup = lazyWithPreload(() =>
   import('./settings-project-section-renderer').then((m) => ({
-    default: function ProjectSettingsGroup({ context, t }: SectionGroupProps) {
-      return <>{m.renderProjectSettingsSections(context, t)}</>
+    default: function FloorSettingsGroup({ context, t }: SectionGroupProps) {
+      return <>{m.renderFloorSettingsSections(context, t)}</>
     }
   }))
 )
@@ -224,7 +224,7 @@ const GROUP_COMPONENTS: Record<SettingsSectionGroupId, typeof LazyCapabilityGrou
   'interface-secondary': LazyInterfaceSecondaryGroup,
   'remote-security': LazyRemoteSecurityGroup,
   advanced: LazyAdvancedGroup,
-  project: LazyProjectGroup,
+  project: LazyFloorGroup,
   bots: LazyBotsGroup
 }
 

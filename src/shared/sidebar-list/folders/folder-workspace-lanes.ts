@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../execution-host/execution-host'
 import { getFolderWorkspaceHostId } from '../../folder-workspaces/folder-workspace-host-id'
 import type { WorkspaceStatusDefinition } from '../../worktree/types'
@@ -15,33 +15,33 @@ import type { WorktreeGroupBy } from '../row-types'
 /** Carry the owning ProjectGroup through emission: FolderWorkspaceRow requires it and emitters cannot resolve owners. */
 export type RenderableFolderWorkspace = {
   folderWorkspace: FolderWorkspace
-  projectGroup: ProjectGroup
+  projectGroup: FloorGroup
 }
 
 /** Resolve membership before grouping so every mode renders the same folder workspaces (#15362); modes choose lanes only. */
 export function getRenderableFolderWorkspaces(
   folderWorkspaces: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): RenderableFolderWorkspace[] {
-  const projectGroupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const floorGroupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const renderable: RenderableFolderWorkspace[] = []
   for (const folderWorkspace of folderWorkspaces) {
-    const projectGroup = projectGroupsById.get(folderWorkspace.projectGroupId)
+    const floorGroup = floorGroupsById.get(folderWorkspace.projectGroupId)
     // A group filtered out for host visibility legitimately hides its workspaces.
-    if (!projectGroup) {
+    if (!floorGroup) {
       continue
     }
     // Stamp an unstamped folder the way catalog adoption does, so its card, label and section name
     // the host it runs on (folder-workspace-execution-host.ts).
     const hostId = folderWorkspace.executionHostId
       ? null
-      : getFolderWorkspaceHostId(folderWorkspace, projectGroups)
+      : getFolderWorkspaceHostId(folderWorkspace, floorGroups)
     renderable.push({
       folderWorkspace:
         hostId && hostId !== LOCAL_EXECUTION_HOST_ID
           ? { ...folderWorkspace, executionHostId: hostId }
           : folderWorkspace,
-      projectGroup
+      projectGroup: floorGroup
     })
   }
   return renderable

@@ -153,7 +153,11 @@ export class RuntimeRepositoryCloneController {
       throw new Error('runtime_unavailable')
     }
     const [
-      { ensureCloneDestination, getClonePathComparisonKey, getSavedProjectPathKeys },
+      {
+        ensureCloneDestination,
+        getClonePathComparisonKey,
+        getSavedFloorPathKeys: getSavedProjectPathKeys
+      },
       {
         CLONE_TARGET_ALREADY_EXISTS_ERROR,
         claimStagedCloneTarget,

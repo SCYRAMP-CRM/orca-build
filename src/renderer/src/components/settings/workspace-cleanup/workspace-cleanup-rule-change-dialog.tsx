@@ -111,7 +111,7 @@ export function WorkspaceCleanupRuleChangeDialog({
               <p id="cleanup-protection-risk" className="text-sm text-muted-foreground">
                 {t(
                   'components.settings.workspaceCleanup.disableIgnoredFiles.description',
-                  'For projects using these cleanup rules, ignored files will no longer prevent automatic cleanup. Files such as .env and local config may be deleted and cannot be recovered.'
+                  'For floors using these cleanup rules, ignored files will no longer prevent automatic cleanup. Files such as .env and local config may be deleted and cannot be recovered.'
                 )}
               </p>
             ) : null}
@@ -155,7 +155,7 @@ export function WorkspaceCleanupRuleChangeDialog({
               >
                 {t(
                   'components.settings.workspaceCleanup.disableIgnoredFiles.noMatches',
-                  'No additional workspaces match right now. This setting affects future cleanup in projects using these rules.'
+                  'No additional workspaces match right now. This setting affects future cleanup in floors using these rules.'
                 )}
               </DialogDescription>
             )}

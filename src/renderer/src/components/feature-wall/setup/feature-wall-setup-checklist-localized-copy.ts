@@ -16,7 +16,7 @@ const getLocalizedFeatureWallSetupChecklistCopyById = createLocalizedCatalog(
       ),
       description: translate(
         'auto.components.feature.wall.feature.wall.setup.checklist.localized.copy.62bac8f43c',
-        'Work in 2 different worktrees at once. Each one is isolated (even in the same project). Perfect for working on 2 features at once.'
+        'Work in 2 different worktrees at once. Each one is isolated (even in the same floor). Perfect for working on 2 features at once.'
       )
     },
     browser: {

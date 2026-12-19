@@ -133,7 +133,7 @@ it('leaves a teammate’s workspace for the owner’s own when sharing is switch
   expect(useAppStore.getState().activeWorktreeId).toBe('folder:home-1')
 })
 
-it('hides Ask before removing access in Settings › Bots until team sharing is offered', async () => {
+it('hides Ask before removing access in Settings › Agents until team sharing is offered', async () => {
   render(
     <TooltipProvider>
       <ConfirmationDialogProvider>
@@ -210,15 +210,15 @@ it('shows main copy-link UI, hides Hide shared agents, makes zero Linked account
   // Gate unknown (null) before main answers: fail closed, main-branch copy and behavior.
   expect(screen.getByText('Shared by Maya')).toBeTruthy()
   expect(screen.queryByText('Copied from Maya')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Share bot…' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Share agent…' })).toBeTruthy()
   expect(screen.queryByText('Teammates')).toBeNull()
   expect(screen.queryByText('Create copy link')).toBeNull()
   // Persisted hideSharedBots does not count toward active filters when sharing is off.
-  expect(screen.getByRole('button', { name: 'Bot options' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Agent options' })).toBeTruthy()
   expect(rpcCalls).not.toContain('bots.links.list')
 
   fireEvent.pointerDown(screen.getByRole('button', { name: 'More' }), { button: 0, ctrlKey: false })
-  expect(await screen.findByRole('menuitem', { name: 'Share bot…' })).toBeTruthy()
+  expect(await screen.findByRole('menuitem', { name: 'Share agent…' })).toBeTruthy()
   expect(screen.queryByRole('menuitem', { name: 'Share with teammates…' })).toBeNull()
   expect(screen.queryByRole('menuitem', { name: 'Send a copy…' })).toBeNull()
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
@@ -229,7 +229,7 @@ it('shows main copy-link UI, hides Hide shared agents, makes zero Linked account
   expect(screen.getByText('Copied from Maya')).toBeTruthy()
   expect(screen.getByText('Teammates')).toBeTruthy()
   expect(await screen.findByText('Create copy link')).toBeTruthy()
-  expect(screen.getByRole('button', { name: /Bot options \(1 filter/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Agent options \(1 filter/ })).toBeTruthy()
   expect(rpcCalls).toContain('bots.links.list')
   fireEvent.pointerDown(screen.getByRole('button', { name: 'More' }), { button: 0, ctrlKey: false })
   expect(await screen.findByRole('menuitem', { name: 'Share with teammates…' })).toBeTruthy()
@@ -241,7 +241,7 @@ it('shows main copy-link UI, hides Hide shared agents, makes zero Linked account
   expect(screen.getByText('Shared by Maya')).toBeTruthy()
   expect(screen.queryByText('Teammates')).toBeNull()
   expect(screen.queryByText('Create copy link')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Bot options' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Agent options' })).toBeTruthy()
 })
 
 it('keeps server-to-client messaging switches visible whether team sharing is off or on', async () => {
@@ -264,19 +264,25 @@ it('keeps server-to-client messaging switches visible whether team sharing is of
   // Gate unknown / off: server-to-client messaging switch stays visible and interactive.
   expect(screen.getByText('Messages from other computers')).toBeTruthy()
   expect(
-    screen.getByRole('switch', { name: 'Let agents on Studio Mac message bots here' })
+    screen.getByRole('switch', {
+      name: 'Let Claude and Codex sessions on Studio Mac message agents here'
+    })
   ).toBeTruthy()
 
   // Gate on: still visible.
   const sharing = await act(async () => offerTeamSharing())
   stopSharing = sharing.stop
   expect(
-    screen.getByRole('switch', { name: 'Let agents on Studio Mac message bots here' })
+    screen.getByRole('switch', {
+      name: 'Let Claude and Codex sessions on Studio Mac message agents here'
+    })
   ).toBeTruthy()
 
   // Gate off: still visible.
   act(() => sharing.publish({ hosts: [], sharing: false, requests: [] }))
   expect(
-    screen.getByRole('switch', { name: 'Let agents on Studio Mac message bots here' })
+    screen.getByRole('switch', {
+      name: 'Let Claude and Codex sessions on Studio Mac message agents here'
+    })
   ).toBeTruthy()
 })

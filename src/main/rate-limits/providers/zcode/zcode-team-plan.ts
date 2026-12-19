@@ -203,19 +203,19 @@ export async function discoverZcodeTeamScopes(
     if (!organizationId || !Array.isArray(org.projects)) {
       continue
     }
-    for (const project of org.projects) {
-      if (!isRecord(project)) {
+    for (const floor of org.projects) {
+      if (!isRecord(floor)) {
         continue
       }
-      const projectType = project.projectType
-      if (projectType !== TEAM_PROJECT_TYPE && projectType !== String(TEAM_PROJECT_TYPE)) {
+      const floorType = floor.projectType
+      if (floorType !== TEAM_PROJECT_TYPE && floorType !== String(TEAM_PROJECT_TYPE)) {
         continue
       }
-      const projectId = readHeaderValue(project.projectId)
-      if (!projectId) {
+      const floorId = readHeaderValue(floor.projectId)
+      if (!floorId) {
         continue
       }
-      const scope: ZcodeTeamScope = { organizationId, projectId }
+      const scope: ZcodeTeamScope = { organizationId, projectId: floorId }
       if (options.excludeScope && isSameZcodeTeamScope(scope, options.excludeScope)) {
         continue
       }

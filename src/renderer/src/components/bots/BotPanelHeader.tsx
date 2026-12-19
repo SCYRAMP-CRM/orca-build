@@ -174,7 +174,7 @@ export function BotPanelHeader({
     selectFolderWorkspaceOnHost(state, bot.folderWorkspaceId, bot.hostId)
   )
   const folderPath = home?.folderPath ?? null
-  const settingsLabel = t('bots.row.settings', 'Bot settings…')
+  const settingsLabel = t('bots.row.settings', 'Agent settings…')
   const setRightSidebarTab = useAppStore((state) => state.setRightSidebarTab)
   // Settings open in Activity's place, so the gear works from any tab showing this header.
   const openSettings = (): void => {
@@ -297,13 +297,15 @@ function BotPanelHeaderActions({
               }
             >
               {bot.paused ? <Play /> : <Pause />}
-              {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
+              {bot.paused
+                ? t('bots.row.resume', 'Resume agent')
+                : t('bots.row.pause', 'Pause agent')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setSharing('copy')}>
               <Share2 />
               {sharingOffered
                 ? t('bots.share.shareCopy', 'Send a copy…')
-                : t('bots.share.shareBot', 'Share bot…')}
+                : t('bots.share.shareBot', 'Share agent…')}
             </DropdownMenuItem>
             {folderPath ? (
               <>

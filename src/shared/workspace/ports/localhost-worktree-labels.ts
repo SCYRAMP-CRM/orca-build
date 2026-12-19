@@ -78,12 +78,12 @@ export function slugifyLocalhostWorktreeLabel(value: string): string {
 }
 
 export function getLocalhostWorktreeHostLabel(input: LocalhostWorktreeLabelInput): string {
-  const projectSlug = slugifyLocalhostWorktreeLabel(input.projectName)
+  const floorSlug = slugifyLocalhostWorktreeLabel(input.projectName)
   const shortWorktreeName = getLocalhostWorktreeShortName(input.worktreePath ?? input.worktreeName)
   const worktreeSlug = slugifyLocalhostWorktreeLabel(shortWorktreeName)
   // Why: primary worktrees need project context so every project does not collapse into "main".
   if (worktreeSlug === 'main' || TRAILING_MAIN_PATTERN.test(input.worktreeName)) {
-    return slugifyLocalhostWorktreeLabel(`${projectSlug}-main`)
+    return slugifyLocalhostWorktreeLabel(`${floorSlug}-main`)
   }
   return worktreeSlug
 }

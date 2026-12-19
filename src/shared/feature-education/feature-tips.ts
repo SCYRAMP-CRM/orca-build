@@ -111,7 +111,7 @@ export const FEATURE_TIPS = [
     description:
       'Ask it in a thread. It runs the work, gets it reviewed and brings back a pull request.',
     action: 'create-bot',
-    ctaLabel: 'Create a bot',
+    ctaLabel: 'Create an agent',
     completedByFeatureInteractions: []
   },
   {

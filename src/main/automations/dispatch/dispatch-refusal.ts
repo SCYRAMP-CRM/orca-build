@@ -11,7 +11,7 @@ import { wslMoveRepoBackoff } from '../../persistence/moving-wsl-projects/orches
 import { isOrcadFencedAutomation } from '../ownership/orcad-fenced-automation'
 import type { AutomationRunEvent } from '../../../shared/automation-event-triggers'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
-import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import {
   AUTOMATION_RUN_FAILURE_COPY,
   automationRunFailure,
@@ -65,7 +65,7 @@ export async function describeStoppedWslDistroRefusal(
   try {
     // A bot target has no project runtime; its folder path alone names a UNC distro.
     wslDistro =
-      'repo' in target ? getLocalProjectWorktreeGitOptions(store, target.repo).wslDistro : undefined
+      'repo' in target ? getLocalFloorWorktreeGitOptions(store, target.repo).wslDistro : undefined
   } catch {
     // A runtime needing repair fails its own dispatch; the path alone still names a UNC distro.
   }

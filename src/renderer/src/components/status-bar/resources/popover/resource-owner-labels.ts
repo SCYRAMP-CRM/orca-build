@@ -7,7 +7,7 @@ export function resourceOwnerLabels(t: Translate = translate): Record<ResourceOw
   return {
     orca: t('resourceManager.owner.orca', 'Orca'),
     browsers: t('resourceManager.owner.browser', 'Browser'),
-    agents: t('resourceManager.owner.agents', 'Agents'),
+    agents: t('resourceManager.owner.agents', 'Engine sessions'),
     yourProcesses: t('resourceManager.owner.otherTerminals', 'Other terminals'),
     teammates: t('resourceManager.owner.teammates', 'Teammates')
   }

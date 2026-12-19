@@ -67,7 +67,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const acknowledgeIntro = React.useCallback(() => {
     void updateSettings?.({ agentsSidebarIntroShown: true })
   }, [updateSettings])
-  const projectsCollapsed = useAppStore(
+  const floorsCollapsed = useAppStore(
     (s) => collapsible && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
@@ -75,7 +75,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const sidebarTitle = inboxShowing
     ? t('appRail.activity', 'Activity')
     : groupBy === 'repo'
-      ? t('dashboard.sidebar.projects', 'Projects')
+      ? t('dashboard.sidebar.projects', 'Floors')
       : t('dashboard.sidebar.workspaces', 'Workspaces')
   const activityLabel = t(
     agentsViewActive ? 'dashboard.sidebar.closeActivity' : 'dashboard.sidebar.openActivity',
@@ -84,8 +84,8 @@ const SidebarHeader = React.memo(function SidebarHeader({
 
   const fold = collapsible
     ? {
-        collapsed: projectsCollapsed,
-        label: projectsCollapsed
+        collapsed: floorsCollapsed,
+        label: floorsCollapsed
           ? t('sidebar.projectsSection.expand', 'Expand {{title}}', { title: sidebarTitle })
           : t('sidebar.projectsSection.collapse', 'Collapse {{title}}', {
               title: sidebarTitle

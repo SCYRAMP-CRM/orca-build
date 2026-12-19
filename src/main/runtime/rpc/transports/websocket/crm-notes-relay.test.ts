@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,7 +70,7 @@ describe('crm notes relay', () => {
   async function start(overrides: { loginStatus?: number } = {}): Promise<void> {
     crm = fakeCrm(overrides)
     const relay = createCrmNotesRelay({
-      enabled: () => enabled,
+      enabled: async () => enabled,
       crmFetch: crm.fetchImpl,
       crmOrigin: 'https://crm.example.test'
     })
@@ -90,7 +90,9 @@ describe('crm notes relay', () => {
     enabled = true
   })
   afterEach(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()))
+    if (server?.listening) {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
     vi.restoreAllMocks()
   })
 
@@ -374,19 +376,32 @@ describe('crm notes relay', () => {
     }
   })
 
-  it('is on only while its switch file says so', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'notes-relay-'))
+  it('refreshes the switch for concurrent requests and fails closed when the file disappears or is invalid', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'notes-relay-'))
+    const path = join(dir, 'crm-notes-relay.json')
+    const enabledNow = crmNotesRelayConfigured(dir)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(10_000)
     try {
-      expect(crmNotesRelayConfigured(undefined)()).toBe(false)
-      expect(crmNotesRelayConfigured(dir)()).toBe(false)
-      writeFileSync(join(dir, 'crm-notes-relay.json'), '{"enabled":false}')
-      expect(crmNotesRelayConfigured(dir)()).toBe(false)
-      writeFileSync(join(dir, 'crm-notes-relay.json'), 'not json')
-      expect(crmNotesRelayConfigured(dir)()).toBe(false)
-      writeFileSync(join(dir, 'crm-notes-relay.json'), '{"enabled":true}')
-      expect(crmNotesRelayConfigured(dir)()).toBe(true)
+      expect(await crmNotesRelayConfigured(undefined)()).toBe(false)
+      expect(await enabledNow()).toBe(false)
+      await writeFile(path, '{"enabled":true}')
+      expect(await enabledNow()).toBe(false)
+      clock.mockReturnValue(13_000)
+      expect(await Promise.all([enabledNow(), enabledNow()])).toEqual([true, true])
+      await rm(path)
+      clock.mockReturnValue(16_000)
+      expect(await Promise.all([enabledNow(), enabledNow()])).toEqual([false, false])
+      for (const contents of [
+        '{"enabled":false}',
+        'not json',
+        '{"enabled":"true"}',
+        '{"enabled":true}'.padEnd(4096)
+      ]) {
+        await writeFile(path, contents)
+        expect(await crmNotesRelayConfigured(dir)()).toBe(false)
+      }
     } finally {
-      rmSync(dir, { recursive: true, force: true })
+      await rm(dir, { recursive: true, force: true })
     }
   })
 })

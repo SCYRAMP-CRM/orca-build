@@ -24,7 +24,7 @@ import type {
   AgentPromptDelivery
 } from '../../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { StartupCommandDelivery } from '../../../../../shared/agent-launch/startup/codex-startup-delivery'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { EventProps } from '../../../../../shared/telemetry/telemetry-event-classification'
 import type { TerminalInputKind } from '../../../../../shared/terminal/input/terminal-input-kind'
 import type { TerminalOscColorQueryReplyColors } from '../../../../../shared/terminal/protocol/queries/terminal-osc-color-reply'
@@ -356,7 +356,7 @@ export type IpcPtyTransportOptions = {
   shellOverride?: string
   /** Effective local shell captured when the pane started so later default-shell edits do not change running panes. */
   localEffectiveShell?: string
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
   terminalKittyKeyboardProtocol?: boolean
   terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
   telemetry?: EventProps<'agent_started'>

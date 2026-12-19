@@ -1,9 +1,9 @@
 import { afterEach, expect, it } from 'vitest'
 import type { Repo } from '../../../shared/repository/repo-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import { composeWorktreeId } from '../../../shared/worktree/id'
 import {
-  resolveLocalProjectRuntimeForWorktreeId,
+  resolveLocalFloorRuntimeForWorktreeId,
   resolveLocalWorkspaceRuntime
 } from './local-project-runtime-resolution'
 
@@ -21,7 +21,7 @@ const folderRepo: Repo = {
   kind: 'folder'
 }
 
-const project: Project = {
+const floor: Floor = {
   id: 'project-downloads',
   displayName: 'Downloads',
   badgeColor: '#000',
@@ -34,7 +34,7 @@ const project: Project = {
 
 const store = {
   getSettings: () => ({ localWindowsRuntimeDefault: { kind: 'wsl' as const, distro: 'Ubuntu' } }),
-  getProjects: () => [project],
+  getProjects: () => [floor],
   getRepo: (id: string) => (id === folderRepo.id ? folderRepo : undefined)
 }
 
@@ -43,10 +43,7 @@ it('runs a Windows-drive folder project pinned to Windows on Windows despite a W
   Object.defineProperty(process, 'platform', { value: 'win32' })
   const expected = { status: 'resolved', runtime: { kind: 'windows-host' } }
   expect(
-    resolveLocalProjectRuntimeForWorktreeId(
-      store,
-      composeWorktreeId(folderRepo.id, folderRepo.path)
-    )
+    resolveLocalFloorRuntimeForWorktreeId(store, composeWorktreeId(folderRepo.id, folderRepo.path))
   ).toMatchObject(expected)
   expect(resolveLocalWorkspaceRuntime(store, folderRepo, folderRepo.path)).toMatchObject(expected)
 })

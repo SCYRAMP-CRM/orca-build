@@ -18,7 +18,7 @@ import {
 } from '../../../../../shared/remote-runtime/protocol/protocol-version'
 import type { AutomationHostTarget } from './automation-host-client'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { Worktree } from '../../../../../shared/worktree/types'
@@ -31,7 +31,7 @@ type AutomationTargetAvailabilityArgs = {
   capturedOwner?: AutomationCapturedOwner
   repo: Repo | null | undefined
   workspace: Worktree | null | undefined
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   sshConnectionStates: ReadonlyMap<string, Pick<SshConnectionState, 'status'>>
   sshStateByEnvironment?: ReadonlyMap<string, RuntimeEnvironmentSshBucket>
   runtimeStatusByEnvironmentId?: ReadonlyMap<string, RuntimeEnvironmentStatus>
@@ -91,13 +91,13 @@ export function getAutomationTargetAvailability(
           'host-mismatch',
           t(
             'auto.components.automations.automationTargetAvailability.hostMismatch',
-            'The saved run host no longer matches this project setup.'
+            'The saved run host no longer matches this floor setup.'
           )
         )
       }
       return unavailable(
         'missing-project-host-setup',
-        'Project is not set up on the selected automation host anymore.'
+        'Floor is not set up on the selected automation host anymore.'
       )
     }
     if (setup.setupState !== 'ready') {
@@ -120,7 +120,7 @@ export function getAutomationTargetAvailability(
         'host-mismatch',
         t(
           'auto.components.automations.automationTargetAvailability.hostMismatch',
-          'The saved run host no longer matches this project setup.'
+          'The saved run host no longer matches this floor setup.'
         )
       )
     }

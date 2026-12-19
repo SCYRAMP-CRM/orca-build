@@ -1,23 +1,23 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import { findIndexedProjectGroupOwner } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
+import { findIndexedFloorGroupOwner } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import {
   getRuntimeTargetHostId,
   ipcOrRuntimeTargetForHostId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
-type ProjectGroupOwnerRecord = Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>
+type FloorGroupOwnerRecord = Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'>
 type RoutingSettings = Pick<GlobalSettings, 'activeRuntimeEnvironmentId'> | null | undefined
 
-type ProjectGroupOwnerRoutingState = {
-  projectGroups: readonly ProjectGroupOwnerRecord[]
+type FloorGroupOwnerRoutingState = {
+  projectGroups: readonly FloorGroupOwnerRecord[]
   settings: RoutingSettings
 }
 
@@ -31,7 +31,7 @@ export function catalogOwnsHost(catalogHostId: string, rowHostId: string): boole
 }
 
 export function projectGroupMatchesOwnerHost(
-  group: ProjectGroupOwnerRecord,
+  group: FloorGroupOwnerRecord,
   groupId: string,
   ownerHostId: ExecutionHostId | null
 ): boolean {
@@ -41,12 +41,12 @@ export function projectGroupMatchesOwnerHost(
   return ownerHostId ? catalogOwnsHost(ownerHostId, getRepoExecutionHostId(group)) : true
 }
 
-export function resolveProjectGroupOwnerHostId(
-  state: ProjectGroupOwnerRoutingState,
+export function resolveFloorGroupOwnerHostId(
+  state: FloorGroupOwnerRoutingState,
   groupId: string,
   hostId?: ExecutionHostId
 ): ExecutionHostId | null {
-  const owner = findIndexedProjectGroupOwner(state.projectGroups, groupId, hostId)
+  const owner = findIndexedFloorGroupOwner(state.projectGroups, groupId, hostId)
   if (!owner) {
     return null
   }
@@ -61,23 +61,23 @@ export function resolveProjectGroupOwnerHostId(
 }
 
 /** Route group mutations to owner; null without a row. Direct SSH groups use this app’s catalog/IPC. */
-export function runtimeTargetForProjectGroupOwner(
-  state: Pick<ProjectGroupOwnerRoutingState, 'projectGroups'>,
+export function runtimeTargetForFloorGroupOwner(
+  state: Pick<FloorGroupOwnerRoutingState, 'projectGroups'>,
   groupId: string,
   hostId?: ExecutionHostId
 ): RuntimeClientTarget | null {
-  const owner = findIndexedProjectGroupOwner(state.projectGroups, groupId, hostId)
+  const owner = findIndexedFloorGroupOwner(state.projectGroups, groupId, hostId)
   return owner ? ipcOrRuntimeTargetForHostId(hostId ?? getRepoExecutionHostId(owner)) : null
 }
 
 /** Refuse known groups absent from the target catalog; host would silently clear unknown membership. */
-export function isProjectGroupJoinableFromCatalog(
-  projectGroups: readonly ProjectGroupOwnerRecord[],
+export function isFloorGroupJoinableFromCatalog(
+  floorGroups: readonly FloorGroupOwnerRecord[],
   groupId: string,
   catalog: RuntimeClientTarget
 ): boolean {
   const catalogHostId = getRuntimeTargetHostId(catalog)
-  const copies = projectGroups.filter((group) => group.id === groupId)
+  const copies = floorGroups.filter((group) => group.id === groupId)
   return (
     copies.length === 0 ||
     copies.some((group) => {

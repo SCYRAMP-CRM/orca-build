@@ -3,7 +3,7 @@ import {
   isWslShellName,
   type LocalWindowsTerminalRuntimeOptions
 } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import type { StartupCwdFallback } from '../../../../shared/shell/launch/startup-cwd-fallback'
 import {
   resolveTerminalStartupCwd,
@@ -15,7 +15,7 @@ import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accou
 import { resolveWslSessionContext } from '../../../daemon/pty-subprocess/wsl-session-context'
 import {
   resolvePlainTerminalWorkspace,
-  resolvePlainTerminalProjectRuntime,
+  resolvePlainTerminalFloorRuntime,
   type LaunchScopeRuntimeStore
 } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { resolveLocalPtyOptions } from '../../../workspaces/execution-host/local-project-runtime-pty-options'
@@ -33,8 +33,8 @@ import { getCodexSelectionTargetForPty } from './codex-home'
 import { probeLocalStartupCwdDirectory } from './startup-cwd-directory-exists'
 
 // Window runtime comes from the renderer; host runtime comes from persistence.
-export type PtySpawnProjectRuntimeSource =
-  | { kind: 'sent'; projectRuntime: ProjectExecutionRuntimeResolution | undefined }
+export type PtySpawnFloorRuntimeSource =
+  | { kind: 'sent'; projectRuntime: FloorExecutionRuntimeResolution | undefined }
   | {
       kind: 'store'
       store: LaunchScopeRuntimeStore | undefined
@@ -69,7 +69,7 @@ type PtySpawnStartupArgs = {
   shellOverride: string | undefined
   /** The PTY an agent launch's command was quoted for. */
   plannedPty?: LocalWindowsTerminalRuntimeOptions
-  projectRuntimeSource: PtySpawnProjectRuntimeSource
+  floorRuntimeSource: PtySpawnFloorRuntimeSource
   /** A known live pane never uses the cwd, so it skips the existence probe. */
   preAdopted: boolean
   getSettings: (() => Parameters<typeof resolveLocalPtyOptions>[0]) | undefined
@@ -88,7 +88,7 @@ type PtySpawnStartupArgs = {
 export async function resolvePtySpawnStartupTarget(
   args: PtySpawnStartupArgs
 ): Promise<PtySpawnStartupTarget> {
-  const source = args.projectRuntimeSource
+  const source = args.floorRuntimeSource
   // A live pane and a quoted launch already own their runtime; only a fresh plain start derives it.
   const workspace =
     source.kind === 'store'
@@ -122,7 +122,7 @@ export async function resolvePtySpawnStartupTarget(
           ? undefined
           : source.kind === 'sent'
             ? source.projectRuntime
-            : resolvePlainTerminalProjectRuntime(
+            : resolvePlainTerminalFloorRuntime(
                 source.store,
                 args.worktreeId && physicalWorkspaceOf(args.worktreeId),
                 workspace,

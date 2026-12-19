@@ -124,7 +124,7 @@ function installStatusProjection(): () => void {
         : { kind: 'clear-launch-directory', tabId: tab.id, sessionId: tab.entityId }
     )
   }
-  const project = (inputs: ProjectionInput[]): void => {
+  const floor = (inputs: ProjectionInput[]): void => {
     const removed = [...retired]
     const dirty = inputs.filter(
       (input) => current(input) && !sameStatusInput(input.member.status, input)
@@ -182,7 +182,7 @@ function installStatusProjection(): () => void {
   }
   const publish = (inputs: ProjectionInput[]): void => {
     try {
-      project(inputs)
+      floor(inputs)
     } catch (error) {
       for (const input of inputs) {
         if (current(input)) {
@@ -395,7 +395,7 @@ function installStatusProjection(): () => void {
       retired.add(member)
     }
     membership.clear()
-    enqueue(() => project([]))
+    enqueue(() => floor([]))
   }
 }
 

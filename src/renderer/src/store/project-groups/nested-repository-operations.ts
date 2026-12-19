@@ -1,10 +1,10 @@
-import { initializeNewRootProjectGroupOrder } from './project-group-update-persistence'
+import { initializeNewRootFloorGroupOrder } from './project-group-update-persistence'
 import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import type { AppState } from '../types'
 import type {
   NestedRepoScanResult,
-  ProjectGroupImportResult
+  FloorGroupImportResult
 } from '../../../../shared/project/groups/project-group-types'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runtime-client-target'
@@ -86,7 +86,7 @@ export function createNestedRepositoryActions(
         const result =
           target.kind === 'local'
             ? await window.api.projectGroups.importNested(args)
-            : await callRuntimeRpc<ProjectGroupImportResult>(
+            : await callRuntimeRpc<FloorGroupImportResult>(
                 target,
                 'projectGroup.importNested',
                 {
@@ -99,7 +99,7 @@ export function createNestedRepositoryActions(
                 { timeoutMs: 60_000 }
               )
         if (result.group && !knownGroupIds.has(result.group.id)) {
-          result.group = await initializeNewRootProjectGroupOrder(target, result.group, get())
+          result.group = await initializeNewRootFloorGroupOrder(target, result.group, get())
         }
         const catalogOptions = { runtimeEnvironmentId: args.runtimeEnvironmentId }
         await get().fetchProjectGroups(catalogOptions)

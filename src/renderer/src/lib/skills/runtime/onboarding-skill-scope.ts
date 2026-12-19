@@ -15,9 +15,9 @@ export function resolveOnboardingSkillScope(input: {
   selectedAgent: TuiAgent | undefined
   chat: boolean
   waitingForChatCatalog: boolean
-  projectTarget: BundledSkillTarget | null
+  floorTarget: BundledSkillTarget | null
 }): OnboardingSkillScope {
-  const { selectedAgent, chat, waitingForChatCatalog, projectTarget } = input
+  const { selectedAgent, chat, waitingForChatCatalog, floorTarget } = input
   const provider = selectedAgent ? skillInstallProviderForAgent(selectedAgent) : undefined
   if (chat) {
     return {
@@ -25,8 +25,8 @@ export function resolveOnboardingSkillScope(input: {
       target: waitingForChatCatalog || !provider ? null : { kind: 'local', agent: provider }
     }
   }
-  if (provider && projectTarget?.kind === 'local') {
+  if (provider && floorTarget?.kind === 'local') {
     return { agent: selectedAgent, target: { kind: 'local', includeAgent: provider } }
   }
-  return { agent: undefined, target: projectTarget }
+  return { agent: undefined, target: floorTarget }
 }

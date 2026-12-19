@@ -149,13 +149,13 @@ function folderWorkspaceOf(
   ownerHostId: ExecutionHostId
 ): FolderWorkspace | null {
   const id = parseWorkspaceKey(worktree.id)
-  const projectGroupId = projectGroupIdFromRepoId(worktree.repoId)
-  if (id?.type !== 'folder' || !projectGroupId) {
+  const floorGroupId = projectGroupIdFromRepoId(worktree.repoId)
+  if (id?.type !== 'folder' || !floorGroupId) {
     return null
   }
   return {
     id: id.folderWorkspaceId,
-    projectGroupId,
+    projectGroupId: floorGroupId,
     name: worktree.displayName,
     folderPath: worktree.path,
     executionHostId: ownerHostId,

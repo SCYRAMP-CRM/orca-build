@@ -17,7 +17,8 @@ import { OrchestrationError } from '../../../../orchestration/orchestration-erro
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { Bot } from '../../../../../../shared/bot-types'
 import { resolveItem } from '../../bots-items-write-support'
-import { botChatMailReach, botChatTakingMail } from '../../bots-chats'
+import { botChatMailReach } from '../../bots-chats'
+import { botMailDestination, itemChatTakingMail } from '../../../../../bots/bot-mail-chat'
 import { mayReachBot, refuse } from './bot-recipient'
 import { sendToBot } from './bot-request-send'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
@@ -66,7 +67,7 @@ export async function routeBotMail(
   if (newChat) {
     assertNewChatAddress(to, mail.params.type)
   } else if (chat) {
-    to = await botChatAddress(context.runtime, to, chat)
+    to = await botChatAddress(context.runtime, to, chat, callerSessionId)
   }
   // Checked first so other mail keeps sending without a pause before it is stored.
   const toBot =
@@ -137,7 +138,7 @@ async function chatForItem(
       `Item ${record.number} is not ${bot.name}'s, so pick one that \`orca bot item list --bot "${bot.name}"\` lists.`
     )
   }
-  return (await botChatTakingMail(runtime, bot, record.chatId)) ? record.chatId : undefined
+  return (await itemChatTakingMail(runtime, bot, record.chatId))?.chatId
 }
 
 function addressedBot(runtime: OrcaRuntimeService, to: string, flag: string, item?: string): Bot {
@@ -164,7 +165,8 @@ function addressedBot(runtime: OrcaRuntimeService, to: string, flag: string, ite
 export async function botChatAddress(
   runtime: OrcaRuntimeService,
   to: string,
-  chat: string
+  chat: string,
+  callerSessionId?: string
 ): Promise<OrcaSessionAddress> {
   const bot = addressedBot(runtime, to, '--chat')
   await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
@@ -176,6 +178,17 @@ export async function botChatAddress(
       code: 'bot_chat_not_found',
       message: `${bot.name} has no chat ${chat}, so pick one that \`orca bot chats --bot "${bot.name}"\` lists.`
     })
+  }
+  // A worker may still have its original launch instructions after its lead was merged.
+  const destination = botMailDestination(sessionId)
+  if (callerSessionId && destination !== sessionId && isOrcaSessionId(destination)) {
+    const { agentsServiceFor } = await import('../../../../../agents/agents-host')
+    const scope = (await agentsServiceFor(runtime))
+      .current()
+      .resolveChatScope(callerSessionId, bot.id)
+    if (scope?.role === 'worker' && scope.leadChatId === destination) {
+      return formatOrcaSessionAddress(destination)
+    }
   }
   return formatOrcaSessionAddress(sessionId)
 }

@@ -2,7 +2,7 @@ import type { AppState } from '../../../types'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { resolveLocalWindowsTerminalShellOverrideForTab } from '../../../../../../shared/shell/launch/local-windows-terminal-runtime'
 import {
   resolveAvailableWindowsTerminalShell,
@@ -37,7 +37,7 @@ export function resolveCreatedTabShellOverride(
   isRemoteWorktree: boolean,
   remotePlatform: NodeJS.Platform | null,
   isWslWorktree: boolean,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): string | undefined {
   if (isRemoteWorktree) {
     if (remotePlatform === 'win32' && isAllowedRemoteWindowsTerminalShell(explicitShellOverride)) {
@@ -50,7 +50,7 @@ export function resolveCreatedTabShellOverride(
       explicitShellOverride,
       defaultWindowsShell,
       isWslWorktree,
-      projectRuntime
+      projectRuntime: floorRuntime
     })
     return (
       resolveAvailableWindowsTerminalShell(resolved, readLocalGitBashAvailability()) ?? undefined

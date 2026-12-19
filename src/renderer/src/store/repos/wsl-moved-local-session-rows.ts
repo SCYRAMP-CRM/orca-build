@@ -12,9 +12,9 @@ import {
   workspaceIdsNamedByPartition
 } from '../../../../shared/workspace-session/workspace-session-stranded-partition-adoption'
 import { filterWorkspaceSessionTabs } from '../../../../shared/workspace-session/workspace-session-tab-filter'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { mergeWorkspaceSessionRecordField } from '../../../../shared/workspace-session/workspace-session-host-records'
-import { isWslMovedChatTab, movedProjectForKey } from './wsl-moved-projects'
+import { isWslMovedChatTab, movedFloorForKey } from './wsl-moved-projects'
 
 // The tab bar alone: hydration picks a chat-only workspace's focus from its groups.
 const CHAT_TAB_FIELDS = [
@@ -25,14 +25,14 @@ const CHAT_TAB_FIELDS = [
 
 export function withoutWslMovedLocalRows(
   local: WorkspaceSessionState,
-  projects: readonly WslMovedProject[]
+  floors: readonly WslMovedFloor[]
 ): WorkspaceSessionState {
-  if (projects.length === 0) {
+  if (floors.length === 0) {
     return local
   }
   const moved = new Set(
     [...workspaceIdsNamedByPartition(local)].filter(
-      (workspaceId) => movedProjectForKey(projects, workspaceId) !== null
+      (workspaceId) => movedFloorForKey(floors, workspaceId) !== null
     )
   )
   if (moved.size === 0) {
@@ -61,11 +61,11 @@ type SessionRead = { get: (hostId?: ExecutionHostId) => Promise<WorkspaceSession
 
 /** The session read startup hydrates from, with moved workspaces' retained local rows left out. */
 export function wslMovedSessionReadApi(
-  projects: readonly WslMovedProject[],
+  floors: readonly WslMovedFloor[],
   api: SessionRead = window.api.session
 ): SessionRead {
   return {
     get: async (hostId) =>
-      hostId === undefined ? withoutWslMovedLocalRows(await api.get(), projects) : api.get(hostId)
+      hostId === undefined ? withoutWslMovedLocalRows(await api.get(), floors) : api.get(hostId)
   }
 }

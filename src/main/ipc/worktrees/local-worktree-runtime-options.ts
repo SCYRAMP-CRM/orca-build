@@ -1,8 +1,8 @@
 import { resolve } from 'node:path'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import {
-  getLocalProjectWorktreeGitOptions,
-  type LocalProjectWorktreeGitOptions
+  getLocalFloorWorktreeGitOptions,
+  type LocalFloorWorktreeGitOptions
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import { splitWorktreeId } from '../../../shared/worktree/id'
 import type { Repo } from '../../../shared/repository/repo-types'
@@ -68,19 +68,19 @@ export function getLocalRepoForRegisteredWorktree(
 export function getLocalGitOptionsForRepo(
   store: RuntimeStore,
   repo: Repo | undefined
-): LocalProjectWorktreeGitOptions {
+): LocalFloorWorktreeGitOptions {
   if (!repo || typeof store.getProjects !== 'function' || typeof store.getSettings !== 'function') {
     return {}
   }
   // Match project Git/terminal runtime even for Windows-spelled paths.
-  return getLocalProjectWorktreeGitOptions(store, repo)
+  return getLocalFloorWorktreeGitOptions(store, repo)
 }
 
 export function getLocalGitOptionsForRegisteredWorktree(
   store: RuntimeStore,
   worktreePath: string,
   resolvedWorktreePath: string
-): LocalProjectWorktreeGitOptions {
+): LocalFloorWorktreeGitOptions {
   if (typeof store.getProjects !== 'function' || typeof store.getSettings !== 'function') {
     return {}
   }

@@ -150,10 +150,10 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
     ) {
       return null
     }
-    const selectedProject = projects.find(
-      (project) => project.id === selectedWorkspaceTarget.target.projectId
+    const selectedFloor = projects.find(
+      (floor) => floor.id === selectedWorkspaceTarget.target.projectId
     )
-    if (selectedProject?.providerIdentity?.provider !== 'github') {
+    if (selectedFloor?.providerIdentity?.provider !== 'github') {
       return null
     }
     return buildTaskSourceContextFromRepo({
@@ -161,7 +161,7 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
       projectId: selectedWorkspaceTarget.target.projectId,
       repo: selectedRepo,
       projectHostSetupId: selectedWorkspaceTarget.target.projectHostSetupId,
-      providerIdentity: selectedProject.providerIdentity
+      providerIdentity: selectedFloor.providerIdentity
     })
   }, [linkedWorkItem, projects, selectedRepo, selectedWorkspaceTarget])
 
@@ -175,8 +175,8 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
       return taskSourceContext
     }
     if (selectedWorkspaceTarget.status === 'ready') {
-      const selectedProject = projects.find(
-        (project) => project.id === selectedWorkspaceTarget.target.projectId
+      const selectedFloor = projects.find(
+        (floor) => floor.id === selectedWorkspaceTarget.target.projectId
       )
       return buildTaskSourceContextFromRepo({
         provider: 'github',
@@ -184,8 +184,8 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
         repo: selectedRepo,
         projectHostSetupId: selectedWorkspaceTarget.target.projectHostSetupId,
         providerIdentity:
-          selectedProject?.providerIdentity?.provider === 'github'
-            ? selectedProject.providerIdentity
+          selectedFloor?.providerIdentity?.provider === 'github'
+            ? selectedFloor.providerIdentity
             : null
       })
     }

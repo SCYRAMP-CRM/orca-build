@@ -45,13 +45,13 @@ async function projectConfigDirectories(cwd: string): Promise<string[]> {
   }
 }
 
-type ProjectModelFile = {
+type FloorModelFile = {
   path: string
   mayPickModel: (text: string) => boolean
 }
 
-type ProjectModelLayers = {
-  files: readonly ProjectModelFile[]
+type FloorModelLayers = {
+  files: readonly FloorModelFile[]
   agentFolders?: readonly { path: string; recursive: boolean }[]
   codeFolders?: readonly string[]
   /** Include ancestors above the project root. */
@@ -61,10 +61,10 @@ type ProjectModelLayers = {
 const files = (
   paths: readonly string[],
   mayPickModel: (text: string) => boolean
-): ProjectModelFile[] => paths.map((path) => ({ path, mayPickModel }))
+): FloorModelFile[] => paths.map((path) => ({ path, mayPickModel }))
 
 // OpenCode 2.x reads every ancestor, including above the nearest .git root.
-const OPENCODE_PROJECT_MODEL_LAYERS: ProjectModelLayers = {
+const OPENCODE_PROJECT_MODEL_LAYERS: FloorModelLayers = {
   wholeAncestry: true,
   files: files(
     ['opencode.json', 'opencode.jsonc', '.opencode/opencode.json', '.opencode/opencode.jsonc'],
@@ -78,7 +78,7 @@ const OPENCODE_PROJECT_MODEL_LAYERS: ProjectModelLayers = {
   ]
 }
 
-const PROJECT_MODEL_LAYERS: Readonly<Record<string, ProjectModelLayers>> = {
+const PROJECT_MODEL_LAYERS: Readonly<Record<string, FloorModelLayers>> = {
   opencode: OPENCODE_PROJECT_MODEL_LAYERS,
   opencode2: OPENCODE_PROJECT_MODEL_LAYERS,
   // OMP also merges other agents' project settings.
@@ -168,7 +168,7 @@ async function codeFolderMayPickModel(folder: string): Promise<boolean> {
 /** Exclude account-home config already covered by CLI resolution. */
 async function directoryMayOverride(
   dir: string,
-  layers: ProjectModelLayers,
+  layers: FloorModelLayers,
   accountHomePath: string | null
 ): Promise<boolean> {
   const home = accountHomePath === null ? null : resolve(accountHomePath)
@@ -197,7 +197,7 @@ export function ancestry(cwd: string): string[] {
 }
 
 // Grok and Antigravity pick models from user-level config, not project model settings.
-export function agentReadsProjectModelConfig(agent: string): boolean {
+export function agentReadsFloorModelConfig(agent: string): boolean {
   return agent !== 'grok' && agent !== 'antigravity'
 }
 
@@ -207,7 +207,7 @@ export async function workspaceMayOverrideDefaultModel(input: {
   accountHomePath: string | null
 }): Promise<boolean> {
   // Claude and Codex pickers follow the account wherever the chat runs.
-  if (!agentReadsProjectModelConfig(input.agent) || independentAgentModelCatalog(input.agent)) {
+  if (!agentReadsFloorModelConfig(input.agent) || independentAgentModelCatalog(input.agent)) {
     return false
   }
   // Unknown project layers may override defaults anywhere.

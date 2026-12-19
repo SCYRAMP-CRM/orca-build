@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
-import { migrateProjectGroupingOverridesSshTargetId } from '../../../shared/project/grouping/project-grouping-settings'
+import { migrateFloorGroupingOverridesSshTargetId } from '../../../shared/project/grouping/project-grouping-settings'
 import {
   migrateUiHostScopeSshTargetId,
   migrateWorkspaceSessionSshTargetId
@@ -109,7 +109,7 @@ describe('migrateProjectGroupingOverridesSshTargetId', () => {
       'local\0/Users/me/orca': 'repository' as const
     }
 
-    expect(migrateProjectGroupingOverridesSshTargetId(overrides, OLD_ID, NEW_ID)).toEqual({
+    expect(migrateFloorGroupingOverridesSshTargetId(overrides, OLD_ID, NEW_ID)).toEqual({
       [`ssh:${NEW_ID}\0/home/me/orca`]: 'separate',
       'local\0/Users/me/orca': 'repository'
     })

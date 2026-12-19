@@ -7,7 +7,7 @@ import type { ResolvedWorktreeSnapshot } from './runtime-resolved-worktree-cache
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
 
 import { getWorktreeScanMutationRevision } from '../../../workspaces/catalog/local-worktree-scan-generation'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import {
   resolveRepoWorktreeRows,
   worktreeRowMemoRepoKey,
@@ -34,7 +34,7 @@ import {
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isWslMoveRepoHostOwned } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import type { RuntimeWorktreeScanResult } from './repo-worktree-resolution-scan'
 import {
   getRepoExecutionHostId,
@@ -160,8 +160,8 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
     const metaById = this.store.getAllWorktreeMeta() ?? {}
     const repos = this.store.getRepos()
     const repoOwners = createRepoRowExecutionHostLookup(repos)
-    const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(this.requireStore(), repos)
-    const platformByRepoId = platformsByRepoId(repos, projectRuntimeByRepoId)
+    const floorRuntimeByRepoId = resolveLocalFloorRuntimesForRepos(this.requireStore(), repos)
+    const platformByRepoId = platformsByRepoId(repos, floorRuntimeByRepoId)
     const deps = this.repoWorktreeRowDeps()
     const perRepoWorktrees = await Promise.all(
       repos.map(
@@ -170,7 +170,7 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
             deps,
             repo,
             metaById,
-            projectRuntimeByRepoId,
+            floorRuntimeByRepoId,
             repoOwners.rowsFor(repo.id).length
           )
       )
@@ -229,8 +229,8 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
     const store = this.requireStore()
     return {
       store,
-      scanRepo: (repo, projectRuntimeByRepoId) =>
-        this.listRepoWorktreesForListing(repo, projectRuntimeByRepoId),
+      scanRepo: (repo, floorRuntimeByRepoId) =>
+        this.listRepoWorktreesForListing(repo, floorRuntimeByRepoId),
       getCachedSuccessfulScan: (repo) => {
         const known = this.peekRepoWorktreeObservation(repo)
         if (!known?.current) {
@@ -267,10 +267,10 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
   /** The resolution scan plus the checkouts this host's removals own that Git no longer lists. */
   protected async listRepoWorktreesForListing(
     repo: Repo,
-    projectRuntimeByRepoId?: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
+    floorRuntimeByRepoId?: ReadonlyMap<string, FloorExecutionRuntimeResolution>,
     options: { claimsHygiene?: boolean } = {}
   ): Promise<RuntimeWorktreeScanResult> {
-    const cached = await this.listRepoWorktreesForResolution(repo, projectRuntimeByRepoId, options)
+    const cached = await this.listRepoWorktreesForResolution(repo, floorRuntimeByRepoId, options)
     const store = this.requireStore()
     // Paired detectedList must retain folder-upgrade locators or folder ids lose metadata and terminals (#30150).
     const scan = {
@@ -300,13 +300,13 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
 
   protected async listRepoWorktreesForResolution(
     repo: Repo,
-    projectRuntimeByRepoId?: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
+    floorRuntimeByRepoId?: ReadonlyMap<string, FloorExecutionRuntimeResolution>,
     options: { claimsHygiene?: boolean } = {}
   ): Promise<RuntimeWorktreeScanResult> {
     const { projectRuntime, runtimeKey, sshConnectionId } = ScanCache.resolveWorktreeScanRuntime(
       this.requireStore(),
       repo,
-      projectRuntimeByRepoId
+      floorRuntimeByRepoId
     )
     // Why: this process serves no SSH git, so an SSH repo answers from its stored rows. A moved
     // project's retained local row is its WSL host's now: still listed, never read with Git here.

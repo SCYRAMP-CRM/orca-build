@@ -194,7 +194,7 @@ export function slackMirrorView(
   const dm = link.opener?.dm === true
   const ownDm = dm && link.opener?.role === 'owner'
   const starter = plainName(link.opener?.name ?? '')
-  const bot = { bot: plainName(botName) || 'the bot' }
+  const bot = { bot: plainName(botName) || 'the agent' }
   const where: SlackMirrorCopy = ownDm
     ? {
         key: 'components.native-chat.slackMirror.ownDm',

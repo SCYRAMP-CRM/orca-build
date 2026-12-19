@@ -25,7 +25,7 @@ import type { SessionInfo } from '../daemon/protocol/daemon-session-info'
 import { isFolderWorkspaceIdForRepo } from '../ipc/worktrees/folder-workspace-model'
 import type { Store } from '../persistence/loading-store/store'
 import { readAllWorktreeMetaForHost } from '../persistence/host-qualified-worktree-meta'
-import { getLocalProjectWorktreeGitOptions } from '../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../workspaces/execution-host/project-runtime-git-options'
 import { listLocalRepoWorktreeGraphStrict } from '../workspaces/catalog/repo-worktrees'
 import { listRegisteredPtys, registerPty } from './pty-registry'
 import { getVerifiedLocalFolderWorkspaceKeys } from './verified-local-folder-workspaces'
@@ -135,7 +135,7 @@ async function hydrateLocalPtyRegistry(
         throwIfSignalAborted(signal)
         const worktrees = await waitForPromiseWithSignal(
           listLocalRepoWorktreeGraphStrict(repo, {
-            ...getLocalProjectWorktreeGitOptions(store, repo),
+            ...getLocalFloorWorktreeGitOptions(store, repo),
             signal
           }),
           signal

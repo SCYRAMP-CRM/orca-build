@@ -3,7 +3,7 @@ import type { OrcadTerminalCensus } from './orcad-terminal-census'
 import type { OrcadMigrationBlocker } from '../../orcad-migration/orcad-migration-preflight'
 import type { OrcadMigrationSourceCutoverPhase } from '../../orcad-migration/orcad-migration-source-cutover'
 import type { OrcadDaemonRetirementVerdict } from './orcad-stop-request'
-import type { SshManagedServerLinkedProject } from '../ssh/ssh-types'
+import type { SshManagedServerLinkedFloor } from '../ssh/ssh-types'
 import type { OrcadStaleLockEvidence } from './orcad-stale-lock-reclaim'
 
 export const ORCAD_MANAGED_REMOTE_PORT = 6_768
@@ -224,7 +224,7 @@ export type OrcadManagedConversionResult =
       environment: PublicKnownRuntimeEnvironment
       migrationId: string
       /** Projects the server already held, so this desktop's own state for them did not move. */
-      linkedProjects?: SshManagedServerLinkedProject[]
+      linkedProjects?: SshManagedServerLinkedFloor[]
       /** Moved automations the server would not re-enable; they stay off there. */
       automationsLeftDisabled?: number
     }

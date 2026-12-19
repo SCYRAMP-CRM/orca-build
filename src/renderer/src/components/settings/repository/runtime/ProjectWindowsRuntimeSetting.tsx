@@ -1,38 +1,35 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
-import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../../shared/project/project-types'
 
 import {
   type LocalWindowsRuntimePreference,
-  normalizeProjectRuntimePreference
+  normalizeFloorRuntimePreference
 } from '../../../../../../shared/execution-host/project-runtime-preference'
-import { resolveProjectExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
 import { Button } from '../../../ui/button'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
-import type { ProjectRuntimeSessionSummary } from './repository-runtime-session-summary'
+import type { FloorRuntimeSessionSummary } from './repository-runtime-session-summary'
 import { getRuntimeSessionWarning, hasActiveRuntimeSessions } from './runtime-session-warning'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { projectRuntimeRepairSentence } from '../../../../../../shared/execution-host/project-runtime-repair-message'
 
-type ProjectRuntimeSegment = LocalWindowsRuntimePreference['kind']
+type FloorRuntimeSegment = LocalWindowsRuntimePreference['kind']
 
-type ProjectWindowsRuntimeSettingProps = {
-  project: Project | null
+type FloorWindowsRuntimeSettingProps = {
+  project: Floor | null
   settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'>
   isLocalWindowsProject: boolean
   wslAvailable: boolean
   wslDistros: string[]
   wslCapabilitiesLoading: boolean
-  runtimeSessionSummary?: ProjectRuntimeSessionSummary
-  updateProject: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  runtimeSessionSummary?: FloorRuntimeSessionSummary
+  updateProject: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
 }
 
-export function ProjectWindowsRuntimeSetting({
+export function FloorWindowsRuntimeSetting({
   project,
   settings,
   isLocalWindowsProject,
@@ -41,7 +38,7 @@ export function ProjectWindowsRuntimeSetting({
   wslCapabilitiesLoading,
   runtimeSessionSummary,
   updateProject
-}: ProjectWindowsRuntimeSettingProps): React.JSX.Element | null {
+}: FloorWindowsRuntimeSettingProps): React.JSX.Element | null {
   const t = useTranslate()
   const [pendingPreference, setPendingPreference] = useState<LocalWindowsRuntimePreference | null>(
     null
@@ -51,10 +48,10 @@ export function ProjectWindowsRuntimeSetting({
     return null
   }
 
-  const preference = normalizeProjectRuntimePreference(project.localWindowsRuntimePreference)
+  const preference = normalizeFloorRuntimePreference(project.localWindowsRuntimePreference)
   const selectedPreference = pendingPreference ?? preference
-  const nextWslDistro = getNextProjectWslDistro(selectedPreference, settings, wslDistros)
-  const resolution = resolveProjectExecutionRuntime({
+  const nextWslDistro = getNextFloorWslDistro(selectedPreference, settings, wslDistros)
+  const resolution = resolveFloorExecutionRuntime({
     appPlatform: 'win32',
     projectId: project.id,
     projectRuntimePreference: preference,
@@ -93,7 +90,7 @@ export function ProjectWindowsRuntimeSetting({
     }
     commitRuntimePreference(nextPreference)
   }
-  const handleRuntimeChange = (value: ProjectRuntimeSegment): void => {
+  const handleRuntimeChange = (value: FloorRuntimeSegment): void => {
     if (value === 'inherit-global') {
       requestRuntimePreference({ kind: 'inherit-global' })
       return
@@ -120,16 +117,16 @@ export function ProjectWindowsRuntimeSetting({
       <SettingsRow
         label={t(
           'auto.components.settings.ProjectWindowsRuntimeSetting.projectRuntime',
-          'Project runtime'
+          'Floor runtime'
         )}
         alignTop
-        description={getProjectRuntimeDescription(resolution, t)}
+        description={getFloorRuntimeDescription(resolution, t)}
         control={
           <div className="flex flex-col items-end gap-2">
-            <SettingsSegmentedControl<ProjectRuntimeSegment>
+            <SettingsSegmentedControl<FloorRuntimeSegment>
               ariaLabel={t(
                 'auto.components.settings.ProjectWindowsRuntimeSetting.projectRuntime',
-                'Project runtime'
+                'Floor runtime'
               )}
               value={selectedPreference.kind}
               onChange={handleRuntimeChange}
@@ -181,7 +178,7 @@ export function ProjectWindowsRuntimeSetting({
       <p className="text-xs text-muted-foreground">
         {t(
           'auto.components.settings.ProjectWindowsRuntimeSetting.runtimeChangeHelp',
-          'Runtime changes apply to new terminals, agent checks, and skill discovery for this project. Existing terminals keep their current runtime.'
+          'Runtime changes apply to new terminals, agent checks, and skill discovery for this floor. Existing terminals keep their current runtime.'
         )}
       </p>
       {runtimeSessionWarning ? (
@@ -192,7 +189,7 @@ export function ProjectWindowsRuntimeSetting({
           <p className="mr-auto text-xs text-muted-foreground">
             {t(
               'auto.components.settings.ProjectWindowsRuntimeSetting.pendingRuntimeChange',
-              'Runtime change pending. New project work will use the selected runtime after you apply.'
+              'Runtime change pending. New floor work will use the selected runtime after you apply.'
             )}
           </p>
           <Button
@@ -234,7 +231,7 @@ function sameRuntimePreference(
   return left.kind !== 'wsl' || left.distro === (right.kind === 'wsl' ? right.distro : null)
 }
 
-function getNextProjectWslDistro(
+function getNextFloorWslDistro(
   preference: LocalWindowsRuntimePreference,
   settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'>,
   wslDistros: readonly string[]
@@ -279,8 +276,8 @@ function getDefaultRuntimeLabel(
   )
 }
 
-function getProjectRuntimeDescription(
-  resolution: ReturnType<typeof resolveProjectExecutionRuntime>,
+function getFloorRuntimeDescription(
+  resolution: ReturnType<typeof resolveFloorExecutionRuntime>,
   t: Translate = translate
 ): string {
   if (resolution.status === 'repair-required') {
@@ -291,12 +288,12 @@ function getProjectRuntimeDescription(
     return resolution.runtime.reason === 'global-default'
       ? t(
           'auto.components.settings.ProjectWindowsRuntimeSetting.inheritedWsl',
-          'No project override. General settings select {{value0}} via WSL.',
+          'No floor override. General settings select {{value0}} via WSL.',
           { value0: resolution.runtime.distro }
         )
       : t(
           'auto.components.settings.ProjectWindowsRuntimeSetting.projectWsl',
-          'This project runs in {{value0}} via WSL.',
+          'This floor runs in {{value0}} via WSL.',
           { value0: resolution.runtime.distro }
         )
   }
@@ -304,10 +301,10 @@ function getProjectRuntimeDescription(
   return resolution.runtime.reason === 'global-default'
     ? t(
         'auto.components.settings.ProjectWindowsRuntimeSetting.inheritedWindows',
-        'No project override. General settings select Windows.'
+        'No floor override. General settings select Windows.'
       )
     : t(
         'auto.components.settings.ProjectWindowsRuntimeSetting.projectWindows',
-        'This project runs on Windows.'
+        'This floor runs on Windows.'
       )
 }

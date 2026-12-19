@@ -1,51 +1,48 @@
-import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import { ProjectMembersSection } from './ProjectMembersSection'
-import { ProjectEnvVarsSection } from './ProjectEnvVarsSection'
-import { ProjectSecretConnectorsSection } from './ProjectSecretConnectorsSection'
-import { ProjectSecretsSection } from './ProjectSecretsSection'
+import { FloorMembersSection } from './ProjectMembersSection'
+import { FloorEnvVarsSection } from './ProjectEnvVarsSection'
+import { FloorSecretConnectorsSection } from './ProjectSecretConnectorsSection'
+import { FloorSecretsSection } from './ProjectSecretsSection'
 
-type ProjectConfigurationSectionsProps = {
+type FloorConfigurationSectionsProps = {
   repo: Repo
-  project: Project | null
+  project: Floor | null
   yamlHooks: OrcaHooks | null
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   forceVisible?: boolean
 }
 
-export function ProjectConfigurationSections({
+export function FloorConfigurationSections({
   repo,
   project,
   yamlHooks,
   updateProject,
   forceVisible = false
-}: ProjectConfigurationSectionsProps): React.JSX.Element | null {
+}: FloorConfigurationSectionsProps): React.JSX.Element | null {
   if (!project || !updateProject) {
     return null
   }
   return (
     <>
-      <ProjectMembersSection
+      <FloorMembersSection
         repo={repo}
         project={project}
         updateProject={updateProject}
         forceVisible={forceVisible}
       />
-      <ProjectEnvVarsSection
+      <FloorEnvVarsSection
         project={project}
         updateProject={updateProject}
         forceVisible={forceVisible}
       />
-      <ProjectSecretConnectorsSection
+      <FloorSecretConnectorsSection
         project={project}
         updateProject={updateProject}
         forceVisible={forceVisible}
       />
-      <ProjectSecretsSection
+      <FloorSecretsSection
         project={project}
         yamlHooks={yamlHooks}
         updateProject={updateProject}

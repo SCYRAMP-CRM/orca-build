@@ -6,12 +6,12 @@ import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import type { AppState } from '@/store/types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { NewExternalWorktreesInboxActionState } from '../listing/new-external-worktrees-inbox-actions'
-import type { ProjectGroupDialogs } from './use-project-group-dialogs'
+import type { FloorGroupDialogs } from './use-project-group-dialogs'
 
-const LazyProjectGroupNameDialog = lazyWithRetry(
+const LazyFloorGroupNameDialog = lazyWithRetry(
   () =>
     import('./ProjectGroupNameDialog').then((module) => ({
-      default: module.ProjectGroupNameDialog
+      default: module.FloorGroupNameDialog
     })),
   { reloadKey: 'project-group-name-dialog' }
 )
@@ -21,10 +21,10 @@ const LazySuppressExternalWorktreeInboxDialog = lazyWithRetry(
   { reloadKey: 'suppress-external-worktree-inbox-dialog' }
 )
 
-const LazyProjectGroupDeleteDialog = lazyWithRetry(
+const LazyFloorGroupDeleteDialog = lazyWithRetry(
   () =>
     import('./ProjectGroupDeleteDialog').then((module) => ({
-      default: module.ProjectGroupDeleteDialog
+      default: module.FloorGroupDeleteDialog
     })),
   { reloadKey: 'project-group-delete-dialog' }
 )
@@ -39,7 +39,7 @@ export function SidebarWorktreeListDialogs({
   onConfirmSuppressExternalWorktreeInbox,
   onOpenWorktreeVisibility
 }: {
-  dialogs: ProjectGroupDialogs
+  dialogs: FloorGroupDialogs
   repos: readonly Repo[]
   settings: AppState['settings']
   suppressExternalWorktreeInboxRepoId: string | null
@@ -58,12 +58,12 @@ export function SidebarWorktreeListDialogs({
     <>
       {hasOpenedNameDialog ? (
         <React.Suspense fallback={null}>
-          <LazyProjectGroupNameDialog
+          <LazyFloorGroupNameDialog
             open={nameDialog !== null}
             title={
               nameDialog?.type === 'rename'
-                ? t('auto.components.sidebar.WorktreeList.f9dc6cc5d3', 'Rename Project Group')
-                : t('auto.components.sidebar.WorktreeList.13757c053c', 'New Project Group')
+                ? t('auto.components.sidebar.WorktreeList.f9dc6cc5d3', 'Rename Floor Group')
+                : t('auto.components.sidebar.WorktreeList.13757c053c', 'New Floor Group')
             }
             description={
               nameDialog?.type === 'rename'
@@ -73,7 +73,7 @@ export function SidebarWorktreeListDialogs({
                   )
                 : t(
                     'auto.components.sidebar.WorktreeList.d880ea0744',
-                    'Create a group and move this project into it.'
+                    'Create a group and move this floor into it.'
                   )
             }
             initialName={
@@ -138,15 +138,15 @@ export function SidebarWorktreeListDialogs({
       ) : null}
       {hasOpenedDeleteDialog ? (
         <React.Suspense fallback={null}>
-          <LazyProjectGroupDeleteDialog
+          <LazyFloorGroupDeleteDialog
             open={deleteDialog !== null}
             groupName={deleteDialog?.groupName ?? ''}
             projectCount={dialogs.deleteProjectCount}
             projectNames={dialogs.deleteProjectNames}
             removeContainedProjects={dialogs.removeContainedProjects}
-            onRemoveContainedProjectsChange={(removeContainedProjects) => {
+            onRemoveContainedProjectsChange={(removeContainedFloors) => {
               setDeleteDialog((current) =>
-                current ? { ...current, removeContainedProjects } : current
+                current ? { ...current, removeContainedProjects: removeContainedFloors } : current
               )
             }}
             onOpenChange={(open) => {

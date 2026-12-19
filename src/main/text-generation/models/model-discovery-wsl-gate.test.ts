@@ -27,7 +27,7 @@ vi.mock('../execution/managed-generation-binary', () => ({
   managedGenerationBinary: resolveBinary
 }))
 
-const wslProject = { cwd: '/home/qa/src/proj', wslDistro: 'Ubuntu' }
+const wslFloor = { cwd: '/home/qa/src/proj', wslDistro: 'Ubuntu' }
 
 describe('model discovery for a WSL project', () => {
   beforeEach(() => {
@@ -41,7 +41,7 @@ describe('model discovery for a WSL project', () => {
       'opencode2',
       undefined,
       undefined,
-      wslProject
+      wslFloor
     )
 
     expect(result).toMatchObject({ success: false })
@@ -52,7 +52,7 @@ describe('model discovery for a WSL project', () => {
   it('lists models in a running distro as before', async () => {
     running.add('Ubuntu')
 
-    await discoverCommitMessageModelsLocal('opencode2', undefined, undefined, wslProject)
+    await discoverCommitMessageModelsLocal('opencode2', undefined, undefined, wslFloor)
 
     expect(spawnAgent).toHaveBeenCalledTimes(1)
     expect(spawnAgent.mock.calls[0]?.[0].wslDistro).toBe('Ubuntu')

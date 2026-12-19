@@ -1,5 +1,5 @@
 import { bundledSkillSetupActionLabel } from './bundled-skill-setup-copy'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { WslLinearAgentSkillInstallCta } from './WslLinearAgentSkillInstallCta'
 import { useCallback, useMemo } from 'react'
 import { Download, Loader2, RefreshCw } from 'lucide-react'
@@ -40,7 +40,7 @@ function BundledLinearAgentSkillInstallCta({
   const t = useTranslate()
   // Match sidebar runtime resolution so both surfaces scan/install on the same host or WSL distro.
   const remote = Boolean(settings?.activeRuntimeEnvironmentId?.trim())
-  const activeRuntime = useActiveProjectSkillRuntime()
+  const activeRuntime = useActiveFloorSkillRuntime()
   const agentRuntime = activeRuntime.agentRuntime ?? {
     runtime: 'host',
     label: ''
@@ -196,7 +196,7 @@ function BundledLinearAgentSkillInstallCta({
 export function LinearAgentSkillInstallCta(
   props: LinearAgentSkillInstallCtaProps
 ): React.JSX.Element {
-  const activeRuntime = useActiveProjectSkillRuntime()
+  const activeRuntime = useActiveFloorSkillRuntime()
   // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
   if (activeRuntime.agentRuntime?.runtime === 'wsl') {
     return <WslLinearAgentSkillInstallCta {...props} runtime={activeRuntime.agentRuntime} />

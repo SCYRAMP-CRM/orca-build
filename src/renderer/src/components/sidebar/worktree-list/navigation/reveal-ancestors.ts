@@ -1,12 +1,12 @@
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
-  getProjectGroupHeaderKey,
+  getFloorGroupHeaderKey,
   PROJECTS_SECTION_GROUP_KEY
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 
-function getProjectIdFromHeaderRowKey(rowKey: string): string | null {
+function getFloorIdFromHeaderRowKey(rowKey: string): string | null {
   if (!rowKey.startsWith('project:')) {
     return null
   }
@@ -18,7 +18,7 @@ function getProjectIdFromHeaderRowKey(rowKey: string): string | null {
 function getRepoIdsFromHeaderRowKey(
   rowKey: string,
   repoMap: Map<string, Repo>,
-  projectGrouping?: ProjectGroupingModel
+  floorGrouping?: ProjectGroupingModel
 ): string[] {
   if (rowKey.startsWith('repo:')) {
     return [rowKey.slice('repo:'.length)]
@@ -28,18 +28,18 @@ function getRepoIdsFromHeaderRowKey(
   if (rowKey.startsWith('project:') && setupIndex !== -1) {
     return [rowKey.slice(setupIndex + setupMarker.length)]
   }
-  const projectId = getProjectIdFromHeaderRowKey(rowKey)
-  if (!projectId) {
+  const floorId = getFloorIdFromHeaderRowKey(rowKey)
+  if (!floorId) {
     return []
   }
   const repoIds = new Set<string>()
-  for (const setup of projectGrouping?.projectHostSetups ?? []) {
-    if (setup.projectId === projectId && repoMap.has(setup.repoId)) {
+  for (const setup of floorGrouping?.projectHostSetups ?? []) {
+    if (setup.projectId === floorId && repoMap.has(setup.repoId)) {
       repoIds.add(setup.repoId)
     }
   }
-  const project = projectGrouping?.projects.find((candidate) => candidate.id === projectId)
-  for (const repoId of project?.sourceRepoIds ?? []) {
+  const floor = floorGrouping?.projects.find((candidate) => candidate.id === floorId)
+  for (const repoId of floor?.sourceRepoIds ?? []) {
     if (repoMap.has(repoId)) {
       repoIds.add(repoId)
     }
@@ -47,21 +47,21 @@ function getRepoIdsFromHeaderRowKey(
   return [...repoIds]
 }
 
-function getProjectGroupAncestorKeys(
-  projectGroupId: string | null | undefined,
-  projectGroups: readonly ProjectGroup[]
+function getFloorGroupAncestorKeys(
+  floorGroupId: string | null | undefined,
+  floorGroups: readonly FloorGroup[]
 ): string[] {
-  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const groupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const keys: string[] = []
   const seen = new Set<string>()
-  let currentGroupId = projectGroupId ?? null
+  let currentGroupId = floorGroupId ?? null
   while (currentGroupId && !seen.has(currentGroupId)) {
     const group = groupsById.get(currentGroupId)
     if (!group) {
       break
     }
     seen.add(currentGroupId)
-    keys.unshift(getProjectGroupHeaderKey(group.id))
+    keys.unshift(getFloorGroupHeaderKey(group.id))
     currentGroupId = group.parentGroupId
   }
   return keys
@@ -70,14 +70,14 @@ function getProjectGroupAncestorKeys(
 export function getSidebarRowRevealAncestorKeys(args: {
   rowKey: string
   repoMap: Map<string, Repo>
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   projectGrouping?: ProjectGroupingModel
 }): string[] {
   if (args.rowKey.startsWith('project-group:')) {
     const groupId = args.rowKey.slice('project-group:'.length)
     // Why the last copy: same-id host copies render as that one (getDistinctProjectGroups).
     const group = args.projectGroups.findLast((candidate) => candidate.id === groupId)
-    return getProjectGroupAncestorKeys(group?.parentGroupId, args.projectGroups)
+    return getFloorGroupAncestorKeys(group?.parentGroupId, args.projectGroups)
   }
   const keys = new Set<string>()
   for (const repoId of getRepoIdsFromHeaderRowKey(
@@ -86,7 +86,7 @@ export function getSidebarRowRevealAncestorKeys(args: {
     args.projectGrouping
   )) {
     const repo = args.repoMap.get(repoId)
-    for (const key of getProjectGroupAncestorKeys(repo?.projectGroupId, args.projectGroups)) {
+    for (const key of getFloorGroupAncestorKeys(repo?.projectGroupId, args.projectGroups)) {
       keys.add(key)
     }
   }
@@ -95,7 +95,7 @@ export function getSidebarRowRevealAncestorKeys(args: {
 
 /** A found row lives in the Projects list, so a folded Projects section is its outermost collapsed
  * ancestor: unfold it the same way, and let the reveal rerun with real geometry. True when it toggled. */
-export function unfoldProjectsSectionForReveal(args: {
+export function unfoldFloorsSectionForReveal(args: {
   collapsedGroups: ReadonlySet<string>
   toggleGroup: (key: string) => void
 }): boolean {

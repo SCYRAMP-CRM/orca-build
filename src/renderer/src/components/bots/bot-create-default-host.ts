@@ -94,17 +94,17 @@ export function botCreateDefaultUnavailableHint(
   if (host.sleeping) {
     return t(
       'bots.new.defaultHostAsleep',
-      'Your default host {{host}} is asleep. Pick it to wake it and make the bot there.',
+      'Your default host {{host}} is asleep. Pick it to wake it and make the agent there.',
       { host: host.label }
     )
   }
   return host.blocked === 'no-bots'
-    ? t('bots.new.defaultHostNoBots', 'Orca on your default host {{host}} can’t run bots yet.', {
+    ? t('bots.new.defaultHostNoBots', 'Orca on your default host {{host}} can’t run agents yet.', {
         host: host.label
       })
     : t(
         'bots.new.defaultHostNotConnected',
-        'Your default host {{host}} isn’t connected. Connect it to make the bot there.',
+        'Your default host {{host}} isn’t connected. Connect it to make the agent there.',
         { host: host.label }
       )
 }

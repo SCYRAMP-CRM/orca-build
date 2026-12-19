@@ -3,8 +3,8 @@
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotAskRow } from '../../../../shared/bots/bot-ask-row'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
+import { botStoreRecords } from '../../../bots/bot-satellite-records'
 import { BotAsks } from '../../../../shared/rpc-contract/bots-params'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { isOrcaSessionId } from '../../../../shared/agent-session/identity/orca-session-address'
 import {
   isBotBackgroundRun,
@@ -32,11 +32,10 @@ export async function readBotAsks(
     readers: Pick<JournalSqlReaderPool, 'point'>
   },
   backgroundRuns: BotBackgroundRuns,
-  bot: Pick<Bot, 'folderWorkspaceId'>
+  bot: Pick<Bot, 'id' | 'folderWorkspaceId'>
 ): Promise<BotAskRow[]> {
   const root = createCanonicalOrcaSessionResolver(store)
-  const home = folderWorkspaceKey(bot.folderWorkspaceId)
-  const sessions = (store.listRecordsInWorkspace?.(home) ?? store.listRecords()).flatMap((record) =>
+  const sessions = botStoreRecords(store, bot).flatMap((record) =>
     isOrcaSessionId(record.sessionId) &&
     botOfHomeWorkspace([bot], record.location.workspaceId) &&
     !isBotBackgroundRun(backgroundRuns, record)

@@ -323,7 +323,7 @@ export function BotGroupChat({
                       <p className="mt-2 text-sm text-chat-foreground-faint">
                         {t(
                           'bots.groups.startAConversationWithThisGroupMentionBots',
-                          'Start a conversation with this group. Mention bots with @Name or @everyone.'
+                          'Start a conversation with this group. Mention agents with @Name or @everyone.'
                         )}
                       </p>
                     </div>

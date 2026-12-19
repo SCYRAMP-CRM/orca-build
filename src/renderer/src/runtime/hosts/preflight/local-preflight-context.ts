@@ -2,28 +2,28 @@ import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/i
 import { parseWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../../../shared/execution-host/project-runtime-legacy-migration'
 import { getWorkspaceRuntimePreference } from '../../../../../shared/execution-host/project-runtime-preference'
-import { resolveProjectExecutionRuntime } from '../../../../../shared/execution-host/project-execution-runtime'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { projectMatchesRepo } from '../../../../../shared/project/project-repo-match'
+import { floorMatchesRepo } from '../../../../../shared/project/project-repo-match'
 import { getIndexedRepoMap, getIndexedReposById } from '@/store/repos/repository-catalog-index'
 import { defaultScopeHost } from '../selection/default-creation-host'
-import { getLocalProjectRuntimeWorkspace } from '../wsl/local-project-runtime-workspace'
+import { getLocalFloorRuntimeWorkspace } from '../wsl/local-project-runtime-workspace'
 import { getMultiRepoFolder, getMultiRepoFolderRuntime } from './local-folder-runtime-context'
 import { getActiveWorkspaceOwnerTarget } from '../../../lib/workspace/ownership/resolved-worktree-execution-host'
 import { getEnvironmentRuntimeContextKey } from '../observations/provider-runtime-context'
 import { getRendererAppPlatform } from '../../../app-shell/platform/renderer-app-platform'
 import {
-  getProjectRuntimePreflightContext,
-  getCachedLocalProjectRuntimeWslContext,
+  getFloorRuntimePreflightContext,
+  getCachedLocalFloorRuntimeWslContext,
   getWslPreflightContext
 } from './local-preflight-context-cache'
 import type {
-  LocalProjectRuntimeWslContext,
+  LocalFloorRuntimeWslContext,
   LocalPreflightContext
 } from './local-preflight-context-cache'
 import './local-preflight-context-key'
@@ -31,7 +31,7 @@ import type { AppState } from '@/store/types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 
-type LocalProjectRuntimeState = Pick<
+type LocalFloorRuntimeState = Pick<
   AppState,
   'activeRepoId' | 'activeWorktreeId' | 'projects' | 'repos' | 'settings' | 'worktreesByRepo'
 > &
@@ -45,20 +45,20 @@ export function getWslDistroFromPath(path?: string | null): string | null {
   return path ? (parseWslUncPath(path)?.distro ?? null) : null
 }
 
-export function getLocalProjectExecutionRuntimeContext(
-  state: LocalProjectRuntimeState,
+export function getLocalFloorExecutionRuntimeContext(
+  state: LocalFloorRuntimeState,
   worktreeId?: string | null,
   appPlatform: NodeJS.Platform = getRendererAppPlatform(),
-  wslContext: LocalProjectRuntimeWslContext = {},
+  wslContext: LocalFloorRuntimeWslContext = {},
   resolvedTarget?: {
     worktree: Pick<Worktree, 'repoId' | 'projectId' | 'path' | 'hostId'>
     repo: Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'>
   }
-): ProjectExecutionRuntimeResolution | undefined {
+): FloorExecutionRuntimeResolution | undefined {
   if (appPlatform !== 'win32' || worktreeId === FLOATING_TERMINAL_WORKTREE_ID) {
     return undefined
   }
-  const worktree = resolvedTarget?.worktree ?? getLocalProjectRuntimeWorkspace(state, worktreeId)
+  const worktree = resolvedTarget?.worktree ?? getLocalFloorRuntimeWorkspace(state, worktreeId)
   if (
     !worktree &&
     parseWorkspaceKey(worktreeId ?? state.activeWorktreeId ?? '')?.type === 'folder'
@@ -69,19 +69,19 @@ export function getLocalProjectExecutionRuntimeContext(
   if (!isLocalRuntimeRepo(repo) || !isLocalRuntimeWorktree(worktree)) {
     return undefined
   }
-  const projectId = resolvedTarget
+  const floorId = resolvedTarget
     ? (resolvedTarget.worktree.projectId ?? resolvedTarget.worktree.repoId)
-    : getLocalPreflightProjectId(state, worktreeId)
-  const project = getLocalRuntimeProject(state, projectId, repo.id)
-  const projectRuntimePreference = getWorkspaceRuntimePreference(
-    project?.localWindowsRuntimePreference,
+    : getLocalPreflightFloorId(state, worktreeId)
+  const floor = getLocalRuntimeFloor(state, floorId, repo.id)
+  const floorRuntimePreference = getWorkspaceRuntimePreference(
+    floor?.localWindowsRuntimePreference,
     worktree?.path ?? repo?.path
   )
 
-  return resolveProjectExecutionRuntime({
+  return resolveFloorExecutionRuntime({
     appPlatform,
-    projectId,
-    projectRuntimePreference,
+    projectId: floorId,
+    projectRuntimePreference: floorRuntimePreference,
     globalWindowsRuntimeDefault:
       state.settings?.localWindowsRuntimeDefault ??
       deriveGlobalWindowsRuntimeDefaultFromLegacySettings(state.settings).defaultRuntime,
@@ -91,11 +91,11 @@ export function getLocalProjectExecutionRuntimeContext(
 }
 
 export function getGlobalWindowsExecutionRuntimeContext(
-  state: LocalProjectRuntimeState,
+  state: LocalFloorRuntimeState,
   worktreeId?: string | null,
   appPlatform: NodeJS.Platform = getRendererAppPlatform(),
-  wslContext: LocalProjectRuntimeWslContext = {}
-): ProjectExecutionRuntimeResolution | undefined {
+  wslContext: LocalFloorRuntimeWslContext = {}
+): FloorExecutionRuntimeResolution | undefined {
   if (
     appPlatform !== 'win32' ||
     worktreeId ||
@@ -105,21 +105,21 @@ export function getGlobalWindowsExecutionRuntimeContext(
   ) {
     return undefined
   }
-  return resolveProjectExecutionRuntime({
+  return resolveFloorExecutionRuntime({
     appPlatform: 'win32',
-    projectId: getLocalPreflightProjectId(state, worktreeId),
+    projectId: getLocalPreflightFloorId(state, worktreeId),
     projectRuntimePreference: { kind: 'inherit-global' },
     globalWindowsRuntimeDefault: state.settings.localWindowsRuntimeDefault,
     ...wslContext
   })
 }
 
-export function getLocalRepoProjectExecutionRuntimeContext(
-  state: LocalProjectRuntimeState,
+export function getLocalRepoFloorExecutionRuntimeContext(
+  state: LocalFloorRuntimeState,
   repoId: string | null | undefined,
   appPlatform: NodeJS.Platform = getRendererAppPlatform(),
-  wslContext: LocalProjectRuntimeWslContext = {}
-): ProjectExecutionRuntimeResolution | undefined {
+  wslContext: LocalFloorRuntimeWslContext = {}
+): FloorExecutionRuntimeResolution | undefined {
   if (appPlatform !== 'win32' || !repoId) {
     return undefined
   }
@@ -128,17 +128,17 @@ export function getLocalRepoProjectExecutionRuntimeContext(
   if (!isLocalRuntimeRepo(repo)) {
     return undefined
   }
-  const project = getLocalRuntimeProject(state, repoId, repo.id)
-  const projectId = project?.id ?? repoId
-  const projectRuntimePreference = getWorkspaceRuntimePreference(
-    project?.localWindowsRuntimePreference,
+  const floor = getLocalRuntimeFloor(state, repoId, repo.id)
+  const floorId = floor?.id ?? repoId
+  const floorRuntimePreference = getWorkspaceRuntimePreference(
+    floor?.localWindowsRuntimePreference,
     repo?.path
   )
 
-  return resolveProjectExecutionRuntime({
+  return resolveFloorExecutionRuntime({
     appPlatform,
-    projectId,
-    projectRuntimePreference,
+    projectId: floorId,
+    projectRuntimePreference: floorRuntimePreference,
     globalWindowsRuntimeDefault:
       state.settings?.localWindowsRuntimeDefault ??
       deriveGlobalWindowsRuntimeDefaultFromLegacySettings(state.settings).defaultRuntime,
@@ -150,21 +150,21 @@ export function getLocalRepoProjectExecutionRuntimeContext(
 export function getLocalPreflightContext(
   state: AppState,
   appPlatform: NodeJS.Platform = getRendererAppPlatform(),
-  wslContext: LocalProjectRuntimeWslContext = getCachedLocalProjectRuntimeWslContext()
+  wslContext: LocalFloorRuntimeWslContext = getCachedLocalFloorRuntimeWslContext()
 ): LocalPreflightContext {
   // Why: forge CLIs are checked on the focused workspace's owner, else the default scope host.
   const host = getActiveWorkspaceOwnerTarget(state) ?? defaultScopeHost(state.settings)
   if (host.kind === 'environment') {
     return { runtimeContextKey: getEnvironmentRuntimeContextKey(host.environmentId) }
   }
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(
     state,
     undefined,
     appPlatform,
     wslContext
   )
-  if (projectRuntime) {
-    return getProjectRuntimePreflightContext(projectRuntime)
+  if (floorRuntime) {
+    return getFloorRuntimePreflightContext(floorRuntime)
   }
   const wslDistro = getLocalPreflightWslDistro(state)
   return wslDistro ? getWslPreflightContext(wslDistro) : undefined
@@ -173,21 +173,21 @@ export function getLocalPreflightContext(
 export function getLocalAgentPreflightContext(
   state: AppState,
   appPlatform: NodeJS.Platform = getRendererAppPlatform(),
-  wslContext: LocalProjectRuntimeWslContext = getCachedLocalProjectRuntimeWslContext(),
+  wslContext: LocalFloorRuntimeWslContext = getCachedLocalFloorRuntimeWslContext(),
   worktreeId?: string | null
 ): LocalPreflightContext {
   // Why: Floating owns native host authority and must not inherit any agent runtime fallback.
   if (worktreeId === FLOATING_TERMINAL_WORKTREE_ID) {
     return undefined
   }
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(
     state,
     worktreeId,
     appPlatform,
     wslContext
   )
-  if (projectRuntime) {
-    return getProjectRuntimePreflightContext(projectRuntime)
+  if (floorRuntime) {
+    return getFloorRuntimePreflightContext(floorRuntime)
   }
 
   // Global Agents settings can precede project activation; respect local Windows/WSL defaults independently of remote focus (#18837).
@@ -200,15 +200,15 @@ export function getLocalAgentPreflightContext(
     wslContext
   )
   if (globalRuntime) {
-    return getProjectRuntimePreflightContext(globalRuntime)
+    return getFloorRuntimePreflightContext(globalRuntime)
   }
 
   const explicitAgentRuntime = appPlatform === 'win32' ? state.settings?.localAgentRuntime : null
   if (explicitAgentRuntime === 'host') {
-    return getProjectRuntimePreflightContext(
-      resolveProjectExecutionRuntime({
+    return getFloorRuntimePreflightContext(
+      resolveFloorExecutionRuntime({
         appPlatform: 'win32',
-        projectId: getLocalPreflightProjectId(state, worktreeId),
+        projectId: getLocalPreflightFloorId(state, worktreeId),
         projectRuntimePreference: { kind: 'windows-host' },
         globalWindowsRuntimeDefault: deriveGlobalWindowsRuntimeDefaultFromLegacySettings(
           state.settings
@@ -219,10 +219,10 @@ export function getLocalAgentPreflightContext(
   if (explicitAgentRuntime === 'wsl') {
     const explicitDistro = state.settings?.localAgentWslDistro?.trim()
     if (explicitDistro) {
-      return getProjectRuntimePreflightContext(
-        resolveProjectExecutionRuntime({
+      return getFloorRuntimePreflightContext(
+        resolveFloorExecutionRuntime({
           appPlatform: 'win32',
-          projectId: getLocalPreflightProjectId(state, worktreeId),
+          projectId: getLocalPreflightFloorId(state, worktreeId),
           projectRuntimePreference: { kind: 'wsl', distro: explicitDistro },
           globalWindowsRuntimeDefault: deriveGlobalWindowsRuntimeDefaultFromLegacySettings(
             state.settings
@@ -230,10 +230,10 @@ export function getLocalAgentPreflightContext(
         })
       )
     }
-    return getProjectRuntimePreflightContext(
-      resolveProjectExecutionRuntime({
+    return getFloorRuntimePreflightContext(
+      resolveFloorExecutionRuntime({
         appPlatform: 'win32',
-        projectId: getLocalPreflightProjectId(state, worktreeId),
+        projectId: getLocalPreflightFloorId(state, worktreeId),
         projectRuntimePreference: { kind: 'inherit-global' },
         globalWindowsRuntimeDefault: deriveGlobalWindowsRuntimeDefaultFromLegacySettings(
           state.settings
@@ -250,16 +250,16 @@ export function getLocalAgentPreflightContext(
 }
 
 function isActiveWorkspaceOnAnotherHost(state: AppState): boolean {
-  const activeWorktree = getLocalProjectRuntimeWorkspace(state, undefined)
+  const activeWorktree = getLocalFloorRuntimeWorkspace(state, undefined)
   const repo = getLocalRuntimeRepoForWorktree(state, activeWorktree)
   return Boolean(repo) && (!isLocalRuntimeRepo(repo) || !isLocalRuntimeWorktree(activeWorktree))
 }
 
 function getLocalPreflightWslDistro(
-  state: LocalProjectRuntimeState,
+  state: LocalFloorRuntimeState,
   worktreeId?: string | null
 ): string | null {
-  const activeWorktree = getLocalProjectRuntimeWorkspace(state, worktreeId)
+  const activeWorktree = getLocalFloorRuntimeWorkspace(state, worktreeId)
   const repo = getLocalRuntimeRepoForWorktree(state, activeWorktree)
   if (!isLocalRuntimeRepo(repo) || !isLocalRuntimeWorktree(activeWorktree)) {
     return getWslDistroFromPath(getMultiRepoFolder(state, worktreeId)?.folderPath)
@@ -268,7 +268,7 @@ function getLocalPreflightWslDistro(
 }
 
 function getLocalRuntimeRepoForWorktree(
-  state: LocalProjectRuntimeState,
+  state: LocalFloorRuntimeState,
   worktree?: Pick<Worktree, 'repoId' | 'hostId'> | null
 ): Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'> | undefined {
   if (!worktree && parseWorkspaceKey(state.activeWorktreeId ?? '')?.type === 'folder') {
@@ -294,21 +294,15 @@ function isLocalRuntimeWorktree(worktree?: Pick<Worktree, 'hostId'> | null): boo
   return !worktree?.hostId || worktree.hostId === LOCAL_EXECUTION_HOST_ID
 }
 
-function getLocalRuntimeProject(
-  state: LocalProjectRuntimeState,
-  projectId: string,
-  repoId: string
-) {
-  return state.projects?.find(
-    (entry) => entry.id === projectId || projectMatchesRepo(entry, repoId)
-  )
+function getLocalRuntimeFloor(state: LocalFloorRuntimeState, floorId: string, repoId: string) {
+  return state.projects?.find((entry) => entry.id === floorId || floorMatchesRepo(entry, repoId))
 }
 
-function getLocalPreflightProjectId(
-  state: LocalProjectRuntimeState,
+function getLocalPreflightFloorId(
+  state: LocalFloorRuntimeState,
   worktreeId?: string | null
 ): string {
-  const activeWorktree = getLocalProjectRuntimeWorkspace(state, worktreeId)
+  const activeWorktree = getLocalFloorRuntimeWorkspace(state, worktreeId)
   return (
     activeWorktree?.projectId ?? activeWorktree?.repoId ?? state.activeRepoId ?? 'local-project'
   )

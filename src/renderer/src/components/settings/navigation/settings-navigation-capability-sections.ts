@@ -43,7 +43,7 @@ export function buildCapabilitySettingsSections(
   return [
     {
       id: 'agents',
-      title: t('auto.hooks.useSettingsNavigationMetadata.b49abbd2f7', 'Agents'),
+      title: t('auto.hooks.useSettingsNavigationMetadata.b49abbd2f7', 'Provider engines'),
       description: t(
         'auto.hooks.useSettingsNavigationMetadata.4121f7a0a2',
         'Manage AI agents, set a default, and customize commands.'
@@ -202,7 +202,7 @@ export function buildSetupSettingsSections(
       ),
       icon: SlidersHorizontal,
       searchEntries: getGeneralPaneSearchEntries({
-        includeProjectRuntime: isLocalWindowsHost,
+        includeFloorRuntime: isLocalWindowsHost,
         includeDefaultWorktreeHost: defaultWorktreeHostAvailable
       }),
       group: 'setup'

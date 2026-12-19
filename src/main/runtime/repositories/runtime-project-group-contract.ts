@@ -3,12 +3,12 @@ import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-c
 import type { FolderWorkspaceCreateResult } from '../../../shared/folder-workspaces/folder-workspace-create'
 import type { RuntimeGroupFolderCreateInput } from '../workspaces/creation/runtime-group-folder-setup'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { RuntimeWorktreeLifecycleEvent } from '../workspaces/lifecycle/worktree-lifecycle-event'
 
-export type RuntimeProjectGroupDependencies = {
+export type RuntimeFloorGroupDependencies = {
   getStore: () => RuntimeStore | null
   // `connectionId` narrows twins by their SSH target; undefined keeps the plain selector.
   resolveRepo: (selector: string, connectionId?: string | null) => Promise<Repo>
@@ -24,7 +24,7 @@ export type RuntimeProjectGroupDependencies = {
   isBotGroupHome?: (folderWorkspaceId: string) => boolean | Promise<boolean>
   finishFolderCreation?: (
     input: RuntimeGroupFolderCreateInput,
-    group: ProjectGroup,
+    group: FloorGroup,
     workspace: FolderWorkspace
   ) => Promise<FolderWorkspaceCreateResult>
 }

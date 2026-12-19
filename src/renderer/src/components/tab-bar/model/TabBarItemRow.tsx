@@ -296,7 +296,7 @@ function TabBarItemRow({
                 )
               : t(
                   'bots.tabs.homeDetail',
-                  "Home: the bot's main chat. Its memory, automations and requests from others land here."
+                  "Home: the agent's main chat. Its memory, automations and requests from others land here."
                 )
             : teammateName !== null
               ? t(
@@ -307,7 +307,7 @@ function TabBarItemRow({
                   }
                 )
               : bot
-                ? t('bots.tabs.sideDetail', 'Side chat: a separate topic with this bot.')
+                ? t('bots.tabs.sideDetail', 'Side chat: a separate topic with this agent.')
                 : undefined
         }
       />

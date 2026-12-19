@@ -8,30 +8,30 @@ import type { ExecutionHostId } from '../../../shared/execution-host/execution-h
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import type {
   NestedRepoScanResult,
-  ProjectGroup,
-  ProjectGroupUpdate,
-  ProjectGroupMutation,
-  ProjectGroupImportMode,
-  ProjectGroupImportResult
+  FloorGroup,
+  FloorGroupUpdate,
+  FloorGroupMutation,
+  FloorGroupImportMode,
+  FloorGroupImportResult
 } from '../../../shared/project/groups/project-group-types'
 import type {
-  Project,
-  ProjectCreateArgs,
-  ProjectHostSetup,
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteArgs,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult,
+  Floor,
+  FloorCreateArgs,
+  FloorHostSetup,
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteArgs,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult,
   ProjectSecretDeclaration,
-  ProjectUpdateArgs
+  FloorUpdateArgs
 } from '../../../shared/project/project-types'
 import type {
-  ProjectSecretBindingSummary,
-  ProjectSecretCheckEntry
+  FloorSecretBindingSummary,
+  FloorSecretCheckEntry
 } from '../../../shared/project/secrets/project-secret-types'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../shared/project/source-control/multi-repo-source-control-types'
 import type { TaskFolderMemberCheckout } from '../../../shared/project/task-folder/task-folder-types'
@@ -40,13 +40,13 @@ import type {
   BaseRefSearchResult,
   Repo
 } from '../../../shared/repository/repo-types'
-import type { WslMovedProject } from '../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../shared/wsl-move/wsl-moved-project'
 import type { HostRepoCatalogSnapshot } from '../../../shared/execution-host/host-repo-catalog-snapshot'
 
 export type RepositoryApi = {
   list: () => Promise<Repo[]>
   /** Local projects a WSL host now owns: read-only, listed only for their existing chats. */
-  listWslMoved: () => Promise<WslMovedProject[]>
+  listWslMoved: () => Promise<WslMovedFloor[]>
   /** Saved WSL host project lists by environment id; desktop-only, never contacts a host. */
   listHostCatalogSnapshots: () => Promise<Record<string, HostRepoCatalogSnapshot>>
   add: (args: {
@@ -131,7 +131,7 @@ export type RepositoryApi = {
   onChanged: (callback: () => void) => () => void
 }
 
-export type SetProjectSecretBindingArgs =
+export type SetFloorSecretBindingArgs =
   | { projectId: string; name: string; kind: 'host-vault'; literalValue: string }
   | {
       projectId: string
@@ -145,11 +145,11 @@ export type SetProjectSecretBindingArgs =
   | { projectId: string; name: string; kind: 'onepassword'; reference: string; account?: string }
   | { projectId: string; name: string; kind: 'host-env'; envVarName: string }
 
-export type ProjectsApi = {
-  list: () => Promise<Project[]>
-  create: (args: ProjectCreateArgs) => Promise<Project>
-  deleteStandalone: (args: { projectId: string }) => Promise<Project | null>
-  update: (args: ProjectUpdateArgs) => Promise<Project | null>
+export type FloorsApi = {
+  list: () => Promise<Floor[]>
+  create: (args: FloorCreateArgs) => Promise<Floor>
+  deleteStandalone: (args: { projectId: string }) => Promise<Floor | null>
+  update: (args: FloorUpdateArgs) => Promise<Floor | null>
   getMultiRepoStatus: (args: {
     worktreeId?: string
     workspaceRoot: string
@@ -158,8 +158,8 @@ export type ProjectsApi = {
     maxDepth?: number
     ignoreRelativePaths?: string[]
   }) => Promise<MultiRepoWorkspaceStatusSnapshot>
-  listSecretBindings: (args: { projectId: string }) => Promise<ProjectSecretBindingSummary[]>
-  setSecretBinding: (args: SetProjectSecretBindingArgs) => Promise<ProjectSecretBindingSummary>
+  listSecretBindings: (args: { projectId: string }) => Promise<FloorSecretBindingSummary[]>
+  setSecretBinding: (args: SetFloorSecretBindingArgs) => Promise<FloorSecretBindingSummary>
   deleteSecretBinding: (args: { projectId: string; name: string }) => Promise<boolean>
   probeMemberPath: (args: { path: string }) => Promise<{
     path: string
@@ -173,7 +173,7 @@ export type ProjectsApi = {
     fresh?: boolean
   }) => Promise<{
     ready: boolean
-    entries: ProjectSecretCheckEntry[]
+    entries: FloorSecretCheckEntry[]
     protectionGap: string | null
   }>
   commitCompanionMember: (args: {
@@ -192,27 +192,25 @@ export type ProjectsApi = {
     filePath: string
     untracked?: boolean
   }) => Promise<{ diff: string }>
-  listHostSetups: () => Promise<ProjectHostSetup[]>
-  createHostSetup: (args: ProjectHostSetupCreateArgs) => Promise<ProjectHostSetupCreateResult>
-  setupExistingFolder: (args: ProjectHostSetupExistingFolderArgs) => Promise<ProjectHostSetupResult>
-  updateHostSetup: (args: ProjectHostSetupUpdateArgs) => Promise<ProjectHostSetupUpdateResult>
-  deleteHostSetup: (args: ProjectHostSetupDeleteArgs) => Promise<ProjectHostSetupDeleteResult>
+  listHostSetups: () => Promise<FloorHostSetup[]>
+  createHostSetup: (args: FloorHostSetupCreateArgs) => Promise<FloorHostSetupCreateResult>
+  setupExistingFolder: (args: FloorHostSetupExistingFolderArgs) => Promise<FloorHostSetupResult>
+  updateHostSetup: (args: FloorHostSetupUpdateArgs) => Promise<FloorHostSetupUpdateResult>
+  deleteHostSetup: (args: FloorHostSetupDeleteArgs) => Promise<FloorHostSetupDeleteResult>
 }
 
-export type ProjectGroupsApi = {
+export type FloorGroupsApi = {
   checkHooks: (args: { groupId: string; background?: boolean }) => Promise<GroupHookCheckResult>
-  list: () => Promise<ProjectGroup[]>
+  list: () => Promise<FloorGroup[]>
   create: (args: {
     name: string
     parentPath?: string | null
     connectionId?: string | null
     parentGroupId?: string | null
-    createdFrom?: ProjectGroup['createdFrom']
-  }) => Promise<ProjectGroup>
-  update: (args: { groupId: string; updates: ProjectGroupUpdate }) => Promise<ProjectGroup | null>
-  updateMany: (args: {
-    mutations: readonly ProjectGroupMutation[]
-  }) => Promise<ProjectGroup[] | null>
+    createdFrom?: FloorGroup['createdFrom']
+  }) => Promise<FloorGroup>
+  update: (args: { groupId: string; updates: FloorGroupUpdate }) => Promise<FloorGroup | null>
+  updateMany: (args: { mutations: readonly FloorGroupMutation[] }) => Promise<FloorGroup[] | null>
   delete: (args: { groupId: string }) => Promise<boolean>
   upgradeToMultiRepoProject: (args: {
     groupId: string
@@ -239,6 +237,6 @@ export type ProjectGroupsApi = {
     projectPaths: string[]
     connectionId?: string
     scanId?: string
-    mode: ProjectGroupImportMode
-  }) => Promise<ProjectGroupImportResult>
+    mode: FloorGroupImportMode
+  }) => Promise<FloorGroupImportResult>
 }

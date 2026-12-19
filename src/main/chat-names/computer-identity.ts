@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,23 +9,48 @@ export const COMPUTER_IDENTITY_FILE = 'orca-computer.json'
 
 const DEVICE_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{3,99}$/
 
-export function readOrCreateComputerId(userDataPath: string): string {
+function missing(error: unknown, code: string): boolean {
+  return error instanceof Error && 'code' in error && error.code === code
+}
+function decode(text: string): string {
+  const data: unknown = JSON.parse(text)
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('deviceId' in data) ||
+    typeof data.deviceId !== 'string' ||
+    !DEVICE_ID.test(data.deviceId)
+  ) {
+    throw new Error(`${COMPUTER_IDENTITY_FILE} has no usable deviceId`)
+  }
+  return data.deviceId
+}
+
+/** Publish a complete identity atomically. Never replace an identity already used by another process. */
+export async function readOrCreateComputerId(userDataPath: string): Promise<string> {
   const path = join(userDataPath, COMPUTER_IDENTITY_FILE)
-  mkdirSync(userDataPath, { recursive: true })
   try {
-    // `wx`: create only, so two features starting together end with one id.
-    writeFileSync(path, `${JSON.stringify({ deviceId: randomUUID() })}\n`, { flag: 'wx' })
+    return decode(await readFile(path, 'utf8'))
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+    if (!missing(error, 'ENOENT')) {
       throw error
     }
   }
-  const { deviceId } = JSON.parse(readFileSync(path, 'utf8')) as { deviceId?: unknown }
-  if (typeof deviceId !== 'string' || !DEVICE_ID.test(deviceId)) {
-    // Never replaced: the CRM already files this computer's rows under whatever was there.
-    throw new Error(`${COMPUTER_IDENTITY_FILE} has no usable deviceId`)
+  await mkdir(userDataPath, { recursive: true })
+  const deviceId = randomUUID()
+  const staging = `${path}.${deviceId}.tmp`
+  await writeFile(staging, `${JSON.stringify({ deviceId })}\n`, { mode: 0o600, flag: 'wx' })
+  try {
+    await link(staging, path)
+    return deviceId
+  } catch (error) {
+    if (!missing(error, 'EEXIST')) {
+      throw error
+    }
+    return decode(await readFile(path, 'utf8'))
+  } finally {
+    await unlink(staging)
   }
-  return deviceId
 }
 
 /** The name this computer is listed under in the CRM and shown next to each of its threads: the

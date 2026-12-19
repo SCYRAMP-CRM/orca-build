@@ -33,7 +33,7 @@ function clampDepth(depth: number): number {
   return Math.max(0, Math.floor(Number.isFinite(depth) ? depth : 0))
 }
 
-export function getProjectGroupHeaderPaddingLeft(depth: number): number {
+export function getFloorGroupHeaderPaddingLeft(depth: number): number {
   return (
     PROJECT_GROUP_HEADER_BASE_PADDING +
     Math.min(clampDepth(depth), MAX_PROJECT_GROUP_HEADER_DEPTH) * PROJECT_GROUP_HEADER_INDENT
@@ -47,7 +47,7 @@ export function getWorktreeCardContentIndentDirect(
 ): number {
   const lineageIndent = clampDepth(lineageDepth) * SIDEBAR_TREE_INDENT
   return isGrouped
-    ? getProjectGroupHeaderPaddingLeft(groupDepth) +
+    ? getFloorGroupHeaderPaddingLeft(groupDepth) +
         GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET +
         lineageIndent
     : lineageIndent
@@ -64,7 +64,7 @@ export function getWorktreeCardContentIndent(args: {
 export function getFolderWorkspaceCardContentIndent(args: { groupDepth: number }): number {
   const parentGroupDepth = Math.max(0, clampDepth(args.groupDepth) - 1)
   // Why: folder workspaces are direct children of their folder group, so they align to its label.
-  return getProjectGroupHeaderPaddingLeft(parentGroupDepth) + GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET
+  return getFloorGroupHeaderPaddingLeft(parentGroupDepth) + GROUPED_CARD_TITLE_HEADER_LABEL_OFFSET
 }
 
 export function getFolderWorkspaceCardSurfaceInset(args: {
@@ -138,7 +138,7 @@ export function getFolderWorkspaceRowGeometry(args: {
 export function getWorktreeCardSurfaceInsetDirect(isGrouped: boolean, groupDepth: number): number {
   // Why: steps with group headers so each card edge keeps the same offset from its header icon.
   return isGrouped
-    ? getProjectGroupHeaderPaddingLeft(groupDepth) - PROJECT_GROUP_HEADER_BASE_PADDING
+    ? getFloorGroupHeaderPaddingLeft(groupDepth) - PROJECT_GROUP_HEADER_BASE_PADDING
     : 0
 }
 

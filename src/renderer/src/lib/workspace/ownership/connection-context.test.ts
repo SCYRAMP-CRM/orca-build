@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { useAppStore } from '@/store/index'
@@ -253,7 +253,7 @@ function makeFolderWorkspace(overrides: Partial<FolderWorkspace> = {}): FolderWo
   }
 }
 
-function makeProjectGroup(overrides: Partial<ProjectGroup> = {}): ProjectGroup {
+function makeFloorGroup(overrides: Partial<FloorGroup> = {}): FloorGroup {
   return {
     id: 'group-1',
     name: 'Platform',
@@ -326,7 +326,7 @@ describe('getConnectionIdFromState', () => {
     const key = folderWorkspaceKey('folder-workspace-1')
     const state: ConnectionContextState = {
       folderWorkspaces: [makeFolderWorkspace()],
-      projectGroups: [makeProjectGroup()],
+      projectGroups: [makeFloorGroup()],
       repos: [makeRepo({ id: 'repo-1', projectGroupId: 'group-1', connectionId: 'ssh-1' })],
       worktreesByRepo: {}
     }
@@ -338,7 +338,7 @@ describe('getConnectionIdFromState', () => {
     expect(getConnectionIdFromState(local, key)).toBeNull()
     const contested = {
       ...local,
-      projectGroups: [makeProjectGroup()],
+      projectGroups: [makeFloorGroup()],
       repos: [
         ...local.repos,
         makeRepo({ id: 'repo-2', projectGroupId: 'group-1', connectionId: 'ssh-2' })

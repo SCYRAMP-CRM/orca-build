@@ -10,12 +10,12 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   deriveCloneOwnerFromUrl,
   deriveValidatedClonePath,
-  getSavedProjectPathKeys
+  getSavedFloorPathKeys
 } from './repo-clone-path'
 import { reuseSavedCloneTarget } from './saved-clone-target'
 
 /** Finds the project saved at any of these path keys on the clone's host. */
-export type FindSavedCloneProject = (pathKeys: string[]) => Repo | undefined
+export type FindSavedCloneFloor = (pathKeys: string[]) => Repo | undefined
 
 const MAX_NUMBERED_SUGGESTIONS = 20
 
@@ -23,10 +23,10 @@ const MAX_NUMBERED_SUGGESTIONS = 20
 async function findCloneTargetConflict(
   clonePath: string,
   url: string,
-  findSaved: FindSavedCloneProject,
+  findSaved: FindSavedCloneFloor,
   hostId: ExecutionHostId
 ): Promise<'other-repository' | 'not-empty' | null> {
-  const pathKeys = await getSavedProjectPathKeys(clonePath)
+  const pathKeys = await getSavedFloorPathKeys(clonePath)
   const saved = findSaved(pathKeys)
   if (saved && !isFolderRepo(saved)) {
     try {
@@ -52,7 +52,7 @@ async function isNonEmptyPath(path: string): Promise<boolean> {
 async function suggestFreeFolderName(
   args: CloneTargetArgs,
   folderName: string,
-  findSaved: FindSavedCloneProject,
+  findSaved: FindSavedCloneFloor,
   hostId: ExecutionHostId
 ): Promise<string | null> {
   const owner = deriveCloneOwnerFromUrl(args.url)
@@ -72,7 +72,7 @@ async function suggestFreeFolderName(
 
 export async function checkCloneTarget(
   args: CloneTargetArgs,
-  findSaved: FindSavedCloneProject,
+  findSaved: FindSavedCloneFloor,
   hostId: ExecutionHostId
 ): Promise<CloneTargetCheck> {
   const clonePath = deriveValidatedClonePath(args)

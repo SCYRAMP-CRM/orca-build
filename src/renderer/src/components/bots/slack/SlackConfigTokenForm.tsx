@@ -244,13 +244,13 @@ export function SlackConfigTokenForm({
                 'In Slack app settings, find “Your App Configuration Tokens” and choose Generate Token.'
               )}
             </li>
-            <li>{t('bots.slack.token.step2', 'Select the workspace for your bot.')}</li>
+            <li>{t('bots.slack.token.step2', 'Select the workspace for your agent.')}</li>
             <li>{t('bots.slack.token.step3', 'Copy the Refresh Token and paste it below.')}</li>
           </ol>
           <p className="text-sm text-muted-foreground">
             {t(
               'bots.slack.token.kept',
-              'Orca Cloud keeps this token encrypted so your next bots in this workspace can reuse it.'
+              'Orca Cloud keeps this token encrypted so your next agents in this workspace can reuse it.'
             )}
           </p>
         </>

@@ -11,7 +11,7 @@ import { trackManagedProviderRelayOwnership } from '../../provider-relay/provide
 
 /** Resolve after transport readiness publishes the desktop-compatible serve payload. */
 export async function startOrcad(options: OrcadOptions = {}): Promise<OrcadHandle> {
-  installOrcadHostAdapters()
+  await installOrcadHostAdapters()
   trackManagedProviderRelayOwnership()
   // Worker-row writers read the boot id synchronously; prime it before any worker starts.
   void import('../../system/system-boot').then(({ readSystemBootId }) => readSystemBootId())

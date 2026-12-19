@@ -42,26 +42,26 @@ it('projects only the streaming row while a stopped send is held, not the histor
   history.push(row(agentJournalSubmissionKey('stopped-send'), 401, 'user', 'Never mind'))
   const reply = (text: string) => row('reply', 402, 'assistant', text)
   let visited = 0
-  const project = createStructuredAgentSessionMessageProjection((items) => {
+  const floor = createStructuredAgentSessionMessageProjection((items) => {
     visited += items.length
     return projectStructuredItemsToNativeChat(items)
   })
   const submissions = [stopped]
   const optimistic: never[] = []
-  const first = project([...history, reply('The reply')], optimistic, submissions)
+  const first = floor([...history, reply('The reply')], optimistic, submissions)
   expect(first.some((message) => message.stoppedBeforeStart)).toBe(true)
   visited = 0
   let latest = first
   for (let window = 1; window <= 20; window++) {
     const text = `The reply${' and more'.repeat(window)}`
-    latest = project([...history, reply(text)], optimistic, submissions)
+    latest = floor([...history, reply(text)], optimistic, submissions)
   }
   // Each window projects the revised row's before and after: 2 visits, not the 402-row history.
   expect(visited).toBe(40)
   // A revision beside streamed text (here the stopped send's own row) places stopped sends again.
   visited = 0
   const reworded = row(agentJournalSubmissionKey('stopped-send'), 401, 'user', 'Never mind, really')
-  project([...history.slice(0, -1), reworded, reply('The reply')], optimistic, submissions)
+  floor([...history.slice(0, -1), reworded, reply('The reply')], optimistic, submissions)
   expect(visited).toBeGreaterThan(400)
   expect(latest.at(-1)?.blocks).toEqual([
     { type: 'text', text: `The reply${' and more'.repeat(20)}` }

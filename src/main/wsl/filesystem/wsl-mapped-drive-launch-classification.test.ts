@@ -44,9 +44,9 @@ const { classifierSays, classifierWaits } = installMappedDriveClassifierHarness(
 describe('launch classification', () => {
   it('never waits on C:, which the classifier never saves', async () => {
     classifierWaits('')
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     let done = false
-    void classifyProjectDriveLetters(['C:\\src\\app', 'L:\\src\\app']).then(() => (done = true))
+    void classifyFloorDriveLetters(['C:\\src\\app', 'L:\\src\\app']).then(() => (done = true))
     await vi.waitFor(() => expect(done).toBe(true))
     expect(String(runProcess.mock.calls[0]?.[0].args.at(-1))).not.toContain("'C'")
   })
@@ -55,9 +55,9 @@ describe('launch classification', () => {
     wsl.installation = null
     let answer: (found: 'present') => void = () => undefined
     wsl.probe = new Promise((resolve) => (answer = resolve))
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const gate = await import('./wsl-unc-access-gate')
-    await classifyProjectDriveLetters(['E:\\src\\app', 'L:\\src\\app'])
+    await classifyFloorDriveLetters(['E:\\src\\app', 'L:\\src\\app'])
     expect(runProcess).not.toHaveBeenCalled()
     // With launch's classification still held, the saved answer alone refuses the mapped project.
     await expect(gate.assertWslUncPathRunning('L:\\src\\app')).rejects.toBeInstanceOf(
@@ -73,9 +73,9 @@ describe('launch classification', () => {
     wsl.installation = null
     wsl.registryReadable = false
     classifierSays(`K||${SHARE}`)
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const gate = await import('./wsl-unc-access-gate')
-    await classifyProjectDriveLetters(['K:\\src\\app'])
+    await classifyFloorDriveLetters(['K:\\src\\app'])
     await expect(gate.assertWslUncPathRunning('K:\\src\\app')).rejects.toBeInstanceOf(
       gate.WslDistroStoppedError
     )
@@ -83,10 +83,10 @@ describe('launch classification', () => {
 
   it('waits for a letter whose saved lookup failed', async () => {
     const finish = classifierWaits(`F||${SHARE}`)
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const lastKnown = await import('./wsl-mapped-drive-last-known')
     let done = false
-    const launch = classifyProjectDriveLetters(['F:\\src\\app']).then(() => (done = true))
+    const launch = classifyFloorDriveLetters(['F:\\src\\app']).then(() => (done = true))
     await vi.waitFor(() => expect(runProcess).toHaveBeenCalled())
     expect(done).toBe(false)
     finish()
@@ -109,18 +109,18 @@ describe('launch classification', () => {
       others: ['N:\\worktree', 'O:\\tabs', 'P:\\cwd']
     })
     classifierWaits('')
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     let done = false
-    void classifyProjectDriveLetters([], ['T:\\gone']).then(() => (done = true))
+    void classifyFloorDriveLetters([], ['T:\\gone']).then(() => (done = true))
     await vi.waitFor(() => expect(done).toBe(true))
     expect(runProcess).toHaveBeenCalledTimes(1)
   })
 
   it('settles a missing, optical or RAM drive, so the next launch does not wait on it', async () => {
     classifierSays('U|NoRootDirectory|\r\nV|CDRom|\r\nW|Ram|')
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const lastKnown = await import('./wsl-mapped-drive-last-known')
-    await classifyProjectDriveLetters(['U:\\old', 'V:\\disc', 'W:\\ram'])
+    await classifyFloorDriveLetters(['U:\\old', 'V:\\disc', 'W:\\ram'])
     // What the answers file carries into the next launch: settled, not failed.
     for (const letter of ['U', 'V', 'W']) {
       expect(lastKnown.wslMappedDriveLastKnownShare(letter)).toEqual({
@@ -137,10 +137,10 @@ describe('launch classification', () => {
       { letter: 'N', share: SHARE, at: 1, lookup: 'read' }
     ])
     classifierSays('L|NoRootDirectory|\r\nM|CDRom|\r\nN|Ram|')
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const { driveLetterClassifiedAt } = await import('./drive-letter-kinds')
     // A known letter is classified without the launch waiting on it.
-    await classifyProjectDriveLetters(['L:\\a', 'M:\\b', 'N:\\c'])
+    await classifyFloorDriveLetters(['L:\\a', 'M:\\b', 'N:\\c'])
     await vi.waitFor(() => expect(driveLetterClassifiedAt('L')).toBeDefined())
     // Still gated: the next launch, with the drive re-mapped, must not boot the distro.
     for (const letter of ['L', 'M', 'N']) {

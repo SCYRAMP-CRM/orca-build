@@ -161,10 +161,10 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     [lifecycle, savedStatus, settledLifecycle]
   )
   const projection = useMemo(() => desktopStructuredTranscript.transcript(items), [items])
-  const project = useMemo(() => createNativeChatMessageListProjection(), [])
+  const floor = useMemo(() => createNativeChatMessageListProjection(), [])
   const projected = useMemo(
-    () => project(projection.messages, { items, submissions }),
-    [project, projection.messages, items, submissions]
+    () => floor(projection.messages, { items, submissions }),
+    [floor, projection.messages, items, submissions]
   )
   const messages = useMemo(
     () =>

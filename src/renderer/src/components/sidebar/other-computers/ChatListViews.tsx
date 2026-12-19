@@ -24,7 +24,7 @@ export function ChatListViewSwitch(): React.JSX.Element | null {
     return null
   }
   const options: { value: ChatListView; label: string }[] = [
-    { value: 'projects', label: t('web.chatListView.projects', 'Projects') },
+    { value: 'projects', label: t('web.chatListView.projects', 'Floors') },
     { value: 'devices', label: t('web.chatListView.devices', 'Devices') }
   ]
   return (
@@ -140,18 +140,18 @@ function DeviceBlock({
           {t('web.chatListView.noThreads', 'No threads from this computer yet.')}
         </p>
       ) : (
-        section.projects.map((project) => (
+        section.projects.map((floor) => (
           <div
-            key={project.projectName === null ? '' : project.key}
-            data-device-project={project.projectName ?? ''}
+            key={floor.projectName === null ? '' : floor.key}
+            data-device-project={floor.projectName ?? ''}
           >
             <div
               data-device-project-name=""
               className="truncate px-3 pt-1 text-[11px] font-semibold text-worktree-sidebar-foreground/70"
             >
-              {project.projectName ?? t('web.chatListView.noProject', 'No project name')}
+              {floor.projectName ?? t('web.chatListView.noProject', 'No floor name')}
             </div>
-            {project.chats.map((chat) => (
+            {floor.chats.map((chat) => (
               <OtherComputerChatRow key={chat.key} chat={chat} inProject />
             ))}
           </div>

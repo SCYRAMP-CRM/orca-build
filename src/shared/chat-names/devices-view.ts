@@ -16,7 +16,7 @@ export function parseChatListView(raw: unknown): ChatListView {
 }
 
 /** One project of one device, with that device's threads in it. */
-export type DeviceProject = {
+export type DeviceFloor = {
   /** Unique inside its device; the project name compared the way the list compares them. */
   key: string
   /** The name as the newest thread spells it; null when the computer sent no project name. */
@@ -35,7 +35,7 @@ export type DeviceSection = {
   lastActiveAt: string | null
   chatCount: number
   /** Newest project first; the group with no project name last. Always empty for this computer. */
-  projects: DeviceProject[]
+  projects: DeviceFloor[]
 }
 
 const time = (value: string | null | undefined): number => {
@@ -57,7 +57,7 @@ export function groupChatsByDevice(args: {
   computers: readonly OtherComputerGroup[]
 }): DeviceSection[] {
   const sections = new Map<string, DeviceSection>()
-  const byProject = new Map<string, Map<string, DeviceProject>>()
+  const byFloor = new Map<string, Map<string, DeviceFloor>>()
   const open = (computer: OtherComputerGroup): DeviceSection => {
     const known = sections.get(computer.deviceId)
     if (known) {
@@ -74,7 +74,7 @@ export function groupChatsByDevice(args: {
       projects: []
     }
     sections.set(computer.deviceId, created)
-    byProject.set(computer.deviceId, new Map())
+    byFloor.set(computer.deviceId, new Map())
     return created
   }
   for (const computer of args.computers) {
@@ -98,33 +98,33 @@ export function groupChatsByDevice(args: {
         state: chat.state,
         lastSyncAt: null
       })
-    const projects = byProject.get(section.deviceId) ?? new Map<string, DeviceProject>()
+    const floors = byFloor.get(section.deviceId) ?? new Map<string, DeviceFloor>()
     const key = chat.projectName
       ? projectNameKey(chat.projectName) || NO_PROJECT_KEY
       : NO_PROJECT_KEY
-    let project = projects.get(key)
-    if (!project) {
-      project = {
+    let floor = floors.get(key)
+    if (!floor) {
+      floor = {
         key: key === NO_PROJECT_KEY ? 'no-project' : key,
         projectName: key === NO_PROJECT_KEY ? null : (chat.projectName?.trim() ?? null),
         chats: [],
         lastActiveAt: null
       }
-      projects.set(key, project)
-      section.projects.push(project)
+      floors.set(key, floor)
+      section.projects.push(floor)
     }
-    project.chats.push(chat)
+    floor.chats.push(chat)
     section.chatCount += 1
   }
   const byNewest = (a: OtherComputerChat, b: OtherComputerChat): number =>
     time(b.lastActiveAt) - time(a.lastActiveAt) || a.key.localeCompare(b.key)
   for (const section of sections.values()) {
-    for (const project of section.projects) {
-      project.chats.sort(byNewest)
-      project.lastActiveAt = project.chats[0]?.lastActiveAt ?? null
+    for (const floor of section.projects) {
+      floor.chats.sort(byNewest)
+      floor.lastActiveAt = floor.chats[0]?.lastActiveAt ?? null
       // The spelling of the newest thread names the group.
-      if (project.projectName !== null) {
-        project.projectName = project.chats[0]?.projectName?.trim() || project.projectName
+      if (floor.projectName !== null) {
+        floor.projectName = floor.chats[0]?.projectName?.trim() || floor.projectName
       }
     }
     section.projects.sort((a, b) => {
@@ -134,7 +134,7 @@ export function groupChatsByDevice(args: {
       return time(b.lastActiveAt) - time(a.lastActiveAt) || a.key.localeCompare(b.key)
     })
     section.lastActiveAt = section.projects.reduce<string | null>(
-      (best, project) => (time(project.lastActiveAt) > time(best) ? project.lastActiveAt : best),
+      (best, floor) => (time(floor.lastActiveAt) > time(best) ? floor.lastActiveAt : best),
       null
     )
   }

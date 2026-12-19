@@ -2,19 +2,19 @@ import type { ExecutionHostId } from '../../../../../shared/execution-host/execu
 import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
 import type { ExecutionHostRegistryEntry } from '../../../../../shared/execution-host/execution-host-registry-entry'
 import type {
-  ProjectHostSetupSelection,
-  ReadyProjectHostSetupOption
+  FloorHostSetupSelection,
+  ReadyFloorHostSetupOption
 } from './project-host-setup-options'
 
-export type SelectedProjectHostSetup = { projectHostSetupId: string; hostId: ExecutionHostId }
+export type SelectedFloorHostSetup = { projectHostSetupId: string; hostId: ExecutionHostId }
 
 /** Collapses ready setup rows to one per host, then one per checkout on a merged machine. */
 export function dedupeReadySetupRows(
-  options: readonly ReadyProjectHostSetupOption[],
+  options: readonly ReadyFloorHostSetupOption[],
   hostById: ReadonlyMap<ExecutionHostId, ExecutionHostRegistryEntry>,
-  selected?: SelectedProjectHostSetup | null,
+  selected?: SelectedFloorHostSetup | null,
   combinedSetupIds?: ReadonlySet<string>
-): ReadyProjectHostSetupOption[] {
+): ReadyFloorHostSetupOption[] {
   return collapseMergedHostCheckouts(
     selectedFirst(options, selected).filter(dedupeByHost(combinedSetupIds)),
     hostById
@@ -23,10 +23,10 @@ export function dedupeReadySetupRows(
 
 // Per-host dedupe keeps the first row, so a host with several checkouts shows the selected one.
 function selectedFirst(
-  options: readonly ReadyProjectHostSetupOption[],
-  selected: SelectedProjectHostSetup | null | undefined
-): readonly ReadyProjectHostSetupOption[] {
-  const isSelected = (option: ReadyProjectHostSetupOption): boolean =>
+  options: readonly ReadyFloorHostSetupOption[],
+  selected: SelectedFloorHostSetup | null | undefined
+): readonly ReadyFloorHostSetupOption[] {
+  const isSelected = (option: ReadyFloorHostSetupOption): boolean =>
     option.id === selected?.projectHostSetupId && option.hostId === selected.hostId
   return selected
     ? [...options.filter(isSelected), ...options.filter((option) => !isSelected(option))]
@@ -37,7 +37,7 @@ function selectedFirst(
 // Combined checkouts have no picker entry of their own, so each keeps its row.
 function dedupeByHost(
   combinedSetupIds: ReadonlySet<string> | undefined
-): (option: ReadyProjectHostSetupOption) => boolean {
+): (option: ReadyFloorHostSetupOption) => boolean {
   const seen = new Set<string>()
   return (option) => {
     const key = combinedSetupIds?.has(option.id)
@@ -53,24 +53,24 @@ function dedupeByHost(
 
 // SSH and managed server may report the same machine/checkout; keep the picker’s current route. Distinct paths remain separate checkouts.
 function collapseMergedHostCheckouts(
-  options: readonly ReadyProjectHostSetupOption[],
+  options: readonly ReadyFloorHostSetupOption[],
   hostById: ReadonlyMap<ExecutionHostId, ExecutionHostRegistryEntry>
-): ReadyProjectHostSetupOption[] {
+): ReadyFloorHostSetupOption[] {
   // Why indexed: combined checkouts keep one row each, so a scan per row would be quadratic.
-  const firstByHostPath = new Map<string, ReadyProjectHostSetupOption>()
+  const firstByHostPath = new Map<string, ReadyFloorHostSetupOption>()
   for (const option of options) {
     const key = `${option.hostId}\0${option.path}`
     if (!firstByHostPath.has(key)) {
       firstByHostPath.set(key, option)
     }
   }
-  const findShown = (option: ReadyProjectHostSetupOption): ReadyProjectHostSetupOption | null => {
+  const findShown = (option: ReadyFloorHostSetupOption): ReadyFloorHostSetupOption | null => {
     const mergedIntoHostId = hostById.get(option.hostId)?.mergedIntoHostId
     return mergedIntoHostId
       ? (firstByHostPath.get(`${mergedIntoHostId}\0${option.path}`) ?? null)
       : null
   }
-  const aliasesByShown = new Map<ReadyProjectHostSetupOption, ProjectHostSetupSelection[]>()
+  const aliasesByShown = new Map<ReadyFloorHostSetupOption, FloorHostSetupSelection[]>()
   for (const option of options) {
     const shown = findShown(option)
     if (shown) {

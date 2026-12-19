@@ -4,11 +4,11 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { ProjectUpdateArgs } from '../../../../shared/project/project-types'
+import type { FloorUpdateArgs } from '../../../../shared/project/project-types'
 import type {
-  AskProject,
+  AskFloor,
   AskRepo,
-  WslDriveRuntimeAskProject
+  WslDriveRuntimeAskFloor
 } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
 import {
   planGlobalSwitchAfterAsks,
@@ -17,7 +17,7 @@ import {
 } from '../../../../shared/wsl-move/wsl-drive-runtime-global-switch'
 
 export type AskWriteDeps = {
-  projects: readonly AskProject[]
+  projects: readonly AskFloor[]
   repos: readonly AskRepo[]
   worktreePathsByRepo: Readonly<Record<string, readonly string[]>>
   settings: Partial<
@@ -31,8 +31,8 @@ export type AskWriteDeps = {
     >
   > | null
   updateProject: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates'],
+    floorId: string,
+    updates: FloorUpdateArgs['updates'],
     hostId: ExecutionHostId
   ) => Promise<boolean>
   updateSettingsOrThrow: (updates: Partial<GlobalSettings>) => Promise<unknown>
@@ -42,7 +42,7 @@ export type AskWriteDeps = {
 /** Pins first and stops at the first failed pin, so the default never flips over an unpinned project. */
 export async function switchGlobalDefaultToWindows(
   deps: AskWriteDeps,
-  askable: readonly WslDriveRuntimeAskProject[]
+  askable: readonly WslDriveRuntimeAskFloor[]
 ): Promise<boolean> {
   const plan = planGlobalSwitchAfterAsks(deps, askable)
   if (!plan || plan.conflicts.length > 0) {
@@ -69,16 +69,16 @@ export async function switchGlobalDefaultToWindows(
 }
 
 /** Saves the explicit Windows runtime, then drops the stale legacy Git entry and any account hold no longer needed. */
-export async function saveWindowsRuntime(deps: AskWriteDeps, projectId: string): Promise<boolean> {
+export async function saveWindowsRuntime(deps: AskWriteDeps, floorId: string): Promise<boolean> {
   const saved = await deps.updateProject(
-    projectId,
+    floorId,
     { localWindowsRuntimePreference: { kind: 'windows-host' } },
     LOCAL_EXECUTION_HOST_ID
   )
   if (!saved) {
     return false
   }
-  const repoIds = deps.projects.find((project) => project.id === projectId)?.sourceRepoIds ?? []
+  const repoIds = deps.projects.find((floor) => floor.id === floorId)?.sourceRepoIds ?? []
   const legacy = deps.settings?.wslDriveLegacyGitRepoIds ?? []
   const followUp: Partial<GlobalSettings> = {
     ...(legacy.some((id) => repoIds.includes(id))
@@ -86,7 +86,7 @@ export async function saveWindowsRuntime(deps: AskWriteDeps, projectId: string):
       : {}),
     // A workspace list still loading could hide a WSL project, and the release can't be undone.
     ...(accountHoldReleaseReady({ ...deps, sessionReady: true })
-      ? releaseAccountHold({ ...deps, windowsProjectId: projectId })
+      ? releaseAccountHold({ ...deps, windowsProjectId: floorId })
       : null)
   }
   if (Object.keys(followUp).length > 0) {

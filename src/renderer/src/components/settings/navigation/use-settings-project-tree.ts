@@ -1,34 +1,34 @@
 import { useMemo } from 'react'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { isProjectsHiddenHost } from '../../../../../shared/project/catalog/hidden-projects'
+import { isFloorsHiddenHost } from '../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { useAppStore } from '@/store/index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import type { ProjectGroupSettingsEntry } from '../repository/hooks/use-supported-group-hook-settings'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import type { FloorGroupSettingsEntry } from '../repository/hooks/use-supported-group-hook-settings'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 import {
-  buildSettingsProjectTree,
+  buildSettingsFloorTree,
   collectRepoLastActivityAt,
-  type SettingsProjectTreeNode
+  type SettingsFloorTreeNode
 } from './settings-project-tree'
 
 const readAppStoreState = () => useAppStore.getState()
 
-export function useSettingsProjectTree(args: {
-  repoSections: readonly SettingsProjectNavSection[]
+export function useSettingsFloorTree(args: {
+  repoSections: readonly SettingsFloorNavSection[]
   repos: readonly Repo[]
-  hookSettingsGroups: readonly ProjectGroupSettingsEntry[]
-}): readonly SettingsProjectTreeNode[] {
-  const rawProjectGroups = useAppStore((s) => s.projectGroups)
-  const projectGroups = useMemo(
-    () => rawProjectGroups.filter((group) => !isProjectsHiddenHost(getRepoExecutionHostId(group))),
-    [rawProjectGroups]
+  hookSettingsGroups: readonly FloorGroupSettingsEntry[]
+}): readonly SettingsFloorTreeNode[] {
+  const rawFloorGroups = useAppStore((s) => s.projectGroups)
+  const floorGroups = useMemo(
+    () => rawFloorGroups.filter((group) => !isFloorsHiddenHost(getRepoExecutionHostId(group))),
+    [rawFloorGroups]
   )
-  const projectOrderBy = useAppStore((s) => s.projectOrderBy)
+  const floorOrderBy = useAppStore((s) => s.projectOrderBy)
   // Capture numeric activity timestamps by value once per Settings visit in Recent mode:
   // worktreeActivityStamps.table is mutated in place, so holding the slot object would drift on later rebuilds.
   const repoLastActivityAt = useMemo(() => {
-    if (projectOrderBy !== 'recent') {
+    if (floorOrderBy !== 'recent') {
       return undefined
     }
     const state = readAppStoreState()
@@ -37,24 +37,24 @@ export function useSettingsProjectTree(args: {
       selectWorktreesByRepo(state),
       state.worktreeActivityStamps
     )
-  }, [projectOrderBy])
+  }, [floorOrderBy])
   // Memoize tree derivation on catalog/group inputs so typing in Settings search never rebuilds it.
   return useMemo(
     () =>
-      buildSettingsProjectTree({
+      buildSettingsFloorTree({
         repoSections: args.repoSections,
         repos: args.repos,
-        projectGroups,
+        projectGroups: floorGroups,
         hookSettingsGroups: args.hookSettingsGroups,
-        projectOrderBy,
+        projectOrderBy: floorOrderBy,
         repoLastActivityAt
       }),
     [
       args.hookSettingsGroups,
       args.repoSections,
       args.repos,
-      projectGroups,
-      projectOrderBy,
+      floorGroups,
+      floorOrderBy,
       repoLastActivityAt
     ]
   )

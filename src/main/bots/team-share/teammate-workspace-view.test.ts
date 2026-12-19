@@ -72,10 +72,10 @@ const worktree = (id: string, repoId: string) => ({
   childWorktreeIds: []
 })
 const folder = (id: string) => ({ id, projectGroupId: `group-${id}`, path: `/f/${id}`, name: id })
-const repo = (id: string, projectGroupId: string) => ({
+const repo = (id: string, floorGroupId: string) => ({
   id,
   path: `/r/${id}`,
-  projectGroupId
+  projectGroupId: floorGroupId
 })
 
 let directory: string

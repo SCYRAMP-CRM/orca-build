@@ -42,13 +42,13 @@ export function buildMuseUsageSummary(
   const totals = emptyTotals()
   let events = 0
   const byModel = new Map<string, number>()
-  const byProject = new Map<string, number>()
+  const byFloor = new Map<string, number>()
   for (const row of filteredDaily) {
     addTotals(totals, row)
     events += row.eventCount
     const model = row.model ?? 'Unknown model'
     byModel.set(model, (byModel.get(model) ?? 0) + row.totalTokens)
-    byProject.set(row.projectLabel, (byProject.get(row.projectLabel) ?? 0) + row.totalTokens)
+    byFloor.set(row.projectLabel, (byFloor.get(row.projectLabel) ?? 0) + row.totalTokens)
   }
   return {
     scope,
@@ -57,7 +57,7 @@ export function buildMuseUsageSummary(
     events,
     ...totals,
     topModel: highestUsageKey(byModel),
-    topProject: highestUsageKey(byProject),
+    topProject: highestUsageKey(byFloor),
     hasAnyMuseData: filteredSessions.length > 0 || filteredDaily.length > 0
   }
 }

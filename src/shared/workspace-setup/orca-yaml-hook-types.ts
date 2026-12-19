@@ -1,10 +1,10 @@
-import type { ProjectSecretDeclaration } from '../project/project-config-types'
+import type { FloorSecretDeclaration } from '../project/project-config-types'
 
 export type SetupRunPolicy = 'ask' | 'run-by-default' | 'skip-by-default'
 export type SetupAgentStartupPolicy = 'start-immediately' | 'wait-for-setup'
 export type HookCommandSourcePolicy = 'shared-only' | 'local-only' | 'run-both'
 
-export type OrcaProjectCommand = {
+export type OrcaFloorCommand = {
   name: string
   command: string
   description?: string
@@ -22,8 +22,8 @@ export type OrcaHooks = {
   setupAgentStartupPolicy?: SetupAgentStartupPolicy
   issueCommand?: string // Shared default command for linked GitHub issues
   defaultTabs?: OrcaDefaultTabTemplate[] // Terminal tabs to create once for a new worktree
-  commands?: OrcaProjectCommand[] // Named on-demand project commands (test, lint, dev, etc.)
-  secrets?: ProjectSecretDeclaration[] // Portable secret names only (never values or vault refs)
+  commands?: OrcaFloorCommand[] // Named on-demand project commands (test, lint, dev, etc.)
+  secrets?: FloorSecretDeclaration[] // Portable secret names only (never values or vault refs)
   environmentRecipes?: OrcaVmRecipe[] // Project-scoped per-workspace environment recipes
   environmentRecipeDiagnostics?: OrcaVmRecipeDiagnostic[] // Non-fatal validation issues from environmentRecipes
   worktree?: OrcaWorktreeDefaults // Project-scoped defaults applied when a worktree is created

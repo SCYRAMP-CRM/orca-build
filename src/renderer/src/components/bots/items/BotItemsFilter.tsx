@@ -133,7 +133,7 @@ export function BotItemsFilterButton({
       <DropdownMenuContent align="end" className="min-w-52">
         {group ? (
           <>
-            <DropdownMenuLabel>{t('bots.groups.items.filterBot', 'Bot')}</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('bots.groups.items.filterBot', 'Agent')}</DropdownMenuLabel>
             <div className="scrollbar-sleek max-h-[12.5rem] overflow-y-auto">
               {bots.map(({ bot, count }) => (
                 <DropdownMenuCheckboxItem

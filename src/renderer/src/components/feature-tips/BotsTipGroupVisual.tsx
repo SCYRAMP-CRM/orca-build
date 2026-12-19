@@ -65,8 +65,8 @@ export const BotsTipGroupVisual = memo(function BotsTipGroupVisual({
   const t = useTranslate()
   const p = GROUP_PAGE
   const group = t('featureTips.botsTeammate.groupName', 'Launch crew')
-  const release = t('featureTips.botsTeammate.releaseBot', 'Release bot')
-  const review = t('featureTips.botsTeammate.reviewBot', 'Review bot')
+  const release = t('featureTips.botsTeammate.releaseBot', 'Release agent')
+  const review = t('featureTips.botsTeammate.reviewBot', 'Review agent')
   const faces = [BOT_MASCOT_URLS.A1, BOT_MASCOT_URLS.E1, BOT_MASCOT_URLS.B1]
   return (
     <div className="bt-stage">
@@ -120,7 +120,7 @@ export const BotsTipGroupVisual = memo(function BotsTipGroupVisual({
                 <Turn
                   shown={cueOn(time, p.docs)}
                   avatar={BOT_MASCOT_URLS.B1}
-                  name={t('featureTips.botsTeammate.docsBot', 'Docs bot')}
+                  name={t('featureTips.botsTeammate.docsBot', 'Docs agent')}
                 >
                   {t('featureTips.botsTeammate.groupDocs', 'Updated the settings docs.')}
                 </Turn>
@@ -136,7 +136,7 @@ export const BotsTipGroupVisual = memo(function BotsTipGroupVisual({
                 <div className="bt-composer-ph">
                   {t(
                     'featureTips.botsTeammate.groupComposer',
-                    'Message {{group}}, @ to mention a bot',
+                    'Message {{group}}, @ to mention an agent',
                     { group }
                   )}
                 </div>

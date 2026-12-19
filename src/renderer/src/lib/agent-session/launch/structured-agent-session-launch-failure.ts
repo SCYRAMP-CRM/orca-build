@@ -48,7 +48,7 @@ export function structuredChatUnavailableText(reason?: string): string {
     ? wslHostChatAvailable()
       ? translate(
           'components.native-chat.explicitChatWslAddHost',
-          'Chat is not available in a WSL folder opened from Windows. Add the distro as a WSL host (Add a project → Add remote host → Add WSL distro) to chat there, or open the agent in a terminal.'
+          'Chat is not available in a WSL folder opened from Windows. Add the distro as a WSL host (Add a floor → Add remote host → Add WSL distro) to chat there, or open the agent in a terminal.'
         )
       : translate(
           'components.native-chat.explicitChatWsl',

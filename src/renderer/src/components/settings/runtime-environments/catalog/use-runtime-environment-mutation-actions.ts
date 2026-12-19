@@ -108,7 +108,7 @@ export function useRuntimeEnvironmentMutationActions({
           toast.success(
             t(
               'auto.components.settings.RuntimeEnvironmentsPane.connectedNewProjectsRowMenuHint',
-              'Connected to {{value0}}. To create new projects there by default, choose Open new projects here in its ⋯ menu.',
+              'Connected to {{value0}}. To create new floors there by default, choose Open new floors here in its ⋯ menu.',
               { value0: result.environment.name }
             )
           )
@@ -146,7 +146,7 @@ export function useRuntimeEnvironmentMutationActions({
           setRemoveError(
             t(
               'auto.components.settings.RuntimeEnvironmentsPane.removeDefaultServerRowMenuBlocked',
-              'This server is the default host for new projects. Change the default from a server’s ⋯ menu before removing it.'
+              'This server is the default host for new floors. Change the default from a server’s ⋯ menu before removing it.'
             )
           )
         }

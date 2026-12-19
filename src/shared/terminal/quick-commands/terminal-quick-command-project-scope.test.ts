@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { terminalQuickCommandMatchesWorkspaceProject } from './terminal-quick-command-project-scope'
+import { terminalQuickCommandMatchesWorkspaceFloor } from './terminal-quick-command-project-scope'
 import type { TerminalQuickCommand } from './terminal-quick-command-types'
 
 function repoCommand(repoId: string): TerminalQuickCommand {
@@ -14,7 +14,7 @@ function repoCommand(repoId: string): TerminalQuickCommand {
 
 describe('terminalQuickCommandMatchesWorkspaceProject', () => {
   it('matches another checkout of the same project on the same host', () => {
-    const matched = terminalQuickCommandMatchesWorkspaceProject(repoCommand('checkout-1'), {
+    const matched = terminalQuickCommandMatchesWorkspaceFloor(repoCommand('checkout-1'), {
       commandHostId: 'local',
       targetHostId: 'local',
       targetRepoId: 'checkout-2',
@@ -27,7 +27,7 @@ describe('terminalQuickCommandMatchesWorkspaceProject', () => {
   })
 
   it('rejects a repo belonging to a different project', () => {
-    const matched = terminalQuickCommandMatchesWorkspaceProject(repoCommand('checkout-1'), {
+    const matched = terminalQuickCommandMatchesWorkspaceFloor(repoCommand('checkout-1'), {
       commandHostId: 'local',
       targetHostId: 'local',
       targetRepoId: 'other-repo',
@@ -40,7 +40,7 @@ describe('terminalQuickCommandMatchesWorkspaceProject', () => {
   })
 
   it('does not match across repos when a repoId maps ambiguously to multiple projects', () => {
-    const matched = terminalQuickCommandMatchesWorkspaceProject(repoCommand('checkout-1'), {
+    const matched = terminalQuickCommandMatchesWorkspaceFloor(repoCommand('checkout-1'), {
       commandHostId: 'local',
       targetHostId: 'local',
       targetRepoId: 'checkout-2',
@@ -54,7 +54,7 @@ describe('terminalQuickCommandMatchesWorkspaceProject', () => {
   })
 
   it('matches an SSH workspace against a command saved on the settings host for the same project', () => {
-    const matched = terminalQuickCommandMatchesWorkspaceProject(repoCommand('local-repo'), {
+    const matched = terminalQuickCommandMatchesWorkspaceFloor(repoCommand('local-repo'), {
       commandHostId: 'local',
       targetHostId: 'ssh:box',
       targetRepoId: 'ssh-repo',
@@ -68,7 +68,7 @@ describe('terminalQuickCommandMatchesWorkspaceProject', () => {
 
   it('falls back to exact repoId matching when project setups are empty', () => {
     expect(
-      terminalQuickCommandMatchesWorkspaceProject(repoCommand('checkout-1'), {
+      terminalQuickCommandMatchesWorkspaceFloor(repoCommand('checkout-1'), {
         commandHostId: 'local',
         targetHostId: 'local',
         targetRepoId: 'checkout-1',
@@ -76,7 +76,7 @@ describe('terminalQuickCommandMatchesWorkspaceProject', () => {
       })
     ).toBe(true)
     expect(
-      terminalQuickCommandMatchesWorkspaceProject(repoCommand('checkout-1'), {
+      terminalQuickCommandMatchesWorkspaceFloor(repoCommand('checkout-1'), {
         commandHostId: 'local',
         targetHostId: 'local',
         targetRepoId: 'checkout-2',

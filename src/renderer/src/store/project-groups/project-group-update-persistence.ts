@@ -1,20 +1,20 @@
-import { getNextRootProjectOrder } from '../../../../shared/sidebar-list/sections/root-project-order'
+import { getNextRootFloorOrder } from '../../../../shared/sidebar-list/sections/root-project-order'
 import type {
-  ProjectGroup,
-  ProjectGroupMutation
+  FloorGroup,
+  FloorGroupMutation
 } from '../../../../shared/project/groups/project-group-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { RepoSlice } from '../repos/repo-state'
 import {
-  PROJECT_GROUP_UPDATE_MANY_RUNTIME_CAPABILITY,
-  PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY
+  FLOOR_GROUP_UPDATE_MANY_RUNTIME_CAPABILITY,
+  FLOOR_ROOT_ORDER_RUNTIME_CAPABILITY
 } from '../../../../shared/project/groups/project-group-order-capability'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 
 function groupOrderMatchesUpdate(
-  group: ProjectGroup,
-  updates: ProjectGroupMutation['updates']
+  group: FloorGroup,
+  updates: FloorGroupMutation['updates']
 ): boolean {
   return (
     (updates.rootProjectOrder === undefined ||
@@ -23,17 +23,17 @@ function groupOrderMatchesUpdate(
   )
 }
 
-export async function persistProjectGroupUpdate(
+export async function persistFloorGroupUpdate(
   target: RuntimeClientTarget,
   groupId: string,
   updates: Parameters<RepoSlice['updateProjectGroup']>[1]
-): Promise<ProjectGroup | null> {
+): Promise<FloorGroup | null> {
   if (
     updates.rootProjectOrder !== undefined &&
     target.kind === 'environment' &&
     !(await runtimeEnvironmentSupportsCapability(
       target.environmentId,
-      PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY
+      FLOOR_ROOT_ORDER_RUNTIME_CAPABILITY
     ))
   ) {
     return null
@@ -42,7 +42,7 @@ export async function persistProjectGroupUpdate(
     target.kind === 'local'
       ? await window.api.projectGroups.update({ groupId, updates })
       : (
-          await callRuntimeRpc<{ group: ProjectGroup | null }>(
+          await callRuntimeRpc<{ group: FloorGroup | null }>(
             target,
             'projectGroup.update',
             { groupId, updates },
@@ -55,10 +55,10 @@ export async function persistProjectGroupUpdate(
   return updated
 }
 
-export async function persistProjectGroupUpdates(
+export async function persistFloorGroupUpdates(
   target: RuntimeClientTarget,
-  mutations: readonly ProjectGroupMutation[]
-): Promise<(ProjectGroup | null)[]> {
+  mutations: readonly FloorGroupMutation[]
+): Promise<(FloorGroup | null)[]> {
   if (mutations.length === 0) {
     return []
   }
@@ -67,12 +67,12 @@ export async function persistProjectGroupUpdates(
     (target.kind === 'environment' &&
       !(await runtimeEnvironmentSupportsCapability(
         target.environmentId,
-        PROJECT_GROUP_UPDATE_MANY_RUNTIME_CAPABILITY
+        FLOOR_GROUP_UPDATE_MANY_RUNTIME_CAPABILITY
       )))
   ) {
     return Promise.all(
       mutations.map(({ groupId, updates }) =>
-        persistProjectGroupUpdate(target, groupId, updates).catch((err) => {
+        persistFloorGroupUpdate(target, groupId, updates).catch((err) => {
           console.error('Failed to update project group:', err)
           return null
         })
@@ -84,7 +84,7 @@ export async function persistProjectGroupUpdates(
     mutations.some(({ updates }) => updates.rootProjectOrder !== undefined) &&
     !(await runtimeEnvironmentSupportsCapability(
       target.environmentId,
-      PROJECT_ROOT_ORDER_RUNTIME_CAPABILITY
+      FLOOR_ROOT_ORDER_RUNTIME_CAPABILITY
     ))
   ) {
     return mutations.map(() => null)
@@ -93,7 +93,7 @@ export async function persistProjectGroupUpdates(
     target.kind === 'local'
       ? await window.api.projectGroups.updateMany({ mutations })
       : (
-          await callRuntimeRpc<{ groups: ProjectGroup[] | null }>(
+          await callRuntimeRpc<{ groups: FloorGroup[] | null }>(
             target,
             'projectGroup.updateMany',
             { mutations },
@@ -107,15 +107,15 @@ export async function persistProjectGroupUpdates(
   })
 }
 
-export async function initializeNewRootProjectGroupOrder(
+export async function initializeNewRootFloorGroupOrder(
   target: RuntimeClientTarget,
-  group: ProjectGroup,
+  group: FloorGroup,
   state: Pick<RepoSlice, 'repos' | 'projectGroups'>
-): Promise<ProjectGroup> {
-  const rootProjectOrder = !group.parentGroupId
-    ? getNextRootProjectOrder(state.repos, state.projectGroups)
+): Promise<FloorGroup> {
+  const rootFloorOrder = !group.parentGroupId
+    ? getNextRootFloorOrder(state.repos, state.projectGroups)
     : undefined
-  if (rootProjectOrder === undefined) {
+  if (rootFloorOrder === undefined) {
     return group
   }
   const groupIds = new Set(state.projectGroups.map((entry) => entry.id))
@@ -126,8 +126,8 @@ export async function initializeNewRootProjectGroupOrder(
     }
   }
   return (
-    (await persistProjectGroupUpdate(target, group.id, {
-      rootProjectOrder,
+    (await persistFloorGroupUpdate(target, group.id, {
+      rootProjectOrder: rootFloorOrder,
       tabOrder: tabOrder + 1000
     }).catch((err) => {
       console.error('Failed to initialize project group order:', err)

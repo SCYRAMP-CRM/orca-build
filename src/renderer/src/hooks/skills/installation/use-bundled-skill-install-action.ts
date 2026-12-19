@@ -22,7 +22,7 @@ import {
   INSTALLED_AGENT_SKILLS_CHANGED_EVENT,
   INSTALLED_AGENT_SKILLS_REFRESHED_EVENT
 } from '../discovery/installed-agent-skills-change-event'
-import { useActiveProjectSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '../runtime/useActiveProjectSkillRuntime'
 import { getManagedOrcadSshTargetId } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import {
   skillBackupHost,
@@ -50,7 +50,7 @@ export function useBundledSkillInstallAction(
   skillNames: readonly string[],
   options: { enabled: boolean; refreshKey: string; target?: BundledSkillTarget | null }
 ): BundledSkillInstallActionState {
-  const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
+  const activeTarget = useActiveFloorSkillRuntime().bundledSkillTarget
   const target = options.target === undefined ? activeTarget : options.target
   const targetKey = target ? bundledSkillTargetKey(target) : null
   const unavailable = useAppStoreWithHostStatuses((state, statuses) => {

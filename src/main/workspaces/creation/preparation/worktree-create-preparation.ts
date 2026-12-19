@@ -7,7 +7,7 @@ import {
 import { worktreePreparationGit } from '../../../git/worktrees/creation/worktree-create-git-executor'
 import { mkdir } from 'node:fs/promises'
 import { posix, win32 } from 'node:path'
-import type { ProjectRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
@@ -42,7 +42,7 @@ import {
   finalizePreparedWorktree
 } from '../../../git/worktrees/creation/worktree-create-preparation'
 import {
-  getLocalProjectWorktreeGitOptions,
+  getLocalFloorWorktreeGitOptions,
   getWorktreeMirrorDistro
 } from '../../execution-host/project-runtime-git-options'
 import {
@@ -87,12 +87,12 @@ function timePhase<T>(
   return args.timing ? args.timing.time(phase, operation) : operation()
 }
 
-export type WorktreePreparationStore = Omit<ProjectRuntimeResolutionStore, 'getSettings'> & {
+export type WorktreePreparationStore = Omit<FloorRuntimeResolutionStore, 'getSettings'> & {
   getSettings(): Pick<
     Parameters<typeof getWorktreePathSettings>[1],
     'workspaceDir' | 'nestWorkspaces'
   > &
-    ReturnType<NonNullable<ProjectRuntimeResolutionStore['getSettings']>>
+    ReturnType<NonNullable<FloorRuntimeResolutionStore['getSettings']>>
 }
 
 export function prepareWorktreeCreateForRepo(
@@ -115,7 +115,7 @@ async function prepareWorktreeCreateInBackground(
   if (getRepoRoutingConnectionId(repo) || isFolderRepo(repo)) {
     return
   }
-  const options = getLocalProjectWorktreeGitOptions(store, repo)
+  const options = getLocalFloorWorktreeGitOptions(store, repo)
   // Resolve WSL homes asynchronously with createLocalWorktree's mirror distro and root key.
   const workspaceRoot = await computeWorkspaceRootAsync(
     repo.path,

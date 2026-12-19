@@ -143,14 +143,14 @@ describe('bot Home tab publication performance contracts', () => {
     const rig = makeFleetHeadlessRig(750)
     const cloneSpy = vi.spyOn(globalThis, 'structuredClone')
     const publishSpy = vi.spyOn(rig.runtime, 'publishStructuredAgentSessionTab')
-    const projectSpy = vi.spyOn(rig.runtime, 'projectStructuredAgentSessionTab')
+    const floorSpy = vi.spyOn(rig.runtime, 'projectStructuredAgentSessionTab')
     try {
       await openBotChatHandler()(
         { botId: rig.bot.id },
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bots.chat.open reads only runtime from RpcContext.
         { runtime: rig.runtime } as never
       )
-      expect(projectSpy).toHaveBeenCalledTimes(1)
+      expect(floorSpy).toHaveBeenCalledTimes(1)
       expect(publishSpy).toHaveBeenCalledTimes(0)
       expect(rig.setSessionTabVisibility).toHaveBeenCalledTimes(0)
       expect(cloneSpy).toHaveBeenCalledTimes(0)
@@ -163,7 +163,7 @@ describe('bot Home tab publication performance contracts', () => {
       for (let i = 0; i < 20; i += 1) {
         expect(await botHomeMailSession(rig.runtime, rig.bot)).toBe(HOME)
       }
-      expect(projectSpy).toHaveBeenCalledTimes(1)
+      expect(floorSpy).toHaveBeenCalledTimes(1)
       expect(publishSpy).toHaveBeenCalledTimes(0)
       expect(rig.setSessionTabVisibility).toHaveBeenCalledTimes(0)
       expect(cloneSpy).toHaveBeenCalledTimes(0)

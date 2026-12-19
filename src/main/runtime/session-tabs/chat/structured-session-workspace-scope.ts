@@ -7,7 +7,7 @@ import {
   getConnectionExecutionHostId,
   getRepoExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   isFloatingWorkspaceId,
   isFloatingWorkspaceSelector
@@ -21,7 +21,7 @@ import type { OrcaRuntimeWithTransitionGraphReloadToTerminalState } from '../../
 import type { RuntimeWorkspaceCatalog } from '../../workspaces/catalog/workspace-catalog'
 import type { RuntimeWorkspaceSelectors } from '../../workspaces/workspace-selectors'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { rowlessWslMovedProjectForWorkspace } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { rowlessWslMovedFloorForWorkspace } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { NotificationAttentionAcknowledgement } from '../../../../shared/notifications/notification-settings-types'
 
@@ -92,24 +92,24 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
 
   /** Whether a selector names a moved project's workspace whose retained row is gone. */
   isRowlessWslMovedWorkspace(selector: string): boolean {
-    return rowlessWslMovedProjectForWorkspace(this.store, workspaceIdOfSelector(selector)) !== null
+    return rowlessWslMovedFloorForWorkspace(this.store, workspaceIdOfSelector(selector)) !== null
   }
 
   /** A moved chat's location once its retained row is gone, derived as that row derived it. */
   private rowlessMovedSessionLocation(selector: string): AgentSessionExecutionLocation | null {
     const workspaceId = workspaceIdOfSelector(selector)
-    const project = rowlessWslMovedProjectForWorkspace(this.store, workspaceId)
+    const floor = rowlessWslMovedFloorForWorkspace(this.store, workspaceId)
     // A folder key carries no path, so any row of that id (the host's twin) owns the selector.
     const twin =
-      project?.kind === 'folder' &&
-      (this.store?.getFolderWorkspaces?.() ?? []).some((row) => row.id === project.id)
-    if (!project || twin) {
+      floor?.kind === 'folder' &&
+      (this.store?.getFolderWorkspaces?.() ?? []).some((row) => row.id === floor.id)
+    if (!floor || twin) {
       return null
     }
-    const { id, displayName, path } = project
+    const { id, displayName, path } = floor
     const worktreePath = splitWorktreeIdForFilesystem(workspaceId)?.worktreePath
     return this.structuredAgentSessionLocationOf(
-      project.kind === 'folder'
+      floor.kind === 'folder'
         ? {
             repo: null,
             executionHostId: LOCAL_EXECUTION_HOST_ID,
@@ -175,7 +175,7 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
     const isLocalHost = place.executionHostId === LOCAL_EXECUTION_HOST_ID
     const configuredWslDistro =
       repo && isLocalHost
-        ? (getLocalProjectWorktreeGitOptions(this.requireStore(), repo).wslDistro ?? null)
+        ? (getLocalFloorWorktreeGitOptions(this.requireStore(), repo).wslDistro ?? null)
         : null
     // Folder workspaces have no repo Git options, so a WSL UNC path is the only
     // durable signal that native Windows structured Codex cannot safely use it.

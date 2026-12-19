@@ -137,9 +137,9 @@ export function installWorkerDockSchema(this: OrchestrationDb): void {
   // The marker commits with the backfill, so an open that stopped mid-install backfills again.
   if (!this.db.prepare('SELECT 1 FROM worker_dock_backfill').get()) {
     runLifecycleWriteTransaction(this.db, 'worker_dock_install', () => {
-      const project = this.db.prepare(projection('?'))
+      const floor = this.db.prepare(projection('?'))
       for (const row of this.db.prepare('SELECT dispatch_id FROM worker_dispatches').all()) {
-        project.run(row.dispatch_id)
+        floor.run(row.dispatch_id)
       }
       this.db.prepare('INSERT OR IGNORE INTO worker_dock_backfill(id) VALUES(1)').run()
     })

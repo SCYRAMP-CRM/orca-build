@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Terminal
 } from 'lucide-react'
-import type { Project } from '../../../../../../shared/project/project-types'
+import type { Floor } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
@@ -17,7 +17,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
 
-export type ProjectSettingsSubpage =
+export type FloorSettingsSubpage =
   | 'general'
   | 'members'
   | 'secrets'
@@ -28,9 +28,9 @@ export type ProjectSettingsSubpage =
   | 'mcp'
   | 'source-control'
 
-export function resolveProjectSubPage(
+export function resolveFloorSubPage(
   sectionId: string | null | undefined
-): ProjectSettingsSubpage | null {
+): FloorSettingsSubpage | null {
   if (!sectionId) {
     return null
   }
@@ -52,7 +52,7 @@ export function resolveProjectSubPage(
   return null
 }
 
-export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Translate): string {
+export function getFloorSubPageTitle(subpage: FloorSettingsSubpage, t: Translate): string {
   switch (subpage) {
     case 'general':
       return t('settings.project.hub.general', 'General')
@@ -75,17 +75,17 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
   }
 }
 
-type ProjectSettingsHubProps = {
+type FloorSettingsHubProps = {
   repo: Repo
-  project: Project | null
+  project: Floor | null
   yamlHooks: OrcaHooks | null
   hooksSupported: boolean
   isLocalWindowsProject: boolean
-  onOpenSubpage: (page: ProjectSettingsSubpage) => void
+  onOpenSubpage: (page: FloorSettingsSubpage) => void
   removeSection: React.ReactNode
 }
 
-export function ProjectSettingsHub({
+export function FloorSettingsHub({
   repo,
   project,
   yamlHooks,
@@ -93,7 +93,7 @@ export function ProjectSettingsHub({
   isLocalWindowsProject,
   onOpenSubpage,
   removeSection
-}: ProjectSettingsHubProps): React.JSX.Element {
+}: FloorSettingsHubProps): React.JSX.Element {
   const t = useTranslate()
   const isFolder = isFolderRepo(repo)
   const memberCount = project?.members && project.members.length > 0 ? project.members.length : 1
@@ -140,10 +140,10 @@ export function ProjectSettingsHub({
 
       {hasContextRows ? (
         <SettingsGroup
-          title={t('settings.project.hub.contextGroup', 'Project context')}
+          title={t('settings.project.hub.contextGroup', 'Floor context')}
           description={t(
             'settings.project.hub.contextGroupDesc',
-            'Code, secrets, MCP servers, and setup hooks provided to workspaces, bots, and sandboxes.'
+            'Code, secrets, MCP servers, and setup hooks provided to workspaces, agents, and sandboxes.'
           )}
         >
           {project ? (
@@ -152,7 +152,7 @@ export function ProjectSettingsHub({
               title={t('settings.project.hub.members', 'Repositories & folders')}
               description={t(
                 'settings.project.hub.membersDesc',
-                'Git repositories and non-git folders included in this project'
+                'Git repositories and non-git folders included in this floor'
               )}
               value={membersValue}
               onClick={() => onOpenSubpage('members')}
@@ -175,7 +175,7 @@ export function ProjectSettingsHub({
             title={t('settings.project.hub.mcp', 'MCP servers')}
             description={t(
               'settings.project.hub.mcpDesc',
-              'Inherits global MCP servers; toggle overrides for this project'
+              'Inherits global MCP servers; toggle overrides for this floor'
             )}
             onClick={() => onOpenSubpage('mcp')}
           />

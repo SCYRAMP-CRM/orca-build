@@ -2,7 +2,7 @@ import {
   type WorkspaceKey,
   parseWorkspaceKey
 } from '../../../shared/workspace/identity/workspace-scope'
-import { rebuildRepoBackedProjectState } from './profile-project-state-file'
+import { rebuildRepoBackedFloorState } from './profile-project-state-file'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
   removeRepoFromHostWorkspaceSessions,
@@ -46,7 +46,7 @@ export function removeSourceRepo(state: PersistedState, repoId: string): Persist
   delete next.sparsePresetsByRepo[repoId]
   delete next.retiredWorktreeNamesByRepo?.[repoId]
   removeRepoWorktreeMetadata(next, repoId)
-  return rebuildRepoBackedProjectState(next)
+  return rebuildRepoBackedFloorState(next)
 }
 
 function removeRepoWorktreeMetadata(state: PersistedState, repoId: string): void {

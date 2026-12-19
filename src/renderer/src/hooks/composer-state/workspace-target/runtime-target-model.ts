@@ -13,8 +13,8 @@ import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-ag
 import type { OrcaVmRecipe } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { AgentStartupShell } from '../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
-import type { ProjectHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { FloorHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
 import type { WorkspaceCreationTargetResolution } from '@/lib/workspace/creation/project-host-workspace-target'
 
 export type ComposerRuntimeTargetModel = {
@@ -49,8 +49,8 @@ export type ComposerRuntimeTargetModel = {
   selectedRepoProjectId: string | null
   selectedProjectId: string | null
   selectedProjectHostSetupId: string | null
-  projectHostSetupOptions: ProjectHostSetupOption[]
-  projectOptions: NewWorkspaceProjectOption[]
+  projectHostSetupOptions: FloorHostSetupOption[]
+  projectOptions: NewWorkspaceFloorOption[]
   /** Runtime that owns the selected repo; an unstamped repo follows focus. */
   selectedRepoRuntimeEnvironmentId: string | null
   /** Transport to the selected repo's owner; `null` with no repo selected. */

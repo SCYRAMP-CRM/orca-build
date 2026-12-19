@@ -15,14 +15,14 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/execution-host/host-setting-overrides'
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
 import type { SectionRowsArgs } from './sidebar-list-model'
 import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-list/sections/project-section-order'
-import { useEmptyProjectPlaceholderRepoIds } from './use-empty-project-placeholders'
+import { useEmptyFloorPlaceholderRepoIds } from './use-empty-project-placeholders'
 import {
   deferHostSectionCollapse,
   scopeHostSectionCollapse
@@ -108,7 +108,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   // Why: manual header order is bound to state.repos; Recent/Smart derive order from the sorted worktree stream.
   const allRepoIds = useMemo(() => repos.map((r) => r.id), [repos])
   const repoOrder = useMemo(() => getLogicalRepoOrderRankById(allRepoIds), [allRepoIds])
-  const placeholderRepoIds = useEmptyProjectPlaceholderRepoIds({
+  const placeholderRepoIds = useEmptyFloorPlaceholderRepoIds({
     groupBy: args.groupBy,
     repos,
     visibleRepos: args.visibleReposForRows,
@@ -173,7 +173,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         defaultHostId,
         pinnedDisplayPolicy: args.pinnedDisplayPolicy,
         filterRepoIds: args.filterRepoIds,
-        hiddenProjects: indexHiddenProjects(repos, defaultHostId)
+        hiddenProjects: indexHiddenFloors(repos, defaultHostId)
       }),
     [
       args.groupBy,

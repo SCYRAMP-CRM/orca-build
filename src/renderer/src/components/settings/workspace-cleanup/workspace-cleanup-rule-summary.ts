@@ -12,7 +12,7 @@ export function formatWorkspaceCleanupRuleSummary(
   const parts: string[] = []
   if (rules.botWorkspaces.enabled) {
     parts.push(
-      t('components.settings.workspaceCleanup.summary.botWorkspaces', 'Finished bot workspaces')
+      t('components.settings.workspaceCleanup.summary.botWorkspaces', 'Finished agent workspaces')
     )
   }
   if (rules.merged.enabled) {

@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { worktreeCreateGit } from '../../../git/worktrees/creation/worktree-create-git-executor'
-import { resolveProjectPrimaryMembersForWorktree } from '../task-folder/project-worktree-companion-members'
+import { resolveFloorPrimaryMembersForWorktree } from '../task-folder/project-worktree-companion-members'
 import { qualifyRefWithRemote } from '../task-folder/task-folder-git'
 import { shouldRunSetupForCreate } from '../../../workspace-hooks/effective-hook-config'
 import { getEffectiveHooksAsync } from '../../../workspace-hooks/hooks'
@@ -8,8 +8,8 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import {
-  getLocalProjectGitExecOptions,
-  getLocalProjectWorktreeGitOptions,
+  getLocalFloorGitExecOptions,
+  getLocalFloorWorktreeGitOptions,
   getWorktreeMirrorDistro
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
@@ -102,8 +102,8 @@ async function performRuntimeLocalWorktreeCreate<T>(
       request.localBaseRefSuggestionDismissed ?? hostSettings.localBaseRefSuggestionDismissed
   }
   const pathSettings = getWorktreePathSettings(repo, settings, getWorktreeMirrorDistro(store, repo))
-  const gitExecOptions = getLocalProjectGitExecOptions(store, repo)
-  const worktreeGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const gitExecOptions = getLocalFloorGitExecOptions(store, repo)
+  const worktreeGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   args.timing.recordExecutionHost(localWorktreeCreateExecutionHost(gitExecOptions))
   // Resolve ask setup before Git work; checking after add formerly orphaned refused worktrees.
   if ((await getEffectiveHooksAsync(repo))?.scripts.setup) {
@@ -124,7 +124,7 @@ async function performRuntimeLocalWorktreeCreate<T>(
     !request.branchNameOverride && settings.branchPrefix === 'git-username'
       ? resolveLocalGitUsername(repo.path)
       : Promise.resolve('')
-  const anchorMemberPlan = resolveProjectPrimaryMembersForWorktree(args.store, repo)
+  const anchorMemberPlan = resolveFloorPrimaryMembersForWorktree(args.store, repo)
   const anchorOverrideBase = anchorMemberPlan
     ? qualifyRefWithRemote(
         request.memberBaseBranches?.[anchorMemberPlan.anchor.memberId],
@@ -197,7 +197,7 @@ async function performRuntimeLocalWorktreeCreate<T>(
       pathClaim
     })
   )
-  const multiMemberPlan = resolveProjectPrimaryMembersForWorktree(store, repo)
+  const multiMemberPlan = resolveFloorPrimaryMembersForWorktree(store, repo)
   const taskFolderRootPath = multiMemberPlan ? candidate.worktreePath : undefined
   const effectiveWorktreePath =
     multiMemberPlan && taskFolderRootPath

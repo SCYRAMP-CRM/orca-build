@@ -9,7 +9,7 @@ import {
   automationLaunchWorkspace
 } from './automation-launch-surface'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { useManageProjectsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { useManageFloorsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { getAgentCatalog } from '@/lib/agent-catalog/agent-catalog'
 import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { filterEnabledTuiAgents } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
@@ -27,7 +27,7 @@ import type { ExecutionHostId } from '../../../../../shared/execution-host/execu
 import type { AutomationEventTrigger } from '../../../../../shared/automation-event-triggers'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { SetupDecision } from '../../../../../shared/worktree/create-types'
@@ -98,7 +98,7 @@ type AutomationEditorDialogProps = {
   isSaving: boolean
   canSave: boolean
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   automationYamlHooksByRepoKey: Record<string, OrcaHooks | null>
   getAutomationHooksCacheKey: (repoId: string) => string
   repoMap: Map<string, Repo>
@@ -114,7 +114,7 @@ type AutomationEditorDialogProps = {
   notice?: AutomationActionNotice | null
   onNoticeRecover?: (action: AutomationHostRecoveryAction) => void
   onNoticeDismiss?: () => void
-  onProjectChange: (projectId: string) => void
+  onProjectChange: (floorId: string) => void
   getRepoHostLabel?: (repo: Repo) => string | null | undefined
   allowAddProject?: boolean
   onOpenChange: (open: boolean) => void
@@ -170,7 +170,7 @@ export function AutomationEditorDialog({
     editBaseline !== null &&
     (editBaseline.hostKey !== hostKey || editBaseline.draftKey !== automationDraftKey(draft))
   const guardOutsideDismiss = preventOutsideDismissWhenDirty(() => isDirty)
-  const handleManageProjects = useManageProjectsSettingsAction(isDirty)
+  const handleManageFloors = useManageFloorsSettingsAction(isDirty)
   const markUserEdit = (): void => {
     setEditBaseline((current) => current ?? { draftKey: automationDraftKey(draft), hostKey })
   }
@@ -178,9 +178,9 @@ export function AutomationEditorDialog({
     markUserEdit()
     onDraftChange(updater)
   }
-  const handleProjectChange = (projectId: string): void => {
+  const handleFloorChange = (floorId: string): void => {
     markUserEdit()
-    onProjectChange(projectId)
+    onProjectChange(floorId)
   }
   const destination = selectedDestination && {
     ...selectedDestination,
@@ -270,7 +270,7 @@ export function AutomationEditorDialog({
             draft={draft}
             visibleAgents={visibleAgents}
             pickerTriggerClassName={AUTOMATION_EDITOR_PICKER_TRIGGER_CLASS}
-            onProjectChange={handleProjectChange}
+            onProjectChange={handleFloorChange}
             getRepoHostLabel={getRepoHostLabel}
             allowAddProject={allowAddProject}
             onDraftChange={handleDraftChange}
@@ -278,7 +278,7 @@ export function AutomationEditorDialog({
             bots={bots}
             isEditing={isEditing}
             onClose={() => onOpenChange(false)}
-            onManageProjects={handleManageProjects}
+            onManageProjects={handleManageFloors}
           />
         </div>
 

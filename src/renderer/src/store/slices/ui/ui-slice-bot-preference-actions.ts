@@ -83,9 +83,9 @@ export function createUiBotPreferenceActions(set: UISliceSet, get: UISliceGet): 
       set({ sidebarBotsHeight: normalized })
     },
     sidebarProjectsFirst: false,
-    setSidebarProjectsFirst: (sidebarProjectsFirst) => {
-      set({ sidebarProjectsFirst })
-      window.api.ui.set({ sidebarProjectsFirst }).catch(console.error)
+    setSidebarFloorsFirst: (sidebarFloorsFirst) => {
+      set({ sidebarProjectsFirst: sidebarFloorsFirst })
+      window.api.ui.set({ sidebarProjectsFirst: sidebarFloorsFirst }).catch(console.error)
     }
   }
 }

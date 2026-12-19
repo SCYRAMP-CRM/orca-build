@@ -31,7 +31,7 @@ export function BotSidebarSearchButton({
   buttonRef: React.Ref<HTMLButtonElement>
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = t('bots.search.open', 'Search bots')
+  const label = t('bots.search.open', 'Search agents')
   return (
     // No tooltip while open, so it never covers the field.
     <Tooltip open={open ? false : undefined}>
@@ -208,7 +208,7 @@ function BotSidebarSearchPanel({
     changeQuery('')
     inputRef.current?.focus()
   }
-  const label = t('bots.search.label', 'Search bots')
+  const label = t('bots.search.label', 'Search agents')
   const first = result.matches[0]
   // Nothing to list: the no-match line fills the held box under the field, centered in it.
   const empty = hasQuery && result.matches.length === 0
@@ -323,7 +323,7 @@ function BotSidebarSearchPanel({
                   type="button"
                   variant="link"
                   size="inlineText"
-                  aria-label={t('bots.search.showPaused', 'Show paused bots')}
+                  aria-label={t('bots.search.showPaused', 'Show paused agents')}
                   onClick={() => setView({ hidePausedBots: false })}
                 >
                   {t('bots.search.show', 'Show')}

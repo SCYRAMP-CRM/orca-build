@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { AddRepoDialogStep } from '../dialog/add-repo-dialog-types'
 import type { GitAvailability } from './create-project-defaults'
-import { getRuntimeDefaultCreateProjectParent } from './runtime-create-project-parent'
+import { getRuntimeDefaultCreateFloorParent } from './runtime-create-project-parent'
 
 const LOCAL_GIT_AVAILABILITY_TIMEOUT_MS = 1500
 const RUNTIME_GIT_AVAILABILITY_TIMEOUT_MS = 3000
@@ -41,7 +41,7 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   })
 }
 
-export function useCreateProjectDefaults({
+export function useCreateFloorDefaults({
   step,
   activeRuntimeEnvironmentId,
   createParent,
@@ -211,10 +211,7 @@ export function useCreateProjectDefaults({
     const gen = ++createParentDefaultGenRef.current
     setCreateRuntimeParentStatus('checking')
     void withTimeout(
-      getRuntimeDefaultCreateProjectParent(
-        runtimeEnvironmentId,
-        RUNTIME_GIT_AVAILABILITY_TIMEOUT_MS
-      ),
+      getRuntimeDefaultCreateFloorParent(runtimeEnvironmentId, RUNTIME_GIT_AVAILABILITY_TIMEOUT_MS),
       RUNTIME_GIT_AVAILABILITY_TIMEOUT_MS
     )
       .then((parent) => {

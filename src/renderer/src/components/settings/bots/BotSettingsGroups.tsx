@@ -1,3 +1,4 @@
+import { ComposioKeySection } from './ComposioKeySection'
 // Settings › Bots below the switches: each Orca account's Slack, Linear and GitHub once, then each
 // computer's own group (its Enable switch, connectors, Google and Composio key).
 import React, { useState } from 'react'
@@ -9,8 +10,6 @@ import {
   useBotConnectorAvailable
 } from '@/components/bots/bot-connectors'
 import { BotHostSignInNotice } from '@/components/bots/BotConnectorsHostNotice'
-import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
-import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccountSettings'
 import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
@@ -149,8 +148,8 @@ function connectorSummary(
     return translate('settings.bots.slackConnected', 'Connected')
   }
   const empty: Partial<Record<BotConnector['id'], string>> = {
-    linear: translate('settings.bots.noLinearBots', 'No bots on Linear yet'),
-    github: translate('settings.bots.noGitHubBots', 'No bots on GitHub yet'),
+    linear: translate('settings.bots.noLinearBots', 'No agents on Linear yet'),
+    github: translate('settings.bots.noGitHubBots', 'No agents on GitHub yet'),
     google: translate('settings.bots.googleNotConnected', 'Not connected yet')
   }
   return empty[id] ?? translate('settings.bots.noSlackWorkspaces', 'No Slack workspaces yet')
@@ -169,10 +168,14 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
         title={t('settings.bots.connectors', 'Connectors')}
         description={
           computer.local
-            ? t('settings.bots.connectorsDescription', 'Where people can reach your bots.')
-            : t('settings.bots.connectorsOnHost', 'Where people can reach the bots on {{host}}.', {
-                host: computer.name
-              })
+            ? t('settings.bots.connectorsDescription', 'Where people can reach your agents.')
+            : t(
+                'settings.bots.connectorsOnHost',
+                'Where people can reach the agents on {{host}}.',
+                {
+                  host: computer.name
+                }
+              )
         }
       />
       {computer.local ? null : (
@@ -209,7 +212,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
     return null
   }
   return (
-    <SettingsInsetGroup title={t('settings.bots.title', 'Bots')}>
+    <SettingsInsetGroup title={t('settings.bots.title', 'Agents')}>
       {bots.map((bot) => (
         <SettingsInsetRow
           key={bot.id}
@@ -239,13 +242,13 @@ function ServerEnableRow({
   const { enabled, blocked, set } = useServerBotsEnabled(hostId, host)
   return (
     <SettingsSwitchRow
-      label={t('settings.bots.enableOnHost', 'Enable bots on {{host}}', { host })}
+      label={t('settings.bots.enableOnHost', 'Enable agents on {{host}}', { host })}
       description={
         blocked
-          ? t('settings.bots.teamDisabled', 'Bots are turned off by your team.')
+          ? t('settings.bots.teamDisabled', 'Agents are turned off by your team.')
           : t(
               'settings.bots.enableOnHostDescription',
-              'Lets {{host}}’s bots take messages and run automations, for every device paired to it. Turning this off hides them everywhere; their folders, memory and chats stay on {{host}}.',
+              'Lets {{host}}’s agents take messages and run automations, for every device paired to it. Turning this off hides them everywhere; their folders, memory and chats stay on {{host}}.',
               { host }
             )
       }
@@ -281,7 +284,7 @@ function ServerGroup({ computer }: { computer: BotSettingsComputer }): React.JSX
         title={host}
         detail={t(
           'settings.bots.group.updateNeeded',
-          'Update Orca on {{host}} to manage its bots here',
+          'Update Orca on {{host}} to manage its agents here',
           {
             host
           }
@@ -321,47 +324,11 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
         computer={computer}
         description={t(
           'settings.bots.composioKeyOnHost',
-          'One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.',
+          'One key for every agent on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.',
           { host }
         )}
       />
     </SettingsGroup>
-  )
-}
-
-function ComposioKeySection({
-  computer,
-  description
-}: {
-  computer: BotSettingsComputer
-  description: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  const holder = useComposioEventsHolder(computer.hostId)
-  const holderName = useAppStore((state) =>
-    holder ? selectExecutionHostDisplayLabel(state, holder) : null
-  )
-  return (
-    <section className="space-y-3">
-      <SettingsSubsectionHeader
-        title={t('settings.bots.composioKey', 'Composio key')}
-        description={description}
-      />
-      <ComposioKeyControl hostId={computer.hostId} />
-      {holder === null ? null : (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t(
-            'settings.bots.composioEventsElsewhere',
-            'Composio events for this key go to {{holder}}. Use a separate key on {{host}}.',
-            {
-              holder:
-                holderName ?? t('settings.bots.composioEventsAnotherComputer', 'another computer'),
-              host: computer.name
-            }
-          )}
-        </p>
-      )}
-    </section>
   )
 }
 
@@ -407,7 +374,7 @@ function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.
         computer={computer}
         description={t(
           'settings.bots.composioKeyDescription',
-          'One key for every bot on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.'
+          'One key for every agent on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.'
         )}
       />
     </SettingsGroup>

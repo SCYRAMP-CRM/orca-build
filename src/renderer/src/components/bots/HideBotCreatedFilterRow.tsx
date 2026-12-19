@@ -19,10 +19,10 @@ export function HideBotCreatedFilterRow(): React.JSX.Element | null {
   return (
     <FilterToggleRow
       icon={<Bot className="size-3.5" />}
-      label={t('bots.workspaces.hideBotWorkspaces', 'Hide bot workspaces')}
+      label={t('bots.workspaces.hideBotWorkspaces', 'Hide agent workspaces')}
       ariaLabel={t(
         'bots.workspaces.hideBotWorkspacesAria',
-        "List a bot's workspaces, made or taken over, only under the bot, not in their project"
+        "List an agent's workspaces, made or taken over, only under the agent, not in their floor"
       )}
       checked={hide}
       onChange={setHide}

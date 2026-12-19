@@ -1,10 +1,10 @@
 import { track } from '@/diagnostics/telemetry/telemetry'
 import type { OnboardingState } from '../../../../shared/onboarding/onboarding-state-types'
 
-export type OnboardingProjectChecklistItem = 'addedRepo' | 'addedFolder'
+export type OnboardingFloorChecklistItem = 'addedRepo' | 'addedFolder'
 
-export async function markOnboardingProjectAdded(
-  item: OnboardingProjectChecklistItem
+export async function markOnboardingFloorAdded(
+  item: OnboardingFloorChecklistItem
 ): Promise<OnboardingState | null> {
   if (typeof window === 'undefined' || !window.api?.onboarding) {
     return null

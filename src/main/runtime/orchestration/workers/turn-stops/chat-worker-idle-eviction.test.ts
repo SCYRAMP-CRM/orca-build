@@ -187,7 +187,7 @@ async function startWorker(options?: { asleep?: boolean }) {
     )
   }
 
-  const project = (includeResumeGuidance = false) => {
+  const floor = (includeResumeGuidance = false) => {
     const fleet = projectWorkerFleet({
       rows: database.listWorkerTerminalResources({ dispatchIds: [dispatch.id], limit: 1 }),
       attentionFacts: database.getWorkerAttentionFactsForDispatches([dispatch.id], NOW),
@@ -287,7 +287,7 @@ async function startWorker(options?: { asleep?: boolean }) {
     record: () => current.store.requireWritableRecord(SESSION),
     finishTurn,
     readDock,
-    project,
+    project: floor,
     crashMidTurn,
     createDelivery,
     insertMail,

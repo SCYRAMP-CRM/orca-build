@@ -14,7 +14,7 @@ export function getRepositoryMcpConfigSearchEntries(
       title: t('auto.components.settings.repository.search.b1b5a4139d', 'MCP configs'),
       description: t(
         'auto.components.settings.repository.search.3c31801626',
-        'Inspect project-level MCP server config files.'
+        'Inspect floor-level MCP server config files.'
       ),
       keywords: [
         repo.displayName,

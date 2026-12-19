@@ -8,7 +8,7 @@ import {
 import { getCurrentDirectSshAuthority } from './direct-ssh-authority'
 import { getRepoKind } from '../../../../../../shared/repository/repo-kind'
 import { listDetectedWorktreesForRepoCoalesced } from './detected-worktree-refresh'
-import { getProjectHostSetupForRepoHost } from './worktree-host-ownership'
+import { getFloorHostSetupForRepoHost } from './worktree-host-ownership'
 import { getKnownWorktreeIdsForPurge } from './worktree-purge-ids'
 import { fetchKnownSshWorktreesForRepo } from './known-ssh-worktree-fetch'
 import { mergeFetchedWorktrees } from './fetched-worktree-merge'
@@ -47,7 +47,7 @@ export function createFetchAllWorktrees(
           const requestStartedWorktrees = selectWorktreesByRepo(requestStartedState)[repo.id]
           const requestStartedDetectedWorktrees =
             selectDetectedWorktreesByRepo(requestStartedState)[repo.id]?.worktrees
-          const setup = getProjectHostSetupForRepoHost(requestStartedState, repo.id, hostId)
+          const setup = getFloorHostSetupForRepoHost(requestStartedState, repo.id, hostId)
           const parsedHost = parseExecutionHostId(hostId)
           const directSshAuthority =
             parsedHost?.kind === 'ssh'

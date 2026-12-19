@@ -1,6 +1,6 @@
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import {
-  useComposerProjectHostSetupOptions,
+  useComposerFloorHostSetupOptions,
   useNewWorkspaceCreateTargetOptions
 } from './use-composer-project-options'
 import { useEffect, useMemo, useRef } from 'react'
@@ -15,7 +15,7 @@ import { useDetectedAgents } from '@/lib/agent-session/launch/inventory/useDetec
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
-import { getLocalRepoProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalRepoFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 // oxfmt-ignore
 import { resolveExecutionHostAgentStartupShell, resolveRepoExecutionHostPlatform } from '@/runtime/hosts/platform/execution-host-facts'
 import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
@@ -23,7 +23,7 @@ import { useAppStore } from '@/store/index'
 import { repoIsRemote } from '../../../../../shared/agent-launch/startup/agent-launch-remote'
 import { getRuntimeEnvironmentIdForRepo } from '@/lib/workspace/ownership/repo-runtime-owner'
 import { useEphemeralVmRecipeOptions } from '@/hooks/composer-state/workspace-target/useEphemeralVmRecipeOptions'
-import { selectProjectFirstReason } from './runtime-target-selection-copy'
+import { selectFloorFirstReason } from './runtime-target-selection-copy'
 import type { ComposerRuntimeTargetSelectionInput } from '../composer-target-input-contracts'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
@@ -51,7 +51,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     worktreesByRepo
   } = input
 
-  const isProjectGroupTarget = selectedProjectGroup !== null
+  const isFloorGroupTarget = selectedProjectGroup !== null
 
   const folderSourceRepos = useMemo(
     () => getFolderSourceRepos(repos, projectGroups, selectedProjectGroup),
@@ -115,7 +115,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
         hostId: pendingInitialWorkspaceTarget?.hostId,
         projectHostSetupId:
           pendingInitialWorkspaceTarget?.projectHostSetupId ?? selectedProjectHostSetupOverrideId,
-        projectHostSetupHostId:
+        floorHostSetupHostId:
           pendingInitialWorkspaceTarget?.hostId ??
           (selectedProjectHostSetupOverrideId ? selectedProjectHostSetupOverrideHostId : null),
         focusedHostScope: workspaceHostScope,
@@ -138,13 +138,13 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   )
 
   const resolvedRepoId =
-    !isProjectGroupTarget &&
+    !isFloorGroupTarget &&
     pendingInitialWorkspaceTarget &&
     selectedWorkspaceTarget.status === 'ready'
       ? selectedWorkspaceTarget.target.repoId
       : requestedRepoId
 
-  const selectedRepo = isProjectGroupTarget
+  const selectedRepo = isFloorGroupTarget
     ? eligibleRepos.find((repo) => repo.id === resolvedRepoId)
     : selectedWorkspaceTarget.status === 'ready' &&
         selectedWorkspaceTarget.target.repoId === resolvedRepoId
@@ -164,14 +164,14 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   // Quote for the repo execution host’s OS, not the client’s (#22204).
   const selectedRepoAgentLaunchFact = useMemo((): ExecutionHostPlatformFact => {
     if (!selectedRepo) {
-      return { kind: 'withheld', reason: selectProjectFirstReason(), recovery: 'refreshProjects' }
+      return { kind: 'withheld', reason: selectFloorFirstReason(), recovery: 'refreshProjects' }
     }
     return resolveRepoExecutionHostPlatform(
       { sshConnectionStates, sshStateByEnvironment },
       runtimeStatusByEnvironmentId,
       selectedRepo,
       () =>
-        getLocalRepoProjectExecutionRuntimeContext(
+        getLocalRepoFloorExecutionRuntimeContext(
           {
             activeRepoId,
             activeWorktreeId: null,
@@ -204,20 +204,20 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     settings?.terminalWindowsShell
   )
 
-  const selectedRepoProjectId =
+  const selectedRepoFloorId =
     selectedWorkspaceTarget.status === 'ready' ? selectedWorkspaceTarget.target.projectId : null
 
-  const selectedProjectId = selectedProjectGroup
+  const selectedFloorId = selectedProjectGroup
     ? `project-group:${selectedProjectGroup.id}`
-    : selectedRepoProjectId
+    : selectedRepoFloorId
 
-  const selectedProjectHostSetupId =
+  const selectedFloorHostSetupId =
     !selectedProjectGroup && selectedWorkspaceTarget.status === 'ready'
       ? selectedWorkspaceTarget.target.projectHostSetupId
       : null
 
-  const projectHostSetupOptions = useComposerProjectHostSetupOptions({
-    projectId: selectedRepoProjectId,
+  const floorHostSetupOptions = useComposerFloorHostSetupOptions({
+    projectId: selectedRepoFloorId,
     projectHostSetups,
     eligibleRepos,
     hosts: hostOptions,
@@ -226,7 +226,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     settings
   })
 
-  const projectOptions = useNewWorkspaceCreateTargetOptions({
+  const floorOptions = useNewWorkspaceCreateTargetOptions({
     projects,
     projectHostSetups,
     eligibleRepos,
@@ -268,7 +268,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     repoIsGit: selectedRepoIsGit,
     repoConnectionId: selectedRecipeRepoConnectionId,
     repoExecutionHostId: selectedRepo ? getRepoExecutionHostId(selectedRepo) : null,
-    projectGroupTarget: isProjectGroupTarget,
+    floorGroupTarget: isFloorGroupTarget,
     initialRecipeId: initialEphemeralVmRecipeId
   })
 
@@ -298,7 +298,7 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
   }, [resolvedRepoId])
 
   return {
-    isProjectGroupTarget,
+    isProjectGroupTarget: isFloorGroupTarget,
     folderSourceRepos,
     parsedFolderTargetHost,
     folderTargetRuntimeEnvironmentId,
@@ -322,11 +322,11 @@ export function useComposerRuntimeTargetSelection(input: ComposerRuntimeTargetSe
     selectedRepoAgentLaunchFact,
     selectedRepoIsRemote,
     selectedRepoStartupShell,
-    selectedRepoProjectId,
-    selectedProjectId,
-    selectedProjectHostSetupId,
-    projectHostSetupOptions,
-    projectOptions,
+    selectedRepoProjectId: selectedRepoFloorId,
+    selectedProjectId: selectedFloorId,
+    selectedProjectHostSetupId: selectedFloorHostSetupId,
+    projectHostSetupOptions: floorHostSetupOptions,
+    projectOptions: floorOptions,
     selectedRepoRuntimeEnvironmentId,
     selectedRepoTarget,
     selectedRecipeRepoId,

@@ -20,7 +20,7 @@ export function WorktreeCardBotDetailSection({
     <WorktreeCardDetailSection>
       <DetailHeader
         icon={<BotAvatar bot={bot} className="size-3 rounded-sm border-0 text-[8px]" />}
-        label={t('bots.workspaces.botHeader', 'Bot')}
+        label={t('bots.workspaces.botHeader', 'Agent')}
       />
       <WorktreeCardDetailSectionContent>
         <div className="text-[13px] font-semibold leading-snug text-foreground break-words">

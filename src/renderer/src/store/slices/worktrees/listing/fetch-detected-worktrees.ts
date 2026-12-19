@@ -14,7 +14,7 @@ import { worktreeListingRefusal } from './detected-worktree-refresh-admission'
 import { mergeDetectedWorktreesForHost } from './detected-worktree-host-merge'
 import { areDetectedWorktreeResultsEqual } from './worktree-catalog-visibility'
 import {
-  getProjectHostSetupForRepoHost,
+  getFloorHostSetupForRepoHost,
   repoHostId,
   worktreeHostMatchOptions
 } from './worktree-host-ownership'
@@ -33,7 +33,7 @@ export function createFetchDetectedWorktrees(
         selectDetectedWorktreesByRepo(ownerState)[repoId]?.worktrees
       const hostId = repoHostId(ownerState, repoId)
       const ownerWasMissingAtStart = !ownerState.repos.some((repo) => repo.id === repoId)
-      const setup = getProjectHostSetupForRepoHost(ownerState, repoId, hostId)
+      const setup = getFloorHostSetupForRepoHost(ownerState, repoId, hostId)
       const repoOwner = findRepoForHost(ownerState.repos, repoId, {
         hostId,
         settings: ownerState.settings

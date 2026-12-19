@@ -19,8 +19,8 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import {
   isWslMoveSourceHost,
   isWslMoveWorkspaceBlocked,
-  shouldDropWslMoveProjectUpdate,
-  wslMoveProjectRefForWorkspace
+  shouldDropWslMoveFloorUpdate,
+  wslMoveFloorRefForWorkspace
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { RuntimeLineageError, explicitParentError } from '../lineage/runtime-lineage-error'
 import type { ResolvedWorkspaceParent } from '../lineage/runtime-worktree-lineage-resolution'
@@ -75,9 +75,9 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   const executionHostId = worktree.identity?.executionHostId ?? worktree.hostId
   if (
     isWslMoveSourceHost(executionHostId) &&
-    shouldDropWslMoveProjectUpdate(
+    shouldDropWslMoveFloorUpdate(
       args.store,
-      wslMoveProjectRefForWorkspace(worktree.id),
+      wslMoveFloorRefForWorkspace(worktree.id),
       lineage ? args.updates : metaUpdates
     )
   ) {

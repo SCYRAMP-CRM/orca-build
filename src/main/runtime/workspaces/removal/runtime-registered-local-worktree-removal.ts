@@ -10,7 +10,7 @@ import type {
 } from '../../../../shared/worktree/removal/archive-hook-removal-gate'
 import { gateWorktreeRemovalOnArchiveHook } from '../../../workspaces/removal/worktree-archive-hook-gate'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { runHook, getEffectiveHooksAsync } from '../../../workspace-hooks/hooks'
 import { getWorktreeSharedLinkPathsAsync } from '../../../git/worktrees/content-paths/worktree-shared-directories'
 import { prepareRegisteredLocalWorktreeRemoval } from '../../../ipc/worktrees/removal/registered-local-worktree-preflight'
@@ -74,7 +74,7 @@ async function acceptRuntimeRegisteredLocalWorktreeRemoval(args: {
   prelistedWorktrees?: readonly GitWorktreeInfo[]
   removedPushTarget: GitPushTarget | undefined
   store: RuntimeStore
-  localOptions: LocalProjectWorktreeGitOptions
+  localOptions: LocalFloorWorktreeGitOptions
   hasLocalOptions: boolean
   force: boolean
   runHooks: boolean

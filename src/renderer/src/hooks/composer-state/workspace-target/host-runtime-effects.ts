@@ -176,12 +176,12 @@ export function useHostRuntimeEffects(input: HostRuntimeEffectsInput) {
       toast.error(
         error instanceof Error
           ? error.message
-          : translate('auto.hooks.useComposerState.ba6cb77082', 'Failed to connect to project.')
+          : translate('auto.hooks.useComposerState.ba6cb77082', 'Failed to connect to floor.')
       )
     }
   }, [repoIdRef, selectedRepoConnectionIdRef, selectedRepoExecutionHostId])
 
-  const onConnectSelectedProjectGroup = useCallback(async (): Promise<void> => {
+  const onConnectSelectedFloorGroup = useCallback(async (): Promise<void> => {
     if (!folderTargetConnectionId) {
       return
     }
@@ -197,13 +197,13 @@ export function useHostRuntimeEffects(input: HostRuntimeEffectsInput) {
       toast.error(
         error instanceof Error
           ? error.message
-          : translate('auto.hooks.useComposerState.ba6cb77082', 'Failed to connect to project.')
+          : translate('auto.hooks.useComposerState.ba6cb77082', 'Failed to connect to floor.')
       )
     }
   }, [folderTargetConnectionId])
 
   return {
     onConnectSelectedRepo,
-    onConnectSelectedProjectGroup
+    onConnectSelectedProjectGroup: onConnectSelectedFloorGroup
   }
 }

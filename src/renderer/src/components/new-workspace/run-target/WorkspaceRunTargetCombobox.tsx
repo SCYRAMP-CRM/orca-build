@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import {
-  getProjectHostSetupSelectionKey,
-  type NeedsSetupProjectHostOption,
-  type ProjectHostSetupOption
+  getFloorHostSetupSelectionKey,
+  type NeedsSetupFloorHostOption,
+  type FloorHostSetupOption
 } from '@/lib/workspace/creation/project-host-setup-options'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import RunTargetCombobox from './RunTargetCombobox'
@@ -19,12 +19,12 @@ export default function WorkspaceRunTargetCombobox({
   onSetLocation,
   ...picker
 }: {
-  hostOptions: readonly ProjectHostSetupOption[]
+  hostOptions: readonly FloorHostSetupOption[]
   hostValue: string | null
   hostExecutionHostId?: ExecutionHostId | null
   onHostChange?: (setupId: string) => void
-  onConnectHost?: (option: NeedsSetupProjectHostOption) => Promise<void> | void
-  onSetLocation?: (option: NeedsSetupProjectHostOption) => void
+  onConnectHost?: (option: NeedsSetupFloorHostOption) => Promise<void> | void
+  onSetLocation?: (option: NeedsSetupFloorHostOption) => void
   recipes: readonly EphemeralVmRecipeOption[]
   recipeValue: string | null
   onRecipeChange?: (recipeId: string | null) => void
@@ -42,7 +42,7 @@ export default function WorkspaceRunTargetCombobox({
   const selected =
     ready.find(isSelected) ?? ready.find((option) => option.aliasSetups?.some(isSelected))
 
-  const connectHost = async (option: NeedsSetupProjectHostOption): Promise<void> => {
+  const connectHost = async (option: NeedsSetupFloorHostOption): Promise<void> => {
     if (!onConnectHost || connectingHosts.has(option.hostId)) {
       return
     }
@@ -59,7 +59,7 @@ export default function WorkspaceRunTargetCombobox({
   }
 
   const options = hostOptions.map((option): RunTargetHostOption => {
-    const id = getProjectHostSetupSelectionKey(option)
+    const id = getFloorHostSetupSelectionKey(option)
     const { hostId, label } = option
     if (option.kind === 'ready') {
       return {
@@ -100,7 +100,7 @@ export default function WorkspaceRunTargetCombobox({
     <RunTargetCombobox
       {...picker}
       hostOptions={options}
-      selectedHostId={selected ? getProjectHostSetupSelectionKey(selected) : null}
+      selectedHostId={selected ? getFloorHostSetupSelectionKey(selected) : null}
     />
   )
 }

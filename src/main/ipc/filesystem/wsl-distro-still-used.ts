@@ -1,7 +1,7 @@
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type { WslDistrosInUse } from '../preflight/wsl-renderer-reask-deferrals'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import {
@@ -9,11 +9,11 @@ import {
   getRepoRoutingConnectionId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { resolveLocalProjectRuntime } from '../../workspaces/execution-host/local-folder-runtime'
+import { resolveLocalFloorRuntime } from '../../workspaces/execution-host/local-folder-runtime'
 import { getWorktreeMirrorDistroForRuntime } from '../../workspaces/execution-host/project-runtime-git-options'
 
 function projectRuntimeDistro(
-  resolution: ProjectExecutionRuntimeResolution
+  resolution: FloorExecutionRuntimeResolution
 ): string | null | undefined {
   // A project awaiting repair still means to run there: keep its wait rather than guess.
   return resolution.status === 'repair-required'
@@ -21,44 +21,44 @@ function projectRuntimeDistro(
     : getWorktreeMirrorDistroForRuntime(resolution)
 }
 
-function addProjectRuntimeDistros(store: RuntimeStore, repos: Repo[], add: (d: unknown) => void) {
+function addFloorRuntimeDistros(store: RuntimeStore, repos: Repo[], add: (d: unknown) => void) {
   if (typeof store.getProjects !== 'function' || typeof store.getSettings !== 'function') {
     return
   }
   // One catalog copy and one settings read per pass, not one per repo (STA-25106).
   const settings = store.getSettings()
-  const projectByRepoId = new Map<string, Project>()
-  for (const project of store.getProjects()) {
-    for (const repoId of project.sourceRepoIds) {
-      if (!projectByRepoId.has(repoId)) {
-        projectByRepoId.set(repoId, project)
+  const floorByRepoId = new Map<string, Floor>()
+  for (const floor of store.getProjects()) {
+    for (const repoId of floor.sourceRepoIds) {
+      if (!floorByRepoId.has(repoId)) {
+        floorByRepoId.set(repoId, floor)
       }
     }
   }
-  const distroByProjectId = new Map<string, string | null | undefined>()
+  const distroByFloorId = new Map<string, string | null | undefined>()
   for (const repo of repos) {
-    const project = projectByRepoId.get(repo.id)
-    if (!project || getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID) {
+    const floor = floorByRepoId.get(repo.id)
+    if (!floor || getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID) {
       continue
     }
-    if (!distroByProjectId.has(project.id)) {
+    if (!distroByFloorId.has(floor.id)) {
       try {
-        distroByProjectId.set(
-          project.id,
-          projectRuntimeDistro(resolveLocalProjectRuntime({ getSettings: () => settings }, project))
+        distroByFloorId.set(
+          floor.id,
+          projectRuntimeDistro(resolveLocalFloorRuntime({ getSettings: () => settings }, floor))
         )
       } catch (error) {
         // One unresolvable project must not cost every other wait its prune.
         console.warn('[wsl] Could not resolve a project runtime while pruning re-asks:', error)
-        distroByProjectId.set(project.id, undefined)
+        distroByFloorId.set(floor.id, undefined)
       }
     }
-    add(distroByProjectId.get(project.id))
+    add(distroByFloorId.get(floor.id))
   }
 }
 
 /** Every distro a local project or folder workspace still uses, built in one pass over the catalog. */
-export function readWslDistrosUsedByProjects(store: RuntimeStore): ReadonlySet<string> | null {
+export function readWslDistrosUsedByFloors(store: RuntimeStore): ReadonlySet<string> | null {
   if (typeof store.getRepos !== 'function') {
     return null
   }
@@ -72,7 +72,7 @@ export function readWslDistrosUsedByProjects(store: RuntimeStore): ReadonlySet<s
   for (const repo of repos) {
     add(parseWslUncPath(repo.path)?.distro)
   }
-  addProjectRuntimeDistros(store, repos, add)
+  addFloorRuntimeDistros(store, repos, add)
   // A folder workspace (no repo) under \\wsl.localhost\<distro> is just as much a reader.
   for (const folder of store.getFolderWorkspaces?.() ?? []) {
     if (!folder.connectionId) {
@@ -88,7 +88,7 @@ const inUseByStore = new WeakMap<RuntimeStore, WslDistrosInUse>()
 export function wslDistrosInUseBy(store: RuntimeStore): WslDistrosInUse {
   let read = inUseByStore.get(store)
   if (!read) {
-    read = () => readWslDistrosUsedByProjects(store)
+    read = () => readWslDistrosUsedByFloors(store)
     inUseByStore.set(store, read)
   }
   return read

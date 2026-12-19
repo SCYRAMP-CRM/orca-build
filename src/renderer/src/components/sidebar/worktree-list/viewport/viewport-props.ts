@@ -7,8 +7,8 @@ import type {
   PendingSidebarWorktreeReveal
 } from '@/store/slices/ui/ui-slice-contract-core'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type {
@@ -33,7 +33,7 @@ import type {
   WorktreeGroupBy
 } from '../../../../../../shared/sidebar-list/row-types'
 
-export const EMPTY_PROJECT_GROUPS: readonly ProjectGroup[] = []
+export const EMPTY_PROJECT_GROUPS: readonly FloorGroup[] = []
 export type VirtualizedWorktreeViewportProps = {
   occurrencePlan?: WorktreeOccurrencePlan<Worktree>
   visibleProjectRepoIdsBySection?: ReadonlyMap<string, ReadonlySet<string>>
@@ -44,17 +44,17 @@ export type VirtualizedWorktreeViewportProps = {
   currentWorktreeId: string | null
   groupBy: WorktreeGroupBy
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   toggleGroup: (key: string) => void
   onToggleAllProjects?: () => void
   collapsedGroups: Set<string>
   handleCreateForRepo: (repo: Repo, options: { pinHost: boolean; hostLocalized?: boolean }) => void
-  handleOpenRepoSettings: (projectId: string, sectionId?: string) => void
+  handleOpenRepoSettings: (floorId: string, sectionId?: string) => void
   handleOpenWorktreeVisibility: (repo: Repo) => void
-  handleShowImportedWorktrees: (projectId: string) => void
-  handleKeepImportedWorktreesHidden: (projectId: string) => void
+  handleShowImportedWorktrees: (floorId: string) => void
+  handleKeepImportedWorktreesHidden: (floorId: string) => void
   importedWorktreeCardActionState: ReadonlyMap<string, ImportedWorktreeCardActionState>
-  handleOpenSuppressExternalWorktreeInbox: (projectId: string) => void
+  handleOpenSuppressExternalWorktreeInbox: (floorId: string) => void
   newExternalWorktreeInboxActionState: ReadonlyMap<string, NewExternalWorktreesInboxActionState>
   handleRemoveProject: (repo: Repo) => void
   handleCreateGroupFromRepo: (repo: Repo) => void
@@ -62,8 +62,8 @@ export type VirtualizedWorktreeViewportProps = {
   handleRemoveProjectFromGroup: (repo: Repo) => void
   handleRenameProjectGroup: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   handleDeleteProjectGroup: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
-  handleRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
-  handleCreateFolderWorkspace: (projectGroup: ProjectGroup) => void
+  handleRefreshProjectGroup?: (floorGroup: FloorGroup) => void
+  handleCreateFolderWorkspace: (floorGroup: FloorGroup) => void
   activeModal: string
   pendingRevealWorktree: PendingSidebarWorktreeReveal | null
   pendingRevealSidebarRow: PendingSidebarRowReveal | null
@@ -97,9 +97,9 @@ export type VirtualizedWorktreeViewportProps = {
   hostedReviewCache: AppState['hostedReviewCache'] | null
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
   projectGrouping?: ProjectGroupingModel
-  projectGroups?: readonly ProjectGroup[]
+  projectGroups?: readonly FloorGroup[]
   /** The host-filtered groups the rows were built from; reveal must walk the same parents. */
-  visibleProjectGroups?: readonly ProjectGroup[]
+  visibleProjectGroups?: readonly FloorGroup[]
   onMoveWorktreeToStatus: (worktreeId: string, status: WorkspaceStatus) => void
   onMoveWorktreesToStatus: WorktreeDropCommitContext['onMoveWorktreesToStatus']
   onMoveWorktreesToStatusAtIndex: (args: WorktreeStatusDropAtIndexArgs) => void

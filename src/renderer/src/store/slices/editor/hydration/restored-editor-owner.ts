@@ -23,7 +23,7 @@ export function createRestoredEditorOwner(
 
     reparentRestoredEditorFileOwner: (args) => {
       let result: RestoredEditorOwnerResult = { ok: false, reason: 'stale' }
-      const projectReparent = buildRestoredEditorOwnerTransition(args, (next) => {
+      const floorReparent = buildRestoredEditorOwnerTransition(args, (next) => {
         result = next
       })
       const initialSource = get().openFiles.find((file) => file.id === args.fileId)
@@ -35,10 +35,10 @@ export function createRestoredEditorOwner(
       const moveHere = (): void => {
         if (activatesTargetWorkspace) {
           get().setActiveWorktree(args.targetWorktreeId, args.targetExecutionHostId, {
-            stateTransition: projectReparent
+            stateTransition: floorReparent
           })
         } else {
-          set((state) => projectReparent(state).patch)
+          set((state) => floorReparent(state).patch)
         }
       }
       // Switch point: main moves the tabs and its frame rekeys the content.

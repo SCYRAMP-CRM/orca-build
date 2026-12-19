@@ -231,7 +231,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
             <DropdownMenuSeparator />
             <div className="flex items-center justify-between px-2 py-1">
               <span className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">
-                {t('auto.components.sidebar.SidebarFilter.5f7085a077', 'Projects')}
+                {t('auto.components.sidebar.SidebarFilter.5f7085a077', 'Floors')}
                 {hasRepoFilter && (
                   <span className="ml-1.5 normal-case tracking-normal font-medium text-foreground">
                     · {selectedCount}
@@ -268,7 +268,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
                 autoFocus
                 placeholder={t(
                   'auto.components.sidebar.SidebarFilter.489d1c8c9f',
-                  'Search projects...'
+                  'Search floors...'
                 )}
                 value={query}
                 onValueChange={(nextQuery) => {
@@ -283,7 +283,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
               />
               <CommandList className="max-h-64 py-1">
                 <CommandEmpty className="py-4 text-[11px]">
-                  {t('auto.components.sidebar.SidebarFilter.b9e8802e73', 'No projects match')}
+                  {t('auto.components.sidebar.SidebarFilter.b9e8802e73', 'No floors match')}
                 </CommandEmpty>
                 {filteredRepos.map((r) => {
                   const checked = selectedRepoIdSet.has(r.id)
@@ -339,7 +339,7 @@ const SidebarFilter = React.memo(function SidebarFilter({
             className="inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <FolderPlus className="size-3.5" />
-            {t('auto.components.sidebar.SidebarFilter.e3b3898218', 'Add project')}
+            {t('auto.components.sidebar.SidebarFilter.e3b3898218', 'Add floor')}
           </button>
         </div>
       </DropdownMenuContent>

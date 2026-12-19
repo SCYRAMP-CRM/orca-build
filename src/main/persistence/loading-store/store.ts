@@ -140,7 +140,7 @@ export class Store {
       this.state.ui?.activeView
     )
     this.domains.adaptation.hydrateFolderWorkspaceDiffComments()
-    const adaptedProjectGroups = this.domains.adaptation.adaptLoadedProjectGroups()
+    const adaptedFloorGroups = this.domains.adaptation.adaptLoadedProjectGroups()
     // Removal paths require registration; load must sweep residue whose owning repo is already gone.
     const sweptRepoIds = this.domains.repos.sweepDeregisteredRepoResidue()
     // Live startup copies the profile aside first (ensureProfileStatePreMigrationBackup).
@@ -165,7 +165,7 @@ export class Store {
       const needsFullSave =
         normalized.changed ||
         this.runtime.loadNeedsSave ||
-        adaptedProjectGroups ||
+        adaptedFloorGroups ||
         sweptRepoIds.length > 0
       if (needsFullSave) {
         scheduleFullProfileSave(this.domains.scheduling)

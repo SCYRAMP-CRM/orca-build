@@ -1,5 +1,5 @@
 import type { ZCodeInteractiveCapability } from '../../../shared/agent-launch/installation/zcode-missing-tui'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type {
   PathSource,
   ShellHydrationFailureReason
@@ -40,7 +40,7 @@ export type RefreshAgentsResult = {
 export type PreflightRuntimeContext = {
   wslDistro?: string | null
   wslDefault?: boolean
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
 }
 
 export type PreflightApi = {

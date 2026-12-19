@@ -15,7 +15,7 @@ import {
   pluginHostRpc as rpc,
   pluginWorkspaceSelector as workspaceSelector
 } from './plugin-host-runtime-call'
-import { resolvePluginProject } from './plugin-host-project-target'
+import { resolvePluginFloor } from './plugin-host-project-target'
 import { PluginHostCallError } from './plugin-host-call-scope'
 import { buildWorkspaceRunContext } from '../../../../shared/work-items/task-source-context'
 import {
@@ -34,7 +34,7 @@ const automationListAnswer = lazyZodSchema(() =>
 const automationCreateAnswer = lazyZodSchema(() =>
   z.object({ automation: z.object({ id: z.string() }) })
 )
-const projectHostSetupAnswer = lazyZodSchema(() =>
+const floorHostSetupAnswer = lazyZodSchema(() =>
   z.object({
     setups: z.array(
       z.object({
@@ -85,21 +85,21 @@ async function automationTarget(
     return { workspace: workspaceSelector(params.workspaceId), workspaceMode: 'existing' }
   }
   const call = rpc(ctx.services)
-  const project = await resolvePluginProject(
+  const floor = await resolvePluginFloor(
     call,
     params.projectId ?? '',
     params.hostId,
     'pass the hostId project.list gives'
   )
-  const target = { repo: `id:${project.id}`, workspaceMode: 'new_per_run' }
-  if (!project.hostId) {
+  const target = { repo: `id:${floor.id}`, workspaceMode: 'new_per_run' }
+  if (!floor.hostId) {
     return target
   }
-  const { setups } = projectHostSetupAnswer.parse(await call('projectHostSetup.list', undefined))
+  const { setups } = floorHostSetupAnswer.parse(await call('projectHostSetup.list', undefined))
   const setup = setups.find(
     (candidate) =>
-      candidate.repoId === project.id &&
-      candidate.hostId === project.hostId &&
+      candidate.repoId === floor.id &&
+      candidate.hostId === floor.hostId &&
       candidate.setupState === 'ready'
   )
   const runContext = setup && buildWorkspaceRunContext({ ...setup, projectHostSetupId: setup.id })

@@ -2,23 +2,23 @@ import {
   requestVirtualizedScrollAnchorRecord,
   supersedeVirtualizedScrollAnchorRestore
 } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
-import { measureRootProjectHeaderDragRects } from './root-project-header-drop'
+import { measureRootFloorHeaderDragRects } from './root-project-header-drop'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import {
-  computeProjectGroupHeaderDropPreview,
-  measureProjectGroupHeaderDragRects
+  computeFloorGroupHeaderDropPreview,
+  measureFloorGroupHeaderDragRects
 } from './project-group-header-drop'
-import { commitProjectGroupHeaderDragDrop } from './project-group-header-drag-commit'
+import { commitFloorGroupHeaderDragDrop } from './project-group-header-drag-commit'
 import {
   INITIAL_PROJECT_GROUP_DRAG_STATE,
   PROJECT_GROUP_HEADER_DRAG_THRESHOLD_PX,
-  type ProjectGroupDragState,
-  type ProjectGroupHeaderDragController,
-  type ProjectGroupHeaderDragSession,
-  type UseProjectGroupHeaderDragArgs
+  type FloorGroupDragState,
+  type FloorGroupHeaderDragController,
+  type FloorGroupHeaderDragSession,
+  type UseFloorGroupHeaderDragArgs
 } from './project-group-header-drag-contract'
-import { createProjectGroupHeaderDragSession } from './project-group-header-drag-start'
+import { createFloorGroupHeaderDragSession } from './project-group-header-drag-start'
 import { getWorktreeSidebarDragAutoscroll } from './worktree-sidebar-drag-autoscroll'
 import { hasPointerBeenReleased } from './header-drag-pointer-release'
 import { swallowNextClickOnDragHandle } from './header-drag-click-swallow'
@@ -27,25 +27,25 @@ import { useHeaderDragBodyCursor } from './header-drag-body-cursor'
 
 // Virtualized rows can unmount during drag; pointer events and cached model indices keep drops stable.
 
-export function useProjectGroupHeaderDrag({
+export function useFloorGroupHeaderDrag({
   sidebarProjectGroupHeaderIdsByBucket,
-  projectGroupById,
-  onCommitProjectGroupTabOrder,
+  floorGroupById,
+  onCommitFloorGroupTabOrder,
   rootProjectHeaderKeys,
   onCommitRootProjectOrder,
   getScrollContainer,
   floatingPreview = false
-}: UseProjectGroupHeaderDragArgs): ProjectGroupHeaderDragController {
-  const [state, setState] = useState<ProjectGroupDragState>(INITIAL_PROJECT_GROUP_DRAG_STATE)
+}: UseFloorGroupHeaderDragArgs): FloorGroupHeaderDragController {
+  const [state, setState] = useState<FloorGroupDragState>(INITIAL_PROJECT_GROUP_DRAG_STATE)
   const [sessionArmed, setSessionArmed] = useState(false)
   const latestDropIndexRef = useRef<number | null>(null)
   latestDropIndexRef.current = state.dropIndex
-  const sidebarProjectGroupHeaderIdsByBucketRef = useRef(sidebarProjectGroupHeaderIdsByBucket)
-  sidebarProjectGroupHeaderIdsByBucketRef.current = sidebarProjectGroupHeaderIdsByBucket
-  const projectGroupByIdRef = useRef(projectGroupById)
-  projectGroupByIdRef.current = projectGroupById
-  const onCommitProjectGroupTabOrderRef = useRef(onCommitProjectGroupTabOrder)
-  onCommitProjectGroupTabOrderRef.current = onCommitProjectGroupTabOrder
+  const sidebarFloorGroupHeaderIdsByBucketRef = useRef(sidebarProjectGroupHeaderIdsByBucket)
+  sidebarFloorGroupHeaderIdsByBucketRef.current = sidebarProjectGroupHeaderIdsByBucket
+  const floorGroupByIdRef = useRef(floorGroupById)
+  floorGroupByIdRef.current = floorGroupById
+  const onCommitFloorGroupTabOrderRef = useRef(onCommitFloorGroupTabOrder)
+  onCommitFloorGroupTabOrderRef.current = onCommitFloorGroupTabOrder
   const rootDragRef = useRef({ rootProjectHeaderKeys, onCommitRootProjectOrder })
   useLayoutEffect(() => {
     rootDragRef.current = { rootProjectHeaderKeys, onCommitRootProjectOrder }
@@ -55,7 +55,7 @@ export function useProjectGroupHeaderDrag({
   const autoscrollLastFrameTimeRef = useRef<number | null>(null)
   const autoscrollFrameIdRef = useRef<number | null>(null)
 
-  const dragSessionRef = useRef<ProjectGroupHeaderDragSession | null>(null)
+  const dragSessionRef = useRef<FloorGroupHeaderDragSession | null>(null)
   const clickSwallowTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const refreshHeaderRects = useCallback(() => {
@@ -65,15 +65,15 @@ export function useProjectGroupHeaderDrag({
       return []
     }
     const rects = session.rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
+      ? measureRootFloorHeaderDragRects(
           container,
           session.rootProjectHeaderKeys,
-          session.rootProjectHeaderHostId
+          session.rootFloorHeaderHostId
         ).map((rect) => ({
           ...rect,
           groupId: rect.key
         }))
-      : measureProjectGroupHeaderDragRects(container, session.bucketKey)
+      : measureFloorGroupHeaderDragRects(container, session.bucketKey)
     session.headerRects = rects
     return rects
   }, [])
@@ -86,12 +86,12 @@ export function useProjectGroupHeaderDrag({
         return null
       }
       const containerRect = container.getBoundingClientRect()
-      return computeProjectGroupHeaderDropPreview({
+      return computeFloorGroupHeaderDropPreview({
         pointerY,
         containerTop: containerRect.top,
         scrollTop: container.scrollTop,
         rects: session.headerRects,
-        sidebarProjectGroupHeaderIds: session.sidebarProjectGroupHeaderIds,
+        sidebarFloorGroupHeaderIds: session.sidebarFloorGroupHeaderIds,
         contentBottom: container.scrollHeight
       })
     },
@@ -102,7 +102,7 @@ export function useProjectGroupHeaderDrag({
     (groupId: string, drop: { dropIndex: number; dropIndicatorY: number } | null) => {
       latestDropIndexRef.current = drop?.dropIndex ?? null
       const session = dragSessionRef.current
-      const nextState: ProjectGroupDragState = drop
+      const nextState: FloorGroupDragState = drop
         ? { draggingGroupId: groupId, ...shiftHeaderDrop(floatingPreview, session, drop) }
         : { draggingGroupId: groupId, dropIndex: null, dropIndicatorY: null }
       setState((prev) =>
@@ -152,12 +152,12 @@ export function useProjectGroupHeaderDrag({
         return
       }
 
-      commitProjectGroupHeaderDragDrop({
+      commitFloorGroupHeaderDragDrop({
         session,
         sidebarDropIndex,
         onCommitRootProjectOrder: rootDragRef.current.onCommitRootProjectOrder,
-        projectGroupById: projectGroupByIdRef.current,
-        onCommitProjectGroupTabOrder: onCommitProjectGroupTabOrderRef.current
+        floorGroupById: floorGroupByIdRef.current,
+        onCommitFloorGroupTabOrder: onCommitFloorGroupTabOrderRef.current
       })
     },
     [cancelAutoscroll]
@@ -295,12 +295,12 @@ export function useProjectGroupHeaderDrag({
 
   const onHandlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>, groupId: string) => {
-      const session = createProjectGroupHeaderDragSession({
+      const session = createFloorGroupHeaderDragSession({
         event,
         groupId,
         rootProjectHeaderKeys: rootDragRef.current.rootProjectHeaderKeys,
-        projectGroupById: projectGroupByIdRef.current,
-        sidebarProjectGroupHeaderIdsByBucket: sidebarProjectGroupHeaderIdsByBucketRef.current,
+        floorGroupById: floorGroupByIdRef.current,
+        sidebarProjectGroupHeaderIdsByBucket: sidebarFloorGroupHeaderIdsByBucketRef.current,
         getScrollContainer: getContainerRef.current
       })
       if (!session) {

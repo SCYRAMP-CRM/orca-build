@@ -10,16 +10,19 @@ import type { WebRoute } from './web-route'
 export function WebRouteSearch({
   route,
   onNavigate,
-  onOpenNotes
+  onOpenNotes,
+  agentsOnly = false
 }: {
   route: WebRoute
   onNavigate: (route: WebRoute) => void
   onOpenNotes: () => void
+  /** A device that may only use Agents is offered no other page. */
+  agentsOnly?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const choices = useMemo(() => webSearchChoices(t), [t])
+  const choices = useMemo(() => webSearchChoices(t, false, agentsOnly), [t, agentsOnly])
 
   useEffect(() => {
     const bridge = androidBridge()

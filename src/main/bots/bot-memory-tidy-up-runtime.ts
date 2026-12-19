@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import type { Bot } from '../../shared/bot-types'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { botTurns, runtimeBotAutomationSessions } from './bot-automation-sessions'
@@ -33,6 +32,7 @@ import { hostSalvageStore } from './bot-memory-salvage-store'
 import { hostOwnerNames } from './bot-owner-names'
 import { BotTidyUpRunner } from './bot-memory-tidy-up-runner'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
+import { botStoreRecords } from './bot-satellite-records'
 
 const runners = new WeakMap<object, BotTidyUpRunner>()
 
@@ -41,8 +41,7 @@ function botSessions(bot: Bot) {
   if (!reader) {
     return []
   }
-  const home = folderWorkspaceKey(bot.folderWorkspaceId)
-  return (reader.listRecordsInWorkspace?.(home) ?? reader.listRecords()).filter(
+  return botStoreRecords(reader, bot).filter(
     (record) => botOfHomeWorkspace([bot], record.location.workspaceId) !== null
   )
 }

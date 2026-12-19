@@ -5,9 +5,9 @@ import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { cn } from '@/lib/class-names'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { AutomationProjectHostMenu } from './AutomationProjectHostMenu'
+import { AutomationFloorHostMenu } from './AutomationProjectHostMenu'
 
-export function AutomationProjectOptionRow({
+export function AutomationFloorOptionRow({
   repo,
   sources,
   selectedSource,
@@ -99,7 +99,7 @@ export function AutomationProjectOptionRow({
         rowButton
       )}
       {hasHostMenu ? (
-        <AutomationProjectHostMenu
+        <AutomationFloorHostMenu
           sources={sources}
           selectedSourceId={selectedSource.id}
           open={hostMenuOpen}

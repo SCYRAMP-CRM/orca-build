@@ -90,7 +90,7 @@ export function BotPictureButton({
                 'group/edit relative shrink-0 cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
                 className
               )}
-              aria-label={t('settings.bots.editPicture', 'Edit bot picture')}
+              aria-label={t('settings.bots.editPicture', 'Edit agent picture')}
             >
               <BotAvatar bot={bot} className={avatarClassName} />
               {/* While a picture is being made the avatar's own veil and spinner stay instead. */}

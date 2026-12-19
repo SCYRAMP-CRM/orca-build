@@ -1,7 +1,7 @@
 import { ipcRenderer } from 'electron'
 import type { PreloadApi } from '../../api-types'
 
-export const projectsApi = {
+export const floorsApi = {
   list: () => ipcRenderer.invoke('projects:list'),
   create: (args) => ipcRenderer.invoke('projects:create', args),
   deleteStandalone: (args) => ipcRenderer.invoke('projects:deleteStandalone', args),

@@ -18,7 +18,7 @@ const TURNED_OFF = /WSL hosts are turned off/
 
 const userStart = vi.hoisted(() => ({ start: vi.fn(async () => true) }))
 vi.mock('@/runtime/hosts/wsl/wsl-host-user-start', () => ({
-  startWslHostAndReloadProjects: userStart.start
+  startWslHostAndReloadFloors: userStart.start
 }))
 
 const wslEnvironment: PublicKnownRuntimeEnvironment = {

@@ -4,16 +4,16 @@ import { FilePathCursorTooltip } from '@/components/file-actions/file-path-curso
 import { RepoBadgeMark } from '@/components/repo/RepoBadgeLabel'
 import { RepoMark } from '@/components/repo/RepoMark'
 import { cn } from '@/lib/class-names'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
 import { splitPathHeadForElision } from '@/lib/path-display/path-head-elision'
 import { COMBOBOX_MENU_ROW } from '../type-ahead/type-ahead-combobox-styles'
-import { translateProjectOptionDetail } from './project-combobox-localized-copy'
+import { translateFloorOptionDetail } from './project-combobox-localized-copy'
 
 /** Identity mark shared by the field and every row, so a project reads the same in both. */
-export function ProjectOptionMark({
+export function FloorOptionMark({
   option
 }: {
-  option: NewWorkspaceProjectOption
+  option: NewWorkspaceFloorOption
 }): React.JSX.Element {
   if (option.kind === 'project-group') {
     return <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" />
@@ -57,7 +57,7 @@ export function MatchedText({
 }
 
 /** Keep the final two path segments when narrowing so sibling projects remain distinguishable. */
-export function ProjectOptionDetail({
+export function FloorOptionDetail({
   detail,
   hits,
   className
@@ -66,7 +66,7 @@ export function ProjectOptionDetail({
   hits?: readonly number[]
   className?: string
 }): React.JSX.Element {
-  const displayDetail = translateProjectOptionDetail(detail)
+  const displayDetail = translateFloorOptionDetail(detail)
   const displayHits = displayDetail === detail ? hits : undefined
   const ranges = displayHits?.map((index) => ({ start: index, end: index + 1 }))
   const split = splitPathHeadForElision(displayDetail, ranges)
@@ -91,7 +91,7 @@ export function ProjectOptionDetail({
   )
 }
 
-export function ProjectOptionRow({
+export function FloorOptionRow({
   option,
   nameHits,
   detailHits,
@@ -102,7 +102,7 @@ export function ProjectOptionRow({
   onArm,
   onCommit
 }: {
-  option: NewWorkspaceProjectOption
+  option: NewWorkspaceFloorOption
   nameHits: readonly number[]
   detailHits: readonly number[]
   armed: boolean
@@ -112,7 +112,7 @@ export function ProjectOptionRow({
   onArm: () => void
   onCommit: () => void
 }): React.JSX.Element {
-  const displayDetail = translateProjectOptionDetail(option.detail)
+  const displayDetail = translateFloorOptionDetail(option.detail)
   const showDetail = Boolean(displayDetail) && (ambiguous || detailHits.length > 0)
   const row = (
     <div
@@ -133,7 +133,7 @@ export function ProjectOptionRow({
       )}
     >
       <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-        <ProjectOptionMark option={option} />
+        <FloorOptionMark option={option} />
       </span>
       {showDetail ? (
         <span className="flex min-w-0 flex-1 flex-col">
@@ -142,7 +142,7 @@ export function ProjectOptionRow({
             hits={nameHits}
             className={current ? 'font-medium' : undefined}
           />
-          <ProjectOptionDetail
+          <FloorOptionDetail
             detail={option.detail}
             hits={detailHits}
             className={cn(

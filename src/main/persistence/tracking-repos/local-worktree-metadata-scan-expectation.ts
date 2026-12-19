@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoKind } from '../../../shared/repository/repo-kind'
 import { WORKTREE_ID_SEPARATOR } from '../../../shared/terminal/pty/lifecycle/pty-session-id-format'
@@ -20,7 +20,7 @@ type CapturedLocalRepoIdentity = Readonly<
 >
 
 type CapturedLocalRoutingIdentity = Readonly<{
-  expectedProject: Project | undefined
+  expectedProject: Floor | undefined
   expectedProjectUpdatedAt: number | undefined
   expectedSettings: GlobalSettings
 }>
@@ -140,7 +140,7 @@ export function captureNativeLocalWorktreeMetadataScanExpectation(
       expectedRepo = entry
     }
   }
-  const expectedProject = state.projects.find((project) => project.sourceRepoIds.includes(repo.id))
+  const expectedFloor = state.projects.find((floor) => floor.sourceRepoIds.includes(repo.id))
   const candidateIds = new Set<string>()
   const canMatchRepoId = !repo.id.includes(WORKTREE_ID_SEPARATOR)
   const repoPrefix = canMatchRepoId ? `${repo.id}${WORKTREE_ID_SEPARATOR}` : undefined
@@ -177,8 +177,8 @@ export function captureNativeLocalWorktreeMetadataScanExpectation(
       expectedRepo
     },
     routing: {
-      expectedProject,
-      expectedProjectUpdatedAt: expectedProject?.updatedAt,
+      expectedProject: expectedFloor,
+      expectedProjectUpdatedAt: expectedFloor?.updatedAt,
       expectedSettings: state.settings
     },
     metadata: [...candidateIds].map((worktreeId) => ({

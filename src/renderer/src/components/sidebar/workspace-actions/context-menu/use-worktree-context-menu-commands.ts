@@ -9,7 +9,7 @@ import {
   createWorktreeContextMenuDeleteIntent,
   deferWorktreeContextMenuDeleteIntent
 } from './worktree-context-menu-delete-intent'
-import { failProjectGroupCreate } from '../../worktree-list/rows/project-group-create-failure'
+import { failFloorGroupCreate } from '../../worktree-list/rows/project-group-create-failure'
 import { runSleepWorktrees } from '../sleep/sleep-worktree-flow'
 import { collectTwinHostsAlsoSlept } from '../sleep/sleep-twin-confirmation'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -119,20 +119,20 @@ export function useWorktreeContextMenuCommands(args: {
     },
     [args]
   )
-  const handleSubmitNewProjectGroup = useCallback(
+  const handleSubmitNewFloorGroup = useCallback(
     async (name: string) => {
       if (!args.repo) {
         return
       }
       const group = await args.createProjectGroup(name, getRepoExecutionHostId(args.repo))
       if (!group) {
-        failProjectGroupCreate()
+        failFloorGroupCreate()
       }
       await args.moveProjectToGroup(args.repo, group.id)
     },
     [args]
   )
-  const handleMoveProjectToGroup = useCallback(
+  const handleMoveFloorToGroup = useCallback(
     (groupId: string) => {
       if (!args.repo || args.repo.projectGroupId === groupId) {
         return
@@ -141,7 +141,7 @@ export function useWorktreeContextMenuCommands(args: {
     },
     [args]
   )
-  const handleRemoveProjectFromGroup = useCallback(() => {
+  const handleRemoveFloorFromGroup = useCallback(() => {
     if (args.repo) {
       void args.moveProjectToGroup(args.repo, null)
     }
@@ -265,14 +265,14 @@ export function useWorktreeContextMenuCommands(args: {
     handleCreateGroupDialogOpenChange,
     handleCreateGroupFromRepo,
     handleDelete,
-    handleMoveProjectToGroup,
+    handleMoveProjectToGroup: handleMoveFloorToGroup,
     handleNewChildWorktree,
     handleOpenParent,
-    handleRemoveProjectFromGroup,
+    handleRemoveProjectFromGroup: handleRemoveFloorFromGroup,
     handleRename,
     handleSleepSubtree,
     handleSleepSubtreeWithVm,
-    handleSubmitNewProjectGroup,
+    handleSubmitNewProjectGroup: handleSubmitNewFloorGroup,
     handleTogglePin,
     handleToggleRead
   }

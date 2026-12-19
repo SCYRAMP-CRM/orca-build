@@ -1,7 +1,7 @@
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import {
-  wslMovedProjectKey,
-  type WslMovedProject
+  wslMovedFloorKey,
+  type WslMovedFloor
 } from '../../../../../shared/wsl-move/wsl-moved-project'
 import type { UISlice, UISliceSet } from './ui-slice-contract'
 
@@ -21,11 +21,11 @@ export function hydrateWslMovedSection(
 }
 
 /** The hidden keys still naming a moved project; the same array when nothing was dropped. */
-export function retainHiddenWslMovedProjectKeys(
+export function retainHiddenWslMovedFloorKeys(
   hidden: readonly string[],
-  projects: readonly WslMovedProject[]
+  floors: readonly WslMovedFloor[]
 ): readonly string[] {
-  const moved = new Set(projects.map(wslMovedProjectKey))
+  const moved = new Set(floors.map(wslMovedFloorKey))
   const kept = hidden.filter((key) => moved.has(key))
   return kept.length === hidden.length ? hidden : kept
 }
@@ -42,9 +42,9 @@ export function createUiWslMovedSectionActions(set: UISliceSet): Partial<UISlice
         return { wslMovedSectionCollapsed: collapsed }
       }),
     hiddenWslMovedProjectKeys: [],
-    hideWslMovedProject: (project) =>
+    hideWslMovedFloor: (floor) =>
       set((s) => {
-        const key = wslMovedProjectKey(project)
+        const key = wslMovedFloorKey(floor)
         if (s.hiddenWslMovedProjectKeys.includes(key)) {
           return s
         }
@@ -52,9 +52,9 @@ export function createUiWslMovedSectionActions(set: UISliceSet): Partial<UISlice
         window.api.ui.set({ hiddenWslMovedProjectKeys: next }).catch(console.error)
         return { hiddenWslMovedProjectKeys: next }
       }),
-    retainHiddenWslMovedProjects: (projects) =>
+    retainHiddenWslMovedFloors: (floors) =>
       set((s) => {
-        const next = retainHiddenWslMovedProjectKeys(s.hiddenWslMovedProjectKeys, projects)
+        const next = retainHiddenWslMovedFloorKeys(s.hiddenWslMovedProjectKeys, floors)
         if (next === s.hiddenWslMovedProjectKeys) {
           return s
         }

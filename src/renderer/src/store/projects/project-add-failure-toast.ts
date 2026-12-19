@@ -2,13 +2,13 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { trackSshConnect } from '../../ssh/ssh-connect-in-flight'
 import { ERROR_TOAST_DURATION } from '../repos/repo-state'
-import { SshProjectHostWithoutServerError } from './project-host-routing'
+import { SshFloorHostWithoutServerError } from './project-host-routing'
 
 /** An SSH host without a server gets a Connect action, since connecting sets its server up. */
-export function toastProjectAddFailure(err: unknown): void {
+export function toastFloorAddFailure(err: unknown): void {
   const message = err instanceof Error ? err.message : String(err)
-  const sshTargetId = err instanceof SshProjectHostWithoutServerError ? err.targetId : null
-  toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add project'), {
+  const sshTargetId = err instanceof SshFloorHostWithoutServerError ? err.targetId : null
+  toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add floor'), {
     description: message,
     duration: ERROR_TOAST_DURATION,
     ...(sshTargetId

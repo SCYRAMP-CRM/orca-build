@@ -8,7 +8,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 
 type DefaultRuntimeSegment = GlobalWindowsRuntimeDefault['kind']
 
-type DefaultWindowsProjectRuntimeSettingProps = {
+type DefaultWindowsFloorRuntimeSettingProps = {
   settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'>
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<unknown>
   wslSupportedPlatform: boolean
@@ -19,14 +19,14 @@ type DefaultWindowsProjectRuntimeSettingProps = {
 
 const NO_DISTRO_VALUE = '__select_wsl_distro__'
 
-export function DefaultWindowsProjectRuntimeSetting({
+export function DefaultWindowsFloorRuntimeSetting({
   settings,
   updateSettings,
   wslSupportedPlatform,
   wslAvailable,
   wslDistros,
   wslCapabilitiesLoading
-}: DefaultWindowsProjectRuntimeSettingProps): React.JSX.Element | null {
+}: DefaultWindowsFloorRuntimeSettingProps): React.JSX.Element | null {
   const t = useTranslate()
   if (!wslSupportedPlatform) {
     return null
@@ -52,7 +52,7 @@ export function DefaultWindowsProjectRuntimeSetting({
       <SettingsRow
         label={t(
           'auto.components.settings.DefaultWindowsProjectRuntimeSetting.defaultRuntime',
-          'Default project runtime'
+          'Default floor runtime'
         )}
         alignTop
         description={getDefaultRuntimeDescription(
@@ -66,7 +66,7 @@ export function DefaultWindowsProjectRuntimeSetting({
             <SettingsSegmentedControl<DefaultRuntimeSegment>
               ariaLabel={t(
                 'auto.components.settings.DefaultWindowsProjectRuntimeSetting.defaultRuntime',
-                'Default project runtime'
+                'Default floor runtime'
               )}
               value={defaultRuntime.kind}
               onChange={handleRuntimeChange}
@@ -167,24 +167,24 @@ function getDefaultRuntimeDescription(
   if (defaultRuntime.kind === 'windows-host') {
     return t(
       'auto.components.settings.DefaultWindowsProjectRuntimeSetting.windowsDescription',
-      'Projects inherit Windows unless a project overrides it.'
+      'Floors inherit Windows unless a floor overrides it.'
     )
   }
   if (!wslAvailable && !wslCapabilitiesLoading) {
     return t(
       'auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslUnavailable',
-      'WSL is not available. Projects that inherit WSL will need repair.'
+      'WSL is not available. Floors that inherit WSL will need repair.'
     )
   }
   if (!defaultRuntime.distro) {
     return t(
       'auto.components.settings.DefaultWindowsProjectRuntimeSetting.distroRequired',
-      'Choose a WSL distro before projects can inherit WSL.'
+      'Choose a WSL distro before floors can inherit WSL.'
     )
   }
   return t(
     'auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslDescription',
-    'Projects inherit {{value0}} via WSL unless a project overrides it.',
+    'Floors inherit {{value0}} via WSL unless a floor overrides it.',
     { value0: defaultRuntime.distro }
   )
 }

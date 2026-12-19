@@ -105,7 +105,7 @@ export function getDefaultRightSidebarActivityItems({
     {
       id: 'vault',
       icon: AgentSessionHistoryIcon,
-      title: t('auto.components.right.sidebar.index.aiVaultSessionHistory', 'Agents'),
+      title: t('auto.components.right.sidebar.index.aiVaultSessionHistory', 'Engine sessions'),
       shortcut: ''
     },
     {

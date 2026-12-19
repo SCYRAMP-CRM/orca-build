@@ -170,7 +170,7 @@ function TerminalLimitField({ scope }: { scope: SettingsHostScope }): React.JSX.
       title={label}
       description={t(
         'settings.terminal.limit.description',
-        'Limits your running terminals across projects on this host.'
+        'Limits your running terminals across floors on this host.'
       )}
       keywords={getTerminalLimitSearchKeywords(t)}
     >
@@ -183,7 +183,7 @@ function TerminalLimitField({ scope }: { scope: SettingsHostScope }): React.JSX.
             <span className="block">
               {t(
                 'settings.terminal.limit.description',
-                'Limits your running terminals across projects on this host.'
+                'Limits your running terminals across floors on this host.'
               )}
             </span>
             <span className="mt-2 block">

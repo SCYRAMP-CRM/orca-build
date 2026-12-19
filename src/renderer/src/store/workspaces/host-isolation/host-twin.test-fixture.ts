@@ -17,7 +17,7 @@ import {
 import type { HugeRepoWarningProbe } from '@/lib/source-control/warnings/source-control-huge-repo-warning-dismissals'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 
 export type HostTwinKind =
@@ -91,7 +91,7 @@ function repoRow(executionHostId: ExecutionHostId, root: string): Repo {
   }
 }
 
-function projectGroupRow(executionHostId: ExecutionHostId): ProjectGroup {
+function projectGroupRow(executionHostId: ExecutionHostId): FloorGroup {
   return {
     id: GROUP_ID,
     name: 'Twin group',
@@ -130,7 +130,7 @@ export function createHostTwinFixture(kind: HostTwinKind): HostTwinFixture {
   const store = createTestStore()
   const root = '/work/twin'
   const isFolder = kind === 'folder local+ssh' || kind === 'folder group local+ssh'
-  const projectId = isFolder ? FOLDER_ID : PROJECT_ID
+  const floorId = isFolder ? FOLDER_ID : PROJECT_ID
   const workspaceKey = isFolder ? folderWorkspaceKey(FOLDER_ID) : `${PROJECT_ID}::${root}`
   const remoteHostId = remoteHostFor(kind)
   const local = side('local', 'local', 'pty-local', root)
@@ -257,7 +257,7 @@ export function createHostTwinFixture(kind: HostTwinKind): HostTwinFixture {
   return {
     kind,
     store,
-    projectId,
+    projectId: floorId,
     workspaceKey,
     local,
     remote,

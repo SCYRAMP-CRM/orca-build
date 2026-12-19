@@ -24,7 +24,7 @@ import { ConfirmStrip } from '../../runtime-environments/managed-servers/managed
 import { isOrcadUncountedTerminalsDeferral } from '../../../../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { ServerListRow, ServerRowChip, type ServerRowStatus } from '../../host-rows/ServerListRow'
 import { WslMoveOrchestratorStatusLine } from '../../../wsl-move/WslMoveOrchestratorStatusLine'
-import { hasOpenWslMoveNewDistroProjects } from '../../../wsl-move/WslMoveNotFoundLine'
+import { hasOpenWslMoveNewDistroFloors } from '../../../wsl-move/WslMoveNotFoundLine'
 import { wslMoveOrchestratorLine } from '../../../wsl-move/wsl-move-orchestrator-copy'
 import {
   useWslMoveOrchestratorStatus,
@@ -128,7 +128,7 @@ export function WslHostRow({
   // A done record still shows the projects a replaced distro's host could not re-take.
   const moveLine =
     !unavailableLabel &&
-    (wslMoveOrchestratorLine(moveRecord, t) !== null || hasOpenWslMoveNewDistroProjects(moveRecord))
+    (wslMoveOrchestratorLine(moveRecord, t) !== null || hasOpenWslMoveNewDistroFloors(moveRecord))
   const extraFooter =
     confirmingForceId === environment.id &&
     deferred?.forceable &&
@@ -167,7 +167,7 @@ export function WslHostRow({
           {notWslHost
             ? t(
                 'auto.components.settings.wslHosts.notStartedAsWslHost',
-                "An SSH host started this server, so projects can't move here. Restart it as a WSL host to fix this."
+                "An SSH host started this server, so floors can't move here. Restart it as a WSL host to fix this."
               )
             : deferred
               ? wslHostDeferredUpdateLine(deferred, t)
@@ -259,7 +259,7 @@ export function WslHostRow({
               onSelect={() => openWslMoveDialogFor(environment.orcadDeployment.distro)}
             >
               <FolderInput />
-              {t('wslMove.entry.hostRow', 'Move projects from this distro…')}
+              {t('wslMove.entry.hostRow', 'Move floors from this distro…')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem

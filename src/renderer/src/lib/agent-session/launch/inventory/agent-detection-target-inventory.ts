@@ -3,7 +3,7 @@ import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibilit
 import { ensureLocalRuntimeCapabilities } from '@/runtime/hosts/capabilities/local-runtime-capabilities'
 import '../../../../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
 import { PREFLIGHT_PROJECT_LAUNCH_CONTEXT_RUNTIME_CAPABILITY } from '../../../../../../shared/remote-runtime/protocol/preflight-runtime-capabilities'
-import type { ProjectLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
+import type { FloorLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AppState } from '@/store/types'
 import type { AgentDetectionTarget } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
@@ -152,10 +152,10 @@ export function ensureDetectedAgentsForNewWorktree(
 }
 
 /** Per-attempt project facts; older hosts retain their existing pre-create validation. */
-export async function loadProjectLaunchContext(
+export async function loadFloorLaunchContext(
   target: RuntimeClientTarget,
   repoId: string
-): Promise<ProjectLaunchContext | undefined> {
+): Promise<FloorLaunchContext | undefined> {
   const capability = PREFLIGHT_PROJECT_LAUNCH_CONTEXT_RUNTIME_CAPABILITY
   let supported = false
   try {
@@ -167,7 +167,7 @@ export async function loadProjectLaunchContext(
     // An unknown capability keeps the existing launch path.
   }
   return supported
-    ? callRuntimeRpc<ProjectLaunchContext>(target, 'preflight.detectAgents', {
+    ? callRuntimeRpc<FloorLaunchContext>(target, 'preflight.detectAgents', {
         project: { repo: `id:${repoId}` }
       })
     : undefined

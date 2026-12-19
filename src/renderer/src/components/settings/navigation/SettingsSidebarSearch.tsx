@@ -195,7 +195,7 @@ export function SettingsSearchResultsList({
                   <span className="block break-words text-xs leading-4 text-muted-foreground">
                     {result.isPane
                       ? repoSection || result.section.group === 'repositories'
-                        ? t('auto.components.settings.SettingsSidebar.5c9669ff9c', 'Projects')
+                        ? t('auto.components.settings.SettingsSidebar.5c9669ff9c', 'Floors')
                         : (groupTitleById.get(result.section.group) ?? result.section.title)
                       : result.section.title}
                   </span>

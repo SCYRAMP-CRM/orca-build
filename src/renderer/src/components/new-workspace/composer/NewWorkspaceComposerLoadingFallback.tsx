@@ -40,7 +40,7 @@ export function NewWorkspaceComposerLoadingFallback(): React.JSX.Element {
           <DialogDescription className="sr-only">
             {t(
               'components.newWorkspace.createDescription',
-              'Choose the project and workspace name. Select an agent if you want to start one.'
+              'Choose the floor and workspace name. Select an agent if you want to start one.'
             )}
           </DialogDescription>
         </DialogHeader>

@@ -2,7 +2,7 @@
  * Whether a host row stands for a moved project. Kept apart from wsl-moved-projects.ts so that file
  * stays under the length limit; the rules are exact: the distro's own host, same id or same folder.
  */
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import {
   isWslHostRuntimeEnvironment,
   type PublicKnownRuntimeEnvironment
@@ -15,19 +15,19 @@ import { parseWslUncPath } from '../../../../shared/file-access/wsl-paths'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import { selectFolderWorkspaces } from '../workspaces/catalog/workspace-record-fields'
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
 
 export type WslMovedHostRowCatalog = {
   repos: readonly Repo[]
   folderWorkspaces: readonly FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   runtimeEnvironments: readonly PublicKnownRuntimeEnvironment[]
 }
 
 /** `distro\0id` and `distro\0folder` keys of the rows on a WSL host, per moved-project kind. */
-type HostRowIndex = Record<WslMovedProject['kind'], { ids: Set<string>; folders: Set<string> }>
+type HostRowIndex = Record<WslMovedFloor['kind'], { ids: Set<string>; folders: Set<string> }>
 
 // Keyed on the four inputs themselves, never the caller's object, so an edited catalog misses.
 let cachedIndex: {
@@ -39,15 +39,15 @@ let cachedIndex: {
 } | null = null
 
 /** Whether the project's distro host lists it (by id, or by folder after a re-add under a new id). */
-export function wslMovedProjectHasIndexedHostRow(
+export function wslMovedFloorHasIndexedHostRow(
   catalog: WslMovedHostRowCatalog,
-  project: WslMovedProject
+  floor: WslMovedFloor
 ): boolean {
-  const index = hostRowIndex(catalog)[project.kind]
-  const distro = project.distro.toLowerCase()
-  const folder = wslMovedProjectLinuxPath(project)
+  const index = hostRowIndex(catalog)[floor.kind]
+  const distro = floor.distro.toLowerCase()
+  const folder = wslMovedFloorLinuxPath(floor)
   return (
-    index.ids.has(`${distro}\0${project.id}`) ||
+    index.ids.has(`${distro}\0${floor.id}`) ||
     (folder !== null && index.folders.has(`${distro}\0${folder}`))
   )
 }
@@ -118,27 +118,27 @@ function hostRowIndex(catalog: WslMovedHostRowCatalog): HostRowIndex {
 }
 
 /** The moved project a row on a WSL host stands for: its id, on the host of the distro it moved to. */
-export function wslMovedProjectOnHost(
-  project: WslMovedProject | null,
+export function wslMovedFloorOnHost(
+  floor: WslMovedFloor | null,
   environments: readonly PublicKnownRuntimeEnvironment[],
   hostId: string | null | undefined
-): WslMovedProject | null {
-  const host = project ? parseExecutionHostId(hostId) : null
-  if (!project || host?.kind !== 'runtime') {
+): WslMovedFloor | null {
+  const host = floor ? parseExecutionHostId(hostId) : null
+  if (!floor || host?.kind !== 'runtime') {
     return null
   }
   const environment = environments.find((candidate) => candidate.id === host.environmentId)
   return environment &&
     isWslHostRuntimeEnvironment(environment) &&
-    environment.orcadDeployment.distro.toLowerCase() === project.distro.toLowerCase()
-    ? project
+    environment.orcadDeployment.distro.toLowerCase() === floor.distro.toLowerCase()
+    ? floor
     : null
 }
 
 /** The moved project's folder inside its distro; null when its old path names no folder there. */
-function wslMovedProjectLinuxPath(project: WslMovedProject): string | null {
-  const unc = parseWslUncPath(project.path)
-  return unc && unc.distro.toLowerCase() === project.distro.toLowerCase()
+function wslMovedFloorLinuxPath(floor: WslMovedFloor): string | null {
+  const unc = parseWslUncPath(floor.path)
+  return unc && unc.distro.toLowerCase() === floor.distro.toLowerCase()
     ? normalizePosixPath(unc.linuxPath)
     : null
 }

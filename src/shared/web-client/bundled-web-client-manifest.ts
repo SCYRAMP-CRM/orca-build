@@ -1,15 +1,22 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export const WEB_CLIENT_FILES_FILENAME = '.orca-web-client-files.json'
 
 /** Limits HTTP access when desktop and browser assets share one installed directory. */
-export function readBundledWebClientFiles(root: string): ReadonlySet<string> | undefined {
+export async function readBundledWebClientFiles(
+  root: string
+): Promise<ReadonlySet<string> | undefined> {
   const manifestPath = join(root, WEB_CLIENT_FILES_FILENAME)
-  if (!existsSync(manifestPath)) {
-    return undefined
+  let files: unknown
+  try {
+    files = JSON.parse(await readFile(manifestPath, 'utf8'))
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return undefined
+    }
+    throw error
   }
-  const files: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
   if (
     !Array.isArray(files) ||
     !files.every(

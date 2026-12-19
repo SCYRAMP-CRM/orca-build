@@ -6,14 +6,14 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import { SidebarProjectFilterPanel } from './SidebarProjectFilterPanel'
+import { SidebarFloorFilterPanel } from './SidebarProjectFilterPanel'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 
-function getProjectFilterVisibilityLabel(
+function getFloorFilterVisibilityLabel(
   {
     selectedCount,
     selectedRepos
@@ -24,15 +24,15 @@ function getProjectFilterVisibilityLabel(
   t: Translate = translate
 ): string {
   if (selectedCount === 0) {
-    return t('auto.components.sidebar.SidebarRepositoryFilterSection.allProjects', 'All projects')
+    return t('auto.components.sidebar.SidebarRepositoryFilterSection.allProjects', 'All floors')
   }
   if (selectedCount === 1 && selectedRepos[0]) {
     return selectedRepos[0].displayName
   }
   return t(
     'auto.components.sidebar.SidebarRepositoryFilterSection.selectedProjects',
-    '{{count}} projects',
-    { count: selectedCount, defaultValue_one: '{{count}} project' }
+    '{{count}} floors',
+    { count: selectedCount, defaultValue_one: '{{count}} floor' }
   )
 }
 
@@ -90,7 +90,7 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
     () => repos.filter((repo) => !selectedRepoIdSet.has(repo.id)),
     [repos, selectedRepoIdSet]
   )
-  const visibilityLabel = getProjectFilterVisibilityLabel({ selectedCount, selectedRepos }, t)
+  const visibilityLabel = getFloorFilterVisibilityLabel({ selectedCount, selectedRepos }, t)
 
   const clearRepos = useCallback(() => setFilterRepoIds([]), [setFilterRepoIds])
 
@@ -103,7 +103,7 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
       <DropdownMenuSubTrigger>
         <span className="flex flex-1 items-center justify-between gap-3">
           <span>
-            {t('auto.components.sidebar.SidebarRepositoryFilterSection.7679f0c268', 'Projects')}
+            {t('auto.components.sidebar.SidebarRepositoryFilterSection.7679f0c268', 'Floors')}
           </span>
           <span className="min-w-0 truncate text-[11px] font-medium text-muted-foreground">
             {visibilityLabel}
@@ -116,7 +116,7 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
       >
         <div className="flex items-center justify-between px-2 py-1">
           <span className="text-[11px] font-semibold text-muted-foreground">
-            {t('auto.components.sidebar.SidebarRepositoryFilterSection.7679f0c268', 'Projects')}
+            {t('auto.components.sidebar.SidebarRepositoryFilterSection.7679f0c268', 'Floors')}
             {hasRepoFilter && (
               <span className="ml-1.5 font-medium text-foreground">· {selectedCount}</span>
             )}
@@ -131,7 +131,7 @@ const SidebarRepositoryFilterSection = React.memo(function SidebarRepositoryFilt
           </button>
         </div>
 
-        <SidebarProjectFilterPanel
+        <SidebarFloorFilterPanel
           availableRepos={availableRepos}
           selectedRepos={selectedRepos}
           hasRepoFilter={hasRepoFilter}

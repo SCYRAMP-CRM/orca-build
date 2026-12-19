@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
+import { markOnboardingFloorAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -12,7 +12,7 @@ import { repoCreateErrorText } from './repo-create-error-copy'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { IS_LOCAL_WEB_PREVIEW, WEB_PREVIEW_PROJECTS_PATH } from '@/web/web-local-preview'
-import { upsertAddedRepoWithProjectHostSetup } from '../completion/add-repo-store-upsert'
+import { upsertAddedRepoWithFloorHostSetup } from '../completion/add-repo-store-upsert'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
   resolveAddRepoRuntimeTarget,
@@ -135,26 +135,20 @@ export function useCreateRepo(
         }
         return
       }
-      const { alreadyPresent: wasDeduped, repo } = upsertAddedRepoWithProjectHostSetup(
-        result.repo,
-        {
-          runtimeEnvironmentId: options.runtimeEnvironmentId
-        }
-      )
+      const { alreadyPresent: wasDeduped, repo } = upsertAddedRepoWithFloorHostSetup(result.repo, {
+        runtimeEnvironmentId: options.runtimeEnvironmentId
+      })
       // Existing host-qualified store identity indicates path deduplication; do not claim a new project was created.
       if (wasDeduped) {
         toast.info(
-          translate(
-            'auto.components.sidebar.AddRepoCreateStep.2c12db1511',
-            'Project already added'
-          ),
+          translate('auto.components.sidebar.AddRepoCreateStep.2c12db1511', 'Floor already added'),
           {
             description: repo.displayName
           }
         )
       } else {
         toast.success(
-          translate('auto.components.sidebar.AddRepoCreateStep.5e97f0c4b9', 'Project created'),
+          translate('auto.components.sidebar.AddRepoCreateStep.5e97f0c4b9', 'Floor created'),
           {
             description: repo.displayName
           }
@@ -191,7 +185,7 @@ export function useCreateRepo(
               : {})
           })
         }
-        await markOnboardingProjectAdded('addedFolder')
+        await markOnboardingFloorAdded('addedFolder')
         closeModal()
       }
     } catch (err) {

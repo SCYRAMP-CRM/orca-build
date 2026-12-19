@@ -1,6 +1,9 @@
 // The bots DB worker: every bot SQLite store's SQL runs here, off the runtime's thread. One request
 // at a time (the client serializes them), each answered by one store call.
-import { parentPort } from 'node:worker_threads'
+import { join } from 'node:path'
+import { writeSecureJsonFile } from '../../../shared/secure-storage/secure-file'
+import { runBotsDbClosers } from './bots-db-closers'
+import { parentPort, workerData } from 'node:worker_threads'
 import { BotItemError } from '../bot-item-error'
 import { callBotItemsOp, isBotItemsOp } from '../bot-items-ops'
 import { BotItemsStore } from '../bot-items-store'
@@ -74,7 +77,23 @@ function openWork(path: string): OpenStore {
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   items: openItems,
-  work: openWork
+  work: openWork,
+  // Windows needs the native restricted-file writer, including its synchronous ACL check.
+  chatNames: (dir) => ({
+    call(op, args) {
+      if (op !== 'state' && op !== 'addresses') {
+        return { found: false }
+      }
+      const file = op === 'state' ? 'orca-chat-names.json' : 'orca-chat-names-addresses.json'
+      const value = writeSecureJsonFile(join(dir, file), args[0])
+      if (!value) {
+        throw new Error('Cannot protect the local chat-name file')
+      }
+      return { found: true, value: true }
+    },
+    shrinkMemory: () => {},
+    dispose: () => {}
+  })
 }
 
 const opened = new Map<string, OpenStore>()
@@ -154,10 +173,26 @@ export function closeBotsDbStores(): void {
     store.dispose()
   }
   opened.clear()
+  runBotsDbClosers()
 }
 
 const port = parentPort
-if (port) {
+if (port && workerData?.agentProbe) {
+  void import('../../agents/agents-worker')
+    .then(({ hasSavedAgentState }) => port.postMessage(hasSavedAgentState(workerData.agentProbe)))
+    .catch(() => port.postMessage(null))
+    .finally(() => port.close())
+} else if (port && workerData?.agents) {
+  void import('../../agents/agents-worker')
+    .then(({ hostAgentsWorker }) => hostAgentsWorker(port, workerData.agents))
+    .catch((error: unknown) => {
+      port.postMessage({
+        kind: 'failed',
+        error: error instanceof Error ? error.message : String(error)
+      })
+      port.close()
+    })
+} else if (port) {
   port.on('message', (request: BotsDbWorkerRequest) => {
     clearIdleShrink()
     port.postMessage(handleBotsDbRequest(request))

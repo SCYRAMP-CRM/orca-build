@@ -92,11 +92,11 @@ export function deleteWorkspaceChatDraftOwners(
     )
   })
 }
-export function deleteProjectChatDrafts(projectId: string, executionHostId: ExecutionHostId): void {
+export function deleteFloorChatDrafts(floorId: string, executionHostId: ExecutionHostId): void {
   deleteWorkspaceChatDraftOwners(
     { owners: [], conversations: [], terminalTabIds: [] },
     (owner) =>
       owner.executionHostId === executionHostId &&
-      getRepoIdFromWorktreeId(owner.workspaceId) === projectId
+      getRepoIdFromWorktreeId(owner.workspaceId) === floorId
   )
 }

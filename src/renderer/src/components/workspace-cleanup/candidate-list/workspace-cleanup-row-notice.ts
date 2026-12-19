@@ -26,7 +26,7 @@ function getCannotDeleteText(
   if (candidate.blockers.includes('folder-repo')) {
     return t(
       'components.workspace.cleanup.row.notGit',
-      'Not a git workspace. Remove the project from Orca instead.'
+      'Not a git workspace. Remove the floor from Orca instead.'
     )
   }
   if (candidate.blockers.includes('ssh-disconnected')) {
@@ -45,7 +45,7 @@ function getCannotDeleteText(
   }
   return t(
     'components.workspace.cleanup.row.mainCheckout',
-    "Can't delete the project's main checkout."
+    "Can't delete the floor's main checkout."
   )
 }
 

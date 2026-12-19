@@ -18,7 +18,7 @@ import { MetadataLineageOperations } from './workspace-lineage/metadata-lineage-
 import { CrossStoreLineagePersistence } from './workspace-lineage/cross-store-lineage-persistence'
 import { FolderParentLineagePersistence } from './workspace-lineage/folder-parent-lineage-persistence'
 import { WorktreeIdentityAdoption } from './workspace-lineage/worktree-identity-adoption'
-import { ProjectCollectionOperations } from './project-catalog/project-collection-operations'
+import { FloorCollectionOperations } from './project-catalog/project-collection-operations'
 import { AutomationPersistence } from './automation-state/automation-persistence'
 import { MobileTabSelectionPersistence } from './profile-preferences/mobile-tab-selection-persistence'
 import { BotPersistence } from './bot-state/bot-persistence'
@@ -37,7 +37,7 @@ import { OrcadMigrationBlobInstallPersistence } from '../migrating-orcad-catalog
 
 export type StoreDomainOperations = WriteSchedulingOperations &
   PrimaryStateWriteOperations &
-  ProjectCollectionOperations &
+  FloorCollectionOperations &
   RepoLifecycleOperations &
   MobileTabSelectionPersistence &
   BotPersistence &
@@ -80,7 +80,7 @@ export type StoreDomains = {
   crossStoreLineage: CrossStoreLineagePersistence
   folderParentLineage: FolderParentLineagePersistence
   worktreeIdentityAdoption: WorktreeIdentityAdoption
-  projects: ProjectCollectionOperations
+  projects: FloorCollectionOperations
   automations: AutomationPersistence
   mobileTabSelections: MobileTabSelectionPersistence
   bots: BotPersistence
@@ -101,7 +101,7 @@ export type StoreDomains = {
 export const STORE_DOMAIN_OPERATION_CLASSES = [
   WriteSchedulingOperations,
   PrimaryStateWriteOperations,
-  ProjectCollectionOperations,
+  FloorCollectionOperations,
   RepoLifecycleOperations,
   MobileTabSelectionPersistence,
   BotPersistence,
@@ -157,7 +157,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
     scheduling
   )
   const metadata = new MetadataLineageOperations(runtime, scheduling, sessions)
-  const projects = new ProjectCollectionOperations(runtime, repos, scheduling, metadata)
+  const floors = new FloorCollectionOperations(runtime, repos, scheduling, metadata)
   const automations = new AutomationPersistence(runtime, flushBarriers, preferences)
   const mobileTabSelections = new MobileTabSelectionPersistence(runtime, scheduling)
   const remoteLayoutSnapshots = new RemoteLayoutSnapshotPersistence(runtime, scheduling)
@@ -191,7 +191,7 @@ export function createStoreDomains(runtime: StoreRuntimeState): StoreDomains {
     crossStoreLineage: new CrossStoreLineagePersistence(runtime, scheduling),
     folderParentLineage: new FolderParentLineagePersistence(runtime, scheduling),
     worktreeIdentityAdoption: new WorktreeIdentityAdoption(runtime, metadata),
-    projects,
+    projects: floors,
     automations,
     mobileTabSelections,
     bots: new BotPersistence(runtime, scheduling),

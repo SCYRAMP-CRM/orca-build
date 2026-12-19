@@ -83,7 +83,7 @@ function inLanes<T>(
   return first === undefined ? work() : host.serialize(first, () => inLanes(host, rest, work))
 }
 
-type Commit = 'forgotten' | 'reopened' | 'refused' | 'worker'
+type Commit = 'forgotten' | 'reopened' | 'refused' | 'worker' | 'merged'
 
 /** Inside every lane nothing can load the chat or start a turn: forget the lineage in one commit. */
 function commitChatDeletion(
@@ -93,6 +93,9 @@ function commitChatDeletion(
 ): Promise<Commit> {
   const sessionIds = records.map((record) => record.sessionId)
   return inLanes(host, sessionIds, async (): Promise<Commit> => {
+    if (host.deps.agentChats?.protectsHistory(chatId)) {
+      return 'merged'
+    }
     if (sessionIds.some(host.hasSession)) {
       return 'reopened'
     }
@@ -235,6 +238,9 @@ export async function deleteOrcaChat(
   if (!chat) {
     return { outcome: 'refused', reason: 'not-found' }
   }
+  if (host.deps.agentChats?.protectsHistory(chat.root)) {
+    return { outcome: 'refused', reason: 'merged' }
+  }
   // A group room routes its messages to each member's session, so a member's chat isn't one to delete.
   if (chat.records.some((record) => isBotGroupMemberSession(record.sessionId))) {
     return { outcome: 'refused', reason: 'group' }
@@ -256,6 +262,9 @@ export async function deleteOrcaChat(
       return { outcome: 'refused', reason: 'unavailable' }
     }
     committed = await commitChatDeletion(host, chat.root, chat.records)
+  }
+  if (committed === 'merged') {
+    return { outcome: 'refused', reason: 'merged' }
   }
   if (committed !== 'forgotten') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }

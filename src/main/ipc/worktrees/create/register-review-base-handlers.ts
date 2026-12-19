@@ -5,8 +5,8 @@ import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import { gitExecFileAsync } from '../../../git/command-runner/git-exec-file'
 import {
-  getLocalProjectGhExecOptions,
-  getLocalProjectGitExecOptions,
+  getLocalFloorGhExecOptions,
+  getLocalFloorGitExecOptions,
   getWorktreeCreatePrefetchGitOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
@@ -54,7 +54,7 @@ export function registerReviewBaseHandlers(
       const connectionId = getRepoRoutingConnectionId(repo)
       const gitExec = async (args: string[]): Promise<{ stdout: string; stderr: string }> => {
         if (!connectionId) {
-          return gitExecFileAsync(args, getLocalProjectGitExecOptions(store, repo))
+          return gitExecFileAsync(args, getLocalFloorGitExecOptions(store, repo))
         }
         throw new SshHostNotServedError(connectionId, SSH_GIT_RECONNECT_MESSAGE)
       }
@@ -62,14 +62,14 @@ export function registerReviewBaseHandlers(
         ? repo.ghAccount
           ? { ghAccount: repo.ghAccount }
           : undefined
-        : getLocalProjectGhExecOptions(store, repo)
+        : getLocalFloorGhExecOptions(store, repo)
       const fetchRemoteTrackingRef = (remote: string, branch: string): Promise<void> =>
         fetchPrHeadTrackingRef(repo, remote, branch, {
-          localGitExecOptions: getLocalProjectGitExecOptions(store, repo)
+          localGitExecOptions: getLocalFloorGitExecOptions(store, repo)
         })
       const fetchPullRequestHeadRef = (remote: string, prNumber: number): Promise<string> =>
         fetchGitHubPullRequestHeadRef(repo, remote, prNumber, {
-          localGitExecOptions: getLocalProjectGitExecOptions(store, repo)
+          localGitExecOptions: getLocalFloorGitExecOptions(store, repo)
         })
 
       // Source Control's push-target ensure asks unprompted; it must not start a stopped distro (E9).

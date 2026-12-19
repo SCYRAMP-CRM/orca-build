@@ -2,18 +2,18 @@ import { type BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type {
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteArgs,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteArgs,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult
 } from '../../../shared/project/project-types'
-import { getProjectHostSetupForRepo } from '../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupForRepo } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import {
-  linkImportedFolderToProject,
+  linkImportedFolderToFloor,
   type RepositoryMetadataOwner
 } from '../../workspaces/catalog/imported-folder-project-link'
 import { readCurrentGitRemoteIdentity } from '../../workspaces/catalog/repo-git-remote-identity'
@@ -22,16 +22,16 @@ import {
   parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/worktree-root-preparation'
-import { updateProjectHostSetupWithProvenKind } from '../../workspaces/catalog/folder-repo-git-conversion'
+import { updateFloorHostSetupWithProvenKind } from '../../workspaces/catalog/folder-repo-git-conversion'
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
 import {
-  ProjectHostSetupCreateIpcArgs,
-  ProjectHostSetupDeleteIpcArgs,
-  ProjectHostSetupExistingFolderIpcArgs,
-  ProjectHostSetupUpdateIpcArgs,
-  parseProjectGroupIpcArgs
+  FloorHostSetupCreateIpcArgs,
+  FloorHostSetupDeleteIpcArgs,
+  FloorHostSetupExistingFolderIpcArgs,
+  FloorHostSetupUpdateIpcArgs,
+  parseFloorGroupIpcArgs
 } from './repo-ipc-arg-schemas'
 import { addLocalRepoFromPath } from './local-repo-registration'
 import { sshHostWithoutServerMessage } from '../../../shared/project/host-setup/project-host-setup-target'
@@ -41,16 +41,16 @@ import {
   assertWslMoveHostSetupWritable
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
-function buildProjectHostSetupResult(store: Store, repo: Repo): ProjectHostSetupResult {
-  const setup = getProjectHostSetupForRepo(store.getProjectHostSetups(), repo)
-  const project = store.getProjects().find((entry) => entry.id === setup.projectId)
-  if (!project) {
+function buildFloorHostSetupResult(store: Store, repo: Repo): FloorHostSetupResult {
+  const setup = getFloorHostSetupForRepo(store.getProjectHostSetups(), repo)
+  const floor = store.getProjects().find((entry) => entry.id === setup.projectId)
+  if (!floor) {
     throw new Error(`Project setup was created without a project record: ${setup.projectId}`)
   }
-  return { project, setup, repo }
+  return { project: floor, setup, repo }
 }
 
-export function registerProjectHostSetupHandlers(
+export function registerFloorHostSetupHandlers(
   mainWindow: BrowserWindow,
   store: Store,
   metadata: RepositoryMetadataOwner,
@@ -58,9 +58,9 @@ export function registerProjectHostSetupHandlers(
 ): void {
   ipc.handle(
     'projectHostSetups:create',
-    (_event, rawArgs: ProjectHostSetupCreateArgs): ProjectHostSetupCreateResult => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectHostSetupCreateIpcArgs,
+    (_event, rawArgs: FloorHostSetupCreateArgs): FloorHostSetupCreateResult => {
+      const args = parseFloorGroupIpcArgs(
+        FloorHostSetupCreateIpcArgs,
         rawArgs,
         'project_host_setup_create_invalid_args'
       )
@@ -76,14 +76,14 @@ export function registerProjectHostSetupHandlers(
 
   ipc.handle(
     'projectHostSetups:update',
-    async (_event, rawArgs: ProjectHostSetupUpdateArgs): Promise<ProjectHostSetupUpdateResult> => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectHostSetupUpdateIpcArgs,
+    async (_event, rawArgs: FloorHostSetupUpdateArgs): Promise<FloorHostSetupUpdateResult> => {
+      const args = parseFloorGroupIpcArgs(
+        FloorHostSetupUpdateIpcArgs,
         rawArgs,
         'project_host_setup_update_invalid_args'
       )
       assertWslMoveHostSetupIdWritable(store, args)
-      const result = await updateProjectHostSetupWithProvenKind(
+      const result = await updateFloorHostSetupWithProvenKind(
         store,
         (setupArgs) => {
           assertWslMoveHostSetupIdWritable(store, setupArgs)
@@ -105,9 +105,9 @@ export function registerProjectHostSetupHandlers(
 
   ipc.handle(
     'projectHostSetups:delete',
-    (_event, rawArgs: ProjectHostSetupDeleteArgs): ProjectHostSetupDeleteResult => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectHostSetupDeleteIpcArgs,
+    (_event, rawArgs: FloorHostSetupDeleteArgs): FloorHostSetupDeleteResult => {
+      const args = parseFloorGroupIpcArgs(
+        FloorHostSetupDeleteIpcArgs,
         rawArgs,
         'project_host_setup_delete_invalid_args'
       )
@@ -123,12 +123,9 @@ export function registerProjectHostSetupHandlers(
 
   ipc.handle(
     'projectHostSetups:setupExistingFolder',
-    async (
-      _event,
-      rawArgs: ProjectHostSetupExistingFolderArgs
-    ): Promise<ProjectHostSetupResult> => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectHostSetupExistingFolderIpcArgs,
+    async (_event, rawArgs: FloorHostSetupExistingFolderArgs): Promise<FloorHostSetupResult> => {
+      const args = parseFloorGroupIpcArgs(
+        FloorHostSetupExistingFolderIpcArgs,
         rawArgs,
         'project_host_setup_invalid_args'
       )
@@ -160,16 +157,16 @@ export function registerProjectHostSetupHandlers(
         result.alreadyExisted || result.repo.gitRemoteIdentity === undefined
           ? await readCurrentGitRemoteIdentity(result.repo)
           : result.repo
-      let aligned: ProjectHostSetupResult
+      let aligned: FloorHostSetupResult
       try {
-        const repo = await linkImportedFolderToProject(
+        const repo = await linkImportedFolderToFloor(
           () => store,
           result.repo,
           folderRemote,
           { ...args, hostId: getRepoExecutionHostId(result.repo) },
           metadata
         )
-        aligned = buildProjectHostSetupResult(store, repo)
+        aligned = buildFloorHostSetupResult(store, repo)
       } catch (err) {
         // Failed linking must not leave a newly registered repo or authorization root.
         if (!result.alreadyExisted) {

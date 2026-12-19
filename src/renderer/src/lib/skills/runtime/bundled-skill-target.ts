@@ -8,7 +8,7 @@ import {
   getManagedOrcadSshTargetId,
   type ManagedOrcadEnvironmentSummary
 } from '../../../../../shared/execution-host/managed-orcad-execution-host'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 /** The host whose Orca skills the Update dialog, badge and nudge plan and update. */
@@ -54,7 +54,7 @@ export function servingExecutionHostId(
 /** Plan where agents run; return null for unresolved owners or WSL. servingExecutionHostId routes SSH through its managed server; omitted means no active workspace, null means unresolved. */
 export function resolveBundledSkillTarget(
   runtimeTarget: RuntimeClientTarget | null,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   activeWorkspaceHostId?: string | null
 ): BundledSkillTarget | null {
   const owner = parseExecutionHostId(activeWorkspaceHostId)
@@ -73,8 +73,8 @@ export function resolveBundledSkillTarget(
   if (runtimeTarget.kind === 'environment') {
     return { kind: 'environment', environmentId: runtimeTarget.environmentId }
   }
-  if (projectRuntime?.status === 'repair-required') {
+  if (floorRuntime?.status === 'repair-required') {
     return null
   }
-  return projectRuntime?.runtime.kind === 'wsl' ? null : { kind: 'local' }
+  return floorRuntime?.runtime.kind === 'wsl' ? null : { kind: 'local' }
 }

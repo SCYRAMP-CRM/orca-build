@@ -5,7 +5,7 @@ import type {
   WslMoveOrchestratorRecord,
   WslMoveOrchestratorState
 } from '../../shared/wsl-move/wsl-move-orchestrator-types'
-import { collectWslProjects } from './wsl-usage-reporter'
+import { collectWslFloors } from './wsl-usage-reporter'
 import { buildWslUsageSnapshot, type WslUsageSnapshotInput } from './wsl-usage-snapshot'
 
 const record = (distro: string, state: WslMoveOrchestratorState): WslMoveOrchestratorRecord => ({
@@ -52,7 +52,7 @@ function snapshot(extra: Partial<WslUsageSnapshotInput>) {
     ],
     wslPackageVersion: null,
     wslAvailableCached: true,
-    projects: collectWslProjects(store, true, () => new Map(), null),
+    projects: collectWslFloors(store, true, () => new Map(), null),
     windowsDriveReposWithWslWorktrees: 0,
     wslHostsGateOpen: true,
     ...extra

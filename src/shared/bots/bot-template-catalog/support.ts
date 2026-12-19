@@ -27,7 +27,7 @@ export const BOT_TEMPLATES_SUPPORT: readonly BotTemplate[] = [
     skills: ['issue-triage'],
     example: [
       '3 new questions in #help since 11 AM. Oldest: SSH remote keeps disconnecting, 2 hours.',
-      '“Can I export a bot?” already has SUP-212.'
+      '“Can I export an agent?” already has SUP-212.'
     ]
   },
   {
@@ -56,7 +56,7 @@ export const BOT_TEMPLATES_SUPPORT: readonly BotTemplate[] = [
     skills: ['feedback-themes'],
     example: [
       'Top theme: pasting in the Windows terminal, 7 people, linked ORC-640.',
-      'New this week: 3 people asked to export a bot.'
+      'New this week: 3 people asked to export an agent.'
     ]
   },
   {

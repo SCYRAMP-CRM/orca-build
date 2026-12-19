@@ -140,7 +140,7 @@ describe('Windows missing Git Bash fallback during spawn preparation', () => {
       ...baseArgs,
       cwd: 'C:\\repo',
       preAdopted: false,
-      projectRuntimeSource: {
+      floorRuntimeSource: {
         kind: 'sent',
         projectRuntime: {
           status: 'resolved',
@@ -162,7 +162,7 @@ describe('Windows missing Git Bash fallback during spawn preparation', () => {
     const wslUncCwd = await resolvePtySpawnStartupTarget({
       ...baseArgs,
       cwd: '\\\\wsl$\\Ubuntu\\home\\dev\\repo',
-      projectRuntimeSource: { kind: 'sent', projectRuntime: undefined }
+      floorRuntimeSource: { kind: 'sent', projectRuntime: undefined }
     })
     expect(wslUncCwd.expectedWslDistro).toBe('Ubuntu')
     expect(wslUncCwd.codexSelectionTarget).toEqual({ runtime: 'wsl', wslDistro: 'Ubuntu' })
@@ -172,14 +172,14 @@ describe('Windows missing Git Bash fallback during spawn preparation', () => {
       ...baseArgs,
       cwd: '/home/dev/repo',
       connectionId: 'ssh-host',
-      projectRuntimeSource: { kind: 'sent', projectRuntime: undefined }
+      floorRuntimeSource: { kind: 'sent', projectRuntime: undefined }
     })
     expect(sshRemote.gitBashAvailable).toBeUndefined()
 
     const localHost = await resolvePtySpawnStartupTarget({
       ...baseArgs,
       cwd: 'C:\\repo',
-      projectRuntimeSource: { kind: 'sent', projectRuntime: undefined }
+      floorRuntimeSource: { kind: 'sent', projectRuntime: undefined }
     })
     expect(localHost.terminalRuntimeOptions.shellOverride).toBe('powershell.exe')
     expect(localHost.gitBashAvailable).toBe(false)

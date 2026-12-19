@@ -1,5 +1,5 @@
 import { useAppStore } from '@/store'
-import { unfoldProjectsSectionForReveal } from './reveal-ancestors'
+import { unfoldFloorsSectionForReveal } from './reveal-ancestors'
 import { clearSidebarListPointerFocus } from './list-pointer-focus'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { activePaneIsCoveredByNativeChat } from '@/components/terminal-pane/chat/native-chat-covered-pane'
@@ -34,7 +34,7 @@ export function focusActiveWorkspaceSurfaceFromSidebar(list: HTMLElement): void 
 }
 
 /** A folded Projects list is hidden and cannot take focus; unfold it, then focus once it lays out. */
-export function focusProjects(list: () => HTMLElement | null): void {
+export function focusFloors(list: () => HTMLElement | null): void {
   const focus = (): void => {
     const element = list()
     element?.focus()
@@ -43,7 +43,7 @@ export function focusProjects(list: () => HTMLElement | null): void {
     element?.setAttribute('data-keyboard-navigation', '')
   }
   const { collapsedGroups, toggleCollapsedGroup } = useAppStore.getState()
-  if (unfoldProjectsSectionForReveal({ collapsedGroups, toggleGroup: toggleCollapsedGroup })) {
+  if (unfoldFloorsSectionForReveal({ collapsedGroups, toggleGroup: toggleCollapsedGroup })) {
     requestAnimationFrame(focus)
   } else {
     focus()

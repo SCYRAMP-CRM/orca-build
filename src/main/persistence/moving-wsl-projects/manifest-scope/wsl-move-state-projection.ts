@@ -17,7 +17,7 @@ import {
 } from '../../../../shared/worktree/host-qualified-identity'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import { getAllWorktreeMetaForHost } from '../../loading-store/worktree-metadata/worktree-identity-metadata'
-import { collectProjectGroups } from '../../migrating-orcad-catalog/source/catalog/orcad-source-catalog'
+import { collectFloorGroups } from '../../migrating-orcad-catalog/source/catalog/orcad-source-catalog'
 import {
   canonicalizeWslMoveValue,
   createWslMoveStringNormalizer,
@@ -159,17 +159,17 @@ export function projectWslMoveState(
     repos: byId(withoutKeys(repos, HOST_BINDINGS.repos)),
     projects: byId(
       withoutKeys(
-        state.projects.flatMap((project) => {
+        state.projects.flatMap((floor) => {
           // Compare only moved members; Windows siblings stay on the desktop.
-          const sourceRepoIds = project.sourceRepoIds.filter((repoId) => scope.repoIds.has(repoId))
-          return sourceRepoIds.length > 0 ? [{ ...project, sourceRepoIds }] : []
+          const sourceRepoIds = floor.sourceRepoIds.filter((repoId) => scope.repoIds.has(repoId))
+          return sourceRepoIds.length > 0 ? [{ ...floor, sourceRepoIds }] : []
         }),
         HOST_BINDINGS.projects
       )
     ),
     folderWorkspaces: byId(withoutKeys(folderWorkspaces, HOST_BINDINGS.folderWorkspaces)),
     projectGroups: byId(
-      withoutKeys(collectProjectGroups(state.projectGroups, groupIds), HOST_BINDINGS.projectGroups)
+      withoutKeys(collectFloorGroups(state.projectGroups, groupIds), HOST_BINDINGS.projectGroups)
     ),
     sparsePresetsByRepo: pickKeys(state.sparsePresetsByRepo, (key) => scope.repoIds.has(key)),
     retiredWorktreeNamesByRepo: pickKeys(state.retiredWorktreeNamesByRepo ?? {}, (key) =>

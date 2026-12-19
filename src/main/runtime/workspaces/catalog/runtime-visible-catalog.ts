@@ -6,24 +6,24 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   createRepoRowExecutionHostLookup,
   resolveWorktreeExecutionHost
 } from '../../../../shared/execution-host/worktree-execution-host-resolution'
-import type { ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../shared/project/project-types'
 import {
   appUserDataPath,
   hiddenRetainedSourceTargetIds,
   visibleFolderWorkspace,
   visibleFolderWorkspaces,
-  visibleProjectCatalog,
-  visibleProjectGroups,
-  visibleProjectHostSetups,
+  visibleFloorCatalog,
+  visibleFloorGroups,
+  visibleFloorHostSetups,
   visibleRepos
 } from '../../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
-import { botsRootFolder, isBotsProjectGroup } from '../../../bots/bot-home'
+import { botsRootFolder, isBotsFloorGroup } from '../../../bots/bot-home'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 
 type CatalogSource = Pick<
@@ -57,32 +57,32 @@ export function runtimeVisibleRepos(store: CatalogSource | null): Repo[] {
   return store ? visibleRepos(catalogStore(store)) : []
 }
 
-export function runtimeVisibleProjectGroups(store: CatalogSource | null): ProjectGroup[] {
+export function runtimeVisibleFloorGroups(store: CatalogSource | null): FloorGroup[] {
   if (!store) {
     return []
   }
   const botsRoot = botsRootFolder()
-  return visibleProjectGroups(catalogStore(store)).filter(
-    (group) => !isBotsProjectGroup(group, botsRoot)
+  return visibleFloorGroups(catalogStore(store)).filter(
+    (group) => !isBotsFloorGroup(group, botsRoot)
   )
 }
 
-export function runtimeVisibleProjectHostSetups(store: CatalogSource | null): ProjectHostSetup[] {
-  return store ? visibleProjectHostSetups(catalogStore(store)) : []
+export function runtimeVisibleFloorHostSetups(store: CatalogSource | null): FloorHostSetup[] {
+  return store ? visibleFloorHostSetups(catalogStore(store)) : []
 }
 
 export function runtimeHiddenRetainedSourceTargetIds(store: CatalogSource | null): string[] {
   return store ? hiddenRetainedSourceTargetIds(appUserDataPath, store.getSshTargets?.() ?? []) : []
 }
 
-export function runtimeVisibleProjectCatalog(
+export function runtimeVisibleFloorCatalog(
   store: CatalogSource | null,
   precomputedHiddenTargets?: readonly string[]
-): { repos: Repo[]; projectGroups: ProjectGroup[]; setups: ProjectHostSetup[] } {
+): { repos: Repo[]; projectGroups: FloorGroup[]; setups: FloorHostSetup[] } {
   if (!store) {
     return { repos: [], projectGroups: [], setups: [] }
   }
-  const catalog = visibleProjectCatalog(
+  const catalog = visibleFloorCatalog(
     catalogStore(store),
     appUserDataPath,
     precomputedHiddenTargets
@@ -90,7 +90,7 @@ export function runtimeVisibleProjectCatalog(
   const botsRoot = botsRootFolder()
   return {
     repos: catalog.repos,
-    projectGroups: catalog.projectGroups.filter((group) => !isBotsProjectGroup(group, botsRoot)),
+    projectGroups: catalog.projectGroups.filter((group) => !isBotsFloorGroup(group, botsRoot)),
     setups: catalog.setups
   }
 }

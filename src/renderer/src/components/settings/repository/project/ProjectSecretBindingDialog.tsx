@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Lock } from 'lucide-react'
 import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-types'
-import type { ProjectSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
+import type { FloorSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import {
@@ -17,16 +17,16 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group'
 import { PROJECT_ENV_NAME_RE } from './parse-dotenv-block'
-import { ProjectSecretBindingFields } from './ProjectSecretBindingFields'
+import { FloorSecretBindingFields } from './ProjectSecretBindingFields'
 import { AwsBrandIcon, OnePasswordBrandIcon } from './SecretProviderIcons'
 
 export type SecretBindingSaveInput = Parameters<typeof window.api.projects.setSecretBinding>[0]
 
-type SelectableSecretProviderKind = Exclude<ProjectSecretProviderKind, 'host-env'>
+type SelectableSecretProviderKind = Exclude<FloorSecretProviderKind, 'host-env'>
 
 const OP_REFERENCE_RE = /^op:\/\/[^/\s]+\/[^/\s]+\/[^/\s]+/
 
-type ProjectSecretBindingDialogProps = {
+type FloorSecretBindingDialogProps = {
   open: boolean
   mode: 'create' | 'edit'
   projectId: string
@@ -35,7 +35,7 @@ type ProjectSecretBindingDialogProps = {
   hostLabel: string
   hasExistingBinding: boolean
   connectors?: ProjectSecretConnectorsConfig
-  initialKind?: ProjectSecretProviderKind
+  initialKind?: FloorSecretProviderKind
   initialReference?: string
   onOpenChange: (open: boolean) => void
   onSave: (args: { name: string; binding: SecretBindingSaveInput | null }) => Promise<void>
@@ -57,7 +57,7 @@ function splitAwsReference(ref: string | undefined): { secretId: string; jsonKey
   return { secretId: ref, jsonKey: '' }
 }
 
-export function ProjectSecretBindingDialog({
+export function FloorSecretBindingDialog({
   open,
   mode,
   projectId,
@@ -71,7 +71,7 @@ export function ProjectSecretBindingDialog({
   onOpenChange,
   onSave,
   onRequestProviderSetup
-}: ProjectSecretBindingDialogProps): React.JSX.Element {
+}: FloorSecretBindingDialogProps): React.JSX.Element {
   const t = useTranslate()
   const awsConnected = connectors?.awsSecretsManager?.enabled === true
   const opConnected = connectors?.onepassword?.enabled === true
@@ -291,7 +291,7 @@ export function ProjectSecretBindingDialog({
             </ToggleGroup>
           </div>
 
-          <ProjectSecretBindingFields
+          <FloorSecretBindingFields
             isCreate={isCreate}
             providerKind={providerKind}
             normalizedName={normalizedName}

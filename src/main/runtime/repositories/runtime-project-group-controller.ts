@@ -1,8 +1,8 @@
 import type {
-  RuntimeProjectGroupDependencies,
+  RuntimeFloorGroupDependencies,
   FolderWorkspaceUpdates
 } from './runtime-project-group-contract'
-export type { RuntimeProjectGroupDependencies } from './runtime-project-group-contract'
+export type { RuntimeFloorGroupDependencies as RuntimeProjectGroupDependencies } from './runtime-project-group-contract'
 import { projectGroupHookOwner } from '../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getEffectiveSetupRunPolicy } from '../../workspace-hooks/effective-hook-config'
 import { getSetupConfig } from '../../../shared/workspace-setup/hooks/orca-hook-setup-config'
@@ -11,9 +11,9 @@ import type { RuntimeGroupFolderCreateInput } from '../workspaces/creation/runti
 import { refuseWslHostWindowsDrivePath } from '../terminal/launch/wsl-host-windows-drive-guard'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import type {
-  ProjectGroup,
-  ProjectGroupMutation,
-  ProjectGroupUpdate
+  FloorGroup,
+  FloorGroupMutation,
+  FloorGroupUpdate
 } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type {
@@ -30,7 +30,7 @@ import { FolderWorkspaceCreateRefusedError } from '../../project-groups/folder-w
 import {
   runtimeVisibleFolderWorkspace,
   runtimeVisibleFolderWorkspaces,
-  runtimeVisibleProjectGroups
+  runtimeVisibleFloorGroups
 } from '../workspaces/catalog/runtime-visible-catalog'
 import {
   assertUniqueIdWhenRequired,
@@ -43,13 +43,13 @@ import type {
 import {
   assertWslMoveRepoWritable,
   isLocalWslMoveRow,
-  shouldDropWslMoveProjectUpdate
+  shouldDropWslMoveFloorUpdate
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
-export class RuntimeProjectGroupController {
-  constructor(private readonly deps: RuntimeProjectGroupDependencies) {}
+export class RuntimeFloorGroupController {
+  constructor(private readonly deps: RuntimeFloorGroupDependencies) {}
 
-  listGroups(): ProjectGroup[] {
+  listGroups(): FloorGroup[] {
     return this.deps.getStore()?.getProjectGroups?.() ?? []
   }
 
@@ -58,8 +58,8 @@ export class RuntimeProjectGroupController {
   }
 
   /** What a client may list; `listGroups`/`listFolderWorkspaces` keep the full store. */
-  listVisibleGroups(): ProjectGroup[] {
-    return runtimeVisibleProjectGroups(this.deps.getStore())
+  listVisibleGroups(): FloorGroup[] {
+    return runtimeVisibleFloorGroups(this.deps.getStore())
   }
 
   listVisibleFolderWorkspaces(): FolderWorkspace[] {
@@ -94,8 +94,8 @@ export class RuntimeProjectGroupController {
     parentPath?: string | null
     connectionId?: string | null
     parentGroupId?: string | null
-    createdFrom?: ProjectGroup['createdFrom']
-  }): Promise<ProjectGroup> {
+    createdFrom?: FloorGroup['createdFrom']
+  }): Promise<FloorGroup> {
     const store = this.deps.getStore()
     if (!store?.createProjectGroup) {
       throw new Error('runtime_unavailable')
@@ -111,7 +111,7 @@ export class RuntimeProjectGroupController {
     return group
   }
 
-  async updateGroup(groupId: string, updates: ProjectGroupUpdate): Promise<ProjectGroup | null> {
+  async updateGroup(groupId: string, updates: FloorGroupUpdate): Promise<FloorGroup | null> {
     const store = this.deps.getStore()
     if (!store?.updateProjectGroup) {
       throw new Error('runtime_unavailable')
@@ -135,7 +135,7 @@ export class RuntimeProjectGroupController {
     return { deleted }
   }
 
-  async updateGroups(mutations: readonly ProjectGroupMutation[]): Promise<ProjectGroup[] | null> {
+  async updateGroups(mutations: readonly FloorGroupMutation[]): Promise<FloorGroup[] | null> {
     const store = this.deps.getStore()
     if (!store?.updateProjectGroups) {
       throw new Error('runtime_unavailable')
@@ -176,8 +176,8 @@ export class RuntimeProjectGroupController {
       throw new FolderWorkspaceCreateRefusedError('runtime_unavailable')
     }
     const createFolder = store.createFolderWorkspace.bind(store)
-    const projectGroups = store.getProjectGroups?.() ?? []
-    const group = projectGroups.find((entry) => entry.id === input.projectGroupId)
+    const floorGroups = store.getProjectGroups?.() ?? []
+    const group = floorGroups.find((entry) => entry.id === input.projectGroupId)
     const folderPath =
       typeof input.folderPath === 'string' && input.folderPath.trim().length > 0
         ? input.folderPath
@@ -193,7 +193,7 @@ export class RuntimeProjectGroupController {
       folderPath,
       projectGroupId: group.id,
       connectionId: input.connectionId ?? group.connectionId ?? null,
-      projectGroups,
+      projectGroups: floorGroups,
       repos: store.getRepos()
     })
     const pathRefusal = folderWorkspacePathRefusal(status)
@@ -250,7 +250,7 @@ export class RuntimeProjectGroupController {
     if (
       existing &&
       isLocalWslMoveRow(existing) &&
-      shouldDropWslMoveProjectUpdate(store, { folderWorkspaceId }, updates)
+      shouldDropWslMoveFloorUpdate(store, { folderWorkspaceId }, updates)
     ) {
       return existing
     }
@@ -261,15 +261,15 @@ export class RuntimeProjectGroupController {
       if (!workspace) {
         return null
       }
-      const projectGroups = store.getProjectGroups?.() ?? []
+      const floorGroups = store.getProjectGroups?.() ?? []
       const status = await getFolderWorkspacePathStatusForPath({
         folderPath: updates.folderPath,
         projectGroupId: workspace.projectGroupId,
         connectionId:
           workspace.connectionId ??
-          projectGroups.find((entry) => entry.id === workspace.projectGroupId)?.connectionId ??
+          floorGroups.find((entry) => entry.id === workspace.projectGroupId)?.connectionId ??
           null,
-        projectGroups,
+        projectGroups: floorGroups,
         repos: store.getRepos()
       })
       assertFolderWorkspacePathUsable(status)

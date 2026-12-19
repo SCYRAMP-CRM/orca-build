@@ -4,10 +4,7 @@ import {
   wslMoveJournalKey
 } from '../../../shared/wsl-move/wsl-move-cutover'
 import type { WslMoveOrchestratorRecord } from '../../../shared/wsl-move/wsl-move-orchestrator-types'
-import {
-  wslMovedProjectKey,
-  type WslMovedProject
-} from '../../../shared/wsl-move/wsl-moved-project'
+import { wslMovedFloorKey, type WslMovedFloor } from '../../../shared/wsl-move/wsl-moved-project'
 import { currentWslMoveOrchestrator } from './wsl-move-orchestrator-start'
 import { readWslMoveOrchestratorRecords } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-orchestrator-store'
 import { scanWslMoveCutovers } from '../../persistence/moving-wsl-projects/cutover-recovery/wsl-move-cutover-journal'
@@ -43,35 +40,31 @@ const COMMITTED_FROM = WSL_MOVE_CUTOVER_PHASES.indexOf('destination-committed')
  * The moved list without the projects the user removed after a replaced distro lacked them. At
  * startup the list is read before the orchestrator exists, so the saved records answer then.
  */
-export async function withoutRemovedWslMovedProjects(
-  projects: WslMovedProject[],
+export async function withoutRemovedWslMovedFloors(
+  floors: WslMovedFloor[],
   userDataPath: string
-): Promise<WslMovedProject[]> {
+): Promise<WslMovedFloor[]> {
   const records =
     currentWslMoveOrchestrator()?.list() ?? (await readWslMoveOrchestratorRecords(userDataPath))
-  return filterRemovedWslMovedProjects(projects, records)
+  return filterRemovedWslMovedFloors(floors, records)
 }
 
-export function filterRemovedWslMovedProjects(
-  projects: WslMovedProject[],
+export function filterRemovedWslMovedFloors(
+  floors: WslMovedFloor[],
   records: readonly WslMoveOrchestratorRecord[]
-): WslMovedProject[] {
+): WslMovedFloor[] {
   const removed = new Set(
     records.flatMap((record) =>
       (record.newDistroProjects?.projects ?? [])
-        .filter((project) => project.removed)
-        .map((project) =>
-          wslMovedProjectKey({ ...project, distro: wslMoveJournalKey(record.distro) })
-        )
+        .filter((floor) => floor.removed)
+        .map((floor) => wslMovedFloorKey({ ...floor, distro: wslMoveJournalKey(record.distro) }))
     )
   )
   return removed.size === 0
-    ? projects
-    : projects.filter(
-        (project) =>
-          !removed.has(
-            wslMovedProjectKey({ ...project, distro: wslMoveJournalKey(project.distro) })
-          )
+    ? floors
+    : floors.filter(
+        (floor) =>
+          !removed.has(wslMovedFloorKey({ ...floor, distro: wslMoveJournalKey(floor.distro) }))
       )
 }
 

@@ -6,10 +6,10 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { adoptEndpointRepo } from '../../../../../../shared/project/catalog/endpoint-catalog-adoption'
 import { applyManualRepoOrder } from '../../../../../../shared/repository/manual-repo-order'
-import { mergeFetchedHostProjectCatalog } from '../../../../../../shared/project/catalog/project-compatibility-host-merge'
+import { mergeFetchedHostFloorCatalog } from '../../../../../../shared/project/catalog/project-compatibility-host-merge'
 import { projectHostSetupProjectionFromRepos } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { RuntimeRpcResponse } from '../../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { buildSidebarProjectCatalog } from '../../../../../../shared/sidebar-list/catalog/sidebar-project-catalog'
+import { buildSidebarFloorCatalog } from '../../../../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 import { fetchPairedServerCatalog } from '../../../../../../shared/sidebar-list/catalog/paired-server-catalog'
 import { group, mainWt, repo } from './sidebar-list-golden-factories.test-fixture'
 import type { SidebarInputsFeedDomain } from '../../../../../../main/runtime/sidebar-inputs/feed/sidebar-inputs-feed'
@@ -53,7 +53,7 @@ export function windowCatalogFromServerAnswers(base: Partial<AppState>): Partial
     mergeFetchedReposForHost(local, fetched, SERVER_HOST_ID),
     SAVED_REPO_ORDER
   )
-  const rows = mergeFetchedHostProjectCatalog({
+  const rows = mergeFetchedHostFloorCatalog({
     previous: { projects: base.projects ?? [], projectHostSetups: base.projectHostSetups ?? [] },
     // An older server answers no project.list, so both sides derive its projection.
     fetched: projectHostSetupProjectionFromRepos(fetched),
@@ -97,12 +97,12 @@ export async function projectCatalogFromWindowState(state: AppState) {
   if (!server) {
     throw new Error('the server answered no repo.list')
   }
-  return buildSidebarProjectCatalog(
+  return buildSidebarFloorCatalog(
     {
       repos: own(state.repos),
       projectGroups: own(state.projectGroups ?? []),
-      projects: (state.projects ?? []).filter((project) =>
-        project.sourceRepoIds.some((id) => own(state.repos).some((entry) => entry.id === id))
+      projects: (state.projects ?? []).filter((floor) =>
+        floor.sourceRepoIds.some((id) => own(state.repos).some((entry) => entry.id === id))
       ),
       setups: (state.projectHostSetups ?? []).filter((setup) => !isServerHost(setup.hostId))
     },

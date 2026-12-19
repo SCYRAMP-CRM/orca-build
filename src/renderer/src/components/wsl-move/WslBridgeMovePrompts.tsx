@@ -59,7 +59,7 @@ export function WslBridgeMovePromptCard({
   }
   return (
     <section
-      aria-label={t('wslMove.bridgePrompt.label', 'Move projects to the {{distro}} host', {
+      aria-label={t('wslMove.bridgePrompt.label', 'Move floors to the {{distro}} host', {
         distro
       })}
       data-testid="wsl-bridge-move-prompt"
@@ -70,10 +70,10 @@ export function WslBridgeMovePromptCard({
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="text-xs font-semibold leading-snug">
             {projects === 1
-              ? t('wslMove.bridgePrompt.titleOne', 'Move 1 project to the {{distro}} host', {
+              ? t('wslMove.bridgePrompt.titleOne', 'Move 1 floor to the {{distro}} host', {
                   distro
                 })
-              : t('wslMove.bridgePrompt.titleMany', 'Move {{n}} projects to the {{distro}} host', {
+              : t('wslMove.bridgePrompt.titleMany', 'Move {{n}} floors to the {{distro}} host', {
                   n: projects,
                   distro
                 })}
@@ -84,7 +84,7 @@ export function WslBridgeMovePromptCard({
           <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'wslMove.bridgePrompt.waits',
-              "Projects with running work can't move until it ends. Orca won't stop it for you."
+              "Floors with running work can't move until it ends. Orca won't stop it for you."
             )}
           </p>
           <div className="flex flex-wrap gap-1.5">

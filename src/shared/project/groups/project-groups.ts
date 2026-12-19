@@ -1,29 +1,31 @@
 import { getDefaultRepoHookSettings } from '../../workspace-setup/repo-hook-settings-defaults'
+import { WorkspaceHookSettingsSchema } from '../../workspace-setup/hooks/workspace-hook-settings-schema'
+import { isPlainObject } from '../../floor/floor-legacy-keys'
 import { normalizeExecutionHostId } from '../../execution-host/execution-host'
-import type { ProjectGroup, ProjectGroupCreatedFrom } from './project-group-types'
+import type { FloorGroup, FloorGroupCreatedFrom } from './project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import { createNonSecureContextUuid } from '../../identifiers/non-secure-context-uuid'
 
 export const UNGROUPED_PROJECT_GROUP_KEY = 'project-group:ungrouped'
 
-export function normalizeProjectGroupName(name: string, fallback = 'Untitled group'): string {
+export function normalizeFloorGroupName(name: string, fallback = 'Untitled group'): string {
   const trimmed = name.trim()
   return trimmed.length > 0 ? trimmed : fallback
 }
 
-export function createProjectGroup(input: {
+export function createFloorGroup(input: {
   name: string
   parentPath?: string | null
   connectionId?: string | null
   parentGroupId?: string | null
-  createdFrom: ProjectGroupCreatedFrom
+  createdFrom: FloorGroupCreatedFrom
   tabOrder: number
   now?: number
-}): ProjectGroup {
+}): FloorGroup {
   const now = input.now ?? Date.now()
   return {
     id: createNonSecureContextUuid(),
-    name: normalizeProjectGroupName(input.name),
+    name: normalizeFloorGroupName(input.name),
     parentPath: input.parentPath ?? null,
     connectionId: input.connectionId ?? null,
     parentGroupId: input.parentGroupId ?? null,
@@ -36,42 +38,45 @@ export function createProjectGroup(input: {
   }
 }
 
-export function normalizeProjectGroups(value: unknown): ProjectGroup[] {
+function floorGroupHooks(value: unknown): FloorGroup['hookSettings'] {
+  if (!isPlainObject(value)) {
+    return undefined
+  }
+  const defaults = getDefaultRepoHookSettings()
+  const settings = {
+    ...defaults,
+    ...value,
+    scripts: { ...defaults.scripts, ...(isPlainObject(value.scripts) ? value.scripts : {}) }
+  }
+  // Keep fields written by a newer host when the settings this version understands are valid.
+  return WorkspaceHookSettingsSchema.safeParse(settings).success ? settings : undefined
+}
+
+export function normalizeFloorGroups(value: unknown): FloorGroup[] {
   if (!Array.isArray(value)) {
     return []
   }
-  const groups: ProjectGroup[] = []
+  const groups: FloorGroup[] = []
   const seen = new Set<string>()
-  for (const candidate of value) {
-    if (!candidate || typeof candidate !== 'object') {
+  for (const raw of value) {
+    if (!isPlainObject(raw)) {
       continue
     }
-    const raw = candidate as Partial<ProjectGroup>
     if (typeof raw.id !== 'string' || seen.has(raw.id)) {
       continue
     }
     seen.add(raw.id)
     const now = Date.now()
-    const executionHostId = normalizeExecutionHostId(raw.executionHostId)
+    const executionHostId = normalizeExecutionHostId(
+      typeof raw.executionHostId === 'string' ? raw.executionHostId : null
+    )
+    const hookSettings = floorGroupHooks(raw.hookSettings)
     groups.push({
       id: raw.id,
-      name: normalizeProjectGroupName(typeof raw.name === 'string' ? raw.name : ''),
-      ...(raw.hookSettings
-        ? {
-            hookSettings: {
-              ...getDefaultRepoHookSettings(),
-              ...raw.hookSettings,
-              scripts: { ...getDefaultRepoHookSettings().scripts, ...raw.hookSettings.scripts }
-            }
-          }
-        : {}),
+      name: normalizeFloorGroupName(typeof raw.name === 'string' ? raw.name : ''),
+      ...(hookSettings ? { hookSettings } : {}),
       parentPath: typeof raw.parentPath === 'string' ? raw.parentPath : null,
-      connectionId:
-        typeof raw.connectionId === 'string'
-          ? raw.connectionId
-          : raw.connectionId === null
-            ? null
-            : null,
+      connectionId: typeof raw.connectionId === 'string' ? raw.connectionId : null,
       parentGroupId: typeof raw.parentGroupId === 'string' ? raw.parentGroupId : null,
       createdFrom:
         raw.createdFrom === 'manual' ||
@@ -105,7 +110,7 @@ export function normalizeProjectGroups(value: unknown): ProjectGroup[] {
   return groups
 }
 
-export function clearMissingProjectGroupMemberships(repos: Repo[], groups: ProjectGroup[]): Repo[] {
+export function clearMissingFloorGroupMemberships(repos: Repo[], groups: FloorGroup[]): Repo[] {
   const groupIds = new Set(groups.map((group) => group.id))
   return repos.map((repo) =>
     repo.projectGroupId && !groupIds.has(repo.projectGroupId)
@@ -114,12 +119,12 @@ export function clearMissingProjectGroupMemberships(repos: Repo[], groups: Proje
   )
 }
 
-export type ProjectGroupChildIndex = ReadonlyMap<string, string[]>
+export type FloorGroupChildIndex = ReadonlyMap<string, string[]>
 
 /** Build once and reuse when collecting subtrees for more than one root. */
-export function buildProjectGroupChildIndex(
-  groups: readonly Pick<ProjectGroup, 'id' | 'parentGroupId'>[]
-): ProjectGroupChildIndex {
+export function buildFloorGroupChildIndex(
+  groups: readonly Pick<FloorGroup, 'id' | 'parentGroupId'>[]
+): FloorGroupChildIndex {
   const childGroupsByParentId = new Map<string, string[]>()
   for (const group of groups) {
     if (!group.parentGroupId) {
@@ -132,15 +137,15 @@ export function buildProjectGroupChildIndex(
   return childGroupsByParentId
 }
 
-export function getProjectGroupSubtreeIds(
-  groups: readonly Pick<ProjectGroup, 'id' | 'parentGroupId'>[],
+export function getFloorGroupSubtreeIds(
+  groups: readonly Pick<FloorGroup, 'id' | 'parentGroupId'>[],
   rootGroupId: string
 ): Set<string> {
-  return collectProjectGroupSubtreeIds(buildProjectGroupChildIndex(groups), rootGroupId)
+  return collectFloorGroupSubtreeIds(buildFloorGroupChildIndex(groups), rootGroupId)
 }
 
-export function collectProjectGroupSubtreeIds(
-  childGroupsByParentId: ProjectGroupChildIndex,
+export function collectFloorGroupSubtreeIds(
+  childGroupsByParentId: FloorGroupChildIndex,
   rootGroupId: string
 ): Set<string> {
   const subtreeIds = new Set<string>()
@@ -160,7 +165,7 @@ export function collectProjectGroupSubtreeIds(
 }
 
 /** Use explicit group rank, else global repo rank, so drag midpoint math and sidebar order agree. */
-export function getEffectiveProjectGroupManualRank(
+export function getEffectiveFloorGroupManualRank(
   repo: Pick<Repo, 'id' | 'projectGroupOrder'> | undefined,
   repoOrderRankById?: ReadonlyMap<string, number>,
   siblingFallbackIndex?: number
@@ -182,7 +187,7 @@ export function getEffectiveProjectGroupManualRank(
   return Number.POSITIVE_INFINITY
 }
 
-export function getNextProjectGroupOrder(repos: readonly Repo[], groupId: string | null): number {
+export function getNextFloorGroupOrder(repos: readonly Repo[], groupId: string | null): number {
   let max = -1
   for (const repo of repos) {
     if ((repo.projectGroupId ?? null) !== groupId) {
@@ -197,8 +202,11 @@ export function getNextProjectGroupOrder(repos: readonly Repo[], groupId: string
 }
 
 /** Deduplicate group IDs in first-seen order with last-copy values, matching id-keyed lookup behavior across host copies (#30045). */
-export function getDistinctProjectGroups<T extends Pick<ProjectGroup, 'id'>>(
-  projectGroups: readonly T[]
+export function getDistinctFloorGroups<T extends Pick<FloorGroup, 'id'>>(
+  floorGroups: readonly T[]
 ): T[] {
-  return [...new Map(projectGroups.map((group) => [group.id, group])).values()]
+  return [...new Map(floorGroups.map((group) => [group.id, group])).values()]
 }
+
+/** Compatibility for existing mobile and extension clients. */
+export { buildFloorGroupChildIndex as buildProjectGroupChildIndex }

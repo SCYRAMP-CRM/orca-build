@@ -1,11 +1,11 @@
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 
 type LocalPreflightContextKeyInput =
   | {
       wslDistro?: string | null
       wslDefault?: boolean
       runtimeContextKey?: string
-      projectRuntime?: ProjectExecutionRuntimeResolution
+      projectRuntime?: FloorExecutionRuntimeResolution
     }
   | undefined
 

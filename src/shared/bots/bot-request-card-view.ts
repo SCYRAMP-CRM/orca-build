@@ -9,7 +9,7 @@ export const BOT_REQUEST_CARD_COPY = {
   asked: 'Asked',
   handedTo: 'Handed to',
   paused: '{{bot}} is paused.',
-  botsOff: 'Bots are off.',
+  botsOff: 'Agents are off.',
   couldNotTake: "{{bot}} couldn't take it."
 } as const
 

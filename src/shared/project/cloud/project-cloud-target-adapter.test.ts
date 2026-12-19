@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import {
-  resolveCloudBotProjectPolicy,
-  unifyLegacyCloudProject
-} from './project-cloud-target-adapter'
+import { resolveCloudBotFloorPolicy, unifyLegacyCloudFloor } from './project-cloud-target-adapter'
 
 describe('Cloud Project alignment adapter', () => {
   it('collapses legacy Cloud environment + CloudApiProject into one unified Project', () => {
-    const project = unifyLegacyCloudProject({
+    const floor = unifyLegacyCloudFloor({
       environment: {
         id: 'env_1',
         name: 'Acme Cloud Env',
@@ -30,15 +27,15 @@ describe('Cloud Project alignment adapter', () => {
       now: 12345
     })
 
-    expect(project.id).toBe('proj_acme')
-    expect(project.displayName).toBe('Acme Platform')
-    expect(project.isStandalone).toBe(true)
-    expect(project.members?.map((m) => m.displayName)).toEqual(['api', 'sdk'])
-    expect(project.config?.secretDeclarations?.map((d) => d.name)).toEqual([
+    expect(floor.id).toBe('proj_acme')
+    expect(floor.displayName).toBe('Acme Platform')
+    expect(floor.isStandalone).toBe(true)
+    expect(floor.members?.map((m) => m.displayName)).toEqual(['api', 'sdk'])
+    expect(floor.config?.secretDeclarations?.map((d) => d.name)).toEqual([
       'NPM_TOKEN',
       'DATABASE_URL'
     ])
-    expect(project.cloudTarget).toEqual({
+    expect(floor.cloudTarget).toEqual({
       machineSize: 'large',
       region: 'iad1',
       activeBuildId: 'build_42',
@@ -48,8 +45,8 @@ describe('Cloud Project alignment adapter', () => {
     })
 
     // Cloud Bot policy excludes ambient secrets and includes all Project git repos.
-    const policy = resolveCloudBotProjectPolicy({
-      project,
+    const policy = resolveCloudBotFloorPolicy({
+      project: floor,
       botSecretGrants: ['NPM_TOKEN', 'AMBIENT_PERSONAL_KEY']
     })
     expect(policy.primaryRepos.map((r) => r.displayName)).toEqual(['api', 'sdk'])

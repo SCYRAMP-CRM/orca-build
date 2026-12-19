@@ -35,7 +35,7 @@ import { retireOrcadDaemonIfIdle } from '../daemon/orcad-daemon-retirement'
 import { assertWorkspaceAcceptsNewPty } from '../../ipc/pty/host-env/spawn-cwd'
 import {
   loadWslMoveFence,
-  WslMoveProjectFencedError
+  WslMoveFloorFencedError
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import type { ProviderRelayListResult } from '../../daemon/protocol/daemon-provider-relay-protocol'
 
@@ -504,18 +504,18 @@ describe.skipIf(process.platform === 'win32')('managed kept-chat census', () => 
       expect(listProcesses).toHaveBeenLastCalledWith({ ptyIds: ['pty-a'], targetOwnerOnly: true })
       await expect(
         assertWorkspaceAcceptsNewPty(undefined, undefined, 'dead', fencedCwd)
-      ).rejects.toBeInstanceOf(WslMoveProjectFencedError)
+      ).rejects.toBeInstanceOf(WslMoveFloorFencedError)
       const callsBefore = listProcesses.mock.calls.length
       await expect(
         assertWorkspaceAcceptsNewPty(undefined, undefined, undefined, fencedCwd)
-      ).rejects.toBeInstanceOf(WslMoveProjectFencedError)
+      ).rejects.toBeInstanceOf(WslMoveFloorFencedError)
       expect(listProcesses).toHaveBeenCalledTimes(callsBefore)
 
       await disconnectDaemon()
       await expect(listLiveDaemonPtyIds(['pty-a'])).resolves.toBeNull()
       await expect(
         assertWorkspaceAcceptsNewPty(undefined, undefined, 'pty-a', fencedCwd)
-      ).rejects.toBeInstanceOf(WslMoveProjectFencedError)
+      ).rejects.toBeInstanceOf(WslMoveFloorFencedError)
     } finally {
       loadWslMoveFence(fixture.dir)
     }

@@ -50,7 +50,7 @@ export default function SuppressExternalWorktreeInboxDialog({
         <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           {t(
             'auto.components.sidebar.SuppressExternalWorktreeInboxDialog.1f8a5d9e73',
-            'You can turn this back on later from project settings.'
+            'You can turn this back on later from floor settings.'
           )}
           <button
             type="button"

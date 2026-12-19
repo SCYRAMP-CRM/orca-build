@@ -8,7 +8,7 @@ import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { SettingsBadge } from '../../form-controls/SettingsFormControls'
 
-type ProjectMemberCardProps = {
+type FloorMemberCardProps = {
   member: ProjectMember
   displayPath?: string
   remoteCanonicalKey?: string
@@ -71,7 +71,7 @@ function recognizeGitRemote(canonicalKey: string | undefined): RecognizedRemote 
   return { providerLabel: host, repoSlug: slug, url }
 }
 
-export function ProjectMemberCard({
+export function FloorMemberCard({
   member,
   displayPath,
   remoteCanonicalKey,
@@ -80,7 +80,7 @@ export function ProjectMemberCard({
   saving,
   onRemove,
   onUpdateDefaults
-}: ProjectMemberCardProps): React.JSX.Element {
+}: FloorMemberCardProps): React.JSX.Element {
   const t = useTranslate()
   const [remoteDraft, setRemoteDraft] = useState(member.defaultRemote ?? '')
   const [baseBranchDraft, setBaseBranchDraft] = useState(member.defaultBaseBranch ?? '')
@@ -109,11 +109,11 @@ export function ProjectMemberCard({
   const removeDisabledReason = isAnchor
     ? t(
         'settings.project.members.anchorRemoveDisabled',
-        'The initial repository anchors this project and cannot be removed.'
+        'The initial repository anchors this floor and cannot be removed.'
       )
     : t(
         'settings.project.members.lastMemberRemoveDisabled',
-        'A project must include at least one repository or folder.'
+        'A floor must include at least one repository or folder.'
       )
 
   return (

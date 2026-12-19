@@ -99,7 +99,7 @@ export function AutomationListExternalRow({
     intlLocale
   ).label
   const hostLabel = externalAutomationHostLabel(entry, t)
-  const projectLabel = entry.job.workdir ?? providerLabel
+  const floorLabel = entry.job.workdir ?? providerLabel
   const nextRunLabel = entry.job.enabled
     ? formatExternalDate(entry.job.nextRunAt, relativeNow, t, intlLocale, formatAutomationNextRun)
     : t('auto.components.automations.AutomationsPage.paused', 'Paused')
@@ -154,8 +154,8 @@ export function AutomationListExternalRow({
               </span>
             </span>
           </span>
-          <span className="min-w-0 truncate text-muted-foreground" title={projectLabel}>
-            {projectLabel}
+          <span className="min-w-0 truncate text-muted-foreground" title={floorLabel}>
+            {floorLabel}
           </span>
           {showHost ? (
             <span className="min-w-0 truncate text-muted-foreground" title={hostLabel}>

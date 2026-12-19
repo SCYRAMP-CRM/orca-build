@@ -9,18 +9,18 @@ import type { WslHostWindowsPathAccess } from '@/lib/files/os-open/windows-path-
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export type SidebarProjectDropPathResolution =
+export type SidebarFloorDropPathResolution =
   | { status: 'ready'; path: string }
   | { status: 'empty' }
   | { status: 'multiple'; count: number }
 
-export type SidebarProjectDropAffordance =
+export type SidebarFloorDropAffordance =
   | { visible: false }
   | { visible: true; tone: 'ready' | 'blocked' | 'busy'; label: string; description: string }
 
-export function resolveSidebarProjectDropPath(
+export function resolveSidebarFloorDropPath(
   paths: readonly string[]
-): SidebarProjectDropPathResolution {
+): SidebarFloorDropPathResolution {
   const usablePaths = paths.filter((path) => path.length > 0)
   if (usablePaths.length === 0) {
     return { status: 'empty' }
@@ -38,7 +38,7 @@ export function getFocusedDropRuntimeId(
   return settings?.activeRuntimeEnvironmentId?.trim() || null
 }
 
-export type SidebarProjectDropRoute =
+export type SidebarFloorDropRoute =
   | { kind: 'local'; path: string }
   /** The dropped folder is inside a WSL host's distro: that host owns it, whatever is focused. */
   | { kind: 'wsl-host'; hostId: ExecutionHostId; linuxPath: string }
@@ -46,15 +46,15 @@ export type SidebarProjectDropRoute =
   | { kind: 'windows-drive-on-wsl-host'; distro: string; path: string }
   | { kind: 'runtime-focused' }
 
-export function routeSidebarProjectDrop(args: {
+export function routeSidebarFloorDrop(args: {
   path: string
   focusedRuntimeId: string | null
   wslHosts: readonly WslHostWindowsPathAccess[]
-}): SidebarProjectDropRoute {
+}): SidebarFloorDropRoute {
   // With WSL hosts on, `\\wsl.localhost\<any distro>\mnt\c\…` routes as its drive path; off, it stays a UNC project.
   const drivePath = args.wslHosts.length > 0 ? windowsPathOfWslDrvfsUncPath(args.path) : null
   if (drivePath) {
-    return routeSidebarProjectDrop({ ...args, path: drivePath })
+    return routeSidebarFloorDrop({ ...args, path: drivePath })
   }
   for (const host of args.wslHosts) {
     const linuxPath = host.access.fromWindows(args.path)
@@ -76,14 +76,14 @@ export function routeSidebarProjectDrop(args: {
 }
 
 /** A focused server refuses drops, unless a WSL host could own the folder (a `\\wsl.localhost` drop). */
-export function isSidebarProjectDropRefusedByFocus(
+export function isSidebarFloorDropRefusedByFocus(
   focusedRuntimeId: string | null,
   wslHosts: readonly WslHostWindowsPathAccess[]
 ): boolean {
   return focusedRuntimeId !== null && wslHosts.length === 0
 }
 
-export function getSidebarProjectDropAffordance(
+export function getSidebarFloorDropAffordance(
   args: {
     isDragOver: boolean
     isHandlingDrop: boolean
@@ -92,7 +92,7 @@ export function getSidebarProjectDropAffordance(
     wslDropsOnly?: boolean
   },
   t: Translate = translate
-): SidebarProjectDropAffordance {
+): SidebarFloorDropAffordance {
   if (!args.isDragOver && !args.isHandlingDrop) {
     return { visible: false }
   }
@@ -103,7 +103,7 @@ export function getSidebarProjectDropAffordance(
       label: t('auto.components.sidebar.sidebar.project.drop.18d3cf40e9', 'Checking folder'),
       description: t(
         'auto.components.sidebar.sidebar.project.drop.d0f8943f8b',
-        'Preparing the project add flow'
+        'Preparing the floor add flow'
       )
     }
   }
@@ -114,7 +114,7 @@ export function getSidebarProjectDropAffordance(
       label: t('auto.components.sidebar.sidebar.project.drop.e344666fb8', 'Server runtime active'),
       description: t(
         'auto.components.sidebar.sidebar.project.drop.740e8d0d46',
-        'Use Add Project for host paths'
+        'Use Add Floor for host paths'
       )
     }
   }
@@ -124,7 +124,7 @@ export function getSidebarProjectDropAffordance(
       tone: 'ready',
       label: t(
         'auto.components.sidebar.sidebar.project.drop.wslFolder',
-        'Drop a WSL folder to add project'
+        'Drop a WSL folder to add floor'
       ),
       description: t(
         'auto.components.sidebar.sidebar.project.drop.wslFolderDescription',
@@ -135,10 +135,7 @@ export function getSidebarProjectDropAffordance(
   return {
     visible: true,
     tone: 'ready',
-    label: t(
-      'auto.components.sidebar.sidebar.project.drop.ffc769ca29',
-      'Drop folder to add project'
-    ),
+    label: t('auto.components.sidebar.sidebar.project.drop.ffc769ca29', 'Drop folder to add floor'),
     description: t(
       'auto.components.sidebar.sidebar.project.drop.669e12dd97',
       'Local folders and Git repositories'

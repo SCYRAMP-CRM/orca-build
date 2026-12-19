@@ -3,26 +3,26 @@ import { translate } from '@/i18n/i18n'
 import { callBotRpc, type BotOnHost, type BotRef } from '@/lib/bot-hosts'
 import type {
   BotOwnSkillsView,
-  BotSkillProjectView
+  BotSkillFloorView
 } from '../../../../../shared/bots/bot-skill-projects'
 
 /** The projects' skills as the bot's host reads them: its projects are that host's. */
-export function scanBotSkillProjects(
+export function scanBotSkillFloors(
   bot: BotOnHost,
   repoIds: readonly string[]
-): Promise<BotSkillProjectView[]> {
-  return callBotRpc<{ projects: BotSkillProjectView[] }>(bot, 'bots.skillProjects.scan', {
+): Promise<BotSkillFloorView[]> {
+  return callBotRpc<{ projects: BotSkillFloorView[] }>(bot, 'bots.skillProjects.scan', {
     repoIds
   }).then((answer) => answer.projects)
 }
 
 /** The projects' skills, read again whenever the list changes; null until the first read lands. */
-export function useBotSkillProjects(
+export function useBotSkillFloors(
   bot: BotOnHost,
   repoIds: readonly string[],
   enabled = true
-): Map<string, BotSkillProjectView> | null {
-  const [views, setViews] = useState<Map<string, BotSkillProjectView> | null>(null)
+): Map<string, BotSkillFloorView> | null {
+  const [views, setViews] = useState<Map<string, BotSkillFloorView> | null>(null)
   const key = repoIds.join('\n')
   const { hostId } = bot
   useEffect(() => {
@@ -31,10 +31,10 @@ export function useBotSkillProjects(
     }
     let current = true
     const ids = key ? key.split('\n') : []
-    void scanBotSkillProjects({ hostId }, ids)
-      .then((projects) => {
+    void scanBotSkillFloors({ hostId }, ids)
+      .then((floors) => {
         if (current) {
-          setViews(new Map(projects.map((project) => [project.repoId, project])))
+          setViews(new Map(floors.map((floor) => [floor.repoId, floor])))
         }
       })
       .catch(() => {
@@ -80,11 +80,11 @@ export function useBotOwnSkills(
 /** What a bot loads skills from, as a names line lists it: its own skills, when it has any, then its projects. */
 export function botSkillSourceNames(
   own: BotOwnSkillsView | null | undefined,
-  projectNames: readonly string[]
+  floorNames: readonly string[]
 ): string[] {
   const hasOwn = own ? own.skills.length + own.agentOnly.length > 0 : false
   return [
     ...(hasOwn ? [translate('settings.bots.skills.ownShort', 'Own skills')] : []),
-    ...projectNames
+    ...floorNames
   ]
 }

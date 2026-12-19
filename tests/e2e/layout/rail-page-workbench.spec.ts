@@ -457,7 +457,7 @@ test('Tasks keeps remote repo selection available in its header', async ({ orcaP
   await expect(remote.getByText(/Example remote host/)).toBeVisible()
   await remote.click()
   await orcaPage.keyboard.press('Escape')
-  await expect(header.getByRole('combobox')).toHaveText('All projects')
+  await expect(header.getByRole('combobox')).toHaveText('All floors')
   await expect(header.getByText(/GitHub · .*Example remote host/)).toBeVisible()
   await expect(root.getByRole('status', { name: /Example remote host disconnected/ })).toBeVisible()
   await orcaPage.screenshot({ path: info.outputPath('tasks-example-remote-host.png') })
@@ -590,7 +590,7 @@ test('Tasks switches provider controls within the same header and toolbar', asyn
   await wideIssueSearch.pressSequentially('example')
   await expect(wideIssueSearch).toHaveValue('example')
   await expect(wideIssueSearch).toBeFocused()
-  await toolbar.getByRole('radio', { name: 'Projects', exact: true }).click()
+  await toolbar.getByRole('radio', { name: 'Floors', exact: true }).click()
   const linearSearch = toolbar.getByRole('textbox')
   await linearSearch.fill('Example project')
   await linearSearch.press('Enter')
@@ -678,7 +678,7 @@ test('Narrow Tasks keeps Linear search composition and keyboard Clear usable', a
   }
   await closeSearch.click()
   await expect(search).toBeFocused()
-  await toolbar.getByRole('radio', { name: 'Projects', exact: true }).focus()
+  await toolbar.getByRole('radio', { name: 'Floors', exact: true }).focus()
   await orcaPage.keyboard.press('Enter')
   for (const provider of ['linear', 'jira']) {
     if (provider === 'jira') {

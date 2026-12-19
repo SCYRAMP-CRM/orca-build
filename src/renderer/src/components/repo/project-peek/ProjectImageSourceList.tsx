@@ -13,7 +13,7 @@ import {
 } from '../../../../../shared/repository/appearance/repo-icon'
 import { useRepositoryIconImagePicks } from '../../settings/repository/identity/use-repository-icon-image-picks'
 import { RepoIconGlyph } from '../repo-icon'
-import type { ProjectRemoteDisplay } from './project-remote-display'
+import type { FloorRemoteDisplay } from './project-remote-display'
 
 type FetchStatus = 'idle' | 'fetching' | 'invalid' | 'notFound'
 
@@ -109,7 +109,7 @@ function SourceRow({
 }
 
 /** Image icon sources as one list: GitHub avatar, website icon, uploaded PNG. */
-export function ProjectImageSourceList({
+export function FloorImageSourceList({
   repo,
   remote,
   loadingGitHub,
@@ -117,7 +117,7 @@ export function ProjectImageSourceList({
   onSetIcon
 }: {
   repo: Repo
-  remote: ProjectRemoteDisplay | null
+  remote: FloorRemoteDisplay | null
   loadingGitHub: boolean
   onUseGitHubAvatar: () => void
   onSetIcon: (repoIcon: RepoIcon | null) => void

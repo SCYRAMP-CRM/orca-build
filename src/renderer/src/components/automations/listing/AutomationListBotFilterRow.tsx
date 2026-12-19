@@ -12,7 +12,7 @@ export function useRemoveBotFilterLabel(): (name: string) => string {
     `${t(
       'auto.components.automations.AutomationListFilterMenu.removeFilter',
       'Remove {{value0}} filter',
-      { value0: t('auto.components.automations.AutomationListFilterMenu.bot', 'Bot') }
+      { value0: t('auto.components.automations.AutomationListFilterMenu.bot', 'Agent') }
     )}: ${name}`
 }
 
@@ -31,7 +31,7 @@ export function BotFilterMenuRow({
       <TooltipTrigger asChild>
         <DropdownMenuItem aria-label={removeLabel(name)} onSelect={onClear}>
           <span className="min-w-0 truncate">
-            {t('auto.components.automations.AutomationListFilterMenu.bot', 'Bot')}: {name}
+            {t('auto.components.automations.AutomationListFilterMenu.bot', 'Agent')}: {name}
           </span>
           <X className={MENU_SUB_TRIGGER_CHEVRON_CLASS} aria-hidden />
         </DropdownMenuItem>

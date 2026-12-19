@@ -8,7 +8,7 @@ import {
   parseExecutionHostId
 } from '../../execution-host/execution-host'
 
-export const ProjectProviderIdentity = lazyZodSchema(() =>
+export const FloorProviderIdentity = lazyZodSchema(() =>
   z.object({
     provider: z.literal('github'),
     owner: requiredString('Missing project owner'),
@@ -29,10 +29,10 @@ export const RequestedHostId = requiredString('Missing host ID').transform((valu
   return parseExecutionHostId(hostId)?.kind === 'runtime' ? LOCAL_EXECUTION_HOST_ID : hostId
 })
 
-export const ProjectHostSetupExistingFolder = lazyZodSchema(() =>
+export const FloorHostSetupExistingFolder = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
-    projectProviderIdentity: ProjectProviderIdentity.optional(),
+    projectProviderIdentity: FloorProviderIdentity.optional(),
     hostId: RequestedHostId,
     path: requiredString('Missing project path'),
     kind: z.enum(['git', 'folder']).optional(),
@@ -41,10 +41,10 @@ export const ProjectHostSetupExistingFolder = lazyZodSchema(() =>
   })
 )
 
-export const ProjectHostSetupClone = lazyZodSchema(() =>
+export const FloorHostSetupClone = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
-    projectProviderIdentity: ProjectProviderIdentity.optional(),
+    projectProviderIdentity: FloorProviderIdentity.optional(),
     hostId: RequestedHostId,
     url: requiredString('Missing clone URL'),
     destination: requiredString('Missing clone destination'),
@@ -65,7 +65,7 @@ export const LocalWindowsRuntimePreference = lazyZodSchema(() =>
   ])
 )
 
-const ProjectMemberRpc = lazyZodSchema(() =>
+const FloorMemberRpc = lazyZodSchema(() =>
   z.object({
     id: requiredString('Missing member ID'),
     displayName: requiredString('Missing member display name'),
@@ -87,7 +87,7 @@ const ProjectMemberRpc = lazyZodSchema(() =>
   })
 )
 
-const ProjectSecretDeclarationRpc = lazyZodSchema(() =>
+const FloorSecretDeclarationRpc = lazyZodSchema(() =>
   z.object({
     name: requiredString('Missing secret name'),
     description: OptionalString,
@@ -96,11 +96,11 @@ const ProjectSecretDeclarationRpc = lazyZodSchema(() =>
   })
 )
 
-const ProjectConfigRpc = lazyZodSchema(() =>
+const FloorConfigRpc = lazyZodSchema(() =>
   z.object({
     instructionsPath: OptionalString,
     envVars: z.record(z.string(), z.string()).optional(),
-    secretDeclarations: z.array(ProjectSecretDeclarationRpc).max(100).optional(),
+    secretDeclarations: z.array(FloorSecretDeclarationRpc).max(100).optional(),
     secretConnectors: z
       .object({
         awsSecretsManager: z
@@ -148,21 +148,21 @@ const ProjectConfigRpc = lazyZodSchema(() =>
   })
 )
 
-export const ProjectUpdate = lazyZodSchema(() =>
+export const FloorUpdate = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
     updates: z.object({
       displayName: OptionalString,
       badgeColor: OptionalString,
       shortCode: OptionalString,
-      members: z.array(ProjectMemberRpc).max(128).optional(),
-      config: ProjectConfigRpc.optional(),
+      members: z.array(FloorMemberRpc).max(128).optional(),
+      config: FloorConfigRpc.optional(),
       localWindowsRuntimePreference: LocalWindowsRuntimePreference.optional()
     })
   })
 )
 
-export const ProjectHostSetupCreate = lazyZodSchema(() =>
+export const FloorHostSetupCreate = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
     hostId: RequestedHostId,
@@ -178,7 +178,7 @@ export const ProjectHostSetupCreate = lazyZodSchema(() =>
 )
 
 // Why `hostId` is optional: older clients omit it, and older hosts strip it (first match by id).
-export const ProjectHostSetupUpdate = lazyZodSchema(() =>
+export const FloorHostSetupUpdate = lazyZodSchema(() =>
   z.object({
     setupId: requiredString('Missing setup ID'),
     hostId: RequestedHostId.optional(),
@@ -196,7 +196,7 @@ export const ProjectHostSetupUpdate = lazyZodSchema(() =>
   })
 )
 
-export const ProjectHostSetupDelete = lazyZodSchema(() =>
+export const FloorHostSetupDelete = lazyZodSchema(() =>
   z.object({
     setupId: requiredString('Missing setup ID'),
     hostId: RequestedHostId.optional(),
@@ -204,13 +204,13 @@ export const ProjectHostSetupDelete = lazyZodSchema(() =>
   })
 )
 
-export const ProjectSecretBindingsList = lazyZodSchema(() =>
+export const FloorSecretBindingsList = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID')
   })
 )
 
-export const ProjectSecretBindingSet = lazyZodSchema(() =>
+export const FloorSecretBindingSet = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
     z.object({
       projectId: requiredString('Missing project ID'),
@@ -243,14 +243,14 @@ export const ProjectSecretBindingSet = lazyZodSchema(() =>
   ])
 )
 
-export const ProjectSecretBindingDelete = lazyZodSchema(() =>
+export const FloorSecretBindingDelete = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
     name: requiredString('Missing secret name')
   })
 )
 
-export const ProjectSecretsReadinessCheck = lazyZodSchema(() =>
+export const FloorSecretsReadinessCheck = lazyZodSchema(() =>
   z.object({
     projectId: requiredString('Missing project ID'),
     declarations: z.array(

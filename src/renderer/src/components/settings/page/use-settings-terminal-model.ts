@@ -9,7 +9,7 @@ import { useWindowsTerminalCapabilityOwnerKey } from '@/runtime/hosts/capabiliti
 import { getRepoHostIdentity } from '../../../../../shared/repository/repo-host-identity'
 import {
   getSettingsEntryHostSelection,
-  getSettingsProjectHostRepo
+  getSettingsFloorHostRepo
 } from '../navigation/settings-project-list'
 import type { SettingsStoreModel } from './use-settings-store-model'
 import type { SettingsNavigationModel } from '../navigation/use-settings-navigation-model'
@@ -86,17 +86,17 @@ export function useSettingsTerminalModel(
   // Load hooks from the selected host’s repo ID, which may differ from the representative.
   const neededRepos = useMemo(() => {
     const reposByHostIdentity = new Map<string, Repo>()
-    for (const settingsProject of model.settingsProjectList) {
-      if (!navigation.neededSectionIds.has(`repo-${settingsProject.representativeRepoId}`)) {
+    for (const settingsFloor of model.settingsProjectList) {
+      if (!navigation.neededSectionIds.has(`repo-${settingsFloor.representativeRepoId}`)) {
         continue
       }
       const hostSelection = getSettingsEntryHostSelection(
-        settingsProject,
+        settingsFloor,
         model.settingsProjectHostSelection,
         model.settingsProjectSetupSelection
       )
-      const repo = getSettingsProjectHostRepo(
-        settingsProject,
+      const repo = getSettingsFloorHostRepo(
+        settingsFloor,
         model.repos,
         hostSelection.hostId,
         hostSelection.setupId

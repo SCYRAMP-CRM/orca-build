@@ -10,7 +10,7 @@ import {
   getConnectionIdForWorktreeCopy,
   getConnectionIdFromState
 } from '../../../lib/workspace/ownership/connection-owner-resolution'
-import { getLocalProjectExecutionRuntimeContext } from '../preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '../preflight/local-preflight-context'
 import { readLocalGitBashAvailability } from '../capabilities/local-git-bash-availability'
 import { CLIENT_PLATFORM } from '../../../lib/workspace/creation/new-workspace'
 import {
@@ -19,7 +19,7 @@ import {
   runtimeEnvironmentIdOrLocalUnlessTwin
 } from '../../../lib/workspace/ownership/worktree-runtime-owner'
 import { translate } from '@/i18n/i18n'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { AgentStartupShell } from '../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -55,14 +55,14 @@ const hostUnresolvedWithheld = (): string =>
   )
 
 function resolveLocalPlatform(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   workspacePath: string | null | undefined
 ): NodeJS.Platform {
-  if (projectRuntime?.status === 'repair-required') {
-    return projectRuntime.repair.preferredRuntime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
+  if (floorRuntime?.status === 'repair-required') {
+    return floorRuntime.repair.preferredRuntime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
   }
-  if (projectRuntime?.status === 'resolved') {
-    return projectRuntime.runtime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
+  if (floorRuntime?.status === 'resolved') {
+    return floorRuntime.runtime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
   }
   return workspacePath && isWslUncPath(workspacePath) ? 'linux' : CLIENT_PLATFORM
 }
@@ -81,7 +81,7 @@ export function resolveHostPlatform(
   statuses: RuntimeStatuses,
   args: ExecutionHostTarget & {
     workspacePath: string | null | undefined
-    projectRuntime: () => ProjectExecutionRuntimeResolution | undefined
+    projectRuntime: () => FloorExecutionRuntimeResolution | undefined
   }
 ): ExecutionHostPlatformFact {
   if (args.host?.kind === 'local') {
@@ -148,13 +148,13 @@ export function resolveRepoExecutionHostPlatform(
   state: HostFactsState,
   statuses: RuntimeStatuses,
   repo: { connectionId?: string | null; executionHostId?: string | null; path: string },
-  projectRuntime: () => ProjectExecutionRuntimeResolution | undefined,
+  floorRuntime: () => FloorExecutionRuntimeResolution | undefined,
   workspacePath: string | null | undefined = repo.path
 ): ExecutionHostPlatformFact {
   return resolveHostPlatform(state, statuses, {
     ...resolveRepoExecutionHostTarget(repo),
     workspacePath,
-    projectRuntime
+    projectRuntime: floorRuntime
   })
 }
 
@@ -187,7 +187,7 @@ export function resolveWorktreeExecutionHostPlatform(
       executionHostId
     ),
     workspacePath,
-    projectRuntime: () => getLocalProjectExecutionRuntimeContext(state, worktreeId)
+    projectRuntime: () => getLocalFloorExecutionRuntimeContext(state, worktreeId)
   })
 }
 
@@ -268,7 +268,7 @@ function resolveRepoWorktreePlatformFact(
     // Why: a server-projected SSH worktree is reached through that server's own connection.
     sshOwnerEnvironmentId: host?.kind === 'ssh' ? serverOwner : null,
     workspacePath: worktree.path ?? repo.path,
-    projectRuntime: () => getLocalProjectExecutionRuntimeContext(state, worktree.id)
+    projectRuntime: () => getLocalFloorExecutionRuntimeContext(state, worktree.id)
   })
 }
 

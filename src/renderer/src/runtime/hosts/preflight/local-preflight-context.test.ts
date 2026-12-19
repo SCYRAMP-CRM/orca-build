@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { makeFolderWorkspace } from '../../../store/folder-workspaces/folder-workspace.test-fixture'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { createGlobalSettingsFixture } from '../../../../../shared/settings/global-settings-test-fixture'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { getLocalProjectExecutionRuntimeContext } from './local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from './local-preflight-context'
 
 const repo = (id: string): Repo => ({
   id,
@@ -14,7 +14,7 @@ const repo = (id: string): Repo => ({
   addedAt: 0,
   projectGroupId: 'g'
 })
-const group: ProjectGroup = {
+const group: FloorGroup = {
   id: 'g',
   name: 'g',
   parentPath: null,
@@ -44,7 +44,7 @@ it('applies the global WSL default to a local folder workspace that spans severa
   }
 
   expect(
-    getLocalProjectExecutionRuntimeContext(state, worktreeId, 'win32', {
+    getLocalFloorExecutionRuntimeContext(state, worktreeId, 'win32', {
       wslAvailable: true,
       availableWslDistros: ['Ubuntu']
     })
@@ -75,9 +75,9 @@ it('leaves a folder that is not a resolved local folder unresolved, whatever rep
   const key = folderWorkspaceKey(sshFolder.id)
 
   // Retained tab strips pass no folder catalog at all.
-  expect(getLocalProjectExecutionRuntimeContext(state, key, 'win32', wsl)).toBeUndefined()
+  expect(getLocalFloorExecutionRuntimeContext(state, key, 'win32', wsl)).toBeUndefined()
   expect(
-    getLocalProjectExecutionRuntimeContext(
+    getLocalFloorExecutionRuntimeContext(
       { ...state, folderWorkspaces: [sshFolder], projectGroups: [group] },
       key,
       'win32',

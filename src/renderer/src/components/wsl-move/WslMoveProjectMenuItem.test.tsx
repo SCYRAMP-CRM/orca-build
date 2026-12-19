@@ -5,7 +5,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { WslMoveProjectMenuItem } from './WslMoveProjectMenuItem'
+import { WslMoveFloorMenuItem } from './WslMoveProjectMenuItem'
 
 afterEach(() => {
   cleanup()
@@ -39,7 +39,7 @@ function rightClick(path: string, environments: unknown[]): ReturnType<typeof vi
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the hook reads only orcadDeployment.
     runtimeEnvironments: environments as never
   })
-  render(<WslMoveProjectMenuItem repo={repo(path)} />)
+  render(<WslMoveFloorMenuItem repo={repo(path)} />)
   return mappedDrives
 }
 

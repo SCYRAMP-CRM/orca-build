@@ -10,7 +10,7 @@ import type { ContextualTourId } from '../../../../../shared/feature-education/c
 import type { OrcaHookTrustKind } from '../../../../../shared/workspace-setup/hooks/orca-hook-trust-entries'
 import type { SettingsNavigationTarget } from '../../../components/settings/navigation/settings-navigation-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import type { WslMovedProject } from '../../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../../shared/wsl-move/wsl-moved-project'
 
 export type WorktreeCardsIntroChoice = 'classic' | 'v1' | 'v2'
 
@@ -61,6 +61,8 @@ export type UISliceContextual = {
     | 'diagram-viewer'
     | 'agent-session-history'
     | 'chat-account-usage'
+    | 'bot-chat-merge'
+    | 'bot-quick'
     | 'node-dist-mirror'
     | 'agent-cli-update-failed'
   modalData: Record<string, unknown>
@@ -129,7 +131,7 @@ export type UISliceContextual = {
   mobileEmulatorAgentSetupDismissed: boolean
   dismissMobileEmulatorAgentSetup: () => void
   projectOrderManualDefaultNoticeDismissed: boolean
-  dismissProjectOrderManualDefaultNotice: () => void
+  dismissFloorOrderManualDefaultNotice: () => void
   usagePercentageDisplayChangeNoticeDismissed: boolean
   dismissUsagePercentageDisplayChangeNotice: () => void
   statusBarCompactChangeNoticeDismissed: boolean
@@ -161,7 +163,7 @@ export type UISliceContextual = {
   setWslMovedSectionCollapsed: (collapsed: boolean) => void
   /** `wslMovedProjectKey`s of moved-project entries hidden from the sidebar. */
   hiddenWslMovedProjectKeys: readonly string[]
-  hideWslMovedProject: (project: Pick<WslMovedProject, 'kind' | 'id' | 'distro'>) => void
+  hideWslMovedFloor: (floor: Pick<WslMovedFloor, 'kind' | 'id' | 'distro'>) => void
   /** Drops hidden keys of projects no longer moved, so a later move lists again. */
-  retainHiddenWslMovedProjects: (projects: readonly WslMovedProject[]) => void
+  retainHiddenWslMovedFloors: (floors: readonly WslMovedFloor[]) => void
 }

@@ -1,48 +1,48 @@
 import {
-  getRootProjectHeaderDragKeys,
-  measureRootProjectHeaderDragRects
+  getRootFloorHeaderDragKeys,
+  measureRootFloorHeaderDragRects
 } from './root-project-header-drop'
 import type { PointerEvent } from 'react'
 
 import {
-  getProjectHeaderDragBucketKey,
-  measureProjectHeaderDragRects,
-  type ProjectHeaderDragBucketKey
+  getFloorHeaderDragBucketKey,
+  measureFloorHeaderDragRects,
+  type FloorHeaderDragBucketKey
 } from './project-header-drop'
 import {
-  isProjectHeaderDragHandleTarget,
+  isFloorHeaderDragHandleTarget,
   isRepoHeaderActionTarget,
-  type ProjectHeaderDragSession
+  type FloorHeaderDragSession
 } from './project-header-drag-contract'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 
-export function createProjectHeaderDragSession(args: {
+export function createFloorHeaderDragSession(args: {
   event: PointerEvent<HTMLElement>
   repo: Repo
-  sidebarRepoHeaderIdsByBucket: ReadonlyMap<ProjectHeaderDragBucketKey, readonly string[]>
+  sidebarRepoHeaderIdsByBucket: ReadonlyMap<FloorHeaderDragBucketKey, readonly string[]>
   rootProjectHeaderKeys?: readonly string[]
   getScrollContainer: () => HTMLElement | null
-}): ProjectHeaderDragSession | null {
+}): FloorHeaderDragSession | null {
   if (args.event.button !== 0) {
     return null
   }
-  if (!isProjectHeaderDragHandleTarget(args.event.target, args.event.currentTarget)) {
+  if (!isFloorHeaderDragHandleTarget(args.event.target, args.event.currentTarget)) {
     return null
   }
   if (isRepoHeaderActionTarget(args.event.target, args.event.currentTarget)) {
     return null
   }
-  const bucketKey = getProjectHeaderDragBucketKey(args.repo)
-  const rootProjectHeaderHostId = args.rootProjectHeaderKeys?.some((key) => key.startsWith('host:'))
+  const bucketKey = getFloorHeaderDragBucketKey(args.repo)
+  const rootFloorHeaderHostId = args.rootProjectHeaderKeys?.some((key) => key.startsWith('host:'))
     ? args.event.currentTarget.dataset.rootProjectHeaderHost
     : undefined
-  const rootProjectHeaderKeys = getRootProjectHeaderDragKeys(
+  const rootFloorHeaderKeys = getRootFloorHeaderDragKeys(
     args.rootProjectHeaderKeys,
     `repo:${args.repo.id}`,
-    rootProjectHeaderHostId
+    rootFloorHeaderHostId
   )
   const sidebarRepoHeaderIds =
-    rootProjectHeaderKeys ?? args.sidebarRepoHeaderIdsByBucket.get(bucketKey) ?? []
+    rootFloorHeaderKeys ?? args.sidebarRepoHeaderIdsByBucket.get(bucketKey) ?? []
   // A lone project cannot move within its bucket; preserve the collapse click instead.
   if (sidebarRepoHeaderIds.length <= 1) {
     return null
@@ -58,18 +58,16 @@ export function createProjectHeaderDragSession(args: {
     bucketKey,
     sidebarRepoHeaderIds,
     pointerId: args.event.pointerId,
-    rootProjectHeaderKeys,
-    rootProjectHeaderHostId,
-    headerRects: rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
-          container,
-          rootProjectHeaderKeys,
-          rootProjectHeaderHostId
-        ).map((rect) => ({
-          ...rect,
-          repoId: rect.key
-        }))
-      : measureProjectHeaderDragRects(container, bucketKey),
+    rootProjectHeaderKeys: rootFloorHeaderKeys,
+    rootFloorHeaderHostId,
+    headerRects: rootFloorHeaderKeys
+      ? measureRootFloorHeaderDragRects(container, rootFloorHeaderKeys, rootFloorHeaderHostId).map(
+          (rect) => ({
+            ...rect,
+            repoId: rect.key
+          })
+        )
+      : measureFloorHeaderDragRects(container, bucketKey),
     handleEl,
     startX: args.event.clientX,
     startY: args.event.clientY,

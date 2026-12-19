@@ -5,9 +5,9 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
   unevaluableSchedule: 'Orca could not evaluate this automation and skipped the occurrence.',
   noRunnableHost: 'This automation has no host to run on.',
   wslMoveInProgress:
-    "This automation's project is moving to its WSL host, so Orca skipped this run. Runs resume when the move finishes.",
+    "This automation's floor is moving to its WSL host, so Orca skipped this run. Runs resume when the move finishes.",
   wslMoveOwnedByHost:
-    "This automation's project now runs on its WSL host, which runs this automation there. Orca no longer runs this local copy.",
+    "This automation's floor now runs on its WSL host, which runs this automation there. Orca no longer runs this local copy.",
   managedHostServer: 'Needs migration to {{host}}',
   missedGraceWindow: 'This run was past its missed-run grace window when Orca next checked.',
   targetMissing:
@@ -17,16 +17,16 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
   workspaceHostAmbiguous:
     'The automation workspace spans more than one host, so Orca cannot tell which one to run it on.',
   legacyTwinHosts:
-    'This automation was saved before Orca tracked which host it runs on, and its project is on more than one host. Open the automation and pick the host it should run on.',
+    'This automation was saved before Orca tracked which host it runs on, and its floor is on more than one host. Open the automation and pick the host it should run on.',
   targetUnavailable: 'Automation run target is no longer available.',
   remoteSchedulingUnavailable:
     'Remote-server automation scheduling is not available from this Orca client yet. Run this automation on the remote server or update Orca when durable remote scheduling is available.',
-  projectSetupMissing: 'Project is not set up on the selected automation host anymore.',
+  projectSetupMissing: 'Floor is not set up on the selected automation host anymore.',
   projectSetupNotReady: 'Project setup on the selected automation host is {{setupState}}.',
-  targetSetupMismatch: 'Automation run target no longer matches the selected project host setup.',
+  targetSetupMismatch: 'Automation run target no longer matches the selected floor host setup.',
   repoUnavailable: 'Repository for the selected automation host is no longer available.',
   repoDetached: 'Repository is no longer attached to the selected automation host.',
-  projectPathChanged: 'Project path for the selected automation host has changed.',
+  projectPathChanged: 'Floor path for the selected automation host has changed.',
   automationChanged: 'The automation changed before this run could launch.',
   destinationChanged: 'The automation destination changed before this run could launch.',
   hooksReviewBlocked:
@@ -39,11 +39,11 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
   wslDistroStopped:
     'The WSL distro {{distro}} is stopped, so this scheduled run did not start it. Start the distro or use Run now; later runs go ahead while it runs.',
   wslBridgeOffline:
-    'Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca.',
-  botsOff: 'Bots are turned off in Settings, so Orca skipped this run.',
-  botsOffByTeam: 'Bots are turned off by your team, so Orca skipped this run.',
-  botMissing: 'The bot this automation runs as no longer exists.',
-  botFolderMissing: "The bot's folder is no longer available.",
+    'Floors in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca.',
+  botsOff: 'Agents are turned off in Settings, so Orca skipped this run.',
+  botsOffByTeam: 'Agents are turned off by your team, so Orca skipped this run.',
+  botMissing: 'The agent this automation runs as no longer exists.',
+  botFolderMissing: "The agent's folder is no longer available.",
   botPaused: '{{bot}} is paused, so Orca skipped this run.',
   earlierRunQueued:
     'An earlier scheduled run was still waiting to start, so Orca skipped this one.',

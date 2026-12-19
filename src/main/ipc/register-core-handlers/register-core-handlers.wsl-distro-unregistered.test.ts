@@ -12,7 +12,7 @@ vi.mock('../wsl/wsl-host-service-availability', () => ({
 }))
 vi.mock('../wsl/non-windows-wsl-ipc-stubs', () => ({ registerNonWindowsWslIpcStubs: vi.fn() }))
 vi.mock('../../workspaces/execution-host/project-runtime-git-router', () => ({
-  installProjectRuntimeGitRouter: vi.fn()
+  installFloorRuntimeGitRouter: vi.fn()
 }))
 vi.mock('../filesystem/access/local-file-access-resolution', () => ({
   resolveDesktopAuthorizedPath: vi.fn()
@@ -102,7 +102,7 @@ vi.mock('./lazy-account-and-diagnostic-ipc-handlers', () => ({
 vi.mock('./lazy-secondary-ipc-handlers', () => ({ registerLazySecondaryIpcHandlers: vi.fn() }))
 vi.mock('./lazy-setup-ipc-handlers', () => ({ registerLazySetupIpcHandlers: vi.fn() }))
 vi.mock('../wsl/wsl-move-driver-wiring', () => ({ registerWslMoveWiring: vi.fn() }))
-vi.mock('../wsl/wsl-drive-project-handlers', () => ({ registerWslDriveProjectHandlers: vi.fn() }))
+vi.mock('../wsl/wsl-drive-project-handlers', () => ({ registerWslDriveFloorHandlers: vi.fn() }))
 
 it('registers the channel a window uses to report an unregistered WSL distro', async () => {
   const stub = {

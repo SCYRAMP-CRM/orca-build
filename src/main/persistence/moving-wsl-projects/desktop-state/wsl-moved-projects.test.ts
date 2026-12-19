@@ -8,7 +8,7 @@ import { repo, WSL_MOVER_DISTRO } from '../../__fixtures__/wsl-mover/wsl-mover-p
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { loadWslMoveFence } from '../quiescence/wsl-move-scope-guard'
 import { WSL_MOVED_CHAT_RECORD_FILE } from './wsl-moved-chat-record'
-import { listAndRecordWslMovedProjects } from './wsl-moved-projects'
+import { listAndRecordWslMovedFloors } from './wsl-moved-projects'
 
 const REPO_PATH = `\\\\wsl.localhost\\${WSL_MOVER_DISTRO}\\home\\dev\\repo-1`
 const MOVED = {
@@ -23,13 +23,13 @@ let userDataPath: string
 const recordFile = (): string => join(userDataPath, WSL_MOVED_CHAT_RECORD_FILE)
 const recorded = (): unknown => JSON.parse(readFileSync(recordFile(), 'utf8')).projects
 
-type FolderRow = Parameters<typeof listAndRecordWslMovedProjects>[1] extends () => infer R
+type FolderRow = Parameters<typeof listAndRecordWslMovedFloors>[1] extends () => infer R
   ? R extends { folderWorkspaces: readonly (infer F)[] }
     ? F
     : never
   : never
 const list = (repos: Repo[], folderWorkspaces: FolderRow[] = []) =>
-  listAndRecordWslMovedProjects(userDataPath, () => ({ repos, folderWorkspaces }))
+  listAndRecordWslMovedFloors(userDataPath, () => ({ repos, folderWorkspaces }))
 const FOLDER_PATH = `\\\\wsl.localhost\\${WSL_MOVER_DISTRO}\\srv\\folder-1`
 const folder: FolderRow = { id: 'folder-1', name: 'Folder one', folderPath: FOLDER_PATH }
 
@@ -146,7 +146,7 @@ describe('listAndRecordWslMovedProjects', () => {
     // A fresh module graph: the move journal has not been loaded in it yet.
     const fresh = await import('./wsl-moved-projects')
     const listFresh = (repos: Repo[]) =>
-      fresh.listAndRecordWslMovedProjects(userDataPath, () => ({ repos, folderWorkspaces: [] }))
+      fresh.listAndRecordWslMovedFloors(userDataPath, () => ({ repos, folderWorkspaces: [] }))
 
     await expect(listFresh([repo('repo-1', REPO_PATH)])).resolves.toEqual([])
     expect(recorded()).toEqual([MOVED])

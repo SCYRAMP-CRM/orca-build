@@ -38,12 +38,12 @@ import type { PreparedLoadedTerminalSettings } from './prepare-loaded-terminal-s
 import type { PreparedLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedGlobalSettings } from './normalize-loaded-global-settings'
 import { normalizeLoadedUiState } from './normalize-loaded-ui-state'
-import { recordWslDriveLegacyGitProjects } from '../../../wsl/filesystem/wsl-drive-legacy-git-projects'
+import { recordWslDriveLegacyGitFloors } from '../../../wsl/filesystem/wsl-drive-legacy-git-projects'
 import {
   normalizeLoadedAutomationRuns,
   normalizeLoadedHostSessions,
   normalizeLoadedLocalSession,
-  normalizeLoadedProjectCatalog
+  normalizeLoadedFloorCatalog
 } from './normalize-loaded-state-collections'
 import { normalizeRetiredNameRegistryMap } from '../project-catalog/retired-name-registry-normalization'
 import { hydrateWorktreeMetaAliasProjection } from '../worktree-metadata/worktree-meta-alias-projection'
@@ -56,7 +56,7 @@ export function normalizeLoadedProfileState(
 ): PersistedState {
   const { defaults, migratedExternalVisibility, osc52ClipboardNoticePending } = terminal
   const { normalizedOnboarding, normalizedProjectGroups, loadedCompactWorktreeCards } = profile
-  const projectCatalog = normalizeLoadedProjectCatalog(parsed, markNeedsSave)
+  const floorCatalog = normalizeLoadedFloorCatalog(parsed, markNeedsSave)
   // Normalize local first; host partitions drop global fields already owned here.
   const workspaceSession = normalizeLoadedLocalSession(parsed, defaults, markNeedsSave)
   const parsedBotOrder = Array.isArray(parsed.botOrder)
@@ -150,8 +150,8 @@ export function normalizeLoadedProfileState(
       parsed.settings,
       markNeedsSave
     ),
-    projects: projectCatalog.projects,
-    projectHostSetups: projectCatalog.projectHostSetups,
+    projects: floorCatalog.projects,
+    projectHostSetups: floorCatalog.projectHostSetups,
     folderWorkspaces: normalizeFolderWorkspaces(parsed.folderWorkspaces, normalizedProjectGroups),
     folderWorkspaceDiffComments: normalizeFolderWorkspaceDiffComments(
       parsed.folderWorkspaceDiffComments
@@ -237,7 +237,7 @@ export function normalizeLoadedProfileState(
     onboarding: normalizedOnboarding
   }
   // Before the Git router installs, and from the saved profile: only it shows a pre-rollout opt-in.
-  if (recordWslDriveLegacyGitProjects(state, parsed.settings)) {
+  if (recordWslDriveLegacyGitFloors(state, parsed.settings)) {
     markNeedsSave()
   }
   if (migrateBitbucketSshProjectIds(state)) {

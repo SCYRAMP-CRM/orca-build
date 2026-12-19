@@ -77,7 +77,7 @@ export function renderSmartWorkspaceCrossRepoDialog(
             <Button onClick={() => void handleAddMatchingRepo()}>
               {t(
                 'auto.components.new.workspace.SmartWorkspaceNameField.e57c53727c',
-                'Add project...'
+                'Add floor...'
               )}
             </Button>
           ) : null}

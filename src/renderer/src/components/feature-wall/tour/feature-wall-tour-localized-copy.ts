@@ -29,10 +29,10 @@ const getWorkflowCopyById = createLocalizedCatalog(
       )
     },
     'agents-orchestration': {
-      title: translate('featureWall.workflows.agents.title', 'Agents'),
+      title: translate('featureWall.workflows.agents.title', 'Engine sessions'),
       lede: translate(
         'featureWall.workflows.agents.lede',
-        'Run several agents at once, track their progress, and let automation drive Orca when it helps.'
+        'Run several engine sessions at once, track their progress, and let automation drive Orca when it helps.'
       )
     },
     workbench: {

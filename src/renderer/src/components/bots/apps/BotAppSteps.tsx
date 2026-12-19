@@ -117,19 +117,22 @@ export function ComposioAccountStep({
               ? savedHint
                 ? t(
                     'bots.apps.composio.replacesKeyEnding',
-                    'Replaces the key ending in {{hint}}, for all your bots.',
+                    'Replaces the key ending in {{hint}}, for all your agents.',
                     { hint: savedHint }
                   )
-                : t('bots.apps.composio.replacesKey', 'Replaces your saved key, for all your bots.')
+                : t(
+                    'bots.apps.composio.replacesKey',
+                    'Replaces your saved key, for all your agents.'
+                  )
               : appName
                 ? t(
                     'bots.apps.composio.accountThenApp',
-                    'Once, for all your bots. Then you sign in to {{app}} on Composio’s page.',
+                    'Once, for all your agents. Then you sign in to {{app}} on Composio’s page.',
                     { app: appName }
                   )
                 : t(
                     'bots.apps.composio.accountThenCatalog',
-                    'Once, for all your bots. Then pick from all of Composio’s apps.'
+                    'Once, for all your agents. Then pick from all of Composio’s apps.'
                   )
           }
         />
@@ -178,12 +181,12 @@ export function ComposioAccountStep({
           {host
             ? t(
                 'bots.apps.composio.keyStoredOnHost',
-                'Stored on {{host}}; bots never see it. Composio holds your app sign-ins.',
+                'Stored on {{host}}; agents never see it. Composio holds your app sign-ins.',
                 { host }
               )
             : t(
                 'bots.apps.composio.keyStored',
-                'Stored on this computer; bots never see it. Composio holds your app sign-ins.'
+                'Stored on this computer; agents never see it. Composio holds your app sign-ins.'
               )}
         </p>
         <div className="mt-5 flex justify-end">

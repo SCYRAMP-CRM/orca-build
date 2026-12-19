@@ -2,14 +2,14 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { ipcMain, type BrowserWindow } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import type { Project, ProjectCreateArgs } from '../../../shared/project/project-types'
-import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
-import type { ProjectSecretBindingSummary } from '../../../shared/project/secrets/project-secret-types'
+import type { Floor, FloorCreateArgs } from '../../../shared/project/project-types'
+import type { FloorSecretDeclaration } from '../../../shared/project/project-config-types'
+import type { FloorSecretBindingSummary } from '../../../shared/project/secrets/project-secret-types'
 import type { MultiRepoWorkspaceStatusSnapshot } from '../../../shared/project/source-control/multi-repo-source-control-types'
 import {
-  getHostProjectSecretBindingStore,
-  type ProjectSecretsReadinessSummary,
-  type SetProjectSecretBindingInput
+  getHostFloorSecretBindingStore,
+  type FloorSecretsReadinessSummary,
+  type SetFloorSecretBindingInput
 } from '../../credentials/project-secrets/host-project-secret-binding-store'
 import {
   normalizeGitRemoteUrl,
@@ -27,18 +27,18 @@ import {
 } from '../../runtime/workspaces/task-folder/project-worktree-companion-actions'
 import { notifyReposChanged } from './repos-changed-notification'
 
-export function registerProjectWorkspaceHandlers(mainWindow: BrowserWindow, store: Store): void {
-  const secretStore = getHostProjectSecretBindingStore()
+export function registerFloorWorkspaceHandlers(mainWindow: BrowserWindow, store: Store): void {
+  const secretStore = getHostFloorSecretBindingStore()
 
-  ipcMain.handle('projects:create', (_event, args: ProjectCreateArgs): Project => {
-    const project = store.createProject(args)
+  ipcMain.handle('projects:create', (_event, args: FloorCreateArgs): Floor => {
+    const floor = store.createProject(args)
     notifyReposChanged(mainWindow)
-    return project
+    return floor
   })
 
   ipcMain.handle(
     'projects:deleteStandalone',
-    (_event, args: { projectId: string }): Project | null => {
+    (_event, args: { projectId: string }): Floor | null => {
       const removed = store.deleteStandaloneProject({ projectId: args.projectId })
       if (removed) {
         notifyReposChanged(mainWindow)
@@ -55,16 +55,16 @@ export function registerProjectWorkspaceHandlers(mainWindow: BrowserWindow, stor
 
   ipcMain.handle(
     'projects:listSecretBindings',
-    (_event, args: { projectId: string }): Promise<ProjectSecretBindingSummary[]> => {
+    (_event, args: { projectId: string }): Promise<FloorSecretBindingSummary[]> => {
       return secretStore.listSummaries(args.projectId)
     }
   )
 
   ipcMain.handle(
     'projects:setSecretBinding',
-    (_event, args: SetProjectSecretBindingInput): Promise<ProjectSecretBindingSummary> => {
-      const project = store.getProjects().find((entry) => entry.id === args.projectId)
-      return secretStore.setBinding(args, project?.config?.secretConnectors ?? {})
+    (_event, args: SetFloorSecretBindingInput): Promise<FloorSecretBindingSummary> => {
+      const floor = store.getProjects().find((entry) => entry.id === args.projectId)
+      return secretStore.setBinding(args, floor?.config?.secretConnectors ?? {})
     }
   )
 
@@ -120,12 +120,12 @@ export function registerProjectWorkspaceHandlers(mainWindow: BrowserWindow, stor
     'projects:checkSecretsReadiness',
     (
       _event,
-      args: { projectId: string; declarations: ProjectSecretDeclaration[]; fresh?: boolean }
-    ): Promise<ProjectSecretsReadinessSummary> => {
-      const project = store.getProjects().find((entry) => entry.id === args.projectId)
+      args: { projectId: string; declarations: FloorSecretDeclaration[]; fresh?: boolean }
+    ): Promise<FloorSecretsReadinessSummary> => {
+      const floor = store.getProjects().find((entry) => entry.id === args.projectId)
       return secretStore.checkReadiness({
         ...args,
-        connectors: project?.config?.secretConnectors
+        connectors: floor?.config?.secretConnectors
       })
     }
   )

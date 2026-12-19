@@ -1,7 +1,7 @@
 // Translate managed SSH server status through the catalog.
 import type {
   SshConnectionState,
-  SshManagedServerLinkedProject,
+  SshManagedServerLinkedFloor,
   SshTarget
 } from '../../../shared/remote-runtime/ssh/ssh-types'
 import { translate } from '@/i18n/i18n'
@@ -56,7 +56,7 @@ export function sshHostServerStatusLine(
     return managedUpdateLine(status.update, t)
   }
   if (status?.kind === 'managed' && status.linked?.length) {
-    return linkedProjectsLine(status.linked, t)
+    return linkedFloorsLine(status.linked, t)
   }
   if (status?.kind === 'managed' && status.automationsLeftDisabled) {
     return automationsLeftDisabledLine(status.automationsLeftDisabled, t)
@@ -121,7 +121,7 @@ function sourceChangedLine(t: Translate = translate): SshHostServerStatusLine {
     tone: 'warning',
     text: t(
       'auto.components.settings.sshHostServer.sourceChanged',
-      'This computer has projects or folders for this host that its Orca server doesn’t have yet, often added by an older version of Orca. Move them to this host’s Orca server, or keep the server’s version, to connect again.'
+      'This computer has floors or folders for this host that its Orca server doesn’t have yet, often added by an older version of Orca. Move them to this host’s Orca server, or keep the server’s version, to connect again.'
     )
   }
 }
@@ -230,18 +230,18 @@ function heldMoveLine(t: Translate = translate): SshHostServerStatusLine {
     tone: 'warning',
     text: t(
       'auto.components.settings.sshHostServer.moveHeld',
-      'Orca paused moving this host’s projects to its Orca server because it couldn’t confirm the server’s copy. Nothing is lost: the host keeps its projects and stays locked until the move finishes. Connect again to resume. If the server can’t come back, stop or forget it in Settings > Orca on your SSH hosts.'
+      'Orca paused moving this host’s floors to its Orca server because it couldn’t confirm the server’s copy. Nothing is lost: the host keeps its floors and stays locked until the move finishes. Connect again to resume. If the server can’t come back, stop or forget it in Settings > Orca on your SSH hosts.'
     )
   }
 }
 
 /** Projects the server already had: this desktop's own tabs and automations for them stayed behind. */
-function linkedProjectsLine(
-  linked: readonly SshManagedServerLinkedProject[],
+function linkedFloorsLine(
+  linked: readonly SshManagedServerLinkedFloor[],
   t: Translate = translate
 ): SshHostServerStatusLine {
-  const paths = linked.map((project) => project.path).join(', ')
-  const count = linked.reduce((total, project) => total + project.automations, 0)
+  const paths = linked.map((floor) => floor.path).join(', ')
+  const count = linked.reduce((total, floor) => total + floor.automations, 0)
   return {
     tone: 'warning',
     text:

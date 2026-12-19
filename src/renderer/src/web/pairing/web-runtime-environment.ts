@@ -37,6 +37,21 @@ const ENVIRONMENT_STORAGE_KEY = 'orca.web.runtimeEnvironment.v1'
 // Why memory: a session-only pairing's code must not outlive the page (#17399).
 let sessionEnvironment: StoredWebRuntimeEnvironment | null = null
 
+// Storage events only reach other tabs. A session-only pairing never reaches storage at all.
+const environmentListeners = new Set<() => void>()
+export function subscribeStoredWebRuntimeEnvironment(listener: () => void): () => void {
+  environmentListeners.add(listener)
+  window.addEventListener('storage', listener)
+  return () => {
+    environmentListeners.delete(listener)
+    window.removeEventListener('storage', listener)
+  }
+}
+
+function notifyEnvironmentListeners(): void {
+  environmentListeners.forEach((listener) => listener())
+}
+
 export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment | null {
   if (IS_LOCAL_WEB_PREVIEW) {
     return null
@@ -90,6 +105,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     sessionEnvironment = environment
     // Why: a new session pairing replaces whatever older pairing (and its code) was stored.
     window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+    notifyEnvironmentListeners()
     return
   }
   sessionEnvironment = null
@@ -102,6 +118,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     ENVIRONMENT_STORAGE_KEY,
     JSON.stringify(keepMigratedPlaceholders(environment, stored))
   )
+  notifyEnvironmentListeners()
 }
 
 // Stale tabs must retain another tab’s migrated placeholder; only re-pair’s new revision may store a fresh code.
@@ -130,6 +147,7 @@ function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
 export function clearStoredWebRuntimeEnvironment(): void {
   sessionEnvironment = null
   window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+  notifyEnvironmentListeners()
 }
 
 export function createStoredWebRuntimeEnvironment(args: {

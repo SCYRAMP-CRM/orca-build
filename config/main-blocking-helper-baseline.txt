@@ -836,8 +836,8 @@
 4 src/main/orcad/host-lifecycle/managed-stop/orcad-managed-stop-request.ts
 3 src/main/orcad/host-lifecycle/managed-stop/orcad-stop-request-listener.ts
 5 src/main/orcad/host-lifecycle/orcad-lifecycle.ts
-3 src/main/orcad/host-runtime/orcad-entry.ts
-5 src/main/orcad/host-runtime/orcad-host-adapters.ts
+1 src/main/orcad/host-runtime/orcad-entry.ts
+1 src/main/orcad/host-runtime/orcad-host-adapters.ts
 2 src/main/orcad/host-runtime/orcad-runtime-rpc.ts
 2 src/main/orcad/host-runtime/orcad-session-scanner-idle.ts
 1 src/main/orcad/host-runtime/orcad-speech-services.ts
@@ -867,8 +867,7 @@
 10 src/main/orcad/runtime-launch/orcad-profile-preflight.ts # disposable preflight child only: a staging preflight records the startup qualification around its full check
 2 src/main/orcad/runtime-launch/orcad-startup-qualification.ts # disposable preflight child only: the key is taken before and after the full check
 3 src/main/orcad/runtime-launch/windows-breakaway-launcher.ts
-6 src/main/orcad/serve-startup/orcad-cli-launcher.ts
-3 src/main/orcad/serve-startup/orcad-command-startup.ts
+2 src/main/orcad/serve-startup/orcad-command-startup.ts
 2 src/main/orcad/serve-startup/orcad-ws-port-policy.ts
 4 src/main/orcad/updates/orcad-remote-updater-staging.ts # user-started update staging and its collector only, never startup or a poll: charged for installOrcadBundle (held-fence token file) and the per-generation daemon probes
 1 src/main/orcad/updates/orcad-terminal-restart-safety.ts # user-started update install only, never startup or a poll: the per-generation daemon probe before the server stops
@@ -1182,12 +1181,10 @@
 3 src/main/runtime/rpc/server/pairing/e2ee-keypair.ts
 3 src/main/runtime/rpc/server/runtime-metadata.ts
 2 src/main/runtime/rpc/server/runtime-rpc-binary-routing.ts
-8 src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
+5 src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
 1 src/main/runtime/rpc/server/runtime-rpc-network-exposure.ts
 1 src/main/runtime/rpc/server/runtime-rpc-request-admission.ts
 1 src/main/runtime/rpc/server/serve-network-source-policy.ts
-1 src/main/runtime/rpc/transports/websocket/static-web-client-handler.ts
-1 src/main/runtime/rpc/transports/websocket/ws-transport.ts
 2 src/main/runtime/session-construction/agent-session/get-agent-session-execution-namespace.ts
 2 src/main/runtime/session-lifecycle/projection/moved-pane-history-claim.ts # moved unchanged from restored-pane-materialize.ts, which dropped the same 2
 1 src/main/runtime/session-lifecycle/projection/restored-pane-materialize.ts

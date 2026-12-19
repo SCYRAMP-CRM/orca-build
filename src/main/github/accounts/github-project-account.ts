@@ -9,13 +9,13 @@ import { isGitRepoKind } from '../../../shared/repository/repo-kind'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import {
-  resolveLocalProjectRuntimesForRepos,
-  type ProjectRuntimeResolutionStore
+  resolveLocalFloorRuntimesForRepos,
+  type FloorRuntimeResolutionStore
 } from '../../workspaces/execution-host/local-project-runtime-resolution'
 import { getStoredRepoExecutionHostId } from '../../workspaces/execution-host/repo-execution-host'
 import type { GitHubRepoContext } from '../repositories/github-repository-identity'
 
-type AccountStore = ProjectRuntimeResolutionStore & {
+type AccountStore = FloorRuntimeResolutionStore & {
   getRepos: () => readonly Repo[]
   getAllWorktreeMetaForHost?: (hostId: ExecutionHostId) => Record<string, unknown>
 }
@@ -52,7 +52,7 @@ export function resolveGitHubProjectAccount(context: GitHubRepoContext) {
   const repos = store
     .getRepos()
     .filter((repo) => isGitRepoKind(repo) && getStoredRepoExecutionHostId(repo) === hostId)
-  const runtimes = resolveLocalProjectRuntimesForRepos(store, repos)
+  const runtimes = resolveLocalFloorRuntimesForRepos(store, repos)
   const reposById = new Map(repos.map((repo) => [repo.id, repo]))
   const repoDistro = (repo: Repo): string | undefined => {
     if (context.connectionId) {

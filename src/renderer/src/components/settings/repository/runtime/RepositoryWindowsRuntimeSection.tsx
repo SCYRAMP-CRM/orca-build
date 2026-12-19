@@ -1,34 +1,31 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
-import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 
 import { type SettingsSearchEntry, matchesSettingsSearch } from '../../search/settings-search'
-import { ProjectWindowsRuntimeSetting } from './ProjectWindowsRuntimeSetting'
-import type { ProjectRuntimeSessionSummary } from './repository-runtime-session-summary'
+import { FloorWindowsRuntimeSetting } from './ProjectWindowsRuntimeSetting'
+import type { FloorRuntimeSessionSummary } from './repository-runtime-session-summary'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWslMoveTargetForRepo } from '../../../wsl-move/wsl-move-entry'
 import { WslMoveRuntimeRow } from '../../../wsl-move/WslMoveRuntimeRow'
-import { WslDriveProjectGitRow } from '../../../wsl-drive-project/WslDriveProjectGitRow'
+import { WslDriveFloorGitRow } from '../../../wsl-drive-project/WslDriveProjectGitRow'
 import { WslDriveUncConversionRow } from '../../../wsl-drive-project/WslDriveUncConversionRow'
 import { useWslHostsAcceptNewWork } from '../../../../runtime/hosts/wsl/use-wsl-hosts-enabled'
-import { resolveProjectExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 
 type RepositoryWindowsRuntimeSectionProps = {
   repo?: Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId' | 'kind'>
   repoDisplayName: string
-  project: Project | null
+  project: Floor | null
   settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'> | null
   isLocalWindowsProject: boolean
   wslAvailable: boolean
   wslDistros: string[]
   wslCapabilitiesLoading: boolean
-  runtimeSessionSummary?: ProjectRuntimeSessionSummary
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  runtimeSessionSummary?: FloorRuntimeSessionSummary
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   forceVisible: boolean
   searchQuery: string
   searchEntries: SettingsSearchEntry[]
@@ -64,10 +61,10 @@ export function RepositoryWindowsRuntimeSection({
 
   return (
     <SearchableSetting
-      title={t('auto.components.settings.RepositoryPane.41ccd99b57', 'Project runtime')}
+      title={t('auto.components.settings.RepositoryPane.41ccd99b57', 'Floor runtime')}
       description={t(
         'auto.components.settings.RepositoryPane.projectRuntimeDescription',
-        'Choose whether this project runs on Windows or WSL.'
+        'Choose whether this floor runs on Windows or WSL.'
       )}
       keywords={[
         repoDisplayName,
@@ -85,7 +82,7 @@ export function RepositoryWindowsRuntimeSection({
       {wslMoveDistro && repo ? (
         <WslMoveRuntimeRow distro={wslMoveDistro} repoId={repo.id} />
       ) : (
-        <ProjectWindowsRuntimeSetting
+        <FloorWindowsRuntimeSetting
           project={project}
           settings={settings}
           isLocalWindowsProject={isLocalWindowsProject}
@@ -97,12 +94,12 @@ export function RepositoryWindowsRuntimeSection({
         />
       )}
       {repo && isGitRepoKind(repo) && !wslCapabilitiesLoading ? (
-        <WslDriveProjectGitRow
+        <WslDriveFloorGitRow
           projectId={project.id}
           repoIds={project.sourceRepoIds}
           repoPath={repo.path}
           acceptsNewWork={d1cAvailable}
-          resolution={resolveProjectExecutionRuntime({
+          resolution={resolveFloorExecutionRuntime({
             appPlatform: 'win32',
             projectId: project.id,
             projectRuntimePreference: project.localWindowsRuntimePreference,

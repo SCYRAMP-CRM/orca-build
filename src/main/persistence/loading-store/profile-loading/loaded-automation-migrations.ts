@@ -14,10 +14,10 @@ import type { StoreRuntimeState } from '../store-runtime-state'
  */
 export function migrateLoadedAutomations<T extends PersistedState>(
   loaded: T,
-  projects: Pick<PersistedState, 'repos' | 'projectHostSetups'>,
+  floors: Pick<PersistedState, 'repos' | 'projectHostSetups'>,
   runtime: Pick<StoreRuntimeState, 'automationRunsChanges' | 'loadNeedsSave' | 'storageAuthority'>
 ): T {
-  const contexts = backfillLegacyAutomationContexts({ ...loaded, ...projects })
+  const contexts = backfillLegacyAutomationContexts({ ...loaded, ...floors })
   if (contexts.changed) {
     runtime.loadNeedsSave = true
   }
@@ -29,7 +29,7 @@ export function migrateLoadedAutomations<T extends PersistedState>(
   const owners = migrateAutomationOwners({
     automations: contexts.state.automations,
     sshTargets: loaded.sshTargets,
-    repos: projects.repos,
+    repos: floors.repos,
     folderWorkspaces: loaded.folderWorkspaces,
     projectGroups: loaded.projectGroups,
     sshTargetGenerationCounter: loaded.sshTargetGenerationCounter,

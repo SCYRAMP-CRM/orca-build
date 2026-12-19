@@ -5,14 +5,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isValidAutomationSchedule } from '../../../../../shared/automations/scheduling/automation-schedule-parsing'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
 import { AUTOMATION_EDITOR_SECTION_LABEL_CLASS, Field } from '../automation-page-parts'
 import { AutomationMissedRunGraceField } from './AutomationMissedRunGraceField'
 import { AutomationPrecheckFields } from './AutomationPrecheckFields'
-import AutomationProjectCombobox from './AutomationProjectCombobox'
+import AutomationFloorCombobox from './AutomationProjectCombobox'
 import { AutomationSchedulePicker } from './AutomationSchedulePicker'
 import { AutomationSessionField } from './AutomationSessionField'
 import { AutomationSetupDecisionField } from './AutomationSetupDecisionField'
@@ -39,7 +39,7 @@ type AutomationEditorSettingsSidebarProps = {
   chatSupported: boolean | null
   destination?: AutomationCreateDestinationControl
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   automationYamlHooksByRepoKey: Record<string, OrcaHooks | null>
   getAutomationHooksCacheKey: (repoId: string) => string
   repoMap: Map<string, Repo>
@@ -48,7 +48,7 @@ type AutomationEditorSettingsSidebarProps = {
   draft: AutomationDraft
   visibleAgents: AgentCatalogEntry[]
   pickerTriggerClassName: string
-  onProjectChange: (projectId: string) => void
+  onProjectChange: (floorId: string) => void
   getRepoHostLabel?: (repo: Repo) => string | null | undefined
   allowAddProject?: boolean
   onDraftChange: (updater: (current: AutomationDraft) => AutomationDraft) => void
@@ -128,22 +128,22 @@ export function AutomationEditorSettingsSidebar({
       labelClassName={AUTOMATION_EDITOR_SECTION_LABEL_CLASS}
       label={
         offeredBots.length > 0
-          ? t('automations.botTarget.fieldLabel', 'Bot or project')
-          : t('auto.components.automations.AutomationEditorDialog.02d351877e', 'Project')
+          ? t('automations.botTarget.fieldLabel', 'Agent or floor')
+          : t('auto.components.automations.AutomationEditorDialog.02d351877e', 'Floor')
       }
     >
-      <AutomationProjectCombobox
+      <AutomationFloorCombobox
         repos={isEditing && botTarget ? [] : repos}
-        recordedProject={destination?.recordedProject}
+        recordedProject={destination?.recordedFloor}
         value={draft.projectId}
-        onValueChange={(projectId) => {
+        onValueChange={(floorId) => {
           onDraftChange((current) => ({ ...current, bot: null, botHostId: undefined }))
-          onProjectChange(projectId)
+          onProjectChange(floorId)
         }}
         placeholder={
           offeredBots.length > 0
-            ? t('automations.botTarget.fieldPlaceholder', 'Select bot or project')
-            : t('auto.components.automations.AutomationEditorDialog.0d17f4ca8f', 'Select project')
+            ? t('automations.botTarget.fieldPlaceholder', 'Select agent or floor')
+            : t('auto.components.automations.AutomationEditorDialog.0d17f4ca8f', 'Select floor')
         }
         triggerClassName={`h-9 w-full min-w-0 ${pickerTriggerClassName}`}
         getRepoHostLabel={getRepoHostLabel}

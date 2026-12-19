@@ -107,7 +107,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
         runtimeHostsPromise.catch(() => {})
         // Before the session read: a moved project's local rows must leave before the host's merge in.
         // Started before the repo list too; this startup load does not prune, so it need not wait.
-        const wslMovedProjectsPromise = useAppStore.getState().fetchWslMovedProjects()
+        const wslMovedFloorsPromise = useAppStore.getState().fetchWslMovedProjects()
         // Desktop-only read; must land before the first live host catalog so that answer can drop deleted projects.
         const hostCatalogSeedPromise = timeRendererStartupStep('seed-host-repo-catalogs', () =>
           useAppStore.getState().seedReposFromHostCatalogSnapshots()
@@ -130,7 +130,7 @@ export function useAppStartupHydration(onOnboardingLoaded: (state: OnboardingSta
         })()
         const sessionReadPromise = Promise.all([
           runtimeHostsPromise,
-          wslMovedProjectsPromise,
+          wslMovedFloorsPromise,
           hostCatalogSeedPromise
         ]).then(([startupRuntimeHosts]) =>
           // Restore cached runtime-host partitions without network waits; skip unreadable ones.

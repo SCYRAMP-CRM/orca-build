@@ -14,18 +14,15 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
 import type { AddRemoteHostMode } from '../../host-admission/ssh/AddRemoteHostDialog'
-import type {
-  AddProjectMenuAction,
-  AddRepoDialogEntryRequest
-} from '../dialog/add-repo-dialog-types'
+import type { AddFloorMenuAction, AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 import { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
-import { AddProjectHostSubmenu } from './AddProjectHostSubmenu'
-import { launchAddProjectMenuAction } from './launch-add-project-menu-action'
+import { AddFloorHostSubmenu } from './AddProjectHostSubmenu'
+import { launchAddFloorMenuAction } from './launch-add-project-menu-action'
 
 const NOOP_SET_STEP = (): void => {}
 
 const ACTION_ITEMS: readonly {
-  action: AddProjectMenuAction
+  action: AddFloorMenuAction
   Icon: LucideIcon
   label: (t: Translate) => string
   showShortcut?: boolean
@@ -44,12 +41,11 @@ const ACTION_ITEMS: readonly {
   {
     action: 'create',
     Icon: Plus,
-    label: (t) =>
-      t('auto.components.sidebar.AddProjectMenu.createNewProject', 'Create new project…')
+    label: (t) => t('auto.components.sidebar.AddProjectMenu.createNewProject', 'Create new floor…')
   }
 ]
 
-export function AddProjectMenuOpenContent({
+export function AddFloorMenuOpenContent({
   defaultHostId,
   onOpenEntryRequest,
   onBeforeLaunchAction,
@@ -92,14 +88,14 @@ export function AddProjectMenuOpenContent({
     : ACTION_ITEMS
 
   const handleSelectAction = useCallback(
-    (action: AddProjectMenuAction) => {
+    (action: AddFloorMenuAction) => {
       if (!targetHostId) {
         return
       }
       onCloseMenu()
       onBeforeLaunchAction?.()
       // Why: the menu is already closed, so a native picker failure needs a visible error.
-      launchAddProjectMenuAction({ action, hostId: targetHostId, onOpenEntryRequest }).catch(
+      launchAddFloorMenuAction({ action, hostId: targetHostId, onOpenEntryRequest }).catch(
         (err: unknown) => toast.error(err instanceof Error ? err.message : String(err))
       )
     },
@@ -149,10 +145,10 @@ export function AddProjectMenuOpenContent({
         )}
       >
         <span className="shrink-0 text-2xs font-semibold text-muted-foreground select-none">
-          {t('auto.components.sidebar.SidebarHeader.addProject', 'Add project')}
+          {t('auto.components.sidebar.SidebarHeader.addProject', 'Add floor')}
         </span>
         {!IS_LOCAL_WEB_PREVIEW && (
-          <AddProjectHostSubmenu
+          <AddFloorHostSubmenu
             hostSelection={hostSelection}
             subOpen={hostSubOpen}
             onSubOpenChange={setHostSubOpen}

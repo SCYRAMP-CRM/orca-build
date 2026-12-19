@@ -128,7 +128,7 @@ export const SESSION_TAB_METHODS = [
         clientKind === 'mobile' ? MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES : undefined
       )
       const tabDelta = createSessionTabsTabDeltaEncoder(clientCapabilities)
-      const project = (
+      const floor = (
         snapshot: NonNullable<typeof currentSnapshot>,
         capabilities = capabilitySource?.current ?? clientCapabilities
       ) =>
@@ -162,9 +162,9 @@ export const SESSION_TAB_METHODS = [
       const stopObservingCapabilities =
         capabilitySource?.observe((previous) => {
           if (!released && currentSnapshot) {
-            const projected = project(currentSnapshot)
+            const projected = floor(currentSnapshot)
             // The last frame was projected with the previous set; a change it ignores sends nothing.
-            if (!isDeepStrictEqual(projected, project(currentSnapshot, previous))) {
+            if (!isDeepStrictEqual(projected, floor(currentSnapshot, previous))) {
               emitSnapshot(projected, 'updated')
             }
           }
@@ -179,7 +179,7 @@ export const SESSION_TAB_METHODS = [
                 (paneKeys === null || sessionTabsShowAnyPane(currentSnapshot, paneKeys)) &&
                 sessionTabUnreadMarks(runtime, currentSnapshot, unreadClient) !== sentUnreadMarks
               ) {
-                emitSnapshot(project(currentSnapshot), 'updated')
+                emitSnapshot(floor(currentSnapshot), 'updated')
               }
             })
           : () => {}
@@ -218,7 +218,7 @@ export const SESSION_TAB_METHODS = [
         }
         let subscribedWorktree = initial.worktree
         currentSnapshot = initial
-        emitSnapshot(project(initial), 'snapshot')
+        emitSnapshot(floor(initial), 'snapshot')
         if (released) {
           return
         }
@@ -251,7 +251,7 @@ export const SESSION_TAB_METHODS = [
                 : { ...snapshot, worktree: initial.worktree }
             const { navigationIntent: _intent, ...retained } = streamSnapshot
             currentSnapshot = retained
-            emitSnapshot(project(streamSnapshot), 'updated')
+            emitSnapshot(floor(streamSnapshot), 'updated')
           },
           navigationId,
           clientKind,

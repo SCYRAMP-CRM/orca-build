@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
-import { buildProjectSettingsSections } from './settings-navigation-remote-sections'
+import { buildFloorSettingsSections } from './settings-navigation-remote-sections'
 
 const folderRepo: Repo = {
   id: 'repo-downloads',
@@ -22,11 +22,11 @@ it('indexes a local C:\\ folder runtime setting while Settings is scoped to a WS
     isWindowsTerminalHost: false,
     repos: [folderRepo]
   }
-  const sections = buildProjectSettingsSections(
+  const sections = buildFloorSettingsSections(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: project sections read only the fields set above.
     options as SettingsNavigationBuildOptions,
     new Map([[folderRepo.id, folderRepo]])
   )
   const section = sections.find((entry) => entry.id === `repo-${folderRepo.id}`)
-  expect(section?.searchEntries.map((entry) => entry.title)).toContain('Project runtime')
+  expect(section?.searchEntries.map((entry) => entry.title)).toContain('Floor runtime')
 })

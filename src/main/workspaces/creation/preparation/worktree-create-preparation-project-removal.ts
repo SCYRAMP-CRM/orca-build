@@ -3,8 +3,8 @@ import type { AddWorktreeOptions } from '../../../git/worktrees/worktree-operati
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
-import { getLocalProjectWorktreeGitOptions } from '../../execution-host/project-runtime-git-options'
-import type { ProjectRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
+import { getLocalFloorWorktreeGitOptions } from '../../execution-host/project-runtime-git-options'
+import type { FloorRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
 import { discardRepoPreparations } from './worktree-create-preparation-pool'
 import { preparationPathKey } from './worktree-create-preparation-claim'
 import { preparationHostKey } from './worktree-preparation-discard-retry'
@@ -13,7 +13,7 @@ import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-
 
 /** Removal is the last point Orca knows this repo, so reclaim its armed and crash-left checkouts now. */
 export function releaseWorktreeCreatePreparationsForRepo(
-  store: ProjectRuntimeResolutionStore,
+  store: FloorRuntimeResolutionStore,
   repo: Repo
 ): void {
   if (getRepoRoutingConnectionId(repo) || isFolderRepo(repo)) {
@@ -23,7 +23,7 @@ export function releaseWorktreeCreatePreparationsForRepo(
   discardRepoPreparations(repoPathKey)
   let options: AddWorktreeOptions
   try {
-    options = getLocalProjectWorktreeGitOptions(store, repo)
+    options = getLocalFloorWorktreeGitOptions(store, repo)
   } catch {
     // A runtime needing repair cannot run Git, and must not block forgetting its project.
     return

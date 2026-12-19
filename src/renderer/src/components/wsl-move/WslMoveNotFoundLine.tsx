@@ -12,34 +12,34 @@ import {
 } from '@/components/ui/dialog'
 import { useAppStore } from '@/store'
 import type {
-  WslMoveNewDistroProject,
+  WslMoveNewDistroFloor,
   WslMoveOrchestratorRecord
 } from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
 
 // The line stays one line's worth; the rest are counted in the number.
 const NAMES_SHOWN = 5
 
-export function wslMoveProjectNames(projects: readonly WslMoveNewDistroProject[]): string {
-  const shown = projects.slice(0, NAMES_SHOWN).map(({ name }) => name)
-  return projects.length > NAMES_SHOWN ? `${shown.join(', ')}, …` : shown.join(', ')
+export function wslMoveFloorNames(floors: readonly WslMoveNewDistroFloor[]): string {
+  const shown = floors.slice(0, NAMES_SHOWN).map(({ name }) => name)
+  return floors.length > NAMES_SHOWN ? `${shown.join(', ')}, …` : shown.join(', ')
 }
 
-const isOpen = (project: WslMoveNewDistroProject): boolean =>
-  project.folder === 'missing' ? !project.removed : !project.added
+const isOpen = (floor: WslMoveNewDistroFloor): boolean =>
+  floor.folder === 'missing' ? !floor.removed : !floor.added
 
 /** Whether a record names projects the user has not removed or added yet, whatever its state. */
-export function hasOpenWslMoveNewDistroProjects(
+export function hasOpenWslMoveNewDistroFloors(
   record: Pick<WslMoveOrchestratorRecord, 'newDistroProjects'> | undefined
 ): boolean {
   return record?.newDistroProjects?.projects.some(isOpen) ?? false
 }
 
-function missingText(t: Translate, distro: string, projects: readonly WslMoveNewDistroProject[]) {
-  const names = wslMoveProjectNames(projects)
-  return projects.length === 1
+function missingText(t: Translate, distro: string, floors: readonly WslMoveNewDistroFloor[]) {
+  const names = wslMoveFloorNames(floors)
+  return floors.length === 1
     ? t(
         'wslMove.orchestrator.notFoundOne',
-        "1 project wasn't found in the new {{distro}}: {{names}}",
+        "1 floor wasn't found in the new {{distro}}: {{names}}",
         {
           distro,
           names
@@ -47,23 +47,23 @@ function missingText(t: Translate, distro: string, projects: readonly WslMoveNew
       )
     : t(
         'wslMove.orchestrator.notFoundMany',
-        "{{n}} projects weren't found in the new {{distro}}: {{names}}",
-        { n: projects.length, distro, names }
+        "{{n}} floors weren't found in the new {{distro}}: {{names}}",
+        { n: floors.length, distro, names }
       )
 }
 
-function presentText(t: Translate, distro: string, projects: readonly WslMoveNewDistroProject[]) {
-  const names = wslMoveProjectNames(projects)
-  return projects.length === 1
+function presentText(t: Translate, distro: string, floors: readonly WslMoveNewDistroFloor[]) {
+  const names = wslMoveFloorNames(floors)
+  return floors.length === 1
     ? t(
         'wslMove.orchestrator.notAddedOne',
-        "1 project is in {{distro}} but wasn't added to its host: {{names}}",
+        "1 floor is in {{distro}} but wasn't added to its host: {{names}}",
         { distro, names }
       )
     : t(
         'wslMove.orchestrator.notAddedMany',
-        "{{n}} projects are in {{distro}} but weren't added to its host: {{names}}",
-        { n: projects.length, distro, names }
+        "{{n}} floors are in {{distro}} but weren't added to its host: {{names}}",
+        { n: floors.length, distro, names }
       )
 }
 
@@ -76,19 +76,15 @@ async function removeNotFound(distro: string): Promise<void> {
 async function addOnHost(
   distro: string,
   environmentId: string,
-  projects: readonly WslMoveNewDistroProject[]
+  floors: readonly WslMoveNewDistroFloor[]
 ): Promise<void> {
   const { addRepoPath } = useAppStore.getState()
   const added: string[] = []
-  for (const project of projects) {
-    const options = { runtimeEnvironmentId: environmentId, displayName: project.name }
-    const repo = await addRepoPath(
-      project.path,
-      project.kind === 'repo' ? 'git' : 'folder',
-      options
-    )
+  for (const floor of floors) {
+    const options = { runtimeEnvironmentId: environmentId, displayName: floor.name }
+    const repo = await addRepoPath(floor.path, floor.kind === 'repo' ? 'git' : 'folder', options)
     if (repo) {
-      added.push(`${project.kind}:${project.id}`)
+      added.push(`${floor.kind}:${floor.id}`)
     }
   }
   if (added.length > 0) {
@@ -120,13 +116,13 @@ export function WslMoveNotFoundLine({
 }: {
   distro: string
   environmentId: string
-  projects: readonly WslMoveNewDistroProject[]
+  projects: readonly WslMoveNewDistroFloor[]
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [confirming, setConfirming] = useState(false)
   const [adding, setAdding] = useState(false)
-  const missing = projects.filter((project) => project.folder === 'missing' && !project.removed)
-  const present = projects.filter((project) => project.folder === 'present' && !project.added)
+  const missing = projects.filter((floor) => floor.folder === 'missing' && !floor.removed)
+  const present = projects.filter((floor) => floor.folder === 'present' && !floor.added)
   if (missing.length === 0 && present.length === 0) {
     return null
   }
@@ -161,13 +157,13 @@ export function WslMoveNotFoundLine({
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <DialogTitle>
-              {t('wslMove.orchestrator.removeNotFoundTitle', 'Remove these projects from Orca?')}
+              {t('wslMove.orchestrator.removeNotFoundTitle', 'Remove these floors from Orca?')}
             </DialogTitle>
             <DialogDescription>
               {t(
                 'wslMove.orchestrator.removeNotFoundBody',
                 '{{names}} will no longer be listed, and their read-only chats on this computer are hidden with them. Nothing in {{distro}} or on disk is deleted.',
-                { names: wslMoveProjectNames(missing), distro }
+                { names: wslMoveFloorNames(missing), distro }
               )}
             </DialogDescription>
           </DialogHeader>

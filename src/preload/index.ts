@@ -10,14 +10,14 @@ import { orcaProfilesApi } from './api/profiles/orca-profiles-bridge'
 import { platformApi } from './api/platform-bridge'
 import { wslApi } from './api/wsl/wsl-bridge'
 import { wslMoveApi } from './api/wsl/wsl-move-bridge'
-import { wslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
+import { wslDriveFloorApi } from './api/wsl/wsl-drive-project-bridge'
 import { wslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversion-bridge'
 import { pwshApi } from './api/terminal/pwsh-bridge'
 import { gitBashApi } from './api/terminal/git-bash-bridge'
 import { pluginsApi } from './api/plugins/plugins-bridge'
 import { reposApi } from './api/projects/repos-bridge'
-import { projectsApi } from './api/projects/projects-bridge'
-import { projectGroupsApi } from './api/projects/project-groups-bridge'
+import { floorsApi } from './api/projects/projects-bridge'
+import { floorGroupsApi } from './api/projects/project-groups-bridge'
 import { folderWorkspacesApi } from './api/workspaces/folder-workspaces-bridge'
 import { sparsePresetsApi } from './api/source-control/sparse-presets-bridge'
 import { worktreesApi } from './api/workspaces/worktrees-bridge'
@@ -125,14 +125,14 @@ const api = {
   platform: platformApi,
   wsl: wslApi,
   wslMove: wslMoveApi,
-  wslDriveProject: wslDriveProjectApi,
+  wslDriveProject: wslDriveFloorApi,
   wslDriveUnc: wslDriveUncConversionApi,
   pwsh: pwshApi,
   gitBash: gitBashApi,
   plugins: pluginsApi,
   repos: reposApi,
-  projects: projectsApi,
-  projectGroups: projectGroupsApi,
+  projects: floorsApi,
+  projectGroups: floorGroupsApi,
   folderWorkspaces: folderWorkspacesApi,
   sparsePresets: sparsePresetsApi,
   worktrees: worktreesApi,

@@ -123,7 +123,7 @@ const CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID = 'codex-terminal-server-i
 
 const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
   {
-    title: translate('auto.components.settings.agents.search.bb9ad95777', 'Agents'),
+    title: translate('auto.components.settings.agents.search.bb9ad95777', 'Provider engines'),
     description: translate(
       'auto.components.settings.agents.search.01926b9d8c',
       'Configure AI coding agents, default agent, and command overrides.'

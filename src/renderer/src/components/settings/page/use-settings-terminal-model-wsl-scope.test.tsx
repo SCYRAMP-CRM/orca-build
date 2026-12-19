@@ -3,8 +3,8 @@
 import { cleanup, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
-import type { Project } from '../../../../../shared/project/project-types'
-import { ProjectWindowsRuntimeSetting } from '../repository/runtime/ProjectWindowsRuntimeSetting'
+import type { Floor } from '../../../../../shared/project/project-types'
+import { FloorWindowsRuntimeSetting } from '../repository/runtime/ProjectWindowsRuntimeSetting'
 import type { SettingsStoreModel } from './use-settings-store-model'
 import type { SettingsNavigationModel } from '../navigation/use-settings-navigation-model'
 import { useSettingsTerminalModel } from './use-settings-terminal-model'
@@ -56,7 +56,7 @@ it('gives a local project the desktop WSL distros while Settings is scoped to a 
   const desktop = result.current.localWindowsRuntimeCapabilities
   expect(desktop.wslDistros).toEqual(['Ubuntu'])
 
-  const project: Project = {
+  const floor: Floor = {
     id: 'project-downloads',
     displayName: 'Downloads',
     badgeColor: '#000',
@@ -66,8 +66,8 @@ it('gives a local project the desktop WSL distros while Settings is scoped to a 
     updatedAt: 0
   }
   render(
-    <ProjectWindowsRuntimeSetting
-      project={project}
+    <FloorWindowsRuntimeSetting
+      project={floor}
       settings={getDefaultSettings('/tmp/fixture-home')}
       isLocalWindowsProject={result.current.localWslSupportedPlatform}
       wslAvailable={desktop.wslAvailable}

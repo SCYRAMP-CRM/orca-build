@@ -23,9 +23,9 @@ export function assertWslMoveManifestFits(manifest: OrcadMigrationManifest): voi
     return
   }
   const kib = (value: number): string => `${Math.ceil(value / 1024)} KiB`
-  const projects = manifest.payload.repositories.length + manifest.payload.folderWorkspaces.length
+  const floors = manifest.payload.repositories.length + manifest.payload.folderWorkspaces.length
   throw new Error(
-    `wsl_move_manifest_too_large:The saved state of ${projects === 1 ? 'this project' : `these ${projects} projects`} ` +
+    `wsl_move_manifest_too_large:The saved state of ${floors === 1 ? 'this project' : `these ${floors} projects`} ` +
       `is too large to move in one step (${kib(bytes)}, limit ${kib(WSL_MOVE_MANIFEST_REQUEST_BUDGET_BYTES)}). ` +
       'Move fewer projects at a time, or close unused tabs and clear old terminal history first.'
   )

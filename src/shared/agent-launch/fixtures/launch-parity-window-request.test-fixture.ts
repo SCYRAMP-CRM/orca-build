@@ -56,7 +56,7 @@ const PLUS_LAUNCH_SOURCE: Record<PlusEntry, string> = {
   shortcut: 'shortcut'
 }
 
-type ProjectRuntimeSent =
+type FloorRuntimeSent =
   | { kind: 'windows-host'; reason: 'global-default' | 'project-override' }
   | { kind: 'wsl'; reason: 'global-default' | 'project-override'; distro: string }
 
@@ -65,7 +65,7 @@ export type WindowRequestFacts = {
   command: string
   agentCommand: string
   shellOverride?: string
-  projectRuntime?: ProjectRuntimeSent
+  projectRuntime?: FloorRuntimeSent
   cwd?: string
   /** The agent's saved default env, sent in the pane env and the launch config. */
   agentEnv?: Record<string, string>
@@ -102,7 +102,7 @@ const AGENT_ARGS = {
   antigravity: '--dangerously-skip-permissions'
 } as const
 
-function sentRuntime(runtime: ProjectRuntimeSent): Record<string, unknown> {
+function sentRuntime(runtime: FloorRuntimeSent): Record<string, unknown> {
   const base = { projectId: LAUNCH_REPO_ID, reason: runtime.reason }
   return {
     status: 'resolved',

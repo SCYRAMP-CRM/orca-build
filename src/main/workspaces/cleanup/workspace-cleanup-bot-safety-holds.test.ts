@@ -7,7 +7,7 @@ import type { Automation } from '../../../shared/automations/automation-definiti
 import type { AutomationRun } from '../../../shared/automations/history/automation-run'
 import type { Bot } from '../../../shared/bot-types'
 import type { PRInfo } from '../../../shared/github/pull-requests/pull-request-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeWorktreePsSummary } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
@@ -170,18 +170,18 @@ describe('bot worktree auto-cleanup mandatory safety invariants', () => {
       addedAt: 0
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture stub provides the subset of fields exercised by this test.
-    const project = {
+    const floor = {
       id: 'proj-win',
       displayName: 'app',
       sourceRepoIds: ['repo-win'],
       localWindowsRuntimePreference: { kind: 'wsl', distro: 'Ubuntu' },
       createdAt: 0,
       updatedAt: 0
-    } as unknown as Project
+    } as unknown as Floor
     const store = partialRuntimeStore({
       getRepos: () => [repo],
       getRepo: (id) => (id === repo.id ? repo : undefined),
-      getProjects: () => [project],
+      getProjects: () => [floor],
       getSettings: () => ({})
     })
     const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')

@@ -55,7 +55,7 @@ export function resolveEditorExternalWatchTargetRows(
   const folderHost = parseExecutionHostId(
     selectedFolder?.hostId ?? folderWorkspace?.executionHostId
   )
-  const projectGroup = folderWorkspace
+  const floorGroup = folderWorkspace
     ? state.projectGroups.find(
         (group) =>
           group.id === folderWorkspace.projectGroupId &&
@@ -67,7 +67,7 @@ export function resolveEditorExternalWatchTargetRows(
     : worktreeOwner?.kind === 'resolved'
       ? worktreeOwner.connectionId
       : undefined
-  return { worktree, repo, folderWorkspace, projectGroup, connectionId }
+  return { worktree, repo, folderWorkspace, projectGroup: floorGroup, connectionId }
 }
 
 /** Only a proven-local Windows owner may match WSL alias paths for its watch root. */

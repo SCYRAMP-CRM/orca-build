@@ -5,10 +5,10 @@ import type { OrcaAccountService } from '../../orca-profiles/orca-account-servic
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { registerOrcaProfileActionHandlers } from './orca-profile-action-handlers'
 
-const { quitProcess, transferOrcaProfileProject, pendingMove, showMessageBox, fromWebContents } =
+const { quitProcess, transferOrcaProfileFloor, pendingMove, showMessageBox, fromWebContents } =
   vi.hoisted(() => ({
     quitProcess: vi.fn(),
-    transferOrcaProfileProject: vi.fn(),
+    transferOrcaProfileFloor: vi.fn(),
     pendingMove: { value: false },
     showMessageBox: vi.fn(),
     fromWebContents: vi.fn()
@@ -40,10 +40,10 @@ vi.mock('../../orca-profiles/profile-storage-paths', () => ({
 }))
 vi.mock('../../orca-profiles/project-transfer/profile-project-move-intent', () => ({}))
 vi.mock('../../orca-profiles/project-transfer/profile-project-move-record', () => ({
-  profileHasPendingProjectMove: () => pendingMove.value
+  profileHasPendingFloorMove: () => pendingMove.value
 }))
 vi.mock('../../orca-profiles/project-transfer/profile-project-transfer', () => ({
-  transferOrcaProfileProject
+  transferOrcaProfileFloor
 }))
 vi.mock('../../startup/quit/app-relaunch', () => ({
   relaunchApp: () => {
@@ -131,7 +131,7 @@ it('quits without a notice when no visible window can show it', async () => {
 it('tells the user to reopen Orca after an active project move whose relaunch fails', async () => {
   fromWebContents.mockReturnValue(visibleWindow)
   showMessageBox.mockResolvedValue({ response: 0 })
-  transferOrcaProfileProject.mockReturnValueOnce({ status: 'transferred', mode: 'move' })
+  transferOrcaProfileFloor.mockReturnValueOnce({ status: 'transferred', mode: 'move' })
   const { handlers, event } = registerHandlers()
 
   await expect(handlers.get('orcaProfiles:transferProject')!(event, moveArgs)).resolves.toEqual({
@@ -141,7 +141,7 @@ it('tells the user to reopen Orca after an active project move whose relaunch fa
   })
   expect(showMessageBox).toHaveBeenCalledExactlyOnceWith(
     visibleWindow,
-    expect.objectContaining({ message: 'Project moved' })
+    expect.objectContaining({ message: 'Floor moved' })
   )
   await vi.advanceTimersByTimeAsync(150)
   expect(quitProcess).toHaveBeenCalledOnce()
@@ -149,7 +149,7 @@ it('tells the user to reopen Orca after an active project move whose relaunch fa
 
 it('keeps the transfer error when recovery cannot register a relaunch', async () => {
   fromWebContents.mockReturnValue(visibleWindow)
-  transferOrcaProfileProject.mockImplementationOnce(() => {
+  transferOrcaProfileFloor.mockImplementationOnce(() => {
     pendingMove.value = true
     throw new Error('transfer_failed')
   })

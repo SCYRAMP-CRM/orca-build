@@ -1,5 +1,5 @@
 import { measureSidebarHeaderDragRect } from './sidebar-header-drag-geometry'
-import { getEffectiveProjectGroupManualRank } from '../../../../../../shared/project/groups/project-groups'
+import { getEffectiveFloorGroupManualRank } from '../../../../../../shared/project/groups/project-groups'
 import {
   computeWorktreeSidebarHeaderDropPreview,
   type WorktreeSidebarHeaderDropPreview
@@ -7,11 +7,11 @@ import {
 import { getHeaderDragRepo, type Row } from '../../../../../../shared/sidebar-list/row-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 
-export type ProjectHeaderDragBucketKey = string
+export type FloorHeaderDragBucketKey = string
 
-export type ProjectHeaderDragRect = {
+export type FloorHeaderDragRect = {
   repoId: string
-  bucketKey: ProjectHeaderDragBucketKey
+  bucketKey: FloorHeaderDragBucketKey
   // Use sibling row-model indices because virtualized off-screen headers have no mounted rect.
   headerIndex: number
   top: number
@@ -19,24 +19,24 @@ export type ProjectHeaderDragRect = {
   sectionBottom?: number
 }
 
-export type ProjectHeaderDropPreview = WorktreeSidebarHeaderDropPreview
+export type FloorHeaderDropPreview = WorktreeSidebarHeaderDropPreview
 
-export function getProjectHeaderDragBucketKey(
+export function getFloorHeaderDragBucketKey(
   repo: Pick<Repo, 'projectGroupId'>
-): ProjectHeaderDragBucketKey {
+): FloorHeaderDragBucketKey {
   return repo.projectGroupId ? `group:${repo.projectGroupId}` : 'ungrouped'
 }
 
 export function getSidebarOrderedRepoHeaderIdsByBucket(
   rows: readonly Row[]
-): Map<ProjectHeaderDragBucketKey, string[]> {
-  const buckets = new Map<ProjectHeaderDragBucketKey, string[]>()
+): Map<FloorHeaderDragBucketKey, string[]> {
+  const buckets = new Map<FloorHeaderDragBucketKey, string[]>()
   for (const row of rows) {
     const repo = row.type === 'header' ? getHeaderDragRepo(row) : undefined
     if (!repo) {
       continue
     }
-    const bucketKey = getProjectHeaderDragBucketKey(repo)
+    const bucketKey = getFloorHeaderDragBucketKey(repo)
     const list = buckets.get(bucketKey) ?? []
     list.push(repo.id)
     buckets.set(bucketKey, list)
@@ -44,7 +44,7 @@ export function getSidebarOrderedRepoHeaderIdsByBucket(
   return buckets
 }
 
-export function getProjectGroupOrderForSidebarDrop(args: {
+export function getFloorGroupOrderForSidebarDrop(args: {
   siblings: readonly Repo[]
   dropIndex: number
   repoOrderRankById?: ReadonlyMap<string, number>
@@ -57,7 +57,7 @@ export function getProjectGroupOrderForSidebarDrop(args: {
     if (!repo) {
       return undefined
     }
-    return getEffectiveProjectGroupManualRank(repo, args.repoOrderRankById, fallbackIndex)
+    return getEffectiveFloorGroupManualRank(repo, args.repoOrderRankById, fallbackIndex)
   }
   const before = getEffectiveOrder(ordered[args.dropIndex - 1], args.dropIndex - 1)
   const after = getEffectiveOrder(ordered[args.dropIndex], args.dropIndex)
@@ -77,7 +77,7 @@ export function getProjectGroupOrderForSidebarDrop(args: {
   return before + 1
 }
 
-export function mapSidebarProjectHeaderDropIndexToSiblingInsertIndex(args: {
+export function mapSidebarFloorHeaderDropIndexToSiblingInsertIndex(args: {
   sidebarDropIndex: number
   sourceIndex: number
   siblingCount: number
@@ -90,12 +90,12 @@ export function mapSidebarProjectHeaderDropIndexToSiblingInsertIndex(args: {
   return Math.max(0, Math.min(args.siblingCount, adjustedDropIndex))
 }
 
-export function measureProjectHeaderDragRects(
+export function measureFloorHeaderDragRects(
   container: HTMLElement,
-  bucketKey?: ProjectHeaderDragBucketKey
-): ProjectHeaderDragRect[] {
+  bucketKey?: FloorHeaderDragBucketKey
+): FloorHeaderDragRect[] {
   const containerRect = container.getBoundingClientRect()
-  const rects: ProjectHeaderDragRect[] = []
+  const rects: FloorHeaderDragRect[] = []
   container.querySelectorAll<HTMLElement>('[data-repo-header-id]').forEach((element) => {
     const repoId = element.getAttribute('data-repo-header-id')
     const elementBucketKey = element.getAttribute('data-repo-header-bucket')
@@ -141,14 +141,14 @@ export function mapSidebarRepoDropIndexToAllRepoInsertAt(
   return allRepoIds.indexOf(sidebarRepoHeaderIds[sidebarDropIndex]!)
 }
 
-export function computeProjectHeaderDropPreview(args: {
+export function computeFloorHeaderDropPreview(args: {
   pointerY: number
   containerTop: number
   scrollTop: number
-  rects: readonly ProjectHeaderDragRect[]
+  rects: readonly FloorHeaderDragRect[]
   sidebarRepoHeaderIds: readonly string[]
   contentBottom?: number
-}): ProjectHeaderDropPreview | null {
+}): FloorHeaderDropPreview | null {
   const { rects, sidebarRepoHeaderIds } = args
   return computeWorktreeSidebarHeaderDropPreview({
     pointerY: args.pointerY,

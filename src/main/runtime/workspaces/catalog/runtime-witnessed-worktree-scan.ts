@@ -5,7 +5,7 @@ import {
   getLocalWorktreeScanGeneration,
   isLocalWorktreeScanGenerationCurrent
 } from '../../../workspaces/catalog/local-worktree-scan-generation'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { Store } from '../../../persistence/loading-store/store'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { RuntimeWorktreeScanResult } from './repo-worktree-resolution-scan'
@@ -36,7 +36,7 @@ function captureLocalMetadataPruneExpectation(
     return undefined
   }
   try {
-    if (getLocalProjectWorktreeGitOptions(store as unknown as Store, repo).wslDistro) {
+    if (getLocalFloorWorktreeGitOptions(store as unknown as Store, repo).wslDistro) {
       return undefined
     }
   } catch {

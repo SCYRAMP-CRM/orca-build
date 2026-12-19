@@ -28,8 +28,8 @@ import {
   type HostScopedWorktreeKey
 } from '../../worktree/host-qualified-identity'
 import {
-  ProjectSectionCatalogSchema,
-  type ServedProjectSections
+  FloorSectionCatalogSchema,
+  type ServedFloorSections
 } from '../catalog/project-section-catalog-schema'
 
 /** One installed feed, typed per domain; an entity this build cannot parse is left out. */
@@ -49,7 +49,7 @@ export type SidebarFeedDomains = {
   /** Null until the host's desktop facts arrive whole. */
   desktop: DesktopSidebarFacts | null
   /** Every host's repos, project groups and projects, in header order; null from a host that predates it. */
-  projectCatalog: ServedProjectSections | null
+  projectCatalog: ServedFloorSections | null
   /** Retained rows by identity; an entry that is not one (a bare id) keeps nothing. */
   retention: SidebarFeedRetention | null
 }
@@ -152,9 +152,9 @@ export function readSidebarFeedDomains(
   const desktop = DesktopSidebarFactsSchema.safeParse(
     Object.fromEntries(installed.domains.get('desktop') ?? [])
   )
-  const projectCatalog =
+  const floorCatalog =
     unchanged('projectCatalog')?.projectCatalog ??
-    ProjectSectionCatalogSchema.safeParse(
+    FloorSectionCatalogSchema.safeParse(
       Object.fromEntries(installed.domains.get('projectCatalog') ?? [])
     ).data ??
     null
@@ -183,7 +183,7 @@ export function readSidebarFeedDomains(
       unchanged('repoIcons')?.repoIcons ??
       readDomain(installed, 'repoIcons', entityParsers.repoIcons),
     desktop: desktop.success ? desktop.data : null,
-    projectCatalog,
+    projectCatalog: floorCatalog,
     retention: temporal.success ? readRetention(temporal.data.retention) : null
   }
 }

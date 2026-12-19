@@ -65,13 +65,13 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       handoff?: ComposerCreateHandoff,
       preSnapshottedMemberBaseBranches?: Record<string, string>
     ): Promise<void> => {
-      const activeProjectId =
+      const activeFloorId =
         workspaceRunContext?.projectId ??
         (selectedWorkspaceTarget.status === 'ready'
           ? selectedWorkspaceTarget.target.projectId
           : null)
       const memberBaseBranches =
-        preSnapshottedMemberBaseBranches ?? getComposerMemberBaseBranches(activeProjectId)
+        preSnapshottedMemberBaseBranches ?? getComposerMemberBaseBranches(activeFloorId)
       const prepared = await prepareQuickSubmit(
         smartGitHubResolution,
         requestedAgent,
@@ -264,7 +264,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       if (persistDraft) {
         clearNewWorkspaceDraft()
       }
-      clearComposerMemberBaseBranches(activeProjectId)
+      clearComposerMemberBaseBranches(activeFloorId)
 
       request.onWorktreeCreated = onWorktreeCreated
       if (handoff) {

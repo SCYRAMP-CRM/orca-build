@@ -7,13 +7,13 @@ import {
   wslHostRunsOnLabel
 } from '@/components/wsl-host-mark/WslHostMark'
 import { isRepoHeaderActionTarget } from '../drag/project-header-drag-contract'
-import type { ProjectHeaderHostContext } from './project-header-host-context'
+import type { FloorHeaderHostContext } from './project-header-host-context'
 import { useTranslate } from '@/i18n/use-translate'
 
-export function ProjectHeaderHostLabel({
+export function FloorHeaderHostLabel({
   context
 }: {
-  context: ProjectHeaderHostContext
+  context: FloorHeaderHostContext
 }): React.JSX.Element {
   const wslDistro = useWslHostDistro(context.hostId)
   if (wslDistro) {
@@ -28,30 +28,30 @@ export function ProjectHeaderHostLabel({
   )
 }
 
-export function ProjectHeaderHostTooltip({
+export function FloorHeaderHostTooltip({
   context,
   label,
   children
 }: {
-  context: ProjectHeaderHostContext | undefined
+  context: FloorHeaderHostContext | undefined
   label: string
   children: React.JSX.Element
 }): React.JSX.Element {
   return context ? (
-    <ProjectHeaderIdentityTooltip context={context} label={label}>
+    <FloorHeaderIdentityTooltip context={context} label={label}>
       {children}
-    </ProjectHeaderIdentityTooltip>
+    </FloorHeaderIdentityTooltip>
   ) : (
     children
   )
 }
 
-function ProjectHeaderIdentityTooltip({
+function FloorHeaderIdentityTooltip({
   context,
   label,
   children
 }: {
-  context: ProjectHeaderHostContext
+  context: FloorHeaderHostContext
   label: string
   children: React.JSX.Element
 }): React.JSX.Element {

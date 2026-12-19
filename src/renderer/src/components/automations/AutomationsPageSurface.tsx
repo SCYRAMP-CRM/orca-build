@@ -11,10 +11,7 @@ import { LazyAutomationsPageEditorDialog } from './LazyAutomationsPageEditorDial
 import { AutomationsDetailPane } from './details/AutomationsDetailPane'
 import { AutomationsPageSkeleton } from './AutomationsPageSkeleton'
 import { isAutomationsFirstLoadPending } from './automations-first-load'
-import {
-  automationProjectName,
-  type AutomationListRow
-} from './listing/automation-list-row-identity'
+import { automationFloorName, type AutomationListRow } from './listing/automation-list-row-identity'
 import { AutomationOwnerConflictNotice } from './hosts/AutomationOwnerConflictNotice'
 import type { AutomationsPageController } from './use-automations-page-controller'
 import { AutomationRunsDashboardSurface } from './runs/AutomationRunsDashboardSurface'
@@ -324,13 +321,13 @@ export function AutomationsPageSurface({
             selected?.bot
               ? automationTargetLabel(selected, presentation.selectedRepo, bots)
               : ((selected &&
-                  automationProjectName(
+                  automationFloorName(
                     selected,
                     presentation.selectedRepo,
                     repoMap,
                     !!selectedRecoveryHost?.servedBy
                   )) ??
-                t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown project'))
+                t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown floor'))
           }
           selectedRepoDefaultBaseRef={presentation.selectedRepo?.worktreeBaseRef ?? null}
           selectedWorkspaceName={

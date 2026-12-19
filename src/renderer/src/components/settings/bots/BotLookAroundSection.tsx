@@ -113,7 +113,7 @@ export function BotLookAroundSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'settings.bots.lookAround.onDescription',
-            'Reads connected apps and projects to suggest next steps. Read-only; it can’t post or change files.',
+            'Reads connected apps and floors to suggest next steps. Read-only; it can’t post or change files.',
             { name: bot.name }
           )}
         </p>

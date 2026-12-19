@@ -20,7 +20,7 @@ import { OnePasswordBrandIcon } from './SecretProviderIcons'
 
 const OP_CLI_DOCS_URL = 'https://developer.1password.com/docs/cli/get-started/'
 
-type ProjectOnePasswordProviderDialogProps = {
+type FloorOnePasswordProviderDialogProps = {
   open: boolean
   initialConfig?: ProjectOnePasswordConnector
   onOpenChange: (open: boolean) => void
@@ -28,13 +28,13 @@ type ProjectOnePasswordProviderDialogProps = {
   onDisconnect: () => Promise<void>
 }
 
-export function ProjectOnePasswordProviderDialog({
+export function FloorOnePasswordProviderDialog({
   open,
   initialConfig,
   onOpenChange,
   onSave,
   onDisconnect
-}: ProjectOnePasswordProviderDialogProps): React.JSX.Element {
+}: FloorOnePasswordProviderDialogProps): React.JSX.Element {
   const t = useTranslate()
   const [vault, setVault] = useState(initialConfig?.vault ?? '')
   const [account, setAccount] = useState(initialConfig?.account ?? '')

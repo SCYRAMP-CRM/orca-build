@@ -1,8 +1,8 @@
 // Moved projects' own record, so their chats outlive the retained rows; older builds never read it.
 import { join } from 'node:path'
 import type {
-  WslMovedProject,
-  WslMovedProjectKind
+  WslMovedFloor,
+  WslMovedFloorKind
 } from '../../../../shared/wsl-move/wsl-moved-project'
 import { isRecord } from '../../../../shared/orcad-migration/orcad-migration-manifest-fields'
 import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
@@ -23,7 +23,7 @@ function recordPath(userDataPath: string): string {
   return join(userDataPath, WSL_MOVED_CHAT_RECORD_FILE)
 }
 
-function parseProject(value: unknown): WslMovedProject | null {
+function parseFloor(value: unknown): WslMovedFloor | null {
   if (!isRecord(value)) {
     return null
   }
@@ -45,7 +45,7 @@ function parseProject(value: unknown): WslMovedProject | null {
 /** The recorded projects; [] when none were recorded, null when the file cannot be read. */
 export async function readWslMovedChatRecord(
   userDataPath: string
-): Promise<WslMovedProject[] | null> {
+): Promise<WslMovedFloor[] | null> {
   let raw: string
   try {
     const read = await readNodeFileWithinLimit(recordPath(userDataPath), MAX_RECORD_BYTES, {
@@ -69,16 +69,16 @@ export async function readWslMovedChatRecord(
     if (parsed.version !== RECORD_VERSION) {
       throw new Error(`unsupported version ${String(parsed.version)}`)
     }
-    const projects: WslMovedProject[] = []
+    const floors: WslMovedFloor[] = []
     for (const entry of parsed.projects) {
-      const project = parseProject(entry)
-      if (!project) {
+      const floor = parseFloor(entry)
+      if (!floor) {
         throw new Error('unparseable entry')
       }
-      projects.push(project)
+      floors.push(floor)
     }
-    rememberWslMovedChatRecord(projects)
-    return projects
+    rememberWslMovedChatRecord(floors)
+    return floors
   } catch (error) {
     console.warn('[wsl-move] The moved chats record is unreadable:', error)
     return null
@@ -90,10 +90,10 @@ const sweptTemps = new Set<string>()
 /** Durable before it returns, so a later row cleanup cannot outrun it. */
 export async function writeWslMovedChatRecord(
   userDataPath: string,
-  projects: readonly WslMovedProject[]
+  floors: readonly WslMovedFloor[]
 ): Promise<void> {
   const { serialized } = stringifyJsonWithinByteLimit(
-    { version: RECORD_VERSION, projects },
+    { version: RECORD_VERSION, projects: floors },
     MAX_RECORD_BYTES
   )
   const path = recordPath(userDataPath)
@@ -103,7 +103,7 @@ export async function writeWslMovedChatRecord(
     await removeStaleDurableWriteTempFiles(path, { minimumAgeMs: 60_000 })
   }
   await writeFileDurable(durableWriteTempPath(path), path, serialized, 0o600)
-  rememberWslMovedChatRecord(projects)
+  rememberWslMovedChatRecord(floors)
 }
 
 /** Before any runtime reader: headless sessions never run the renderer's listing that reads it. */
@@ -111,24 +111,24 @@ export async function loadWslMovedChatRecord(userDataPath: string): Promise<void
   await readWslMovedChatRecord(userDataPath)
 }
 
-export function wslMovedRecordKey(project: { kind: WslMovedProjectKind; id: string }): string {
-  return `${project.kind}:${project.id}`
+export function wslMovedRecordKey(floor: { kind: WslMovedFloorKind; id: string }): string {
+  return `${floor.kind}:${floor.id}`
 }
 
-export function sameWslMovedProjects(
-  left: readonly WslMovedProject[],
-  right: readonly WslMovedProject[]
+export function sameWslMovedFloors(
+  left: readonly WslMovedFloor[],
+  right: readonly WslMovedFloor[]
 ): boolean {
   return (
     left.length === right.length &&
-    left.every((project, index) => {
+    left.every((floor, index) => {
       const other = right[index]
       return (
-        project.kind === other.kind &&
-        project.id === other.id &&
-        project.displayName === other.displayName &&
-        project.path === other.path &&
-        project.distro === other.distro
+        floor.kind === other.kind &&
+        floor.id === other.id &&
+        floor.displayName === other.displayName &&
+        floor.path === other.path &&
+        floor.distro === other.distro
       )
     })
   )
@@ -136,14 +136,14 @@ export function sameWslMovedProjects(
 
 export type WslMovedChatRecordInputs = {
   /** What the retained rows and the move journal say today. */
-  derived: readonly WslMovedProject[]
+  derived: readonly WslMovedFloor[]
   /** `wslMovedRecordKey`s of the local rows a move can retain, moved or not. */
   localRowKeys: ReadonlySet<string>
   /** False when the move journal cannot be read, so `derived` proves nothing about release. */
   fenceReadable: boolean
   /** Whether the readable journal still names the project host-owned, row or not. */
-  journalHostOwns: (project: WslMovedProject) => boolean
-  recorded: readonly WslMovedProject[]
+  journalHostOwns: (floor: WslMovedFloor) => boolean
+  recorded: readonly WslMovedFloor[]
 }
 
 /**
@@ -153,15 +153,15 @@ export type WslMovedChatRecordInputs = {
  * row says so, or, row gone, the journal no longer names it (an undo, then the row's removal).
  */
 export function reconcileWslMovedChatRecord(inputs: WslMovedChatRecordInputs): {
-  listed: WslMovedProject[]
-  persisted: WslMovedProject[]
+  listed: WslMovedFloor[]
+  persisted: WslMovedFloor[]
 } {
   const derivedKeys = new Set(inputs.derived.map(wslMovedRecordKey))
-  const rest = inputs.recorded.filter((project) => !derivedKeys.has(wslMovedRecordKey(project)))
+  const rest = inputs.recorded.filter((floor) => !derivedKeys.has(wslMovedRecordKey(floor)))
   const rowless = rest.filter(
-    (project) =>
-      !inputs.localRowKeys.has(wslMovedRecordKey(project)) &&
-      (!inputs.fenceReadable || inputs.journalHostOwns(project))
+    (floor) =>
+      !inputs.localRowKeys.has(wslMovedRecordKey(floor)) &&
+      (!inputs.fenceReadable || inputs.journalHostOwns(floor))
   )
   return {
     listed: [...inputs.derived, ...rowless],

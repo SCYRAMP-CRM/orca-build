@@ -3,7 +3,7 @@
  * (Retry, Not now, Don't ask again, a host Add or Remove), R38 distro verdicts, and startup settling.
  */
 import type {
-  WslMoveNewDistroProject,
+  WslMoveNewDistroFloor,
   WslMoveNewHostFailure,
   WslMoveOrchestratorDeclineCause,
   WslMoveOrchestratorRecord,
@@ -13,8 +13,8 @@ import type {
 import { withUserAskSettled } from './wsl-move-orchestrator-record-compare'
 import { withWslMoveUserAskDropped, withWslMoveUserAskLapsed } from './wsl-move-orchestrator-retake'
 import {
-  applyWslMoveNewDistroProjectsAction,
-  withWslMoveNewDistroProjects
+  applyWslMoveNewDistroFloorsAction,
+  withWslMoveNewDistroFloors
 } from './wsl-move-orchestrator-new-distro-projects'
 import {
   WSL_MOVE_ORCHESTRATOR_NOT_NOW_MS,
@@ -100,15 +100,12 @@ export function applyWslMoveNewHostAccepted(
   record: WslMoveOrchestratorRecord,
   finished: { migrationId: string },
   distroGuid: string,
-  left: readonly WslMoveNewDistroProject[],
+  left: readonly WslMoveNewDistroFloor[],
   now: number
 ): WslMoveOrchestratorRecord {
   const { migrationId } = finished
   return {
-    ...withWslMoveNewDistroProjects(
-      keepingAnswer(record, { kind: 'done', migrationId }, now),
-      left
-    ),
+    ...withWslMoveNewDistroFloors(keepingAnswer(record, { kind: 'done', migrationId }, now), left),
     acceptedDistro: { migrationId, distroGuid }
   }
 }
@@ -119,12 +116,12 @@ export function applyWslMoveNewHostReleased(
   release: {
     distroGuid: string
     remaining: string | null
-    left: WslMoveNewDistroProject[]
+    left: WslMoveNewDistroFloor[]
     automations: string[]
   },
   now: number
 ): WslMoveOrchestratorRecord {
-  const { acceptedDistro: _previous, ...rest } = withWslMoveNewDistroProjects(record, release.left)
+  const { acceptedDistro: _previous, ...rest } = withWslMoveNewDistroFloors(record, release.left)
   const { distroGuid, remaining } = release
   const automations = [...new Set([...(record.retakeAutomations ?? []), ...release.automations])]
   return {
@@ -177,7 +174,7 @@ export function applyWslMoveUserAction(
   keys: readonly string[] = []
 ): WslMoveOrchestratorRecord {
   if (action === 'remove-not-found' || action === 'added-on-host') {
-    return applyWslMoveNewDistroProjectsAction(record, action, keys, now)
+    return applyWslMoveNewDistroFloorsAction(record, action, keys, now)
   }
   if (record.state.kind === 'moving') {
     return record

@@ -142,7 +142,7 @@ export function NewWorkspaceComposerNameSection({
         disabled={selectedRepoRequiresConnection}
         disabledPlaceholder={t(
           'auto.components.NewWorkspaceComposerCard.connectProjectFirst',
-          'Connect this project first'
+          'Connect this floor first'
         )}
         textOnly={!selectedRepoIsGit}
         branchesEnabled={branchesEnabled}

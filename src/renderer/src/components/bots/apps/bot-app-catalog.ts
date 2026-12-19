@@ -27,7 +27,7 @@ export function botAppCategoryName(category: BotAppCategory): string {
     case 'monitoring':
       return translate('bots.apps.category.monitoring', 'Monitoring')
     case 'docs':
-      return translate('bots.apps.category.docs', 'Docs and projects')
+      return translate('bots.apps.category.docs', 'Docs and floors')
     case 'mail':
       return translate('bots.apps.category.mail', 'Mail and meetings')
     case 'sales':

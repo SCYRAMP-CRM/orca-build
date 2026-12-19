@@ -9,21 +9,21 @@ import {
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison
 } from '../../../../../../shared/file-access/cross-platform-path'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import '@/store/project-groups/project-group-owner-routing'
 import { createNestedRepoScanId } from '../../project-admission/dialog/add-repo-dialog-types'
 
-export type FolderProjectGroupRefreshDependencies = Pick<
+export type FolderFloorGroupRefreshDependencies = Pick<
   AppState,
   'scanNestedRepos' | 'importNestedRepos' | 'moveProjectToGroup'
 > & {
   getRepos: () => readonly Repo[]
-  getProjectGroups: () => readonly ProjectGroup[]
+  getProjectGroups: () => readonly FloorGroup[]
 }
 
 function getRefreshOwner(
-  group: ProjectGroup | null
+  group: FloorGroup | null
 ): { id: string; runtimeEnvironmentId: string | null } | null {
   if (!group || group.createdFrom !== 'folder-scan' || !group.parentPath) {
     return null
@@ -39,15 +39,15 @@ function getRefreshOwner(
   return null
 }
 
-export function canRefreshFolderProjectGroup(group: ProjectGroup | null): group is ProjectGroup {
+export function canRefreshFolderFloorGroup(group: FloorGroup | null): group is FloorGroup {
   return getRefreshOwner(group) !== null
 }
 
-export function getFolderProjectGroupRefreshHandler(
-  group: ProjectGroup | null,
-  refresh: ((group: ProjectGroup) => void) | undefined
+export function getFolderFloorGroupRefreshHandler(
+  group: FloorGroup | null,
+  refresh: ((group: FloorGroup) => void) | undefined
 ): (() => void) | undefined {
-  return canRefreshFolderProjectGroup(group) && refresh ? () => refresh(group) : undefined
+  return canRefreshFolderFloorGroup(group) && refresh ? () => refresh(group) : undefined
 }
 
 /**
@@ -56,15 +56,15 @@ export function getFolderProjectGroupRefreshHandler(
  * descendant on the same host) whose folder contains it.
  */
 function createTargetGroupResolver(
-  root: ProjectGroup,
+  root: FloorGroup,
   ownerId: string,
-  groups: readonly ProjectGroup[]
-): (repoPath: string) => ProjectGroup {
+  groups: readonly FloorGroup[]
+): (repoPath: string) => FloorGroup {
   const sameHostGroups = groups.filter((candidate) => getRepoExecutionHostId(candidate) === ownerId)
   const byId = new Map(sameHostGroups.map((candidate) => [candidate.id, candidate]))
-  const isWithinRoot = (candidate: ProjectGroup): boolean => {
+  const isWithinRoot = (candidate: FloorGroup): boolean => {
     const seen = new Set<string>()
-    let current: ProjectGroup | undefined = candidate
+    let current: FloorGroup | undefined = candidate
     while (current && !seen.has(current.id)) {
       if (current.id === root.id) {
         return true
@@ -88,9 +88,9 @@ function createTargetGroupResolver(
     root
 }
 
-export async function refreshFolderProjectGroup(
-  group: ProjectGroup,
-  dependencies: FolderProjectGroupRefreshDependencies
+export async function refreshFolderFloorGroup(
+  group: FloorGroup,
+  dependencies: FolderFloorGroupRefreshDependencies
 ): Promise<void> {
   const owner = getRefreshOwner(group)
   if (!owner || !group.parentPath) {
@@ -106,7 +106,7 @@ export async function refreshFolderProjectGroup(
     toast.error(
       translate(
         'auto.components.sidebar.WorktreeList.projectGroupRefreshScanFailed',
-        'Could not scan this project group'
+        'Could not scan this floor group'
       )
     )
     return
@@ -126,7 +126,7 @@ export async function refreshFolderProjectGroup(
       toast.warning(
         translate(
           'auto.components.sidebar.WorktreeList.projectGroupRefreshIncomplete',
-          'The folder scan stopped early; some new projects may not have been found'
+          'The folder scan stopped early; some new floors may not have been found'
         )
       )
       return
@@ -134,7 +134,7 @@ export async function refreshFolderProjectGroup(
     toast.info(
       translate(
         'auto.components.sidebar.WorktreeList.projectGroupRefreshNoProjects',
-        'No new projects found'
+        'No new floors found'
       )
     )
     return
@@ -174,25 +174,25 @@ export async function refreshFolderProjectGroup(
     toast.warning(
       translate(
         'auto.components.sidebar.WorktreeList.projectGroupRefreshPartial',
-        'Some new projects could not be added to the group'
+        'Some new floors could not be added to the group'
       )
     )
     return
   }
   const successMessage = translate(
     'auto.components.sidebar.WorktreeList.projectGroupRefreshSuccess',
-    'Added {{count}} projects to {{group}}',
+    'Added {{count}} floors to {{group}}',
     {
       count: movedCount,
       group: group.name,
-      defaultValue_one: 'Added {{count}} project to {{group}}'
+      defaultValue_one: 'Added {{count}} floor to {{group}}'
     }
   )
   if (scanIncomplete) {
     toast.warning(successMessage, {
       description: translate(
         'auto.components.sidebar.WorktreeList.projectGroupRefreshIncomplete',
-        'The folder scan stopped early; some new projects may not have been found'
+        'The folder scan stopped early; some new floors may not have been found'
       )
     })
     return

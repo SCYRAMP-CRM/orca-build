@@ -11,6 +11,9 @@ import { chatPaneKey } from '../../../../../shared/agent-session/view/structured
 
 export type AgentSessionRecordReader = {
   getRecord: (sessionId: string) => AgentSessionConversationView | null
+  /** A merged chat that quit is not a mail or tab target, even before the tab has been hidden. */
+  isRetiredAgentChat?: (sessionId: string) => boolean
+  agentChatDestination?: (sessionId: string) => string
   listRecords: () => AgentSessionConversationView[]
   /** One workspace's records in `listRecords` order, from the store's index; absent on readers without
    *  one, which filter `listRecords`. */
@@ -49,8 +52,14 @@ export type AgentSessionRecordReader = {
 
 /** Null until the agent-session host is installed; callers that must see records ensure it first. */
 export function readAgentSessionRecordStore(): AgentSessionRecordReader | null {
-  const store = getStructuredAgentSessionHost()?.deps.store
-  return store ? conversationRecordReader(store) : null
+  const deps = getStructuredAgentSessionHost()?.deps
+  return deps?.store
+    ? {
+        ...conversationRecordReader(deps.store),
+        isRetiredAgentChat: deps.agentChats?.retired,
+        agentChatDestination: deps.agentChats?.mailDestination
+      }
+    : null
 }
 
 export function conversationRecordReader(store: {

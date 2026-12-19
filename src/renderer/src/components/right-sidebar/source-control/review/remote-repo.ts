@@ -75,12 +75,12 @@ function parseAzureDevOpsSshRemote(host: string, rawPath: string): RemoteRepoRef
   if (parts.length < 4 || parts[0].toLowerCase() !== 'v3') {
     return null
   }
-  const [, organization, project, repository] = parts
-  const projectPath = `${encodeURIComponent(project)}/_git/${encodeURIComponent(repository)}`
+  const [, organization, floor, repository] = parts
+  const projectPath = `${encodeURIComponent(floor)}/_git/${encodeURIComponent(repository)}`
   if (sshHost === 'ssh.dev.azure.com') {
     return {
       provider: 'azure-devops',
-      path: `${organization}/${project}/_git/${repository}`,
+      path: `${organization}/${floor}/_git/${repository}`,
       webBaseUrl: `https://dev.azure.com/${encodePath(organization)}/${projectPath}`
     }
   }
@@ -89,7 +89,7 @@ function parseAzureDevOpsSshRemote(host: string, rawPath: string): RemoteRepoRef
   }
   return {
     provider: 'azure-devops',
-    path: `${project}/_git/${repository}`,
+    path: `${floor}/_git/${repository}`,
     webBaseUrl: `https://${organization.toLowerCase()}.visualstudio.com/${projectPath}`
   }
 }
@@ -120,17 +120,17 @@ function parseAzureDevOpsRemote(trimmed: string): RemoteRepoRef | null {
     if (gitIndex < 1 || gitIndex + 1 >= parts.length) {
       return null
     }
-    const project = parts[gitIndex - 1]
+    const floor = parts[gitIndex - 1]
     const repository = parts[gitIndex + 1]
     const prefix = parts.slice(0, gitIndex - 1)
     const organization =
       host === 'dev.azure.com' ? prefix[0] : host.endsWith('.visualstudio.com') ? null : undefined
     const webPath =
       organization === undefined
-        ? [...prefix, project, '_git', repository]
+        ? [...prefix, floor, '_git', repository]
         : organization
-          ? [organization, project, '_git', repository]
-          : [...prefix, project, '_git', repository]
+          ? [organization, floor, '_git', repository]
+          : [...prefix, floor, '_git', repository]
     return {
       provider: 'azure-devops',
       path: webPath.join('/'),

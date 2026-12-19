@@ -1,29 +1,29 @@
-import { enqueueRootProjectOrderForSidebarDrop } from './root-project-order-commit'
+import { enqueueRootFloorOrderForSidebarDrop } from './root-project-order-commit'
 import { useCallback, useEffect, useMemo } from 'react'
 import type React from 'react'
 import { useAppStore } from '@/store'
 import '@/store/project-groups/project-group-owner-routing'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 import type { Row, WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import type { RenderRow } from '../listing/render-row'
 import {
-  getProjectGroupHeaderSectionEndByGroupId,
-  getRootProjectHeaderSectionEndByKey,
+  getFloorGroupHeaderSectionEndByGroupId,
+  getRootFloorHeaderSectionEndByKey,
   getRepoHeaderSectionEndByRepoId
 } from '../viewport/worktree-header-section-boundaries'
 import { useHostHeaderDrag } from './host-header-drag'
 import { useRepoHeaderDrag } from './project-header-drag'
 import { getSidebarOrderedRepoHeaderIdsByBucket } from './project-header-drop'
-import { useProjectGroupHeaderDrag } from './project-group-header-drag'
-import { getSidebarOrderedProjectGroupHeaderIdsByBucket } from './project-group-header-drop'
+import { useFloorGroupHeaderDrag } from './project-group-header-drag'
+import { getSidebarOrderedFloorGroupHeaderIdsByBucket } from './project-group-header-drop'
 import {
-  getRootProjectHeaderCountByOccurrenceKey,
-  getSidebarRootProjectHeaderKeys
+  getRootFloorHeaderCountByOccurrenceKey,
+  getSidebarRootFloorHeaderKeys
 } from './root-project-header-drop'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -34,7 +34,7 @@ const readLiveRepos = (): readonly Repo[] => getAppStoreState().repos
 const EMPTY_BUCKET_MAP = new Map<string, string[]>()
 const EMPTY_INDEX_MAP = new Map<string, number>()
 const EMPTY_STRING_MAP = new Map<string, string>()
-const EMPTY_PROJECT_GROUP_MAP = new Map<string, ProjectGroup>()
+const EMPTY_PROJECT_GROUP_MAP = new Map<string, FloorGroup>()
 const EMPTY_OWNER_HOST_MAP = new Map<string, ExecutionHostId | null>()
 
 export type WorktreeSidebarHeaderDrag = ReturnType<typeof useWorktreeSidebarHeaderDrag>
@@ -71,9 +71,9 @@ export function useWorktreeSidebarHeaderDrag(args: {
   firstHeaderIndex: number
   allRepoIds: string[]
   repoMap: Map<string, Repo>
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   groupBy: WorktreeGroupBy
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   scrollRef: React.RefObject<HTMLDivElement | null>
   onReorderHostSections: (orderedHostIds: ExecutionHostId[]) => void
   onHostDragActiveChange: (active: boolean) => void
@@ -94,13 +94,13 @@ export function useWorktreeSidebarHeaderDrag(args: {
     onScrollIntent
   } = args
   const { reorderRepos, moveProjectToGroup, updateProjectGroup } = getAppStoreState()
-  const hasProjectGroups = projectGroups.length > 0
+  const hasFloorGroups = projectGroups.length > 0
   const canReorderRepoHeaders = groupBy === 'repo' && projectOrderBy === 'manual'
-  const canReorderProjectGroupHeaders = groupBy === 'repo' && hasProjectGroups
-  const rootProjectHeaderKeys = useMemo(
+  const canReorderFloorGroupHeaders = groupBy === 'repo' && hasFloorGroups
+  const rootFloorHeaderKeys = useMemo(
     () =>
-      hasProjectGroups
-        ? getSidebarRootProjectHeaderKeys(
+      hasFloorGroups
+        ? getSidebarRootFloorHeaderKeys(
             projectOrderBy === 'recent'
               ? rows.filter(
                   (row) => row.type === 'host-header' || (row.type === 'header' && !row.repo)
@@ -108,22 +108,22 @@ export function useWorktreeSidebarHeaderDrag(args: {
               : rows
           )
         : undefined,
-    [hasProjectGroups, projectOrderBy, rows]
+    [hasFloorGroups, projectOrderBy, rows]
   )
-  const projectGroupByIdForHeaderDrag = useMemo(
+  const floorGroupByIdForHeaderDrag = useMemo(
     () =>
-      hasProjectGroups
+      hasFloorGroups
         ? new Map(projectGroups.map((group) => [group.id, group]))
         : EMPTY_PROJECT_GROUP_MAP,
-    [hasProjectGroups, projectGroups]
+    [hasFloorGroups, projectGroups]
   )
-  const rootProjectHeaderCountByOccurrenceKey = useMemo(
-    () => getRootProjectHeaderCountByOccurrenceKey(rootProjectHeaderKeys),
-    [rootProjectHeaderKeys]
+  const rootFloorHeaderCountByOccurrenceKey = useMemo(
+    () => getRootFloorHeaderCountByOccurrenceKey(rootFloorHeaderKeys),
+    [rootFloorHeaderKeys]
   )
   // Why: an id shared by two hosts has no single owner, so leave it unrouted rather than guess.
-  const projectGroupOwnerHostIdByGroupId = useMemo(() => {
-    if (!hasProjectGroups) {
+  const floorGroupOwnerHostIdByGroupId = useMemo(() => {
+    if (!hasFloorGroups) {
       return EMPTY_OWNER_HOST_MAP
     }
     const byGroupId = new Map<string, ExecutionHostId | null>()
@@ -133,7 +133,7 @@ export function useWorktreeSidebarHeaderDrag(args: {
       byGroupId.set(group.id, existing === undefined || existing === hostId ? hostId : null)
     }
     return byGroupId
-  }, [hasProjectGroups, projectGroups])
+  }, [hasFloorGroups, projectGroups])
 
   const commitRepoReorder = useCallback(
     (orderedIds: string[]) => {
@@ -169,12 +169,12 @@ export function useWorktreeSidebarHeaderDrag(args: {
     () => getSidebarOrderedRepoHeaderIdsByBucket(nonHostRows),
     [nonHostRows]
   )
-  const sidebarProjectGroupHeaderIdsByBucket = useMemo(
+  const sidebarFloorGroupHeaderIdsByBucket = useMemo(
     () =>
-      hasProjectGroups
-        ? getSidebarOrderedProjectGroupHeaderIdsByBucket(nonHostRows, projectGroupByIdForHeaderDrag)
+      hasFloorGroups
+        ? getSidebarOrderedFloorGroupHeaderIdsByBucket(nonHostRows, floorGroupByIdForHeaderDrag)
         : EMPTY_BUCKET_MAP,
-    [hasProjectGroups, nonHostRows, projectGroupByIdForHeaderDrag]
+    [hasFloorGroups, nonHostRows, floorGroupByIdForHeaderDrag]
   )
   const repoHeaderIndexByRepoId = useMemo(
     () => indexById(sidebarRepoHeaderIdsByBucket),
@@ -184,36 +184,36 @@ export function useWorktreeSidebarHeaderDrag(args: {
     () => bucketById(sidebarRepoHeaderIdsByBucket),
     [sidebarRepoHeaderIdsByBucket]
   )
-  const projectGroupHeaderIndexByGroupId = useMemo(
-    () => indexById(sidebarProjectGroupHeaderIdsByBucket),
-    [sidebarProjectGroupHeaderIdsByBucket]
+  const floorGroupHeaderIndexByGroupId = useMemo(
+    () => indexById(sidebarFloorGroupHeaderIdsByBucket),
+    [sidebarFloorGroupHeaderIdsByBucket]
   )
-  const projectGroupHeaderBucketByGroupId = useMemo(
-    () => bucketById(sidebarProjectGroupHeaderIdsByBucket),
-    [sidebarProjectGroupHeaderIdsByBucket]
+  const floorGroupHeaderBucketByGroupId = useMemo(
+    () => bucketById(sidebarFloorGroupHeaderIdsByBucket),
+    [sidebarFloorGroupHeaderIdsByBucket]
   )
-  const commitProjectGroupOrder = useCallback(
-    (project: Repo, projectGroupId: string | null, order: number) => {
-      void moveProjectToGroup(project, projectGroupId, order)
+  const commitFloorGroupOrder = useCallback(
+    (floor: Repo, floorGroupId: string | null, order: number) => {
+      void moveProjectToGroup(floor, floorGroupId, order)
     },
     [moveProjectToGroup]
   )
-  const commitProjectGroupHeaderOrder = useCallback(
+  const commitFloorGroupHeaderOrder = useCallback(
     (groupId: string, tabOrder: number) => {
       if (!Number.isFinite(tabOrder)) {
         return
       }
       onScrollIntent()
       // Why: manual order persists on the group's own host; the focused host may not hold this row.
-      const ownerHostId = projectGroupOwnerHostIdByGroupId.get(groupId)
+      const ownerHostId = floorGroupOwnerHostIdByGroupId.get(groupId)
       void updateProjectGroup(groupId, { tabOrder }, { hostId: ownerHostId ?? undefined })
     },
-    [projectGroupOwnerHostIdByGroupId, onScrollIntent, updateProjectGroup]
+    [floorGroupOwnerHostIdByGroupId, onScrollIntent, updateProjectGroup]
   )
-  const commitRootProjectOrder = useCallback(
+  const commitRootFloorOrder = useCallback(
     (visibleKeys: readonly string[], draggedKey: string, dropIndex: number) => {
       const save = () =>
-        enqueueRootProjectOrderForSidebarDrop({
+        enqueueRootFloorOrderForSidebarDrop({
           getState: useAppStore.getState,
           visibleKeys,
           draggedKey,
@@ -227,7 +227,7 @@ export function useWorktreeSidebarHeaderDrag(args: {
             toast.error(
               translate(
                 'auto.components.sidebar.projectOrderSaveFailed',
-                'Could not save the complete project order'
+                'Could not save the complete floor order'
               )
             )
           }
@@ -241,19 +241,19 @@ export function useWorktreeSidebarHeaderDrag(args: {
     sidebarRepoHeaderIdsByBucket,
     repoById: repoMap,
     getLiveRepos: readLiveRepos,
-    usesProjectGroupOrdering: hasProjectGroups,
+    usesFloorGroupOrdering: hasFloorGroups,
     onCommitRepoOrder: commitRepoReorder,
-    onCommitProjectGroupOrder: commitProjectGroupOrder,
-    rootProjectHeaderKeys,
-    onCommitRootProjectOrder: commitRootProjectOrder,
+    onCommitFloorGroupOrder: commitFloorGroupOrder,
+    rootProjectHeaderKeys: rootFloorHeaderKeys,
+    onCommitRootProjectOrder: commitRootFloorOrder,
     getScrollContainer: () => scrollRef.current
   })
-  const projectGroupDrag = useProjectGroupHeaderDrag({
-    sidebarProjectGroupHeaderIdsByBucket,
-    projectGroupById: projectGroupByIdForHeaderDrag,
-    onCommitProjectGroupTabOrder: commitProjectGroupHeaderOrder,
-    rootProjectHeaderKeys,
-    onCommitRootProjectOrder: commitRootProjectOrder,
+  const floorGroupDrag = useFloorGroupHeaderDrag({
+    sidebarProjectGroupHeaderIdsByBucket: sidebarFloorGroupHeaderIdsByBucket,
+    floorGroupById: floorGroupByIdForHeaderDrag,
+    onCommitFloorGroupTabOrder: commitFloorGroupHeaderOrder,
+    rootProjectHeaderKeys: rootFloorHeaderKeys,
+    onCommitRootProjectOrder: commitRootFloorOrder,
     getScrollContainer: () => scrollRef.current
   })
   const repoHeaderSectionEndByRepoId = useMemo(
@@ -264,40 +264,40 @@ export function useWorktreeSidebarHeaderDrag(args: {
       }),
     [firstHeaderIndex, renderRows]
   )
-  const projectGroupHeaderSectionEndByGroupId = useMemo(
+  const floorGroupHeaderSectionEndByGroupId = useMemo(
     () =>
-      getProjectGroupHeaderSectionEndByGroupId({
+      getFloorGroupHeaderSectionEndByGroupId({
         rows: renderRows,
         firstHeaderIndex
       }),
     [firstHeaderIndex, renderRows]
   )
 
-  const rootProjectHeaderSectionEndByKey = useMemo(
+  const rootFloorHeaderSectionEndByKey = useMemo(
     () =>
-      hasProjectGroups
-        ? getRootProjectHeaderSectionEndByKey(renderRows, firstHeaderIndex)
+      hasFloorGroups
+        ? getRootFloorHeaderSectionEndByKey(renderRows, firstHeaderIndex)
         : EMPTY_INDEX_MAP,
-    [hasProjectGroups, renderRows, firstHeaderIndex]
+    [hasFloorGroups, renderRows, firstHeaderIndex]
   )
 
   return {
-    rootProjectHeaderCountByOccurrenceKey,
-    rootProjectHeaderSectionEndByKey,
+    rootProjectHeaderCountByOccurrenceKey: rootFloorHeaderCountByOccurrenceKey,
+    rootProjectHeaderSectionEndByKey: rootFloorHeaderSectionEndByKey,
     canReorderRepoHeaders,
-    canReorderProjectGroupHeaders,
-    rootProjectHeaderKeys,
+    canReorderProjectGroupHeaders: canReorderFloorGroupHeaders,
+    rootProjectHeaderKeys: rootFloorHeaderKeys,
     orderedHostIds,
     hostDrag,
     repoDrag,
-    projectGroupDrag,
+    projectGroupDrag: floorGroupDrag,
     sidebarRepoHeaderIdsByBucket,
-    sidebarProjectGroupHeaderIdsByBucket,
+    sidebarProjectGroupHeaderIdsByBucket: sidebarFloorGroupHeaderIdsByBucket,
     repoHeaderIndexByRepoId,
     repoHeaderBucketByRepoId,
-    projectGroupHeaderIndexByGroupId,
-    projectGroupHeaderBucketByGroupId,
+    projectGroupHeaderIndexByGroupId: floorGroupHeaderIndexByGroupId,
+    projectGroupHeaderBucketByGroupId: floorGroupHeaderBucketByGroupId,
     repoHeaderSectionEndByRepoId,
-    projectGroupHeaderSectionEndByGroupId
+    projectGroupHeaderSectionEndByGroupId: floorGroupHeaderSectionEndByGroupId
   }
 }

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { installFakeAppEnvironment } from '../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { WorkspaceLineage, WorktreeLineage } from '../../shared/worktree/lineage-types'
 import {
@@ -181,7 +181,7 @@ export function registerWorkspaceRepos(store: Store, ...worktreeIds: string[]): 
   }
 }
 
-export const makeProject = (overrides: Partial<Project> = {}): Project => ({
+export const makeFloor = (overrides: Partial<Floor> = {}): Floor => ({
   id: 'project-1',
   displayName: 'Project',
   badgeColor: '#737373',
@@ -191,9 +191,7 @@ export const makeProject = (overrides: Partial<Project> = {}): Project => ({
   ...overrides
 })
 
-export const makeProjectHostSetup = (
-  overrides: Partial<ProjectHostSetup> = {}
-): ProjectHostSetup => ({
+export const makeFloorHostSetup = (overrides: Partial<FloorHostSetup> = {}): FloorHostSetup => ({
   id: 'setup-1',
   projectId: 'project-1',
   hostId: 'local',

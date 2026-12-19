@@ -22,6 +22,14 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { BotBackgroundRuns } from './bot-background-run-records'
 import { buildBotChatBase, orderedBaseChats, readBotChatInputs } from './bot-chat-tree-base'
 import { workerRecordDispatchIds } from './bot-chat-dispatches'
+import { botChatTabs } from './bot-satellite-records'
+import {
+  agentSidebarChats,
+  floorWorkerPlacement,
+  partitionWorkerChats
+} from './bot-chat-tree-workers'
+import { FLOOR_WORKER_GROUP } from '../../shared/bots/bot-chat-tree'
+import type { AgentChatInstance } from '../../shared/agents/agents-contract'
 import { createBotChatTreeIndex, type BotChatTreeIndex } from './bot-chat-tree-index'
 import { overlayBotChats } from './bot-chat-tree-overlay'
 import type { BotChatTreeWorkerCache } from './bot-chat-tree-worker-cache'
@@ -40,6 +48,7 @@ import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire
 import { botEffectiveLaunchOptions, findReusableEmptyBotChat } from './bot-start-options'
 
 export type BotChatTreeHost = BotActivityHost & {
+  agentChats?: (botId: string) => Promise<ReadonlyMap<string, AgentChatInstance | null>>
   /** The chat records, which live in the chat host that opens lazily. */
   sessionRecords: () => Promise<AgentSessionRecordReader | null>
   db: () => OrchestrationDb
@@ -152,9 +161,16 @@ export async function readBotChatTreeParts(
   if (!bot) {
     throw new Error('bot_not_found')
   }
-  const { inputs, build } = await readBotChatBase(host, bot)
+  const { store, inputs, build } = await readBotChatBase(host, bot)
   const { rootOf } = build
-  const tabs = await host.chatTabs(inputs.workspaceId).catch(() => [])
+  const tabs = await botChatTabs(host, bot.id, inputs.workspaceId).catch(() => [])
+  const agentChats = await host.agentChats?.(bot.id)
+  const { hidden, floorParents, floorWorkspaces, dispatches } = floorWorkerPlacement(
+    agentChats,
+    build.placement.dispatches(),
+    rootOf,
+    store?.agentChatDestination
+  )
   const handedWorkspaces =
     params.chatId !== undefined
       ? new Set<string>()
@@ -165,7 +181,8 @@ export async function readBotChatTreeParts(
   const rowByPaneKey = botStatusRowsByPaneKey(host, statusRows, handedWorkspaces)
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
   // the same rule as the bot row's count, so the count and what its click opens agree.
-  const chats = overlayBotChats(orderedBaseChats(build.chats.values()), inputs, {
+  const rows = orderedBaseChats(build.chats.values()).filter((row) => !hidden.has(row.chatId))
+  const chats = overlayBotChats(rows, inputs, {
     rowByPaneKey,
     readVerdicts: host.agentListVerdicts?.(),
     tabTitles: new Map(
@@ -176,17 +193,20 @@ export async function readBotChatTreeParts(
       inputs.links.flatMap((link) =>
         link.bot?.kind === 'bot' && link.seenAt === null ? [rootOf(link.sessionId)] : []
       )
-    )
+    ),
+    agentChats
   })
   const homeOfChat = host.homeOfChat
   const everyPlaced = placeBotChatDispatches(
     chats,
-    build.placement.dispatches(),
+    dispatches,
     homeOfChat && ((chatId) => homeOfChat(bot, chatId))
   )
   // A deleted chat's worker row could open nothing; the workspace it ran in stays where it was.
   const placed = everyPlaced.filter(
-    ({ dispatch }) => !(dispatch.workerSessionId && host.chatDeleted?.(dispatch.workerSessionId))
+    ({ dispatch }) =>
+      !(dispatch.chatId && floorParents.has(dispatch.chatId)) &&
+      !(dispatch.workerSessionId && host.chatDeleted?.(dispatch.workerSessionId))
   )
   const { shown: shownChats, hidden: workerChats } = partitionWorkerChats(chats, placed, rootOf)
   const page =
@@ -233,9 +253,9 @@ export async function readBotChatTreeParts(
     ])
     const handedAgents = await readBotHandedAgents(host, bot, rowByPaneKey, handedWorkspaces)
     extras.push(
-      ...handedAgentRows(handedAgents.filter((agent) => !placedPanes.has(agent.paneKey))).map(
-        (row) => ({ worker: handedWorker(row), settled: false, at: row.at })
-      )
+      ...handedAgentRows(handedAgents.filter((agent) => !placedPanes.has(agent.paneKey)))
+        .filter((row) => !row.workspaceId || !floorWorkspaces.has(row.workspaceId))
+        .map((row) => ({ worker: handedWorker(row), settled: false, at: row.at }))
     )
   }
   const built = buildBotChatTree({
@@ -244,7 +264,11 @@ export async function readBotChatTreeParts(
     workers: new Map(
       workers.map((worker): [string, OrchestrationSessionWorker] => [worker.dispatchId, worker])
     ),
-    workspacePlaced: everyPlaced,
+    workspacePlaced: everyPlaced.map((entry) =>
+      entry.dispatch.chatId && floorParents.has(entry.dispatch.chatId)
+        ? { ...entry, chatId: FLOOR_WORKER_GROUP }
+        : entry
+    ),
     extras,
     homeWorkspaceIds: [...handedWorkspaces],
     page
@@ -258,32 +282,6 @@ export async function readBotChatTreeParts(
       }
     : built
   return { tree, placed, workerChats, rootOf }
-}
-
-/** A worker started in the bot's home runs in a chat there too; it lists once, as the worker row under
- *  the chat that started it, unless workers of its own sit under it. The omitted chats are kept for search. */
-function partitionWorkerChats<T extends { chatId: string }>(
-  chats: readonly T[],
-  placed: ReturnType<typeof placeBotChatDispatches>,
-  rootOf: (sessionId: string) => string
-): { shown: T[]; hidden: T[] } {
-  const workerChats = new Set(
-    placed.flatMap(({ dispatch, chatId }) => {
-      const own = dispatch.workerSessionId ? rootOf(dispatch.workerSessionId) : null
-      return own && own !== chatId ? [own] : []
-    })
-  )
-  const starters = new Set(placed.map(({ chatId }) => chatId))
-  const shown: T[] = []
-  const hidden: T[] = []
-  for (const chat of chats) {
-    if (!workerChats.has(chat.chatId) || starters.has(chat.chatId)) {
-      shown.push(chat)
-    } else {
-      hidden.push(chat)
-    }
-  }
-  return { shown, hidden }
 }
 
 const sharedTreeBuilds = createSharedBotBuilds<BotChatTreeParts>()
@@ -302,6 +300,7 @@ export function readSharedBotChatTreeParts(
 export function runtimeBotChatTreeHost(runtime: OrcaRuntimeService): BotChatTreeHost {
   return {
     ...runtimeBotActivityHost(runtime),
+    agentChats: (botId) => agentSidebarChats(runtime, botId),
     sessionRecords: async () => {
       await runtime.ensureStructuredAgentSessionHost().catch(() => undefined)
       return readAgentSessionRecordStore()

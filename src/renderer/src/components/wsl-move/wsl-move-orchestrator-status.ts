@@ -51,7 +51,7 @@ function announce(
     }
     if (record.state.kind === 'done') {
       toast.success(
-        translate('wslMove.orchestrator.doneToast', 'Projects moved to the {{distro}} host', {
+        translate('wslMove.orchestrator.doneToast', 'Floors moved to the {{distro}} host', {
           distro: record.distro
         })
       )

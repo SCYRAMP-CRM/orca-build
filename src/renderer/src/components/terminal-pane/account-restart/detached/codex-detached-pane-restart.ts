@@ -11,7 +11,7 @@ import {
   showWindowsCodexRestartRefusal
 } from '@/lib/agent-session/accounts/agent-account-restart-startup'
 import { isForeignMachineCodexPtyId } from '@/lib/agent-session/accounts/codex-pane-selection-lane'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import {
   getCachedWindowsTerminalCapabilities,
   hasCachedWindowsTerminalCapabilities
@@ -180,7 +180,7 @@ async function executeDetachedCodexPaneRestart(
     ? getCachedWindowsTerminalCapabilities()
     : null
   // Carry the mounted spawn’s project runtime context so WSL-defaulted projects stay in the same distro.
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(state, worktreeId, undefined, {
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(state, worktreeId, undefined, {
     wslAvailable: capabilities?.wslAvailable,
     availableWslDistros: capabilities?.wslDistros ?? null
   })
@@ -216,7 +216,7 @@ async function executeDetachedCodexPaneRestart(
       ? { placement: { kind: 'root' as const } }
       : {}),
     ...(tab.shellOverride ? { shellOverride: tab.shellOverride } : {}),
-    ...(projectRuntime ? { projectRuntime } : {}),
+    ...(floorRuntime ? { projectRuntime: floorRuntime } : {}),
     initiallyHidden: true
   })
 

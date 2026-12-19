@@ -1,6 +1,5 @@
-import { readFileSync, rmSync } from 'node:fs'
+import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { writeSecureJsonFile } from '../../shared/secure-storage/secure-file'
 import type {
   ChatNamesComputer,
   ChatNamesProblem,
@@ -18,19 +17,28 @@ export type ChatNamesState = {
 
 const statePath = (userDataPath: string): string => join(userDataPath, 'orca-chat-names.json')
 
-export function readChatNamesState(userDataPath: string): ChatNamesState | null {
+export async function readChatNamesState(userDataPath: string): Promise<ChatNamesState | null> {
   try {
-    const state = JSON.parse(readFileSync(statePath(userDataPath), 'utf8')) as ChatNamesState
+    const state: ChatNamesState = JSON.parse(await readFile(statePath(userDataPath), 'utf8'))
     return typeof state.code === 'string' && Array.isArray(state.chats) ? state : null
   } catch {
     return null
   }
 }
 
-export function writeChatNamesState(userDataPath: string, state: ChatNamesState): void {
-  writeSecureJsonFile(statePath(userDataPath), state)
+export type ChatNamesWrite = (
+  dir: string,
+  op: 'state' | 'addresses',
+  value: unknown
+) => Promise<void>
+export async function writeChatNamesState(
+  persist: ChatNamesWrite,
+  userDataPath: string,
+  state: ChatNamesState
+): Promise<void> {
+  await persist(userDataPath, 'state', state)
 }
 
-export function removeChatNamesState(userDataPath: string): void {
-  rmSync(statePath(userDataPath), { force: true })
+export async function removeChatNamesState(userDataPath: string): Promise<void> {
+  await rm(statePath(userDataPath), { force: true })
 }

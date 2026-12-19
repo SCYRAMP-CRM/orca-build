@@ -16,7 +16,7 @@ import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { AwsBrandIcon } from './SecretProviderIcons'
 
-type ProjectAwsProviderDialogProps = {
+type FloorAwsProviderDialogProps = {
   open: boolean
   initialConfig?: ProjectAwsSecretsManagerConnector
   onOpenChange: (open: boolean) => void
@@ -24,13 +24,13 @@ type ProjectAwsProviderDialogProps = {
   onDisconnect: () => Promise<void>
 }
 
-export function ProjectAwsProviderDialog({
+export function FloorAwsProviderDialog({
   open,
   initialConfig,
   onOpenChange,
   onSave,
   onDisconnect
-}: ProjectAwsProviderDialogProps): React.JSX.Element {
+}: FloorAwsProviderDialogProps): React.JSX.Element {
   const t = useTranslate()
   const [region, setRegion] = useState(initialConfig?.region ?? 'us-east-1')
   const [localProfile, setLocalProfile] = useState(initialConfig?.localProfile ?? '')

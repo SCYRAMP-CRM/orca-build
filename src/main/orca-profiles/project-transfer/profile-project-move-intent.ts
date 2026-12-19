@@ -12,24 +12,24 @@ import {
   type ReadProfileStateResult
 } from './profile-project-state-file'
 import { getOrcaProfileMoveIntentDirectory } from '../profile-storage-paths'
-import { readProfileProjectDomainMoveState } from './profile-project-domain-move-intent'
-import { writeProfileProjectDomainChanges } from './profile-project-domain-state'
+import { readProfileFloorDomainMoveState } from './profile-project-domain-move-intent'
+import { writeProfileFloorDomainChanges } from './profile-project-domain-state'
 import {
-  profileProjectMoveIntentPath,
-  readPendingProfileProjectMoveIntents,
-  validateProfileProjectMoveIntent,
-  type ProfileProjectMoveIntent,
-  type ProfileProjectMoveIntentV1
+  profileFloorMoveIntentPath,
+  readPendingProfileFloorMoveIntents,
+  validateProfileFloorMoveIntent,
+  type ProfileFloorMoveIntent,
+  type ProfileFloorMoveIntentV1
 } from './profile-project-move-record'
 
-export function persistProfileProjectMoveIntent(
+export function persistProfileFloorMoveIntent(
   userDataPath: string,
-  intent: ProfileProjectMoveIntent
+  intent: ProfileFloorMoveIntent
 ): void {
-  validateProfileProjectMoveIntent(intent)
+  validateProfileFloorMoveIntent(intent)
   const directory = getOrcaProfileMoveIntentDirectory(userDataPath)
   mkdirSync(directory, { recursive: true, mode: 0o700 })
-  const path = profileProjectMoveIntentPath(userDataPath, intent.id)
+  const path = profileFloorMoveIntentPath(userDataPath, intent.id)
   const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`
   writeFileSync(temporaryPath, JSON.stringify(intent), { encoding: 'utf8', mode: 0o600 })
   fsyncFileSync(temporaryPath)
@@ -37,53 +37,47 @@ export function persistProfileProjectMoveIntent(
   bestEffortFsyncDirectorySync(directory)
 }
 
-export function removeProfileProjectMoveIntent(userDataPath: string, intentId: string): void {
-  rmSync(profileProjectMoveIntentPath(userDataPath, intentId), { force: true })
+export function removeProfileFloorMoveIntent(userDataPath: string, intentId: string): void {
+  rmSync(profileFloorMoveIntentPath(userDataPath, intentId), { force: true })
   bestEffortFsyncDirectorySync(getOrcaProfileMoveIntentDirectory(userDataPath))
 }
 
-export function recoverPendingProfileProjectMoves(
-  userDataPath: string,
-  profileId?: string
-): number {
-  const intents = readPendingProfileProjectMoveIntents(userDataPath).filter(
+export function recoverPendingProfileFloorMoves(userDataPath: string, profileId?: string): number {
+  const intents = readPendingProfileFloorMoveIntents(userDataPath).filter(
     (intent) =>
       profileId === undefined ||
       intent.sourceProfileId === profileId ||
       intent.targetProfileId === profileId
   )
   for (const intent of intents) {
-    recoverProfileProjectMoveIntent(userDataPath, intent)
+    recoverProfileFloorMoveIntent(userDataPath, intent)
   }
   return intents.length
 }
 
-function recoverProfileProjectMoveIntent(
-  userDataPath: string,
-  intent: ProfileProjectMoveIntent
-): void {
+function recoverProfileFloorMoveIntent(userDataPath: string, intent: ProfileFloorMoveIntent): void {
   const { sourceBefore, targetBefore, sourceAfter, targetAfter } =
     intent.version === 2
-      ? readProfileProjectDomainMoveState(userDataPath, intent)
+      ? readProfileFloorDomainMoveState(userDataPath, intent)
       : readLegacyMoveState(userDataPath, intent)
 
   if (sourceAfter && targetAfter) {
-    removeProfileProjectMoveIntent(userDataPath, intent.id)
+    removeProfileFloorMoveIntent(userDataPath, intent.id)
     return
   }
   if (sourceBefore && targetBefore) {
-    removeProfileProjectMoveIntent(userDataPath, intent.id)
+    removeProfileFloorMoveIntent(userDataPath, intent.id)
     return
   }
   if (sourceBefore && targetAfter) {
     if (intent.version === 2) {
-      writeProfileProjectDomainChanges(intent.sourceProfileId, userDataPath, intent.source)
+      writeProfileFloorDomainChanges(intent.sourceProfileId, userDataPath, intent.source)
     } else {
       writeSerializedProfileState(intent.sourceProfileId, userDataPath, intent.sourceAfterJson, {
         expectedRevision: intent.expectedSourceRevision
       })
     }
-    removeProfileProjectMoveIntent(userDataPath, intent.id)
+    removeProfileFloorMoveIntent(userDataPath, intent.id)
     return
   }
   if (sourceBefore && !targetAfter && !targetBefore) {
@@ -99,7 +93,7 @@ function recoverProfileProjectMoveIntent(
   throw new Error(`Profile move ${intent.id} has an unrecognized participant state`)
 }
 
-function readLegacyMoveState(userDataPath: string, intent: ProfileProjectMoveIntentV1) {
+function readLegacyMoveState(userDataPath: string, intent: ProfileFloorMoveIntentV1) {
   const source = readProfileStateWithRevision(intent.sourceProfileId, userDataPath)
   const target = readProfileStateWithRevision(intent.targetProfileId, userDataPath)
   if (source.revision === undefined || target.revision === undefined) {

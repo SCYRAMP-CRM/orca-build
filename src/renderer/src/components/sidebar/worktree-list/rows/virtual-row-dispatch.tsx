@@ -31,7 +31,7 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { renderRemoteChatVirtualRow } from '../../other-computers/remote-chat-virtual-row'
-import { renderRemoteProjectHeaderVirtualRow } from '../../other-computers/remote-project-header-virtual-row'
+import { renderRemoteFloorHeaderVirtualRow } from '../../other-computers/remote-project-header-virtual-row'
 import { LineageGuides } from './lineage-guides'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -61,12 +61,12 @@ export type WorktreeVirtualRowContext = {
   folderWorkspace: FolderWorkspaceRowContext
   importedWorktreeCardActionState: ReadonlyMap<string, ImportedWorktreeCardActionState>
   newExternalWorktreeInboxActionState: ReadonlyMap<string, NewExternalWorktreesInboxActionState>
-  onShowImportedWorktrees: (projectId: string) => void
-  onKeepImportedWorktreesHidden: (projectId: string) => void
+  onShowImportedWorktrees: (floorId: string) => void
+  onKeepImportedWorktreesHidden: (floorId: string) => void
   onOpenWorktreeVisibility: (
     repo: Parameters<SectionHeaderRowContext['projectActions']['onOpenWorktreeVisibility']>[0]
   ) => void
-  onOpenSuppressExternalWorktreeInbox: (projectId: string) => void
+  onOpenSuppressExternalWorktreeInbox: (floorId: string) => void
   onWorkspaceStatusDragOver: (event: React.DragEvent, status: WorkspaceStatus) => void
   onWorkspaceStatusDragLeave: (event: React.DragEvent) => void
   onWorkspaceStatusDrop: (event: React.DragEvent, status: WorkspaceStatus) => void
@@ -163,7 +163,7 @@ export function renderWorktreeVirtualRow(
       row,
       vItem,
       measureVirtualRowElement: ctx.measureVirtualRowElement,
-      actionStateByProjectId: ctx.importedWorktreeCardActionState,
+      actionStateByFloorId: ctx.importedWorktreeCardActionState,
       onShow: ctx.onShowImportedWorktrees,
       onKeepHidden: ctx.onKeepImportedWorktreesHidden
     })
@@ -181,7 +181,7 @@ export function renderWorktreeVirtualRow(
   }
 
   if (row.type === 'remote-project-header') {
-    return renderRemoteProjectHeaderVirtualRow({
+    return renderRemoteFloorHeaderVirtualRow({
       row,
       vItem,
       collapsed: ctx.header.collapsedGroups.has(row.collapseKey),

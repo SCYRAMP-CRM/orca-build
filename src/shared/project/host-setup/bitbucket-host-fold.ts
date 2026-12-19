@@ -11,10 +11,10 @@ export function foldBitbucketSshRemoteKey(key: string): string {
   return host === 'bitbucket.org' ? `${host}${key.slice(slash)}` : key
 }
 
-export function foldBitbucketSshProjectId(projectId: string): string {
-  if (!projectId.startsWith(GIT_REMOTE_PROJECT_ID_PREFIX)) {
-    return projectId
+export function foldBitbucketSshFloorId(floorId: string): string {
+  if (!floorId.startsWith(GIT_REMOTE_PROJECT_ID_PREFIX)) {
+    return floorId
   }
-  const key = projectId.slice(GIT_REMOTE_PROJECT_ID_PREFIX.length)
+  const key = floorId.slice(GIT_REMOTE_PROJECT_ID_PREFIX.length)
   return `${GIT_REMOTE_PROJECT_ID_PREFIX}${foldBitbucketSshRemoteKey(key)}`
 }

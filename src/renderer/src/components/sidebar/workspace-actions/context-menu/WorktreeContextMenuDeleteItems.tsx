@@ -17,18 +17,18 @@ export function WorktreeContextMenuDeleteItems({ model }: { model: WorktreeConte
     handleDelete,
     isMultiContext,
     lineageDescendantCount,
-    removesProject,
+    removesFloor,
     worktree
   } = model
-  const projectMissing = !isMultiContext && worktree.isMainWorktree && !removesProject
+  const floorMissing = !isMultiContext && worktree.isMainWorktree && !removesFloor
   const label = contextDeletePending
     ? t('auto.components.sidebar.WorktreeContextMenu.b42391d8bf', 'Deleting…')
     : isMultiContext
       ? deleteLabel
       : folderWorkspaceId
         ? t('auto.components.sidebar.WorktreeContextMenu.250de158fd', 'Remove Workspace')
-        : removesProject
-          ? t('auto.components.sidebar.WorktreeContextMenu.f5ac91531d', 'Remove Project from Orca')
+        : removesFloor
+          ? t('auto.components.sidebar.WorktreeContextMenu.f5ac91531d', 'Remove Floor from Orca')
           : lineageDescendantCount > 0
             ? t(
                 'auto.components.sidebar.WorktreeContextMenu.deleteWithDescendants',
@@ -38,7 +38,7 @@ export function WorktreeContextMenuDeleteItems({ model }: { model: WorktreeConte
   return (
     <>
       {/* Git cannot remove primary checkouts; keep disabled Delete beside the enabled Remove Project action. */}
-      {!isMultiContext && removesProject ? (
+      {!isMultiContext && removesFloor ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuItem
@@ -53,7 +53,7 @@ export function WorktreeContextMenuDeleteItems({ model }: { model: WorktreeConte
           <TooltipContent side="right" sideOffset={8} className="max-w-[200px]">
             {t(
               'auto.components.sidebar.WorktreeContextMenu.primaryDeleteDisabled',
-              "Primary worktree — can't be deleted. Remove the project instead."
+              "Primary worktree — can't be deleted. Remove the floor instead."
             )}
           </TooltipContent>
         </Tooltip>
@@ -64,14 +64,14 @@ export function WorktreeContextMenuDeleteItems({ model }: { model: WorktreeConte
         onSelect={handleDelete}
         disabled={
           contextDeletePending ||
-          projectMissing ||
+          floorMissing ||
           (isMultiContext && batchDeleteWorktrees.length === 0)
         }
         title={
-          projectMissing
+          floorMissing
             ? t(
                 'auto.components.sidebar.WorktreeContextMenu.e091caab15',
-                'The project could not be found'
+                'The floor could not be found'
               )
             : undefined
         }

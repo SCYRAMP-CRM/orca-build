@@ -1,5 +1,5 @@
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -7,7 +7,7 @@ import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspa
 type MovedTabs = Readonly<Record<string, Tab[]>>
 
 let cached: {
-  projects: readonly WslMovedProject[]
+  projects: readonly WslMovedFloor[]
   source: Readonly<Record<string, Tab[]>>
   tabs: MovedTabs
 } | null = null
@@ -18,19 +18,19 @@ let cached: {
  * recompute the moved section.
  */
 export function selectStableWslMovedTabs(
-  projects: readonly WslMovedProject[],
+  floors: readonly WslMovedFloor[],
   unifiedTabsByWorktree: Readonly<Record<string, Tab[]>>
 ): MovedTabs {
   // Selectors run on every store update; only a new tab map is worth a walk.
-  if (cached?.projects === projects && cached.source === unifiedTabsByWorktree) {
+  if (cached?.projects === floors && cached.source === unifiedTabsByWorktree) {
     return cached.tabs
   }
   const repoIds = new Set<string>()
   const folderIds = new Set<string>()
-  for (const project of projects) {
-    ;(project.kind === 'repo' ? repoIds : folderIds).add(project.id)
+  for (const floor of floors) {
+    ;(floor.kind === 'repo' ? repoIds : folderIds).add(floor.id)
   }
-  const previous = cached?.projects === projects ? cached.tabs : null
+  const previous = cached?.projects === floors ? cached.tabs : null
   const next: Record<string, Tab[]> = {}
   let count = 0
   let same = previous !== null
@@ -49,6 +49,6 @@ export function selectStableWslMovedTabs(
     same &&= previous?.[key] === tabs
   }
   const tabs = previous && same && Object.keys(previous).length === count ? previous : next
-  cached = { projects, source: unifiedTabsByWorktree, tabs }
+  cached = { projects: floors, source: unifiedTabsByWorktree, tabs }
   return tabs
 }

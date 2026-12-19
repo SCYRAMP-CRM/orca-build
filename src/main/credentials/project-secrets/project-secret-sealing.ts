@@ -21,7 +21,7 @@ export function requireEncryptedSecretStore(): SecretStore {
   return store
 }
 
-export async function sealProjectSecretString(plainText: string): Promise<string> {
+export async function sealFloorSecretString(plainText: string): Promise<string> {
   const store = requireEncryptedSecretStore()
   const cipher = store.encryptStringAsync
     ? await store.encryptStringAsync(plainText)
@@ -29,7 +29,7 @@ export async function sealProjectSecretString(plainText: string): Promise<string
   return cipher.toString('base64')
 }
 
-export function unsealProjectSecretString(cipherB64: string): string {
+export function unsealFloorSecretString(cipherB64: string): string {
   const store = requireEncryptedSecretStore()
   return store.decryptString(Buffer.from(cipherB64, 'base64'))
 }

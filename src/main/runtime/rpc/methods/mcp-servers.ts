@@ -20,7 +20,7 @@ import {
   McpServersList
 } from '../../../../shared/rpc-contract/mcp-servers-params'
 import { botToolProblems } from '../../../bots/bot-tools-host'
-import { listProjectBoundBotHomeKeys } from '../../../bots/bot-project-session-context'
+import { listFloorBoundBotHomeKeys } from '../../../bots/bot-project-session-context'
 import { botToolsEpoch } from '../../../bots/bot-tools-revision'
 import {
   cancelHostListHealthChecks,
@@ -98,8 +98,10 @@ export const MCP_SERVER_METHODS = [
     handler: (_params, context) =>
       onHost(context, async () => {
         const list = withMcpAgentProblems(await readMcpHostList())
-        const projectBoundBotHomeKeys = listProjectBoundBotHomeKeys(context.runtime)
-        return projectBoundBotHomeKeys.length > 0 ? { ...list, projectBoundBotHomeKeys } : list
+        const floorBoundBotHomeKeys = listFloorBoundBotHomeKeys(context.runtime)
+        return floorBoundBotHomeKeys.length > 0
+          ? { ...list, projectBoundBotHomeKeys: floorBoundBotHomeKeys }
+          : list
       })
   }),
   defineMethod({

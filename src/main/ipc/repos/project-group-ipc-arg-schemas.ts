@@ -3,7 +3,7 @@ import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { WorkspaceHookSettingsSchema } from '../../../shared/workspace-setup/hooks/workspace-hook-settings-schema'
 import { normalizeExecutionHostId } from '../../../shared/execution-host/execution-host'
 
-export const ProjectGroupCreateArgs = lazyZodSchema(() =>
+export const FloorGroupCreateArgs = lazyZodSchema(() =>
   z.object({
     name: z.string().min(1),
     parentPath: z.string().nullable().optional(),
@@ -13,7 +13,7 @@ export const ProjectGroupCreateArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupUpdateArgs = lazyZodSchema(() =>
+export const FloorGroupUpdateArgs = lazyZodSchema(() =>
   z.object({
     groupId: z.string().min(1),
     updates: z.object({
@@ -27,19 +27,19 @@ export const ProjectGroupUpdateArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupSelectorArgs = lazyZodSchema(() =>
+export const FloorGroupSelectorArgs = lazyZodSchema(() =>
   z.object({
     groupId: z.string().min(1)
   })
 )
 
-export const ProjectGroupUpdateManyArgs = lazyZodSchema(() =>
+export const FloorGroupUpdateManyArgs = lazyZodSchema(() =>
   z.object({
-    mutations: z.array(ProjectGroupUpdateArgs)
+    mutations: z.array(FloorGroupUpdateArgs)
   })
 )
 
-export const ProjectHostSetupExistingFolderIpcArgs = lazyZodSchema(() =>
+export const FloorHostSetupExistingFolderIpcArgs = lazyZodSchema(() =>
   z.object({
     projectId: z.string().min(1),
     projectProviderIdentity: z
@@ -70,7 +70,7 @@ const LocalWindowsRuntimePreferenceIpcArgs = lazyZodSchema(() =>
   ])
 )
 
-const ProjectMemberIpcArgs = lazyZodSchema(() =>
+const FloorMemberIpcArgs = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1),
     displayName: z.string().min(1),
@@ -92,7 +92,7 @@ const ProjectMemberIpcArgs = lazyZodSchema(() =>
   })
 )
 
-const ProjectSecretDeclarationIpcArgs = lazyZodSchema(() =>
+const FloorSecretDeclarationIpcArgs = lazyZodSchema(() =>
   z.object({
     name: z.string().min(1),
     description: z.string().optional(),
@@ -101,7 +101,7 @@ const ProjectSecretDeclarationIpcArgs = lazyZodSchema(() =>
   })
 )
 
-const ProjectSecretConnectorsIpcArgs = lazyZodSchema(() =>
+const FloorSecretConnectorsIpcArgs = lazyZodSchema(() =>
   z.object({
     awsSecretsManager: z
       .object({
@@ -122,13 +122,13 @@ const ProjectSecretConnectorsIpcArgs = lazyZodSchema(() =>
   })
 )
 
-const ProjectConfigIpcArgs = lazyZodSchema(() =>
+const FloorConfigIpcArgs = lazyZodSchema(() =>
   z.object({
     instructionsPath: z.string().optional(),
     disabledSkills: z.record(z.string(), z.boolean()).optional(),
     envVars: z.record(z.string(), z.string()).optional(),
-    secretDeclarations: z.array(ProjectSecretDeclarationIpcArgs).max(100).optional(),
-    secretConnectors: ProjectSecretConnectorsIpcArgs.optional(),
+    secretDeclarations: z.array(FloorSecretDeclarationIpcArgs).max(100).optional(),
+    secretConnectors: FloorSecretConnectorsIpcArgs.optional(),
     agentDefaults: z
       .object({
         agent: z.string().optional(),
@@ -155,15 +155,15 @@ const ProjectConfigIpcArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectUpdateIpcArgs = lazyZodSchema(() =>
+export const FloorUpdateIpcArgs = lazyZodSchema(() =>
   z.object({
     projectId: z.string().min(1),
     updates: z.object({
       displayName: z.string().min(1).optional(),
       badgeColor: z.string().min(1).optional(),
       shortCode: z.string().optional(),
-      members: z.array(ProjectMemberIpcArgs).max(128).optional(),
-      config: ProjectConfigIpcArgs.optional(),
+      members: z.array(FloorMemberIpcArgs).max(128).optional(),
+      config: FloorConfigIpcArgs.optional(),
       localWindowsRuntimePreference: LocalWindowsRuntimePreferenceIpcArgs.optional()
     })
   })
@@ -184,7 +184,7 @@ const IpcExecutionHostId = lazyZodSchema(() =>
 )
 
 // Omitted host retains legacy behavior: move the first matching project ID.
-export const ProjectGroupMoveProjectArgs = lazyZodSchema(() =>
+export const FloorGroupMoveFloorArgs = lazyZodSchema(() =>
   z.object({
     projectId: z.string().min(1),
     groupId: z.string().nullable(),
@@ -193,7 +193,7 @@ export const ProjectGroupMoveProjectArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectHostSetupCreateIpcArgs = lazyZodSchema(() =>
+export const FloorHostSetupCreateIpcArgs = lazyZodSchema(() =>
   z.object({
     projectId: z.string().min(1),
     hostId: IpcExecutionHostId,
@@ -208,7 +208,7 @@ export const ProjectHostSetupCreateIpcArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectHostSetupUpdateIpcArgs = lazyZodSchema(() =>
+export const FloorHostSetupUpdateIpcArgs = lazyZodSchema(() =>
   z.object({
     setupId: z.string().min(1),
     hostId: IpcExecutionHostId.optional(),
@@ -226,7 +226,7 @@ export const ProjectHostSetupUpdateIpcArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectHostSetupDeleteIpcArgs = lazyZodSchema(() =>
+export const FloorHostSetupDeleteIpcArgs = lazyZodSchema(() =>
   z.object({
     setupId: z.string().min(1),
     hostId: IpcExecutionHostId.optional()

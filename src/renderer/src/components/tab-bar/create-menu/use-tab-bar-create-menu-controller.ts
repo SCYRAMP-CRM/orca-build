@@ -15,7 +15,7 @@ import {
 } from './tab-bar-windows-shell-options'
 import type { BuiltInWindowsTerminalShell } from '../../../../../shared/shell/launch/windows-terminal-shell'
 import type {
-  getProjectRuntimeShellMenuMode,
+  getFloorRuntimeShellMenuMode,
   resolveWindowsPowerShellImplementationSetting
 } from '../model/use-tab-bar-runtime-model'
 import type { TabBarCreateMenuController } from './tab-bar-create-menu-contract'
@@ -58,7 +58,7 @@ export function useTabBarCreateMenuController({
   mobileEmulatorCreationEnabled: boolean
   workspaceHasSimulatorTab: boolean
   showWindowsShellMenu: boolean
-  projectRuntimeShellMenuMode: ReturnType<typeof getProjectRuntimeShellMenuMode>
+  projectRuntimeShellMenuMode: ReturnType<typeof getFloorRuntimeShellMenuMode>
   defaultWindowsShell: string
   defaultWindowsPowerShellImplementation: ReturnType<
     typeof resolveWindowsPowerShellImplementationSetting

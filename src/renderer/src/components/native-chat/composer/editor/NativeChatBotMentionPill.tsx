@@ -41,7 +41,7 @@ export function NativeChatBotMentionPill({
   const unavailable = t('bots.chat.mentionChatUnavailable', 'Chat unavailable')
   const why =
     state === 'missing'
-      ? t('bots.chat.mentionMissing', "This bot no longer exists; this message won't reach it")
+      ? t('bots.chat.mentionMissing', "This agent no longer exists; this message won't reach it")
       : state === 'paused'
         ? t('bots.chat.mentionPaused', 'Paused')
         : chatGone && typeof pick.why === 'string'
@@ -51,24 +51,24 @@ export function NativeChatBotMentionPill({
   const title = why ? t('bots.chat.mentionStateTitle', '{{name}}: {{why}}', { name, why }) : name
   const spokenLabel =
     state === 'missing'
-      ? t('bots.chat.mentionLabelMissing', 'Mentioned bot: {{name}}, no longer exists', { name })
+      ? t('bots.chat.mentionLabelMissing', 'Mentioned agent: {{name}}, no longer exists', { name })
       : state === 'paused'
-        ? t('bots.chat.mentionLabelPaused', 'Mentioned bot: {{name}}, paused', { name })
+        ? t('bots.chat.mentionLabelPaused', 'Mentioned agent: {{name}}, paused', { name })
         : chatId && chatGone
           ? t(
               'bots.chat.mentionLabelChatUnavailable',
-              'Mentioned bot: {{name}}, chat unavailable',
+              'Mentioned agent: {{name}}, chat unavailable',
               {
                 name
               }
             )
-          : t('bots.chat.mentionLabel', 'Mentioned bot: {{name}}', { name })
+          : t('bots.chat.mentionLabel', 'Mentioned agent: {{name}}', { name })
   const detail = chatId ? (chatGone ? unavailable : picker?.title(id, chatId)) : undefined
   // A chat pill says which chat, as it shows it, so two of one bot's chats read apart.
   const spoken =
     chatId && !chatGone && state === undefined ? (
       <>
-        {t('bots.chat.mentionLabelChat', 'Mentioned bot: {{name}}, chat', { name })}{' '}
+        {t('bots.chat.mentionLabelChat', 'Mentioned agent: {{name}}, chat', { name })}{' '}
         {detail ?? botChatIdLabel(chatId)}
       </>
     ) : (

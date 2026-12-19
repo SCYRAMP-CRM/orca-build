@@ -48,7 +48,7 @@ export function mcpCategoryName(category: McpServerCatalogCategory, t: Translate
     case 'monitoring':
       return t('bots.apps.category.monitoring', 'Monitoring')
     case 'docs':
-      return t('bots.apps.category.docs', 'Docs and projects')
+      return t('bots.apps.category.docs', 'Docs and floors')
     case 'more':
       return t('bots.apps.chip.more', 'More')
   }

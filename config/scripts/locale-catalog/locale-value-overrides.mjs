@@ -7,8 +7,8 @@ export const LOCALE_VALUE_OVERRIDES = {
     'Explore Orca': 'Explorar Orca',
     'OpenCode Go': 'OpenCode Go',
     'Open in Cursor': 'Abrir en Cursor',
-    'Local project, Git repo, or folder with many repos':
-      'Proyecto local, repositorio de Git o carpeta con muchos repositorios'
+    'Local floor, Git repo, or folder with many repos':
+      'Floor local, repositorio de Git o carpeta con muchos repositorios'
   },
   ko: {
     Save: '저장',

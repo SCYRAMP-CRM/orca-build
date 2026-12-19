@@ -24,14 +24,14 @@ export type HostRoutingState = Pick<
   | 'contestedHostWorkspaceSessions'
 >
 
-const projectRepos = createReposSessionOwnershipProjection<HostRoutingState['repos']>()
-const projectWorktrees =
+const floorRepos = createReposSessionOwnershipProjection<HostRoutingState['repos']>()
+const floorWorktrees =
   createWorktreesSessionOwnershipProjection<HostRoutingState['worktreesByRepo']>()
 
 function routingStateOf(state: HostPersistenceState): HostRoutingState {
   return {
-    repos: projectRepos(state.repos),
-    worktreesByRepo: projectWorktrees(selectWorktreesByRepo(state)),
+    repos: floorRepos(state.repos),
+    worktreesByRepo: floorWorktrees(selectWorktreesByRepo(state)),
     contestedPrimaryHostBySessionKey: state.contestedPrimaryHostBySessionKey,
     restoredRuntimeHostIdByWorkspaceSessionKey: state.restoredRuntimeHostIdByWorkspaceSessionKey,
     folderWorkspaces: selectFolderWorkspaces(state),

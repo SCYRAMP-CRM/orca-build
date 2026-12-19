@@ -59,7 +59,7 @@ export type WslMoveApi = {
     projects?: string[]
   }) => Promise<{ record: WslMoveOrchestratorRecord } | null>
   /** T2: the window opened a bridge project of this distro; main never boots it. */
-  orchestratorProjectOpened: (distro: string) => Promise<void>
+  orchestratorFloorOpened: (distro: string) => Promise<void>
   /** Returns the unsubscribe. `choicesLoaded` is false while main has not read the saved choices. */
   onOrchestratorStatus: (
     listener: (records: WslMoveOrchestratorRecord[], choicesLoaded: boolean) => void
@@ -92,7 +92,7 @@ export const wslMoveApi: WslMoveApi = {
   listOrchestrator: () => ipcRenderer.invoke('wslMoveOrchestrator:list'),
   orchestratorUserAction: (request) =>
     ipcRenderer.invoke('wslMoveOrchestrator:userAction', request),
-  orchestratorProjectOpened: (distro) =>
+  orchestratorFloorOpened: (distro) =>
     ipcRenderer.invoke('wslMoveOrchestrator:projectOpened', distro),
   onOrchestratorStatus: (listener) => {
     const handler = (

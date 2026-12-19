@@ -2,7 +2,7 @@ import { ipcRenderer } from 'electron'
 import type { NestedRepoScanResult } from '../../../shared/project/groups/project-group-types'
 import type { PreloadApi } from '../../api-types'
 
-export const projectGroupsApi = {
+export const floorGroupsApi = {
   checkHooks: (args) => ipcRenderer.invoke('projectGroups:checkHooks', args),
   list: () => ipcRenderer.invoke('projectGroups:list'),
   create: (args) => ipcRenderer.invoke('projectGroups:create', args),

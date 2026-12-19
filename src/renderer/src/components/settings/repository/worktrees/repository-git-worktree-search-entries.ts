@@ -14,7 +14,7 @@ function getRepositoryGitWorktreeSearchParts(repo: Repo, t: Translate = translat
       ),
       description: t(
         'auto.components.settings.repository.search.externalWorktreesDescription',
-        'Override whether worktrees created outside Orca appear for this project.'
+        'Override whether worktrees created outside Orca appear for this floor.'
       ),
       keywords: [
         repo.displayName,
@@ -48,7 +48,7 @@ function getRepositoryGitWorktreeSearchParts(repo: Repo, t: Translate = translat
       title: t('auto.components.settings.repository.search.2e216fbad2', 'Worktree location'),
       description: t(
         'auto.components.settings.repository.search.cd33a5525e',
-        'Project-specific directory for new worktrees.'
+        'Floor-specific directory for new worktrees.'
       ),
       keywords: [
         repo.displayName,

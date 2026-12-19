@@ -35,7 +35,7 @@ import {
 } from '../../credentials/protected-secret-persistence'
 import {
   normalizeGroupBy,
-  normalizeProjectOrderBy,
+  normalizeFloorOrderBy,
   normalizeNotificationsMutedByWorktree,
   normalizeRightSidebarExplorerView,
   normalizeRightSidebarTab,
@@ -136,8 +136,8 @@ export function updatePersistedUI(
       ? normalizeSortBy(durableUpdates.sortBy)
       : normalizeSortBy(operations.state.ui?.sortBy),
     projectOrderBy: sanitizedUpdates.projectOrderBy
-      ? normalizeProjectOrderBy(sanitizedUpdates.projectOrderBy)
-      : normalizeProjectOrderBy(operations.state.ui?.projectOrderBy),
+      ? normalizeFloorOrderBy(sanitizedUpdates.projectOrderBy)
+      : normalizeFloorOrderBy(operations.state.ui?.projectOrderBy),
     activeView: currentUI.activeView,
     rightSidebarTab: nextRightSidebarTab,
     rightSidebarExplorerView: nextRightSidebarExplorerView,

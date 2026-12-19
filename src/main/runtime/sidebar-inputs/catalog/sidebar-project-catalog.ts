@@ -1,7 +1,7 @@
-import type { MobileProjectSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
+import type { MobileFloorSectionCatalog } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 import type { PersistedUIState } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 import {
-  buildSidebarProjectCatalog,
+  buildSidebarFloorCatalog,
   type PairedServerCatalog
 } from '../../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 import { savedWorkspaceCatalog } from '../../../persistence/profile-save-domains'
@@ -9,10 +9,10 @@ import { wslMoveFenceVersion } from '../../../persistence/moving-wsl-projects/qu
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import {
   runtimeHiddenRetainedSourceTargetIds,
-  runtimeVisibleProjectCatalog
+  runtimeVisibleFloorCatalog
 } from '../../workspaces/catalog/runtime-visible-catalog'
 
-export type SidebarProjectCatalogStore = Pick<
+export type SidebarFloorCatalogStore = Pick<
   RuntimeStore,
   'getRepos' | 'getProjectGroups' | 'getFolderWorkspaces' | 'getSshTargets' | 'getProjectHostSetups'
 > &
@@ -26,23 +26,23 @@ type OwnCatalogCacheEntry = {
   wslFenceVersion: number
   hiddenKey: string
   servers: readonly PairedServerCatalog[]
-  catalog: MobileProjectSectionCatalog | null
+  catalog: MobileFloorSectionCatalog | null
 }
 
 const EMPTY_SERVERS: readonly PairedServerCatalog[] = []
-const ownCatalogCache = new WeakMap<SidebarProjectCatalogStore, OwnCatalogCacheEntry>()
+const ownCatalogCache = new WeakMap<SidebarFloorCatalogStore, OwnCatalogCacheEntry>()
 
 /** This host's store as clients may list it, with its paired servers' catalogs. */
-export function readSidebarProjectCatalog(
-  store: SidebarProjectCatalogStore,
+export function readSidebarFloorCatalog(
+  store: SidebarFloorCatalogStore,
   servers: readonly PairedServerCatalog[],
   precomputedHiddenTargets?: readonly string[]
-): MobileProjectSectionCatalog {
-  const { repos, projectGroups, setups } = runtimeVisibleProjectCatalog(
+): MobileFloorSectionCatalog {
+  const { repos, projectGroups, setups } = runtimeVisibleFloorCatalog(
     store,
     precomputedHiddenTargets
   )
-  return buildSidebarProjectCatalog(
+  return buildSidebarFloorCatalog(
     {
       repos,
       projectGroups,
@@ -55,22 +55,22 @@ export function readSidebarProjectCatalog(
 }
 
 /** Own-host catalog cached across polls/clients until catalog, UI, or retained-source visibility changes. */
-export function readOwnSidebarProjectCatalog(
-  store: SidebarProjectCatalogStore
-): MobileProjectSectionCatalog {
-  return readCachedSidebarProjectCatalog(store, EMPTY_SERVERS)
+export function readOwnSidebarFloorCatalog(
+  store: SidebarFloorCatalogStore
+): MobileFloorSectionCatalog {
+  return readCachedSidebarFloorCatalog(store, EMPTY_SERVERS)
 }
 
 /** Host + paired-server catalog cached until store, UI, fence, or server catalog refs change. */
-export function readCachedSidebarProjectCatalog(
-  store: SidebarProjectCatalogStore,
+export function readCachedSidebarFloorCatalog(
+  store: SidebarFloorCatalogStore,
   servers: readonly PairedServerCatalog[]
-): MobileProjectSectionCatalog {
+): MobileFloorSectionCatalog {
   const canTrackWrites =
     typeof store.onStateWritten === 'function' &&
     (typeof store.getUI !== 'function' || typeof store.onUIChanged === 'function')
   if (!canTrackWrites) {
-    return readSidebarProjectCatalog(store, servers)
+    return readSidebarFloorCatalog(store, servers)
   }
   let entry = ownCatalogCache.get(store)
   if (!entry) {
@@ -109,7 +109,7 @@ export function readCachedSidebarProjectCatalog(
     return entry.catalog
   }
   const revision = entry.revision
-  const catalog = readSidebarProjectCatalog(store, servers, hiddenTargets)
+  const catalog = readSidebarFloorCatalog(store, servers, hiddenTargets)
   entry.catalog = catalog
   entry.cachedRevision = revision
   entry.wslFenceVersion = wslFence

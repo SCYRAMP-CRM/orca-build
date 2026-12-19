@@ -4,7 +4,7 @@ import type { ComposerSourceState } from './composer-source-state-contract'
 import { useSourceIdentityActions } from './linked-work-items/source-identity-actions'
 import { useComposerAttachmentDropState } from './attachments/composer-attachment-drop-state'
 import { useTargetChangeActions } from './workspace-target/target-change-actions'
-import { useProjectTargetActions } from './workspace-target/project-target-actions'
+import { useFloorTargetActions } from './workspace-target/project-target-actions'
 import { useBranchStartPointActions } from './workspace-start-point/branch-start-point-actions'
 import { useGitHubProviderSelection } from './linked-work-items/github-provider-selection'
 import { useGitLabProviderSelection } from './linked-work-items/gitlab-provider-selection'
@@ -88,7 +88,7 @@ export function useComposerSourceState(
     smartSourceSelectionRef: target.asyncComposerState.smartSourceSelectionRef,
     userSelectedHostRef: target.initialTargetState.userSelectedHostRef
   })
-  const projectTargetActions = useProjectTargetActions({
+  const floorTargetActions = useFloorTargetActions({
     actionableHostIds: target.composerTargetStore.actionableHostIds,
     defaultWorktreeHostId: target.composerTargetStore.defaultWorktreeHostId,
     eligibleRepos: target.composerTargetStore.eligibleRepos,
@@ -286,7 +286,7 @@ export function useComposerSourceState(
     sourceIdentityActions,
     attachmentDropState,
     targetChangeActions,
-    projectTargetActions,
+    floorTargetActions,
     branchStartPointActions,
     githubProviderSelection,
     gitlabProviderSelection,

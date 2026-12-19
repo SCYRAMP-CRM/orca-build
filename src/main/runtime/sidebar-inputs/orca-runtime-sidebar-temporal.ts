@@ -33,8 +33,8 @@ import {
 import { anySleepKeyNames } from '../terminal/stop/worktree-terminal-sleep-key'
 import { resolveAgentWorkspaceExecutionHostId } from '../../agent-hooks/observations/restored-status-dead-terminal-sweep'
 import {
-  isWslMoveProjectBlocked,
-  wslMoveProjectRefForWorkspace
+  isWslMoveFloorBlocked,
+  wslMoveFloorRefForWorkspace
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
 import type { RpcCallerScope } from '../rpc/callers/rpc-caller-scope'
@@ -63,7 +63,7 @@ export abstract class OrcaRuntimeWithSidebarTemporal extends OrcaRuntimeWithDete
   readonly sortStamps = new SortStampsProducer({
     store: () => this.store,
     isWriteFenced: (worktreeId) =>
-      isWslMoveProjectBlocked(this.store ?? undefined, wslMoveProjectRefForWorkspace(worktreeId)),
+      isWslMoveFloorBlocked(this.store ?? undefined, wslMoveFloorRefForWorkspace(worktreeId)),
     onClientEvent: (listener, options) => this.onClientEvent(listener, options),
     isViewing: (worktreeId, paneKey) => this.workspaceViewers.isViewing(worktreeId, paneKey),
     onStampsWritten: (worktreeId) => {
@@ -87,7 +87,7 @@ export abstract class OrcaRuntimeWithSidebarTemporal extends OrcaRuntimeWithDete
       }
     },
     isWriteFenced: (worktreeId) =>
-      isWslMoveProjectBlocked(this.store ?? undefined, wslMoveProjectRefForWorkspace(worktreeId))
+      isWslMoveFloorBlocked(this.store ?? undefined, wslMoveFloorRefForWorkspace(worktreeId))
   })
 
   constructor(

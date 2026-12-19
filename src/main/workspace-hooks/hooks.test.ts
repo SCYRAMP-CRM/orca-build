@@ -113,14 +113,14 @@ function runHookWithOutput(
   })
 }
 
-const gbkProject = [...Buffer.from('d6d0cec4', 'hex')]
+const gbkFloor = [...Buffer.from('d6d0cec4', 'hex')]
 
 describe('runHook output on a Windows OEM code page', () => {
   it.each([
     {
       name: 'cmd.exe stdout in GBK',
       platform: 'win32' as const,
-      stdout: [[0x43, 0x3a, 0x5c, ...gbkProject, 0x0d, 0x0a]],
+      stdout: [[0x43, 0x3a, 0x5c, ...gbkFloor, 0x0d, 0x0a]],
       stderr: [],
       expected: 'C:\\中文'
     },
@@ -128,7 +128,7 @@ describe('runHook output on a Windows OEM code page', () => {
       name: 'cmd.exe stderr in GBK',
       platform: 'win32' as const,
       stdout: [],
-      stderr: [[...gbkProject, 0x0d, 0x0a]],
+      stderr: [[...gbkFloor, 0x0d, 0x0a]],
       expected: '中文'
     },
     {
@@ -141,9 +141,9 @@ describe('runHook output on a Windows OEM code page', () => {
     {
       name: 'the same GBK bytes off Windows as UTF-8 text',
       platform: 'linux' as const,
-      stdout: [gbkProject],
+      stdout: [gbkFloor],
       stderr: [],
-      expected: Buffer.from(gbkProject).toString('utf8')
+      expected: Buffer.from(gbkFloor).toString('utf8')
     }
   ])('reads $name', async ({ platform, stdout, stderr, expected }) => {
     const result = await runHookWithOutput(platform, { stdout, stderr })

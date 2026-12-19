@@ -127,7 +127,7 @@ export function projectPhrase(rule: Rule): string | null {
   if (!rule.project?.length) {
     return null
   }
-  const names = rule.project.flatMap((project) => rule.names?.[project] ?? [])
+  const names = rule.project.flatMap((floor) => rule.names?.[floor] ?? [])
   const unnamed = rule.project.length - names.length
   const unnamedWords = translate(
     'automations.botEvents.unnamed.linearProject',
@@ -136,7 +136,7 @@ export function projectPhrase(rule: Rule): string | null {
   )
   return names.length === 0
     ? translate('automations.botEvents.in', 'in {{places}}', { places: unnamedWords })
-    : translate('automations.botEvents.project', 'in project {{projects}}', {
+    : translate('automations.botEvents.project', 'in floor {{projects}}', {
         projects: listed(names, unnamed, unnamedWords)
       })
 }

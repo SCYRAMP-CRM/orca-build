@@ -1,6 +1,6 @@
 import {
   pickerRepos,
-  projectsHiddenHostsRevision
+  floorsHiddenHostsRevision
 } from '../../../../../shared/project/catalog/hidden-projects'
 import type { ComposerModel } from '../composer-model'
 
@@ -10,7 +10,7 @@ let last: { repos: Repos; chosen: string; revision: number; list: Repos } | null
 
 /** The picker's list without hidden projects, identical across renders while its inputs are. */
 export function composerPickerRepos(repos: Repos, chosen: string): Repos {
-  const revision = projectsHiddenHostsRevision()
+  const revision = floorsHiddenHostsRevision()
   if (last?.repos !== repos || last.chosen !== chosen || last.revision !== revision) {
     last = { repos, chosen, revision, list: pickerRepos(repos, chosen) }
   }

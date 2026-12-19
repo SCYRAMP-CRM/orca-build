@@ -3,15 +3,15 @@ import { botSignInWhereText } from './bot-sign-in-where'
 
 const here = { hostLabel: null, onThisComputer: true, windowsWithWslHost: false }
 
-it('names the WSL host a bot is not signed in on', () => {
+it('names the WSL host an agent is not signed in on', () => {
   expect(botSignInWhereText({ ...here, agent: 'Claude', hostLabel: 'Ubuntu (WSL)' })).toBe(
     'Claude isn’t signed in on Ubuntu (WSL).'
   )
 })
 
-it('says a Windows bot does not use a sign-in made in WSL', () => {
+it('says a Windows agent does not use a sign-in made in WSL', () => {
   expect(botSignInWhereText({ ...here, agent: 'Claude', windowsWithWslHost: true })).toBe(
-    'Claude isn’t signed in on Windows. Signed in inside WSL? Make the bot on your WSL host instead.'
+    'Claude isn’t signed in on Windows. Signed in inside WSL? Make the agent on your WSL host instead.'
   )
 })
 
@@ -21,7 +21,7 @@ it('says this computer when there is no WSL host to point at', () => {
   )
 })
 
-it('never says this computer or Windows for a server bot whose name is unknown', () => {
+it('never says this computer or Windows for a server agent whose name is unknown', () => {
   expect(
     botSignInWhereText({
       ...here,
@@ -29,5 +29,5 @@ it('never says this computer or Windows for a server bot whose name is unknown',
       onThisComputer: false,
       windowsWithWslHost: true
     })
-  ).toBe('Claude isn’t signed in on the computer running this bot.')
+  ).toBe('Claude isn’t signed in on the computer running this agent.')
 })

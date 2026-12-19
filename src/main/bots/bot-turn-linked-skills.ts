@@ -12,11 +12,11 @@ const COPY = {
 /** A bot's linked projects now (null: none ever), those its session's launch scanned, and the
  *  section a session's agent should have for the given projects. */
 export type BotTurnLinkedSkills = {
-  projects: (botId: string) => readonly string[] | null
+  projects: (botId: string, sessionId: string) => readonly string[] | null
   launchScanned: (sessionId: string) => readonly string[] | null
-  disabledSkills?: (botId: string) => ReadonlySet<string> | undefined
+  disabledSkills?: (botId: string, sessionId: string) => ReadonlySet<string> | undefined
   launchDisabledSkills?: (sessionId: string) => ReadonlySet<string> | undefined
-  listed: (botId: string, projects: readonly string[], sessionId: string) => Promise<string | null>
+  listed: (botId: string, floors: readonly string[], sessionId: string) => Promise<string | null>
 }
 
 export const NO_BOT_TURN_LINKED_SKILLS: BotTurnLinkedSkills = {
@@ -35,7 +35,7 @@ export type BotTurnSkills = {
   skillProjects: string | null
 }
 
-export const linkedProjectsKey = (
+export const linkedFloorsKey = (
   ids: readonly string[] | null,
   disabledSkills?: ReadonlySet<string>
 ): string | null => {
@@ -69,13 +69,13 @@ export async function relinkedSkills(
   sessionId: string,
   entry: BotTurnSkills
 ): Promise<Pick<BotTurnSkills, 'skillProjects' | 'skillsNow'> | null> {
-  const ids = linkedSkills.projects(entry.botId)
-  const skillProjects = linkedProjectsKey(ids, linkedSkills.disabledSkills?.(entry.botId))
-  if (skillProjects === entry.skillProjects) {
+  const ids = linkedSkills.projects(entry.botId, sessionId)
+  const skillFloors = linkedFloorsKey(ids, linkedSkills.disabledSkills?.(entry.botId, sessionId))
+  if (skillFloors === entry.skillProjects) {
     return null
   }
   const skillsNow = await linkedSkills
     .listed(entry.botId, ids ?? [], sessionId)
     .catch(() => undefined)
-  return skillsNow === undefined ? null : { skillProjects, skillsNow }
+  return skillsNow === undefined ? null : { skillProjects: skillFloors, skillsNow }
 }

@@ -17,7 +17,18 @@ import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspac
 
 /** A native chat tab, or a terminal tab the tab bar would show an agent on. */
 export function workspaceHasChatTab(
-  state: Pick<AppState, 'unifiedTabsByWorktree' | 'tabsByWorktree' | 'agentStatusByPaneKey'>,
+  state: {
+    unifiedTabsByWorktree: Record<string, readonly { contentType: string }[] | undefined>
+    tabsByWorktree: Record<
+      string,
+      | readonly Pick<
+          NonNullable<AppState['tabsByWorktree'][string]>[number],
+          'id' | 'title' | 'defaultTitle' | 'launchAgent'
+        >[]
+      | undefined
+    >
+    agentStatusByPaneKey: AppState['agentStatusByPaneKey']
+  },
   worktreeId: string
 ): boolean {
   if (
@@ -27,10 +38,9 @@ export function workspaceHasChatTab(
   ) {
     return true
   }
-  const reporting = Object.keys(state.agentStatusByPaneKey)
   return (state.tabsByWorktree[worktreeId] ?? []).some(
     (tab) =>
-      reporting.some((key) => key.startsWith(`${tab.id}:`)) ||
+      !state.agentStatusByPaneKey.keysForTab(tab.id).next().done ||
       // Its launch or its title, for an agent that has not reported yet.
       resolveTabAgentFromSignals({
         hasObservedAgentSignal: false,

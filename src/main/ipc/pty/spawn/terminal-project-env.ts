@@ -1,11 +1,11 @@
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import type { Store } from '../../../persistence/loading-store/store'
 import {
-  mergeProjectEnvDefaults,
-  resolveProjectRuntimeContext
+  mergeFloorEnvDefaults,
+  resolveFloorRuntimeContext
 } from '../../../runtime/project-context/project-runtime-context-resolver'
 
-function hasProjectSecretStoreMethods(
+function hasFloorSecretStoreMethods(
   store: unknown
 ): store is Pick<Store, 'getRepo' | 'getProjects' | 'getProjectHostSetups'> {
   return (
@@ -21,22 +21,22 @@ function hasProjectSecretStoreMethods(
   )
 }
 
-export async function injectTerminalProjectEnv(args: {
+export async function injectTerminalFloorEnv(args: {
   store: unknown
   worktreeId: string | undefined
   spawnOptions: { env?: Record<string, string> }
   env: Record<string, string> | undefined
 }): Promise<void> {
-  if (!args.worktreeId || !hasProjectSecretStoreMethods(args.store)) {
+  if (!args.worktreeId || !hasFloorSecretStoreMethods(args.store)) {
     return
   }
   const repoId = getRepoIdFromWorktreeId(args.worktreeId)
-  const { env: projectEnv } = await resolveProjectRuntimeContext({
+  const { env: floorEnv } = await resolveFloorRuntimeContext({
     store: args.store,
     repoId,
     principal: { kind: 'user-terminal' },
     stage: 'runtime',
     timeoutMs: 3_500
   })
-  mergeProjectEnvDefaults(projectEnv, args.spawnOptions, args.env)
+  mergeFloorEnvDefaults(floorEnv, args.spawnOptions, args.env)
 }

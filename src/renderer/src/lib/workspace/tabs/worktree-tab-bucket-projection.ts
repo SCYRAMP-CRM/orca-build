@@ -10,7 +10,7 @@ function diffUnknownProjectionKeys(source: Readonly<Record<string, unknown>>): s
 }
 
 export function createWorktreeTabBucketProjection<T, P>(args: {
-  projectTab: (tab: T) => P
+  floorTab: (tab: T) => P
   isSameProjectedTab: (previous: P, next: T) => boolean
   onInspectBucket?: (worktreeId: string) => void
 }): WorktreeTabBucketProjection<T, P> {
@@ -83,7 +83,7 @@ export function createWorktreeTabBucketProjection<T, P>(args: {
           ) {
             projectedTabs = previousTabs
           } else {
-            projectedTabs = sourceTabs.map(args.projectTab)
+            projectedTabs = sourceTabs.map(args.floorTab)
           }
           projectionBySourceBucket.set(sourceTabs, projectedTabs)
         }

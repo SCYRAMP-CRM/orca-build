@@ -2,7 +2,7 @@ import React, { useCallback, useMemo } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
-import { ProjectChip } from '@/components/repo/project-chip'
+import { FloorChip } from '@/components/repo/project-chip'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { jumpToWorktreeFromSidebar } from '@/lib/workspace/activation/worktree-jump-navigation'
 import { useTranslate } from '@/i18n/use-translate'
@@ -94,7 +94,7 @@ export function ActivityThreadHoverCardSummary({
       <div className="flex items-start justify-between gap-2 pb-0.5">
         {/* Why: wrap rather than truncate, so long project and workspace names stay readable. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] font-medium text-muted-foreground">
-          {repo ? <ProjectChip repo={repo} className="max-w-full" /> : null}
+          {repo ? <FloorChip repo={repo} className="max-w-full" /> : null}
           {showWorkspace ? (
             <span className="min-w-0 max-w-full truncate" title={workspaceLabel}>
               {workspaceLabel}

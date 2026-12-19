@@ -80,7 +80,7 @@ export function agentModelCatalogRequestKey(
     (params.inSessionWorkspace ||
       deps.listsInChatFolder?.has(params.agent) ||
       ((independentAgentModelCatalog(params.agent) ||
-        deps.agentReadsProjectModelConfig?.(params.agent) === true) &&
+        deps.agentReadsFloorModelConfig?.(params.agent) === true) &&
         !params.legacy))
   return JSON.stringify({
     agent: params.agent,
@@ -149,7 +149,7 @@ export function agentModelCatalogMemoryBinding(
     deps.listsInChatFolder?.has(params.agent) ||
     (params.workspacePath !== null &&
       (independentAgentModelCatalog(params.agent) ||
-        (deps.agentReadsProjectModelConfig?.(params.agent) === true && !params.legacy)))
+        (deps.agentReadsFloorModelConfig?.(params.agent) === true && !params.legacy)))
   ) {
     return
   }
@@ -167,7 +167,7 @@ export function agentModelCatalogMemoryBinding(
       agentModelCatalogDefaultFollowsAccount(params.agent) ||
       (!params.inSessionWorkspace && params.workspacePath === undefined) ||
       params.legacyOptionsDisplay === true ||
-      deps.agentReadsProjectModelConfig?.(params.agent) === false
+      deps.agentReadsFloorModelConfig?.(params.agent) === false
   }
 }
 
@@ -233,7 +233,7 @@ export function projectAgentModelCatalogSnapshot(
   return {
     ...(result ?? { origin: 'unknown' }),
     ...(result?.listingNamesConfiguredModel &&
-    deps.agentReadsProjectModelConfig?.(params.agent) === false
+    deps.agentReadsFloorModelConfig?.(params.agent) === false
       ? { defaultHoldsInEveryWorkspace: true as const }
       : {}),
     ...(result &&

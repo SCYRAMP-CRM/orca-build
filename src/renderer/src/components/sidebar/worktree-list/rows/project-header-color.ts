@@ -17,7 +17,7 @@ export function resolveRepoHeaderColor(badgeColor: string | null | undefined): s
   return REPO_COLORS.find((repoColor) => repoColor === normalizedBadgeColor) ?? normalizedBadgeColor
 }
 
-export function resolveProjectGroupHeaderColor(args: {
+export function resolveFloorGroupHeaderColor(args: {
   groupBy: string
   headerKey: string
   badgeColor: string | null | undefined

@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 
-type ProjectGroupNameDialogProps = {
+type FloorGroupNameDialogProps = {
   open: boolean
   title: string
   description: string
@@ -22,7 +22,7 @@ type ProjectGroupNameDialogProps = {
   onSubmit: (name: string) => Promise<void> | void
 }
 
-export function ProjectGroupNameDialog({
+export function FloorGroupNameDialog({
   open,
   title,
   description,
@@ -30,7 +30,7 @@ export function ProjectGroupNameDialog({
   confirmLabel,
   onOpenChange,
   onSubmit
-}: ProjectGroupNameDialogProps): React.JSX.Element {
+}: FloorGroupNameDialogProps): React.JSX.Element {
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
   const inputId = useId()

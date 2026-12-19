@@ -37,7 +37,7 @@ export type BotItemFileContext = {
 
 function refuse(path: string): void {
   toast.error(
-    translate('bots.items.link.fileOutside', "{{path}} isn't in this bot's folder", { path })
+    translate('bots.items.link.fileOutside', "{{path}} isn't in this agent's folder", { path })
   )
 }
 

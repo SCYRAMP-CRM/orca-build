@@ -55,7 +55,7 @@ export function managedUpdateLine(
         tone: 'muted',
         text: t(
           'auto.components.settings.sshHostServer.behindMigrating',
-          'Runs Orca’s server, which updates after its project move finishes.'
+          'Runs Orca’s server, which updates after its floor move finishes.'
         )
       }
     case 'check-failed':

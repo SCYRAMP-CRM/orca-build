@@ -108,7 +108,7 @@ export function conversionBlockerLabel(blocker: OrcadMigrationBlocker): string {
     case 'orcad_migration_direct_ssh_folder_workspaces':
       return translate(
         'auto.components.settings.managedServers.blocker.catalog',
-        'Projects on this host cannot move yet.'
+        'Floors on this host cannot move yet.'
       )
     case 'orcad_migration_direct_ssh_terminal_leases':
       return translate(
@@ -182,7 +182,7 @@ export function managedServerOutcomeLabel(
   if (code === 'orcad_stop_active_environment') {
     return t(
       'auto.components.settings.managedServers.outcome.defaultServerRowMenu',
-      'Not done: this server is the default host for new projects. Change the default from a server’s ⋯ menu before stopping it.'
+      'Not done: this server is the default host for new floors. Change the default from a server’s ⋯ menu before stopping it.'
     )
   }
   // Checked before verdicts: Stop reports a held host as unverifiable.
@@ -243,7 +243,7 @@ export function managedServerOutcomeLabel(
   if (code === ORCAD_UPDATE_WSL_MOVE_RUNNING_CODE) {
     return t(
       'auto.components.settings.managedServers.outcome.wslMoveRunning',
-      'Not done: a project is moving onto this server. Orca updates it once the move finishes.'
+      'Not done: a floor is moving onto this server. Orca updates it once the move finishes.'
     )
   }
   if (MIGRATION_CODES.has(code)) {

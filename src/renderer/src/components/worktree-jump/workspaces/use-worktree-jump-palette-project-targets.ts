@@ -1,11 +1,11 @@
 import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
-import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useAppStore } from '@/store/index'
 import { useMemo } from 'react'
 import { buildImportedWorktreesCardCandidates } from '@/components/sidebar/worktree-list/listing/imported-worktrees-card-candidates'
 import {
-  hasCmdJProjectSearchCandidates,
-  searchCmdJProjectResults
+  hasCmdJFloorSearchCandidates,
+  searchCmdJFloorResults
 } from '@/components/cmd-j/palette-project-results'
 import {
   buildCmdJActionResults,
@@ -16,18 +16,18 @@ import {
   buildPluginNewFileQuickActions,
   buildPluginQuickActions
 } from '@/components/cmd-j/plugin-quick-actions'
-import type { ProjectTargetPaletteItem } from '../worktree-jump-palette-model'
+import type { FloorTargetPaletteItem } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteFilter } from '../results/use-worktree-jump-palette-filter'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 import type { WorktreeJumpPaletteWorktrees } from './use-worktree-jump-palette-worktrees'
 
-type WorktreeJumpPaletteProjectTargetsInput = WorktreeJumpPaletteStoreState &
+type WorktreeJumpPaletteFloorTargetsInput = WorktreeJumpPaletteStoreState &
   WorktreeJumpPaletteFilter &
   Pick<WorktreeJumpPaletteLocalState, 'deferredQuery'> &
   Pick<WorktreeJumpPaletteWorktrees, 'hasQuery'>
 
-export function useWorktreeJumpPaletteProjectTargets({
+export function useWorktreeJumpPaletteFloorTargets({
   settingsSections,
   pluginCommands,
   pluginNewFiles,
@@ -46,9 +46,9 @@ export function useWorktreeJumpPaletteProjectTargets({
   filterPredicate,
   groupHostIdByGroupId,
   defaultHostId
-}: WorktreeJumpPaletteProjectTargetsInput) {
+}: WorktreeJumpPaletteFloorTargetsInput) {
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
-  const groupingSettings = useAppStore((s) => getProjectGroupingSettings(s.settings))
+  const groupingSettings = useAppStore((s) => getFloorGroupingSettings(s.settings))
   const settingsResults = useMemo(
     () => buildCmdJSettingsResults(settingsSections),
     [settingsSections]
@@ -62,7 +62,7 @@ export function useWorktreeJumpPaletteProjectTargets({
       ]),
     [floatingWorkspaceShortcutsActive, pluginCommands, pluginNewFiles]
   )
-  const renderableProjectRepoIds = useMemo(() => {
+  const renderableFloorRepoIds = useMemo(() => {
     const ids = new Set<string>()
     for (const worktree of workspaces) {
       if (!worktree.isArchived) {
@@ -95,36 +95,36 @@ export function useWorktreeJumpPaletteProjectTargets({
     worktreesByRepo,
     pendingVmRepoIds
   ])
-  const hasAnyProjectSearchCandidates = useMemo(
+  const hasAnyFloorSearchCandidates = useMemo(
     () =>
-      hasCmdJProjectSearchCandidates({
+      hasCmdJFloorSearchCandidates({
         projectGroups,
         repos,
         projects,
         projectHostSetups,
         groupingSettings,
-        renderableRepoIds: renderableProjectRepoIds
+        renderableRepoIds: renderableFloorRepoIds
       }),
-    [projectGroups, projectHostSetups, groupingSettings, projects, renderableProjectRepoIds, repos]
+    [projectGroups, projectHostSetups, groupingSettings, projects, renderableFloorRepoIds, repos]
   )
-  const projectTargetItems = useMemo<ProjectTargetPaletteItem[]>(
+  const floorTargetItems = useMemo<FloorTargetPaletteItem[]>(
     () =>
       hasQuery
-        ? searchCmdJProjectResults({
+        ? searchCmdJFloorResults({
             query: deferredQuery,
             projectGroups,
             repos,
             projects,
             projectHostSetups,
             groupingSettings,
-            renderableRepoIds: renderableProjectRepoIds
+            renderableRepoIds: renderableFloorRepoIds
           })
             .filter((result) => {
               if (!filterPredicate) {
                 return true
               }
               return result.kind === 'project'
-                ? filterPredicate.matchesProjectRowKey(result.rowKey)
+                ? filterPredicate.matchesFloorRowKey(result.rowKey)
                 : filterPredicate.matchesGroupHostId(
                     groupHostIdByGroupId.get(result.id.slice('project-group:'.length)) ??
                       defaultHostId
@@ -142,18 +142,16 @@ export function useWorktreeJumpPaletteProjectTargets({
       projectHostSetups,
       groupingSettings,
       projects,
-      renderableProjectRepoIds,
+      renderableFloorRepoIds,
       repos
     ]
   )
   return {
     settingsResults,
     actionResults,
-    hasAnyProjectSearchCandidates,
-    projectTargetItems
+    hasAnyProjectSearchCandidates: hasAnyFloorSearchCandidates,
+    floorTargetItems
   }
 }
 
-export type WorktreeJumpPaletteProjectTargets = ReturnType<
-  typeof useWorktreeJumpPaletteProjectTargets
->
+export type WorktreeJumpPaletteFloorTargets = ReturnType<typeof useWorktreeJumpPaletteFloorTargets>

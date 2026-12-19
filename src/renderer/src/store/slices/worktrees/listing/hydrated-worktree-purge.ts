@@ -19,7 +19,7 @@ import {
   repoCatalogCoversWorktree
 } from '../../../../../../shared/worktree/id'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
-import { findWslMovedProjectForWorkspace } from '../../../repos/wsl-moved-projects'
+import { findWslMovedFloorForWorkspace } from '../../../repos/wsl-moved-projects'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces
@@ -111,11 +111,11 @@ export function purgeHydratedWorktrees(
       validIds.add(key)
     }
   }
-  const hasWslMovedProjects = (state.wslMovedProjects ?? []).length > 0
+  const hasWslMovedFloors = (state.wslMovedProjects ?? []).length > 0
   // Why: hydration kept only a moved project's chats, which stay on this computer.
-  if (hasWslMovedProjects) {
+  if (hasWslMovedFloors) {
     for (const key of Object.keys(state.unifiedTabsByWorktree ?? {})) {
-      if (findWslMovedProjectForWorkspace(state, key)) {
+      if (findWslMovedFloorForWorkspace(state, key)) {
         validIds.add(key)
       }
     }
@@ -179,7 +179,7 @@ export function purgeHydratedWorktrees(
       outsideFolderCatalog ||
       // Why: a WSL-moved project may keep its chats under the `worktree:` alias.
       validIds.has(worktreeWorkspaceKey(worktreeId)) ||
-      (hasWslMovedProjects && findWslMovedProjectForWorkspace(state, worktreeId) != null) ||
+      (hasWslMovedFloors && findWslMovedFloorForWorkspace(state, worktreeId) != null) ||
       hasUncoveredContestedOwner(state.contestedPrimaryHostBySessionKey, worktreeId, coveredOwners)
     ) {
       return

@@ -115,7 +115,7 @@ export function useAutomationsPageDestinationState({
     repoTables,
     projects: repos
   })
-  const editorProjects = createDestination.control.projects
+  const editorFloors = createDestination.control.projects
   const createDestinationRuntimeEnvironmentId =
     createDestination.control.resolution.status === 'ready' &&
     createDestination.control.resolution.authority.kind === 'runtime'
@@ -230,12 +230,11 @@ export function useAutomationsPageDestinationState({
     const activeRepo = activeWorkspaceOwner?.repo
     const activeHostId = activeWorkspaceOwner?.hostId
     const eligibleActiveRepo = activeRepo
-      ? editorProjects.find(
-          (project) =>
-            project.id === activeRepo.id && getRepoExecutionHostId(project) === activeHostId
+      ? editorFloors.find(
+          (floor) => floor.id === activeRepo.id && getRepoExecutionHostId(floor) === activeHostId
         )
       : null
-    const fallbackRepo = eligibleActiveRepo ?? editorProjects[0] ?? null
+    const fallbackRepo = eligibleActiveRepo ?? editorFloors[0] ?? null
     const fallbackWorktrees = fallbackRepo
       ? automationWorktreesForRepo(worktreesByRepo[fallbackRepo.id] ?? [], fallbackRepo, repos)
       : []
@@ -244,7 +243,7 @@ export function useAutomationsPageDestinationState({
       projectId: fallbackRepo?.id ?? targetWorktree?.repoId ?? '',
       workspaceId: targetWorktree?.id ?? ''
     }
-  }, [activeWorkspaceOwner, editorProjects, repos, worktreesByRepo])
+  }, [activeWorkspaceOwner, editorFloors, repos, worktreesByRepo])
 
   return {
     automationHostTarget,
@@ -252,7 +251,7 @@ export function useAutomationsPageDestinationState({
     repoTables,
     activeWorkspaceHostStableKey,
     createDestination,
-    editorProjects,
+    editorFloors,
     createDestinationRuntimeEnvironmentId,
     createDestinationHostId,
     automationHostTargetForRowKey,

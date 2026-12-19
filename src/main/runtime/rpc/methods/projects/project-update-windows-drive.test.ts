@@ -25,7 +25,8 @@ describe('project.update members on a WSL host', () => {
   beforeEach(async () => {
     sandbox = await realpath(await mkdtemp(join(tmpdir(), 'orca-drive-members-')))
     await mkdir(join(sandbox, 'mnt-c', 'api'), { recursive: true })
-    restore = simulateWslHostDrive(join(sandbox, 'mnt-c'))
+    // The simulated Linux host must see an absolute POSIX mount even on a Windows runner.
+    restore = simulateWslHostDrive('/mnt/c')
   })
   afterEach(async () => {
     restore()
@@ -33,15 +34,15 @@ describe('project.update members on a WSL host', () => {
   })
 
   const update = async (kind: 'git' | 'folder', source: 'path' | 'repo' = 'path') => {
-    const updateProject = vi.fn(() => ({ id: 'p' }))
-    const drivePath = join(sandbox, 'mnt-c', 'api')
+    const updateFloor = vi.fn(() => ({ id: 'p' }))
+    const drivePath = '/mnt/c/api'
     const store = {
       getRepo: (id: string) => (id === 'drive-repo' ? { path: drivePath } : undefined)
     }
     const dispatcher = new RpcDispatcher({
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: project.update reaches only updateProject.
       runtime: {
-        updateProject,
+        updateProject: updateFloor,
         requireStore: () => store,
         getRuntimeId: () => 'runtime-test'
       } as unknown as OrcaRuntimeService,
@@ -65,7 +66,7 @@ describe('project.update members on a WSL host', () => {
       },
       { caller: { kind: 'desktop' } }
     )
-    return { response, updateProject }
+    return { response, updateProject: updateFloor }
   }
 
   it('refuses a Git member sourced from the Windows drive before writing', async () => {

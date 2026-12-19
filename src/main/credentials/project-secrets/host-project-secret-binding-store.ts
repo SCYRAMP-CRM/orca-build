@@ -3,34 +3,34 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type {
-  ProjectSecretConnectorsConfig,
-  ProjectSecretDeclaration
+  FloorSecretConnectorsConfig,
+  FloorSecretDeclaration
 } from '../../../shared/project/project-config-types'
 import {
   summarizeSecretBinding,
-  type HostProjectSecretBinding,
+  type HostFloorSecretBinding,
   type HostSecretBindingValue,
-  type ProjectSecretBindingSummary,
-  type ProjectSecretCheckEntry
+  type FloorSecretBindingSummary,
+  type FloorSecretCheckEntry
 } from '../../../shared/project/secrets/project-secret-types'
 import { getSecretStore, hasSecretStore } from '../../../shared/secure-storage/secret-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
-import { ProjectSecretResolver } from './project-secret-resolver'
+import { FloorSecretResolver } from './project-secret-resolver'
 import { foldBitbucketSshBindings, takeBindingWithShadows } from './bitbucket-binding-fold'
 import {
-  sealProjectSecretString,
-  unsealProjectSecretString,
+  sealFloorSecretString,
+  unsealFloorSecretString,
   writePrivateSecretStoreFile
 } from './project-secret-sealing'
 
 type PersistedSecretBindingsFile = {
   version: 1
-  bindings: HostProjectSecretBinding[]
+  bindings: HostFloorSecretBinding[]
   /** Base64-encoded encrypted blobs keyed by `sealedRef`. Never leaves this host. */
   sealedBlobs: Record<string, string>
 }
 
-export type SetProjectSecretBindingInput =
+export type SetFloorSecretBindingInput =
   | {
       projectId: string
       name: string
@@ -60,9 +60,9 @@ export type SetProjectSecretBindingInput =
       envVarName: string
     }
 
-export type ProjectSecretsReadinessSummary = {
+export type FloorSecretsReadinessSummary = {
   ready: boolean
-  entries: ProjectSecretCheckEntry[]
+  entries: FloorSecretCheckEntry[]
   protectionGap: string | null
 }
 
@@ -74,8 +74,8 @@ function emptyFile(): PersistedSecretBindingsFile {
 
 /** Host-local persistent store for Project secret bindings.
  * All literal secrets are sealed via the host SecretStore and never cross IPC/RPC. */
-export class HostProjectSecretBindingStore {
-  private readonly resolver: ProjectSecretResolver
+export class HostFloorSecretBindingStore {
+  private readonly resolver: FloorSecretResolver
   private writeQueue: Promise<void> = Promise.resolve()
 
   private runSerializedWrite<T>(task: () => Promise<T>): Promise<T> {
@@ -88,10 +88,10 @@ export class HostProjectSecretBindingStore {
   }
 
   constructor(private readonly filePath?: string) {
-    this.resolver = new ProjectSecretResolver({
+    this.resolver = new FloorSecretResolver({
       readHostVaultSecret: async (sealedRef) => {
         const blob = (await this.readFile()).sealedBlobs[sealedRef]
-        return blob ? unsealProjectSecretString(blob) : null
+        return blob ? unsealFloorSecretString(blob) : null
       }
     })
   }
@@ -131,17 +131,15 @@ export class HostProjectSecretBindingStore {
     await writePrivateSecretStoreFile(this.getFilePath(), JSON.stringify(data, null, 2))
   }
 
-  async listSummaries(projectId: string): Promise<ProjectSecretBindingSummary[]> {
+  async listSummaries(floorId: string): Promise<FloorSecretBindingSummary[]> {
     const data = await this.readFile()
-    return data.bindings
-      .filter((entry) => entry.projectId === projectId)
-      .map(summarizeSecretBinding)
+    return data.bindings.filter((entry) => entry.projectId === floorId).map(summarizeSecretBinding)
   }
 
   setBinding(
-    input: SetProjectSecretBindingInput,
-    connectors?: ProjectSecretConnectorsConfig
-  ): Promise<ProjectSecretBindingSummary> {
+    input: SetFloorSecretBindingInput,
+    connectors?: FloorSecretConnectorsConfig
+  ): Promise<FloorSecretBindingSummary> {
     return this.runSerializedWrite(async () => {
       const name = input.name.trim()
       if (!name) {
@@ -166,7 +164,7 @@ export class HostProjectSecretBindingStore {
       let value: HostSecretBindingValue
       if (input.kind === 'host-vault') {
         const sealedRef = `sb_${crypto.randomUUID()}`
-        data.sealedBlobs[sealedRef] = await sealProjectSecretString(input.literalValue)
+        data.sealedBlobs[sealedRef] = await sealFloorSecretString(input.literalValue)
         value = { kind: 'host-vault', sealedRef }
       } else if (input.kind === 'aws-secrets-manager') {
         const secretId = input.secretId.trim()
@@ -200,7 +198,7 @@ export class HostProjectSecretBindingStore {
         throw new Error('Unsupported secret binding kind')
       }
 
-      const nextBinding: HostProjectSecretBinding = {
+      const nextBinding: HostFloorSecretBinding = {
         projectId: input.projectId,
         hostId: LOCAL_EXECUTION_HOST_ID,
         name,
@@ -220,10 +218,10 @@ export class HostProjectSecretBindingStore {
     })
   }
 
-  deleteBinding(projectId: string, name: string): Promise<boolean> {
+  deleteBinding(floorId: string, name: string): Promise<boolean> {
     return this.runSerializedWrite(async () => {
       const data = await this.readFile()
-      const taken = takeBindingWithShadows(data.bindings, projectId, name)
+      const taken = takeBindingWithShadows(data.bindings, floorId, name)
       if (taken.removed.length === 0) {
         return false
       }
@@ -234,8 +232,8 @@ export class HostProjectSecretBindingStore {
       }
       data.bindings = taken.kept
       await this.writeFile(data)
-      this.resolver.invalidate(projectId)
-      this.resolver.invalidate(taken.foldedProjectId)
+      this.resolver.invalidate(floorId)
+      this.resolver.invalidate(taken.foldedFloorId)
       return true
     })
   }
@@ -243,14 +241,14 @@ export class HostProjectSecretBindingStore {
   /** Resolve secret values on the executing host. Never send the returned env across IPC. */
   async resolveEnv(args: {
     projectId: string
-    declarations: readonly ProjectSecretDeclaration[]
-    connectors?: ProjectSecretConnectorsConfig
+    declarations: readonly FloorSecretDeclaration[]
+    connectors?: FloorSecretConnectorsConfig
     stage?: 'build' | 'runtime' | 'all'
     fresh?: boolean
   }): Promise<{
     ready: boolean
     resolvedEnv: Record<string, string>
-    entries: ProjectSecretCheckEntry[]
+    entries: FloorSecretCheckEntry[]
   }> {
     if (args.declarations.length === 0) {
       return { ready: true, resolvedEnv: {}, entries: [] }
@@ -271,7 +269,7 @@ export class HostProjectSecretBindingStore {
         }
         return true
       })
-      .map((entry): HostProjectSecretBinding => {
+      .map((entry): HostFloorSecretBinding => {
         if (entry.value.kind === 'aws-secrets-manager' && awsConn?.enabled) {
           return {
             ...entry,
@@ -309,10 +307,10 @@ export class HostProjectSecretBindingStore {
   /** Check secret readiness fail-closed; strips plaintext resolvedEnv before crossing IPC. */
   async checkReadiness(args: {
     projectId: string
-    declarations: readonly ProjectSecretDeclaration[]
-    connectors?: ProjectSecretConnectorsConfig
+    declarations: readonly FloorSecretDeclaration[]
+    connectors?: FloorSecretConnectorsConfig
     fresh?: boolean
-  }): Promise<ProjectSecretsReadinessSummary> {
+  }): Promise<FloorSecretsReadinessSummary> {
     const result = await this.resolveEnv({ ...args, stage: 'all' })
     const protectionGap = hasSecretStore()
       ? getSecretStore().describeProtectionGap()
@@ -321,8 +319,8 @@ export class HostProjectSecretBindingStore {
   }
 }
 
-let sharedBindingStore: HostProjectSecretBindingStore | null = null
+let sharedBindingStore: HostFloorSecretBindingStore | null = null
 
-export function getHostProjectSecretBindingStore(): HostProjectSecretBindingStore {
-  return (sharedBindingStore ??= new HostProjectSecretBindingStore())
+export function getHostFloorSecretBindingStore(): HostFloorSecretBindingStore {
+  return (sharedBindingStore ??= new HostFloorSecretBindingStore())
 }

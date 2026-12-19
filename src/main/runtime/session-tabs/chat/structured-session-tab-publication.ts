@@ -53,6 +53,13 @@ export async function admitStructuredSessionTabPublication(
   restore: () => Promise<void>
 ): Promise<{ tabId: string; current: string | null; eligible: () => boolean }> {
   let host = getStructuredAgentSessionHost()
+  const check = () => {
+    if (host?.deps.agentChats?.retired(input.sessionId)) {
+      throw new Error('This chat was merged and can no longer be opened.')
+    }
+    input.workspaceAuthority?.check()
+  }
+  check()
   let tabId = input.tabId ?? chatTabId(input.sessionId)
   let committed = false
   if (input.navigation === 'caller') {
@@ -63,7 +70,7 @@ export async function admitStructuredSessionTabPublication(
     }
     await host.setSessionTabVisibility(input.sessionId, true, newReopenedChatTabId(), {
       writerFence: input.workspaceAuthority?.writerFence,
-      check: () => input.workspaceAuthority?.check(),
+      check,
       capture: (winner) => {
         if (winner) {
           tabId = winner
@@ -80,7 +87,7 @@ export async function admitStructuredSessionTabPublication(
     const openingHost = host
     await openingHost
       .setSessionTabVisibility(input.sessionId, true, input.tabId, {
-        check: () => input.workspaceAuthority?.check(),
+        check,
         capture: (winner) => {
           if (winner) {
             tabId = winner
@@ -92,7 +99,7 @@ export async function admitStructuredSessionTabPublication(
         input.workspaceAuthority?.committed()
       })
       .catch((error: unknown) => {
-        input.workspaceAuthority?.check()
+        check()
         openingHost.deps.logger.warn('recording an opened chat tab failed', {
           scope: 'tab-visibility-open',
           sessionId: input.sessionId,
@@ -100,6 +107,7 @@ export async function admitStructuredSessionTabPublication(
         })
       })
   }
+  check()
   const current = host?.getSessionTabId(input.sessionId)
   if (isReopenedChatTabId(tabId) ? current !== tabId : current && isReopenedChatTabId(current)) {
     throw new Error('Chat tab publication was superseded')
@@ -107,6 +115,7 @@ export async function admitStructuredSessionTabPublication(
   const authority = host
   const eligible = () => {
     if (
+      authority?.deps.agentChats?.retired(input.sessionId) ||
       input.workspaceAuthority?.current() === false ||
       getStructuredAgentSessionHost() !== authority
     ) {

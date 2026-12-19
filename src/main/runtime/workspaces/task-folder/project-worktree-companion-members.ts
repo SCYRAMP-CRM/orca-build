@@ -35,7 +35,7 @@ export type ResolvedWorktreeMember = {
   segment: string
 }
 
-export type ProjectMultiMemberWorktreePlan = {
+export type FloorMultiMemberWorktreePlan = {
   projectId: string
   anchor: ResolvedWorktreeMember
   companions: ResolvedWorktreeMember[]
@@ -69,7 +69,7 @@ function assignUniqueSegments(
 }
 
 /** Returns a multi-member plan for Git-rooted projects with 2+ members, or plain-folder projects with 1+ Git member. */
-export function resolveProjectPrimaryMembersForWorktree(
+export function resolveFloorPrimaryMembersForWorktree(
   store: {
     getProjects?: Store['getProjects']
     getProjectHostSetups?: Store['getProjectHostSetups']
@@ -77,7 +77,7 @@ export function resolveProjectPrimaryMembersForWorktree(
     getRepo: Store['getRepo']
   },
   repo: Repo
-): ProjectMultiMemberWorktreePlan | null {
+): FloorMultiMemberWorktreePlan | null {
   const anchorHostId = getRepoExecutionHostId(repo)
   const setup = store
     .getProjectHostSetups?.()
@@ -85,12 +85,12 @@ export function resolveProjectPrimaryMembersForWorktree(
   if (!setup) {
     return null
   }
-  const project = store.getProjects?.().find((entry) => entry.id === setup.projectId)
+  const floor = store.getProjects?.().find((entry) => entry.id === setup.projectId)
   const folderAnchor = isFolderRepo(repo)
-  if (!project?.members || (!folderAnchor && project.members.length <= 1)) {
+  if (!floor?.members || (!folderAnchor && floor.members.length <= 1)) {
     return null
   }
-  if (folderAnchor && !project.members.some((member) => member.kind === 'git')) {
+  if (folderAnchor && !floor.members.some((member) => member.kind === 'git')) {
     return null
   }
 
@@ -98,7 +98,7 @@ export function resolveProjectPrimaryMembersForWorktree(
   let anchorIndex = -1
 
   const normalizedRepoPath = normalizeRuntimePathForComparison(repo.path)
-  for (const member of project.members) {
+  for (const member of floor.members) {
     const linkedRepo = member.repoId
       ? (store
           .getRepos?.()
@@ -165,11 +165,11 @@ export function resolveProjectPrimaryMembersForWorktree(
     return null
   }
 
-  return { projectId: project.id, anchor, companions }
+  return { projectId: floor.id, anchor, companions }
 }
 
 export async function materializeCompanionMembersForWorktree(args: {
-  plan: ProjectMultiMemberWorktreePlan
+  plan: FloorMultiMemberWorktreePlan
   taskRootPath: string
   anchorCheckoutPath: string
   branchName: string

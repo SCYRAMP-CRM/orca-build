@@ -10,11 +10,11 @@ import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/
 import { isWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 import { isWindowsAbsolutePathLike } from '../../../../../shared/file-access/cross-platform-path'
 import { resolveHostAgentStartupShell } from '../../../../../shared/shell/launch/windows-terminal-shell'
-import { getHostShellForProjectRuntime } from '../../../../../shared/shell/launch/local-windows-terminal-runtime'
+import { getHostShellForFloorRuntime } from '../../../../../shared/shell/launch/local-windows-terminal-runtime'
 import { localAgentHostPlatform } from '../../../../../shared/agent-launch/startup/agent-launch-runtime'
 import { readLocalGitBashAvailability } from '@/runtime/hosts/capabilities/local-git-bash-availability'
 import type { AppState } from '@/store/types'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { AgentStartupShell } from '../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 
 export type AgentResumeLaunchTarget = {
@@ -26,7 +26,7 @@ export type AgentResumeLaunchTarget = {
 }
 
 export type AgentResumeLaunchTargetArgs = {
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  projectRuntime: FloorExecutionRuntimeResolution | undefined
   /** SSH connection owning the workspace, if any. */
   connectionId: string | null | undefined
   /** Pane/workspace execution owner; only a 'local' host is the one `terminalWindowsShell` describes. */
@@ -173,7 +173,7 @@ export function resolveAgentResumeLaunchTarget(
   // Why: quote for the shell a Windows-host runtime actually spawns in place of a WSL choice.
   const localTabShell =
     !isRemote && args.projectRuntime?.status === 'resolved' && platform === 'win32'
-      ? getHostShellForProjectRuntime(
+      ? getHostShellForFloorRuntime(
           args.tabShellOverride?.trim() || undefined,
           args.terminalWindowsShell?.trim() || undefined
         )

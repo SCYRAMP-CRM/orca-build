@@ -16,8 +16,8 @@ import {
 } from '../../../../shared/worktree/visibility/visibility-sources'
 import type { RepoSlice, RepoUpdate } from './repo-state'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
-import { getProjectSetupRuntimeTarget } from '../projects/project-host-routing'
-import { mergeProjectCompatibilityForHostRepoChange } from './repo-catalog-identity'
+import { getFloorSetupRuntimeTarget } from '../projects/project-host-routing'
+import { mergeFloorCompatibilityForHostRepoChange } from './repo-catalog-identity'
 
 export function sanitizeRepoUpdate(updates: RepoUpdate): RepoUpdate {
   const sanitized = { ...updates }
@@ -110,10 +110,10 @@ export function createRepoUpdateActions(
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<RepoSlice, 'updateRepo'> {
   return {
-    updateRepo: async (projectId, updates, options) => {
+    updateRepo: async (floorId, updates, options) => {
       const updateRepoChains = getRepoUpdateChains(get)
       // Why: pass options.hostId so a duplicate repo id across hosts resolves to the intended row, not the settings-focused fallback.
-      const ownerRepo = findRepoForHost(get().repos, projectId, {
+      const ownerRepo = findRepoForHost(get().repos, floorId, {
         settings: get().settings,
         hostId: options?.hostId
       })
@@ -126,12 +126,12 @@ export function createRepoUpdateActions(
       )
       // Why: a row with no stamp is this app's own; ingest stamps every server row.
       const ownerHostId = getRepoExecutionHostId(ownerRepo)
-      const ownerTarget = getProjectSetupRuntimeTarget(ownerHostId)
-      const updateChainKey = getRepoHostIdentityForParts(projectId, ownerHostId)
+      const ownerTarget = getFloorSetupRuntimeTarget(ownerHostId)
+      const updateChainKey = getRepoHostIdentityForParts(floorId, ownerHostId)
       const applyRepoUpdate = async () => {
         // Why at dispatch: an earlier queued update (an account change) may legitimately replace the owner.
         const sourceOwner = get().githubSourceCollections?.capture(
-          get().repos.find((r) => repoMatchesHostIdentity(r, projectId, ownerHostId)) ?? ownerRepo
+          get().repos.find((r) => repoMatchesHostIdentity(r, floorId, ownerHostId)) ?? ownerRepo
         )
         try {
           const sanitizedUpdates = sanitizeRepoUpdate(updates)
@@ -139,7 +139,7 @@ export function createRepoUpdateActions(
           const updatedRepo =
             target.kind === 'local'
               ? await window.api.repos.update({
-                  repoId: projectId,
+                  repoId: floorId,
                   updates: sanitizedUpdates,
                   ...(ownerHasExplicitHost ? { hostId: ownerHostId } : {})
                 })
@@ -147,7 +147,7 @@ export function createRepoUpdateActions(
                   await callRuntimeRpc<{ repo: Repo }>(
                     target,
                     'repo.update',
-                    { repo: projectId, updates: sanitizedUpdates },
+                    { repo: floorId, updates: sanitizedUpdates },
                     { timeoutMs: 15_000 }
                   )
                 ).repo
@@ -183,8 +183,8 @@ export function createRepoUpdateActions(
           set((s) => {
             const nextRepos = s.repos.map((r) => {
               const matchesOwner = ownerHasExplicitHost
-                ? repoMatchesHostIdentity(r, projectId, ownerHostId)
-                : repoMatchesHostIdentity(r, projectId, ownerHostId) || r === ownerRepo
+                ? repoMatchesHostIdentity(r, floorId, ownerHostId)
+                : repoMatchesHostIdentity(r, floorId, ownerHostId) || r === ownerRepo
               if (!matchesOwner) {
                 return r
               }
@@ -271,7 +271,7 @@ export function createRepoUpdateActions(
             })
             return {
               repos: nextRepos,
-              ...mergeProjectCompatibilityForHostRepoChange({
+              ...mergeFloorCompatibilityForHostRepoChange({
                 previous: { projects: s.projects, projectHostSetups: s.projectHostSetups },
                 nextRepos,
                 hostId: ownerHostId

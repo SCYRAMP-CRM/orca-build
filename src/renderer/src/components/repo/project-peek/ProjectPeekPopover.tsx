@@ -3,8 +3,8 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
-const ProjectPeek = lazy(() =>
-  import('./ProjectPeek').then((module) => ({ default: module.ProjectPeek }))
+const FloorPeek = lazy(() =>
+  import('./ProjectPeek').then((module) => ({ default: module.FloorPeek }))
 )
 
 /** On the first-ever open, onOpenAutoFocus fires before the lazy chunk renders a tab to land on;
@@ -49,7 +49,7 @@ function cycleFocus(event: React.KeyboardEvent, root: HTMLElement | null): void 
 }
 
 /** Clicking a project's mark opens its card to change the icon and color. */
-export function ProjectPeekPopover({
+export function FloorPeekPopover({
   repo,
   children,
   onOpenChange
@@ -140,7 +140,7 @@ export function ProjectPeekPopover({
       >
         {open ? (
           <Suspense fallback={null}>
-            <ProjectPeek repo={repo} onRequestClose={requestClose} />
+            <FloorPeek repo={repo} onRequestClose={requestClose} />
             <FocusActiveTabAfterLateMount contentRef={contentRef} />
           </Suspense>
         ) : null}

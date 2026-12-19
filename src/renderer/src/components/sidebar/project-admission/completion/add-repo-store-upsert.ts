@@ -24,7 +24,7 @@ function repoWithCapturedOwner(repo: Repo, owner: AddedRepoOwner): Repo {
   return repo
 }
 
-export function upsertAddedRepoWithProjectHostSetup(
+export function upsertAddedRepoWithFloorHostSetup(
   repo: Repo,
   owner: AddedRepoOwner = {}
 ): { alreadyPresent: boolean; repo: Repo } {

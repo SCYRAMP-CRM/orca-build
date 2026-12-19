@@ -5,7 +5,7 @@ import { LinuxPenguinIcon } from '@/components/icons/LinuxPenguinIcon'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 
 /**
  * "<distro> is stopped" with Start, where a surface would otherwise show a read error. Only the click
@@ -31,7 +31,7 @@ export function WslHostStoppedNotice({
   const mountedRef = useMountedRef()
   const start = (): void => {
     setStarting(true)
-    void startWslHostAndReloadProjects(environmentId).then((started) => {
+    void startWslHostAndReloadFloors(environmentId).then((started) => {
       if (mountedRef.current) {
         setStarting(false)
       }

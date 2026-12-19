@@ -2,7 +2,7 @@ import {
   getRepoWorkspaceCreationTargetHint,
   type WorkspaceCreationTargetHint
 } from '@/lib/workspace/creation/project-host-workspace-target'
-import { canPinProjectHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
+import { canPinFloorHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
 import { useCallback } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -156,7 +156,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
 
       // Snapshot per-member base-branch overrides synchronously before scheduling the 1.5s handoff,
       // which can close & unmount the composer while resolvePendingSmartGitHubSubmit() is still in flight.
-      const activeProjectId =
+      const activeFloorId =
         workspaceRunContext?.projectId ??
         (selectedWorkspaceTarget.status === 'ready'
           ? selectedWorkspaceTarget.target.projectId
@@ -164,7 +164,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
         useAppStore.getState().projectHostSetups.find((entry) => entry.repoId === repoId)
           ?.projectId ??
         null
-      const snapshottedMemberBaseBranches = getComposerMemberBaseBranches(activeProjectId)
+      const snapshottedMemberBaseBranches = getComposerMemberBaseBranches(activeFloorId)
 
       setCreating(true)
       const handoff = scheduleComposerCreateHandoff({
@@ -190,7 +190,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
           let reopenTarget: WorkspaceCreationTargetHint | undefined
           if (workspaceRunContext) {
             if (
-              canPinProjectHostSetup(
+              canPinFloorHostSetup(
                 liveSetups,
                 workspaceRunContext.projectHostSetupId,
                 workspaceRunContext.hostId

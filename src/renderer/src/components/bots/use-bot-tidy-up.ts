@@ -23,7 +23,7 @@ function tidyNowRefusalText(error: unknown): string {
     )
   }
   if (code.includes('tidy_now_paused')) {
-    return translate('settings.bots.tidyUp.nowPaused', 'Turn the bot on to tidy its memory.')
+    return translate('settings.bots.tidyUp.nowPaused', 'Turn the agent on to tidy its memory.')
   }
   return translate('settings.bots.tidyUp.nowFailed', 'Could not start a tidy-up. Try again.')
 }

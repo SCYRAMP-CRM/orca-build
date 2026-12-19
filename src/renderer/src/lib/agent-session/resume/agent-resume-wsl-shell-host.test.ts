@@ -6,9 +6,9 @@ import {
   resolveLocalWindowsTerminalShellOverrideForTab
 } from '../../../../../shared/shell/launch/local-windows-terminal-runtime'
 import { resolveWindowsShellStartupFamily } from '../../../../../shared/shell/launch/windows-terminal-shell'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 
-const WINDOWS_HOST: ProjectExecutionRuntimeResolution = {
+const WINDOWS_HOST: FloorExecutionRuntimeResolution = {
   status: 'resolved',
   runtime: {
     kind: 'windows-host',

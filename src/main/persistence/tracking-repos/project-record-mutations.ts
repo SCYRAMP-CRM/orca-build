@@ -1,28 +1,28 @@
 import crypto from 'node:crypto'
 import type {
-  Project,
-  ProjectCreateArgs,
-  ProjectHostSetup,
-  ProjectUpdateArgs
+  Floor,
+  FloorCreateArgs,
+  FloorHostSetup,
+  FloorUpdateArgs
 } from '../../../shared/project/project-types'
-import { normalizeProjectRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
+import { normalizeFloorRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
 
-export type ProjectRecordState = {
-  projects: Project[]
-  projectHostSetups: ProjectHostSetup[]
+export type FloorRecordState = {
+  projects: Floor[]
+  projectHostSetups: FloorHostSetup[]
 }
 
-export function buildStandaloneProjectRecord(
-  existingProjects: readonly Project[],
-  args: ProjectCreateArgs,
+export function buildStandaloneFloorRecord(
+  existingFloors: readonly Floor[],
+  args: FloorCreateArgs,
   now: number = Date.now()
-): Project {
+): Floor {
   const displayName = args.displayName.trim()
   if (!displayName) {
     throw new Error('Project displayName is required')
   }
   const id = args.id?.trim() || `proj_${crypto.randomUUID()}`
-  if (existingProjects.some((entry) => entry.id === id)) {
+  if (existingFloors.some((entry) => entry.id === id)) {
     throw new Error(`Project already exists: ${id}`)
   }
   const shortCode = args.shortCode?.trim().toUpperCase() || undefined
@@ -50,9 +50,9 @@ export function buildStandaloneProjectRecord(
   }
 }
 
-export function applyProjectRecordUpdates(
-  project: Project,
-  updates: ProjectUpdateArgs['updates'],
+export function applyFloorRecordUpdates(
+  floor: Floor,
+  updates: FloorUpdateArgs['updates'],
   bumpLocalWorktreeScanGeneration: (repoId: string) => void,
   now: number = Date.now()
 ): void {
@@ -60,87 +60,87 @@ export function applyProjectRecordUpdates(
   if ('displayName' in updates && typeof updates.displayName === 'string') {
     const trimmed = updates.displayName.trim()
     if (trimmed) {
-      project.displayName = trimmed
+      floor.displayName = trimmed
       touchedPortableConfig = true
     }
   }
   if ('badgeColor' in updates && typeof updates.badgeColor === 'string') {
     const trimmed = updates.badgeColor.trim()
     if (trimmed) {
-      project.badgeColor = trimmed
+      floor.badgeColor = trimmed
       touchedPortableConfig = true
     }
   }
   if ('repoIcon' in updates) {
     if (updates.repoIcon === undefined) {
-      delete project.repoIcon
+      delete floor.repoIcon
     } else {
-      project.repoIcon = updates.repoIcon
+      floor.repoIcon = updates.repoIcon
     }
     touchedPortableConfig = true
   }
   if ('shortCode' in updates) {
     const normalized = updates.shortCode?.trim().toUpperCase()
     if (!normalized) {
-      delete project.shortCode
+      delete floor.shortCode
     } else {
-      project.shortCode = normalized
+      floor.shortCode = normalized
     }
     touchedPortableConfig = true
   }
   if ('members' in updates) {
     if (updates.members === undefined) {
-      delete project.members
+      delete floor.members
     } else {
-      project.members = [...updates.members]
+      floor.members = [...updates.members]
     }
     touchedPortableConfig = true
   }
   if ('config' in updates) {
     if (updates.config === undefined) {
-      delete project.config
+      delete floor.config
     } else {
-      project.config = updates.config
+      floor.config = updates.config
     }
     touchedPortableConfig = true
   }
   if ('localWindowsRuntimePreference' in updates) {
-    for (const repoId of project.sourceRepoIds) {
+    for (const repoId of floor.sourceRepoIds) {
       bumpLocalWorktreeScanGeneration(repoId)
     }
     if (updates.localWindowsRuntimePreference === undefined) {
-      delete project.localWindowsRuntimePreference
+      delete floor.localWindowsRuntimePreference
     } else {
-      project.localWindowsRuntimePreference = normalizeProjectRuntimePreference(
+      floor.localWindowsRuntimePreference = normalizeFloorRuntimePreference(
         updates.localWindowsRuntimePreference
       )
     }
   }
   if (touchedPortableConfig) {
-    project.configUpdatedAt = Math.max(now, (project.configUpdatedAt ?? 0) + 1)
+    floor.configUpdatedAt = Math.max(now, (floor.configUpdatedAt ?? 0) + 1)
   }
-  project.updatedAt = now
+  floor.updatedAt = now
 }
 
-export function removeStandaloneProjectRecord(
-  state: ProjectRecordState,
-  projectId: string
-): { project: Project; removedSetups: boolean } | null {
-  const index = state.projects.findIndex((entry) => entry.id === projectId)
+export function removeStandaloneFloorRecord(
+  state: FloorRecordState,
+  floorId: string
+): { project: Floor; removedSetups: boolean } | null {
+  const index = state.projects.findIndex((entry) => entry.id === floorId)
   if (index === -1) {
     return null
   }
-  const project = state.projects[index]!
-  if (!project.isStandalone) {
-    throw new Error(`Cannot delete repo-derived project directly: ${projectId}`)
+  const floor = state.projects[index]!
+  if (!floor.isStandalone) {
+    throw new Error(`Cannot delete repo-derived project directly: ${floorId}`)
   }
   state.projects.splice(index, 1)
   const remainingSetups = state.projectHostSetups.filter(
-    (setup) => setup.projectId !== projectId || Boolean(setup.repoId)
+    (setup) => setup.projectId !== floorId || Boolean(setup.repoId)
   )
   const removedSetups = remainingSetups.length !== state.projectHostSetups.length
   if (removedSetups) {
     state.projectHostSetups = remainingSetups
   }
-  return { project: { ...project }, removedSetups }
+  return { project: { ...floor }, removedSetups }
 }

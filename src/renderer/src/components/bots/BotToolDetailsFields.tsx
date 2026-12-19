@@ -90,7 +90,7 @@ export function BotToolDetailsFields({
           <p hidden={!forBot} className="text-xs text-muted-foreground">
             {t(
               'settings.bots.tools.details.transport',
-              'Streamable HTTP · localhost means this bot’s computer.'
+              'Streamable HTTP · localhost means this agent’s computer.'
             )}
           </p>
           <div className="space-y-2">

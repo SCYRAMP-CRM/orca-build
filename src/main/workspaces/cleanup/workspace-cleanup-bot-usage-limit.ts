@@ -6,7 +6,7 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/executio
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import { wslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 import {
-  resolveLocalProjectRuntimeForRepo,
+  resolveLocalFloorRuntimeForRepo,
   resolveLocalWorkspaceRuntime
 } from '../execution-host/local-project-runtime-resolution'
 import { isUsageLimitChatOpen } from '../../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-disposition'
@@ -65,9 +65,9 @@ export function resolveCandidateChatWslDistros(
   if (workspaceRuntime?.status === 'resolved' && workspaceRuntime.runtime.kind === 'wsl') {
     distros.add(workspaceRuntime.runtime.distro)
   }
-  const projectRuntime = resolveLocalProjectRuntimeForRepo(store, repo)
-  if (projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl') {
-    distros.add(projectRuntime.runtime.distro)
+  const floorRuntime = resolveLocalFloorRuntimeForRepo(store, repo)
+  if (floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl') {
+    distros.add(floorRuntime.runtime.distro)
   }
   return [...distros]
 }

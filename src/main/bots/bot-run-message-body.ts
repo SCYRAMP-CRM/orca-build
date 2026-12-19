@@ -1,5 +1,6 @@
 // The body of a message Orca sends a bot's session, and the run fields an automation run adds to it.
 import type { AutomationTriggeredBy } from '../../shared/bots/bot-acts-for'
+import type { AgentJournalTypedBy } from '../../shared/agent-session/journal/agent-journal-typed-by'
 import type { AutomationRunMessage } from '../../shared/automations/automation-run-message'
 import type { BotRunSend } from './bot-run-turn-watch'
 import { agentSessionSendBodyFingerprint } from '../../shared/agent-session/requests/structured-agent-session-send-mutation'
@@ -8,6 +9,8 @@ import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-sess
 /** What Orca writes on an automation run's message: where what the bot learns came from, who did
  *  the event, and the run itself for the chat's row. */
 export type BotRunFields = {
+  /** From the authenticated transport, never a client-supplied field. */
+  typedBy?: AgentJournalTypedBy
   memorySource?: string
   triggeredBy?: AutomationTriggeredBy
   automationRun?: AutomationRunMessage

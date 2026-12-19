@@ -26,7 +26,7 @@ export function useDeleteBot(bot: Bot): () => Promise<boolean> {
         'Its folder stays at {{path}}, with its soul and memory.',
         { path: home?.folderPath ?? botFolderDisplay(bot.folder) }
       ),
-      confirmLabel: t('bots.row.deleteConfirm', 'Delete bot'),
+      confirmLabel: t('bots.row.deleteConfirm', 'Delete agent'),
       confirmVariant: 'destructive'
     })
     if (!confirmed) {

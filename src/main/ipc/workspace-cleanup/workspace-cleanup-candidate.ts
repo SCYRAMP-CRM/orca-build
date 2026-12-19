@@ -33,7 +33,7 @@ import type { RuntimeStore } from '../../runtime/construction/runtime-store-cont
 import type { WorkspaceCleanupReleasedWorker } from './workspace-cleanup-orchestration-workers'
 import type { WorkspaceCleanupRepoRefs } from './workspace-cleanup-merge-evidence'
 import type { WorkspaceCleanupRepoEvidenceReuse } from './workspace-cleanup-git-evidence-reuse'
-import type { LocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 
 export async function buildWorkspaceCleanupCandidate(args: {
   repo: Repo
@@ -49,7 +49,7 @@ export async function buildWorkspaceCleanupCandidate(args: {
   repoRefs: WorkspaceCleanupRepoRefs
   /** Background runner only: reuses a kept row's unchanged evidence. */
   gitEvidenceReuse?: WorkspaceCleanupRepoEvidenceReuse
-  localGitOptions?: LocalProjectWorktreeGitOptions
+  localGitOptions?: LocalFloorWorktreeGitOptions
 }): Promise<WorkspaceCleanupCandidate> {
   const {
     repo,

@@ -1,8 +1,8 @@
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { REMOVE_PROJECT_DOMAINS, REPO_CATALOG_DOMAINS } from '../../profile-save-domains'
 import type {
-  ProjectHostSetup,
-  ProjectHostSetupUpdateArgs
+  FloorHostSetup,
+  FloorHostSetupUpdateArgs
 } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../../shared/repository/repo-host-identity'
@@ -15,7 +15,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import { applyProjectHostSetupCompatibilityState } from '../../tracking-repos/project-host-compatibility'
+import { applyFloorHostSetupCompatibilityState } from '../../tracking-repos/project-host-compatibility'
 import { RepoOrderPersistenceOperations } from '../../tracking-repos/repo-order-operations'
 import { pruneWorktreeStateForRepo as pruneWorktreeStateForRepoOperation } from '../../tracking-repos/repo-worktree-pruning'
 import { collectDeregisteredRepoIds } from '../../tracking-repos/deregistered-repo-residue'
@@ -23,7 +23,7 @@ import { retireLocalWorktreeMetadataPruneStateForRepo } from '../../../workspace
 import { releaseWslStoppedWorktreeRescan } from '../../../wsl/discovery/wsl-stopped-worktree-rescan-registry'
 import { hydrateRepo as hydrateRepoOperation } from '../../tracking-repos/repo-hydration'
 import { RepoUpdatePersistenceOperations } from '../../tracking-repos/repo-update-operations'
-import { ProjectHostSetupPersistenceOperations } from '../../tracking-repos/project-host-setup-update'
+import { FloorHostSetupPersistenceOperations } from '../../tracking-repos/project-host-setup-update'
 import {
   bumpLocalWorktreeScanGeneration,
   retireLocalWorktreeScanGeneration
@@ -34,17 +34,17 @@ import type { StoreRuntimeState } from '../store-runtime-state'
 import { type WriteSchedulingOperations, scheduleSave } from '../profile-writing/write-scheduling'
 import { pruneDeregisteredRepoUiResidue } from './repo-lifecycle-ui-residue'
 import { isRecordedWslMovedRepo } from '../../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
-import { isWslMoveProjectSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
+import { isWslMoveFloorSessionFrozen } from '../../moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { dropOrcadTerminalRestoreHintsForWorktrees } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-restore-hint-store'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
-import { applyNewWindowsDriveProjectDefault } from '../../../wsl/filesystem/wsl-drive-project-new-default'
+import { applyNewWindowsDriveFloorDefault } from '../../../wsl/filesystem/wsl-drive-project-new-default'
 
 // A paused WSL move keeps its local rows for a downgrade.
 function removeLocalRepoSession(
   session: WorkspaceSessionState,
   repoId: string
 ): WorkspaceSessionState {
-  return isWslMoveProjectSessionFrozen({ repoId }) || isRecordedWslMovedRepo(repoId)
+  return isWslMoveFloorSessionFrozen({ repoId }) || isRecordedWslMovedRepo(repoId)
     ? session
     : removeRepoFromWorkspaceSession(session, repoId)
 }
@@ -83,7 +83,7 @@ export class RepoLifecycleOperations {
     bumpLocalWorktreeScanGeneration(repo.id)
     getRepoOrderOperations(this).addRepo(repo)
     const context = this[repoLifecycleOperationsContext]
-    if (applyNewWindowsDriveProjectDefault(context.runtime.state, repo)) {
+    if (applyNewWindowsDriveFloorDefault(context.runtime.state, repo)) {
       scheduleSave(context.scheduling, ['projects'])
     }
   }
@@ -118,7 +118,7 @@ export class RepoLifecycleOperations {
       delete this[repoLifecycleOperationsContext].runtime.state.sparsePresetsByRepo[id]
       delete this[repoLifecycleOperationsContext].runtime.state.retiredWorktreeNamesByRepo?.[id]
     }
-    syncProjectHostSetupCompatibilityState(this)
+    syncFloorHostSetupCompatibilityState(this)
     // Paired repos may be absent locally while same-ID rows remain on another host; prune only this host.
     const pairedHost = parseExecutionHostId(hostId)?.kind === 'runtime'
     pruneWorktreeStateForRepo(this, id, idStillPresent || pairedHost ? hostId : null)
@@ -193,7 +193,7 @@ export function getRepoOrderOperations(
   owner[repoLifecycleOperationsContext].runtime.repoOrderOperations ??=
     new RepoOrderPersistenceOperations({
       state: owner[repoLifecycleOperationsContext].runtime.state,
-      syncProjectHostSetupCompatibilityState: () => syncProjectHostSetupCompatibilityState(owner),
+      syncProjectHostSetupCompatibilityState: () => syncFloorHostSetupCompatibilityState(owner),
       scheduleSave: () =>
         scheduleSave(owner[repoLifecycleOperationsContext].scheduling, REPO_CATALOG_DOMAINS)
     })
@@ -240,7 +240,7 @@ export function getRepoUpdateOperations(
     new RepoUpdatePersistenceOperations({
       state: owner[repoLifecycleOperationsContext].runtime.state,
       bumpLocalWorktreeScanGeneration,
-      syncProjectHostSetupCompatibilityState: () => syncProjectHostSetupCompatibilityState(owner),
+      syncProjectHostSetupCompatibilityState: () => syncFloorHostSetupCompatibilityState(owner),
       scheduleSave: () =>
         scheduleSave(owner[repoLifecycleOperationsContext].scheduling, REPO_CATALOG_DOMAINS),
       hydrateRepo: (repo) => hydrateRepo(owner, repo)
@@ -248,16 +248,16 @@ export function getRepoUpdateOperations(
   return owner[repoLifecycleOperationsContext].runtime.repoUpdateOperations
 }
 
-export function syncProjectHostSetupCompatibilityState(owner: RepoLifecycleOperations): void {
+export function syncFloorHostSetupCompatibilityState(owner: RepoLifecycleOperations): void {
   const state = owner[repoLifecycleOperationsContext].runtime.state
-  applyProjectHostSetupCompatibilityState(state, state.repos)
+  applyFloorHostSetupCompatibilityState(state, state.repos)
 }
 
-export function getProjectHostSetupOperations(
+export function getFloorHostSetupOperations(
   owner: RepoLifecycleOperations
-): ProjectHostSetupPersistenceOperations {
+): FloorHostSetupPersistenceOperations {
   owner[repoLifecycleOperationsContext].runtime.projectHostSetupOperations ??=
-    new ProjectHostSetupPersistenceOperations({
+    new FloorHostSetupPersistenceOperations({
       state: owner[repoLifecycleOperationsContext].runtime.state,
       updateRepo: (target, updates) => owner.updateRepo(target, updates),
       scheduleSave: () =>
@@ -266,21 +266,21 @@ export function getProjectHostSetupOperations(
   return owner[repoLifecycleOperationsContext].runtime.projectHostSetupOperations
 }
 
-export function updateRepoBackedProjectHostSetup(
+export function updateRepoBackedFloorHostSetup(
   owner: RepoLifecycleOperations,
-  setup: ProjectHostSetup,
+  setup: FloorHostSetup,
   repo: Repo,
-  updates: ProjectHostSetupUpdateArgs['updates']
-): { setup: ProjectHostSetup; repo: Repo } | null {
-  return getProjectHostSetupOperations(owner).updateRepoBackedProjectHostSetup(setup, repo, updates)
+  updates: FloorHostSetupUpdateArgs['updates']
+): { setup: FloorHostSetup; repo: Repo } | null {
+  return getFloorHostSetupOperations(owner).updateRepoBackedProjectHostSetup(setup, repo, updates)
 }
 
-export function updateIndependentProjectHostSetup(
+export function updateIndependentFloorHostSetup(
   owner: RepoLifecycleOperations,
-  setup: ProjectHostSetup,
-  updates: ProjectHostSetupUpdateArgs['updates']
-): ProjectHostSetup {
-  return getProjectHostSetupOperations(owner).updateIndependentProjectHostSetup(setup, updates)
+  setup: FloorHostSetup,
+  updates: FloorHostSetupUpdateArgs['updates']
+): FloorHostSetup {
+  return getFloorHostSetupOperations(owner).updateIndependentProjectHostSetup(setup, updates)
 }
 
 export function hydrateRepo(owner: RepoLifecycleOperations, repo: Repo): Repo {

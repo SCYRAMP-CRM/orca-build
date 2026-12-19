@@ -10,7 +10,7 @@ export const getQuickCommandsPaneSearchEntries = createLocalizedCatalog(() => [
     title: translate('auto.components.settings.quick.commands.search.915776ccfa', 'Quick commands'),
     description: translate(
       'auto.components.settings.quick.commands.search.d691c4e8d8',
-      'Saved terminal commands that can be launched from any terminal, scoped globally or to a specific project.'
+      'Saved terminal commands that can be launched from any terminal, scoped globally or to a specific floor.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -43,7 +43,7 @@ export const getQuickCommandsPaneSearchEntries = createLocalizedCatalog(() => [
       ),
       ...translateSearchKeyword(
         'auto.components.settings.quick.commands.search.f58b92a48f',
-        'project'
+        'floor'
       ),
       ...translateSearchKeyword(
         'auto.components.settings.quick.commands.search.89d2a9ad9f',

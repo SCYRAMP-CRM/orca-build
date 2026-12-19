@@ -8,7 +8,7 @@ import { installRealWorkerThreadChildProcesses } from '../../../worker-thread-ch
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { deleteFolderWorkspaceRow } from '../../repositories/folder-workspace-deletion'
-import type { RuntimeProjectGroupDependencies } from '../../repositories/runtime-project-group-contract'
+import type { RuntimeFloorGroupDependencies } from '../../repositories/runtime-project-group-contract'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { tryRemoveRuntimeStaleWorktreeRegistration } from '../catalog/stale-worktree-registration-preflight'
 import { removeRuntimeUnregisteredWorktree } from './runtime-unregistered-worktree-removal'
@@ -50,7 +50,7 @@ function createFolderRemoval(options: { botHome?: boolean } = {}) {
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Minimal test double implementing only the RuntimeStore methods read by deleteFolderWorkspaceRow.
   const store = rawStore as unknown as RuntimeStore
-  const deps: RuntimeProjectGroupDependencies = {
+  const deps: RuntimeFloorGroupDependencies = {
     getStore: () => store,
     resolveRepo: vi.fn(),
     notifyReposChanged: vi.fn(),

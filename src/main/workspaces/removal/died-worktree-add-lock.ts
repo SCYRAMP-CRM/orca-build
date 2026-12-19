@@ -2,7 +2,7 @@ import type { GitWorktreeInfo } from '../../../shared/worktree/types'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { gitExecOptions } from '../../git/worktrees/worktree-operation-options'
 import { isAlreadyRemovedWorktreePath } from '../../ipc/worktrees/removal/worktree-removal-filesystem'
-import type { LocalProjectWorktreeGitOptions } from '../execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../execution-host/project-runtime-git-options'
 import type { WorktreeRemovalHomeAuthority } from './worktree-removal-home-guard'
 import { findRegisteredDeletableWorktree } from './worktree-removal-safety'
 
@@ -15,7 +15,7 @@ export async function findRegisteredWorktreeReleasingDiedAddLock(
   worktreePath: string,
   worktrees: readonly GitWorktreeInfo[],
   home: WorktreeRemovalHomeAuthority,
-  options: LocalProjectWorktreeGitOptions
+  options: LocalFloorWorktreeGitOptions
 ): Promise<GitWorktreeInfo | null> {
   const worktree = findRegisteredDeletableWorktree(repoPath, worktreePath, worktrees, home)
   if (

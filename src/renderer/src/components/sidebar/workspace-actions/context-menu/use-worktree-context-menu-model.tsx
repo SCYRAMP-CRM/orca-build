@@ -24,7 +24,7 @@ import {
   getSharedWorkspaceStatus,
   isContextWorktreeDeletable,
   selectMenuScopedMap,
-  shouldRemoveProjectFromContextMenu
+  shouldRemoveFloorFromContextMenu
 } from './worktree-context-menu-policy'
 import {
   type OpenedWorktreeDeleteTarget,
@@ -68,9 +68,9 @@ export function useWorktreeContextMenuModel({
   const setWorkspaceUnreadByUser = useAppStore((s) => s.setWorkspaceUnreadByUser)
   const setWorktreesPinnedAndReveal = useAppStore((s) => s.setWorktreesPinnedAndReveal)
   const openModal = useAppStore((s) => s.openModal)
-  const projectGroups = useAppStore((s) => s.projectGroups)
-  const createProjectGroup = useAppStore((s) => s.createProjectGroup)
-  const moveProjectToGroup = useAppStore((s) => s.moveProjectToGroup)
+  const floorGroups = useAppStore((s) => s.projectGroups)
+  const createFloorGroup = useAppStore((s) => s.createProjectGroup)
+  const moveFloorToGroup = useAppStore((s) => s.moveProjectToGroup)
   const repo = useRepoById(worktree.repoId)
   const deleteState = useAppStore((s) =>
     getDeleteStateForWorktreeHost(worktree, s.deleteStateByWorktreeId)
@@ -199,7 +199,7 @@ export function useWorktreeContextMenuModel({
       }),
     [activeContextWorktrees, repoMap]
   )
-  const removesProject = shouldRemoveProjectFromContextMenu(repo, worktree)
+  const removesFloor = shouldRemoveFloorFromContextMenu(repo, worktree)
   const { sleepLabel, deleteLabel } = getWorktreeContextMenuBatchLabels(
     {
       isMultiContext,
@@ -299,10 +299,10 @@ export function useWorktreeContextMenuModel({
     activeContextWorktrees,
     batchDeleteWorktrees,
     createGroupDialogActiveRef,
-    createProjectGroup,
+    createProjectGroup: createFloorGroup,
     folderWorkspaceId,
     isMultiContext,
-    moveProjectToGroup,
+    moveProjectToGroup: moveFloorToGroup,
     onAssignWorkspaceStatus,
     openedDeleteTarget,
     openModal,
@@ -394,9 +394,9 @@ export function useWorktreeContextMenuModel({
     onContextMenuSelect,
     parentPicker,
     parentPickerOpen,
-    projectGroups,
+    projectGroups: floorGroups,
     ptyIdsByTabId,
-    removesProject,
+    removesFloor,
     repo,
     scopeRef,
     setContextWorktrees,

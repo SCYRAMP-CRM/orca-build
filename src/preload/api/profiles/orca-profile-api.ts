@@ -10,8 +10,8 @@ import type {
   CreateCloudLinkedOrcaProfileResult,
   CreateLocalOrcaProfileArgs,
   CreateLocalOrcaProfileResult,
-  FindOrcaProfileProjectsByPathArgs,
-  FindOrcaProfileProjectsByPathResult,
+  FindOrcaProfileFloorsByPathArgs,
+  FindOrcaProfileFloorsByPathResult,
   OrcaProfileAuthStatus,
   OrcaProfileListResult,
   RefreshCurrentOrcaProfileAuthResult,
@@ -20,8 +20,8 @@ import type {
   SignOutCurrentOrcaProfileResult,
   SwitchOrcaProfileArgs,
   SwitchOrcaProfileResult,
-  TransferOrcaProfileProjectArgs,
-  TransferOrcaProfileProjectResult
+  TransferOrcaProfileFloorArgs,
+  TransferOrcaProfileFloorResult
 } from '../../../shared/orca-profiles/orca-profiles'
 import type {
   OrcaCloudConsoleOpenArgs,
@@ -40,12 +40,10 @@ export type OrcaProfileApi = {
     args?: CreateCloudLinkedOrcaProfileArgs
   ) => Promise<CreateCloudLinkedOrcaProfileResult>
   switchProfile: (args: SwitchOrcaProfileArgs) => Promise<SwitchOrcaProfileResult>
-  transferProject: (
-    args: TransferOrcaProfileProjectArgs
-  ) => Promise<TransferOrcaProfileProjectResult>
+  transferProject: (args: TransferOrcaProfileFloorArgs) => Promise<TransferOrcaProfileFloorResult>
   findProjectProfiles: (
-    args: FindOrcaProfileProjectsByPathArgs
-  ) => Promise<FindOrcaProfileProjectsByPathResult>
+    args: FindOrcaProfileFloorsByPathArgs
+  ) => Promise<FindOrcaProfileFloorsByPathResult>
   connectCurrent: () => Promise<ConnectCurrentOrcaProfileResult>
   signInProgress: () => Promise<OrcaCloudSignInProgress | null>
   onSignInProgressChanged: (

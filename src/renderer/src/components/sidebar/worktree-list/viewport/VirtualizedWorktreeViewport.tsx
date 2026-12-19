@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
 import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { useProjectHeaderHostContexts } from './use-project-header-host-contexts'
+import { useFloorHeaderHostContexts } from './use-project-header-host-contexts'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { WorktreeListScrollToTopButton } from './WorktreeListScrollToTopButton'
@@ -34,7 +34,7 @@ import { useWorktreeSidebarScrollSuppression } from './use-scroll-suppression'
 import { EMPTY_PROJECT_GROUPS, type VirtualizedWorktreeViewportProps } from './viewport-props'
 import { useWorktreeDropCommitContext } from '../drag/use-drop-commit-context'
 import { buildWorktreeVirtualRowContext } from './virtual-row-context'
-import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
+import type { RepoHeaderFloorActions } from '../rows/repo-header-project-actions'
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
 import { renderWorktreeVirtualRows } from '../rows/virtual-row-dispatch'
 import { selectDrawnWorktreeCardStyle } from '@/store/appearance/worktree-card-style'
@@ -74,9 +74,9 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const settings = useAppStore((s) => s.settings)
   const worktreeVisibilityDefaultsByHost = useAppStore((s) => s.worktreeVisibilityDefaultsByHost)
   const lineageParentIdentities = useAppStoreWithHostStatuses(selectSidebarLineageParentIdentities)
-  const projectHeaderHostContexts = useProjectHeaderHostContexts({
+  const floorHeaderHostContexts = useFloorHeaderHostContexts({
     rows,
-    visibleProjectRepoIdsBySection: props.visibleProjectRepoIdsBySection,
+    visibleFloorRepoIdsBySection: props.visibleProjectRepoIdsBySection,
     hosts: props.hostOptions ?? EMPTY_HOST_OPTIONS,
     repoMap,
     projectGrouping: props.projectGrouping
@@ -85,16 +85,16 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const newCardStyle = cardStyle !== 'classic'
   const newCardStyleV2 = cardStyle === 'v2'
   // Why stable: a new object re-renders every project header's menu tree on each workspace switch.
-  const projectActions = useMemo<RepoHeaderProjectActions>(
+  const floorActions = useMemo<RepoHeaderFloorActions>(
     () => ({
       getWorktreeVisibilityDefaults: (repo) =>
         getRepoOwnerWorktreeVisibilityDefaults(repo, settings, worktreeVisibilityDefaultsByHost),
       onOpenRepoSettings: props.handleOpenRepoSettings,
       onOpenWorktreeVisibility: props.handleOpenWorktreeVisibility,
       onCreateGroupFromRepo: props.handleCreateGroupFromRepo,
-      onMoveProjectToGroup: props.handleMoveProjectToGroup,
-      onRemoveProjectFromGroup: props.handleRemoveProjectFromGroup,
-      onRemoveProject: props.handleRemoveProject,
+      onMoveFloorToGroup: props.handleMoveProjectToGroup,
+      onRemoveFloorFromGroup: props.handleRemoveProjectFromGroup,
+      onRemoveFloor: props.handleRemoveProject,
       onCreateForRepo: props.handleCreateForRepo
     }),
     [
@@ -351,7 +351,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     virtualization,
     measureVirtualRowElement,
     settings,
-    projectActions,
+    projectActions: floorActions,
     newCardStyle,
     newCardStyleV2,
     projectGroups,
@@ -362,7 +362,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     statusDrag,
     nativeDrag,
     headerDrag,
-    projectHeaderHostContexts,
+    floorHeaderHostContexts,
     getCachedFolderWorkspacePathStatus,
     getLineageToggleHandler,
     toggleGroupWithScrollAnchor,

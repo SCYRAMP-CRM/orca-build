@@ -19,7 +19,7 @@ import { loadWindowsNativeRegistry, WINDOWS_REG_SZ } from '../windows/windows-na
 import { readWslDistroRegistrations } from '../wsl/discovery/wsl-distro-registry-id'
 import { listWslHostDistros } from '../wsl/host-lifecycle/wsl-host-distro-list'
 import {
-  wslHostsAppliedMovedProjects,
+  wslHostsAppliedMovedFloors,
   wslHostsAppliedPolicyState,
   wslHostsGateOpen,
   wslHostsGateState
@@ -30,9 +30,9 @@ import { isTelemetryEnabled, track } from './client'
 import { wslMoveAutoMoveState } from './wsl-move-auto-move-state'
 import {
   buildWslUsageSnapshot,
-  classifyLocalWslProject,
-  classifyWslHostProject,
-  type WslUsageProject,
+  classifyLocalWslFloor,
+  classifyWslHostFloor,
+  type WslUsageFloor,
   type WslUsageSnapshotInput
 } from './wsl-usage-snapshot'
 
@@ -59,24 +59,24 @@ export type WslUsageStore = Pick<Store, 'getRepos' | 'getProjects'> & {
   getSettings: () => Partial<Pick<GlobalSettings, 'localWindowsRuntimeDefault' | 'telemetry'>>
 }
 
-export function collectWslProjects(
+export function collectWslFloors(
   store: WslUsageStore,
   gateOpen: boolean,
   readHostDistros: () => Map<string, string>,
   defaultDistro: string | null
-): WslUsageProject[] {
-  const projects: WslUsageProject[] = []
+): WslUsageFloor[] {
+  const floors: WslUsageFloor[] = []
   let wslHostDistroByEnvironment: Map<string, string> | null = null
   for (const repo of store.getRepos()) {
     const host = parseExecutionHostId(getRepoExecutionHostId(repo))
     if (!host || host.kind === 'local') {
-      const project = classifyLocalWslProject(
+      const floor = classifyLocalWslFloor(
         repo,
         resolveLocalWorkspaceRuntime(store, repo, repo.path)
       )
-      if (project) {
+      if (floor) {
         // Resolve null distro to the default so distinct counts do not invent another distro.
-        projects.push({ ...project, distro: project.distro ?? defaultDistro })
+        floors.push({ ...floor, distro: floor.distro ?? defaultDistro })
       }
       continue
     }
@@ -87,10 +87,10 @@ export function collectWslProjects(
     wslHostDistroByEnvironment ??= readHostDistros()
     const distro = wslHostDistroByEnvironment.get(host.environmentId)
     if (distro) {
-      projects.push(classifyWslHostProject(repo, distro))
+      floors.push(classifyWslHostFloor(repo, distro))
     }
   }
-  return projects
+  return floors
 }
 
 /**
@@ -107,11 +107,8 @@ export async function countWindowsDriveReposWithWslWorktrees(
     if (host && host.kind !== 'local') {
       continue
     }
-    const project = classifyLocalWslProject(
-      repo,
-      resolveLocalWorkspaceRuntime(store, repo, repo.path)
-    )
-    if (project?.location !== 'windows_drive' || project.kind !== 'git') {
+    const floor = classifyLocalWslFloor(repo, resolveLocalWorkspaceRuntime(store, repo, repo.path))
+    if (floor?.location !== 'windows_drive' || floor.kind !== 'git') {
       continue
     }
     const links = await readWorktreeLinks(join(repo.path, '.git', 'worktrees'))
@@ -141,7 +138,7 @@ async function readWslHostDistros(userDataPath: string): Promise<Map<string, str
  */
 export async function listRunningDistrosForSnapshot(
   registrations: readonly { distro: string }[] | null,
-  hasWslProjects: boolean,
+  hasWslFloors: boolean,
   peek: () => readonly string[] | null = peekConfirmedRunningWslDistros,
   probe: () => Promise<string[]> = listConfirmedRunningWslDistros
 ): Promise<string[] | null> {
@@ -153,7 +150,7 @@ export async function listRunningDistrosForSnapshot(
   if (userNames.length === 0) {
     return []
   }
-  return hasWslProjects ? probe() : null
+  return hasWslFloors ? probe() : null
 }
 
 export async function gatherWslUsageSnapshotInput(
@@ -163,7 +160,7 @@ export async function gatherWslUsageSnapshotInput(
   const gateOpen = wslHostsGateOpen()
   const registrations = await readWslDistroRegistrations()
   const hostDistros = gateOpen ? await readWslHostDistros(userDataPath) : new Map<string, string>()
-  const projects = collectWslProjects(
+  const floors = collectWslFloors(
     store,
     gateOpen,
     () => hostDistros,
@@ -173,7 +170,7 @@ export async function gatherWslUsageSnapshotInput(
   const userDistros = await listWslHostDistros({
     readRegistrations: async () => registrations,
     readRunning: async () => {
-      const running = await listRunningDistrosForSnapshot(registrations, projects.length > 0)
+      const running = await listRunningDistrosForSnapshot(registrations, floors.length > 0)
       distrosRunningKnown = running !== null
       return { status: 'confirmed', distros: running ?? [] }
     }
@@ -191,12 +188,12 @@ export async function gatherWslUsageSnapshotInput(
     })),
     wslPackageVersion: readWslPackageVersion(),
     wslAvailableCached: getCachedWslAvailability(),
-    projects,
+    projects: floors,
     windowsDriveReposWithWslWorktrees: await countWindowsDriveReposWithWslWorktrees(store),
     wslHostsGateOpen: gateOpen,
     wslHostsGateState: wslHostsGateState(),
     wslHostsPolicy: wslHostsAppliedPolicyState(),
-    wslHostsMovedProjects: wslHostsAppliedMovedProjects(),
+    wslHostsMovedFloors: wslHostsAppliedMovedFloors(),
     moveRecords: orchestrator?.choicesLoaded ? orchestrator.list() : null,
     autoMoveState: wslMoveAutoMoveState(store.getSettings().telemetry?.installId)
   }

@@ -26,7 +26,7 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { HostRowIcon } from '@/components/host-picker/host-row-icon'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
-import { isEphemeralVmProjectHost } from '@/lib/workspace/creation/project-host-setup-options'
+import { isEphemeralVmFloorHost } from '@/lib/workspace/creation/project-host-setup-options'
 import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
@@ -120,7 +120,7 @@ function useDefaultWorktreeHostOptions(
 
         return hosts
           .filter((host) => {
-            if (isEphemeralVmProjectHost(host) || isMergedAwayExecutionHost(host)) {
+            if (isEphemeralVmFloorHost(host) || isMergedAwayExecutionHost(host)) {
               return false
             }
             const parsed = parseExecutionHostId(host.id)
@@ -181,7 +181,7 @@ export function DefaultWorktreeHostSetting({
   const title = t('settings.general.defaultWorktreeHost.title', 'Default host for new worktrees')
   const description = t(
     'settings.general.defaultWorktreeHost.description',
-    'Pre-selected in Run on when creating a worktree, if the project is set up there.'
+    'Pre-selected in Run on when creating a worktree, if the floor is set up there.'
   )
 
   const hostSelectOptions: SettingsSearchableSelectOption[] = hostOptions.map((host) => ({

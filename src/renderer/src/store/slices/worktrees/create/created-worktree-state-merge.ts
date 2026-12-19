@@ -3,7 +3,7 @@ import type { WorktreeSliceSet } from '../listing/worktree-slice-types'
 import { appliedWorktreeCatalogVersionPatch } from '../listing/worktree-catalog-version-state'
 import type { CreateWorktreeResult } from '../../../../../../shared/worktree/create-types'
 import {
-  getProjectHostSetupForRepoHost,
+  getFloorHostSetupForRepoHost,
   repoHostId,
   withRepoHostOwnership,
   worktreeHostMatchOptions,
@@ -25,7 +25,7 @@ export function applyCreatedWorktree(
     const createdWorktree = withRepoHostOwnership(
       result.worktree,
       hostId,
-      getProjectHostSetupForRepoHost(s, repoId, hostId)
+      getFloorHostSetupForRepoHost(s, repoId, hostId)
     )
     const current = s.worktreesByRepo[repoId] ?? []
     // Why host-scoped: a same-id twin on another host must neither absorb nor lend its stamp.

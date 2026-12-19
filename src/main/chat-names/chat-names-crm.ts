@@ -1,3 +1,4 @@
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import type { ChatNameEntry, ChatNamesProblem } from '../../shared/chat-names/chat-names-contract'
 
@@ -16,28 +17,30 @@ export function chatNamesCrmUrl(override = process.env.ORCA_CRM_API_URL): string
   return url.origin
 }
 
-const Everything = z.object({
-  computers: z.array(
-    z.object({
-      id: z.string(),
-      deviceId: z.string(),
-      name: z.string(),
-      lastSyncAt: z.string().nullable()
-    })
-  ),
-  chats: z.array(
-    z.object({
-      deviceId: z.string(),
-      computerName: z.string(),
-      chatId: z.string(),
-      chatName: z.string(),
-      workspaceName: z.string(),
-      // An older backend does not send it.
-      projectName: z.string().nullable().optional(),
-      lastActiveAt: z.string().nullable()
-    })
-  )
-})
+const Everything = lazyZodSchema(() =>
+  z.object({
+    computers: z.array(
+      z.object({
+        id: z.string(),
+        deviceId: z.string(),
+        name: z.string(),
+        lastSyncAt: z.string().nullable()
+      })
+    ),
+    chats: z.array(
+      z.object({
+        deviceId: z.string(),
+        computerName: z.string(),
+        chatId: z.string(),
+        chatName: z.string(),
+        workspaceName: z.string(),
+        // An older backend does not send it.
+        projectName: z.string().nullable().optional(),
+        lastActiveAt: z.string().nullable()
+      })
+    )
+  })
+)
 export type CrmChatNames = z.infer<typeof Everything>
 
 export class ChatNamesCrmError extends Error {

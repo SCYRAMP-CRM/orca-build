@@ -26,6 +26,7 @@ import { installBodyOverlayAttributes } from '../lib/overlay-interaction/body-ov
 import { installAppKeyboardRouter } from '../lib/keyboard/app-keyboard-router'
 import { IS_LOCAL_WEB_PREVIEW } from './web-local-preview'
 import { WebRouteShell } from './routes/WebRouteShell'
+import { WebAccessGate } from './routes/WebAccessGate'
 import { canonicalizeWebClientLocation } from './routes/web-route'
 import { WebDirectEntry } from './direct-entry/WebDirectEntry'
 import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
@@ -115,7 +116,9 @@ function WebRoot(): React.JSX.Element {
 
   return (
     <>
-      <WebApp />
+      <WebAccessGate>
+        <WebApp />
+      </WebAccessGate>
       <WebPairingSecurityNotice />
     </>
   )

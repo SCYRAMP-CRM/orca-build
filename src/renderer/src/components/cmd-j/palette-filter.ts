@@ -101,7 +101,7 @@ export function buildPaletteFilterFromSidebarScope(
 export type PaletteFilterPredicate = {
   matchesWorktree: (worktree: Pick<Worktree, 'repoId' | 'hostId'>) => boolean
   /** Keyed on the row, not a repo: one project row can span repos on several hosts. */
-  matchesProjectRowKey: (rowKey: string) => boolean
+  matchesFloorRowKey: (rowKey: string) => boolean
   /** Project-group rows carry their own host stamp and belong to no single repo. */
   matchesGroupHostId: (hostId: ExecutionHostId) => boolean
 }
@@ -143,8 +143,8 @@ export function buildPaletteFilterPredicate(
   }
 
   return {
-    matchesProjectRowKey: (rowKey) => {
-      const rowRepoIds = model.repoIdsByProjectKey.get(rowKey) ?? []
+    matchesFloorRowKey: (rowKey) => {
+      const rowRepoIds = model.repoIdsByFloorKey.get(rowKey) ?? []
       return rowRepoIds.some(
         (repoId) =>
           (!selectedRepoIds || selectedRepoIds.has(repoId)) && repoMatchesSelectedHost(repoId)

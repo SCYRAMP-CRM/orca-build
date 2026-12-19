@@ -64,11 +64,13 @@ export async function startUpdateBroker({ git, runtime }) {
           await git.assertCheckout(candidate.current)
           await runtime.restart()
         } catch {
-          process.stderr.write('Orca could not resume the previous Build. Check the checkout before restarting.\n')
+          process.stderr.write(
+            'Orca could not resume the previous Build. Check the checkout before restarting.\n'
+          )
         }
       }
       if (originalStopped) {
-        process.stderr.write(state.message + '\n')
+        process.stderr.write(`${state.message}\n`)
       }
     } finally {
       checked = null
@@ -81,14 +83,17 @@ export async function startUpdateBroker({ git, runtime }) {
   const server = createServer(async (request, response) => {
     request.resume()
     const provided = Buffer.from(request.headers['x-orca-update-token'] ?? '')
-    if (request.socket.remoteAddress !== loopback ||
-        provided.length !== expectedToken.length || !timingSafeEqual(provided, expectedToken)) {
+    if (
+      request.socket.remoteAddress !== loopback ||
+      provided.length !== expectedToken.length ||
+      !timingSafeEqual(provided, expectedToken)
+    ) {
       response.writeHead(403).end()
       return
     }
     let url
     try {
-      url = new URL(request.url ?? '/', 'http://' + loopback)
+      url = new URL(request.url ?? '/', `http://${loopback}`)
     } catch {
       response.writeHead(400).end()
       return
@@ -121,8 +126,11 @@ export async function startUpdateBroker({ git, runtime }) {
         state.phase = 'idle'
         delete state.message
       } catch (error) {
-        fail(error instanceof BuildUpdateError ? error.message :
-          'Could not check Orca Build. Verify the Git checkout and try again.')
+        fail(
+          error instanceof BuildUpdateError
+            ? error.message
+            : 'Could not check Orca Build. Verify the Git checkout and try again.'
+        )
       } finally {
         checking = false
       }
@@ -130,7 +138,12 @@ export async function startUpdateBroker({ git, runtime }) {
       return
     }
     const commit = url.searchParams.get('commit') ?? ''
-    if (!checked || !commitPattern.test(commit) || commit !== checked.latest || commit === checked.current) {
+    if (
+      !checked ||
+      !commitPattern.test(commit) ||
+      commit !== checked.latest ||
+      commit === checked.current
+    ) {
       send(response, 409, 'Check for an update before installing it.')
       return
     }

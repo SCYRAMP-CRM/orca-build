@@ -1,5 +1,5 @@
 import {
-  findIndexedProjectGroupOwner,
+  findIndexedFloorGroupOwner,
   findIndexedWorktreeOwner
 } from '../../workspace/ownership/worktree-runtime-owner-index'
 import '../../workspace/ownership/workspace-catalog-owner-index'
@@ -268,7 +268,7 @@ export function restoreStructuredLaunchSurfaces(): void {
     workspaces: [
       ...state.allWorktrees(),
       ...selectFolderWorkspaces(state).flatMap((workspace) => {
-        const group = findIndexedProjectGroupOwner(state.projectGroups, workspace.projectGroupId)
+        const group = findIndexedFloorGroupOwner(state.projectGroups, workspace.projectGroupId)
         const host = workspace.executionHostId || workspace.connectionId ? workspace : group
         const owned = host && { ...workspace, executionHostId: getRepoExecutionHostId(host) }
         return owned ? [folderWorkspaceToWorktree(owned)] : []

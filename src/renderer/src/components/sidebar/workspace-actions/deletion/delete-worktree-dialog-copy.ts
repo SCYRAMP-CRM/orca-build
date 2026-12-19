@@ -42,11 +42,11 @@ function getBatchDeleteDescription(
   if (scope === 'folder') {
     return t(
       'auto.components.sidebar.DeleteWorktreeDialog.removeBatchFolder',
-      'Remove <target>{{count}} workspaces</target> from Orca. Project folders on disk will not be deleted.',
+      'Remove <target>{{count}} workspaces</target> from Orca. Floor folders on disk will not be deleted.',
       {
         count,
         defaultValue_one:
-          'Remove <target>{{count}} workspace</target> from Orca. Project folders on disk will not be deleted.'
+          'Remove <target>{{count}} workspace</target> from Orca. Floor folders on disk will not be deleted.'
       }
     )
   }
@@ -106,7 +106,7 @@ export function getDeleteWorktreeDialogCopy(
     mainWorktreeBlocker: args.isFolderWorkspaceDelete
       ? t(
           'auto.components.sidebar.DeleteWorktreeDialog.removeFolderProjectInstead',
-          'Remove the folder project instead of deleting this workspace.'
+          'Remove the folder floor instead of deleting this workspace.'
         )
       : t(
           'auto.components.sidebar.DeleteWorktreeDialog.gitBlocksMainWorktree',

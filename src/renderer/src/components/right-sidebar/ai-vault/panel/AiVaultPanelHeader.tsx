@@ -84,11 +84,11 @@ export function AiVaultPanelHeader({
             <span className="@max-[300px]/ai-vault:hidden">
               {t(
                 'auto.components.right.sidebar.AiVaultPanel.sessionHistory',
-                'Agent Session History'
+                'Engine Session History'
               )}
             </span>
             <span className="hidden @max-[300px]/ai-vault:inline">
-              {t('auto.components.right.sidebar.AiVaultPanel.agents', 'Agents')}
+              {t('auto.components.right.sidebar.AiVaultPanel.agents', 'Engines')}
             </span>
           </div>
           <div className="truncate text-[11px] text-muted-foreground">

@@ -25,10 +25,10 @@ const JA_AUDIT_OVERRIDES = {
   'Checks unavailable': 'チェックは利用できません',
   'Checks pending': '保留中のチェック',
   checks: 'チェック',
-  'Add Project': 'プロジェクトを追加',
+  'Add Floor': 'フロアを追加',
   'Add label': 'ラベルを追加',
   'Select Team': 'チームを選択',
-  'Choose project': 'プロジェクトを選択',
+  'Choose floor': 'フロアを選択',
   'Add number': '番号を追加',
   'Add text': 'テキストを追加',
   MR: 'MR',
@@ -112,8 +112,8 @@ const JA_AUDIT_OVERRIDES = {
   'More commit and remote actions': 'コミットおよびリモート操作',
   'More {{value0}} and remote actions': 'その他の {{value0}} とリモート操作',
   'Pane Actions': 'ペインの操作',
-  'Project actions': 'プロジェクトの操作',
-  'Project actions for {{value0}}': '{{value0}} のプロジェクト操作',
+  'Floor actions': 'フロアの操作',
+  'Floor actions for {{value0}}': '{{value0}} のフロア操作',
   'Group actions for {{value0}}': '{{value0}} のグループ操作',
   'Action recipes': '操作レシピ',
   'merge request': 'MR',
@@ -135,14 +135,14 @@ const JA_AUDIT_OVERRIDES = {
   'Add a project first': 'まずプロジェクトを追加',
   'Pick a base branch below': '以下のベースブランチを選択',
   'Choose floating workspace directory': 'フローティング ワークスペース ディレクトリを選択',
-  'Local project, Git repo, or folder with many repos':
-    'ローカルプロジェクト、Git リポジトリ、または多数のリポジトリを含むフォルダー',
+  'Local floor, Git repo, or folder with many repos':
+    'ローカルフロア、Git リポジトリ、または多数のリポジトリを含むフォルダー',
   'Enter passphrase': 'パスフレーズを入力',
   'Enter password': 'パスワードを入力',
   'Enter the passphrase for': 'のパスフレーズを入力',
   'Enter the password for': 'のパスワードを入力',
   'Choose a view': 'ビューを選択',
-  'Select one project to open in GitHub': 'GitHub で開くプロジェクトを 1 つ選択',
+  'Select one floor to open in GitHub': 'GitHub で開くフロアを 1 つ選択',
   'Select one GitHub project to open in GitHub': 'GitHub で開く GitHub プロジェクトを 1 つ選択',
   'Select one Linear team to open in Linear': 'Linear で開く Linear チームを 1 つ選択',
   'Select a workspace to view checks': 'チェックを表示するワークスペースを選択',
@@ -363,8 +363,8 @@ const JA_AUDIT_OVERRIDES = {
     '「カスタムコマンド」を選択したテキスト操作に使う、リポジトリ単位のフォールバック。',
   'Recipe-created runtimes are workspace-owned. Clean up stale entries after crashes, failed creates, or manual recovery.':
     'レシピで作成されたランタイムはワークスペースに紐づいています。クラッシュ、作成失敗、手動リカバリの後に残った古いエントリをクリーンアップします。',
-  'Failed to register the recipe-created project root on the runtime.':
-    'レシピによって作成されたプロジェクトルートをランタイムに登録できませんでした。',
+  'Failed to register the recipe-created floor root on the runtime.':
+    'レシピによって作成されたフロアルートをランタイムに登録できませんでした。',
   'Update all {{value0}} servers': '{{value0}} 台のサーバーをすべて更新',
   'This QR code grants limited (mobile) access. To use the full web app, open the browser access link from Settings → Runtime Environments → Share this Orca server → New Link.':
     'この QR コードでは、モバイル向けの制限付きアクセスのみ利用できます。完全版の Web アプリを使用するには、[設定] → [リモート Orca サーバー] → [この Orca サーバーを共有する] → [新規リンク] から、ブラウザ用アクセスリンクを開いてください。',
@@ -379,8 +379,8 @@ const JA_AUDIT_OVERRIDES = {
 
   'Review the prompt before starting an agent.':
     'Agent を開始する前に、プロンプトを確認してください。',
-  'Use Add Project to enter a path on the selected host.':
-    '[プロジェクトの追加] から、選択したホスト上のパスを入力します。',
+  'Use Add Floor to enter a path on the selected host.':
+    '[フロアの追加] から、選択したホスト上のパスを入力します。',
   'Use repo-relative paths like packages/web or apps/api.':
     'packages/web や apps/api などのリポジトリ相対パスを使用します。',
   'orca.yaml first, then your local commands.': 'まず orca.yaml、次にローカルのコマンドの順です。',
@@ -411,16 +411,14 @@ const JA_AUDIT_OVERRIDES = {
   'host folder not selected': 'ホストフォルダーが選択されていません',
   'Add a Git repository or folder that already exists on the selected host.':
     '選択したホストに既に存在する Git リポジトリまたはフォルダーを追加します。',
-  'Add another project from the selected host.': '選択したホストから別のプロジェクトを追加します。',
+  'Add another floor from the selected host.': '選択したホストから別のフロアを追加します。',
   'Enter a host path for the clone destination.': 'クローン先のホスト上のパスを入力します。',
-  'Use a host path to add projects from a remote host.':
-    'ホスト上のパスを指定して、リモートホストからプロジェクトを追加します。',
-  'Use Add Project to enter a host path.':
-    '[プロジェクトの追加] から、ホスト上のパスを入力します。',
-  'Opens as a project on this host · {{value0}}':
-    'このホスト上のプロジェクトとして開きます · {{value0}}',
-  'No project path is available on this host for attachments.':
-    'このホスト上に、添付に使用できるプロジェクトパスがありません。',
+  'Use a host path to add floors from a remote host.':
+    'ホスト上のパスを指定して、リモートホストからフロアを追加します。',
+  'Use Add Floor to enter a host path.': '[フロアの追加] から、ホスト上のパスを入力します。',
+  'Opens as a floor on this host · {{value0}}': 'このホスト上のフロアとして開きます · {{value0}}',
+  'No floor path is available on this host for attachments.':
+    'このホスト上に、添付に使用できるフロアパスがありません。',
   'Clears them from Orca only. Remote files, worktrees, and branches are left untouched.':
     'Orca からのみ削除します。リモートのファイル、ワークツリー、ブランチはそのまま残ります。',
   'Agent location': 'Agent の実行場所',
@@ -444,7 +442,7 @@ const JA_AUDIT_OVERRIDES = {
   'Selected agent is disabled. Choose an enabled agent before creating.':
     '選択した Agent は無効です。作成する前に、有効な Agent を選択してください。',
   'Choose an agent before starting.': '開始する前に、 Agent を選択してください。',
-  'Change this later from the project menu.': '後でプロジェクトメニューから変更できます。',
+  'Change this later from the floor menu.': '後でフロアメニューから変更できます。',
   "Orca works with every CLI agent. Choose the one you'll reach for most. Switch any time.":
     'Orca はすべての CLI Agent で動作します。最もよく使うものを選択してください。いつでも切り替えられます。',
   'Downloading paused': 'ダウンロード一時停止中',
@@ -476,15 +474,15 @@ const JA_AUDIT_OVERRIDES = {
     'Orca が保持する常駐メモリと、各ワークツリーのターミナル配下で実行中のプロセス。',
   'No local Claude, Codex, or OpenCode usage found yet. The overview will populate after the next agent session writes token logs.':
     'ローカルの Claude、Codex、OpenCode の使用状況はまだ見つかりません。次の Agent セッションがトークンログを書き込むと、概要に反映されます。',
-  'Choose or add a project before creating a workspace.':
-    'ワークスペースを作成する前に、プロジェクトを選択または追加してください。',
+  'Choose or add a floor before creating a workspace.':
+    'ワークスペースを作成する前に、フロアを選択または追加してください。',
   'Choose a project to get started.': '開始するには、プロジェクトを選択してください。',
   'Please enter feedback before submitting.': '送信する前に、フィードバックを入力してください。',
   'Add a Git project under this folder to attach GitHub or GitLab tasks.':
     'GitHub または GitLab のタスクを関連付けるには、このフォルダー内に Git プロジェクトを追加してください。',
   'Enter a valid website URL.': '有効な Web サイトの URL を入力してください。',
-  'Choose a WSL distro before projects can inherit WSL.':
-    'プロジェクトが WSL を継承できるようにするには、先に WSL ディストリビューションを選択してください。',
+  'Choose a WSL distro before floors can inherit WSL.':
+    'フロアが WSL を継承できるようにするには、先に WSL ディストリビューションを選択してください。',
   'Choose a different base branch before creating a {{value0}}.':
     '{{value0}} を作成する前に、別のベースブランチを選択してください。',
   'Optional. Orca can use your normal Codex login; add accounts only if you want quick switching in Orca.':

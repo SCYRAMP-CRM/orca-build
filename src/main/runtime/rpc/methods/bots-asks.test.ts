@@ -93,7 +93,7 @@ describe('readBotAsks', () => {
       },
       database,
       { botOfLook: (id) => (id === LOOK ? 'bot-a' : null), botOfTidyUp: () => null },
-      { folderWorkspaceId: 'home-a' }
+      { id: 'bot-a', folderWorkspaceId: 'home-a' }
     )
     expect(asks.map(({ chatId, question, state }) => [chatId, question, state])).toEqual([
       [SIDE_CHAT, 'Rename it?', 'answered'],

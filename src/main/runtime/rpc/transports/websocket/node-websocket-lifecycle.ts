@@ -18,6 +18,8 @@ export type WebSocketConnectionCloseHandler = (
   hasOtherConnections: boolean
 ) => void
 
+import { traceSocketClosed, traceSocketOpened } from './socket-lifecycle-trace'
+
 // Long-lived sockets multiplex RPC ids; message handlers own auth and dispatch.
 export function attachNodeWebSocketLifecycle(args: {
   ws: WebSocket
@@ -31,6 +33,7 @@ export function attachNodeWebSocketLifecycle(args: {
   getConnectionCloseHandler: () => WebSocketConnectionCloseHandler | null
 }): void {
   const { ws } = args
+  traceSocketOpened(ws)
   let finalized = false
   const onPong = (): void => args.heartbeat.notePong(ws)
   const onMessage = (data: WebSocket.RawData, isBinary: boolean): void => {
@@ -58,6 +61,7 @@ export function attachNodeWebSocketLifecycle(args: {
     ws.off('message', onMessage)
     ws.off('close', finalize)
     ws.off('error', onError)
+    traceSocketClosed(ws, 'close-event')
     clearNodeWebSocketPreAuthTimer(ws, args.preAuthTimers)
     args.heartbeatConnections.delete(ws)
     if (args.heartbeatConnections.size === 0) {
@@ -77,6 +81,7 @@ export function attachNodeWebSocketLifecycle(args: {
   const preAuthTimer = setTimeout(() => {
     if (!args.clientIds.has(ws)) {
       // Silent auto-pong clients must not hold finite mobile slots without beginning E2EE.
+      traceSocketClosed(ws, 'pre-auth-timeout')
       ws.terminate()
     }
   }, args.preAuthTimeoutMs)

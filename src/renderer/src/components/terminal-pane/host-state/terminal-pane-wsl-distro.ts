@@ -1,23 +1,23 @@
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import {
   getCachedWindowsTerminalCapabilities,
   hasCachedWindowsTerminalCapabilities
 } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { parseWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 
-type PaneWslDistroState = Parameters<typeof getLocalProjectExecutionRuntimeContext>[0]
+type PaneWslDistroState = Parameters<typeof getLocalFloorExecutionRuntimeContext>[0]
 
 /** Match pty-connection’s runtime distro: local WSL panes print POSIX paths even when the worktree is on a Windows drive. */
 export function resolvePaneWslDistro(
   state: PaneWslDistroState,
   worktreeId: string,
   worktreePath: string,
-  resolvedTarget?: Parameters<typeof getLocalProjectExecutionRuntimeContext>[4]
+  resolvedTarget?: Parameters<typeof getLocalFloorExecutionRuntimeContext>[4]
 ): string | null {
   const capabilities = hasCachedWindowsTerminalCapabilities()
     ? getCachedWindowsTerminalCapabilities()
     : null
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(
     state,
     worktreeId,
     undefined,
@@ -27,11 +27,11 @@ export function resolvePaneWslDistro(
     },
     resolvedTarget
   )
-  if (projectRuntime?.status === 'resolved') {
-    return projectRuntime.runtime.kind === 'wsl' ? projectRuntime.runtime.distro : null
+  if (floorRuntime?.status === 'resolved') {
+    return floorRuntime.runtime.kind === 'wsl' ? floorRuntime.runtime.distro : null
   }
-  if (projectRuntime?.status === 'repair-required') {
-    return projectRuntime.repair.preferredRuntime.distro
+  if (floorRuntime?.status === 'repair-required') {
+    return floorRuntime.repair.preferredRuntime.distro
   }
   return parseWslUncPath(worktreePath)?.distro ?? null
 }

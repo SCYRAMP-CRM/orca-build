@@ -4,7 +4,7 @@ import { getActiveProfileStateLocation } from '../offline-access/profile-state-a
 import { profileStateDatabaseFiles } from '../database/profile-state-storage-classification'
 import type { ProfileStateRepairSection } from '../recovery/profile-state-section-repair'
 import {
-  includesProjectListSection,
+  includesFloorListSection,
   profileStateSectionLabels
 } from '../recovery/profile-state-section-labels'
 
@@ -187,22 +187,22 @@ export async function chooseProfileStateRepair(
           { section, time: format(new Date(backupCreatedAtMs)) }
         )
   })
-  const projectSections = deps.sections.filter(({ domain }) => includesProjectListSection([domain]))
-  const projectNote =
-    projectSections.length === 0
+  const floorSections = deps.sections.filter(({ domain }) => includesFloorListSection([domain]))
+  const floorNote =
+    floorSections.length === 0
       ? []
-      : projectSections.some(({ backupCreatedAtMs }) => backupCreatedAtMs === undefined)
+      : floorSections.some(({ backupCreatedAtMs }) => backupCreatedAtMs === undefined)
         ? [
             deps.translate(
               'profileState.repairChoice.projectsForgotten',
-              'Orca will forget your projects and their workspace details. Files on disk are not touched.'
+              'Orca will forget your floors and their workspace details. Files on disk are not touched.'
             ),
             ''
           ]
         : [
             deps.translate(
               'profileState.repairChoice.newerProjectsRemoved',
-              'Projects added after that backup will be removed from Orca, along with their workspace details. Files on disk are not touched.'
+              'Floors added after that backup will be removed from Orca, along with their workspace details. Files on disk are not touched.'
             ),
             ''
           ]
@@ -228,7 +228,7 @@ export async function chooseProfileStateRepair(
         'Everything else stays as it is now.'
       ),
       '',
-      ...projectNote,
+      ...floorNote,
       deps.translate(
         'profileState.repairChoice.damagedCopyKept',
         'Orca keeps a copy of the damaged file in its data folder, then restarts.'

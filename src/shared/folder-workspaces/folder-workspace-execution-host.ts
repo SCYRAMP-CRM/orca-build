@@ -2,10 +2,10 @@
  * Mixed-host scopes return ambiguous; callers must fail visibly rather than defaulting to local. */
 
 import type { FolderWorkspace } from './folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 import { isPathInsideOrEqual } from '../file-access/cross-platform-path'
-import { getProjectGroupSubtreeIds } from '../project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../project/groups/project-groups'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -18,7 +18,7 @@ import {
 
 export type FolderWorkspaceHostState = {
   folderWorkspaces: readonly FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repos: readonly Repo[]
 }
 
@@ -41,7 +41,7 @@ export type FolderHostCatalog<R extends FolderHostRepo = Repo> = {
     connectionId?: string | null
     executionHostId?: string | null
   })[]
-  projectGroups: readonly (Pick<ProjectGroup, 'id'> & {
+  projectGroups: readonly (Pick<FloorGroup, 'id'> & {
     parentGroupId: string | null
     connectionId?: string | null
     executionHostId?: string | null
@@ -71,13 +71,13 @@ function getFolderScopeCandidateRepos<R extends FolderHostRepo>(args: {
   projectGroups: FolderHostCatalog<R>['projectGroups']
   repos: readonly R[]
 }): R[] {
-  const groupIds = getProjectGroupSubtreeIds(args.projectGroups, args.projectGroupId)
+  const groupIds = getFloorGroupSubtreeIds(args.projectGroups, args.projectGroupId)
   // Classify once rather than reading projectGroupId in two filters before the same path predicate.
   const groupRepos: R[] = []
   const pathRepos: R[] = []
   for (const repo of args.repos) {
-    const projectGroupId = repo.projectGroupId
-    if (typeof projectGroupId === 'string' && groupIds.has(projectGroupId)) {
+    const floorGroupId = repo.projectGroupId
+    if (typeof floorGroupId === 'string' && groupIds.has(floorGroupId)) {
       groupRepos.push(repo)
     } else if (args.folderPath && repo.path && isPathInsideOrEqual(args.folderPath, repo.path)) {
       pathRepos.push(repo)
@@ -204,8 +204,8 @@ export function resolveFolderWorkspaceRowHost<R extends FolderHostRepo>(
 
 export type QualifiedFolderHostState<W extends FolderHostWorkspace = FolderHostWorkspace> = {
   folderWorkspaces?: readonly W[]
-  projectGroups?: readonly (Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'> &
-    Partial<Pick<ProjectGroup, 'parentGroupId'>>)[]
+  projectGroups?: readonly (Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'> &
+    Partial<Pick<FloorGroup, 'parentGroupId'>>)[]
   repos?: readonly FolderHostRepo[]
 }
 

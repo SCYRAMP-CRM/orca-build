@@ -19,11 +19,11 @@ import { getFolderWorkspaceHostId } from './folder-workspace-host-id'
 import {
   createEmittedPathTracker,
   createPendingPathCache,
-  getProjectGroupHeaderDepth
+  getFloorGroupHeaderDepth
 } from './host-section-header-path'
-import { getProjectGroupExecutionHostIdForRows, getVisibleSidebarHostIds } from './host-filtering'
+import { getFloorGroupExecutionHostIdForRows, getVisibleSidebarHostIds } from './host-filtering'
 import { countWorkspaceRows } from './host-section-workspace-count'
-import { localizeProjectHeader, localizeRowsToHost } from './project-header-localization'
+import { localizeFloorHeader, localizeRowsToHost } from './project-header-localization'
 
 export type HostHeaderRow = {
   type: 'host-header'
@@ -157,11 +157,11 @@ export function addHostSectionRows(args: {
         }
         // A group with no rows of its own goes to its projects' selected hosts, else to its own host;
         // whether it shows at all stays with the host filter (filterProjectGroupsForVisibleHosts).
-        const projectHostIds = row.count ? [] : args.getProjectGroupHostIds?.(row.projectGroup.id)
-        const selected = projectHostIds?.filter((id) => visibleHostIds?.includes(id) !== false)
+        const floorHostIds = row.count ? [] : args.getProjectGroupHostIds?.(row.projectGroup.id)
+        const selected = floorHostIds?.filter((id) => visibleHostIds?.includes(id) !== false)
         const hostIds = selected?.length
           ? selected
-          : [getProjectGroupExecutionHostIdForRows(row.projectGroup, args.defaultHostId)]
+          : [getFloorGroupExecutionHostIdForRows(row.projectGroup, args.defaultHostId)]
         // `unused` keeps pendingRows' order, so each search resumes after the previous group.
         pathLength = pendingRows.indexOf(row, pathLength) + 1
         hostIds.forEach((hostId) => pathLengthByHostId.set(hostId, pathLength))
@@ -216,7 +216,7 @@ export function addHostSectionRows(args: {
   const retainPendingAncestors = (depth: number): void => {
     const kept =
       depth > 0
-        ? pendingRows.filter((pending) => (getProjectGroupHeaderDepth(pending) ?? depth) < depth)
+        ? pendingRows.filter((pending) => (getFloorGroupHeaderDepth(pending) ?? depth) < depth)
         : []
     flushUnusedPendingRows(pendingRows.filter((pending) => !kept.includes(pending)))
     pendingRows = kept
@@ -231,7 +231,7 @@ export function addHostSectionRows(args: {
     if (row.type === 'header' && row.hostRepos) {
       // A project on several hosts heads each host's own rows, including when collapsed.
       for (const hostId of row.hostRepos.keys()) {
-        pushHostRow(localizeProjectHeader(row, hostId), hostId)
+        pushHostRow(localizeFloorHeader(row, hostId), hostId)
       }
       continue
     }
@@ -248,7 +248,7 @@ export function addHostSectionRows(args: {
     // Buffer grouping headers for each host run so host headers enclose existing grouping.
     if (row.type === 'header') {
       // A nested group keeps its ancestors pending, so each host section gets the whole path.
-      retainPendingAncestors(getProjectGroupHeaderDepth(row) ?? 0)
+      retainPendingAncestors(getFloorGroupHeaderDepth(row) ?? 0)
       pendingRows = [...pendingRows, row]
     } else {
       globalRows.push(row)

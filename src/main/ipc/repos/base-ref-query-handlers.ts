@@ -19,7 +19,7 @@ import {
 import { getDefaultBaseRefAsync as getBaseRefDefault } from '../../git/refs/resolution/repo-default-base-ref'
 import { getRemoteCount } from '../../git/remotes/repo-remote-queries'
 import { searchBaseRefDetails } from '../../git/refs/resolution/repo-base-ref-search'
-import { getProjectRuntimeReadGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getFloorRuntimeReadGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 import { broadcastWhenWslDistroRunning } from '../preflight/preflight-wsl-refusal-retry'
 
@@ -43,7 +43,7 @@ export function registerBaseRefQueryHandlers(
         return { defaultBaseRef: null, remoteCount: 0 }
       }
       // Where the project's runtime runs Git; a runtime needing repair reads with host Git.
-      const git = getProjectRuntimeReadGitOptions(store, repo)
+      const git = getFloorRuntimeReadGitOptions(store, repo)
       // Opening Settings must not start a stopped distro (E9); the renderer re-asks once it runs.
       const blocked = await blockedWslDistroForPath(repo.path, git.wslDistro)
       if (blocked?.state === 'offline') {
@@ -105,7 +105,7 @@ async function searchBaseRefDetailsForRepo(
     args.query,
     limit,
     true,
-    getProjectRuntimeReadGitOptions(store, repo)
+    getFloorRuntimeReadGitOptions(store, repo)
   )
 }
 

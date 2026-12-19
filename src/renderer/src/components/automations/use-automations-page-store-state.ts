@@ -26,8 +26,8 @@ const AGENTS = getAgentCatalog().map((agent) => agent.id)
 /** Store-backed values shared by the page's state and action hooks. */
 export function useAutomationsPageStoreState() {
   const repos = useAppStore((s) => s.repos)
-  const projectGroups = useAppStore((s) => s.projectGroups)
-  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
+  const floorGroups = useAppStore((s) => s.projectGroups)
+  const floorHostSetups = useAppStore((s) => s.projectHostSetups)
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const unifiedTabsByWorktree = useAppStore((s) => s.unifiedTabsByWorktree)
@@ -67,9 +67,9 @@ export function useAutomationsPageStoreState() {
     ): Worktree | undefined =>
       automationFolderWorktreeForRow(row, folderWorkspaces, workspaceId, {
         repos,
-        projectGroups
+        projectGroups: floorGroups
       }) ?? automationWorktreeForRow(row, worktreesByRepo, repo, repos, workspaceId),
-    [folderWorkspaces, projectGroups, repos, worktreesByRepo]
+    [folderWorkspaces, floorGroups, repos, worktreesByRepo]
   )
   const enabledAgents = filterEnabledTuiAgents(AGENTS, settings?.disabledTuiAgents)
   const defaultAgent =
@@ -81,8 +81,8 @@ export function useAutomationsPageStoreState() {
 
   return {
     repos,
-    projectGroups,
-    projectHostSetups,
+    projectGroups: floorGroups,
+    projectHostSetups: floorHostSetups,
     worktreesByRepo,
     unifiedTabsByWorktree,
     terminalLayoutsByTabId,

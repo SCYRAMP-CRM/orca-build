@@ -6,7 +6,7 @@ import type { RepoHookSettings } from '../workspace-setup/orca-yaml-hook-types'
 import type { ForkSyncMode } from '../git/remotes/git-fork-sync'
 import type { GitRemoteIdentity } from '../git/remotes/git-remote-identity'
 import type { RepoSourceControlAiOverrides } from '../source-control/ai/settings/source-control-ai-settings-types'
-import type { RepoProjectHostSetupMethod } from '../project/project-types'
+import type { RepoFloorHostSetupMethod } from '../project/project-types'
 import type { JiraProjectReference } from '../jira/jira-project-reference'
 import type { OrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orcad-retained-marker'
 import type { EditorFormatter } from '../editor/formatting/editor-formatter'
@@ -108,7 +108,7 @@ export type Repo = {
   /** Project override of the host's cleanup rules; absent inherits them. */
   workspaceCleanupPolicy?: RepoWorkspaceCleanupPolicy
   /** Transitional source for ProjectHostSetup.setupMethod while Repo remains compatibility storage. */
-  projectHostSetupMethod?: RepoProjectHostSetupMethod
+  projectHostSetupMethod?: RepoFloorHostSetupMethod
   /** Local row a WSL host now owns, kept for a downgrade; set only by the mover's retention pass. */
   orcadRetained?: OrcadRetainedMarker
   /** Dictation terms used only in this repo, kept in Orca (on the repo's host), never in the checkout. */

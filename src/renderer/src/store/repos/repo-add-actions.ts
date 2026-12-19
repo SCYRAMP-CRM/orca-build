@@ -7,7 +7,7 @@ import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-ide
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runtime-client-target'
 import { defaultCreationHost } from '@/runtime/hosts/selection/default-creation-host'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
+import { markOnboardingFloorAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { translate } from '@/i18n/i18n'
 import {
   getRepoExecutionHostId,
@@ -16,11 +16,11 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import type { RepoSlice } from './repo-state'
 import { ERROR_TOAST_DURATION } from './repo-state'
-import { fetchRuntimeAddProjectPathStatus, getRuntimeEnvironmentDisplayName } from './owner-routing'
+import { fetchRuntimeAddFloorPathStatus, getRuntimeEnvironmentDisplayName } from './owner-routing'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
-import { mergeProjectCompatibilityForHostRepoChange } from './repo-catalog-identity'
-import { warnIfProjectKnownInAnotherProfile } from '../projects/project-profile-presence'
-import { warnIfProjectCrossesWslFilesystemBoundary } from '../projects/project-wsl-filesystem-boundary-advisory'
+import { mergeFloorCompatibilityForHostRepoChange } from './repo-catalog-identity'
+import { warnIfFloorKnownInAnotherProfile } from '../projects/project-profile-presence'
+import { warnIfFloorCrossesWslFilesystemBoundary } from '../projects/project-wsl-filesystem-boundary-advisory'
 import { selectWorktreesByRepo } from '../workspaces/catalog/workspace-record-fields'
 import {
   clearPendingRuntimeRepoRemoval,
@@ -85,7 +85,7 @@ export function createRepoAddActions(
             throw err
           }
           if (target.kind !== 'local') {
-            const status = await fetchRuntimeAddProjectPathStatus({ target, path })
+            const status = await fetchRuntimeAddFloorPathStatus({ target, path })
             if (status?.exists !== true) {
               const hostName = getRuntimeEnvironmentDisplayName(get(), target.environmentId)
               toast.error(
@@ -131,7 +131,7 @@ export function createRepoAddActions(
           const hostId = getRepoExecutionHostId(repo)
           return {
             repos: nextRepos,
-            ...mergeProjectCompatibilityForHostRepoChange({
+            ...mergeFloorCompatibilityForHostRepoChange({
               previous: { projects: s.projects, projectHostSetups: s.projectHostSetups },
               nextRepos,
               hostId
@@ -140,22 +140,22 @@ export function createRepoAddActions(
           }
         })
         if (alreadyAdded) {
-          toast.info(translate('auto.store.slices.repos.a8e4b3af5b', 'Project already added'), {
+          toast.info(translate('auto.store.slices.repos.a8e4b3af5b', 'Floor already added'), {
             description: repo.displayName
           })
         } else {
           toast.success(
             isGitRepoKind(repo)
-              ? translate('auto.store.slices.repos.8bb3ad7935', 'Project added')
+              ? translate('auto.store.slices.repos.8bb3ad7935', 'Floor added')
               : translate('auto.store.slices.repos.90d129b48b', 'Folder added'),
             {
               description: repo.displayName
             }
           )
           // Why: the cross-profile advisory applies to SSH-added projects too; the presence lookup already keys on connection/host.
-          await warnIfProjectKnownInAnotherProfile(repo, get().activeOrcaProfileId)
+          await warnIfFloorKnownInAnotherProfile(repo, get().activeOrcaProfileId)
           // Why after the set(): the project row carrying the runtime override only exists once the repo is in state.
-          void warnIfProjectCrossesWslFilesystemBoundary(
+          void warnIfFloorCrossesWslFilesystemBoundary(
             repo,
             () => window.api.projects.list(),
             get().settings
@@ -178,7 +178,7 @@ export function createRepoAddActions(
         }
         const message = err instanceof Error ? err.message : String(err)
         const duration = ERROR_TOAST_DURATION
-        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add project'), {
+        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add floor'), {
           description: message,
           duration
         })
@@ -194,7 +194,7 @@ export function createRepoAddActions(
         toast.error(
           translate(
             'auto.store.slices.repos.e649269645',
-            'Use Add Project to enter a path on the selected host.'
+            'Use Add Floor to enter a path on the selected host.'
           )
         )
         return null
@@ -208,12 +208,12 @@ export function createRepoAddActions(
 
     addNonGitFolder: async (path, options) => {
       try {
-        const hadProjectBeforeAdd = get().repos.length > 0
+        const hadFloorBeforeAdd = get().repos.length > 0
         const repo = await get().addRepoPath(path, 'folder', options)
         if (!repo) {
           return null
         }
-        const onboardingBeforeAdd = await markOnboardingProjectAdded('addedFolder')
+        const onboardingBeforeAdd = await markOnboardingFloorAdded('addedFolder')
         // Why: focus the new folder so the add is visible; lazy-import worktree-activation to avoid a circular module load (it imports the store root).
         const executionHostId =
           options?.runtimeEnvironmentId === undefined
@@ -236,7 +236,7 @@ export function createRepoAddActions(
             worktreeId: folderWorktree.id,
             store: get(),
             onboarding: onboardingBeforeAdd,
-            hasExistingProject: hadProjectBeforeAdd,
+            hasExistingFloor: hadFloorBeforeAdd,
             executionHostId: executionHostId ?? LOCAL_EXECUTION_HOST_ID
           })
           await revealOnboardingFolderWithAgentLaunch({

@@ -1,9 +1,9 @@
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import '../../../workspace/ownership/folder-workspace-connection'
 import { findFolderWorkspaceCandidateRepos } from '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { getAiVaultResumeWorkspaceExecutionHostId } from './ai-vault-resume-target'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import {
   isWslShellName,
@@ -42,13 +42,13 @@ type AiVaultResumeShellState = Pick<
 export function resolveAiVaultResumeWindowsShell(args: {
   state: AiVaultResumeShellState
   worktreeId?: string | null
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
   workspacePath?: string | null
 }): string | null | undefined {
-  const projectRuntime =
+  const floorRuntime =
     'projectRuntime' in args
       ? args.projectRuntime
-      : getLocalProjectExecutionRuntimeContext(args.state, args.worktreeId, CLIENT_PLATFORM)
+      : getLocalFloorExecutionRuntimeContext(args.state, args.worktreeId, CLIENT_PLATFORM)
   const workspacePath =
     'workspacePath' in args
       ? args.workspacePath
@@ -57,7 +57,7 @@ export function resolveAiVaultResumeWindowsShell(args: {
     explicitShellOverride: undefined,
     defaultWindowsShell: args.state.settings?.terminalWindowsShell,
     isWslWorktree: Boolean(workspacePath && parseWslUncPath(workspacePath)),
-    projectRuntime
+    projectRuntime: floorRuntime
   })
   return resolveAvailableWindowsTerminalShell(rawShellOverride, readLocalGitBashAvailability())
 }
@@ -202,7 +202,7 @@ function computeAiVaultResumeWorkspaceWslDistro(
   ) {
     return null
   }
-  const runtime = getLocalProjectExecutionRuntimeContext(
+  const runtime = getLocalFloorExecutionRuntimeContext(
     runtimeState,
     workspaceKey?.type === 'worktree' ? workspaceKey.worktreeId : workspaceId,
     CLIENT_PLATFORM

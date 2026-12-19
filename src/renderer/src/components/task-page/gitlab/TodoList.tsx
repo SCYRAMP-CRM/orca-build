@@ -58,7 +58,7 @@ export function TaskPageGitLabTodoList({
               ? t('auto.components.TaskPage.d591aac6ae', 'No pending todos. You’re all caught up!')
               : t(
                   'auto.components.TaskPage.03da966159',
-                  'Select a project so we can authenticate to GitLab.'
+                  'Select a floor so we can authenticate to GitLab.'
                 )}
           </div>
         ) : null}

@@ -10,10 +10,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { automationWorktreesForRepo } from '../listing/automation-list-row-identity'
 import { getAutomationCreateRepos } from './automation-create-projects'
 import {
-  automationCreateEligibleProjects,
+  automationCreateEligibleFloors,
   automationCreateHostFor,
   automationCreateHostStableKey,
-  automationCreateProjectMismatch,
+  automationCreateFloorMismatch,
   resolveAutomationCreateDestination,
   type AutomationCreateDestination
 } from './automation-create-destination'
@@ -70,7 +70,7 @@ export function useAutomationsPageDestinationForm({
     draftRef
   } = local
   const { visibleRows, hostCatalog, capturedAutomationOwners } = list
-  const { automationHostTarget, automationHostTargetForRowKey, repoTables, editorProjects } = base
+  const { automationHostTarget, automationHostTargetForRowKey, repoTables, editorFloors } = base
   const editingRow = editingRowKey
     ? (visibleRows.find((row) => row.key === editingRowKey) ?? null)
     : null
@@ -118,9 +118,9 @@ export function useAutomationsPageDestinationForm({
     editHostResolution.status === 'ready' &&
     recordedAutomationRunContext(recordedAutomation, captured, editHostResolution)
   )
-  const editHostProjects =
+  const editHostFloors =
     editHostResolution.status === 'ready'
-      ? automationCreateEligibleProjects(
+      ? automationCreateEligibleFloors(
           repoTables,
           editHostResolution,
           getAutomationCreateRepos(
@@ -139,7 +139,7 @@ export function useAutomationsPageDestinationForm({
     local.editingDestination ??
     (editHostResolution.status === 'ready' &&
     draft.projectId &&
-    !automationCreateProjectMismatch(repoTables, editHostResolution, draft.projectId)
+    !automationCreateFloorMismatch(repoTables, editHostResolution, draft.projectId)
       ? { projectId: draft.projectId, destination: editHostResolution }
       : null)
   const editSaveDestination = resolveAutomationEditDestination(
@@ -182,26 +182,26 @@ export function useAutomationsPageDestinationForm({
     const resolved = resolveAutomationCreateDestination(
       editHostEntries.find((entry) => entry.stableKey === stableKey)
     )
-    const projectId = draftRef.current.projectId
+    const floorId = draftRef.current.projectId
     if (
       recordedAutomation &&
       isSameAutomationWorkspace(recordedAutomation, draftRef.current) &&
       resolved.status === 'ready' &&
       recordedAutomationRunContext(recordedAutomation, captured, resolved)
     ) {
-      setEditingDestination({ projectId, destination: resolved })
+      setEditingDestination({ projectId: floorId, destination: resolved })
       return
     }
     if (
-      projectId &&
+      floorId &&
       resolved.status === 'ready' &&
-      !automationCreateProjectMismatch(repoTables, resolved, projectId)
+      !automationCreateFloorMismatch(repoTables, resolved, floorId)
     ) {
-      setEditingDestination({ projectId, destination: resolved })
+      setEditingDestination({ projectId: floorId, destination: resolved })
       if (editingHostStableKey !== null && editingHostStableKey !== stableKey) {
         setDraft((current) => ({ ...current, workspaceId: '', baseBranch: '' }))
         if (resolved.authority.kind === 'runtime') {
-          void fetchWorktrees(projectId, {
+          void fetchWorktrees(floorId, {
             executionHostId: toRuntimeExecutionHostId(resolved.authority.environmentId)
           })
         }
@@ -215,8 +215,8 @@ export function useAutomationsPageDestinationForm({
     entries: editHostEntries,
     resolution: editHostResolution,
     onSelect: handleEditHostChange,
-    projects: editHostProjects,
-    recordedProject:
+    projects: editHostFloors,
+    recordedFloor:
       recordedAutomation && (!editingHostStableKey || recordedTargetSelected)
         ? { id: recordedAutomation.projectId, label: recordedAutomation.runContext!.path }
         : undefined,
@@ -227,7 +227,7 @@ export function useAutomationsPageDestinationForm({
         ).replace('{host}', () => editMoveTargetEntry.authorityLabel)
       : null
   }
-  const dialogRepos = editingAutomationId !== null ? editHostProjects : editorProjects
+  const dialogRepos = editingAutomationId !== null ? editHostFloors : editorFloors
 
   // Clear projects stranded by destination changes so defaults can select one the chosen host owns.
   useEffect(() => {
@@ -235,33 +235,33 @@ export function useAutomationsPageDestinationForm({
       return
     }
     setDraft((current) =>
-      !current.projectId || editorProjects.some((project) => project.id === current.projectId)
+      !current.projectId || editorFloors.some((floor) => floor.id === current.projectId)
         ? current
         : { ...current, projectId: '', workspaceId: '', baseBranch: '' }
     )
-  }, [createOpen, editingAutomationId, editorProjects, setDraft])
+  }, [createOpen, editingAutomationId, editorFloors, setDraft])
 
   const dialogWorktrees = useMemo(() => {
     const candidates = worktreesByRepo[draft.projectId] ?? []
-    const project = dialogRepos.find((repo) => repo.id === draft.projectId)
-    return project ? automationWorktreesForRepo(candidates, project, repos) : []
+    const floor = dialogRepos.find((repo) => repo.id === draft.projectId)
+    return floor ? automationWorktreesForRepo(candidates, floor, repos) : []
   }, [dialogRepos, draft.projectId, repos, worktreesByRepo])
-  const destinationForProject = useCallback(
-    (projectId: string, hostStableKey?: string | null): AutomationCreateDestination | null => {
+  const destinationForFloor = useCallback(
+    (floorId: string, hostStableKey?: string | null): AutomationCreateDestination | null => {
       const selectedEntry = hostStableKey
         ? hostCatalog.entries.find((candidate) => candidate.stableKey === hostStableKey)
         : null
       if (hostStableKey) {
         const selected = resolveAutomationCreateDestination(selectedEntry)
         return selected.status === 'ready' &&
-          (!automationCreateProjectMismatch(repoTables, selected, projectId) ||
-            (recordedAutomation?.projectId === projectId &&
+          (!automationCreateFloorMismatch(repoTables, selected, floorId) ||
+            (recordedAutomation?.projectId === floorId &&
               !!recordedAutomationRunContext(recordedAutomation, captured, selected)))
           ? selected
           : null
       }
       const runContext = buildAutomationRunContextForRepo({
-        repoId: projectId,
+        repoId: floorId,
         repos,
         projectHostSetups
       })
@@ -289,14 +289,14 @@ export function useAutomationsPageDestinationForm({
     dialogAuthorityKey,
     editHostEntries,
     editHostResolution,
-    editHostProjects,
+    editHostProjects: editHostFloors,
     editMoveTargetEntry,
     editDestinationRuntimeEnvironmentId,
     handleEditHostChange,
     editDestinationControl,
     dialogRepos,
     dialogWorktrees,
-    destinationForProject,
+    destinationForFloor,
     projectHostSetups,
     settings
   }

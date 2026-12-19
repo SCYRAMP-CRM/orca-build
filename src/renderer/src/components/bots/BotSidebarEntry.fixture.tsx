@@ -114,6 +114,44 @@ function normalDay(homeWorkers: BotChatTreeWorker[]): BotChatTreeChat[] {
 /** v3: only the open tabs, each chat's live lines then its last 2 finished; the new threads stay off the list. */
 export const normal = fixtureFor(normalDay(HOME_WORKERS))
 
+function parallelRows(floorName: string | undefined, count: number): BotChatTreeChat[] {
+  return Array.from({ length: count }, (_, index) => {
+    const main = index === 0
+    const group = floorName ?? 'Home'
+    const chatId = !floorName && main ? 'home' : `${group}-${index + 1}`
+    const label = floorName ? `${floorName} · Lead` : group
+    const name = main ? group : `${label} ${index + 1}`
+    return chat(
+      chatId,
+      name,
+      chatId === 'home' ? 'home' : 'side',
+      {},
+      {
+        agentChat: {
+          instanceId: 'builder',
+          chatId,
+          floorId: floorName?.toLowerCase(),
+          floorName,
+          role: floorName ? 'lead' : 'home',
+          ordinal: index + 1,
+          createdAt: index + 1,
+          name,
+          main,
+          persisted: true,
+          workspaceId: chatId === 'home' ? 'folder:fw-builder' : `folder:${chatId}`
+        }
+      }
+    )
+  })
+}
+
+export const parallelChats = fixtureFor([
+  ...parallelRows(undefined, 3),
+  ...parallelRows('Billing', 5),
+  ...parallelRows('Payroll', 2),
+  chat('thread', 'Release notes', 'slack', {}, { tab: true })
+])
+
 /** Two live chats folded by hand: live counts, then the chevron at the right edge. */
 export const folded = fixtureFor(normalDay(HOME_WORKERS), { home: 'folded', 'side-2': 'folded' })
 

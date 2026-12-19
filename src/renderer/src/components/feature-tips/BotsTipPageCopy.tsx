@@ -198,14 +198,14 @@ export const GroupPageCopy = memo(function GroupPageCopy({
   return (
     <PageCopy
       active={active}
-      title={t('featureTips.botsTeammate.groupTitle', 'Bots work together')}
+      title={t('featureTips.botsTeammate.groupTitle', 'Agents work together')}
       description={t(
         'featureTips.botsTeammate.groupDescription',
-        'Put a few bots in one group chat and give them one goal. They split the work and come back with one answer.'
+        'Put a few agents in one group chat and give them one goal. They split the work and come back with one answer.'
       )}
       lines={[
         [
-          t('featureTips.botsTeammate.groupChatLead', 'Put bots in one chat.'),
+          t('featureTips.botsTeammate.groupChatLead', 'Put agents in one chat.'),
           t('featureTips.botsTeammate.groupChat', 'Mention one, or all of them.')
         ],
         [

@@ -25,7 +25,7 @@ vi.mock('@/runtime/hosts/connections/runtime-host-connection-state', () => ({
   runtimeHostConnectionStateForEntry: (entry: unknown) => (entry ? 'connected' : 'disconnected')
 }))
 vi.mock('@/runtime/hosts/wsl/wsl-host-user-start', () => ({
-  startWslHostAndReloadProjects: hoisted.wake
+  startWslHostAndReloadFloors: hoisted.wake
 }))
 vi.mock('@/lib/files/os-open/windows-path-access', async (original) => ({
   ...(await original<object>()),

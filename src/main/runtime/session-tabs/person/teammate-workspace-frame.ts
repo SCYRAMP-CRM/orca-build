@@ -69,13 +69,13 @@ export abstract class OrcaRuntimeWithTeammateWorkspaceFrame extends OrcaRuntimeW
   protected override teammateWorkspaceFrame(
     list: string,
     includeAgentSenders = true,
-    projectFor?: { clientNavigationId: string | undefined }
+    floorFor?: { clientNavigationId: string | undefined }
   ): RuntimeMobileSessionTabsResult {
     const framed = this.teammateWorkspaceSnapshot(list, includeAgentSenders)
     // Its devices' picks are kept by their own workspace, so they apply before it goes out as the Home.
     return toWireTabList(
-      projectFor
-        ? this.projectMobileSessionTabsForClient(framed, projectFor.clientNavigationId)
+      floorFor
+        ? this.projectMobileSessionTabsForClient(framed, floorFor.clientNavigationId)
         : framed
     ).frame
   }

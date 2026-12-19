@@ -5,14 +5,14 @@
  * it each other store only goes forward, retried at the next startup.
  */
 import {
-  prepareProfileProjectDomainChanges,
-  type ProfileProjectDomainChanges
+  prepareProfileFloorDomainChanges,
+  type ProfileFloorDomainChanges
 } from '../../orca-profiles/project-transfer/profile-project-domain-changes'
 import {
-  readProfileProjectTransferState,
-  writeProfileProjectDomainChanges
+  readProfileFloorTransferState,
+  writeProfileFloorDomainChanges
 } from '../../orca-profiles/project-transfer/profile-project-domain-state'
-import { migrateProfileProjectTransferParticipant } from '../../orca-profiles/project-transfer/profile-project-transfer-migration'
+import { migrateProfileFloorTransferParticipant } from '../../orca-profiles/project-transfer/profile-project-transfer-migration'
 import {
   listWslDriveUncConversionsForProfile,
   removeWslDriveUncConversion,
@@ -116,10 +116,10 @@ function rewriteProfile(
   deps: WslDriveUncConversionStartupDeps,
   record: WslDriveUncConversion
 ): WslDriveUncConversion {
-  const read = readProfileProjectTransferState(deps.profileId, deps.profileUserDataPath)
+  const read = readProfileFloorTransferState(deps.profileId, deps.profileUserDataPath)
   const snapshot =
     read.revision === undefined
-      ? migrateProfileProjectTransferParticipant(deps.profileId, deps.profileUserDataPath, read)
+      ? migrateProfileFloorTransferParticipant(deps.profileId, deps.profileUserDataPath, read)
       : read
   if (snapshot.revision === undefined || !snapshot.documents) {
     throw new Error('wsl_drive_unc_profile_not_sqlite')
@@ -140,13 +140,13 @@ function rewriteProfile(
       values[field] = state[field]
     }
   }
-  const changes: ProfileProjectDomainChanges = prepareProfileProjectDomainChanges(
+  const changes: ProfileFloorDomainChanges = prepareProfileFloorDomainChanges(
     snapshot.revision,
     snapshot.documents,
     values
   )
   if (changes.replacements.length > 0) {
-    writeProfileProjectDomainChanges(deps.profileId, deps.profileUserDataPath, changes)
+    writeProfileFloorDomainChanges(deps.profileId, deps.profileUserDataPath, changes)
   }
   return current
 }

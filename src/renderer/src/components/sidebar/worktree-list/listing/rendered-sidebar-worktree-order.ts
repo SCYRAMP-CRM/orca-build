@@ -13,7 +13,7 @@ import {
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -38,14 +38,14 @@ import { getRenderedWorktreesInSidebarOrder } from '../navigation/worktree-sideb
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import {
   filterFolderWorkspacesForVisibleHosts,
-  filterProjectGroupsForVisibleHosts,
+  filterFloorGroupsForVisibleHosts,
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet
 } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
-import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
+import { getEmptyFloorPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 
 /** Replay grouping, pins and collapse for unmounted-list shortcut order without reversing the visible-worktrees dependency. */
 export function computeRenderedSidebarWorktrees(
@@ -71,7 +71,7 @@ export function computeRenderedSidebarRows(
     state.visibleWorkspaceHostIds,
     state.workspaceHostScope
   )
-  const projectGroups = state.projectGroups ?? []
+  const floorGroups = state.projectGroups ?? []
   const { prCache } = selectWorktreeListReviewCacheInputs(
     state,
     state.groupBy,
@@ -80,7 +80,7 @@ export function computeRenderedSidebarRows(
 
   const repoMap = getIndexedRepoMap(state.repos)
   const worktreesByRepo = selectWorktreesByRepo(state)
-  const hiddenProjects = indexHiddenProjects(state.repos, defaultHostId)
+  const hiddenFloors = indexHiddenFloors(state.repos, defaultHostId)
   const visibleRepos = filterReposForVisibleHosts(state.repos, visibleHostIdSet, defaultHostId)
   // The mounted list's notice inputs: their rows decide which host sections exist.
   const noticeInputs = {
@@ -104,19 +104,15 @@ export function computeRenderedSidebarRows(
     lineageParentIdentities: selectSidebarLineageParentIdentities(state, statuses),
     worktreeMap: getIndexedWorktreeMap(worktreesByRepo),
     nestLineage: true,
-    projectGroups: filterProjectGroupsForVisibleHosts(
-      projectGroups,
-      visibleHostIdSet,
-      defaultHostId
-    ),
+    projectGroups: filterFloorGroupsForVisibleHosts(floorGroups, visibleHostIdSet, defaultHostId),
     // Same empty-project headers as the mounted list.
-    placeholderRepoIds: getEmptyProjectPlaceholderRepoIds({
+    placeholderRepoIds: getEmptyFloorPlaceholderRepoIds({
       groupBy: state.groupBy,
       repos: visibleRepos,
       worktreesByRepo,
       visibleWorktrees,
       filterRepoIds: state.filterRepoIds,
-      hiddenProjects,
+      hiddenProjects: hiddenFloors,
       pendingVmRepoIds: readHiddenVmCheckouts().repoIds
     }),
     importedWorktreesByRepo: buildImportedWorktreesCardCandidates(noticeInputs),
@@ -127,11 +123,11 @@ export function computeRenderedSidebarRows(
     projectGrouping: {
       projects: projection.projects,
       projectHostSetups: projection.setups,
-      groupingSettings: getProjectGroupingSettings(state.settings)
+      groupingSettings: getFloorGroupingSettings(state.settings)
     },
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
       selectFolderWorkspaces(state),
-      projectGroups,
+      floorGroups,
       visibleHostIdSet,
       defaultHostId
     ),
@@ -139,7 +135,7 @@ export function computeRenderedSidebarRows(
     defaultHostId,
     pinnedDisplayPolicy,
     filterRepoIds: state.filterRepoIds,
-    hiddenProjects
+    hiddenProjects: hiddenFloors
   })
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.

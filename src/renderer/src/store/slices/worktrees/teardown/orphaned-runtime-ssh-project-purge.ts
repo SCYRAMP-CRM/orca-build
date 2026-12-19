@@ -6,7 +6,7 @@ import {
 import type { AppState } from '../../../types'
 
 // Why: an SSH per-workspace-env project's host is the runtime-owned SSH target; once that runtime is destroyed, remove the project or it lingers as a dead, never-connectable one.
-export async function purgeOrphanedRuntimeSshProjects(
+export async function purgeOrphanedRuntimeSshFloors(
   get: () => AppState,
   destroyedSshTargetIds: string[]
 ): Promise<void> {

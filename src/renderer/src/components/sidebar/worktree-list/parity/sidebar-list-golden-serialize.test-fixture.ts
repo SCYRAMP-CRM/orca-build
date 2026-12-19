@@ -116,7 +116,7 @@ export function serializeSidebarRow(
           'hidden',
           (row.placement === 'repo-group'
             ? row.hiddenWorktrees
-            : row.projects.flatMap((project) => project.hiddenWorktrees)
+            : row.projects.flatMap((floor) => floor.hiddenWorktrees)
           )
             .map((worktree) => worktree.id)
             .join(',')

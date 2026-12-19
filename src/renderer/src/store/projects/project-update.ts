@@ -1,71 +1,68 @@
 import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import type { AppState } from '../types'
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { notifyInstalledAgentSkillsChanged } from '@/hooks/skills/discovery/installed-agent-skill-discovery'
 import type { RepoSlice } from '../repos/repo-state'
-import { getProjectSetupRuntimeTarget } from './project-host-routing'
+import { getFloorSetupRuntimeTarget } from './project-host-routing'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import {
   getReposById,
-  mergeUpdatedProjectCompatibilityProject
+  mergeUpdatedFloorCompatibilityFloor
 } from '../../../../shared/project/catalog/project-compatibility-merge'
-import { normalizeProjectRow } from '../../../../shared/project/catalog/project-catalog-row-normalization'
+import { normalizeFloorRow } from '../../../../shared/project/catalog/project-catalog-row-normalization'
 import {
-  adoptEndpointProject,
+  adoptEndpointFloor,
   preserveLocalDiskMembersAfterEndpointUpdate,
-  translateProjectMembersForEndpoint
+  translateFloorMembersForEndpoint
 } from '../../../../shared/project/catalog/endpoint-catalog-adoption'
 
-export function createProjectUpdateActions(
+export function createFloorUpdateActions(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<RepoSlice, 'updateProject'> {
   return {
-    updateProject: async (projectId, updates, hostId) => {
+    updateProject: async (floorId, updates, hostId) => {
       try {
         // Why: the caller names the host whose project row it edits; focus never picks it.
-        const target = getProjectSetupRuntimeTarget(hostId)
+        const target = getFloorSetupRuntimeTarget(hostId)
         const outboundUpdates =
           target.kind !== 'local' && updates.members
-            ? { ...updates, members: translateProjectMembersForEndpoint(target, updates.members) }
+            ? { ...updates, members: translateFloorMembersForEndpoint(target, updates.members) }
             : updates
-        const updatedProject =
+        const updatedFloor =
           target.kind === 'local'
-            ? await window.api.projects.update({ projectId, updates })
+            ? await window.api.projects.update({ projectId: floorId, updates })
             : (
-                await callRuntimeRpc<{ project: Project }>(
+                await callRuntimeRpc<{ project: Floor }>(
                   target,
                   'project.update',
-                  { projectId, updates: outboundUpdates },
+                  { projectId: floorId, updates: outboundUpdates },
                   { timeoutMs: 15_000 }
                 )
               ).project
-        if (!updatedProject) {
+        if (!updatedFloor) {
           return false
         }
         // Why: the merge spreads updatedProject.sourceRepoIds, which throws if the host sent a non-array.
-        const normalizedProject = adoptEndpointProject(target, normalizeProjectRow(updatedProject))
+        const normalizedFloor = adoptEndpointFloor(target, normalizeFloorRow(updatedFloor))
         const runtimePreferenceChanged = 'localWindowsRuntimePreference' in updates
         set((state) => ({
-          projects: state.projects.map((project) =>
-            project.id === projectId
-              ? mergeUpdatedProjectCompatibilityProject(
-                  project,
+          projects: state.projects.map((floor) =>
+            floor.id === floorId
+              ? mergeUpdatedFloorCompatibilityFloor(
+                  floor,
                   target.kind === 'local'
-                    ? normalizedProject
-                    : preserveLocalDiskMembersAfterEndpointUpdate(
-                        project.members,
-                        normalizedProject
-                      ),
+                    ? normalizedFloor
+                    : preserveLocalDiskMembersAfterEndpointUpdate(floor.members, normalizedFloor),
                   updates,
                   getReposById(state.repos)
                 )
-              : project
+              : floor
           ),
           folderWorkspacePathStatuses: {}
         }))
@@ -79,7 +76,7 @@ export function createProjectUpdateActions(
           const siblingHostIds = new Set(
             get()
               .projectHostSetups.filter((setup) => {
-                if (setup.projectId !== projectId || setup.hostId === primaryHostId) {
+                if (setup.projectId !== floorId || setup.hostId === primaryHostId) {
                   return false
                 }
                 const kind = parseExecutionHostId(setup.hostId)?.kind
@@ -91,13 +88,16 @@ export function createProjectUpdateActions(
             const siblingList = [...siblingHostIds]
             const mirrorResults = await Promise.allSettled(
               siblingList.map((siblingHostId) => {
-                const siblingTarget = getProjectSetupRuntimeTarget(siblingHostId)
+                const siblingTarget = getFloorSetupRuntimeTarget(siblingHostId)
                 return siblingTarget.kind === 'local'
-                  ? window.api.projects.update({ projectId, updates: { config: updates.config } })
-                  : callRuntimeRpc<{ project: Project }>(
+                  ? window.api.projects.update({
+                      projectId: floorId,
+                      updates: { config: updates.config }
+                    })
+                  : callRuntimeRpc<{ project: Floor }>(
                       siblingTarget,
                       'project.update',
-                      { projectId, updates: { config: updates.config } },
+                      { projectId: floorId, updates: { config: updates.config } },
                       { timeoutMs: 10_000, background: true }
                     )
               })

@@ -10,7 +10,7 @@ import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette
 import { WorktreeJumpPaletteWorktreeRow } from './worktree-jump-palette-worktree-row'
 import {
   WorktreeJumpPaletteActionRow,
-  WorktreeJumpPaletteProjectRow
+  WorktreeJumpPaletteFloorRow
 } from './worktree-jump-palette-project-action-rows'
 import { WorktreeJumpPaletteWorkspaceTabRow } from './worktree-jump-palette-workspace-tab-row'
 import {
@@ -110,7 +110,7 @@ export function WorktreeJumpPaletteEntry({
   }
   if (entry.type === 'project-target') {
     return (
-      <WorktreeJumpPaletteProjectRow entry={entry} renderKey={renderKey} controller={controller} />
+      <WorktreeJumpPaletteFloorRow entry={entry} renderKey={renderKey} controller={controller} />
     )
   }
   if (entry.type === 'settings' || entry.type === 'quick-action') {

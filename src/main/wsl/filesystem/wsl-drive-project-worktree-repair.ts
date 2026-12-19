@@ -7,7 +7,7 @@
  */
 import { join, win32 } from 'node:path'
 import { toWindowsWslDrivePath } from '../../../shared/file-access/wsl-paths'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
   gitTooOldForWorktreeRepair,
@@ -19,10 +19,10 @@ import {
   type WorktreeFolderCheck
 } from '../../git/worktrees/removal/worktree-git-file-link'
 import { isForeignLink, readWorktreeLinks } from '../../git/worktrees/removal/worktree-prune-guard'
-import type { WslDriveProjectDeps } from './wsl-drive-project-windows-git'
+import type { WslDriveFloorDeps } from './wsl-drive-project-windows-git'
 
-export type WslDriveProjectRepairDeps = Pick<WslDriveProjectDeps, 'runWindowsGit'> & {
-  getProjects: () => readonly Pick<Project, 'id' | 'sourceRepoIds'>[]
+export type WslDriveFloorRepairDeps = Pick<WslDriveFloorDeps, 'runWindowsGit'> & {
+  getProjects: () => readonly Pick<Floor, 'id' | 'sourceRepoIds'>[]
   getRepos: () => readonly Pick<Repo, 'id' | 'path'>[]
   /** Each record under `<commonDir>/worktrees`: its folder (`entry`) and its `gitdir` link. */
   readWorktreeRecords?: (commonDir: string) => Promise<{ entry: string; link: string }[]>
@@ -36,7 +36,7 @@ const sameWindowsPath = (a: string, b: string): boolean =>
 
 /** The records WSL Git wrote: Linux links Git for Windows can't follow. */
 async function wslRecords(
-  deps: WslDriveProjectRepairDeps,
+  deps: WslDriveFloorRepairDeps,
   commonDir: string
 ): Promise<{ entry: string; link: string }[]> {
   const read =
@@ -44,15 +44,15 @@ async function wslRecords(
   return (await read(commonDir)).filter(({ link }) => isForeignLink(link, false))
 }
 
-export async function repairWslDriveProjectWorktrees(
-  deps: WslDriveProjectRepairDeps,
+export async function repairWslDriveFloorWorktrees(
+  deps: WslDriveFloorRepairDeps,
   request: { projectId: string; repoId: string }
 ): Promise<WslWorktreeRepairResult> {
-  const project = deps.getProjects().find((entry) => entry.id === request.projectId)
+  const floor = deps.getProjects().find((entry) => entry.id === request.projectId)
   const repo = deps.getRepos().find((entry) => entry.id === request.repoId)
   // Only a repo of this project, on a Windows drive: the blocker never names anything else.
   if (
-    !project?.sourceRepoIds.includes(request.repoId) ||
+    !floor?.sourceRepoIds.includes(request.repoId) ||
     !repo ||
     !/^[A-Za-z]:[\\/]/.test(repo.path)
   ) {

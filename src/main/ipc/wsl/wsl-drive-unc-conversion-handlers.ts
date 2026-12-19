@@ -11,7 +11,7 @@ import type {
 } from '../../../shared/wsl-move/wsl-drive-unc-conversion-types'
 import { relaunchAppIfPossible } from '../../startup/quit/app-relaunch'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
-import { readProfileProjectTransferState } from '../../orca-profiles/project-transfer/profile-project-domain-state'
+import { readProfileFloorTransferState } from '../../orca-profiles/project-transfer/profile-project-domain-state'
 import { getOrcaProfileListState } from '../../orca-profiles/profile-index-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import type { Store } from '../../persistence/loading-store/store'
@@ -62,7 +62,7 @@ export function registerWslDriveUncConversionHandlers(
           readDriveMounts: readWslDistroDriveMounts,
           readProfileState: async () => {
             await store.flushPendingOrThrowAsync()
-            return readProfileProjectTransferState(activeProfileId, getProfileUserDataPath()).state
+            return readProfileFloorTransferState(activeProfileId, getProfileUserDataPath()).state
           },
           pause: (scope) =>
             pauseWslMoveScope(createWslMoveDriverDeps(store, runtime, 'user'), scope),

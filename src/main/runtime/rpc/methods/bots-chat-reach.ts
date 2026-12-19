@@ -38,7 +38,7 @@ export function botChatMailReachNow(
 ): BotChatMailReach {
   const store = readAgentSessionRecordStore()
   const record = store?.getRecord(id)
-  if (!store || !record || !isOrcaSessionId(id)) {
+  if (!store || !record || !isOrcaSessionId(id) || store.isRetiredAgentChat?.(id)) {
     return { kind: 'unavailable' }
   }
   const reach = structuredSessionMailReach(store, record, runtime.getOrchestrationDb())
@@ -96,7 +96,7 @@ export async function botChatForOpen(
     return null
   }
   const store = readAgentSessionRecordStore()
-  if (!store || !isOrcaSessionId(id)) {
+  if (!store || !isOrcaSessionId(id) || store.isRetiredAgentChat?.(id)) {
     return null
   }
   const resolved = resolveLineageRunningSession(store, id)

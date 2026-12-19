@@ -158,20 +158,20 @@ export function nativeChatMentionEmptyText(inRoom: boolean, query = ''): string 
     return translate('components.native-chat.composer.noFiles', 'No matching files')
   }
   return trimmed
-    ? translate('components.native-chat.composer.noBotsMatch', 'No bots match "{{query}}"', {
+    ? translate('components.native-chat.composer.noBotsMatch', 'No agents match "{{query}}"', {
         query: trimmed
       })
-    : translate('components.native-chat.composer.noBots', 'No bots')
+    : translate('components.native-chat.composer.noBots', 'No agents')
 }
 
 /** What the polite live region says about the `@` rows: pickable bots, and files when listed. */
 export function nativeChatMentionCountText(bots: number, files: number | null): string {
   const botText =
     bots === 0
-      ? translate('components.native-chat.composer.noBots', 'No bots')
-      : translate('components.native-chat.composer.botCount', '{{count}} bots', {
+      ? translate('components.native-chat.composer.noBots', 'No agents')
+      : translate('components.native-chat.composer.botCount', '{{count}} agents', {
           count: bots,
-          defaultValue_one: '{{count}} bot'
+          defaultValue_one: '{{count}} agent'
         })
   return files
     ? `${botText}, ${translate('components.native-chat.composer.fileCount', '{{count}} files', {

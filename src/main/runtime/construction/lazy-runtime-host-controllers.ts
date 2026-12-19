@@ -7,7 +7,7 @@ import type { RuntimeRepositoryForkBackfill } from '../repositories/runtime-repo
 import type { RuntimeRepositoryRegistrationController } from '../repositories/runtime-repository-registration-controller'
 import type { RuntimeRepositorySettingsController } from '../repositories/runtime-repository-settings-controller'
 import type { RuntimeRepositorySparsePresets } from '../repositories/runtime-repository-sparse-presets'
-import { getDefaultCreateProjectParent } from '../repositories/default-create-project-parent'
+import { getDefaultCreateFloorParent } from '../repositories/default-create-project-parent'
 
 function createLazyController<T>(load: () => Promise<T>): () => Promise<T> {
   let promise: Promise<T> | null = null
@@ -167,7 +167,7 @@ export class LazyRuntimeRepositoryRegistrationController {
     if (!store) {
       throw new Error('runtime_unavailable')
     }
-    return getDefaultCreateProjectParent(store.getSettings())
+    return getDefaultCreateFloorParent(store.getSettings())
   }
 }
 

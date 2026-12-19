@@ -39,7 +39,7 @@ import {
   type OwnedWorktreeEvent
 } from '../../../store/host-catalog/endpoint-catalog-adoption'
 import { createRuntimeClientEventsSync } from './runtime-client-events-sync'
-import { createRuntimeProjectCatalogRefreshScheduler } from '../workspace-catalog/runtime-project-catalog-refresh'
+import { createRuntimeFloorCatalogRefreshScheduler } from '../workspace-catalog/runtime-project-catalog-refresh'
 import {
   buildRuntimeClientEventEnvironmentKey,
   createRuntimeEnvironmentStoreSyncSubscriber,
@@ -80,10 +80,10 @@ export function registerRuntimeClientIpcBridge(
     await useAppStore.getState().fetchRuntimeEnvironmentRepos(environmentId)
   }
 
-  const runtimeProjectRefreshScheduler = createRuntimeProjectCatalogRefreshScheduler()
-  const requestProjectRefresh = (environmentId: string): void => {
+  const runtimeFloorRefreshScheduler = createRuntimeFloorCatalogRefreshScheduler()
+  const requestFloorRefresh = (environmentId: string): void => {
     invalidateRemoteWorktreeLineage(useAppStore.getState, environmentId)
-    runtimeProjectRefreshScheduler.request(environmentId)
+    runtimeFloorRefreshScheduler.request(environmentId)
   }
 
   const handleRuntimeClientEvent = (
@@ -119,7 +119,7 @@ export function registerRuntimeClientIpcBridge(
       return
     }
     if (event.type === 'reposChanged') {
-      requestProjectRefresh(environmentId)
+      requestFloorRefresh(environmentId)
       return
     }
     if (event.type === 'agentCliUpdateFinished') {
@@ -257,8 +257,8 @@ export function registerRuntimeClientIpcBridge(
                 void useAppStore.getState().refreshRuntimeEnvironmentStatus(environmentId)
               }
             },
-            requestProjectRefresh: () => {
-              requestProjectRefresh(environmentId)
+            requestFloorRefresh: () => {
+              requestFloorRefresh(environmentId)
               // Changes during the outage were lost, not queued: reads from before prove nothing now.
               emitPairedBotsStreamCameBack(environmentId)
               useAppStore.getState().recheckAgentCliUpdates({ kind: 'environment', environmentId })
@@ -283,7 +283,7 @@ export function registerRuntimeClientIpcBridge(
     initialRuntimeEnvironmentState
   )
   for (const environmentId of runtimeClientEventEnvironmentIds) {
-    requestProjectRefresh(environmentId)
+    requestFloorRefresh(environmentId)
   }
   const reachableRuntimeEnvironmentIds = getReachableRuntimeEnvironmentIds(
     initialRuntimeEnvironmentState
@@ -294,9 +294,9 @@ export function registerRuntimeClientIpcBridge(
     buildEnvironmentKey: buildRuntimeClientEventEnvironmentKey,
     getDesiredEnvironmentIds: getRuntimeClientEventEnvironmentIds,
     getReachableEnvironmentIds: getReachableRuntimeEnvironmentIds,
-    requestProjectRefresh: (environmentId) =>
+    requestFloorRefresh: (environmentId) =>
       // The scheduler coalesces bursts per environment.
-      requestProjectRefresh(environmentId),
+      requestFloorRefresh(environmentId),
     markEnvironmentSshStateStale: (environmentId) => {
       // No-op when the environment has no SSH bucket (e.g. web client).
       useAppStore.getState().markEnvironmentSshStateStale(environmentId)
@@ -309,7 +309,7 @@ export function registerRuntimeClientIpcBridge(
   // Subscribe before streams start; replay invalidation can synchronously publish SSH buckets needing exactly one replacement subscription.
   runtimeClientEventsSync.sync()
   unsubs.push(runtimeClientEventsSync.stop)
-  unsubs.push(runtimeProjectRefreshScheduler.stop)
+  unsubs.push(runtimeFloorRefreshScheduler.stop)
 
   return unsubscribeRuntimeEnvironmentStore
 }

@@ -14,7 +14,7 @@ export type LocalizedContextualTourStepCopy = {
 
 type StepCopyThunk = () => LocalizedContextualTourStepCopy
 
-const getProjectsCollapseModifierLabel = (): string =>
+const getFloorsCollapseModifierLabel = (): string =>
   getShortcutPlatform() === 'darwin' ? '⌥' : 'Alt'
 
 // Thunks resolve translate() in the language active at render time; `satisfies` makes a step without copy a type error.
@@ -26,7 +26,7 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
     ),
     body: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.workspace.board.plan.body',
-      'Use the board when you want to see workspaces by status instead of by project.'
+      'Use the board when you want to see workspaces by status instead of by floor.'
     )
   }),
   'workspace-board-lanes': () => ({
@@ -165,7 +165,7 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
     ),
     body: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.tasks.source.body',
-      'Switch between connected providers and project filters without changing pages.'
+      'Switch between connected providers and floor filters without changing pages.'
     )
   }),
   'tasks-filter': () => ({
@@ -231,7 +231,7 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
   'workspace-creation-project': () => ({
     title: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.workspace.creation.project.title',
-      'Pick a project'
+      'Pick a floor'
     ),
     body: translate(
       'auto.components.contextual.tours.contextual.tour.step.copy.workspace.creation.project.body',
@@ -261,18 +261,18 @@ const LOCALIZED_STEP_COPY: Partial<Record<string, StepCopyThunk>> = {
   'projects-collapse-all-intro': () => ({
     title: translate(
       'components.contextualTours.projectsCollapseAll.intro.title',
-      'Collapse all projects at once'
+      'Collapse all floors at once'
     ),
     // {sidebar.projects.toggleCollapse} resolves to the user's current binding at render time.
     body: translate(
       'components.contextualTours.projectsCollapseAll.intro.body',
-      'Press {sidebar.projects.toggleCollapse}, click this button, or {{modifier}}-click any project header.',
-      { modifier: getProjectsCollapseModifierLabel() }
+      'Press {sidebar.projects.toggleCollapse}, click this button, or {{modifier}}-click any floor header.',
+      { modifier: getFloorsCollapseModifierLabel() }
     ),
     bodyWithoutShortcut: translate(
       'components.contextualTours.projectsCollapseAll.intro.bodyWithoutShortcut',
-      'Click this button, or {{modifier}}-click any project header.',
-      { modifier: getProjectsCollapseModifierLabel() }
+      'Click this button, or {{modifier}}-click any floor header.',
+      { modifier: getFloorsCollapseModifierLabel() }
     ),
     primaryActionLabel: translate(
       'components.contextualTours.projectsCollapseAll.intro.action',

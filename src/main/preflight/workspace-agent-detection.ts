@@ -1,6 +1,6 @@
-import type { ProjectExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
 import { isFolderRepo } from '../../shared/repository/repo-kind'
-import type { ProjectLaunchContext } from '../../shared/rpc-contract/preflight/preflight-params'
+import type { FloorLaunchContext } from '../../shared/rpc-contract/preflight/preflight-params'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import { WORKSPACE_ON_OTHER_RUNTIME } from '../../shared/remote-runtime/protocol/preflight-runtime-capabilities'
@@ -18,12 +18,12 @@ import {
   type QualifiedFolderWorkspaceSelection
 } from '../../shared/folder-workspaces/folder-workspace-execution-host'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
-  resolveLocalProjectRuntimeForProject,
+  resolveLocalFloorRuntimeForFloor,
   resolveLocalWorkspaceRuntime,
-  type ProjectRuntimeResolutionStore
+  type FloorRuntimeResolutionStore
 } from '../workspaces/execution-host/local-project-runtime-resolution'
 import { resolveLocalMultiRepoFolderRuntime } from '../workspaces/execution-host/local-folder-runtime'
 import {
@@ -51,10 +51,10 @@ export type AgentDetectionHost =
   | { kind: 'local'; context?: PreflightRuntimeContext }
   | { kind: 'ssh'; connectionId: string }
 
-export type WorkspaceAgentDetectionStore = ProjectRuntimeResolutionStore & {
+export type WorkspaceAgentDetectionStore = FloorRuntimeResolutionStore & {
   getRepos?: () => Repo[]
   getFolderWorkspaces?: () => FolderWorkspace[]
-  getProjectGroups?: () => ProjectGroup[]
+  getProjectGroups?: () => FloorGroup[]
 }
 
 export const HOST_DEFAULT_AGENT_DETECTION: AgentDetectionHost = { kind: 'local' }
@@ -67,12 +67,12 @@ export function resolveConfiguredWindowsAgentDetectionHost(
     return HOST_DEFAULT_AGENT_DETECTION
   }
   // 'local-project' is the renderer's id for a runtime resolved without a project.
-  const projectRuntime = resolveLocalProjectRuntimeForProject(store, {
+  const floorRuntime = resolveLocalFloorRuntimeForFloor(store, {
     id: 'local-project',
     localWindowsRuntimePreference: { kind: 'inherit-global' }
   })
-  return projectRuntime
-    ? { kind: 'local', context: { projectRuntime } }
+  return floorRuntime
+    ? { kind: 'local', context: { projectRuntime: floorRuntime } }
     : HOST_DEFAULT_AGENT_DETECTION
 }
 
@@ -87,7 +87,7 @@ export type AgentDetectionWorkspace =
 type ResolvedWorkspace =
   | { kind: 'ssh'; connectionId: string }
   | { kind: 'local'; repo: Repo; path: string }
-  | { kind: 'folder-runtime'; projectRuntime: ProjectExecutionRuntimeResolution }
+  | { kind: 'folder-runtime'; projectRuntime: FloorExecutionRuntimeResolution }
 
 /** Resolve from host-owned workspace settings; unplaced workspaces retain the legacy host default. */
 export function resolveWorkspaceAgentDetectionHost(
@@ -105,12 +105,12 @@ export function resolveWorkspaceAgentDetectionHost(
   if (resolved.kind === 'ssh') {
     return resolved
   }
-  const projectRuntime =
+  const floorRuntime =
     resolved.kind === 'folder-runtime'
       ? resolved.projectRuntime
       : resolveLocalWorkspaceRuntime(store, resolved.repo, resolved.path)
-  return projectRuntime
-    ? { kind: 'local', context: { projectRuntime } }
+  return floorRuntime
+    ? { kind: 'local', context: { projectRuntime: floorRuntime } }
     : HOST_DEFAULT_AGENT_DETECTION
 }
 
@@ -181,12 +181,8 @@ function resolveFolderWorkspace(
       : null
   }
   const selectedFolder = selected && { ...selected.workspace, executionHostId: selected.hostId }
-  const projectRuntime = resolveLocalMultiRepoFolderRuntime(
-    store,
-    folderWorkspaceId,
-    selectedFolder
-  )
-  return projectRuntime ? { kind: 'folder-runtime', projectRuntime } : null
+  const floorRuntime = resolveLocalMultiRepoFolderRuntime(store, folderWorkspaceId, selectedFolder)
+  return floorRuntime ? { kind: 'folder-runtime', projectRuntime: floorRuntime } : null
 }
 
 export async function detectAgentsOnHost(
@@ -230,28 +226,32 @@ export async function refreshAgentsOnHost(
 }
 
 /** A prospective workspace uses the create route's resolved repo, never a client host guess. */
-export async function detectProjectLaunchContext(
+export async function detectFloorLaunchContext(
   store: WorkspaceAgentDetectionStore,
   repo: Repo,
   onlyTuiAgent?: TuiAgent
-): Promise<ProjectLaunchContext> {
+): Promise<FloorLaunchContext> {
   const host = getRepoExecutionHostId(repo)
   const ssh = getSshTargetIdForExecutionHost(host)
   if (parseExecutionHostId(host)?.kind === 'runtime') {
     throw new Error(WORKSPACE_ON_OTHER_RUNTIME)
   }
-  const projectRuntime = ssh ? undefined : resolveLocalWorkspaceRuntime(store, repo, repo.path)
-  if (!ssh && !projectRuntime) {
+  const floorRuntime = ssh ? undefined : resolveLocalWorkspaceRuntime(store, repo, repo.path)
+  if (!ssh && !floorRuntime) {
     throw new Error('worktree_execution_host_unresolved')
   }
   const overrides = agentCommandOverrideDetectionOptions(store.getSettings?.().agentCmdOverrides)
   const agents = await detectAgentsOnHost(
-    ssh ? { kind: 'ssh', connectionId: ssh } : { kind: 'local', context: { projectRuntime } },
+    ssh
+      ? { kind: 'ssh', connectionId: ssh }
+      : { kind: 'local', context: { projectRuntime: floorRuntime } },
     onlyTuiAgent ? { ...overrides, onlyTuiAgent } : overrides
   )
   return {
     agents: agents.filter(isTuiAgent),
     workspaceKind: isFolderRepo(repo) ? 'folder' : 'git-worktree',
-    executionContext: projectRuntime ? { kind: 'host', projectRuntime } : { kind: 'ssh' }
+    executionContext: floorRuntime
+      ? { kind: 'host', projectRuntime: floorRuntime }
+      : { kind: 'ssh' }
   }
 }

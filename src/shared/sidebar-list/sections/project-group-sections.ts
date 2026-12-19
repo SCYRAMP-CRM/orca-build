@@ -1,24 +1,24 @@
 import type { OccurrenceSectionPath } from '../lineage/worktree-occurrence-plan'
 import type { RenderableFolderWorkspace } from '../folders/folder-workspace-lanes'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
-import { getDistinctProjectGroups } from '../../project/groups/project-groups'
-import { getProjectGroupHeaderKey } from './group-keys'
+import type { FloorGroup } from '../../project/groups/project-group-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
+import { getDistinctFloorGroups } from '../../project/groups/project-groups'
+import { getFloorGroupHeaderKey } from './group-keys'
 import { appendOrderedGroups } from './group-sections'
 import type { SectionAppendContext } from './group-sections'
 import type { OrderedGroupEntry } from './worktree-group-entry'
 import { appendWorktreeRows } from './row-builders'
 import { getFolderLaneSectionKey } from '../folders/folder-workspace-occurrences'
-import { walkProjectGroupTree } from './project-group-tree'
+import { walkFloorGroupTree } from './project-group-tree'
 
-export function appendProjectGroupSections(
+export function appendFloorGroupSections(
   ctx: SectionAppendContext,
   args: {
     orderedGroups: OrderedGroupEntry[]
-    projectGroups: readonly ProjectGroup[]
+    projectGroups: readonly FloorGroup[]
     folderWorkspaces: readonly RenderableFolderWorkspace[]
     hideEmptyGroups: boolean
-    projectOrderBy: ProjectOrderBy
+    projectOrderBy: FloorOrderBy
     repoOrder: Map<string, number> | undefined
   }
 ): void {
@@ -29,7 +29,7 @@ export function appendProjectGroupSections(
     const groupId = pair.folderWorkspace.projectGroupId
     folderCountByGroupId.set(groupId, (folderCountByGroupId.get(groupId) ?? 0) + 1)
   }
-  walkProjectGroupTree(
+  walkFloorGroupTree(
     {
       entries: args.orderedGroups,
       projectGroups: args.projectGroups,
@@ -39,15 +39,15 @@ export function appendProjectGroupSections(
       repoOrder: args.repoOrder
     },
     {
-      group: (projectGroup, depth, count) => {
-        const key = getProjectGroupHeaderKey(projectGroup.id)
+      group: (floorGroup, depth, count) => {
+        const key = getFloorGroupHeaderKey(floorGroup.id)
         result.push({
           type: 'header',
           key,
-          label: projectGroup.name,
+          label: floorGroup.name,
           count,
           icon: { kind: 'project' },
-          projectGroup,
+          projectGroup: floorGroup,
           projectGroupDepth: depth
         })
         if (collapsedGroups.has(key)) {
@@ -57,7 +57,7 @@ export function appendProjectGroupSections(
         appendWorktreeRows(result, ctx.repoOf, ctx.occurrencePlan, {
           collapsedGroups,
           groupDepth: depth + 1,
-          sectionKey: getFolderLaneSectionKey(projectGroup.id),
+          sectionKey: getFolderLaneSectionKey(floorGroup.id),
           hostContextLabelByWorktreeIdentity: ctx.mixedWorktreeHostContextLabels,
           folderPairByIdentity: ctx.folderPairByIdentity
         })
@@ -69,13 +69,13 @@ export function appendProjectGroupSections(
 }
 
 /** The same group parents used by section emission, including missing-parent roots. */
-export function getProjectGroupOccurrencePaths(projectGroups: readonly ProjectGroup[]) {
-  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+export function getFloorGroupOccurrencePaths(floorGroups: readonly FloorGroup[]) {
+  const groupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const paths = new Map<string, OccurrenceSectionPath>()
-  for (const group of getDistinctProjectGroups(projectGroups)) {
-    const pending: ProjectGroup[] = []
+  for (const group of getDistinctFloorGroups(floorGroups)) {
+    const pending: FloorGroup[] = []
     const seen = new Set<string>()
-    let current: ProjectGroup | undefined = group
+    let current: FloorGroup | undefined = group
     while (current && !paths.has(current.id) && !seen.has(current.id)) {
       seen.add(current.id)
       pending.push(current)
@@ -84,7 +84,7 @@ export function getProjectGroupOccurrencePaths(projectGroups: readonly ProjectGr
     let parent = current ? paths.get(current.id) : undefined
     for (let index = pending.length - 1; index >= 0; index -= 1) {
       const entry = pending[index]
-      const path: OccurrenceSectionPath = { key: getProjectGroupHeaderKey(entry.id), parent }
+      const path: OccurrenceSectionPath = { key: getFloorGroupHeaderKey(entry.id), parent }
       paths.set(entry.id, path)
       parent = path
     }

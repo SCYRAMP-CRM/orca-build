@@ -48,7 +48,7 @@ export function getAddRepoLocalStartActions(
           )
         : t(
             'auto.components.sidebar.add.repo.local.start.actions.fb4fc5380e',
-            'Local project, Git repo, or folder with many repos'
+            'Local floor, Git repo, or folder with many repos'
           ),
     onClick: onBrowse
   }
@@ -60,11 +60,11 @@ export function getAddRepoLocalStartActions(
         icon: Monitor,
         title: t(
           'auto.components.sidebar.add.repo.local.start.actions.serverSshTitle',
-          "Project on this server's SSH host"
+          "Floor on this server's SSH host"
         ),
         description: t(
           'auto.components.sidebar.add.repo.local.start.actions.serverSshAddOnThisComputer',
-          'Not available from a server. Add the SSH host on this computer to open its projects.'
+          'Not available from a server. Add the SSH host on this computer to open its floors.'
         ),
         disabled: true,
         onClick: onOpenRemoteStep
@@ -83,10 +83,7 @@ export function getAddRepoLocalStartActions(
   const create = {
     kind: 'create' as const,
     icon: Plus,
-    title: t(
-      'auto.components.sidebar.add.repo.local.start.actions.c709860596',
-      'Create new project'
-    ),
+    title: t('auto.components.sidebar.add.repo.local.start.actions.c709860596', 'Create new floor'),
     description: t(
       'auto.components.sidebar.add.repo.local.start.actions.d72789705e',
       'Start from an empty folder'

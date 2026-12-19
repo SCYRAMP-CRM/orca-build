@@ -42,7 +42,7 @@ export type ComposerSourceModel = {
   handleNameValueChange: (nextName: string) => void
   handleOpenAgentSettings: () => void
   handleOpenJiraSettings: () => void
-  handleProjectChange: (projectId: string) => void
+  handleProjectChange: (floorId: string) => void
   handleProjectHostSetupChange: (setupId: string) => void
   handleRemoveLinkedWorkItem: () => void
   handleRepoChange: (

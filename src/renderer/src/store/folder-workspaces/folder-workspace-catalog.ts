@@ -1,7 +1,7 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
@@ -43,10 +43,10 @@ export type FetchedFolderWorkspaceCatalog = {
 type FolderWorkspaceHostIndex = ReadonlyMap<string, ExecutionHostId | null>
 
 function createFolderWorkspaceHostIndex(
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): FolderWorkspaceHostIndex {
   const hostByGroupId = new Map<string, ExecutionHostId | null>()
-  for (const group of projectGroups) {
+  for (const group of floorGroups) {
     const hostId = getRepoExecutionHostId(group)
     if (!hostByGroupId.has(group.id)) {
       hostByGroupId.set(group.id, hostId)
@@ -69,7 +69,7 @@ function getFolderWorkspaceHostIdFromIndex(
 }
 
 function createFolderWorkspaceHostResolver(
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): (workspace: FolderWorkspace) => ExecutionHostId {
   let hostByGroupId: FolderWorkspaceHostIndex | undefined
   return (workspace) => {
@@ -80,7 +80,7 @@ function createFolderWorkspaceHostResolver(
     if (workspace.connectionId) {
       return toSshExecutionHostId(workspace.connectionId)
     }
-    hostByGroupId ??= createFolderWorkspaceHostIndex(projectGroups)
+    hostByGroupId ??= createFolderWorkspaceHostIndex(floorGroups)
     return getFolderWorkspaceHostIdFromIndex(workspace, hostByGroupId)
   }
 }
@@ -107,7 +107,7 @@ function mergeFetchedFolderWorkspacesForHost({
 }: {
   previous: readonly FolderWorkspace[]
   fetched: FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   hostId: string
 }): {
   folderWorkspaces: readonly FolderWorkspace[]
@@ -145,9 +145,9 @@ function mergeFetchedFolderWorkspacesForHost({
 export function mergeCreatedFolderWorkspace(
   created: FolderWorkspace,
   current: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): readonly FolderWorkspace[] {
-  const resolveHostId = createFolderWorkspaceHostResolver(projectGroups)
+  const resolveHostId = createFolderWorkspaceHostResolver(floorGroups)
   return mergeByIdentity([created], current, (workspace) =>
     getFolderWorkspaceHostIdentity(workspace, resolveHostId)
   )
@@ -156,9 +156,9 @@ export function mergeCreatedFolderWorkspace(
 export function getFolderWorkspaceCatalogReplacementIdentities(
   catalog: FetchedFolderWorkspaceCatalog,
   currentFolderWorkspaces: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): Set<string> {
-  const resolveHostId = createFolderWorkspaceHostResolver(projectGroups)
+  const resolveHostId = createFolderWorkspaceHostResolver(floorGroups)
   const replacedIdentities = new Set(
     catalog.folderWorkspaces.map((workspace) =>
       getFolderWorkspaceUpdateIdentity(resolveHostId(workspace), workspace.id)
@@ -218,7 +218,7 @@ export function clearRestoredFolderWorkspaceSessionOwners(
 
 export async function fetchFolderWorkspaceCatalogForTarget(
   target: RuntimeClientTarget,
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): Promise<FetchedFolderWorkspaceCatalog> {
   const fetchedFolderWorkspaces =
     target.kind === 'local'
@@ -231,7 +231,7 @@ export async function fetchFolderWorkspaceCatalogForTarget(
             { timeoutMs: 15_000, reuseRecentCompatibilityFailure: true }
           )
         ).folderWorkspaces
-  const resolveOwnHostId = createFolderWorkspaceHostResolver(projectGroups)
+  const resolveOwnHostId = createFolderWorkspaceHostResolver(floorGroups)
   const ownedFolderWorkspaces = fetchedFolderWorkspaces.map((row) =>
     adoptFromEndpoint(target, { kind: 'folderWorkspace', row, resolveOwnHostId })
   )
@@ -244,7 +244,7 @@ export async function fetchFolderWorkspaceCatalogForTarget(
 export function mergeFetchedFolderWorkspaceCatalog(
   catalog: FetchedFolderWorkspaceCatalog,
   currentFolderWorkspaces: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): {
   folderWorkspaces: readonly FolderWorkspace[]
   removedFolderWorkspaces: readonly FolderWorkspace[]
@@ -254,7 +254,7 @@ export function mergeFetchedFolderWorkspaceCatalog(
     ...mergeFetchedFolderWorkspacesForHost({
       previous: currentFolderWorkspaces,
       fetched: catalog.folderWorkspaces,
-      projectGroups,
+      projectGroups: floorGroups,
       hostId: catalog.hostId
     }),
     hostId: catalog.hostId

@@ -8,7 +8,11 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 import { defaultExclude } from 'vitest/config'
-import { UNIT_EXCLUDE, UNIT_INCLUDE } from './dependency-graph/ci-unit-files.mjs'
+import {
+  CROSS_VERSION_WIRE_DIR,
+  UNIT_EXCLUDE,
+  UNIT_INCLUDE
+} from './dependency-graph/ci-unit-files.mjs'
 
 const VITEST_DEFAULT_INCLUDE = '**/*.{test,spec}.?(c|m)[jt]s?(x)'
 
@@ -99,19 +103,38 @@ const NON_UNIT_TEST_RUNNERS = [
 
 const DEDICATED_UNIT_FILES = UNIT_EXCLUDE.filter((glob) => !defaultExclude.includes(glob))
 
+const DEDICATED_UNIT_JOBS = {
+  // An excluded test without a workflow must never silently leave CI.
+  name: 'dedicated unit jobs (UNIT_EXCLUDE)',
+  include: DEDICATED_UNIT_FILES,
+  within: UNIT_INCLUDE,
+  sources: ['.github/workflows/pr.yml', '.github/workflows/unit-tests.yml'],
+  mirrors: DEDICATED_UNIT_FILES.map((glob) => glob.replace(/\*\*$/, ''))
+}
+
+const LOCAL_WIRE = {
+  name: 'cross-version wire (pnpm test:cross-version-wire)',
+  manual: true,
+  include: [`${CROSS_VERSION_WIRE_DIR}**`],
+  within: UNIT_INCLUDE,
+  sources: ['package.json'],
+  script: 'test:cross-version-wire',
+  command: `node --experimental-transform-types node_modules/vitest/vitest.mjs run --config config/vitest.config.ts --configLoader native ${CROSS_VERSION_WIRE_DIR}`
+}
+
 export const TEST_RUNNERS = [
   { name: 'unit (config/vitest.config.ts)', include: UNIT_INCLUDE, exclude: UNIT_EXCLUDE },
-  {
-    // Why mirrors: an UNIT_EXCLUDE entry no workflow names would otherwise leave CI silently.
-    name: 'dedicated unit jobs (UNIT_EXCLUDE)',
-    include: DEDICATED_UNIT_FILES,
-    // Those jobs run config/vitest.config.ts, so a file there still needs a UNIT_INCLUDE name.
-    within: UNIT_INCLUDE,
-    sources: ['.github/workflows/pr.yml', '.github/workflows/unit-tests.yml'],
-    mirrors: DEDICATED_UNIT_FILES.map((glob) => glob.replace(/\*\*$/, ''))
-  },
+  DEDICATED_UNIT_JOBS,
   ...NON_UNIT_TEST_RUNNERS
 ]
+
+export function checkoutTestRunners(files, workflowsInHead) {
+  const workflows = workflowsInHead || files.some((file) => file.startsWith('.github/workflows/'))
+  const runners = TEST_RUNNERS.map((runner) =>
+    !workflows && runner === DEDICATED_UNIT_JOBS ? LOCAL_WIRE : runner
+  )
+  return runners
+}
 
 const CODE_FILE = /\.[cm]?[jt]sx?$/
 const TEST_FRAMEWORK_IMPORT = /\bfrom\s+['"](?:vitest|node:test|@playwright\/test|bun:test)['"]/
@@ -127,11 +150,19 @@ export function isTestLike(file, source) {
 
 export function findRunnerDrift(runners, readSource) {
   const problems = []
-  for (const { name, sources = [], mirrors = [] } of runners) {
+  for (const { name, sources = [], mirrors = [], script, command } of runners) {
     const texts = sources.map((source) => [source, readSource(source)])
     for (const [source, text] of texts) {
       if (text === null) {
         problems.push(`${name}: ${source} is missing`)
+      } else if (script) {
+        try {
+          if (JSON.parse(text)?.scripts?.[script] !== command) {
+            problems.push(`${name}: ${source} must run ${JSON.stringify(command)} for ${script}`)
+          }
+        } catch {
+          problems.push(`${name}: ${source} is not valid JSON`)
+        }
       }
     }
     const combined = texts.map(([, text]) => text ?? '').join('\n')
@@ -244,31 +275,44 @@ export function findUncollectedTestFiles(sources, runners) {
   return candidates.filter((file) => !collected.has(file))
 }
 
-function trackedCodeSources(root) {
+function trackedFiles(root) {
   // Why git: worktrees and build output nest under the checkout, and only committed files matter.
   const stdout = execFileSync('git', ['ls-files', '-z'], {
     cwd: root,
     encoding: 'utf8',
+    windowsHide: true,
     maxBuffer: 256 * 1024 * 1024
   })
+  return stdout.split('\0').filter(Boolean)
+}
+
+function trackedCodeSources(root, files) {
   return new Map(
-    stdout
-      .split('\0')
+    files
       .filter((file) => CODE_FILE.test(file) && !file.split('/').includes('node_modules'))
       .map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
   )
 }
 
 function main(root) {
-  const drift = findRunnerDrift(TEST_RUNNERS, (file) => {
+  const files = trackedFiles(root)
+  // A staged workflow deletion must still fail. Source-only snapshots ship no workflow tree.
+  const workflowsInHead =
+    execFileSync('git', ['ls-tree', '--name-only', 'HEAD', '--', '.github/workflows'], {
+      cwd: root,
+      encoding: 'utf8',
+      windowsHide: true
+    }).trim() !== ''
+  const runners = checkoutTestRunners(files, workflowsInHead)
+  const drift = findRunnerDrift(runners, (file) => {
     try {
       return readFileSync(path.join(root, file), 'utf8')
     } catch {
       return null
     }
   })
-  const sources = trackedCodeSources(root)
-  const uncollected = findUncollectedTestFiles(sources, TEST_RUNNERS)
+  const sources = trackedCodeSources(root, files)
+  const uncollected = findUncollectedTestFiles(sources, runners)
   for (const problem of drift) {
     console.error(`Runner list is out of date: ${problem}`)
   }
@@ -281,7 +325,7 @@ function main(root) {
     )
     return 1
   }
-  for (const runner of TEST_RUNNERS.filter(({ manual }) => manual)) {
+  for (const runner of runners.filter(({ manual }) => manual)) {
     const files = [...sources.keys()].filter((file) => collects(runner, file))
     console.log(`Manual only, no CI job: ${runner.name}: ${files.join(', ')}`)
   }

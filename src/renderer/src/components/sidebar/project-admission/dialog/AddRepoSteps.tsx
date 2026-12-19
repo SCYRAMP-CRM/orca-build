@@ -12,7 +12,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { formatSshUserFacingError } from '@/components/settings/ssh/targets/ssh-user-facing-error'
-import { upsertAddedRepoWithProjectHostSetup } from '../completion/add-repo-store-upsert'
+import { upsertAddedRepoWithFloorHostSetup } from '../completion/add-repo-store-upsert'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { runWithFinally } from '@/lib/run-with-finally'
@@ -132,7 +132,7 @@ export function useRemoteRepo(
             connectionId: selectedTargetId,
             remotePath: trimmedRemotePath
           })
-          const { alreadyPresent, repo } = upsertAddedRepoWithProjectHostSetup(addedRepo, {
+          const { alreadyPresent, repo } = upsertAddedRepoWithFloorHostSetup(addedRepo, {
             runtimeEnvironmentId: serverEnvironmentId
           })
 
@@ -144,10 +144,7 @@ export function useRemoteRepo(
             return
           }
           toast.success(
-            translate(
-              'auto.components.sidebar.AddRepoSteps.df8b0e6c22',
-              'Project added on SSH host'
-            ),
+            translate('auto.components.sidebar.AddRepoSteps.df8b0e6c22', 'Floor added on SSH host'),
             { description: repo.displayName }
           )
           // The repo is persisted; a non-authoritative SSH refresh must not strand the dialog.

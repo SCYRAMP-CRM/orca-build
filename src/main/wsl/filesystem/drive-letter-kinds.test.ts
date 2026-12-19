@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   wslDriveRuntimeAskDriveLetters,
-  wslDriveRuntimeAskProjects
+  wslDriveRuntimeAskFloors
 } from '../../../shared/wsl-move/wsl-drive-runtime-ask'
 import {
   classifyDriveLetters,
@@ -15,7 +15,7 @@ vi.mock('@orca/process-host/windows-system-binary', () => ({ windowsPowerShellPa
 const OUTPUT = ['D|Fixed|', 'E||\\\\wsl.localhost\\Ubuntu', 'F|Network|', 'G|CDRom|'].join('\r\n')
 
 function askFor(letter: string, shares: Record<string, string | null>): string[] {
-  return wslDriveRuntimeAskProjects({
+  return wslDriveRuntimeAskFloors({
     isWindows: true,
     now: 0,
     settings: { localWindowsRuntimeDefault: { kind: 'wsl', distro: 'Ubuntu' } },

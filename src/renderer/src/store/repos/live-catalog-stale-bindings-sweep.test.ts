@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
 import { createTestStore } from '../testing/app-store-test-fixture'
 import { dropReplacedDistroSessionBindings } from './live-catalog-stale-bindings'
@@ -23,7 +23,7 @@ function hostRepo(id: string): Repo {
   }
 }
 
-function moved(id: string): WslMovedProject {
+function moved(id: string): WslMovedFloor {
   return {
     kind: 'repo',
     id,

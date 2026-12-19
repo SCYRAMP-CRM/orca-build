@@ -161,12 +161,12 @@ export abstract class OrcaRuntimeWithTransitionGraphReloadToTerminalState extend
 
   protected resolveFolderWorkspaceConnectionId(workspace: FolderWorkspace): string | null {
     const repos = this.store?.getRepos() ?? []
-    const projectGroups = this.store?.getProjectGroups?.() ?? []
+    const floorGroups = this.store?.getProjectGroups?.() ?? []
     const connection = inferFolderWorkspacePathConnection({
       folderPath: workspace.folderPath,
       projectGroupId: workspace.projectGroupId,
       connectionId: workspace.connectionId ?? null,
-      projectGroups,
+      projectGroups: floorGroups,
       repos
     })
     if (connection.kind === 'ambiguous') {

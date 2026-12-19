@@ -19,7 +19,7 @@ import { preserveFolderUpgradeWorktreePathAsync } from '../../../workspaces/cata
 import { worktreeRetentionPathComparisonKey } from '../../../workspaces/catalog/worktree-retention-path-comparison'
 import { resolveFloatingWorkspacePath } from '../../../persistence/restoring-sessions/floating-workspace-normalization'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
-import { resolveLocalProjectRuntimeForRepo } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimeForRepo } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { localWorktreePathPresence } from '../../../workspaces/catalog/local-worktree-path-presence'
 import {
   readAllWorktreeMetaForHost,
@@ -31,7 +31,7 @@ import {
 } from '../../workspaces/catalog/runtime-folder-workspace'
 import { scanRuntimeWorktreesUntilNotOvertaken } from '../../workspaces/catalog/runtime-witnessed-worktree-scan'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
-import { rowlessWslMovedProjectForWorkspace } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
+import { rowlessWslMovedFloorForWorkspace } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import type { RuntimeWorktreeScanResult } from '../../workspaces/catalog/repo-worktree-resolution-scan'
 
 export class StructuredWorkspaceUnavailable extends Error {
@@ -67,19 +67,19 @@ function rowlessMovedWorkspace(
   store: RuntimeStore,
   { executionHostId, workspaceId }: AgentSessionExecutionLocation
 ): { path: string; registered: () => boolean } | null {
-  const project =
+  const floor =
     executionHostId === LOCAL_EXECUTION_HOST_ID
-      ? rowlessWslMovedProjectForWorkspace(store, workspaceId)
+      ? rowlessWslMovedFloorForWorkspace(store, workspaceId)
       : null
-  if (!project) {
+  if (!floor) {
     return null
   }
   return {
     path:
-      project.kind === 'folder'
-        ? project.path
-        : (splitWorktreeIdForFilesystem(workspaceId)?.worktreePath ?? project.path),
-    registered: () => rowlessWslMovedProjectForWorkspace(store, workspaceId) !== null
+      floor.kind === 'folder'
+        ? floor.path
+        : (splitWorktreeIdForFilesystem(workspaceId)?.worktreePath ?? floor.path),
+    registered: () => rowlessWslMovedFloorForWorkspace(store, workspaceId) !== null
   }
 }
 
@@ -166,7 +166,7 @@ export async function prepareStructuredWorkspaceAuthority(
     path = isFolderRepo(owner) ? owner.path : parsed.worktreePath
     connectionId = getRepoSshConnectionId(owner) ?? undefined
     const runtimeNow = () => {
-      const value = resolveLocalProjectRuntimeForRepo(store, owner)
+      const value = resolveLocalFloorRuntimeForRepo(store, owner)
       return value?.status === 'resolved' ? value.runtime.cacheKey : value?.repair.cacheKey
     }
     const runtimeKey = runtimeNow()

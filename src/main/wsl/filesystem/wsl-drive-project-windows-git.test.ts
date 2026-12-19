@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { resolveProjectExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
 import type { LocalWindowsRuntimePreference } from '../../../shared/execution-host/project-runtime-preference'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
-  alignWslDriveProjectLineEndings,
-  convertWslDriveProjectToWindowsGit,
-  previewWslDriveProjectWindowsGit,
-  type WslDriveProjectDeps
+  alignWslDriveFloorLineEndings,
+  convertWslDriveFloorToWindowsGit,
+  previewWslDriveFloorWindowsGit,
+  type WslDriveFloorDeps
 } from './wsl-drive-project-windows-git'
 
 const GLOBAL_WSL = { kind: 'wsl', distro: 'Ubuntu' } as const
@@ -23,12 +23,12 @@ function setup(
   } = {}
 ) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the conversion reads only these fields
-  const project = {
+  const floor = {
     id: 'p1',
     displayName: 'app',
     sourceRepoIds: ['r1'],
     localWindowsRuntimePreference: options.preference
-  } as Project
+  } as Floor
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the conversion reads only these fields
   const repo = {
     id: 'r1',
@@ -48,11 +48,11 @@ function setup(
     }
     return ''
   })
-  const deps: WslDriveProjectDeps = {
-    getProjects: () => [project],
+  const deps: WslDriveFloorDeps = {
+    getProjects: () => [floor],
     getRepos: () => [repo],
     resolveRuntime: (p) =>
-      resolveProjectExecutionRuntime({
+      resolveFloorExecutionRuntime({
         appPlatform: 'win32',
         projectId: p.id,
         projectRuntimePreference: p.localWindowsRuntimePreference,
@@ -72,7 +72,7 @@ function setup(
 describe('converting a Windows-drive WSL project to Windows', () => {
   it('saves an explicit Windows runtime that a global WSL default cannot pull back', async () => {
     const { deps } = setup()
-    const result = await convertWslDriveProjectToWindowsGit(deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(deps, 'p1', {
       alignLineEndings: false,
       target: 'windows'
     })
@@ -82,7 +82,7 @@ describe('converting a Windows-drive WSL project to Windows', () => {
       alignedLineEndingRepoIds: []
     })
     const preference = result.ok ? result.preference : undefined
-    const resolved = resolveProjectExecutionRuntime({
+    const resolved = resolveFloorExecutionRuntime({
       appPlatform: 'win32',
       projectId: 'p1',
       projectRuntimePreference: preference,
@@ -94,9 +94,9 @@ describe('converting a Windows-drive WSL project to Windows', () => {
   it('converts a project already on Windows Git, which the WSL Git route refuses', async () => {
     const preference = { kind: 'wsl', distro: 'Ubuntu', git: 'windows-host' } as const
     expect(
-      (await previewWslDriveProjectWindowsGit(setup({ preference }).deps, 'p1')).blockers
+      (await previewWslDriveFloorWindowsGit(setup({ preference }).deps, 'p1')).blockers
     ).toEqual([{ kind: 'not-wsl-runtime' }])
-    const result = await convertWslDriveProjectToWindowsGit(setup({ preference }).deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(setup({ preference }).deps, 'p1', {
       alignLineEndings: false,
       target: 'windows'
     })
@@ -105,10 +105,10 @@ describe('converting a Windows-drive WSL project to Windows', () => {
 
   it('leaves WSL without a working distro, which the WSL Git route must repair first', async () => {
     const options = { wslAvailable: false }
-    expect((await previewWslDriveProjectWindowsGit(setup(options).deps, 'p1')).blockers).toEqual([
+    expect((await previewWslDriveFloorWindowsGit(setup(options).deps, 'p1')).blockers).toEqual([
       { kind: 'runtime-needs-repair' }
     ])
-    const result = await convertWslDriveProjectToWindowsGit(setup(options).deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(setup(options).deps, 'p1', {
       alignLineEndings: false,
       target: 'windows'
     })
@@ -124,7 +124,7 @@ describe('converting a Windows-drive WSL project to Windows', () => {
     // Already on Windows Git, so only the Windows route reaches these checks.
     const preference = { kind: 'wsl', distro: 'Ubuntu', git: 'windows-host' } as const
     const { deps, writes } = setup({ ...options, preference })
-    const result = await convertWslDriveProjectToWindowsGit(deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(deps, 'p1', {
       alignLineEndings: true,
       target: 'windows'
     })
@@ -135,13 +135,13 @@ describe('converting a Windows-drive WSL project to Windows', () => {
 
   it('writes no line endings itself; they follow only once the runtime is saved', async () => {
     const { deps, writes } = setup()
-    const result = await convertWslDriveProjectToWindowsGit(deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(deps, 'p1', {
       alignLineEndings: true,
       target: 'windows'
     })
     expect(result.ok).toBe(true)
     expect(writes().filter((args) => args[0] === 'config')).toEqual([])
-    expect(await alignWslDriveProjectLineEndings(deps, 'p1')).toEqual(['r1'])
+    expect(await alignWslDriveFloorLineEndings(deps, 'p1')).toEqual(['r1'])
     expect(writes().filter((args) => args[0] === 'config')).toEqual([
       ['config', '--local', 'core.autocrlf', 'true']
     ])
@@ -155,7 +155,7 @@ describe('converting a Windows-drive WSL project to Windows', () => {
       path: '\\\\wsl.localhost\\Ubuntu\\home\\me\\app',
       kind: 'git' as const
     }
-    const withRepo = (extra: Partial<Repo>): WslDriveProjectDeps => ({
+    const withRepo = (extra: Partial<Repo>): WslDriveFloorDeps => ({
       ...deps,
       getProjects: () =>
         deps.getProjects().map((p) => ({ ...p, sourceRepoIds: ['r1', 'r2', 'r3'] })),
@@ -163,16 +163,14 @@ describe('converting a Windows-drive WSL project to Windows', () => {
       getRepos: () => [...deps.getRepos(), extra as Repo]
     })
     const windows = { alignLineEndings: false, target: 'windows' } as const
-    expect((await convertWslDriveProjectToWindowsGit(withRepo(sshRepo), 'p1', windows)).ok).toBe(
-      true
-    )
-    const blocked = await convertWslDriveProjectToWindowsGit(withRepo(uncRepo), 'p1', windows)
+    expect((await convertWslDriveFloorToWindowsGit(withRepo(sshRepo), 'p1', windows)).ok).toBe(true)
+    const blocked = await convertWslDriveFloorToWindowsGit(withRepo(uncRepo), 'p1', windows)
     expect(!blocked.ok && blocked.blockers).toEqual([{ kind: 'not-windows-drive', repoId: 'r3' }])
   })
 
   it('is idempotent: a project already on Windows converts again with no writes', async () => {
     const { deps, writes } = setup({ preference: { kind: 'windows-host' } })
-    const result = await convertWslDriveProjectToWindowsGit(deps, 'p1', {
+    const result = await convertWslDriveFloorToWindowsGit(deps, 'p1', {
       alignLineEndings: true,
       target: 'windows'
     })

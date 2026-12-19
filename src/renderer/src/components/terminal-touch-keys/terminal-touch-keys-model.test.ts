@@ -30,9 +30,11 @@ describe('the bytes each touch key sends', () => {
     expect(TERMINAL_TOUCH_KEYS.map((key) => key.id).sort()).toEqual(
       ['arrowDown', 'arrowLeft', 'arrowRight', 'arrowUp', 'escape', 'shiftTab', 'tab'].sort()
     )
-    expect(TERMINAL_TOUCH_KEYS.filter((key) => key.repeatable).map((key) => key.id).sort()).toEqual(
-      ['arrowDown', 'arrowLeft', 'arrowRight', 'arrowUp']
-    )
+    expect(
+      TERMINAL_TOUCH_KEYS.filter((key) => key.repeatable)
+        .map((key) => key.id)
+        .sort()
+    ).toEqual(['arrowDown', 'arrowLeft', 'arrowRight', 'arrowUp'])
   })
 })
 

@@ -32,7 +32,7 @@ import { resolveConfiguredWorktreeBasePaths } from '../../../../shared/worktree/
 import { projectWorktreeLineageWithHostPeers } from '../../../workspaces/catalog/worktree-lineage-host-peers'
 import { loggedMalformedWorktreeMetaKeys, warnOnce } from './worktree-listing-diagnostics'
 import {
-  getProjectHostSetupMetaUpdates,
+  getFloorHostSetupMetaUpdates,
   resolveWorktreeMetaWithDiscoveryBackfill
 } from './worktree-discovery-metadata'
 
@@ -148,7 +148,7 @@ export function listDisconnectedSshWorktrees(
     ) {
       continue
     }
-    const ownershipUpdates = getProjectHostSetupMetaUpdates(store, repo, candidate.meta)
+    const ownershipUpdates = getFloorHostSetupMetaUpdates(store, repo, candidate.meta)
     const hasUpdates = hasOwnKeys(ownershipUpdates)
     const meta = hasUpdates ? { ...candidate.meta, ...ownershipUpdates } : candidate.meta
     if (hasUpdates) {

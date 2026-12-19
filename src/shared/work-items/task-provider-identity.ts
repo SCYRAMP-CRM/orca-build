@@ -1,8 +1,8 @@
 import { githubRepoIdentityKey } from '../github/repositories/repository-identity-key'
 import type { TaskProvider } from './task-providers'
-import type { ProjectProviderIdentity } from '../project/project-types'
+import type { FloorProviderIdentity } from '../project/project-types'
 
-export type GitHubTaskProviderIdentity = ProjectProviderIdentity & {
+export type GitHubTaskProviderIdentity = FloorProviderIdentity & {
   provider: 'github'
 }
 

@@ -33,7 +33,7 @@ export function getRepositoryWorkspaceCleanupSearchEntry(
     title: t('components.settings.repository.workspaceCleanup.rules', 'Cleanup rules'),
     description: t(
       'components.settings.repository.workspaceCleanup.rulesDescription',
-      'Which workspace cleanup rules apply to this project.'
+      'Which workspace cleanup rules apply to this floor.'
     ),
     keywords: [
       repo.displayName,

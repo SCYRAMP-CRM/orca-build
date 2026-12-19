@@ -23,8 +23,8 @@ import {
   listRepoWorktreeGraph
 } from '../../workspaces/catalog/repo-worktrees'
 import {
-  getLocalProjectGhExecOptions,
-  getLocalProjectWorktreeGitOptions
+  getLocalFloorGhExecOptions,
+  getLocalFloorWorktreeGitOptions
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import { getWorktreeSharedLinkPathsAsync } from '../../git/worktrees/content-paths/worktree-shared-directories'
 import {
@@ -108,7 +108,7 @@ async function resolveHostedReviewWorktreePath(
   ) {
     return resolvedWorktreePath
   }
-  const localGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   // Why: a write refuses on a failed listing with Git's own error, not a false "does not belong".
   const listing = { strict: membership === 'live' }
   const repoWorktrees = await listRepoWorktreeGraph(
@@ -139,7 +139,7 @@ export function registerHostedReviewHandlers(
   ipc.handle('hostedReview:forBranch', async (_event, args: HostedReviewForBranchArgs) => {
     const repo = assertRegisteredRepoForBranch(args, store)
     const localGitOptions = {
-      ...getLocalProjectGhExecOptions(store, repo),
+      ...getLocalFloorGhExecOptions(store, repo),
       admissionTier: args.admissionTier ?? ('background' as const)
     }
     // Sidebar cards and the checks panel poll this for every provider; gh/glab in WSL boot it (E9).
@@ -182,7 +182,7 @@ export function registerHostedReviewHandlers(
     'hostedReview:getCreationEligibility',
     async (_event, args: HostedReviewCreationEligibilityArgs) => {
       const repo = assertRegisteredRepoForBranch(args, store)
-      const localGitOptions = getLocalProjectGhExecOptions(store, repo)
+      const localGitOptions = getLocalFloorGhExecOptions(store, repo)
       // Source Control asks on mount; only the user's Create PR may start a stopped distro (E9).
       return guardWslUncPathAccess(
         repo.path,
@@ -214,7 +214,7 @@ export function registerHostedReviewHandlers(
       'live'
     )
     const localGitOptions = {
-      ...getLocalProjectGhExecOptions(store, repo),
+      ...getLocalFloorGhExecOptions(store, repo),
       admissionTier: 'interactive' as const
     }
     // Exclude Orca-owned symlinks from local dirty checks; remote paths must never read or cache unrelated local orca.yaml files (#10451).
@@ -263,7 +263,7 @@ export function registerHostedReviewHandlers(
       'live'
     )
     const localGitOptions = {
-      ...getLocalProjectGhExecOptions(store, repo),
+      ...getLocalFloorGhExecOptions(store, repo),
       admissionTier: 'interactive' as const
     }
     const sharedLinkPaths = getRepoSshConnectionId(repo)

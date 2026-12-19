@@ -3,11 +3,11 @@ import type { NestedRepoTelemetryRuntimeKind } from '../../../../../../shared/te
 import type { NestedRepoScanResult } from '../../../../../../shared/project/groups/project-group-types'
 import type { PausedLocalPathAdd } from '../dialog/add-repo-local-path-batch'
 import {
-  defaultProjectGroupNameForPath,
+  defaultFloorGroupNameForPath,
   type AddRepoDialogStep
 } from '../dialog/add-repo-dialog-types'
 
-export type NestedProjectReporter = (added: PausedLocalPathAdd | null) => void
+export type NestedFloorReporter = (added: PausedLocalPathAdd | null) => void
 
 export type ShowNestedRepoReviewArgs = {
   scan: NestedRepoScanResult
@@ -19,7 +19,7 @@ export type ShowNestedRepoReviewArgs = {
   scanId: string | null
   runtimeEnvironmentId?: string | null
   /** Settles the add that opened this review with the project it added, or null. */
-  reportProject?: NestedProjectReporter
+  reportProject?: NestedFloorReporter
 }
 
 export function useAddRepoNestedReviewState({
@@ -50,7 +50,7 @@ export function useAddRepoNestedReviewState({
   getNestedRepoRuntimeKind: (connectionId: string | null) => NestedRepoTelemetryRuntimeKind
   showNestedRepoReview: (args: ShowNestedRepoReviewArgs) => void
   /** Hands over the pending reporter once, so a later close cannot settle it with null. */
-  takeNestedProjectReporter: () => NestedProjectReporter | null
+  takeNestedFloorReporter: () => NestedFloorReporter | null
   setActiveNestedScanId: (scanId: string | null, runtimeEnvironmentId?: string | null) => void
   handleStopNestedScan: () => void
   resetNestedRepoReviewState: () => void
@@ -69,10 +69,10 @@ export function useAddRepoNestedReviewState({
   const [nestedRuntimeEnvironmentId, setNestedRuntimeEnvironmentId] = useState<string | null>(null)
   const nestedScanIdRef = useRef<string | null>(null)
   const nestedScanRuntimeEnvironmentIdRef = useRef<string | null>(null)
-  const reportProjectRef = useRef<NestedProjectReporter | null>(null)
-  const takeNestedProjectReporter = useCallback((): NestedProjectReporter | null => {
-    const report = reportProjectRef.current
-    reportProjectRef.current = null
+  const reportFloorRef = useRef<NestedFloorReporter | null>(null)
+  const takeNestedFloorReporter = useCallback((): NestedFloorReporter | null => {
+    const report = reportFloorRef.current
+    reportFloorRef.current = null
     return report
   }, [])
 
@@ -90,9 +90,7 @@ export function useAddRepoNestedReviewState({
     (args: ShowNestedRepoReviewArgs): void => {
       setNestedScan(args.scan)
       setNestedSelectedPaths(new Set(args.scan.repos.map((repo) => repo.path)))
-      setNestedGroupName(
-        defaultProjectGroupNameForPath(args.scan.selectedPath || args.selectedPath)
-      )
+      setNestedGroupName(defaultFloorGroupNameForPath(args.scan.selectedPath || args.selectedPath))
       setNestedConnectionId(args.connectionId)
       setNestedAttemptId(args.attemptId)
       setNestedRuntimeKind(args.runtimeKind)
@@ -100,7 +98,7 @@ export function useAddRepoNestedReviewState({
       setNestedImportScanId(args.scanId)
       setNestedRuntimeEnvironmentId(args.runtimeEnvironmentId ?? null)
       if (args.reportProject) {
-        reportProjectRef.current = args.reportProject
+        reportFloorRef.current = args.reportProject
       }
       setStep('nested')
     },
@@ -127,7 +125,7 @@ export function useAddRepoNestedReviewState({
   }, [cancelNestedRepoScan])
 
   const resetNestedRepoReviewState = useCallback((): void => {
-    takeNestedProjectReporter()?.(null)
+    takeNestedFloorReporter()?.(null)
     const activeNestedScanId = nestedScanIdRef.current
     if (activeNestedScanId) {
       void cancelNestedRepoScan(activeNestedScanId, {
@@ -144,7 +142,7 @@ export function useAddRepoNestedReviewState({
     setNestedImportScanId(null)
     setNestedRuntimeEnvironmentId(null)
     setActiveNestedScanId(null)
-  }, [cancelNestedRepoScan, setActiveNestedScanId, takeNestedProjectReporter])
+  }, [cancelNestedRepoScan, setActiveNestedScanId, takeNestedFloorReporter])
 
   return {
     nestedScan,
@@ -162,7 +160,7 @@ export function useAddRepoNestedReviewState({
     setNestedScanInProgress,
     getNestedRepoRuntimeKind,
     showNestedRepoReview,
-    takeNestedProjectReporter,
+    takeNestedFloorReporter,
     setActiveNestedScanId,
     handleStopNestedScan,
     resetNestedRepoReviewState

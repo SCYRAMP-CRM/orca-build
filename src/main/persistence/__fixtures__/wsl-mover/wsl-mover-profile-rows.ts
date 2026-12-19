@@ -1,4 +1,4 @@
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { Tab, TabGroup } from '../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -33,7 +33,7 @@ export function repo(id: string, path: string): Repo {
   return { id, path, displayName: id, badgeColor: '#000000', addedAt: 0 }
 }
 
-export function project(id: string, sourceRepoIds: string[]): Project {
+export function floor(id: string, sourceRepoIds: string[]): Floor {
   return {
     id,
     displayName: id,

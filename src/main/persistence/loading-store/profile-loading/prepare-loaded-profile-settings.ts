@@ -1,6 +1,6 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import { deriveGlobalWindowsRuntimeDefaultFromLegacySettings } from '../../../../shared/execution-host/project-runtime-legacy-migration'
 import { normalizeTaskProviderSettings } from '../../../../shared/work-items/task-providers'
 import { normalizeAutoRenameBranchFromWorkDefaultOn } from '../../../../shared/source-control/ai/settings/auto-rename-branch-from-work-settings'
@@ -12,7 +12,7 @@ import {
   normalizeMobilePairingCustomAddresses
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-custom-address'
 import { normalizeSourceControlGroupOrder } from '../../../../shared/source-control/listing/source-control-group-order'
-import { normalizeProjectGroups } from '../../../../shared/project/groups/project-groups'
+import { normalizeFloorGroups } from '../../../../shared/project/groups/project-groups'
 import { normalizeDisabledTuiAgents } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { hasUnsupportedTuiAgentArgs } from '../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { normalizeTerminalCursorStyleDefault } from '../../../../shared/terminal/appearance/terminal-cursor-style-settings'
@@ -64,7 +64,7 @@ export type PreparedLoadedProfileSettings = {
   normalizedNotifications: GlobalSettings['notifications']
   normalizedSourceControlGroupOrder: GlobalSettings['sourceControlGroupOrder']
   normalizedOnboarding: PersistedState['onboarding']
-  normalizedProjectGroups: ProjectGroup[]
+  normalizedProjectGroups: FloorGroup[]
 }
 
 export function prepareLoadedProfileSettings(
@@ -229,7 +229,7 @@ export function prepareLoadedProfileSettings(
   if (!parsed.onboarding) {
     markNeedsSave()
   }
-  const normalizedProjectGroups = normalizeProjectGroups(parsed.projectGroups)
+  const normalizedFloorGroups = normalizeFloorGroups(parsed.projectGroups)
   const loadedCompactWorktreeCards =
     parsed.settings?.compactWorktreeCards ??
     parsed.settings?.experimentalCompactWorktreeCards ??
@@ -303,6 +303,6 @@ export function prepareLoadedProfileSettings(
     normalizedNotifications,
     normalizedSourceControlGroupOrder,
     normalizedOnboarding,
-    normalizedProjectGroups
+    normalizedProjectGroups: normalizedFloorGroups
   }
 }

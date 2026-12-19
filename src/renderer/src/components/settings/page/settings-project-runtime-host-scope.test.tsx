@@ -5,7 +5,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SettingsRenderContext } from './settings-render-context'
-import { renderProjectSettingsSections } from './settings-project-section-renderer'
+import { renderFloorSettingsSections } from './settings-project-section-renderer'
 
 const paneProps: Record<string, unknown>[] = vi.hoisted(() => [])
 vi.mock('../repository/RepositoryPane', () => ({
@@ -18,8 +18,8 @@ vi.mock('../section-layout/SettingsSection', () => ({
   SettingsSection: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }))
 vi.mock('../repository/project/ProjectSettingsOverviewPane', () => ({
-  ProjectSettingsOverviewPane: () => null,
-  formatProjectHeaderSummary: () => ''
+  FloorSettingsOverviewPane: () => null,
+  formatFloorHeaderSummary: () => ''
 }))
 vi.mock('../../repo/repo-icon', () => ({ RepoIconGlyph: () => null }))
 
@@ -41,7 +41,7 @@ const linuxHostCapabilities = { wslAvailable: false, wslDistros: [], isLoading: 
 const desktopCapabilities = { wslAvailable: true, wslDistros: ['Ubuntu'], isLoading: false }
 
 it('offers a local C:\\ folder its runtime setting while Settings is scoped to a WSL host', () => {
-  const project = {
+  const floor = {
     id: 'project-downloads',
     displayName: 'Downloads',
     sourceRepoIds: [folderRepo.id]
@@ -53,7 +53,7 @@ it('offers a local C:\\ folder its runtime setting while Settings is scoped to a
         {
           representativeRepoId: folderRepo.id,
           selectionKey: folderRepo.id,
-          project,
+          project: floor,
           setups: [{ id: 'setup-local', hostId: 'local', repoId: folderRepo.id }]
         }
       ],
@@ -75,7 +75,7 @@ it('offers a local C:\\ folder its runtime setting while Settings is scoped to a
     actions: {}
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the renderer reads only the fields stubbed above.
-  render(<>{renderProjectSettingsSections(context as unknown as SettingsRenderContext)}</>)
+  render(<>{renderFloorSettingsSections(context as unknown as SettingsRenderContext)}</>)
   expect(paneProps).toHaveLength(1)
   expect(paneProps[0]).toMatchObject({
     isLocalWindowsProject: true,

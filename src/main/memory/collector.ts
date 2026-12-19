@@ -30,7 +30,7 @@ import {
   pushAppMemoryHistory,
   readAppMemoryHistory,
   readMemoryHistory,
-  createProjectGroupNameLookup,
+  createFloorGroupNameLookup,
   resolveWorktreeMemoryNames,
   type MemorySnapshotStore,
   type WorktreeMemoryBucket
@@ -85,7 +85,7 @@ function addUsage(target: RowTotals, usage: UsageValues): void {
 }
 
 async function runSnapshot(store: MemorySnapshotStore): Promise<MemorySnapshot> {
-  const projectGroupName = createProjectGroupNameLookup(store)
+  const floorGroupName = createFloorGroupNameLookup(store)
   const agentMark = agentRegistrationMark()
   const [processIndex, host] = await Promise.all([
     enumerateHostProcesses({ withStartTimes: hasAgentProcessRegistrations() }),
@@ -132,7 +132,7 @@ async function runSnapshot(store: MemorySnapshotStore): Promise<MemorySnapshot> 
     if (existing) {
       return existing
     }
-    const names = resolveWorktreeMemoryNames(worktreeId, store, projectGroupName)
+    const names = resolveWorktreeMemoryNames(worktreeId, store, floorGroupName)
     const bucket = createEmptyWorktreeMemoryBucket(
       worktreeId,
       names.worktreeName,

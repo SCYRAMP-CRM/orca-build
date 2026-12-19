@@ -10,7 +10,7 @@ import type {
   PendingSidebarWorktreeReveal
 } from '@/store/slices/ui/ui-slice-contract-core'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
@@ -30,7 +30,7 @@ import {
 } from './render-row-lookup'
 import { getWorktreeRevealCollapsedGroupKeys } from './worktree-reveal-group-keys'
 import { useAppStore } from '@/store'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import { readSidebarWorkspaceOwner } from '../../sidebar-reveal-target-state'
 import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
@@ -61,7 +61,7 @@ export type PendingSidebarRevealArgs = {
   prCache: AppState['prCache'] | null
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
   settings: AppState['settings']
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   projectGrouping?: ProjectGroupingModel
   flashRevealedRow: (rowKey: string) => void
   markRevealScroll: (targetTop: number) => void
@@ -116,9 +116,7 @@ export function expandGroupsForWorktreeReveal(
 
 /** A bot's home or worker line is the Bots section's row, never this list's: a reveal of it here
  *  would open repo groups for nothing and wait forever for a row that never renders. */
-export function isPendingRevealOwnedOutsideProjects(
-  request: PendingSidebarWorktreeReveal
-): boolean {
+export function isPendingRevealOwnedOutsideFloors(request: PendingSidebarWorktreeReveal): boolean {
   return (
     !request.rowKey &&
     readSidebarWorkspaceOwner(request.worktreeId, request.executionHostId).section !== 'projects'
@@ -151,7 +149,7 @@ export function resolvePendingSidebarReveal(args: {
 }
 
 // A hidden project's rows never render, so waiting for one would hold the request until unhide.
-function isRevealTargetInHiddenProject(
+function isRevealTargetInHiddenFloor(
   worktrees: readonly Worktree[],
   defaultHostId: ExecutionHostId,
   request: PendingSidebarWorktreeReveal
@@ -164,7 +162,7 @@ function isRevealTargetInHiddenProject(
   // The sidebar's own default host, so the reveal and the rows agree on unstamped rows.
   return (
     target !== undefined &&
-    indexHiddenProjects(useAppStore.getState().repos, defaultHostId).isRowHidden({
+    indexHiddenFloors(useAppStore.getState().repos, defaultHostId).isRowHidden({
       repoId: target.repoId,
       hostId: target.hostId ?? request.executionHostId
     })
@@ -187,7 +185,7 @@ export function resolvePendingWorktreeRevealTarget(
   // here like any other (the Projects section unfolds for it, the list scrolls to it).
   if (
     args.agentSendTargetWorktreeId !== request.worktreeId &&
-    isPendingRevealOwnedOutsideProjects(request)
+    isPendingRevealOwnedOutsideFloors(request)
   ) {
     return { targetIndex: -1, outcome: 'clear' }
   }
@@ -217,7 +215,7 @@ export function resolvePendingWorktreeRevealTarget(
             args.worktrees,
             selectFolderWorkspaces(args),
             request.executionHostId
-          ) && !isRevealTargetInHiddenProject(args.worktrees, args.defaultHostId, request)
+          ) && !isRevealTargetInHiddenFloor(args.worktrees, args.defaultHostId, request)
       })
   return { targetIndex, outcome }
 }
@@ -226,11 +224,11 @@ export function preparePendingSidebarRowReveal(
   args: PendingSidebarRevealArgs,
   request: PendingSidebarRowReveal
 ): boolean {
-  const isProjectHeaderTarget =
+  const isFloorHeaderTarget =
     request.rowKey.startsWith('project-group:') ||
     request.rowKey.startsWith('project:') ||
     request.rowKey.startsWith('repo:')
-  if (isProjectHeaderTarget && args.groupBy !== 'repo') {
+  if (isFloorHeaderTarget && args.groupBy !== 'repo') {
     return false
   }
 

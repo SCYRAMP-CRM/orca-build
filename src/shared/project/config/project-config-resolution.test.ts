@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { resolveProjectConfig } from './project-config-resolution'
+import { resolveFloorConfig } from './project-config-resolution'
 
 describe('resolveProjectConfig', () => {
   it('merges 4-tier layers with sparse per-name overrides and tracks provenance', () => {
-    const resolved = resolveProjectConfig({
+    const resolved = resolveFloorConfig({
       builtIn: {
         agentDefaults: { agent: 'claude', permissionMode: 'default' },
         mcpServers: {

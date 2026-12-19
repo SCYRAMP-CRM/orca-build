@@ -39,7 +39,7 @@ export function getActivityThreadGroup(
       ? { key: `project:${thread.repo.id}`, label: thread.repo.displayName }
       : {
           key: 'project:unknown',
-          label: t('auto.components.activity.ActivityPrototypePage.5651b216c6', 'Unknown project')
+          label: t('auto.components.activity.ActivityPrototypePage.5651b216c6', 'Unknown floor')
         }
   }
   if (groupBy === 'worktree') {

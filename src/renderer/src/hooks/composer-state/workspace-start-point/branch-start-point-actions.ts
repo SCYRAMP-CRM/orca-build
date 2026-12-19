@@ -67,7 +67,7 @@ export function useBranchStartPointActions(input: BranchStartPointActionsInput) 
     smartSourceSelectionRef
   } = input
 
-  const showProjectRequiredError = useCallback((): void => {
+  const showFloorRequiredError = useCallback((): void => {
     setProjectError('Choose or add a project before creating a workspace.')
     requestAnimationFrame(() => {
       document
@@ -224,7 +224,7 @@ export function useBranchStartPointActions(input: BranchStartPointActionsInput) 
     ]
   )
 
-  const selectAddedProjectRepo = useCallback(
+  const selectAddedFloorRepo = useCallback(
     (nextRepoId: string): void => {
       initialProjectGroupAppliedRef.current = true
       setSelectedProjectGroupId(null)
@@ -235,11 +235,11 @@ export function useBranchStartPointActions(input: BranchStartPointActionsInput) 
   )
 
   return {
-    showProjectRequiredError,
+    showProjectRequiredError: showFloorRequiredError,
     handleSparseSelectPreset,
     handleBaseBranchChange,
     handleBaseBranchPrSelect,
     handleBaseBranchMrSelect,
-    selectAddedProjectRepo
+    selectAddedProjectRepo: selectAddedFloorRepo
   }
 }

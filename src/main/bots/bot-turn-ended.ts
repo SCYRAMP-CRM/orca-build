@@ -1,4 +1,6 @@
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
+import { BOT_WORK_NOTE_TIMEOUT_MS } from './bot-work-record'
 import { botGroupRoomOfSession, markBotGroupRoomUnread } from './bot-group-runtime'
 import type { BotGroupRoomOfSession } from '../runtime/agent-session/lifecycle/structured-agent-session-mobile-attention'
 import type { BotRecentChatsSection } from './bot-recent-chats'
@@ -113,7 +115,31 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
         ),
     groupRoomOf: (sessionId) => botGroupRoomOfSession(runtime, sessionId),
     recentChats: notes.recentChats,
-    unansweredQuestionNote: notes.turnNote,
+    unansweredQuestionNote: async (sessionId, botId, message, clientMessageId) => {
+      const primary = notes.turnNote(sessionId, botId, message, clientMessageId)
+      if (
+        !process.env.ORCA_ENGRAM_BIN?.trim() &&
+        !(await import('../agents/agents-host')).hasAgentsService(runtime)
+      ) {
+        return primary
+      }
+      const shared = import('./engram-context')
+        .then(({ engramTurnNote }) => engramTurnNote(runtime, sessionId, botId, message))
+        .catch(() => null)
+      const [base, extra] = await Promise.all([
+        primary,
+        withTimeout(shared, BOT_WORK_NOTE_TIMEOUT_MS, null)
+      ])
+      if (!extra) {
+        return base
+      }
+      return {
+        get text() {
+          return [base?.text, extra].filter(Boolean).join('\n\n')
+        },
+        given: () => base?.given()
+      }
+    },
     chatsOf: async (bot, sessionId) => {
       const { readBotChats } = await import('../runtime/rpc/methods/bots-chats')
       return readBotChats(runtime, bot, sessionId, true)

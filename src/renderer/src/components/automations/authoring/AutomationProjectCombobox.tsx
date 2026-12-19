@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandInput, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { COMBOBOX_MENU_ROW } from '@/components/new-workspace/type-ahead/type-ahead-combobox-styles'
-import { openManageProjectsSettings } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
+import { openManageFloorsSettings } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { useAppStore } from '@/store/index'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
@@ -17,13 +17,13 @@ import { projectHostCountLabel } from '@/components/host-picker/project-host-cou
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Bot } from '../../../../../shared/bot-types'
 import {
-  getAutomationProjectGroupForRepo,
-  getAutomationProjectGroups,
-  getAutomationProjectRepoDetail,
-  hasMultipleAutomationProjectHosts,
-  getAutomationProjectSelectedSource
+  getAutomationFloorGroupForRepo,
+  getAutomationFloorGroups,
+  getAutomationFloorRepoDetail,
+  hasMultipleAutomationFloorHosts,
+  getAutomationFloorSelectedSource
 } from './automation-project-groups'
-import { AutomationProjectOptionRow } from './AutomationProjectOptionRow'
+import { AutomationFloorOptionRow } from './AutomationProjectOptionRow'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { AutomationBotTargetOptions } from './AutomationBotTargetOptions'
 import { botTargetLabel } from './automation-bot-target-label'
@@ -31,7 +31,7 @@ import type { BotRef } from '@/lib/bot-hosts'
 
 type BotTargetOption = Pick<Bot, 'id' | 'name' | 'avatar' | 'hostId'>
 
-type AutomationProjectComboboxProps = {
+type AutomationFloorComboboxProps = {
   repos: readonly Repo[]
   recordedProject?: { id: string; label: string }
   value: string
@@ -49,7 +49,7 @@ type AutomationProjectComboboxProps = {
 
 const NO_BOTS: readonly BotTargetOption[] = []
 
-export default function AutomationProjectCombobox({
+export default function AutomationFloorCombobox({
   repos,
   recordedProject,
   value,
@@ -61,13 +61,13 @@ export default function AutomationProjectCombobox({
   bots = NO_BOTS,
   selectedBot = null,
   onBotChange,
-  onManageProjects = openManageProjectsSettings
-}: AutomationProjectComboboxProps): React.JSX.Element {
+  onManageProjects = openManageFloorsSettings
+}: AutomationFloorComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [commandValue, setCommandValue] = useState('')
-  const [hostMenuProjectKey, setHostMenuProjectKey] = useState<string | null>(null)
+  const [hostMenuFloorKey, setHostMenuFloorKey] = useState<string | null>(null)
   const hostMenuCloseTimerRef = useRef<number | null>(null)
   const hostMenuHoverRef = useRef<{
     projectKey: string | null
@@ -81,16 +81,16 @@ export default function AutomationProjectCombobox({
   const focusFrameRef = useRef<number | null>(null)
   const mountedRef = useMountedRef()
 
-  const groups = useMemo(() => getAutomationProjectGroups(repos, value), [repos, value])
-  const selectedGroup = getAutomationProjectGroupForRepo(groups, value)
+  const groups = useMemo(() => getAutomationFloorGroups(repos, value), [repos, value])
+  const selectedGroup = getAutomationFloorGroupForRepo(groups, value)
   const recordedChoice =
     recordedProject && !repos.some((repo) => repo.id === recordedProject.id)
       ? recordedProject
       : null
   const selectedRepo =
-    !selectedBot && selectedGroup ? getAutomationProjectSelectedSource(selectedGroup, value) : null
-  const showHostLabels = useMemo(() => hasMultipleAutomationProjectHosts(repos), [repos])
-  const ambiguousProjectNames = useMemo(() => {
+    !selectedBot && selectedGroup ? getAutomationFloorSelectedSource(selectedGroup, value) : null
+  const showHostLabels = useMemo(() => hasMultipleAutomationFloorHosts(repos), [repos])
+  const ambiguousFloorNames = useMemo(() => {
     const counts = new Map<string, number>()
     for (const group of groups) {
       counts.set(group.repo.displayName, (counts.get(group.repo.displayName) ?? 0) + 1)
@@ -153,20 +153,20 @@ export default function AutomationProjectCombobox({
   }, [])
 
   const setHostMenuHover = useCallback(
-    (projectKey: string, region: 'row' | 'content', hovered: boolean) => {
+    (floorKey: string, region: 'row' | 'content', hovered: boolean) => {
       clearHostMenuCloseTimer()
-      if (hostMenuHoverRef.current.projectKey !== projectKey) {
-        hostMenuHoverRef.current = { projectKey, row: false, content: false }
+      if (hostMenuHoverRef.current.projectKey !== floorKey) {
+        hostMenuHoverRef.current = { projectKey: floorKey, row: false, content: false }
       }
       hostMenuHoverRef.current[region] = hovered
       if (hovered) {
-        setHostMenuProjectKey(projectKey)
+        setHostMenuFloorKey(floorKey)
         return
       }
       hostMenuCloseTimerRef.current = window.setTimeout(() => {
         const hover = hostMenuHoverRef.current
-        if (hover.projectKey === projectKey && !hover.row && !hover.content) {
-          setHostMenuProjectKey((current) => (current === projectKey ? null : current))
+        if (hover.projectKey === floorKey && !hover.row && !hover.content) {
+          setHostMenuFloorKey((current) => (current === floorKey ? null : current))
           resetHostMenuHover()
         }
         hostMenuCloseTimerRef.current = null
@@ -186,7 +186,7 @@ export default function AutomationProjectCombobox({
       }
       cancelFocusFrame()
       setQuery('')
-      setHostMenuProjectKey(null)
+      setHostMenuFloorKey(null)
       resetHostMenuHover()
     },
     [cancelFocusFrame, resetHostMenuHover, value]
@@ -197,7 +197,7 @@ export default function AutomationProjectCombobox({
       onValueChange(repoId)
       setOpen(false)
       setQuery('')
-      setHostMenuProjectKey(null)
+      setHostMenuFloorKey(null)
       resetHostMenuHover()
     },
     [onValueChange, resetHostMenuHover]
@@ -278,10 +278,10 @@ export default function AutomationProjectCombobox({
             ref={setInputNode}
             placeholder={
               bots.length > 0
-                ? t('automations.botTarget.search', 'Search bots and projects...')
+                ? t('automations.botTarget.search', 'Search agents and floors...')
                 : t(
                     'auto.components.automations.AutomationProjectCombobox.search',
-                    'Search projects/folders...'
+                    'Search floors/folders...'
                   )
             }
             value={query}
@@ -315,36 +315,34 @@ export default function AutomationProjectCombobox({
                   {bots.length > 0
                     ? t(
                         'automations.botTarget.searchEmpty',
-                        'No bots or projects match your search.'
+                        'No agents or floors match your search.'
                       )
                     : t(
                         'auto.components.automations.AutomationProjectCombobox.empty',
-                        'No projects/folders match your search.'
+                        'No floors/folders match your search.'
                       )}
                 </div>
               ) : null}
               {filteredGroups.map((group) => {
-                const selectedSource = getAutomationProjectSelectedSource(group, value)
-                const selectedProject = group.sources.some((source) => source.id === value)
-                const hasHostMenu = hasMultipleAutomationProjectHosts(group.sources)
+                const selectedSource = getAutomationFloorSelectedSource(group, value)
+                const selectedFloor = group.sources.some((source) => source.id === value)
+                const hasHostMenu = hasMultipleAutomationFloorHosts(group.sources)
                 const hostLabel = showHostLabels ? getRepoHostLabel?.(selectedSource) : null
                 const detail = hasHostMenu
                   ? `${hostLabel?.trim() || getRepoExecutionHostId(selectedSource)} · ${projectHostCountLabel(group.sources.length, t)}`
-                  : getAutomationProjectRepoDetail(selectedSource, hostLabel)
+                  : getAutomationFloorRepoDetail(selectedSource, hostLabel)
                 return (
-                  <AutomationProjectOptionRow
+                  <AutomationFloorOptionRow
                     key={group.projectKey}
                     repo={group.repo}
                     sources={group.sources}
                     selectedSource={selectedSource}
-                    selectedProject={selectedProject}
+                    selectedProject={selectedFloor}
                     highlighted={commandValue === group.repo.id}
                     hasHostMenu={hasHostMenu}
-                    hostMenuOpen={hostMenuProjectKey === group.projectKey}
+                    hostMenuOpen={hostMenuFloorKey === group.projectKey}
                     detail={detail}
-                    showDetail={
-                      Boolean(detail) && ambiguousProjectNames.has(group.repo.displayName)
-                    }
+                    showDetail={Boolean(detail) && ambiguousFloorNames.has(group.repo.displayName)}
                     showHostLabels={showHostLabels}
                     getRepoHostLabel={getRepoHostLabel}
                     onHighlight={() => setCommandValue(group.repo.id)}
@@ -352,7 +350,7 @@ export default function AutomationProjectCombobox({
                       setHostMenuHover(group.projectKey, region, hovered)
                     }
                     onHostMenuOpenChange={(nextOpen) =>
-                      setHostMenuProjectKey(nextOpen ? group.projectKey : null)
+                      setHostMenuFloorKey(nextOpen ? group.projectKey : null)
                     }
                     onSelect={handleSelect}
                   />
@@ -378,11 +376,11 @@ export default function AutomationProjectCombobox({
                   {isAdding
                     ? t(
                         'auto.components.automations.AutomationProjectCombobox.adding',
-                        'Adding project…'
+                        'Adding floor…'
                       )
                     : t(
                         'auto.components.automations.AutomationProjectCombobox.addProject',
-                        'Add project'
+                        'Add floor'
                       )}
                 </span>
               </button>
@@ -403,7 +401,7 @@ export default function AutomationProjectCombobox({
                 <span>
                   {t(
                     'auto.components.new.workspace.ProjectCombobox.manageProjects',
-                    'Manage projects'
+                    'Manage floors'
                   )}
                 </span>
               </button>

@@ -14,7 +14,7 @@ import {
   FolderWorkspaceDeleteArgs,
   FolderWorkspaceGetArgs,
   FolderWorkspaceUpdateArgs,
-  parseProjectGroupIpcArgs
+  parseFloorGroupIpcArgs
 } from './repo-ipc-arg-schemas'
 import {
   visibleFolderWorkspace,
@@ -22,7 +22,7 @@ import {
 } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
 import {
   isLocalWslMoveRow,
-  shouldDropWslMoveProjectUpdate
+  shouldDropWslMoveFloorUpdate
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
 export function registerFolderWorkspaceHandlers(
@@ -34,7 +34,7 @@ export function registerFolderWorkspaceHandlers(
   ipcMain.handle('folderWorkspaces:list', (): FolderWorkspace[] => visibleFolderWorkspaces(store))
 
   ipcMain.handle('folderWorkspaces:get', (_event, rawArgs: unknown): FolderWorkspace | null => {
-    const args = parseProjectGroupIpcArgs(
+    const args = parseFloorGroupIpcArgs(
       FolderWorkspaceGetArgs,
       rawArgs,
       'invalid_folder_workspace_get_args'
@@ -43,18 +43,18 @@ export function registerFolderWorkspaceHandlers(
   })
 
   ipcMain.handle('folderWorkspaces:getPathStatus', async (_event, rawArgs: unknown) => {
-    const args = parseProjectGroupIpcArgs(
+    const args: FolderWorkspacePathStatusRequest = parseFloorGroupIpcArgs(
       FolderWorkspacePathStatusArgs,
       rawArgs,
       'invalid_folder_workspace_path_status_args'
-    ) as FolderWorkspacePathStatusRequest
+    )
     const { getFolderWorkspacePathStatus } =
       await import('../../project-groups/folder-workspace-path-status')
     return getFolderWorkspacePathStatus(store, args)
   })
 
   ipcMain.handle('folderWorkspaces:create', async (_event, rawArgs: unknown) => {
-    const args = parseProjectGroupIpcArgs(
+    const args = parseFloorGroupIpcArgs(
       FolderWorkspaceCreateArgs,
       rawArgs,
       'invalid_folder_workspace_create_args'
@@ -69,7 +69,7 @@ export function registerFolderWorkspaceHandlers(
   ipcMain.handle(
     'folderWorkspaces:update',
     async (_event, rawArgs: unknown): Promise<FolderWorkspace | null> => {
-      const args = parseProjectGroupIpcArgs(
+      const args = parseFloorGroupIpcArgs(
         FolderWorkspaceUpdateArgs,
         rawArgs,
         'invalid_folder_workspace_update_args'
@@ -79,7 +79,7 @@ export function registerFolderWorkspaceHandlers(
       if (
         existing &&
         isLocalWslMoveRow(existing) &&
-        shouldDropWslMoveProjectUpdate(store, ref, args.updates)
+        shouldDropWslMoveFloorUpdate(store, ref, args.updates)
       ) {
         return existing
       }
@@ -91,7 +91,7 @@ export function registerFolderWorkspaceHandlers(
         if (!workspace) {
           return null
         }
-        const projectGroups = store.getProjectGroups()
+        const floorGroups = store.getProjectGroups()
         const { assertFolderWorkspacePathUsable, getFolderWorkspacePathStatusForPath } =
           await import('../../project-groups/folder-workspace-path-status')
         const status = await getFolderWorkspacePathStatusForPath({
@@ -99,9 +99,9 @@ export function registerFolderWorkspaceHandlers(
           projectGroupId: workspace.projectGroupId,
           connectionId:
             workspace.connectionId ??
-            projectGroups.find((entry) => entry.id === workspace.projectGroupId)?.connectionId ??
+            floorGroups.find((entry) => entry.id === workspace.projectGroupId)?.connectionId ??
             null,
-          projectGroups,
+          projectGroups: floorGroups,
           repos: store.getRepos()
         })
         assertFolderWorkspacePathUsable(status)
@@ -124,7 +124,7 @@ export function registerFolderWorkspaceHandlers(
       archiveHookOverride?: ArchiveHookOverride
       archiveHookSkipped?: ArchiveHookSkipped
     }> => {
-      const args = parseProjectGroupIpcArgs(
+      const args = parseFloorGroupIpcArgs(
         FolderWorkspaceDeleteArgs,
         rawArgs,
         'invalid_folder_workspace_delete_args'

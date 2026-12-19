@@ -37,7 +37,7 @@ type Reference = Map<string, Map<string, Map<string, string | undefined>>>
 
 type Step = { label: string; command?: LayoutCommand; transition?: LayoutTransition }
 
-function project(model: WorkspaceLayoutModel) {
+function floor(model: WorkspaceLayoutModel) {
   return Object.fromEntries(
     WORKSPACES.map((key) => {
       const tabs = (model.workspaces[key]?.tabs ?? []).flatMap((tab) =>
@@ -381,12 +381,12 @@ function runSeed(seed: number): string[] {
     } else if (op === 'reopen') {
       harness.reopen()
     }
-    expect(project(harness.model), `seed ${seed}:\n${harness.log.join('\n')}`).toEqual(
+    expect(floor(harness.model), `seed ${seed}:\n${harness.log.join('\n')}`).toEqual(
       expected(harness.reference)
     )
   }
   harness.reopen()
-  expect(project(harness.model), `seed ${seed}, after reopen:\n${harness.log.join('\n')}`).toEqual(
+  expect(floor(harness.model), `seed ${seed}, after reopen:\n${harness.log.join('\n')}`).toEqual(
     expected(harness.reference)
   )
   return harness.log

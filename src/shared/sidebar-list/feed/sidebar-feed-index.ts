@@ -205,7 +205,7 @@ export function rankSidebarFeedWorktrees(
 }
 
 /** Keep prior Recent stamps for existing rows during project recency hold; new rows retain live stamps. */
-export function withHeldProjectRecency(
+export function withHeldFloorRecency(
   live: SidebarFeedIndex,
   heldFrom: SidebarFeedIndex
 ): SidebarFeedIndex {

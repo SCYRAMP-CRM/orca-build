@@ -1,8 +1,8 @@
 import type { AppState } from '@/store/types'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 import { cloneDefaultWorkspaceStatuses } from '../../../../../../shared/workspace/status/workspace-statuses'
@@ -34,12 +34,12 @@ export function buildSidebarRowPlan(
   _collapsedGroups: Set<string>,
   repoOrder?: Map<string, number>,
   workspaceStatuses: readonly WorkspaceStatusDefinition[] = cloneDefaultWorkspaceStatuses(),
-  projectOrderBy: ProjectOrderBy = 'manual',
+  floorOrderBy: FloorOrderBy = 'manual',
   lineageById: Record<string, WorktreeLineage> = {},
   worktreeMap = new Map<string, Worktree>(worktrees.map((worktree) => [worktree.id, worktree])),
   nestLineage = false,
   settings?: AppState['settings'],
-  projectGroups: readonly ProjectGroup[] = [],
+  floorGroups: readonly FloorGroup[] = [],
   placeholderRepoIds: ReadonlySet<string> = new Set(),
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map(),
   newExternalWorktreesInboxByRepo: ReadonlyMap<
@@ -47,7 +47,7 @@ export function buildSidebarRowPlan(
     NewExternalWorktreesInboxCandidate
   > = new Map(),
   pendingCreations: readonly PendingCreationRef[] = [],
-  projectGrouping?: ProjectGroupingModel,
+  floorGrouping?: ProjectGroupingModel,
   folderWorkspaces: readonly FolderWorkspace[] = [],
   hostLabelById?: ReadonlyMap<string, string>,
   defaultHostId: ExecutionHostId = LOCAL_EXECUTION_HOST_ID,
@@ -63,16 +63,16 @@ export function buildSidebarRowPlan(
     prGroupOf: createSidebarPRGroupReader(repoMap, prCache),
     repoOrder,
     workspaceStatuses,
-    projectOrderBy,
+    projectOrderBy: floorOrderBy,
     lineageById,
     worktreeMap,
     nestLineage,
-    projectGroups,
+    projectGroups: floorGroups,
     placeholderRepoIds,
     importedWorktreesByRepo,
     newExternalWorktreesInboxByRepo,
     pendingCreations,
-    projectGrouping,
+    projectGrouping: floorGrouping,
     folderWorkspaces,
     hostLabelById,
     defaultHostId,

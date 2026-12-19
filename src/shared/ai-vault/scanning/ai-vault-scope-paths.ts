@@ -2,14 +2,14 @@ import {
   isRuntimePathAbsolute,
   normalizeRuntimePathForComparison
 } from '../../file-access/cross-platform-path'
-import type { ProjectHostSetup } from '../../project/project-types'
+import type { FloorHostSetup } from '../../project/project-types'
 import type { AiVaultScope } from '../contracts/ai-vault-types'
 import type { Worktree } from '../../worktree/types'
 import { splitWorktreeIdForFilesystem } from '../../worktree/id'
 import { toAiVaultProjectKey } from './ai-vault-project-key'
 
 /** The setup facts a project scope reads; clients without the full projection pass just these. */
-type ScopeProjectSetup = Pick<ProjectHostSetup, 'projectId' | 'repoId' | 'path'>
+type ScopeProjectSetup = Pick<FloorHostSetup, 'projectId' | 'repoId' | 'path'>
 
 export function deriveAiVaultWorkspaceScopePaths(
   activeWorktree: Pick<Worktree, 'id' | 'path' | 'priorWorktreeIds' | 'repoId'> | null,

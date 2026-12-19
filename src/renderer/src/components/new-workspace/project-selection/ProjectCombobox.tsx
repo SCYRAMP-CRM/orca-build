@@ -1,38 +1,38 @@
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { isWithinAddProjectMenu } from '@/components/sidebar/project-admission/menu/add-project-menu-dom'
+import { isWithinAddFloorMenu } from '@/components/sidebar/project-admission/menu/add-project-menu-dom'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  getAmbiguousProjectOptionIds,
-  rankProjectOptions,
-  sectionProjectOptions
+  getAmbiguousFloorOptionIds,
+  rankFloorOptions,
+  sectionFloorOptions
 } from './project-combobox-matching'
 import {
-  focusCascadedAddProjectMenuFirstItem,
-  ProjectComboboxAddProjectOption,
-  type ProjectComboboxAddProjectMenu
+  focusCascadedAddFloorMenuFirstItem,
+  FloorComboboxAddFloorOption,
+  type FloorComboboxAddFloorMenu
 } from './ProjectComboboxAddProjectOption'
-import { ProjectOptionMark, ProjectOptionRow } from './ProjectComboboxRow'
-import { useRecentProjectIds } from './use-recent-project-ids'
+import { FloorOptionMark, FloorOptionRow } from './ProjectComboboxRow'
+import { useRecentFloorIds } from './use-recent-project-ids'
 import { isWithinComboboxRoot, useTypeAheadCombobox } from '../type-ahead/use-type-ahead-combobox'
 import {
   COMBOBOX_FIELD_SHELL,
   COMBOBOX_POPOVER_SURFACE
 } from '../type-ahead/type-ahead-combobox-styles'
 
-type ProjectComboboxProps = {
-  options: readonly NewWorkspaceProjectOption[]
+type FloorComboboxProps = {
+  options: readonly NewWorkspaceFloorOption[]
   value: string | null
-  onValueChange: (projectId: string) => void
-  onValueSelected?: (projectId: string) => void
+  onValueChange: (floorId: string) => void
+  onValueSelected?: (floorId: string) => void
   onAddProject?: () => void
   onManageProjects?: () => void
-  addProjectMenu?: ProjectComboboxAddProjectMenu
+  addProjectMenu?: FloorComboboxAddFloorMenu
   placeholder?: string
   triggerClassName?: string
   invalid?: boolean
@@ -48,13 +48,13 @@ function preventInsideControlDismiss(event: {
   target: EventTarget | null
   preventDefault: () => void
 }): void {
-  if (isWithinComboboxRoot(event.target, ROOT_ATTRIBUTE) || isWithinAddProjectMenu(event.target)) {
+  if (isWithinComboboxRoot(event.target, ROOT_ATTRIBUTE) || isWithinAddFloorMenu(event.target)) {
     event.preventDefault()
   }
 }
 
 /** Use one search field and one shared pointer/keyboard cursor; pin Add project so empty/long lists keep it reachable. */
-export default function ProjectCombobox({
+export default function FloorCombobox({
   options,
   value,
   onValueChange,
@@ -66,27 +66,25 @@ export default function ProjectCombobox({
   triggerClassName,
   invalid = false,
   describedBy
-}: ProjectComboboxProps): React.JSX.Element {
+}: FloorComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const [tooltipOpen, setTooltipOpen] = useState(false)
   const [cascadeOpen, setCascadeOpen] = useState(false)
   const [cascadeAutoFocus, setCascadeAutoFocus] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
-  const recentIds = useRecentProjectIds()
-  const hasAddProjectRow = Boolean(onAddProject || addProjectMenu)
-  const hasManageProjectsRow = Boolean(onManageProjects)
+  const recentIds = useRecentFloorIds()
+  const hasAddFloorRow = Boolean(onAddProject || addProjectMenu)
+  const hasManageFloorsRow = Boolean(onManageProjects)
   // Derive keys from the displayed sections: folder grouping changes raw rank order, so keyboard selection must follow what users see.
   const deriveRowKeys = useCallback(
     (query: string): string[] => [
-      ...sectionProjectOptions(
-        rankProjectOptions(options, query, recentIds),
-        query,
-        recentIds
-      ).flatMap((section) => section.items.map((match) => match.option.id)),
-      ...(hasAddProjectRow ? [ADD_PROJECT_KEY] : []),
-      ...(hasManageProjectsRow ? [MANAGE_PROJECTS_KEY] : [])
+      ...sectionFloorOptions(rankFloorOptions(options, query, recentIds), query, recentIds).flatMap(
+        (section) => section.items.map((match) => match.option.id)
+      ),
+      ...(hasAddFloorRow ? [ADD_PROJECT_KEY] : []),
+      ...(hasManageFloorsRow ? [MANAGE_PROJECTS_KEY] : [])
     ],
-    [hasAddProjectRow, hasManageProjectsRow, options, recentIds]
+    [hasAddFloorRow, hasManageFloorsRow, options, recentIds]
   )
   const {
     query,
@@ -119,14 +117,14 @@ export default function ProjectCombobox({
   )
 
   const matches = useMemo(
-    () => rankProjectOptions(options, query, recentIds),
+    () => rankFloorOptions(options, query, recentIds),
     [options, query, recentIds]
   )
   const sections = useMemo(
-    () => sectionProjectOptions(matches, query, recentIds),
+    () => sectionFloorOptions(matches, query, recentIds),
     [matches, query, recentIds]
   )
-  const ambiguous = useMemo(() => getAmbiguousProjectOptionIds(options), [options])
+  const ambiguous = useMemo(() => getAmbiguousFloorOptionIds(options), [options])
   const selected = options.find((option) => option.id === value) ?? null
   const committed = selected !== null && query.length === 0
 
@@ -168,7 +166,7 @@ export default function ProjectCombobox({
         event.preventDefault()
         setCascadeAutoFocus(true)
         if (cascadeOpen) {
-          focusCascadedAddProjectMenuFirstItem()
+          focusCascadedAddFloorMenuFirstItem()
         } else {
           setCascadeOpen(true)
         }
@@ -231,7 +229,7 @@ export default function ProjectCombobox({
               )}
             >
               <span className="flex w-4 shrink-0 items-center justify-center">
-                {committed && selected ? <ProjectOptionMark option={selected} /> : null}
+                {committed && selected ? <FloorOptionMark option={selected} /> : null}
               </span>
               <div className="relative min-w-0 flex-1 overflow-hidden">
                 <ImeInput
@@ -239,7 +237,7 @@ export default function ProjectCombobox({
                   type="text"
                   role="combobox"
                   data-project-combobox-root="true"
-                  aria-label={t('auto.components.new.workspace.ProjectCombobox.label', 'Project')}
+                  aria-label={t('auto.components.new.workspace.ProjectCombobox.label', 'Floor')}
                   aria-expanded={open}
                   aria-controls={listId}
                   aria-autocomplete="list"
@@ -260,7 +258,7 @@ export default function ProjectCombobox({
                       next instanceof Element &&
                       !isWithinComboboxRoot(next, ROOT_ATTRIBUTE) &&
                       !contentRef.current?.contains(next) &&
-                      !isWithinAddProjectMenu(next)
+                      !isWithinAddFloorMenu(next)
                     ) {
                       close()
                     }
@@ -285,7 +283,7 @@ export default function ProjectCombobox({
                 tabIndex={-1}
                 aria-label={t(
                   'auto.components.new.workspace.ProjectCombobox.browse',
-                  'Browse projects'
+                  'Browse floors'
                 )}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={(event) => {
@@ -331,7 +329,7 @@ export default function ProjectCombobox({
           <div
             id={listId}
             role="listbox"
-            aria-label={t('auto.components.new.workspace.ProjectCombobox.listLabel', 'Projects')}
+            aria-label={t('auto.components.new.workspace.ProjectCombobox.listLabel', 'Floors')}
             className="flex min-h-0 flex-col"
           >
             {/* Presentation preserves listbox ownership through this scrolling wrapper. */}
@@ -346,11 +344,11 @@ export default function ProjectCombobox({
                   {options.length === 0
                     ? t(
                         'auto.components.new.workspace.ProjectCombobox.noProjects',
-                        'No projects yet.'
+                        'No floors yet.'
                       )
                     : t(
                         'auto.components.new.workspace.ProjectCombobox.empty',
-                        'No projects match your search.'
+                        'No floors match your search.'
                       )}
                 </p>
               ) : null}
@@ -366,7 +364,7 @@ export default function ProjectCombobox({
                     </div>
                   ) : null}
                   {section.items.map((scored) => (
-                    <ProjectOptionRow
+                    <FloorOptionRow
                       key={scored.option.id}
                       option={scored.option}
                       nameHits={scored.nameHits}
@@ -385,7 +383,7 @@ export default function ProjectCombobox({
                 </div>
               ))}
             </div>
-            <ProjectComboboxAddProjectOption
+            <FloorComboboxAddFloorOption
               optionId={armedKey === ADD_PROJECT_KEY ? `${listId}-armed` : undefined}
               armed={armedKey === ADD_PROJECT_KEY}
               manageOptionId={armedKey === MANAGE_PROJECTS_KEY ? `${listId}-armed` : undefined}

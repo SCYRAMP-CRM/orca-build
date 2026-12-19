@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Upload, Variable } from 'lucide-react'
 import { toast } from 'sonner'
-import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../../shared/project/project-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import {
@@ -11,23 +11,20 @@ import {
 } from '../../section-layout/SettingsGroup'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { PROJECT_ENV_NAME_RE, parseDotenvBlock } from './parse-dotenv-block'
-import { ProjectEnvVarAddRow } from './ProjectEnvVarAddRow'
-import { ProjectEnvVarRow } from './ProjectEnvVarRow'
+import { FloorEnvVarAddRow } from './ProjectEnvVarAddRow'
+import { FloorEnvVarRow } from './ProjectEnvVarRow'
 
-type ProjectEnvVarsSectionProps = {
-  project: Project | null
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+type FloorEnvVarsSectionProps = {
+  project: Floor | null
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   forceVisible?: boolean
 }
 
-export function ProjectEnvVarsSection({
+export function FloorEnvVarsSection({
   project,
   updateProject,
   forceVisible = false
-}: ProjectEnvVarsSectionProps): React.JSX.Element | null {
+}: FloorEnvVarsSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const [adding, setAdding] = useState(false)
   const [newKey, setNewKey] = useState('')
@@ -39,19 +36,19 @@ export function ProjectEnvVarsSection({
   const keyInputRef = useRef<HTMLInputElement>(null)
   const valueInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const latestProjectRef = useRef(project)
-  const updateProjectRef = useRef(updateProject)
+  const latestFloorRef = useRef(project)
+  const updateFloorRef = useRef(updateProject)
 
   useEffect(() => {
-    latestProjectRef.current = project
-    updateProjectRef.current = updateProject
+    latestFloorRef.current = project
+    updateFloorRef.current = updateProject
   }, [project, updateProject])
 
   const saveEnvVarsWithTransform = async (
     transform: (currentEnvVars: Record<string, string>) => Record<string, string>
   ): Promise<void> => {
-    const latest = latestProjectRef.current
-    const updater = updateProjectRef.current
+    const latest = latestFloorRef.current
+    const updater = updateFloorRef.current
     if (!latest || !updater) {
       return
     }
@@ -72,7 +69,7 @@ export function ProjectEnvVarsSection({
       )
       return
     }
-    const latestEnv = latestProjectRef.current?.config?.envVars ?? {}
+    const latestEnv = latestFloorRef.current?.config?.envVars ?? {}
     const previousByKey = new Map<string, string | undefined>()
     for (const [key] of parsed) {
       previousByKey.set(key, Object.hasOwn(latestEnv, key) ? latestEnv[key] : undefined)
@@ -290,7 +287,7 @@ export function ProjectEnvVarsSection({
           <>
             <SettingsGroupScrollRows rowCount={entries.length} label={sectionTitle}>
               {entries.map(([key, value]) => (
-                <ProjectEnvVarRow
+                <FloorEnvVarRow
                   key={key}
                   envKey={key}
                   value={value}
@@ -314,7 +311,7 @@ export function ProjectEnvVarsSection({
             </SettingsGroupScrollRows>
 
             {adding ? (
-              <ProjectEnvVarAddRow
+              <FloorEnvVarAddRow
                 newKey={newKey}
                 newValue={newValue}
                 isSaving={savingKey === '__add__'}

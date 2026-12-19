@@ -6,7 +6,7 @@ import type { Translate } from '@/i18n/use-translate'
 export function sshHostServerReassurance(host: string, t: Translate = translate): string {
   return t(
     'auto.components.settings.sshHostServer.reassurance',
-    'Runs on {{host}}, reached over your own SSH connection. Your code and files stay where they are. Only Orca’s list of projects, tabs and terminals moves to {{host}}.',
+    'Runs on {{host}}, reached over your own SSH connection. Your code and files stay where they are. Only Orca’s list of floors, tabs and terminals moves to {{host}}.',
     { host }
   )
 }

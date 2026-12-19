@@ -46,8 +46,8 @@ vi.mock('./markdown-documents', () => ({ listMarkdownDocuments: vi.fn(async () =
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the gate reads no store field once project options are mocked.
 const store = {} as RuntimeStore
-const stoppedProject = '\\\\wsl.localhost\\Ubuntu\\home\\qa\\src\\proj'
-const driveProject = 'C:\\src\\proj'
+const stoppedFloor = '\\\\wsl.localhost\\Ubuntu\\home\\qa\\src\\proj'
+const driveFloor = 'C:\\src\\proj'
 const stoppedHint = "WSL distro 'Ubuntu' is not running. Open a terminal in it to start it."
 
 afterEach(() => {
@@ -56,34 +56,25 @@ afterEach(() => {
 
 describe('file listing for a WSL project whose distro is stopped', () => {
   it('lists nothing and says the distro is stopped, without running rg (the "+" menu search)', async () => {
-    await expect(listQuickOpenFiles(stoppedProject, store)).rejects.toThrow(stoppedHint)
+    await expect(listQuickOpenFiles(stoppedFloor, store)).rejects.toThrow(stoppedHint)
     expect(spawnBundledRipgrep).not.toHaveBeenCalled()
   })
 
   it('searches no paths and runs no rg (quick open path search)', async () => {
     await expect(
-      searchQuickOpenFilePaths(stoppedProject, store, { query: 'readme', limit: 20 })
+      searchQuickOpenFilePaths(stoppedFloor, store, { query: 'readme', limit: 20 })
     ).rejects.toThrow(stoppedHint)
     expect(spawnBundledRipgrep).not.toHaveBeenCalled()
   })
 
   // Host rg reads a Windows drive root; only a symlink-following listing runs in the guest.
   it('still lists a Windows-drive project whose runtime distro is stopped', async () => {
-    await listQuickOpenFiles(driveProject, store).catch(() => {})
+    await listQuickOpenFiles(driveFloor, store).catch(() => {})
     expect(spawnBundledRipgrep).toHaveBeenCalled()
     await expect(
-      listQuickOpenFiles(
-        driveProject,
-        store,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        {
-          followSymlinks: true
-        }
-      )
+      listQuickOpenFiles(driveFloor, store, undefined, undefined, undefined, undefined, undefined, {
+        followSymlinks: true
+      })
     ).rejects.toThrow(stoppedHint)
   })
 
@@ -97,10 +88,10 @@ describe('file listing for a WSL project whose distro is stopped', () => {
     const search = handlers.get('fs:search')
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler never reads the event for a refused search.
     const event = { sender: { id: 1 } } as never
-    await expect(search?.(event, { rootPath: stoppedProject, query: 'todo' })).rejects.toThrow(
+    await expect(search?.(event, { rootPath: stoppedFloor, query: 'todo' })).rejects.toThrow(
       stoppedHint
     )
-    await search?.(event, { rootPath: driveProject, query: 'todo' })
+    await search?.(event, { rootPath: driveFloor, query: 'todo' })
     expect(runBundledRipgrepTextSearch).toHaveBeenCalledTimes(1)
   })
 
@@ -110,9 +101,9 @@ describe('file listing for a WSL project whose distro is stopped', () => {
       resolveAuthorizedPath: async (path) => path
     })
     await expect(
-      provider.search({ rootPath: stoppedProject, query: 'todo', maxResults: 10 })
+      provider.search({ rootPath: stoppedFloor, query: 'todo', maxResults: 10 })
     ).rejects.toThrow(stoppedHint)
-    await expect(provider.listMarkdownDocuments(stoppedProject)).rejects.toThrow(stoppedHint)
+    await expect(provider.listMarkdownDocuments(stoppedFloor)).rejects.toThrow(stoppedHint)
     expect(runBundledRipgrepTextSearch).not.toHaveBeenCalled()
     expect(listMarkdownDocuments).not.toHaveBeenCalled()
   })

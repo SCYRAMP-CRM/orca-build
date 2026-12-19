@@ -10,7 +10,7 @@ import type {
   AgentModelCatalogServiceDeps
 } from '../../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import {
-  agentReadsProjectModelConfig,
+  agentReadsFloorModelConfig,
   workspaceMayOverrideDefaultModel
 } from '../../../native-chat/agent-model-catalog/agent-project-model-override'
 import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
@@ -98,7 +98,7 @@ export async function modelCatalogHostDeps(input: {
       recordWorkspacePath: async (record) =>
         agentSessionPinnedLaunchDirectory(record) ??
         (await deps.resolveWorkspacePath(record.location.workspaceId).catch(() => null)),
-      agentReadsProjectModelConfig,
+      agentReadsFloorModelConfig: agentReadsFloorModelConfig,
       workspaceMayOverrideDefaultModel,
       hasChatRecords: (agent) =>
         input.store.listConversations().some((record) => record.provider === agent),

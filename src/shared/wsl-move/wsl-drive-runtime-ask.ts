@@ -1,12 +1,12 @@
 // Once-only ask for Windows-drive projects running in WSL (bridge going away); reads saved state only, never wsl.exe.
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
-import { resolveProjectExecutionRuntime } from '../execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../execution-host/project-execution-runtime'
 import {
   normalizeGlobalWindowsRuntimeDefault,
   type GlobalWindowsRuntimeDefault
 } from '../execution-host/project-runtime-preference'
 import { parseWslUncPath } from '../file-access/wsl-paths'
-import type { Project } from '../project/project-types'
+import type { Floor } from '../project/project-types'
 import type { Repo } from '../repository/repo-types'
 
 /** "Not now" holds every one of these asks back this long. */
@@ -32,7 +32,7 @@ export type WslDriveRuntimeAskSettings = WslDriveRuntimeAskSetting & {
   localWindowsRuntimeDefault?: GlobalWindowsRuntimeDefault
 }
 
-export type WslDriveRuntimeAskProject = {
+export type WslDriveRuntimeAskFloor = {
   projectId: string
   displayName: string
   /** Null when the WSL runtime names no distro (a global default left without one). */
@@ -45,8 +45,8 @@ export type WslDriveRuntimeAskProject = {
   otherDistro: string | null
 }
 
-export type AskProject = Pick<
-  Project,
+export type AskFloor = Pick<
+  Floor,
   'id' | 'displayName' | 'sourceRepoIds' | 'localWindowsRuntimePreference'
 >
 export type AskRepo = Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'> &
@@ -92,14 +92,14 @@ export function wslDriveRuntimeAskSnoozed(
 
 /** The WSL distro the project runs in (null: none named), or undefined when it isn't WSL. */
 export function wslDistroOf(
-  project: AskProject,
+  floor: AskFloor,
   globalDefault: GlobalWindowsRuntimeDefault | undefined
 ): string | null | undefined {
   // No WSL facts are passed in, so a missing distro can't make this read as Windows.
-  const resolution = resolveProjectExecutionRuntime({
+  const resolution = resolveFloorExecutionRuntime({
     appPlatform: 'win32',
-    projectId: project.id,
-    projectRuntimePreference: project.localWindowsRuntimePreference,
+    projectId: floor.id,
+    projectRuntimePreference: floor.localWindowsRuntimePreference,
     globalWindowsRuntimeDefault: globalDefault
   })
   if (resolution.status === 'repair-required') {
@@ -109,23 +109,23 @@ export function wslDistroOf(
 }
 
 /** Projects to ask about: every folder on a local Windows drive, runtime WSL, no "Not now" holding. */
-export function wslDriveRuntimeAskProjects(input: {
+export function wslDriveRuntimeAskFloors(input: {
   isWindows: boolean
-  projects: readonly AskProject[]
+  projects: readonly AskFloor[]
   repos: readonly AskRepo[]
   driveShares: DriveShares
   settings: WslDriveRuntimeAskSettings | null | undefined
   now: number
   worktreePathsByRepo?: Readonly<Record<string, readonly string[]>>
-}): WslDriveRuntimeAskProject[] {
+}): WslDriveRuntimeAskFloor[] {
   if (!input.isWindows || !input.settings || wslDriveRuntimeAskSnoozed(input.settings, input.now)) {
     return []
   }
   const reposById = new Map(input.repos.map((repo) => [repo.id, repo]))
-  const asks: WslDriveRuntimeAskProject[] = []
-  for (const project of input.projects) {
+  const asks: WslDriveRuntimeAskFloor[] = []
+  for (const floor of input.projects) {
     // Other hosts' repos don't follow this computer's runtime, so only local ones count.
-    const local = project.sourceRepoIds
+    const local = floor.sourceRepoIds
       .map((id) => reposById.get(id))
       .filter(
         (repo): repo is AskRepo =>
@@ -137,12 +137,12 @@ export function wslDriveRuntimeAskProjects(input: {
     if (onDrive.length === 0 || onDrive.length + inWsl.length !== local.length) {
       continue
     }
-    const distro = wslDistroOf(project, input.settings.localWindowsRuntimeDefault)
+    const distro = wslDistroOf(floor, input.settings.localWindowsRuntimeDefault)
     if (distro !== undefined) {
       const remote = onDrive.find((repo) => repo.gitRemoteIdentity?.remoteUrl)?.gitRemoteIdentity
       asks.push({
-        projectId: project.id,
-        displayName: project.displayName,
+        projectId: floor.id,
+        displayName: floor.displayName,
         distro,
         cloneUrl: remote?.remoteUrl ?? null,
         hasWslFolder: inWsl.length > 0,
@@ -177,7 +177,7 @@ function otherInferredDistro(
 /** Non-C: letters worth classifying: only local repos of projects that run in WSL, and none while "Not now" holds. */
 export function wslDriveRuntimeAskDriveLetters(input: {
   isWindows: boolean
-  projects: readonly AskProject[]
+  projects: readonly AskFloor[]
   repos: readonly AskRepo[]
   settings: WslDriveRuntimeAskSettings | null | undefined
   now: number
@@ -187,11 +187,11 @@ export function wslDriveRuntimeAskDriveLetters(input: {
   }
   const reposById = new Map(input.repos.map((repo) => [repo.id, repo]))
   const letters = new Set<string>()
-  for (const project of input.projects) {
-    if (wslDistroOf(project, input.settings.localWindowsRuntimeDefault) === undefined) {
+  for (const floor of input.projects) {
+    if (wslDistroOf(floor, input.settings.localWindowsRuntimeDefault) === undefined) {
       continue
     }
-    for (const id of project.sourceRepoIds) {
+    for (const id of floor.sourceRepoIds) {
       const repo = reposById.get(id)
       const letter = repo ? DRIVE_PATH.exec(repo.path)?.[1]?.toUpperCase() : undefined
       if (
@@ -210,7 +210,7 @@ export function wslDriveRuntimeAskDriveLetters(input: {
 /** Conflicts that still hold the global ask back: only ones with a card of their own, not yet answered. */
 export function blockingGlobalConflicts(
   conflicts: readonly string[],
-  askable: readonly WslDriveRuntimeAskProject[],
+  askable: readonly WslDriveRuntimeAskFloor[],
   settings: WslDriveRuntimeAskSettings | null | undefined
 ): string[] {
   const answered = settings?.wslDriveRuntimeAsk?.answeredProjectIds ?? []
@@ -222,13 +222,13 @@ export function blockingGlobalConflicts(
 /** Records an answer to a project's card, dropping answers for projects since removed; the rest is kept. */
 export function markWslDriveRuntimeAskAnswered(
   state: WslDriveRuntimeAskState | undefined,
-  projectId: string,
-  liveProjectIds: readonly string[]
+  floorId: string,
+  liveFloorIds: readonly string[]
 ): WslDriveRuntimeAskState {
   const kept = (state?.answeredProjectIds ?? []).filter(
-    (id) => id !== projectId && liveProjectIds.includes(id)
+    (id) => id !== floorId && liveFloorIds.includes(id)
   )
-  return { ...state, answeredProjectIds: [...kept, projectId] }
+  return { ...state, answeredProjectIds: [...kept, floorId] }
 }
 
 /** Whether to ask about a WSL global default: only once a Windows-drive project runs in WSL, so a WSL-only setup is never asked. */
@@ -237,7 +237,7 @@ export function wslDriveRuntimeAsksGlobalDefault(input: {
   settings: WslDriveRuntimeAskSettings | null | undefined
   now: number
   /** From wslDriveRuntimeAskProjects: local Windows-drive projects that run in WSL. */
-  askable: readonly WslDriveRuntimeAskProject[]
+  askable: readonly WslDriveRuntimeAskFloor[]
 }): boolean {
   if (
     !input.isWindows ||

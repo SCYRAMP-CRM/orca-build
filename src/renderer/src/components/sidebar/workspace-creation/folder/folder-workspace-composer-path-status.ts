@@ -7,12 +7,12 @@ import {
   getFolderWorkspacePathStatusTitle
 } from '@/lib/workspace/paths/folder-workspace-path-status'
 import { isConfirmedStaleFolderPathStatus } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { recomputeOn } from '@/lib/recompute-on'
 import { useTranslate } from '@/i18n/use-translate'
 
 export function useFolderWorkspaceComposerPathStatus(
-  projectGroup: ProjectGroup | null,
+  floorGroup: FloorGroup | null,
   open: boolean,
   runtimeEnvironmentId: string | null
 ): {
@@ -34,9 +34,8 @@ export function useFolderWorkspaceComposerPathStatus(
     }))
   )
   const pathStatusRequest = useMemo(
-    () =>
-      projectGroup ? { scope: 'project-group' as const, projectGroupId: projectGroup.id } : null,
-    [projectGroup]
+    () => (floorGroup ? { scope: 'project-group' as const, projectGroupId: floorGroup.id } : null),
+    [floorGroup]
   )
   const cacheExpiryTick = useFolderWorkspacePathStatusCacheExpiryTick(folderWorkspacePathStatuses)
   const activePathStatusRefreshIdRef = useRef(0)
@@ -167,10 +166,10 @@ export function useFolderWorkspaceComposerPathStatus(
     displayPathStatus?.exists === false
       ? getFolderWorkspacePathStatusTitle(displayPathStatus, t)
       : null
-  const pathStatusProjectError =
+  const pathStatusFloorError =
     title && displayPathStatus
       ? `${title}. ${getFolderWorkspacePathStatusDescription(displayPathStatus, t)}`
       : null
 
-  return { pathStatusBlocksCreate, pathStatusProjectError }
+  return { pathStatusBlocksCreate, pathStatusProjectError: pathStatusFloorError }
 }

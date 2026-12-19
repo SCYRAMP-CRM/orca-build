@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 import {
   folderWorkspaceToWorktree,
@@ -13,7 +13,7 @@ import {
   composeWorktreeHostIdentity,
   getExecutionHostIdFromWorktreeHostIdentity
 } from '../../../../../../shared/worktree/host-qualified-identity'
-import { getProjectGroupHeaderKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { getFloorGroupHeaderKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
@@ -85,7 +85,7 @@ export function sidebarWorkspaceStillExists(
 export function getFolderWorkspaceRevealGroupKeys(
   worktreeId: string,
   folderWorkspaces: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[],
+  floorGroups: readonly FloorGroup[],
   options?: {
     groupBy?: WorktreeGroupBy
     workspaceStatuses?: readonly WorkspaceStatusDefinition[]
@@ -104,7 +104,7 @@ export function getFolderWorkspaceRevealGroupKeys(
   }
 
   const groupsById = new Map(
-    projectGroups
+    floorGroups
       .filter(
         (group) =>
           !options?.executionHostId || getRepoExecutionHostId(group) === options.executionHostId
@@ -112,7 +112,7 @@ export function getFolderWorkspaceRevealGroupKeys(
       .map((group) => [group.id, group])
   )
   // Resolve parents from the unfiltered last same-ID group copy, matching the hostless headers the sidebar renders.
-  const renderedGroupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const renderedGroupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const keys: string[] = []
   const seen = new Set<string>()
   let groupId: string | null = groupsById.has(folderWorkspace.projectGroupId)
@@ -124,7 +124,7 @@ export function getFolderWorkspaceRevealGroupKeys(
     if (!group) {
       break
     }
-    keys.unshift(getProjectGroupHeaderKey(group.id))
+    keys.unshift(getFloorGroupHeaderKey(group.id))
     groupId = group.parentGroupId
   }
 

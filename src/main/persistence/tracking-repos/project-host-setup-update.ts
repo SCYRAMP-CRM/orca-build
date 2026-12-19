@@ -1,19 +1,19 @@
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type {
-  ProjectHostSetup,
-  ProjectHostSetupUpdateArgs
+  FloorHostSetup,
+  FloorHostSetupUpdateArgs
 } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RepoUpdatePersistenceOperations } from './repo-update-operations'
 
-export type ProjectHostSetupUpdateOperations = {
+export type FloorHostSetupUpdateOperations = {
   state: PersistedState
   updateRepo: RepoUpdatePersistenceOperations['updateRepo']
   scheduleSave: () => void
 }
 
-export class ProjectHostSetupPersistenceOperations {
-  constructor(private readonly operations: ProjectHostSetupUpdateOperations) {}
+export class FloorHostSetupPersistenceOperations {
+  constructor(private readonly operations: FloorHostSetupUpdateOperations) {}
 
   private get state(): PersistedState {
     return this.operations.state
@@ -30,10 +30,10 @@ export class ProjectHostSetupPersistenceOperations {
   }
 
   updateRepoBackedProjectHostSetup(
-    setup: ProjectHostSetup,
+    setup: FloorHostSetup,
     repo: Repo,
-    updates: ProjectHostSetupUpdateArgs['updates']
-  ): { setup: ProjectHostSetup; repo: Repo } | null {
+    updates: FloorHostSetupUpdateArgs['updates']
+  ): { setup: FloorHostSetup; repo: Repo } | null {
     if (updates.path !== undefined && updates.path !== repo.path) {
       throw new Error(
         'Repo-backed project host setup paths must be changed by re-importing the project.'
@@ -76,9 +76,9 @@ export class ProjectHostSetupPersistenceOperations {
   }
 
   updateIndependentProjectHostSetup(
-    setup: ProjectHostSetup,
-    updates: ProjectHostSetupUpdateArgs['updates']
-  ): ProjectHostSetup {
+    setup: FloorHostSetup,
+    updates: FloorHostSetupUpdateArgs['updates']
+  ): FloorHostSetup {
     if (updates.displayName !== undefined) {
       setup.displayName = updates.displayName.trim() || setup.displayName
     }

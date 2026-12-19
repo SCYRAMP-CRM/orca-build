@@ -11,7 +11,7 @@ export function getRuntimeEnvironmentDisplayName(state: AppState, environmentId:
   return environment?.name || environmentId
 }
 
-export async function fetchRuntimeAddProjectPathStatus(args: {
+export async function fetchRuntimeAddFloorPathStatus(args: {
   target: Extract<RuntimeClientTarget, { kind: 'environment' }>
   path: string
 }): Promise<FolderWorkspacePathStatus | null> {

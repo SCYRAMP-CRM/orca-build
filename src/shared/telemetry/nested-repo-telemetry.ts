@@ -1,7 +1,7 @@
 import type {
   NestedRepoScanResult,
-  ProjectGroupImportMode,
-  ProjectGroupImportResult
+  FloorGroupImportMode,
+  FloorGroupImportResult
 } from '../project/groups/project-group-types'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 
@@ -61,7 +61,7 @@ export type NestedRepoImportActionTelemetry = NestedRepoTelemetryBase & {
 }
 
 export type NestedRepoImportResultTelemetry = NestedRepoTelemetryBase & {
-  mode: ProjectGroupImportMode
+  mode: FloorGroupImportMode
   outcome: NestedRepoImportTelemetryOutcome
   found_count: number
   found_count_bucket: NestedRepoCountBucket
@@ -181,10 +181,10 @@ export function buildNestedRepoImportResultTelemetry(args: {
   attemptId: string
   surface: NestedRepoTelemetrySurface
   runtimeKind: NestedRepoTelemetryRuntimeKind
-  mode: ProjectGroupImportMode
+  mode: FloorGroupImportMode
   foundCount: number
   selectedCount: number
-  result: ProjectGroupImportResult | null
+  result: FloorGroupImportResult | null
 }): NestedRepoImportResultTelemetry {
   const rawFoundCount = normalizeNestedRepoTelemetryCount(args.foundCount)
   const rawSelectedCount = normalizeNestedRepoTelemetryCount(args.selectedCount)

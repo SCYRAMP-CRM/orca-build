@@ -1,5 +1,5 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../project-types'
+import type { Floor, FloorHostSetup } from '../project-types'
 
 /** Normalize persisted/mixed-version Project/ProjectHostSetup rows at ingress; null/missing strings otherwise crash trim consumers
  * (3bcc5be3). Coerce only: keep row membership, optional-key presence and valid references for selector/useMemo stability.
@@ -26,8 +26,8 @@ function timestampValue(value: unknown): number {
   return isTimestamp(value) ? value : 0
 }
 
-export function normalizeProjectHostSetupRow(setup: ProjectHostSetup): ProjectHostSetup {
-  const row: Record<string, unknown> = isRecord(setup) ? setup : {}
+export function normalizeFloorHostSetupRow(setup: FloorHostSetup): FloorHostSetup {
+  const row: Partial<FloorHostSetup> = isRecord(setup) ? setup : {}
   const needsRepair =
     !isString(row.id) ||
     !isString(row.projectId) ||
@@ -44,23 +44,19 @@ export function normalizeProjectHostSetupRow(setup: ProjectHostSetup): ProjectHo
     ...row,
     id: stringValue(row.id),
     projectId: stringValue(row.projectId),
-    hostId: stringValue(row.hostId, LOCAL_EXECUTION_HOST_ID) as ProjectHostSetup['hostId'],
+    hostId: typeof row.hostId === 'string' ? row.hostId : LOCAL_EXECUTION_HOST_ID,
     repoId: stringValue(row.repoId),
     path: stringValue(row.path),
     displayName: stringValue(row.displayName),
-    setupState: (row.setupState === undefined
-      ? 'error'
-      : row.setupState) as ProjectHostSetup['setupState'],
-    setupMethod: (row.setupMethod === undefined
-      ? 'legacy-repo'
-      : row.setupMethod) as ProjectHostSetup['setupMethod'],
+    setupState: row.setupState === undefined ? 'error' : row.setupState,
+    setupMethod: row.setupMethod === undefined ? 'legacy-repo' : row.setupMethod,
     createdAt: timestampValue(row.createdAt),
     updatedAt: timestampValue(row.updatedAt)
   }
 }
 
-export function normalizeProjectRow(project: Project): Project {
-  const row: Record<string, unknown> = isRecord(project) ? project : {}
+export function normalizeFloorRow(floor: Floor): Floor {
+  const row: Record<string, unknown> = isRecord(floor) ? floor : {}
   const sourceRepoIdsConform = Array.isArray(row.sourceRepoIds) && row.sourceRepoIds.every(isString)
   const needsRepair =
     !isString(row.id) ||
@@ -70,7 +66,7 @@ export function normalizeProjectRow(project: Project): Project {
     !isTimestamp(row.createdAt) ||
     !isTimestamp(row.updatedAt)
   if (!needsRepair) {
-    return project
+    return floor
   }
   return {
     ...row,
@@ -101,10 +97,10 @@ function normalizeRows<T>(rows: T[], normalize: (row: T) => T): T[] {
   return repaired ?? rows
 }
 
-export function normalizeProjectHostSetupRows(setups: ProjectHostSetup[]): ProjectHostSetup[] {
-  return normalizeRows(setups, normalizeProjectHostSetupRow)
+export function normalizeFloorHostSetupRows(setups: FloorHostSetup[]): FloorHostSetup[] {
+  return normalizeRows(setups, normalizeFloorHostSetupRow)
 }
 
-export function normalizeProjectRows(projects: Project[]): Project[] {
-  return normalizeRows(projects, normalizeProjectRow)
+export function normalizeFloorRows(floors: Floor[]): Floor[] {
+  return normalizeRows(floors, normalizeFloorRow)
 }

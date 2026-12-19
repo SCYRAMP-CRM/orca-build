@@ -1,4 +1,4 @@
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type {
   DetectedWorktree,
   DetectedWorktreeListResult
@@ -18,7 +18,7 @@ export function mergeDetectedWorktreesForHost(
   refreshed: DetectedWorktreeListResult,
   hostId: ExecutionHostId,
   listing: {
-    setup?: ProjectHostSetup
+    setup?: FloorHostSetup
     // Rows seen when the listing started, so a newer head patch survives an older listing.
     requestStartedDetectedWorktrees?: readonly DetectedWorktree[]
   },

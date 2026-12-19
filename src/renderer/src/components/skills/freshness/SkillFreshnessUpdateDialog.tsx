@@ -6,7 +6,7 @@ import type {
 } from '../../../../../shared/skills/bundled/bundled-skill-plan'
 import { summarizeBundledSkillPlan } from '../../../../../shared/skills/bundled/bundled-skill-summary'
 import { useSkillFreshness } from '@/hooks/skills/freshness/useSkillFreshness'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { bundledSkillTargetKey } from '@/lib/skills/runtime/bundled-skill-target'
 import type { BundledSkillUnsupportedReason } from '@/runtime/skills/bundled/runtime-bundled-skills-client'
 import { notifyInstalledAgentSkillsChanged } from '@/hooks/skills/discovery/installed-agent-skill-discovery'
@@ -212,7 +212,7 @@ function SkillUpdateFooter({
 
 export function SkillFreshnessUpdateDialog(): React.JSX.Element {
   const t = useTranslate()
-  const activeTarget = useActiveProjectSkillRuntime().bundledSkillTarget
+  const activeTarget = useActiveFloorSkillRuntime().bundledSkillTarget
   const openRequest = useSyncExternalStore(
     subscribeSkillFreshnessUpdateDialog,
     getSkillFreshnessUpdateDialogOpenRequest,

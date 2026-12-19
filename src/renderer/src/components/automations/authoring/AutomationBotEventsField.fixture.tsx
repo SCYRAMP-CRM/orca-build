@@ -152,7 +152,7 @@ export const exceptPeople = defineFixture({
 })
 
 // project=: one project by name, two, and saved before names.
-const projects: AutomationEventTrigger[] = [
+const floors: AutomationEventTrigger[] = [
   {
     id: 'project-1',
     source: 'linear',
@@ -181,7 +181,7 @@ export const linearProjects = defineFixture({
   width: 560,
   render: () => (
     <div className="p-4">
-      <AutomationBotEventsField triggers={projects} onEditInChat={() => {}} />
+      <AutomationBotEventsField triggers={floors} onEditInChat={() => {}} />
     </div>
   )
 })

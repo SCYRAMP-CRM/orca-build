@@ -38,7 +38,7 @@ export function wslMoveOrchestratorLine(
       kind: 'distro-gone',
       text: t(
         'wslMove.orchestrator.distroGone',
-        "{{distro}} isn't installed any more, so projects moved to its host can't open. Remove the host to remove them from Orca, or install {{distro}} again to move to its new host.",
+        "{{distro}} isn't installed any more, so floors moved to its host can't open. Remove the host to remove them from Orca, or install {{distro}} again to move to its new host.",
         { distro: record.distro }
       )
     }
@@ -71,7 +71,7 @@ export function wslMoveOrchestratorLine(
       kind: 'distro-replaced',
       text: t(
         'wslMove.orchestrator.distroReplaced',
-        '{{distro}} was replaced or restored since your projects moved to it. Move them to its host, or remove the host from Orca. Nothing in the distro is deleted.',
+        '{{distro}} was replaced or restored since your floors moved to it. Move them to its host, or remove the host from Orca. Nothing in the distro is deleted.',
         { distro: record.distro }
       )
     }
@@ -101,7 +101,7 @@ export function wslMoveOrchestratorLine(
             kind: 'declined',
             text: t(
               'wslMove.orchestrator.stateLost',
-              "Orca lost your earlier choice for {{distro}}, so it won't move these projects on its own.",
+              "Orca lost your earlier choice for {{distro}}, so it won't move these floors on its own.",
               { distro: record.distro }
             )
           }
@@ -109,7 +109,7 @@ export function wslMoveOrchestratorLine(
             kind: 'declined',
             text: t(
               'wslMove.orchestrator.declined',
-              'Moving is paused because you brought these projects back to this computer.'
+              'Moving is paused because you brought these floors back to this computer.'
             )
           }
     case 'export-incomplete':
@@ -120,7 +120,7 @@ export function wslMoveOrchestratorLine(
         kind: 'paused',
         text: t(
           'wslMove.orchestrator.paused',
-          'Moving projects to the {{distro}} host is paused: {{reason}}.',
+          'Moving floors to the {{distro}} host is paused: {{reason}}.',
           { distro: record.distro, reason: pausedReason(state.reason, t) }
         )
       }
@@ -183,7 +183,7 @@ function newHostFailureText(failed: WslMoveNewHostFailure, distro: string, t: Tr
     case 'folders-unreadable':
       return t(
         'wslMove.orchestrator.distroReplacedFoldersUnreadable',
-        "Couldn't check which project folders are in {{distro}}, so nothing was moved. Try Move to host again.",
+        "Couldn't check which floor folders are in {{distro}}, so nothing was moved. Try Move to host again.",
         { distro }
       )
     case 'registry-unreadable':

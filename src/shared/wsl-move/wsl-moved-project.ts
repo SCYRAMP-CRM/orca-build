@@ -2,10 +2,10 @@
  * A local project the WSL host now owns. Its existing chats stay on this computer, so the desktop
  * lists it read-only under its own entry; new work, terminals and edits belong to the host.
  */
-export type WslMovedProjectKind = 'repo' | 'folder'
+export type WslMovedFloorKind = 'repo' | 'folder'
 
-export type WslMovedProject = {
-  kind: WslMovedProjectKind
+export type WslMovedFloor = {
+  kind: WslMovedFloorKind
   /** The local row's id; the host's row carries the same id on another host. */
   id: string
   displayName: string
@@ -43,21 +43,19 @@ export type WslMoveUseLocallyResult =
     }
 
 /** Names one move of a project, so hiding its sidebar entry does not hide a later move elsewhere. */
-export function wslMovedProjectKey(
-  project: Pick<WslMovedProject, 'kind' | 'id' | 'distro'>
-): string {
-  return `${project.distro}\u0000${project.kind}:${project.id}`
+export function wslMovedFloorKey(floor: Pick<WslMovedFloor, 'kind' | 'id' | 'distro'>): string {
+  return `${floor.distro}\u0000${floor.kind}:${floor.id}`
 }
 
 /** Hidden keys minus a released move's projects, so moving one again lists its entry. */
-export function withoutReleasedWslMovedProjectKeys(
+export function withoutReleasedWslMovedFloorKeys(
   hiddenKeys: readonly string[],
   released: { distro: string; repoIds: readonly string[]; folderWorkspaceIds: readonly string[] }
 ): string[] {
   const distro = released.distro.toLowerCase()
   const keys = new Set([
-    ...released.repoIds.map((id) => wslMovedProjectKey({ kind: 'repo', id, distro })),
-    ...released.folderWorkspaceIds.map((id) => wslMovedProjectKey({ kind: 'folder', id, distro }))
+    ...released.repoIds.map((id) => wslMovedFloorKey({ kind: 'repo', id, distro })),
+    ...released.folderWorkspaceIds.map((id) => wslMovedFloorKey({ kind: 'folder', id, distro }))
   ])
   // WSL matches distro names case-insensitively; the id part keeps its case.
   return hiddenKeys.filter((key) => {

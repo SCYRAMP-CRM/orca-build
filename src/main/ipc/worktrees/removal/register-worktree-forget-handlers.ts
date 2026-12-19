@@ -22,7 +22,7 @@ import { preservedBranchCleanupScopeKey } from '../../../../shared/git/branches/
 import { FOLDER_WORKSPACE_MESSAGE } from '../../../../shared/git/branches/preserved-branch-force-delete-refusal'
 import { notifyWorktreesChanged, cleanupUnusedWorktreePushTargetRemote } from '../worktree-remote'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { forceDeleteLocalBranch } from '../../../git/worktrees/removal/worktree-branch-removal'
 import { gitExecFileAsync } from '../../../git/command-runner/git-exec-file'
 import type { RemoveWorktreeArgs } from '../ipc-context-schemas'
@@ -39,7 +39,7 @@ import {
 } from './preserved-branch-cleanup'
 import type { WorktreeIpcContext } from '../worktree-ipc-context'
 import {
-  assertWslMoveProjectWritable,
+  assertWslMoveFloorWritable,
   assertWslMoveRepoWritable,
   isWslMoveSourceHost
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
@@ -68,7 +68,7 @@ export function registerWorktreeForgetHandlers(
       if (repo) {
         assertWslMoveRepoWritable(store, repo)
       } else if (isWslMoveSourceHost(args.hostId)) {
-        assertWslMoveProjectWritable(store, { repoId })
+        assertWslMoveFloorWritable(store, { repoId })
       }
       // Match removal's repo-first coalescing key; metadata identifies only ownerless forgets.
       const inFlightKey = getWorktreeRemovalInFlightKey(
@@ -190,7 +190,7 @@ export function registerWorktreeForgetHandlers(
       if (repo.connectionId) {
         throw new SshHostNotServedError(repo.connectionId)
       }
-      const localWorktreeGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+      const localWorktreeGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
       const hasLocalWorktreeGitOptions = Object.keys(localWorktreeGitOptions).length > 0
       await (hasLocalWorktreeGitOptions
         ? forceDeleteLocalBranch(

@@ -47,8 +47,8 @@ export function BotPickFilter({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onFocus={onFocus}
-        placeholder={t('bots.groups.filter', 'Filter bots')}
-        aria-label={t('bots.groups.filter', 'Filter bots')}
+        placeholder={t('bots.groups.filter', 'Filter agents')}
+        aria-label={t('bots.groups.filter', 'Filter agents')}
         autoComplete="off"
       />
     </div>

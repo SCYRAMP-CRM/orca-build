@@ -135,10 +135,10 @@ export class BranchRefSnapshotStore {
     const remotes = await (context?.remotes ?? readBranchRemoteNames(identity.cwd, identity.git))
     const request = JSON.stringify([identity.checkoutKey, query, limit, remoteOnly])
     const page: BaseRefSearchResult[] = []
-    const project = createBranchRefProjection(remotes, query, remoteOnly)
+    const floor = createBranchRefProjection(remotes, query, remoteOnly)
     const collect = (ref: BranchRef): boolean => {
       if (page.length < limit) {
-        const row = project(ref)
+        const row = floor(ref)
         if (row) {
           page.push(row)
         }

@@ -67,7 +67,7 @@ const WSL_MOVE_TERMINALS_STARTED = 'terminals-started-after-pause'
 /** The quiesce's own wording, so both proofs read alike in the result. */
 const WSL_MOVE_EXIT_UNVERIFIABLE = 'exit-unverifiable'
 
-export async function moveProjectsToWslHost(
+export async function moveFloorsToWslHost(
   deps: WslMoveDriverDeps,
   request: WslMoveRequest
 ): Promise<WslMoveResult> {

@@ -1,4 +1,4 @@
-import type { ProjectExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
 import { isWindowsAbsolutePathLike } from '../../file-access/cross-platform-path'
 import {
   isWslShellName,
@@ -30,14 +30,14 @@ export function agentLaunchQuotingShell(runtime: AgentLaunchRuntime): AgentStart
 
 /** A local workspace's platform: its project runtime, else a `\\wsl$` path is Linux, else the host. */
 export function executionRuntimePlatform(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   workspacePath: string | null | undefined,
   hostPlatform: NodeJS.Platform
 ): NodeJS.Platform {
   const kind =
-    projectRuntime?.status === 'repair-required'
-      ? projectRuntime.repair.preferredRuntime.kind
-      : projectRuntime?.runtime.kind
+    floorRuntime?.status === 'repair-required'
+      ? floorRuntime.repair.preferredRuntime.kind
+      : floorRuntime?.runtime.kind
   if (kind) {
     return kind === 'wsl' ? 'linux' : hostPlatform
   }

@@ -18,7 +18,7 @@ const starting = new Map<string, Promise<boolean>>()
  * One explicit connect: main hands it to the WSL host, which refuses a host whose Remove is pending
  * instead of keeping it (E11). Repeated clicks while it boots share one start.
  */
-export function startWslHostAndReloadProjects(
+export function startWslHostAndReloadFloors(
   environmentId: string,
   /** `quiet`: the caller decides whether a failure is told (New bot waits on main first). */
   { quiet = false }: { quiet?: boolean } = {}
@@ -60,6 +60,6 @@ export async function startStoppedWslHostForUserAct(
   return environmentId &&
     (selectStoppedWslDistro(state, environmentId) ||
       selectWslHostAwaitingUserConnect(state, environmentId))
-    ? startWslHostAndReloadProjects(environmentId)
+    ? startWslHostAndReloadFloors(environmentId)
     : true
 }

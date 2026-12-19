@@ -99,11 +99,11 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
 
   const repos = useAppStore((s) => s.repos)
 
-  const projects = useAppStore((s) => s.projects)
+  const floors = useAppStore((s) => s.projects)
 
-  const projectGroups = useAppStore((s) => s.projectGroups)
+  const floorGroups = useAppStore((s) => s.projectGroups)
 
-  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
+  const floorHostSetups = useAppStore((s) => s.projectHostSetups)
 
   const activeRepoId = useAppStore((s) => s.activeRepoId)
 
@@ -212,9 +212,9 @@ export function useComposerTargetStore(options: ComposerStateInput, decisions: C
     prefetchWorkItems,
     fetchSparsePresets,
     repos,
-    projects,
-    projectGroups,
-    projectHostSetups,
+    projects: floors,
+    projectGroups: floorGroups,
+    projectHostSetups: floorHostSetups,
     activeRepoId,
     activeWorkspaceExecutionHostId,
     defaultWorktreeHostId,

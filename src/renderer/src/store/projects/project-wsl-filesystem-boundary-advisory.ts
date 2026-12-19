@@ -1,29 +1,29 @@
 import { toast } from 'sonner'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../shared/execution-host/execution-host'
 import { getWslFilesystemBoundaryDistro } from '../../../../shared/file-access/wsl-paths'
-import { resolveProjectExecutionRuntime } from '../../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../../shared/execution-host/project-execution-runtime'
 import { translate } from '@/i18n/i18n'
 
 type BoundaryAdvisorySettings = Pick<GlobalSettings, 'localWindowsRuntimeDefault'>
 
 /** The distro this project's git runs in, or null when it runs on the Windows host or elsewhere. */
-function getProjectWslRuntimeDistro(
+function getFloorWslRuntimeDistro(
   repo: Repo,
-  projects: readonly Project[],
+  floors: readonly Floor[],
   settings: BoundaryAdvisorySettings
 ): string | null {
-  const project = projects.find((candidate) => candidate.sourceRepoIds.includes(repo.id))
-  const resolution = resolveProjectExecutionRuntime({
+  const floor = floors.find((candidate) => candidate.sourceRepoIds.includes(repo.id))
+  const resolution = resolveFloorExecutionRuntime({
     // Non-Windows hosts cannot produce drive/WSL UNC repo paths; boundary detection rejects them even with win32 here.
     appPlatform: 'win32',
-    projectId: project?.id ?? repo.id,
-    projectRuntimePreference: project?.localWindowsRuntimePreference,
+    projectId: floor?.id ?? repo.id,
+    projectRuntimePreference: floor?.localWindowsRuntimePreference,
     globalWindowsRuntimeDefault: settings.localWindowsRuntimeDefault
   })
   // Unusable runtimes already need repair; avoid stacking a performance advisory on that prompt.
@@ -36,9 +36,9 @@ function getProjectWslRuntimeDistro(
 }
 
 /** Warn when project tree stays on Windows drive while git runs in WSL, paying 9p/drvfs per command. Worktree placement fixes new workspaces, not the original tree. */
-export async function warnIfProjectCrossesWslFilesystemBoundary(
+export async function warnIfFloorCrossesWslFilesystemBoundary(
   repo: Repo,
-  readProjects: () => Promise<readonly Project[]>,
+  readFloors: () => Promise<readonly Floor[]>,
   settings: BoundaryAdvisorySettings | null
 ): Promise<void> {
   try {
@@ -46,10 +46,10 @@ export async function warnIfProjectCrossesWslFilesystemBoundary(
       return
     }
     // Main's catalog, not the renderer's copy: adding the repo may have just pinned its Git.
-    const projects = await readProjects()
+    const floors = await readFloors()
     const distro = getWslFilesystemBoundaryDistro({
       projectPath: repo.path,
-      wslRuntimeDistro: getProjectWslRuntimeDistro(repo, projects, settings)
+      wslRuntimeDistro: getFloorWslRuntimeDistro(repo, floors, settings)
     })
     if (!distro) {
       return
@@ -57,12 +57,12 @@ export async function warnIfProjectCrossesWslFilesystemBoundary(
     toast.warning(
       translate(
         'auto.store.slices.repos.wslFilesystemBoundaryTitle',
-        'This project is stored on a Windows drive'
+        'This floor is stored on a Windows drive'
       ),
       {
         description: translate(
           'auto.store.slices.repos.wslFilesystemBoundaryDescription',
-          'Git for this project runs in {{distro}}, which reaches Windows drives over the WSL filesystem bridge. Expect git to be roughly 20x slower than it would be on a copy stored inside {{distro}}.',
+          'Git for this floor runs in {{distro}}, which reaches Windows drives over the WSL filesystem bridge. Expect git to be roughly 20x slower than it would be on a copy stored inside {{distro}}.',
           { distro }
         )
       }

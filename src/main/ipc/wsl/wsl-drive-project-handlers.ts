@@ -5,25 +5,25 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { registerWslDriveUncConversionHandlers } from './wsl-drive-unc-conversion-handlers'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { readWorktreeLinks } from './wsl-drive-worktree-links'
-import { resolveLocalProjectRuntimeForProject } from '../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimeForFloor } from '../../workspaces/execution-host/local-project-runtime-resolution'
 import { wslHostsOptedIn } from '../../wsl/host-lifecycle/wsl-host-gate'
-import type { WslDriveProjectTarget } from '../../../shared/wsl-move/wsl-drive-project-types'
+import type { WslDriveFloorTarget } from '../../../shared/wsl-move/wsl-drive-project-types'
 import {
   isWslMappedDriveLastKnownInWsl,
   wslMappedDriveAnswers
 } from '../../wsl/filesystem/wsl-mapped-drive-last-known'
 import {
-  alignWslDriveProjectLineEndings,
-  convertWslDriveProjectToWindowsGit,
-  previewWslDriveProjectWindowsGit,
-  type WslDriveProjectDeps
+  alignWslDriveFloorLineEndings,
+  convertWslDriveFloorToWindowsGit,
+  previewWslDriveFloorWindowsGit,
+  type WslDriveFloorDeps
 } from '../../wsl/filesystem/wsl-drive-project-windows-git'
 import {
   classifyDriveLetters,
   settledDriveLetterKinds
 } from '../../wsl/filesystem/drive-letter-kinds'
 import { noWslForMappedDrives } from '../../wsl/filesystem/wsl-mapped-drive-verification'
-import { repairWslDriveProjectWorktrees } from '../../wsl/filesystem/wsl-drive-project-worktree-repair'
+import { repairWslDriveFloorWorktrees } from '../../wsl/filesystem/wsl-drive-project-worktree-repair'
 
 export const WSL_DRIVE_PROJECT_HANDLER_CHANNELS = [
   'wslDriveProject:preview',
@@ -33,17 +33,17 @@ export const WSL_DRIVE_PROJECT_HANDLER_CHANNELS = [
   'wslDriveProject:mappedDrives'
 ] as const
 
-export function registerWslDriveProjectHandlers(store: Store, runtime: OrcaRuntimeService): void {
+export function registerWslDriveFloorHandlers(store: Store, runtime: OrcaRuntimeService): void {
   for (const channel of WSL_DRIVE_PROJECT_HANDLER_CHANNELS) {
     ipcMain.removeHandler(channel)
   }
   registerWslDriveUncConversionHandlers(store, runtime)
   registerWindowsTargetHandlers(store)
-  ipcMain.handle('wslDriveProject:preview', async (_event, projectId: unknown, target: unknown) => {
+  ipcMain.handle('wslDriveProject:preview', async (_event, floorId: unknown, target: unknown) => {
     const parsedTarget = readTarget(target)
-    return previewWslDriveProjectWindowsGit(
+    return previewWslDriveFloorWindowsGit(
       gatedDeps(store, parsedTarget),
-      requireId(projectId),
+      requireId(floorId),
       parsedTarget
     )
   })
@@ -51,7 +51,7 @@ export function registerWslDriveProjectHandlers(store: Store, runtime: OrcaRunti
     const request = typeof args === 'object' && args !== null ? args : {}
     const alignLineEndings = 'alignLineEndings' in request && request.alignLineEndings === true
     const target = readTarget('target' in request ? request.target : undefined)
-    return convertWslDriveProjectToWindowsGit(
+    return convertWslDriveFloorToWindowsGit(
       gatedDeps(store, target),
       requireId('projectId' in request ? request.projectId : undefined),
       { alignLineEndings, target }
@@ -61,7 +61,7 @@ export function registerWslDriveProjectHandlers(store: Store, runtime: OrcaRunti
   ipcMain.handle('wslDriveProject:repairWorktrees', async (_event, args: unknown) => {
     const request = typeof args === 'object' && args !== null ? args : {}
     const target = readTarget('target' in request ? request.target : undefined)
-    return repairWslDriveProjectWorktrees(gatedDeps(store, target), {
+    return repairWslDriveFloorWorktrees(gatedDeps(store, target), {
       projectId: requireId('projectId' in request ? request.projectId : undefined),
       repoId: requireId('repoId' in request ? request.repoId : undefined)
     })
@@ -69,8 +69,8 @@ export function registerWslDriveProjectHandlers(store: Store, runtime: OrcaRunti
 }
 
 function registerWindowsTargetHandlers(store: Store): void {
-  ipcMain.handle('wslDriveProject:alignLineEndings', async (_event, projectId: unknown) =>
-    alignWslDriveProjectLineEndings(gatedDeps(store, 'windows'), requireId(projectId))
+  ipcMain.handle('wslDriveProject:alignLineEndings', async (_event, floorId: unknown) =>
+    alignWslDriveFloorLineEndings(gatedDeps(store, 'windows'), requireId(floorId))
   )
   // Never reads a drive: reading one mapped to a distro share would boot the distro.
   ipcMain.handle('wslDriveProject:mappedDrives', async (_event, letters: unknown) => {
@@ -102,11 +102,11 @@ function requireId(value: unknown): string {
   return value
 }
 
-function readTarget(value: unknown): WslDriveProjectTarget {
+function readTarget(value: unknown): WslDriveFloorTarget {
   return value === 'windows' ? 'windows' : 'windows-git'
 }
 
-function gatedDeps(store: Store, target: WslDriveProjectTarget): WslDriveProjectDeps {
+function gatedDeps(store: Store, target: WslDriveFloorTarget): WslDriveFloorDeps {
   if (process.platform !== 'win32') {
     throw new Error('wsl_drive_project_unavailable')
   }
@@ -117,8 +117,8 @@ function gatedDeps(store: Store, target: WslDriveProjectTarget): WslDriveProject
   return {
     getProjects: () => store.getProjects(),
     getRepos: () => store.getRepos(),
-    resolveRuntime: (project) => {
-      const runtime = resolveLocalProjectRuntimeForProject(store, project)
+    resolveRuntime: (floor) => {
+      const runtime = resolveLocalFloorRuntimeForFloor(store, floor)
       if (!runtime) {
         throw new Error('wsl_drive_project_runtime_unresolved')
       }

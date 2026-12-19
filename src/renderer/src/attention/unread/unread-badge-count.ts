@@ -1,6 +1,6 @@
 import {
   filterFolderWorkspacesForVisibleHosts,
-  filterProjectGroupsForVisibleHosts
+  filterFloorGroupsForVisibleHosts
 } from '../../../../shared/sidebar-list/hosts/host-filtering'
 import { getRenderableFolderWorkspaces } from '../../../../shared/sidebar-list/folders/folder-workspace-lanes'
 import { worktreeMatchesVisibleHost } from '@/components/sidebar/worktree-list/listing/visible-worktree-host-scope'
@@ -10,7 +10,7 @@ import {
 } from '../../../../shared/workspace-view/workspace-creator-visibility'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { isWorktreeRetiredByRemoval } from '../../../../shared/worktree/removal/removal-visibility'
@@ -20,7 +20,7 @@ import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-worksp
 export type UnreadBadgeCountSources = {
   worktreeBuckets: Readonly<Record<string, readonly Worktree[]>>
   folders: readonly FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repoMap: Map<string, Repo>
   /** null when the sidebar shows every host. */
   visibleHostIds: ReadonlySet<ExecutionHostId> | null
@@ -172,7 +172,7 @@ export function countUnreadFolderRows(
     hiddenOtherDevicePairings
       ? filterFolderWorkspacesFromOtherDevices(onVisibleHosts, hiddenOtherDevicePairings)
       : onVisibleHosts,
-    filterProjectGroupsForVisibleHosts(projectGroups, visibleHostIds, defaultHostId)
+    filterFloorGroupsForVisibleHosts(projectGroups, visibleHostIds, defaultHostId)
   )
   return new Set(rows.map(({ folderWorkspace }) => getFolderWorkspaceHostIdentity(folderWorkspace)))
     .size

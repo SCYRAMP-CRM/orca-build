@@ -24,7 +24,7 @@ import { projectStructuredItemsToNativeChat } from './structured-agent-session-p
 import { deliveredAgentMailRow } from './structured-agent-session-echo-rows'
 import {
   projectStructuredAgentSessionMessageRows,
-  type StructuredAgentSessionItemProjector,
+  type StructuredAgentSessionItemFlooror,
   type StructuredAgentSessionMessageRows,
   type StructuredAgentSessionOptimisticMessage
 } from './structured-agent-session-message-projection'
@@ -83,7 +83,7 @@ function withRowIndex(
 function reuseMessages(
   previous: MessageStream,
   items: readonly AgentJournalRenderItem[],
-  projectItems: StructuredAgentSessionItemProjector
+  floorItems: StructuredAgentSessionItemFlooror
 ): MessageStream | null {
   // Stopped sends are placed among the rows, so only a revision of a reply's streamed text keeps
   // them where they were; any other change (a turn's opener corrected) places them again.
@@ -113,8 +113,8 @@ function reuseMessages(
     ) {
       return null
     }
-    const [old] = projectItems([before])
-    const [row] = projectItems([item])
+    const [old] = floorItems([before])
+    const [row] = floorItems([item])
     if (!old || !row) {
       if (old || row) {
         return null
@@ -157,7 +157,7 @@ function reuseMessages(
   ) {
     return null
   }
-  const rows = projectItems(appended)
+  const rows = floorItems(appended)
   let last = previous.output[previous.conversationEnd - 1]
   for (const row of rows) {
     if (
@@ -191,7 +191,7 @@ function reuseMessages(
 /** One consumer's messages across commits: re-derive only revised or appended items when nothing else can
  * change, else project in full. */
 export function createStructuredAgentSessionMessageProjection(
-  projectItems: StructuredAgentSessionItemProjector = projectStructuredItemsToNativeChat
+  floorItems: StructuredAgentSessionItemFlooror = projectStructuredItemsToNativeChat
 ) {
   let previous: MessageStream | null = null
   return (
@@ -203,12 +203,12 @@ export function createStructuredAgentSessionMessageProjection(
       previous?.optimistic === optimistic && previous.submissions === submissions
         ? previous.items === items
           ? previous
-          : reuseMessages(previous, items, projectItems)
+          : reuseMessages(previous, items, floorItems)
         : null
     previous =
       reused ??
       withRowIndex(
-        projectStructuredAgentSessionMessageRows(items, optimistic, submissions, projectItems),
+        projectStructuredAgentSessionMessageRows(items, optimistic, submissions, floorItems),
         items,
         optimistic,
         submissions

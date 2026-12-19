@@ -14,7 +14,7 @@ import type { AgentLaunchSurface } from '@/lib/agent-session/launch/routing/agen
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   useManageHostsSettingsAction,
-  useManageProjectsSettingsAction
+  useManageFloorsSettingsAction
 } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { useAppStore } from '@/store/index'
 import {
@@ -32,7 +32,7 @@ import {
 import NewWorkspaceComposerCard from '@/components/new-workspace/composer/NewWorkspaceComposerCard'
 import { restoreAgentSettingsInvoker } from '@/components/agent/restore-agent-settings-invoker'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { useComposerHostedAddProject } from '../project-selection/use-composer-hosted-add-project'
+import { useComposerHostedAddFloor } from '../project-selection/use-composer-hosted-add-project'
 import { useComposerState } from '@/hooks/useComposerState'
 import {
   composerAgentSetupAvailable,
@@ -290,7 +290,7 @@ function QuickTabBody({
     modalData,
     cardProps
   ])
-  const addProject = useComposerHostedAddProject({
+  const addFloor = useComposerHostedAddFloor({
     nameInputRef,
     selectAddedProjectRepo,
     selectAddedProjectGroup
@@ -306,7 +306,7 @@ function QuickTabBody({
 
   // Let Radix own Escape for the topmost layer. This dialog auto-focuses input, so page-style blur-first handling swallowed its first Escape.
   const nestedDialogOpen =
-    agentSettingsOpen || addProject.addProjectOpen || addProject.nestedDialogCount > 0
+    agentSettingsOpen || addFloor.addFloorOpen || addFloor.nestedDialogCount > 0
   useEffect(() => {
     if (!active || nestedDialogOpen) {
       // Nested dialogs own input; never submit the underlying composer through this capture handler.
@@ -331,7 +331,7 @@ function QuickTabBody({
   }, [active, composerRef, createDisabled, handleCreate, nestedDialogOpen])
 
   const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
-  const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
+  const handleManageFloors = useManageFloorsSettingsAction(hasUnsavedDraft)
   const handleManageHosts = useManageHostsSettingsAction(hasUnsavedDraft)
   const composerExecutionHostId =
     observation.model.state === 'settled'
@@ -352,7 +352,7 @@ function QuickTabBody({
         <DialogDescription className="sr-only">
           {t(
             'components.newWorkspace.createDescription',
-            'Choose the project and workspace name. Select an agent if you want to start one.'
+            'Choose the floor and workspace name. Select an agent if you want to start one.'
           )}
         </DialogDescription>
       </DialogHeader>
@@ -396,10 +396,10 @@ function QuickTabBody({
           setAgentSettingsOpen(true)
         }}
         onCreate={() => void handleCreate()}
-        onAddProjectOverride={addProject.handleOpenAddProject}
-        onAddProjectEntryRequest={addProject.handleOpenAddProjectEntryRequest}
-        onNestedDialogOpenChange={addProject.handleNestedDialogOpenChange}
-        onManageProjects={handleManageProjects}
+        onAddProjectOverride={addFloor.handleOpenAddFloor}
+        onAddProjectEntryRequest={addFloor.handleOpenAddFloorEntryRequest}
+        onNestedDialogOpenChange={addFloor.handleNestedDialogOpenChange}
+        onManageProjects={handleManageFloors}
         onManageHosts={handleManageHosts}
       />
       {agentSettingsMounted ? (
@@ -416,9 +416,9 @@ function QuickTabBody({
           />
         </Suspense>
       ) : null}
-      {addProject.addProjectMounted ? (
+      {addFloor.addFloorMounted ? (
         <Suspense fallback={null}>
-          <HostedAddRepoDialog hosted={addProject.addProjectController} />
+          <HostedAddRepoDialog hosted={addFloor.addFloorController} />
         </Suspense>
       ) : null}
     </>

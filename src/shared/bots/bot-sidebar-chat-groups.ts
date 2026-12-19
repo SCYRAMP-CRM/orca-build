@@ -1,4 +1,9 @@
-import { CHAT_TREE_CAPS, type BotChatTreeChat, type BotChatTreeWorker } from './bot-chat-tree'
+import {
+  CHAT_TREE_CAPS,
+  FLOOR_WORKER_GROUP,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
+} from './bot-chat-tree'
 
 export type BotSidebarChatGroup<T> = { chat: BotChatTreeChat; workspaces: T[] }
 
@@ -19,7 +24,12 @@ export function withViewerChatTabs(
 /** The chats the sidebar lists: Home always, on any agent, owned or shared, made yet or not; the rest
  *  only with an open tab (an older host doesn't say, so its open chats all list). */
 export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
-  return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  return chats.filter(
+    (chat) =>
+      !chat.closed &&
+      chat.agentChat?.role !== 'worker' &&
+      (chat.origin === 'home' || chat.agentChat || chat.tab !== false)
+  )
 }
 
 /** The sidebar's chats (`botSidebarListedChats`) in the panel's order, each with the bot workspaces its
@@ -37,7 +47,10 @@ export function groupBotWorkspacesByChat<T extends { id: string }>(
   const groups = listed.map((chat): BotSidebarChatGroup<T> => ({ chat, workspaces: [] }))
   const byChatId = new Map(groups.map((group) => [group.chat.chatId, group]))
   // Within a chat, a workspace waiting on the owner leads, then running ones; Smart order otherwise.
-  const ranked = rankBotWorkspacesByLive(chats, workspaces)
+  const ranked = rankBotWorkspacesByLive(
+    chats,
+    workspaces.filter((workspace) => workspaceChats[workspace.id] !== FLOOR_WORKER_GROUP)
+  )
   const homeId = chats.find((chat) => chat.origin === 'home' && !chat.closed)?.chatId
   for (const workspace of ranked) {
     const chatId = workspaceChats[workspace.id] ?? homeId

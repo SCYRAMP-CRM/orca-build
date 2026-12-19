@@ -65,7 +65,7 @@ export async function subscribeSessionTabsInventory(
       snapshot.snapshotVersion,
       scope
     )
-  const projectChange = (snapshot: SessionTabsChange): SessionTabsChange =>
+  const floorChange = (snapshot: SessionTabsChange): SessionTabsChange =>
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: projection rewrites only tabs and groups; the change fields it was handed pass through.
     projectSessionTabsForInventoryStream(
       snapshot,
@@ -115,7 +115,7 @@ export async function subscribeSessionTabsInventory(
       deliveredChangeSequenceByWorktree.set(snapshot.worktree, changeSequence)
       return false
     }
-    const projected = projectChange(snapshot)
+    const projected = floorChange(snapshot)
     const content = projectionDedupeState(projected, scope)
     const contentRevisionChanged =
       contentRevision !== undefined &&
@@ -190,7 +190,7 @@ export async function subscribeSessionTabsInventory(
       if (closed) {
         return
       }
-      const projected = projectChange(snapshot)
+      const projected = floorChange(snapshot)
       const content = projectionDedupeState(projected, scope)
       if (isDeepStrictEqual(publishedContentByWorktree.get(snapshot.worktree), content)) {
         continue
@@ -268,7 +268,7 @@ export async function subscribeSessionTabsInventory(
   const inventory = teammate?.census(collected.inventory) ?? collected.inventory
   censusChangeSequence = changeSequence
   const censusContentRevisions = inventory.snapshots.map(captureContentRevision)
-  const projectedSnapshots = inventory.snapshots.map(projectChange)
+  const projectedSnapshots = inventory.snapshots.map(floorChange)
   emit(
     senderDelta.applyCensus({
       type: 'snapshots',

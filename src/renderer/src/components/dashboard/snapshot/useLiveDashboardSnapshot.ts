@@ -48,7 +48,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
   const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
   // Folder workspace host resolution uses these slices instead of git-worktree rows.
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
-  const projectGroups = useAppStore((s) => s.projectGroups)
+  const floorGroups = useAppStore((s) => s.projectGroups)
   const sshTargetLabels = useAppStore((s) => s.sshTargetLabels)
   const sshConnectionStates = useAppStore((s) => s.sshConnectionStates)
   const sshStateByEnvironment = useAppStore((s) => s.sshStateByEnvironment)
@@ -95,7 +95,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
           workspaceStatuses,
           detectedWorktreesByRepo,
           folderWorkspaces,
-          projectGroups,
+          projectGroups: floorGroups,
           sshTargetLabels,
           sshConnectionStates,
           sshStateByEnvironment,
@@ -133,7 +133,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
       workspaceStatuses,
       detectedWorktreesByRepo,
       folderWorkspaces,
-      projectGroups,
+      floorGroups,
       sshTargetLabels,
       sshConnectionStates,
       sshStateByEnvironment,

@@ -8,7 +8,7 @@ import { useAddRepoLocalFolderFlow } from './useAddRepoLocalFolderFlow'
 import { useAddRepoServerPathFlow } from './useAddRepoServerPathFlow'
 import { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
 import { useCompleteGitRepoAdd } from '../completion/use-complete-git-repo-add'
-import { useCreateProjectDefaults } from '../create/useCreateProjectDefaults'
+import { useCreateFloorDefaults } from '../create/useCreateProjectDefaults'
 import { useAddRepoHostScopedReset } from '../host-selection/use-add-repo-host-scoped-reset'
 import { AddRepoDialogChrome } from './AddRepoDialogChrome'
 import { AddRepoHostSelectorSlot } from '../host-selection/AddRepoHostSelectorSlot'
@@ -25,7 +25,7 @@ import { useAddRepoWindowsDriveRefusal } from '../host-selection/use-add-repo-wi
 import { useAddRepoWslHostOffer } from '../host-selection/use-add-repo-wsl-host-offer'
 import { useManageHostsSettingsAction } from '@/components/new-workspace/type-ahead/manage-settings-navigation'
 import { IS_LOCAL_WEB_PREVIEW } from '@/web/web-local-preview'
-import { BrowserPreviewProjectDialog } from './BrowserPreviewProjectDialog'
+import { BrowserPreviewFloorDialog } from './BrowserPreviewProjectDialog'
 
 const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialogProps) {
   const isOpen = useAppStore((s) => (hosted ? hosted.open : s.activeModal === 'add-repo'))
@@ -39,13 +39,13 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
   const repos = useAppStore((s) => s.repos)
   const fetchWorktrees = useAppStore((s) => s.fetchWorktrees)
   const settings = useAppStore((s) => s.settings)
-  const { closeModal, closeForFolderHandoff, finishProjectAdd } = useAddRepoHostedController(hosted)
+  const { closeModal, closeForFolderHandoff, finishFloorAdd } = useAddRepoHostedController(hosted)
   const [step, setStep] = useAddRepoEntryStepState(isOpen, modalPaths.entryRequest)
   const [isAdding, setIsAdding] = useState(false)
-  const [addProjectBusyLabel, setAddProjectBusyLabel] = useState<string | null>(null)
+  const [addFloorBusyLabel, setAddFloorBusyLabel] = useState<string | null>(null)
   const completeGitRepoAdd = useCompleteGitRepoAdd({
     closeModal,
-    finishProjectAdd
+    finishFloorAdd
   })
   const hostSelection = useAddRepoHostSelection({
     isOpen,
@@ -138,7 +138,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
     createParentDefaultPending,
     resetCreateDefaultState,
     markCreateParentTouched
-  } = useCreateProjectDefaults({
+  } = useCreateFloorDefaults({
     step,
     activeRuntimeEnvironmentId: selectedRuntimeEnvironmentId,
     createParent,
@@ -185,7 +185,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
     showNestedRepoReview,
     onGitRepoReady: completeGitRepoAdd,
     setIsAdding,
-    setAddProjectBusyLabel,
+    setAddProjectBusyLabel: setAddFloorBusyLabel,
     offerWslHost: wslHostOffer.offer
   })
   const {
@@ -206,7 +206,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
     setNestedScanInProgress,
     showNestedRepoReview,
     onGitRepoReady: completeGitRepoAdd,
-    setAddProjectBusyLabel,
+    setAddProjectBusyLabel: setAddFloorBusyLabel,
     onWindowsDriveRefusal: (refusal) => windowsDrive.showRefusal(refusal)
   })
 
@@ -215,7 +215,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
     hostSelection,
     setStep,
     setIsAdding,
-    setAddProjectBusyLabel,
+    setAddProjectBusyLabel: setAddFloorBusyLabel,
     resetLocalFolderFlow,
     resetServerPathFlow,
     resetCloneFlow,
@@ -229,7 +229,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
   const windowsDrive = useAddRepoWindowsDriveRefusal({
     isOpen,
     selectedHostId: hostSelection.selectedHostId,
-    selectHost: hostSelection.handleSelectAddProjectHost,
+    selectHost: hostSelection.handleSelectAddFloorHost,
     addLocalPath: handleAddLocalPath,
     createStep: { setStep, setCreateParent },
     closeForFolderHandoff
@@ -311,7 +311,7 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
         activeRuntimeEnvironmentId={selectedRuntimeEnvironmentId}
         repoCount={repos.length}
         isAdding={isAdding}
-        addProjectBusyLabel={addProjectBusyLabel}
+        addProjectBusyLabel={addFloorBusyLabel}
         nestedScanInProgress={nestedScanInProgress}
         nestedScanId={nestedScanId}
         serverPath={serverPath}
@@ -409,4 +409,4 @@ const AddRepoDialog = React.memo(function AddRepoDialog({ hosted }: AddRepoDialo
   )
 })
 
-export default IS_LOCAL_WEB_PREVIEW ? BrowserPreviewProjectDialog : AddRepoDialog
+export default IS_LOCAL_WEB_PREVIEW ? BrowserPreviewFloorDialog : AddRepoDialog

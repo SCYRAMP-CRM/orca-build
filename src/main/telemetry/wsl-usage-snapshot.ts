@@ -1,11 +1,11 @@
 // Count distro identities locally; only buckets/booleans reach the telemetry payload.
 import type { WslHostsGateState } from '../../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
 import type {
-  WslHostsMovedProjects,
+  WslHostsMovedFloors,
   WslHostsPolicyState
 } from '../../shared/remote-runtime/wsl-hosts/wsl-hosts-policy'
 import type { Repo } from '../../shared/repository/repo-types'
-import type { ProjectExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
 import {
   isDrvfsLinuxPath,
   parseWslUncPath,
@@ -13,17 +13,17 @@ import {
 } from '../../shared/file-access/wsl-paths'
 import { wslMoveHostDistro } from '../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import type { WslMoveOrchestratorRecord } from '../../shared/wsl-move/wsl-move-orchestrator-types'
-import { countWslBridgeProjects } from './wsl-usage-bridge-projects'
+import { countWslBridgeFloors } from './wsl-usage-bridge-projects'
 import type { WslMoveAutoMoveState } from './wsl-move-auto-move-state'
 import {
   bucketWslUsageCount,
   type WslUsageSnapshotProps
 } from '../../shared/telemetry/schemas/telemetry-wsl-usage-event-schemas'
 
-export type WslUsageProjectLocation = 'distro_fs' | 'windows_drive'
+export type WslUsageFloorLocation = 'distro_fs' | 'windows_drive'
 
-export type WslUsageProject = {
-  location: WslUsageProjectLocation
+export type WslUsageFloor = {
+  location: WslUsageFloorLocation
   kind: 'git' | 'folder'
   /** Distro name, or null for "the default distro"; only ever counted. */
   distro: string | null
@@ -47,7 +47,7 @@ export type WslUsageSnapshotInput = {
   distrosRunningKnown?: boolean
   wslPackageVersion: string | null
   wslAvailableCached: boolean | null
-  projects: readonly WslUsageProject[]
+  projects: readonly WslUsageFloor[]
   /** Of the Windows-drive WSL git repos, those with a linked worktree WSL Git made. */
   windowsDriveReposWithWslWorktrees: number
   wslHostsGateOpen: boolean
@@ -55,7 +55,7 @@ export type WslUsageSnapshotInput = {
   /** The cached remote policy applied at launch; absent when the internal gate left it unread. */
   wslHostsPolicy?: WslHostsPolicyState | null
   /** What an applied block asks for moved projects; absent when nothing blocks. */
-  wslHostsMovedProjects?: WslHostsMovedProjects | null
+  wslHostsMovedFloors?: WslHostsMovedFloors | null
   /** The move orchestrator's records; null or absent while it isn't running. */
   moveRecords?: readonly WslMoveOrchestratorRecord[] | null
   autoMoveState?: WslMoveAutoMoveState
@@ -67,7 +67,7 @@ export function toWslMajorMinor(version: string | null): string | null {
   return match ? `${Number(match[1])}.${Number(match[2])}` : null
 }
 
-function runtimeWslDistro(resolution: ProjectExecutionRuntimeResolution | undefined): {
+function runtimeWslDistro(resolution: FloorExecutionRuntimeResolution | undefined): {
   wsl: boolean
   distro: string | null
 } {
@@ -84,10 +84,10 @@ function runtimeWslDistro(resolution: ProjectExecutionRuntimeResolution | undefi
 }
 
 /** A project on this machine: in a distro when its path is a `\\wsl$` share, else a Windows drive run through WSL. */
-export function classifyLocalWslProject(
+export function classifyLocalWslFloor(
   repo: Pick<Repo, 'id' | 'path' | 'kind' | 'orcadRetained'>,
-  resolution: ProjectExecutionRuntimeResolution | undefined
-): WslUsageProject | null {
+  resolution: FloorExecutionRuntimeResolution | undefined
+): WslUsageFloor | null {
   const kind = repo.kind === 'folder' ? 'folder' : 'git'
   const unc = parseWslUncPath(repo.path)
   if (unc) {
@@ -105,10 +105,10 @@ export function classifyLocalWslProject(
 }
 
 /** A project on a WSL-distro host: its path is a Linux path, `/mnt/<x>` being a Windows drive. */
-export function classifyWslHostProject(
+export function classifyWslHostFloor(
   repo: Pick<Repo, 'path' | 'kind'>,
   distro: string
-): WslUsageProject {
+): WslUsageFloor {
   return {
     location: isDrvfsLinuxPath(repo.path) ? 'windows_drive' : 'distro_fs',
     kind: repo.kind === 'folder' ? 'folder' : 'git',
@@ -124,7 +124,7 @@ export function buildWslUsageSnapshot(input: WslUsageSnapshotInput): WslUsageSna
   const { projects, userDistros } = input
   const version = toWslMajorMinor(input.wslPackageVersion)
   // Fold distro identity case-insensitively; null denotes the default.
-  const projectDistros = new Set(projects.map((project) => project.distro?.toLowerCase() ?? ''))
+  const floorDistros = new Set(projects.map((floor) => floor.distro?.toLowerCase() ?? ''))
   return {
     wsl_installed:
       (input.registeredDistroCount ?? 0) > 0 ||
@@ -150,16 +150,14 @@ export function buildWslUsageSnapshot(input: WslUsageSnapshotInput): WslUsageSna
     projects_wsl_windows_drive_wsl_worktrees: bucketWslUsageCount(
       input.windowsDriveReposWithWslWorktrees
     ),
-    project_distros_used: bucketWslUsageCount(projectDistros.size),
+    project_distros_used: bucketWslUsageCount(floorDistros.size),
     wsl_hosts_gate_open: input.wslHostsGateOpen,
     ...(input.wslHostsGateState ? { wsl_hosts_gate_state: input.wslHostsGateState } : {}),
     ...(input.wslHostsPolicy ? { wsl_hosts_policy: input.wslHostsPolicy } : {}),
-    ...(input.wslHostsMovedProjects
-      ? { wsl_hosts_moved_projects: input.wslHostsMovedProjects }
-      : {}),
+    ...(input.wslHostsMovedFloors ? { wsl_hosts_moved_projects: input.wslHostsMovedFloors } : {}),
     ...(input.autoMoveState ? { wsl_move_auto_move: input.autoMoveState } : {}),
-    ...countWslBridgeProjects(
-      projects.flatMap((project) => (project.bridge && project.distro ? [project] : [])),
+    ...countWslBridgeFloors(
+      projects.flatMap((floor) => (floor.bridge && floor.distro ? [floor] : [])),
       new Map(userDistros.flatMap((d) => (d.distro ? [[d.distro.toLowerCase(), d.version]] : []))),
       input.moveRecords ?? null
     )

@@ -47,13 +47,13 @@ describe('reading one visible folder', () => {
     const rows = Array.from({ length: count * 10 }, (_, i) => folder(`folder-${i}`))
     const getFolderWorkspaces = vi.fn(() => rows)
     const journalReads = vi.fn(() => userData)
-    const getProjectGroups = vi.fn(() => [])
+    const getFloorGroups = vi.fn(() => [])
     const getRepos = vi.fn(() => [])
     const store = {
       getFolderWorkspace: (id: string) => rows.find((row) => row.id === id),
       getFolderWorkspaces,
       getProjectGroup: () => undefined,
-      getProjectGroups,
+      getProjectGroups: getFloorGroups,
       getRepos,
       getSshTargets: () => Array.from({ length: count }, (_, i) => fencedTarget(`source-${i}`))
     }
@@ -61,7 +61,7 @@ describe('reading one visible folder', () => {
     expect(visibleFolderWorkspace(store, 'folder-0', journalReads)?.id).toBe('folder-0')
     expect(getFolderWorkspaces).not.toHaveBeenCalled()
     expect(journalReads).not.toHaveBeenCalled()
-    expect(getProjectGroups).not.toHaveBeenCalled()
+    expect(getFloorGroups).not.toHaveBeenCalled()
     expect(getRepos).not.toHaveBeenCalled()
   })
 
@@ -81,18 +81,18 @@ describe('reading one visible folder', () => {
 
   it('reads the group by id through the runtime catalog', () => {
     const row = folder('folder-0')
-    const getProjectGroups = vi.fn(() => [])
+    const getFloorGroups = vi.fn(() => [])
     const store = {
       getFolderWorkspace: () => row,
       getFolderWorkspaces: () => [row],
       getProjectGroup: () => undefined,
-      getProjectGroups,
+      getProjectGroups: getFloorGroups,
       getRepos: () => [],
       getSshTargets: () => [fencedTarget('source-0')],
       getProjectHostSetups: () => []
     }
 
     expect(runtimeVisibleFolderWorkspace(store, 'folder-0')?.id).toBe('folder-0')
-    expect(getProjectGroups).not.toHaveBeenCalled()
+    expect(getFloorGroups).not.toHaveBeenCalled()
   })
 })

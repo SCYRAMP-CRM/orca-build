@@ -28,8 +28,8 @@ import { endTeammateView, viewTeammateWorkspace } from './teammate-view-owner'
 import { withTeammateViewGlobalsRouted } from '@/lib/workspace/persistence/workspace-session-view-routing'
 import { buildExecutionHostRegistry } from '../../../../shared/execution-host/execution-host-registry'
 import {
-  indexHiddenProjects,
-  isRepoHiddenFromProjects
+  indexHiddenFloors,
+  isRepoHiddenFromFloors
 } from '../../../../shared/project/catalog/hidden-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { RUNTIME_PROTOCOL_VERSION } from '../../../../shared/remote-runtime/protocol/protocol-version'
@@ -467,9 +467,9 @@ describe('shared-host teammate view isolation in renderer', () => {
       expect(selectWorktreeActivityStatus(updated, OWNER_VIEW_KEY)).toBe('done')
     })
 
-    const expectOwnProjectsAndHostRegistryOnly = (): void => {
+    const expectOwnFloorsAndHostRegistryOnly = (): void => {
       const state = useAppStore.getState()
-      const visibleRepos = state.repos.filter((repo) => !isRepoHiddenFromProjects(repo))
+      const visibleRepos = state.repos.filter((repo) => !isRepoHiddenFromFloors(repo))
       expect(visibleRepos.map((repo) => repo.id)).toEqual([LOCAL_REPO.id])
       expect(state.repos.some((repo) => repo.executionHostId === OWNER_VIEW_HOST)).toBe(false)
       expect(
@@ -477,7 +477,7 @@ describe('shared-host teammate view isolation in renderer', () => {
           .flat()
           .some((wt) => wt.hostId === OWNER_VIEW_HOST)
       ).toBe(false)
-      const hidden = indexHiddenProjects(state.repos, LOCAL_EXECUTION_HOST_ID)
+      const hidden = indexHiddenFloors(state.repos, LOCAL_EXECUTION_HOST_ID)
       expect(hidden.isProjectHidden(LOCAL_REPO.id)).toBe(false)
       const hostRegistry = buildExecutionHostRegistry({
         repos: state.repos,
@@ -532,7 +532,7 @@ describe('shared-host teammate view isolation in renderer', () => {
           ].includes(call.method)
       )
     ).toEqual([])
-    expectOwnProjectsAndHostRegistryOnly()
+    expectOwnFloorsAndHostRegistryOnly()
 
     // Switch back to the teammate's own workspace.
     act(() => {
@@ -553,7 +553,7 @@ describe('shared-host teammate view isolation in renderer', () => {
     const stateAfterBack = useAppStore.getState()
     expect(stateAfterBack.activeWorktreeId).toBe(HOME_KEY)
     expect(stateAfterBack.activeWorkspaceExecutionHostId).toBe(SHARE_HOST_ID)
-    expectOwnProjectsAndHostRegistryOnly()
+    expectOwnFloorsAndHostRegistryOnly()
 
     // (d) Reload / snapshot replay admits no teammate-view snapshot and triggers no catalog sync.
     vi.useFakeTimers()

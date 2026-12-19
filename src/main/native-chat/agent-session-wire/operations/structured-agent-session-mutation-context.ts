@@ -20,6 +20,10 @@ import type { StructuredAgentSessionRewindCheckpoints } from '../../checkpoints/
 import type { StructuredAgentSessionStartupAttempts } from '../startup/structured-agent-session-startup-attempt'
 import { hostStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-host-current-work'
 import { readHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
+import {
+  AGENT_SESSION_NOT_ATTACHED,
+  refuseAgentSessionMutation
+} from './structured-agent-session-mutation-refusals'
 import type {
   StructuredAgentSessionCaller,
   StructuredAgentSessionHostDeps,
@@ -94,6 +98,14 @@ export function runStructuredAgentSessionMutation<TValue>(
   plan: MutationPlan<TValue>,
   prepareSession?: AgentSessionMutationRequest<TValue>['prepareSession']
 ): Promise<AgentSessionMutationResult<TValue>> {
+  // Host mail and retries can bypass the client RPC gate. Recheck inside the conversation lane.
+  if (
+    (plan.method === 'agentSession.send' || plan.method === 'agentSession.conversationCommand') &&
+    (context.deps.agentChats?.retired(envelope.sessionId) ||
+      context.deps.agentChats?.inputHeld?.(envelope.sessionId))
+  ) {
+    return Promise.resolve(refuseAgentSessionMutation(AGENT_SESSION_NOT_ATTACHED))
+  }
   return admitAndRunAgentSessionMutation({
     store: context.deps.store,
     adapter: context.deps.adapter,

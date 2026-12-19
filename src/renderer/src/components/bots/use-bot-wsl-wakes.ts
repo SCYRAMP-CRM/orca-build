@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import {
   botWslMayAutoWake,
   botWslShowsWaking,
@@ -63,7 +63,7 @@ export function useBotWslWakes(): {
     }
     if (step.refresh) {
       // Main finished a wake the connect call gave up on: record the host and reload its projects.
-      void startWslHostAndReloadProjects(environmentId, { quiet: true })
+      void startWslHostAndReloadFloors(environmentId, { quiet: true })
     }
     if (step.wake !== current.current.get(environmentId)) {
       current.current = withWake(current.current, environmentId, step.wake)
@@ -88,7 +88,7 @@ export function useBotWslWakes(): {
         WAKE_CAP_MS
       )
       // The shared start reloads the host's projects too; quiet, since main may still be booting.
-      void startWslHostAndReloadProjects(environmentId, { quiet: true }).then((ok) => {
+      void startWslHostAndReloadFloors(environmentId, { quiet: true }).then((ok) => {
         const state = useAppStore.getState().wslHostStatuses[environmentId]?.state
         const step = botWslWakeSettled(current.current.get(environmentId), token, ok, state)
         if (step.wake?.phase !== 'waking') {

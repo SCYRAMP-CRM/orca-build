@@ -103,13 +103,13 @@ describe('mid-session rechecks', () => {
   })
 
   it('never classifies on a machine without WSL or without distros', async () => {
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const gate = await import('./wsl-unc-access-gate')
     for (const setup of [() => (wsl.installation = 'absent'), () => (wsl.distros = [])]) {
       wsl.installation = 'present'
       wsl.distros = ['Ubuntu']
       setup()
-      await classifyProjectDriveLetters(['Q:\\repo'])
+      await classifyFloorDriveLetters(['Q:\\repo'])
       gate.wslDistroForPath('R:\\src')
       await new Promise((resolve) => setImmediate(resolve))
     }

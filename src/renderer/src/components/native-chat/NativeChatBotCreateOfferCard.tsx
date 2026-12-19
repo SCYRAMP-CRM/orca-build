@@ -196,7 +196,7 @@ function OfferCard({
             <ProposalAvatar proposal={proposal} />
           )
         }
-        heading={t('components.native-chat.botCreateOffer.heading', 'New bot')}
+        heading={t('components.native-chat.botCreateOffer.heading', 'New agent')}
         trailing={
           !teammate && !card.checkCreation && view.open?.actions === 'editAndCreate' ? (
             <Tooltip>

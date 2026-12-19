@@ -54,7 +54,7 @@ export function PairedServerAgentAccessSwitch({
           disabled={unsupported && !checked}
           aria-label={t(
             'settings.pairedServerAccess.switchLabel',
-            'Let agents on {{server}} message bots here',
+            'Let Claude and Codex sessions on {{server}} message agents here',
             { server }
           )}
           onCheckedChange={onCheckedChange}
@@ -79,7 +79,7 @@ export function PairedServerAgentAccessSection({
   }
   const tooltip = t(
     'settings.pairedServerAccess.tooltip',
-    'Agents on allowed computers can send messages and requests to bots here.'
+    'Claude and Codex sessions on allowed computers can send messages and requests to agents here.'
   )
   return (
     <SettingsInsetGroup

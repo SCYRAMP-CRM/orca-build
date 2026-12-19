@@ -128,7 +128,11 @@ export async function forgetHostNativeChats(
       forgotten = await host.serialize(sessionId, async () => {
         // Any history read opens the conversation, so an open one may be on screen. A worker that
         // still owes a dispatch is settled through its record, so it stays until that is done.
-        if (host.hasSession(sessionId) || host.deps.hasOpenDispatch?.(chat)) {
+        if (
+          host.hasSession(sessionId) ||
+          host.deps.hasOpenDispatch?.(chat) ||
+          host.deps.agentChats?.protectsHistory(sessionId)
+        ) {
           return false
         }
         const tabShown = host.isSessionTabVisible(sessionId)

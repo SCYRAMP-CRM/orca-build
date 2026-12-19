@@ -106,23 +106,23 @@ export type SwitchOrcaProfileResult = {
   status: 'already-active' | OrcaProfileAppExit
 }
 
-export type TransferOrcaProfileProjectMode = 'move' | 'copy'
+export type TransferOrcaProfileFloorMode = 'move' | 'copy'
 
-export type TransferOrcaProfileProjectArgs = {
+export type TransferOrcaProfileFloorArgs = {
   sourceProfileId: string
   targetProfileId: string
   repoId: string
-  mode: TransferOrcaProfileProjectMode
+  mode: TransferOrcaProfileFloorMode
 }
 
-export type FindOrcaProfileProjectsByPathArgs = {
+export type FindOrcaProfileFloorsByPathArgs = {
   path: string
   connectionId?: string | null
   executionHostId?: ExecutionHostId | null
   excludeProfileId?: string | null
 }
 
-export type OrcaProfileProjectPresence = {
+export type OrcaProfileFloorPresence = {
   profileId: string
   profileName: string
   profileKind: OrcaProfileKind
@@ -130,14 +130,14 @@ export type OrcaProfileProjectPresence = {
   repoName: string
 }
 
-export type FindOrcaProfileProjectsByPathResult = {
-  projects: OrcaProfileProjectPresence[]
+export type FindOrcaProfileFloorsByPathResult = {
+  projects: OrcaProfileFloorPresence[]
 }
 
-export type TransferOrcaProfileProjectResult =
+export type TransferOrcaProfileFloorResult =
   | {
       status: 'transferred'
-      mode: TransferOrcaProfileProjectMode
+      mode: TransferOrcaProfileFloorMode
       sourceProfileId: string
       targetProfileId: string
       sourceRepoId: string

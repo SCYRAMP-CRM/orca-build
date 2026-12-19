@@ -90,7 +90,7 @@ export function deriveValidatedClonePath(args: {
 
 /** Git-registered projects save Git's resolved checkout path, so a folder reached through a
  *  symlink matches by its resolved spelling as well as the typed one. */
-export async function getSavedProjectPathKeys(path: string): Promise<string[]> {
+export async function getSavedFloorPathKeys(path: string): Promise<string[]> {
   // A clone target may not exist yet (or was deleted); its existing ancestors still resolve.
   const resolved = await resolveCreatePathAlias(path)
   return [...new Set([getClonePathComparisonKey(path), getClonePathComparisonKey(resolved)])]

@@ -66,7 +66,7 @@ export function listStructuredSessionsForWorktree(
   return listFencedStructuredSessions((workspaceId) => workspaceId === worktreeId, fence)
 }
 
-export function listStructuredSessionsForProject(
+export function listStructuredSessionsForFloor(
   repoId: string,
   fence: StructuredSessionHostFence
 ): StructuredSessionsForWorktree {

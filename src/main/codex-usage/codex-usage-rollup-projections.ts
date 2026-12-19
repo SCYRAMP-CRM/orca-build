@@ -58,7 +58,7 @@ export function buildSummary(
   let totalTokens = 0
   let events = 0
   const byModel = new Map<string, number>()
-  const byProject = new Map<string, number>()
+  const byFloor = new Map<string, number>()
 
   const price = priceCodexDailyRows(filteredDaily, (row) => {
     inputTokens += row.inputTokens
@@ -71,11 +71,11 @@ export function buildSummary(
       row.model ?? 'Unknown model',
       (byModel.get(row.model ?? 'Unknown model') ?? 0) + row.totalTokens
     )
-    byProject.set(row.projectLabel, (byProject.get(row.projectLabel) ?? 0) + row.totalTokens)
+    byFloor.set(row.projectLabel, (byFloor.get(row.projectLabel) ?? 0) + row.totalTokens)
   })
 
   const topModel = highestUsageKey(byModel)
-  const topProject = highestUsageKey(byProject)
+  const topFloor = highestUsageKey(byFloor)
 
   return {
     scope,
@@ -89,7 +89,7 @@ export function buildSummary(
     totalTokens,
     ...price,
     topModel,
-    topProject,
+    topProject: topFloor,
     hasAnyCodexData: filteredSessions.length > 0 || filteredDaily.length > 0
   }
 }

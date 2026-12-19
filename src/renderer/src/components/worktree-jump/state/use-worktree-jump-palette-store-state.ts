@@ -72,7 +72,7 @@ export function useWorktreeJumpPaletteStoreState({
   )
   const folderWorkspaces = useAppStore((state) => selectFolderWorkspaces(state))
   const repos = useAppStore((state) => state.repos)
-  const projectGroups = useAppStore((state) => state.projectGroups)
+  const floorGroups = useAppStore((state) => state.projectGroups)
   const recordWorkspaces = useMemo(
     () =>
       resultsReady
@@ -82,7 +82,7 @@ export function useWorktreeJumpPaletteStoreState({
             ),
             ...folderWorkspaces.map((folder) => {
               const result = resolveQualifiedIndexedFolderWorkspace(
-                { folderWorkspaces, repos, projectGroups },
+                { folderWorkspaces, repos, projectGroups: floorGroups },
                 folder.id
               )
               return getFolderWorkspaceWorktree(
@@ -94,7 +94,7 @@ export function useWorktreeJumpPaletteStoreState({
             })
           ])
         : NO_WORKSPACES,
-    [folderWorkspaces, projectGroups, repos, worktreesByRepo, resultsReady]
+    [folderWorkspaces, floorGroups, repos, worktreesByRepo, resultsReady]
   )
   // Why gated: a closed palette must not rerender on every activity stamp.
   const worktreeActivityStamps = useAppStore((state) =>
@@ -111,8 +111,8 @@ export function useWorktreeJumpPaletteStoreState({
       }),
     [recordWorkspaces, worktreeActivityStamps, folderActivityStamps]
   )
-  const projects = useAppStore((state) => state.projects)
-  const projectHostSetups = useAppStore((state) => state.projectHostSetups)
+  const floors = useAppStore((state) => state.projects)
+  const floorHostSetups = useAppStore((state) => state.projectHostSetups)
   const detectedWorktreesByRepo = useAppStore((state) => selectDetectedWorktreesByRepo(state))
   const pendingWorktreeCreations = useAppStore((state) => state.pendingWorktreeCreations)
   const pluginCommands = useRunnablePluginCommands()
@@ -220,9 +220,9 @@ export function useWorktreeJumpPaletteStoreState({
     pendingVmRepoIds: hiddenVmCheckouts.repoIds,
     workspaces,
     repos,
-    projectGroups,
-    projects,
-    projectHostSetups,
+    projectGroups: floorGroups,
+    projects: floors,
+    projectHostSetups: floorHostSetups,
     detectedWorktreesByRepo,
     pendingWorktreeCreations,
     pluginCommands,

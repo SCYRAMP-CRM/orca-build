@@ -25,7 +25,7 @@ export function publish(
   }
 }
 
-export function project(settings: GlobalSettings): GlobalSettings {
+export function floor(settings: GlobalSettings): GlobalSettings {
   const environment = requireActiveEnvironmentOrNull()
   return {
     ...settings,

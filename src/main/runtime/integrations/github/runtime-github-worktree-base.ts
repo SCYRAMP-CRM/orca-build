@@ -9,12 +9,12 @@ import { resolvePrStartPointUnlessWslStopped } from '../../../github/pull-reques
 import { resolveGitHubReviewHeadRemote } from '../../../github/pull-requests/start-points/review-head-remote'
 import { gitExecFileAsync } from '../../../git/command-runner/git-exec-file'
 import {
-  getLocalProjectGitExecOptions,
-  getLocalProjectGhExecOptions
+  getLocalFloorGitExecOptions,
+  getLocalFloorGhExecOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { requireRepoLocalGitRoute } from '../../../workspaces/execution-host/repo-execution-host'
-import type { ProjectRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { reviewStartPointFailure } from '../../../../shared/worktree/hosted-review/review-start-point-failure-copy'
 
 export type RuntimeGitHubWorktreeBaseArgs = {
@@ -30,7 +30,7 @@ export type RuntimeGitHubWorktreeBaseArgs = {
 export async function resolveRuntimeGitHubWorktreeBase(
   args: RuntimeGitHubWorktreeBaseArgs,
   deps: {
-    store: ProjectRuntimeResolutionStore | null
+    store: FloorRuntimeResolutionStore | null
     resolveRepo: (selector: string) => Promise<Repo>
   }
 ): Promise<GitHubPrStartPoint | { error: string }> {
@@ -48,8 +48,8 @@ export async function resolveRuntimeGitHubWorktreeBase(
   }
   // Use shared host gating: executionHostId may be a row's only SSH marker.
   requireRepoLocalGitRoute(repo)
-  const localGitExecOptions = getLocalProjectGitExecOptions(deps.store, repo)
-  const localGhOptions = getLocalProjectGhExecOptions(deps.store, repo)
+  const localGitExecOptions = getLocalFloorGitExecOptions(deps.store, repo)
+  const localGhOptions = getLocalFloorGhExecOptions(deps.store, repo)
   const gitExec = (gitArgs: string[]) => gitExecFileAsync(gitArgs, localGitExecOptions)
   const resolveRemote = (): Promise<string> =>
     resolveGitHubReviewHeadRemote({

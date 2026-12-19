@@ -1,8 +1,8 @@
 import { CheckCircle2, Lock, MoreHorizontal, ShieldAlert, Terminal } from 'lucide-react'
-import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-config-types'
+import type { FloorSecretConnectorsConfig } from '../../../../../../shared/project/project-config-types'
 import type {
-  ProjectSecretBindingSummary,
-  ProjectSecretCheckEntry
+  FloorSecretBindingSummary,
+  FloorSecretCheckEntry
 } from '../../../../../../shared/project/secrets/project-secret-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
@@ -13,24 +13,24 @@ import {
   DropdownMenuTrigger
 } from '../../../ui/dropdown-menu'
 import { SettingsBadge } from '../../form-controls/SettingsFormControls'
-import { ProjectKeyValueRow } from './ProjectKeyValueRow'
+import { FloorKeyValueRow } from './ProjectKeyValueRow'
 import { AwsBrandIcon, OnePasswordBrandIcon } from './SecretProviderIcons'
 
-type ProjectSecretRowProps = {
+type FloorSecretRowProps = {
   name: string
-  summary?: ProjectSecretBindingSummary
-  readiness?: ProjectSecretCheckEntry
+  summary?: FloorSecretBindingSummary
+  readiness?: FloorSecretCheckEntry
   hasChecked: boolean
   isYamlDeclared: boolean
   isRemoteHost: boolean
   activeHostLabel: string
-  connectors?: ProjectSecretConnectorsConfig
+  connectors?: FloorSecretConnectorsConfig
   onEdit: () => void
   onClearValue: () => void
   onRemoveSecret: () => void
 }
 
-export function ProjectSecretRow({
+export function FloorSecretRow({
   name,
   summary,
   readiness,
@@ -42,7 +42,7 @@ export function ProjectSecretRow({
   onEdit,
   onClearValue,
   onRemoveSecret
-}: ProjectSecretRowProps): React.JSX.Element {
+}: FloorSecretRowProps): React.JSX.Element {
   const t = useTranslate()
 
   const sourceCell = (() => {
@@ -122,7 +122,7 @@ export function ProjectSecretRow({
   })()
 
   return (
-    <ProjectKeyValueRow
+    <FloorKeyValueRow
       label={
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-mono text-sm text-foreground" title={name}>

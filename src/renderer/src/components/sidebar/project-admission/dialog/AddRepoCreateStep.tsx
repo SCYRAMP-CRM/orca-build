@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
 import {
-  CreateProjectLocationField,
-  CreateProjectParentBrowser
+  CreateFloorLocationField,
+  CreateFloorParentBrowser
 } from '../create/CreateProjectLocationField'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  formatCreateProjectParentSummary,
-  joinCreateProjectPath,
+  formatCreateFloorParentSummary,
+  joinCreateFloorPath,
   type GitAvailability
 } from '../create/create-project-defaults'
 
@@ -83,7 +83,7 @@ export function CreateStep({
 
   const summaryParent = useMemo(
     () =>
-      formatCreateProjectParentSummary({
+      formatCreateFloorParentSummary({
         parent: createParent,
         defaultParent,
         runtimeEnvironmentId,
@@ -102,7 +102,7 @@ export function CreateStep({
   )
   const targetPathPreview = useMemo(() => {
     const name = createName.trim() || CREATE_PROJECT_NAME_PLACEHOLDER
-    return createParent.trim() ? joinCreateProjectPath(createParent, name) : ''
+    return createParent.trim() ? joinCreateFloorPath(createParent, name) : ''
   }, [createName, createParent])
   const kindLabel = t('auto.components.sidebar.AddRepoCreateStep.11fd2a7db8', 'Git repository')
   const showGitFallback = gitAvailability === 'unavailable'
@@ -112,7 +112,7 @@ export function CreateStep({
 
   if (browsingParent && runtimeEnvironmentId) {
     return (
-      <CreateProjectParentBrowser
+      <CreateFloorParentBrowser
         runtimeEnvironmentId={runtimeEnvironmentId}
         createParent={createParent}
         onParentChange={onParentChange}
@@ -125,12 +125,12 @@ export function CreateStep({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('auto.components.sidebar.AddRepoCreateStep.c7b9f94456', 'Create a new project')}
+          {t('auto.components.sidebar.AddRepoCreateStep.c7b9f94456', 'Create a new floor')}
         </DialogTitle>
         <DialogDescription>
           {t(
             'auto.components.sidebar.AddRepoCreateStep.b100311784',
-            'Name it and Orca will create a real project with sensible defaults.'
+            'Name it and Orca will create a real floor with sensible defaults.'
           )}
         </DialogDescription>
       </DialogHeader>
@@ -189,7 +189,7 @@ export function CreateStep({
                 <p className="mt-0.5 text-[11px] text-destructive">
                   {t(
                     'auto.components.sidebar.AddRepoCreateStep.fe1e616c5b',
-                    'Git is required to create a project.'
+                    'Git is required to create a floor.'
                   )}
                 </p>
               ) : showRuntimeMissingParent ? (
@@ -219,7 +219,7 @@ export function CreateStep({
           <Collapse open={advancedOpen}>
             <div className="space-y-3 border-t border-border px-3 py-3">
               {/* The local picker returns client paths; runtime servers browse host paths via RPC. */}
-              <CreateProjectLocationField
+              <CreateFloorLocationField
                 createParent={createParent}
                 isCreating={isCreating}
                 manualParentEntry={manualParentEntry}
@@ -248,7 +248,7 @@ export function CreateStep({
         <Button onClick={onCreate} disabled={!canSubmit} size="lg" className="w-full">
           {isCreating
             ? t('auto.components.sidebar.AddRepoCreateStep.85085d74d2', 'Creating…')
-            : t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create project')}
+            : t('auto.components.sidebar.AddRepoCreateStep.45b7c26034', 'Create floor')}
         </Button>
       </div>
     </>

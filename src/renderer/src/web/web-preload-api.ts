@@ -179,7 +179,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       onProgress: () => () => {},
       listOrchestrator: () => Promise.resolve([]),
       orchestratorUserAction: () => Promise.resolve(null),
-      orchestratorProjectOpened: () => Promise.resolve(),
+      orchestratorFloorOpened: () => Promise.resolve(),
       onOrchestratorStatus: () => () => {},
       onOrchestratorSleptPanesRequest: () => () => {},
       answerOrchestratorSleptPanes: () => Promise.resolve()

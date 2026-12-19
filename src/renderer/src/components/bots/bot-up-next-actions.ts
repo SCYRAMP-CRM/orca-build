@@ -15,7 +15,7 @@ function lookNowRefusalText(code: string): string {
     return translate('bots.upNext.lookNowRunning', 'Already looking around.')
   }
   if (code.includes('look_now_paused')) {
-    return translate('bots.upNext.lookNowPaused', 'Turn the bot on to look around.')
+    return translate('bots.upNext.lookNowPaused', 'Turn the agent on to look around.')
   }
   return translate('bots.upNext.lookNowFailed', 'Could not start a look. Try again.')
 }

@@ -63,7 +63,7 @@ export type ComposerCardActionProps = {
   selectedRepo?: ComposerModel['selectedRepo'] | null
   onRepoChange: ComposerModel['handleRepoChange']
   onProjectChange: ComposerModel['handleProjectChange']
-  onProjectHostSetupChange: ComposerModel['handleProjectHostSetupChange']
+  onFloorHostSetupChange: ComposerModel['handleProjectHostSetupChange']
   onEphemeralVmRecipeChange: ComposerModel['setSelectedEphemeralVmRecipeId']
   repoBackedSearchRepos?: ComposerModel['eligibleRepos']
   repoBackedSourcesDisabled?: boolean

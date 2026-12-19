@@ -2,14 +2,14 @@ import {
   getExecutionHostLabel,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import type { NewWorkspaceProjectOption } from './new-workspace-project-options'
+import type { NewWorkspaceFloorOption } from './new-workspace-project-options'
 
-export type ProjectSetupDirectory = {
+export type FloorSetupDirectory = {
   path: string
   hostId: ExecutionHostId
 }
 
-export type ProjectOptionDraft = Extract<NewWorkspaceProjectOption, { kind: 'project' }> & {
+export type FloorOptionDraft = Extract<NewWorkspaceFloorOption, { kind: 'project' }> & {
   detailSource: 'provider' | 'generic'
 }
 
@@ -29,7 +29,7 @@ function getRepeatedValues(values: readonly string[]): Set<string> {
 }
 
 function getProjectDirectoryDetail(
-  directories: readonly ProjectSetupDirectory[],
+  directories: readonly FloorSetupDirectory[],
   hostLabelById: ReadonlyMap<ExecutionHostId, string>,
   mode: ProjectDirectoryDetailMode
 ): string | null {
@@ -62,12 +62,12 @@ function getProjectDirectoryDetail(
     : `${firstDetail} (+${distinctDetails.length - 1} more)`
 }
 
-export function getDuplicateProjectDetailsById(
-  options: readonly ProjectOptionDraft[],
-  setupDirectoriesByProjectId: ReadonlyMap<string, readonly ProjectSetupDirectory[]>,
+export function getDuplicateFloorDetailsById(
+  options: readonly FloorOptionDraft[],
+  setupDirectoriesByFloorId: ReadonlyMap<string, readonly FloorSetupDirectory[]>,
   hostLabelById: ReadonlyMap<ExecutionHostId, string>
 ): Map<string, string> {
-  const optionsByName = new Map<string, ProjectOptionDraft[]>()
+  const optionsByName = new Map<string, FloorOptionDraft[]>()
   for (const option of options) {
     optionsByName.set(option.displayName, [
       ...(optionsByName.get(option.displayName) ?? []),
@@ -96,7 +96,7 @@ export function getDuplicateProjectDetailsById(
     const pathOnlyDetailsById = new Map<string, string>()
     for (const option of ambiguousOptions) {
       const detail = getProjectDirectoryDetail(
-        setupDirectoriesByProjectId.get(option.projectId) ?? [],
+        setupDirectoriesByFloorId.get(option.projectId) ?? [],
         hostLabelById,
         'path'
       )
@@ -113,7 +113,7 @@ export function getDuplicateProjectDetailsById(
         continue
       }
       const detail = getProjectDirectoryDetail(
-        setupDirectoriesByProjectId.get(option.projectId) ?? [],
+        setupDirectoriesByFloorId.get(option.projectId) ?? [],
         hostLabelById,
         'host-label'
       )
@@ -135,7 +135,7 @@ export function getDuplicateProjectDetailsById(
           // Host labels can collide after renaming; append stable IDs only while visible details still duplicate.
           detail =
             getProjectDirectoryDetail(
-              setupDirectoriesByProjectId.get(option.projectId) ?? [],
+              setupDirectoriesByFloorId.get(option.projectId) ?? [],
               hostLabelById,
               'host-id'
             ) ?? detail

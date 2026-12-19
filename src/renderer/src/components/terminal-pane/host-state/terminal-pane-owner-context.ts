@@ -63,7 +63,7 @@ export function resolveTerminalPaneOwnerContext(
         connectionId: folder.connectionId
       })
     : repo
-  const projectRuntimeTarget =
+  const floorRuntimeTarget =
     worktree && runtimeRepo
       ? { worktree: folder ? { ...worktree, repoId: runtimeRepo.id } : worktree, repo: runtimeRepo }
       : undefined
@@ -114,7 +114,7 @@ export function resolveTerminalPaneOwnerContext(
     folderWorkspace: folder?.workspace ?? null,
     worktree,
     repo,
-    projectRuntimeTarget,
+    projectRuntimeTarget: floorRuntimeTarget,
     connectionId,
     route,
     runtimeOwners,

@@ -42,17 +42,17 @@ export function removeLocalAgentContextEntry<T>(entries: Record<string, T>, cont
 }
 
 export function getLocalAgentContextEviction(args: {
-  projectIds: readonly string[]
+  floorIds: readonly string[]
   state: LocalAgentContextState
   internalContextKeys: Iterable<string>
   detectedContextKey: string | null
   legacyDetectContextKey: string | null
   legacyRefreshContextKey: string | null
 }): LocalAgentContextEviction | null {
-  const prefixes = args.projectIds
-    .map((projectId) => projectId.trim())
+  const prefixes = args.floorIds
+    .map((floorId) => floorId.trim())
     .filter(Boolean)
-    .map((projectId) => `${projectId}:`)
+    .map((floorId) => `${floorId}:`)
   if (prefixes.length === 0) {
     return null
   }

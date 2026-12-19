@@ -1,5 +1,5 @@
 import { shallow } from 'zustand/shallow'
-import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useSupportedGroupHookSettings } from '../repository/hooks/use-supported-group-hook-settings'
@@ -38,7 +38,7 @@ import {
   buildBotsPageSettingsSections
 } from './settings-navigation-bots-sections'
 import {
-  buildProjectSettingsSections,
+  buildFloorSettingsSections,
   buildRemoteSettingsSections
 } from './settings-navigation-remote-sections'
 import { buildWorkflowSettingsSections } from './settings-navigation-workflow-sections'
@@ -143,7 +143,7 @@ export function buildSettingsNavigationMetadata(
     ...buildRemoteSettingsSections(options, runtimeEnvironmentsSearchEntry, t),
     // Directly above Projects, as bots sit above the projects in the sidebar.
     ...buildBotSettingsSections(options),
-    ...buildProjectSettingsSections(options, reposById, t)
+    ...buildFloorSettingsSections(options, reposById, t)
   ]
 }
 
@@ -159,7 +159,7 @@ export function useSettingsNavigationMetadata(
   const t = useTranslate()
   // The locale subscription must also invalidate the memo or labels retain the previous language.
   const languageRevision = useUiLanguageRevision()
-  const projectGroups = useSupportedGroupHookSettings()
+  const floorGroups = useSupportedGroupHookSettings()
   const repos = useUserManagedRepos()
   const botsEnabled = useBotsEnabled()
   const bots = useBots(botsEnabled)
@@ -177,7 +177,7 @@ export function useSettingsNavigationMetadata(
   const showWorkspaceCardLayout = !useAppStore(selectDrawsNewWorktreeCards)
   const worktreeCardStyleInSettings = isWorktreeCardStyleInSettings(settings)
   const floatingWorkspaceInSettings = isFloatingWorkspaceInSettings(settings)
-  const groupingSettings = getProjectGroupingSettings(settings)
+  const groupingSettings = getFloorGroupingSettings(settings)
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
   const typedChatPermissions = useChatSettingsOwnPermissions()
@@ -239,7 +239,7 @@ export function useSettingsNavigationMetadata(
               defaultWorktreeHostAvailable,
               repos,
               bots,
-              projectGroups,
+              projectGroups: floorGroups,
               projectGrouping: {
                 projects: projectHostSetupProjection.projects,
                 projectHostSetups: projectHostSetupProjection.setups,
@@ -273,7 +273,7 @@ export function useSettingsNavigationMetadata(
       defaultWorktreeHostAvailable,
       repos,
       bots,
-      projectGroups,
+      floorGroups,
       projectHostSetupProjection,
       groupingSettings,
       languageRevision,

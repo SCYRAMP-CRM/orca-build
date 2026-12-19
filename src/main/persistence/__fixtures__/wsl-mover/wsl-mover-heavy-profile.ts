@@ -1,7 +1,7 @@
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import type { WslMoveProjectionInput } from '../../moving-wsl-projects/manifest-scope/wsl-move-state-projection'
 import {
-  project,
+  floor,
   repo,
   tabGroup,
   terminalTab,
@@ -167,7 +167,7 @@ export function heavyWslMoverProfile(paths: WslMoverPaths): WslMoveProjectionInp
   return {
     state: {
       repos: [repoA, repoB],
-      projects: [project('project-a', ['repo-a']), project('project-b', ['repo-b'])],
+      projects: [floor('project-a', ['repo-a']), floor('project-b', ['repo-b'])],
       projectGroups: [],
       folderWorkspaces: [],
       sparsePresetsByRepo: { 'repo-a': [] },

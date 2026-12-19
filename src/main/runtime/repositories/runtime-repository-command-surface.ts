@@ -7,11 +7,11 @@ import type {
   RuntimeRepositoryIssueCommandSurface
 } from './lazy-runtime-repository-review-commands'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
-import { getProjectGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import type { RuntimeNestedRepoImport } from './runtime-nested-repo-import'
-import type { RuntimeProjectGroupController } from './runtime-project-group-controller'
-import type { RuntimeProjectHostSetupController } from './runtime-project-host-setup-controller'
+import type { RuntimeFloorGroupController } from './runtime-project-group-controller'
+import type { RuntimeFloorHostSetupController } from './runtime-project-host-setup-controller'
 import type { RuntimeRepositoryForkBackfill } from './runtime-repository-fork-backfill'
 import type { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
 import type { RuntimeRepositoryRefQueries } from './runtime-repository-ref-queries'
@@ -21,30 +21,30 @@ import type { RuntimeRepositorySparsePresets } from './runtime-repository-sparse
 import type { RuntimeServerEnvironmentCommands } from '../files/server-browse/runtime-server-environment-commands'
 
 export type RuntimeRepositoryCommandSurface = {
-  listProjects: RuntimeProjectHostSetupController['listProjects']
-  updateProject: RuntimeProjectHostSetupController['updateProject']
-  listVisibleProjectHostSetups: RuntimeProjectHostSetupController['listVisibleSetups']
-  createProjectHostSetup: RuntimeProjectHostSetupController['createSetup']
-  setupProjectExistingFolder: RuntimeProjectHostSetupController['setupExistingFolder']
-  setupProjectClone: RuntimeProjectHostSetupController['setupClone']
-  addSshRepo: RuntimeProjectHostSetupController['addSshRepo']
-  updateProjectHostSetup: RuntimeProjectHostSetupController['updateSetup']
-  deleteProjectHostSetup: RuntimeProjectHostSetupController['deleteSetup']
-  listProjectGroups: RuntimeProjectGroupController['listGroups']
-  listFolderWorkspaces: RuntimeProjectGroupController['listFolderWorkspaces']
-  listVisibleProjectGroups: RuntimeProjectGroupController['listVisibleGroups']
-  listVisibleFolderWorkspaces: RuntimeProjectGroupController['listVisibleFolderWorkspaces']
-  getVisibleFolderWorkspace: RuntimeProjectGroupController['getVisibleFolderWorkspace']
-  checkProjectGroupHooks: RuntimeProjectGroupController['checkGroupHooks']
-  createProjectGroup: RuntimeProjectGroupController['createGroup']
-  updateProjectGroup: RuntimeProjectGroupController['updateGroup']
-  updateProjectGroups: RuntimeProjectGroupController['updateGroups']
-  deleteProjectGroup: RuntimeProjectGroupController['deleteGroup']
-  moveProjectToGroup: RuntimeProjectGroupController['moveProject']
-  createFolderWorkspace: RuntimeProjectGroupController['createFolderWorkspace']
-  getFolderWorkspacePathStatus: RuntimeProjectGroupController['getFolderPathStatus']
-  updateFolderWorkspace: RuntimeProjectGroupController['updateFolderWorkspace']
-  deleteFolderWorkspace: RuntimeProjectGroupController['deleteFolderWorkspace']
+  listProjects: RuntimeFloorHostSetupController['listProjects']
+  updateProject: RuntimeFloorHostSetupController['updateProject']
+  listVisibleProjectHostSetups: RuntimeFloorHostSetupController['listVisibleSetups']
+  createProjectHostSetup: RuntimeFloorHostSetupController['createSetup']
+  setupProjectExistingFolder: RuntimeFloorHostSetupController['setupExistingFolder']
+  setupProjectClone: RuntimeFloorHostSetupController['setupClone']
+  addSshRepo: RuntimeFloorHostSetupController['addSshRepo']
+  updateProjectHostSetup: RuntimeFloorHostSetupController['updateSetup']
+  deleteProjectHostSetup: RuntimeFloorHostSetupController['deleteSetup']
+  listProjectGroups: RuntimeFloorGroupController['listGroups']
+  listFolderWorkspaces: RuntimeFloorGroupController['listFolderWorkspaces']
+  listVisibleProjectGroups: RuntimeFloorGroupController['listVisibleGroups']
+  listVisibleFolderWorkspaces: RuntimeFloorGroupController['listVisibleFolderWorkspaces']
+  getVisibleFolderWorkspace: RuntimeFloorGroupController['getVisibleFolderWorkspace']
+  checkProjectGroupHooks: RuntimeFloorGroupController['checkGroupHooks']
+  createProjectGroup: RuntimeFloorGroupController['createGroup']
+  updateProjectGroup: RuntimeFloorGroupController['updateGroup']
+  updateProjectGroups: RuntimeFloorGroupController['updateGroups']
+  deleteProjectGroup: RuntimeFloorGroupController['deleteGroup']
+  moveProjectToGroup: RuntimeFloorGroupController['moveProject']
+  createFolderWorkspace: RuntimeFloorGroupController['createFolderWorkspace']
+  getFolderWorkspacePathStatus: RuntimeFloorGroupController['getFolderPathStatus']
+  updateFolderWorkspace: RuntimeFloorGroupController['updateFolderWorkspace']
+  deleteFolderWorkspace: RuntimeFloorGroupController['deleteFolderWorkspace']
   scanNestedRepos: RuntimeNestedRepoImport['scan']
   importNestedRepos: RuntimeNestedRepoImport['import']
   browseServerDir: RuntimeServerEnvironmentCommands['browseDirectory']
@@ -76,8 +76,8 @@ export type RuntimeRepositoryCommandSurface = {
   Pick<RuntimeGitHubRepositoryQuerySurface, GitHubRepositoryQueryCommandName>
 
 type RuntimeRepositoryCommandOwners = {
-  projectHostSetups: RuntimeProjectHostSetupController
-  projectGroups: RuntimeProjectGroupController
+  projectHostSetups: RuntimeFloorHostSetupController
+  projectGroups: RuntimeFloorGroupController
   nestedRepoImport: Pick<RuntimeNestedRepoImport, keyof RuntimeNestedRepoImport>
   serverEnvironment: Pick<RuntimeServerEnvironmentCommands, keyof RuntimeServerEnvironmentCommands>
   repositorySparsePresets: Pick<
@@ -146,7 +146,7 @@ export function installRuntimeRepositoryCommandSurface(
     updateProjectGroup: groups.updateGroup.bind(groups),
     updateProjectGroups: groups.updateGroups.bind(groups),
     deleteProjectGroup: async (groupId) => {
-      const deleted = getProjectGroupSubtreeIds(groups.listGroups(), groupId)
+      const deleted = getFloorGroupSubtreeIds(groups.listGroups(), groupId)
       const ids = groups
         .listFolderWorkspaces()
         .filter((f) => deleted.has(f.projectGroupId))

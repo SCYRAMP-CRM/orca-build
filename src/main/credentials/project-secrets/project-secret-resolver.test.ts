@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   summarizeSecretBinding,
-  type HostProjectSecretBinding
+  type HostFloorSecretBinding
 } from '../../../shared/project/secrets/project-secret-types'
-import { ProjectSecretResolver } from './project-secret-resolver'
+import { FloorSecretResolver } from './project-secret-resolver'
 
 describe('ProjectSecretResolver', () => {
   it('resolves host vault, AWS Secrets Manager (deduped JSON keys), and batched 1Password with caching', async () => {
     let awsCalls = 0
     let opBatchCalls = 0
 
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async (ref) => (ref === 'vault:db' ? 'postgres://local' : null),
       awsFetchSecretString: async ({ secretId }) => {
         awsCalls += 1
@@ -35,7 +35,7 @@ describe('ProjectSecretResolver', () => {
       { name: 'SENTRY_TOKEN', required: true }
     ]
 
-    const bindings: HostProjectSecretBinding[] = [
+    const bindings: HostFloorSecretBinding[] = [
       {
         projectId: 'proj_1',
         hostId: 'local',
@@ -102,7 +102,7 @@ describe('ProjectSecretResolver', () => {
   })
 
   it('fails closed on missing required bindings and rejects refs outside host allowlist', async () => {
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async () => null,
       allowedRefPrefixes: {
         onepassword: ['op://TeamVault/'],
@@ -166,7 +166,7 @@ describe('ProjectSecretResolver', () => {
 
   it('excludes runtime-only secrets during build stage and never caches failed resolutions', async () => {
     let attempts = 0
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async (ref) => (ref === 'vault:build' ? 'npm_token_1' : 'runtime_only'),
       awsFetchSecretString: async () => {
         attempts += 1
@@ -181,7 +181,7 @@ describe('ProjectSecretResolver', () => {
       { name: 'NPM_TOKEN', required: true, stage: 'both' as const },
       { name: 'PROD_API_KEY', required: true, stage: 'runtime' as const }
     ]
-    const bindings: HostProjectSecretBinding[] = [
+    const bindings: HostFloorSecretBinding[] = [
       {
         projectId: 'proj_stage',
         hostId: 'local',
@@ -234,7 +234,7 @@ describe('ProjectSecretResolver', () => {
   it('shares one 1Password run between concurrent cold resolves of the same secrets', async () => {
     let opBatchCalls = 0
     const { promise: gate, resolve: release } = Promise.withResolvers<void>()
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async () => null,
       onePasswordBatchRunner: async (queries) => {
         opBatchCalls += 1
@@ -245,7 +245,7 @@ describe('ProjectSecretResolver', () => {
         }
       }
     })
-    const binding: HostProjectSecretBinding = {
+    const binding: HostFloorSecretBinding = {
       projectId: 'proj_op',
       hostId: 'local',
       name: 'NPM_TOKEN',
@@ -273,7 +273,7 @@ describe('ProjectSecretResolver', () => {
 
   it('keeps a required secret failing closed when an optional resolve of it is in flight', async () => {
     const { promise: gate, resolve: release } = Promise.withResolvers<void>()
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async () => null,
       onePasswordBatchRunner: async (queries) => {
         await gate
@@ -283,7 +283,7 @@ describe('ProjectSecretResolver', () => {
         }
       }
     })
-    const binding: HostProjectSecretBinding = {
+    const binding: HostFloorSecretBinding = {
       projectId: 'proj_op',
       hostId: 'local',
       name: 'TOKEN',
@@ -311,7 +311,7 @@ describe('ProjectSecretResolver', () => {
     const gates = new Map(
       ['op://Eng/api/old', 'op://Eng/api/new'].map((ref) => [ref, Promise.withResolvers<void>()])
     )
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async () => null,
       onePasswordBatchRunner: async (queries) => {
         await gates.get(queries[0].reference)?.promise
@@ -322,7 +322,7 @@ describe('ProjectSecretResolver', () => {
       }
     })
     const argsFor = (reference: string) => {
-      const binding: HostProjectSecretBinding = {
+      const binding: HostFloorSecretBinding = {
         projectId: 'proj_op',
         hostId: 'local',
         name: 'TOKEN',
@@ -359,7 +359,7 @@ describe('ProjectSecretResolver', () => {
   it('prevents an in-flight resolve from re-seeding cache after invalidation', async () => {
     const gates = Array.from({ length: 4 }, () => Promise.withResolvers<void>())
     let opBatchCalls = 0
-    const resolver = new ProjectSecretResolver({
+    const resolver = new FloorSecretResolver({
       readHostVaultSecret: async () => null,
       onePasswordBatchRunner: async (queries) => {
         const call = ++opBatchCalls
@@ -370,7 +370,7 @@ describe('ProjectSecretResolver', () => {
         }
       }
     })
-    const binding: HostProjectSecretBinding = {
+    const binding: HostFloorSecretBinding = {
       projectId: 'proj_op',
       hostId: 'local',
       name: 'TOKEN',

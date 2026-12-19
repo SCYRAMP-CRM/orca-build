@@ -27,8 +27,8 @@ import {
   isWslMoveWorkspaceBlocked,
   isWslMoveWorkspaceHostOwned,
   wslMoveHostDistro,
-  wslMoveProjectRefForWorkspace,
-  WslMoveProjectFencedError
+  wslMoveFloorRefForWorkspace,
+  WslMoveFloorFencedError
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { isDaemonSessionProvenLive } from '../../../runtime/terminal/stop/terminal-update-admission'
 import { wslDistroHoldMessage } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
@@ -61,7 +61,7 @@ export function assertWorkspaceAcceptsNewPty(
   // restored after the move's gate looked) must not come back through the bridge on the old copy.
   if (!connectionId && worktreeId && isWslMoveWorkspaceHostOwned(worktreeId)) {
     return Promise.reject(
-      new WslMoveProjectFencedError(wslMoveHostDistro(wslMoveProjectRefForWorkspace(worktreeId)))
+      new WslMoveFloorFencedError(wslMoveHostDistro(wslMoveFloorRefForWorkspace(worktreeId)))
     )
   }
   // An offline bridge project starts no terminal or agent here; only a live session reattaches.
@@ -114,8 +114,8 @@ async function assertReattachesLiveSession(
 ): Promise<void> {
   if (!(await isDaemonSessionProvenLive(sessionId))) {
     // A committed move's project names its host: "try again when the move finishes" never comes true.
-    throw new WslMoveProjectFencedError(
-      worktreeId ? wslMoveHostDistro(wslMoveProjectRefForWorkspace(worktreeId)) : null
+    throw new WslMoveFloorFencedError(
+      worktreeId ? wslMoveHostDistro(wslMoveFloorRefForWorkspace(worktreeId)) : null
     )
   }
 }

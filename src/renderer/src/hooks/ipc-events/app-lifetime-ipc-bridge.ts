@@ -40,7 +40,7 @@ import { registerPluginLinkIpcBridge } from '../../components/plugins/declarativ
 import { registerPreflightWslRetryIpcBridge } from '../../runtime/hosts/wsl/preflight-wsl-retry-ipc-bridge'
 import { registerOsMarkdownFileOpenBridge } from './native-app/os-markdown-file-open-bridge'
 import { registerBotDeepLinkIpcBridge } from './bot-deep-link-ipc-bridge'
-import { registerProjectCatalogIpcBridge } from './workspace-catalog/project-catalog-ipc-bridge'
+import { registerFloorCatalogIpcBridge } from './workspace-catalog/project-catalog-ipc-bridge'
 import { registerRateLimitIpcBridge } from './native-app/rate-limit-ipc-bridge'
 import { registerClaudeAccountSwitchIpcBridge } from '../../lib/provider-accounts/claude-account-switch-ipc-bridge'
 import { registerAntigravityAccountSwitchIpcBridge } from '../../lib/provider-accounts/antigravity-account-switch-ipc-bridge'
@@ -176,7 +176,7 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerWslHostIpcBridge(unsubs)
   registerRuntimePortForwardsIpcBridge(unsubs)
   registerEphemeralVmLifecycleIpcBridge(unsubs)
-  registerProjectCatalogIpcBridge(
+  registerFloorCatalogIpcBridge(
     unsubs,
     worktreeRuntime.worktreeChangeRefreshQueue,
     isRuntimeEnvironmentActive,

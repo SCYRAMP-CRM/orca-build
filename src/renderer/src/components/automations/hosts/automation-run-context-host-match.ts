@@ -1,5 +1,5 @@
 import type { AutomationHostTarget } from './automation-host-client'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
@@ -14,7 +14,7 @@ function getRuntimeTargetHostId(target: AutomationHostTarget | null | undefined)
 }
 
 export function setupHostMatchesRunContext(
-  setup: ProjectHostSetup,
+  setup: FloorHostSetup,
   runHostId: string,
   target: AutomationHostTarget | null | undefined
 ): boolean {

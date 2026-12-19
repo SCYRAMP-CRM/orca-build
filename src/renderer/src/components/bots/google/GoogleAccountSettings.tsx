@@ -51,7 +51,7 @@ function NoApp({
           </>
         ) : (
           <Button size="sm" onClick={() => setup.start()}>
-            {t('bots.google.createBotToSetUp', 'New bot')}
+            {t('bots.google.createBotToSetUp', 'New agent')}
           </Button>
         )}
       </div>
@@ -219,7 +219,10 @@ function AccountList({
                 google.bots.map((bot) => bot.name)
               )
             })
-          : t('bots.google.turnOnForBot', 'Turn Google on for a bot from the bot’s Connectors.')}
+          : t(
+              'bots.google.turnOnForBot',
+              'Turn Google on for an agent from the agent’s Connectors.'
+            )}
       </p>
       {setup.notices}
     </div>
@@ -254,12 +257,12 @@ export function GoogleAccountSettings({
   const description = noApp
     ? t(
         'bots.google.connectDescription',
-        'Give your bots access to Gmail, Calendar and Drive. Your sign-in stays on {{host}}.',
+        'Give your agents access to Gmail, Calendar and Drive. Your sign-in stays on {{host}}.',
         { host }
       )
     : t(
         'bots.google.description',
-        'Let your bots use Gmail, Calendar and Drive as you. Your Google sign-in stays on {{host}}.',
+        'Let your agents use Gmail, Calendar and Drive as you. Your Google sign-in stays on {{host}}.',
         { host }
       )
   const header = <SettingsSubsectionHeader title={title} description={description} />

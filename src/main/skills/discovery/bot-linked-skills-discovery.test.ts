@@ -6,7 +6,7 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import { isNativeChatSkillForAgent } from '../../../shared/native-chat/input/commands/native-chat-skill-visibility'
 import {
   botLinkedSkillsFolder,
-  linkedSkillProjects,
+  linkedSkillFloors,
   relinkBotSkills
 } from '../../bots/bot-skill-projects'
 import { discoverSkills } from './skill-native-discovery'
@@ -23,14 +23,14 @@ beforeEach(async () => {
   paths.userData = join(directory, 'user-data')
 })
 
-async function writeProjectSkill(): Promise<Repo> {
-  const project = join(directory, 'project')
-  await mkdir(join(project, '.claude', 'skills', 'ref-oss'), { recursive: true })
+async function writeFloorSkill(): Promise<Repo> {
+  const floor = join(directory, 'project')
+  await mkdir(join(floor, '.claude', 'skills', 'ref-oss'), { recursive: true })
   await writeFile(
-    join(project, '.claude', 'skills', 'ref-oss', 'SKILL.md'),
+    join(floor, '.claude', 'skills', 'ref-oss', 'SKILL.md'),
     '---\nname: ref-oss\ndescription: Look at reference repos\n---\n'
   )
-  return { id: 'repo-1', path: project, displayName: 'project', badgeColor: '#000', addedAt: 0 }
+  return { id: 'repo-1', path: floor, displayName: 'project', badgeColor: '#000', addedAt: 0 }
 }
 
 async function homeSkillNames(linkedSkillsFolder: string, agent: 'claude' | 'codex') {
@@ -54,9 +54,9 @@ afterEach(async () => {
 
 describe("a bot home's skill discovery", () => {
   it("lists the linked projects' skills its chats load, for Claude and Codex bots", async () => {
-    const repo = await writeProjectSkill()
+    const repo = await writeFloorSkill()
     const linkedFolder = join(directory, 'linked')
-    await linkedSkillProjects({ skillProjects: [repo.id] }, [repo], linkedFolder)
+    await linkedSkillFloors({ skillProjects: [repo.id] }, [repo], linkedFolder)
 
     for (const agent of ['claude', 'codex'] as const) {
       expect(await homeSkillNames(linkedFolder, agent)).toEqual(['ref-oss'])
@@ -64,7 +64,7 @@ describe("a bot home's skill discovery", () => {
   })
 
   it('drops an unlinked project at the next scan, not after the cache expires', async () => {
-    const repo = await writeProjectSkill()
+    const repo = await writeFloorSkill()
     const bot = { id: 'bot-1', folderWorkspaceId: 'home-1', skillProjects: [repo.id] }
     const linkedFolder = botLinkedSkillsFolder(bot.id)
     await relinkBotSkills(bot, [repo])

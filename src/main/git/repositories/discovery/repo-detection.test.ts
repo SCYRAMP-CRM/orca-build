@@ -49,7 +49,7 @@ it('reports Git ownership refusals instead of accepting the .git marker', async 
     mainRepoPath: null
   })
   expect(isGitRepo(root)).toBe(false)
-  const folderProject = {
+  const folderFloor = {
     id: 'r1',
     path: root,
     displayName: 'r1',
@@ -57,7 +57,7 @@ it('reports Git ownership refusals instead of accepting the .git marker', async 
     addedAt: 0,
     kind: 'folder' as const
   }
-  await expect(proveRepoKindChange(folderProject, 'git')).rejects.toThrow(/safe\.directory/)
+  await expect(proveRepoKindChange(folderFloor, 'git')).rejects.toThrow(/safe\.directory/)
 })
 
 it('converts a refused folder once the user trusts it, with the .git marker unchanged', async () => {

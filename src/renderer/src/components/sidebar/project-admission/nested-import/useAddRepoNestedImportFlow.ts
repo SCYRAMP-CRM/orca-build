@@ -12,7 +12,7 @@ import {
 import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type {
   NestedRepoScanResult,
-  ProjectGroupImportResult
+  FloorGroupImportResult
 } from '../../../../../../shared/project/groups/project-group-types'
 import type { WorktreeFetchOptions } from '@/store/slices/worktrees/listing/worktree-fetch-options'
 import type { RepoSlice } from '@/store/repos/repo-state'
@@ -22,9 +22,9 @@ import {
   toastNoNestedRepositoriesImported,
   toastSomeNestedRepositoriesFailed
 } from './nested-import-result-toasts'
-import { defaultProjectGroupNameForPath } from '../dialog/add-repo-dialog-types'
+import { defaultFloorGroupNameForPath } from '../dialog/add-repo-dialog-types'
 import type { CompleteGitRepoAdd } from '../completion/use-complete-git-repo-add'
-import type { NestedProjectReporter } from './useAddRepoNestedReviewState'
+import type { NestedFloorReporter } from './useAddRepoNestedReviewState'
 import { reportAfterGitRepoReady } from './report-after-git-repo-ready'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -44,7 +44,7 @@ export function useAddRepoNestedImportFlow({
   getNestedRepoRuntimeKind,
   onGitRepoReady,
   setIsAdding,
-  takeNestedProjectReporter
+  takeNestedFloorReporter
 }: {
   nestedAttemptId: string | null
   nestedScan: NestedRepoScanResult | null
@@ -61,7 +61,7 @@ export function useAddRepoNestedImportFlow({
   getNestedRepoRuntimeKind: (connectionId: string | null) => NestedRepoTelemetryRuntimeKind
   onGitRepoReady: CompleteGitRepoAdd
   setIsAdding: (isAdding: boolean) => void
-  takeNestedProjectReporter: () => NestedProjectReporter | null
+  takeNestedFloorReporter: () => NestedFloorReporter | null
 }): {
   handleImportNestedRepos: (mode: 'project' | 'group' | 'separate') => Promise<void>
   handleOpenNestedRootFolder: () => Promise<void>
@@ -136,7 +136,7 @@ export function useAddRepoNestedImportFlow({
         })
       )
       let resultTracked = false
-      const trackImportResult = (result: ProjectGroupImportResult | null): void => {
+      const trackImportResult = (result: FloorGroupImportResult | null): void => {
         track(
           'add_repo_nested_import_result',
           buildNestedRepoImportResultTelemetry({
@@ -169,7 +169,7 @@ export function useAddRepoNestedImportFlow({
             }
             const importedRepoIds = result.projects
               .map((entry) => entry.projectId)
-              .filter((projectId): projectId is string => typeof projectId === 'string')
+              .filter((floorId): floorId is string => typeof floorId === 'string')
             const firstRepoId = importedRepoIds[0]
             if (!firstRepoId) {
               if (gen === nestedImportGenRef.current) {
@@ -185,8 +185,8 @@ export function useAddRepoNestedImportFlow({
               completionOwner,
               nestedConnectionId
             )
-            for (const projectId of importedRepoIds) {
-              await fetchWorktrees(projectId, completionOwnerOptions)
+            for (const floorId of importedRepoIds) {
+              await fetchWorktrees(floorId, completionOwnerOptions)
             }
             if (gen !== nestedImportGenRef.current) {
               return
@@ -196,7 +196,7 @@ export function useAddRepoNestedImportFlow({
             }
             const repo = useAppStore.getState().repos.find((entry) => entry.id === firstRepoId)
             if (repo && mode === 'project') {
-              const reporter = takeNestedProjectReporter()
+              const reporter = takeNestedFloorReporter()
               closeModal()
               reporter?.({ repo })
             } else if (repo) {
@@ -208,14 +208,14 @@ export function useAddRepoNestedImportFlow({
               // Why: the close inside onGitRepoReady resets review, so take the reporter first and
               // report after, letting the move open once the dialog closed, as for a plain repo add.
               await reportAfterGitRepoReady(
-                takeNestedProjectReporter(),
+                takeNestedFloorReporter(),
                 () =>
                   onGitRepoReady(
                     repo.id,
                     source,
                     completionOwnerOptions.executionHostId,
                     mode === 'group' && result.group
-                      ? { importedProjectGroupId: result.group.id }
+                      ? { importedFloorGroupId: result.group.id }
                       : undefined
                   ),
                 // Every imported repo starts checked, so a new group is not split across hosts.
@@ -254,7 +254,7 @@ export function useAddRepoNestedImportFlow({
       getNestedRepoRuntimeKind,
       onGitRepoReady,
       setIsAdding,
-      takeNestedProjectReporter
+      takeNestedFloorReporter
     ]
   )
   const handleOpenNestedRootFolder = useCallback(() => {
@@ -265,7 +265,7 @@ export function useAddRepoNestedImportFlow({
     // Only edited names override host defaults, such as an SSH label for its home directory.
     const enteredName = nestedGroupName.trim()
     const displayName =
-      enteredName && enteredName !== defaultProjectGroupNameForPath(nestedScan.selectedPath)
+      enteredName && enteredName !== defaultFloorGroupNameForPath(nestedScan.selectedPath)
         ? enteredName
         : undefined
     return completeNestedFolderOpen({
@@ -280,7 +280,7 @@ export function useAddRepoNestedImportFlow({
       owner: nestedRuntimeEnvironmentId,
       ...(displayName ? { displayName } : {}),
       closeModal,
-      reportProject: (repo) => takeNestedProjectReporter()?.({ repo }),
+      reportProject: (repo) => takeNestedFloorReporter()?.({ repo }),
       setIsAdding
     })
   }, [
@@ -294,7 +294,7 @@ export function useAddRepoNestedImportFlow({
     nestedScan,
     nestedSelectedPaths.size,
     setIsAdding,
-    takeNestedProjectReporter
+    takeNestedFloorReporter
   ])
   return {
     handleImportNestedRepos,

@@ -20,14 +20,14 @@ import {
 } from './general-search'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
 import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-search'
-import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
+import { getGeneralFloorRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { RecentTabOrderControl } from '../appearance/RecentTabOrderControl'
 import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsNavigationRow } from '../form-controls/SettingsNavigationRow'
 import { useTranslate } from '@/i18n/use-translate'
-import { DefaultWindowsProjectRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
+import { DefaultWindowsFloorRuntimeSetting } from './project-runtime/DefaultWindowsProjectRuntimeSetting'
 import {
   DefaultWorktreeHostSetting,
   selectHasDefaultWorktreeHostChoice
@@ -49,7 +49,7 @@ export function getDesktopPlatformFromUserAgent(userAgent: string): 'darwin' | '
   return 'other'
 }
 
-export function shouldShowProjectRuntimeSection(
+export function shouldShowFloorRuntimeSection(
   wslSupportedPlatform: boolean | undefined,
   searchQuery: string,
   entries: SettingsSearchEntry[]
@@ -143,8 +143,8 @@ function GeneralRootSettings({
   const t = useTranslate()
   const nestWorkspaces = useNestWorkspacesSetting(hostScope, settings, updateSettings)
   const tabsEntries = getGeneralNavigationSearchEntries()
-  const runtimeEntries = getGeneralProjectRuntimeSearchEntries()
-  const showRuntime = shouldShowProjectRuntimeSection(wslSupportedPlatform, query, runtimeEntries)
+  const runtimeEntries = getGeneralFloorRuntimeSearchEntries()
+  const showRuntime = shouldShowFloorRuntimeSection(wslSupportedPlatform, query, runtimeEntries)
   const hasDefaultWorktreeHostChoice = useAppStore(selectHasDefaultWorktreeHostChoice)
   const showDefaultWorktreeHost =
     hasDefaultWorktreeHostChoice &&
@@ -223,7 +223,7 @@ function GeneralRootSettings({
                   nestWorkspaces.setting.state !== 'ready'
                     ? undefined
                     : nestWorkspaces.setting.value
-                      ? t('settings.general.folder.perProject', 'Folder per project')
+                      ? t('settings.general.folder.perProject', 'Folder per floor')
                       : t('settings.general.folder.oneFolder', 'One folder')
                 }
                 onClick={() => onSelectSubPage('folder')}
@@ -255,7 +255,7 @@ function GeneralRootSettings({
             <DefaultWorktreeHostSetting settings={settings} updateSettings={updateSettings} />
           ) : null}
           {showRuntime ? (
-            <DefaultWindowsProjectRuntimeSetting
+            <DefaultWindowsFloorRuntimeSetting
               settings={settings}
               updateSettings={updateSettings}
               wslSupportedPlatform={Boolean(wslSupportedPlatform)}

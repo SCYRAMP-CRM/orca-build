@@ -1,7 +1,7 @@
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { DirectSshWorktreeFetchOptions, WorktreeFetchOptions } from './worktree-fetch-options'
 import type { WorktreeSlice } from '../worktree-slice-contract'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
 import type { HostQualifiedDetectedWorktreeResult } from '../../../../../../shared/worktree/catalog/detected-worktree-provider-contract'
 import { isStaleWorktreeCatalogPublication } from './worktree-catalog-version-state'
@@ -21,7 +21,7 @@ import {
   worktreeListingRefusal,
   type WorktreeListingMergeOutcome
 } from './detected-worktree-refresh-admission'
-import { getProjectHostSetupForRepoHost, repoHostId } from './worktree-host-ownership'
+import { getFloorHostSetupForRepoHost, repoHostId } from './worktree-host-ownership'
 import { getKnownWorktreeIdsForPurge } from './worktree-purge-ids'
 import { fetchKnownSshWorktreesForRepo } from './known-ssh-worktree-fetch'
 import { mergeFetchedWorktrees } from './fetched-worktree-merge'
@@ -42,7 +42,7 @@ export function createFetchWorktrees(
     DetectedWorktreeListResult,
     {
       hostId: ExecutionHostId
-      setup: ProjectHostSetup | undefined
+      setup: FloorHostSetup | undefined
       worktrees: Worktree[] | undefined
       detectedWorktrees: DetectedWorktreeListResult | undefined
     }
@@ -84,7 +84,7 @@ export function createFetchWorktrees(
       const hostId = useLocalOwner
         ? LOCAL_EXECUTION_HOST_ID
         : repoHostId(ownerState, repoId, options?.executionHostId)
-      const setup = getProjectHostSetupForRepoHost(ownerState, repoId, hostId)
+      const setup = getFloorHostSetupForRepoHost(ownerState, repoId, hostId)
       const repoOwner = findRepoForHost(ownerState.repos, repoId, {
         hostId,
         settings: ownerState.settings

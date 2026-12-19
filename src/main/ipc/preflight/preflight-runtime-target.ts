@@ -1,10 +1,10 @@
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type { WslPreflightTarget } from './preflight-wsl-agent-detection'
 
 export type PreflightRuntimeContext = {
   wslDistro?: string | null
   wslDefault?: boolean
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
 }
 
 export function getPreflightWslTarget(

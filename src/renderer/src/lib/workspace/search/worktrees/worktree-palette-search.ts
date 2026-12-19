@@ -40,7 +40,7 @@ import {
   type PaletteActivityRank,
   type PaletteSearchContext
 } from '../../../../../../shared/palette-match/palette-ranking'
-import type { HiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import type { HiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 
 export type PaletteMatchedField = 'displayName' | 'branch' | 'repo' | 'host' | PaletteSupportingKind
 
@@ -75,12 +75,12 @@ const NO_RANGES: readonly MatchRange[] = []
 /** What a typed search may surface: filter-hidden workspaces come back, hidden projects' never do. */
 export function isPaletteSearchableWorktree(
   worktree: Worktree,
-  hiddenProjects: HiddenProjects
+  hiddenFloors: HiddenFloors
 ): boolean {
   return (
     !worktree.isArchived &&
     !isWorktreeRetiredByRemoval(worktree) &&
-    !hiddenProjects.isRowHidden(worktree)
+    !hiddenFloors.isRowHidden(worktree)
   )
 }
 
@@ -88,7 +88,7 @@ export function getWorktreePaletteSearchScope(args: {
   hasQuery: boolean
   allWorktrees: readonly Worktree[]
   emptyQueryWorktrees: readonly Worktree[]
-  hiddenProjects: HiddenProjects
+  hiddenProjects: HiddenFloors
 }): Worktree[] {
   if (!args.hasQuery) {
     return [...args.emptyQueryWorktrees]

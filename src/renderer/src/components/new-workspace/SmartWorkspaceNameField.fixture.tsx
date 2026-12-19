@@ -135,7 +135,7 @@ const jiraStatusFixture: JiraConnectionStatus = {
   ]
 }
 
-function makeJiraIssue(id: string, key: string, title: string, project: JiraProject): JiraIssue {
+function makeJiraIssue(id: string, key: string, title: string, floor: JiraProject): JiraIssue {
   return {
     id,
     key,
@@ -143,7 +143,7 @@ function makeJiraIssue(id: string, key: string, title: string, project: JiraProj
     siteName: 'stably.atlassian.net',
     title,
     url: `https://stably.atlassian.net/browse/${key}`,
-    project,
+    project: floor,
     issueType: { id: '1', name: 'Task' },
     status: {
       id: '1',

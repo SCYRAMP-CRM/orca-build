@@ -17,7 +17,7 @@ export async function resolveAgentModelCatalogAccount(
     (record &&
       launch.workspacePath === undefined &&
       !launch.legacy &&
-      (independentAgentModelCatalog(agent) || deps.agentReadsProjectModelConfig?.(agent) === true))
+      (independentAgentModelCatalog(agent) || deps.agentReadsFloorModelConfig?.(agent) === true))
       ? record
         ? await sessionWorkspacePath(deps, record)
         : null

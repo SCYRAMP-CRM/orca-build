@@ -11,7 +11,7 @@ import { readWorktreeMetaForHost } from '../../../persistence/host-qualified-wor
 import { hostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
 import { assertWslMoveRepoWritable } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { findPendingWorktreeRemovalConflict } from '../../../workspaces/removal/worktree-removal-table'
-import { withProjectWorktreeCreate } from '../../../workspaces/creation/worktree-create-in-flight'
+import { withFloorWorktreeCreate } from '../../../workspaces/creation/worktree-create-in-flight'
 import {
   getExplicitWorktreeIdSelector,
   type RemoveManagedWorktreeOptions
@@ -168,7 +168,7 @@ export abstract class RuntimeWorkspaceArchive extends RuntimeNestedWorktreeRemov
       throw new Error('This workspace is still being archived or deleted.')
     }
     // The create fence keeps the project from being removed while its checkout comes back.
-    const warning = await withProjectWorktreeCreate(repo, async () => {
+    const warning = await withFloorWorktreeCreate(repo, async () => {
       const { includeCopyWarning } = await recreateArchivedCheckout(
         store,
         repo,

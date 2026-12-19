@@ -184,7 +184,7 @@ export function BotShareReviewDialog(
         <DialogFooter className="items-center">
           {choosing?.updated ? (
             <span className="mr-auto text-xs text-muted-foreground" role="status">
-              {t('bots.share.review.updated', '{{who}} updated this bot. Review it again.', {
+              {t('bots.share.review.updated', '{{who}} updated this agent. Review it again.', {
                 who: review.publisher ?? t('bots.share.review.theSharer', 'The sharer')
               })}
             </span>
@@ -204,7 +204,7 @@ export function BotShareReviewDialog(
                 </Button>
               ) : (
                 <Button type="button" onClick={choosing.onCreate}>
-                  {t('bots.share.review.createBot', 'Create bot…')}
+                  {t('bots.share.review.createBot', 'Create agent…')}
                 </Button>
               )}
             </>

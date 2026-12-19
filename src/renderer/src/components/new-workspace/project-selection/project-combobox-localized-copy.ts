@@ -1,7 +1,7 @@
 import { translate } from '@/i18n/i18n'
 
-export function translateProjectOptionDetail(detail: string): string {
-  return detail === 'Project'
-    ? translate('auto.components.new.workspace.ProjectCombobox.projectDetail', 'Project')
+export function translateFloorOptionDetail(detail: string): string {
+  return detail === 'Floor'
+    ? translate('auto.components.new.workspace.ProjectCombobox.projectDetail', 'Floor')
     : detail
 }

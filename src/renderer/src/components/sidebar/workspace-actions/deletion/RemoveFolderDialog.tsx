@@ -36,7 +36,7 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
   const activeModal = useAppStore((s) => s.activeModal)
   const modalData = useAppStore((s) => s.modalData)
   const closeModal = useAppStore((s) => s.closeModal)
-  const removeProject = useAppStore((s) => s.removeProject)
+  const removeFloor = useAppStore((s) => s.removeProject)
 
   const isOpen = activeModal === 'confirm-remove-folder'
   const repoId = typeof modalData.repoId === 'string' ? modalData.repoId : ''
@@ -97,10 +97,10 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       ? null
       : t(
           'auto.components.sidebar.RemoveFolderDialog.linkedWorkspaceWarning',
-          '{{count}} workspaces in this project will also be removed from Orca.',
+          '{{count}} workspaces in this floor will also be removed from Orca.',
           {
             count: linkedWorkspaceCount,
-            defaultValue_one: '{{count}} workspace in this project will also be removed from Orca.'
+            defaultValue_one: '{{count}} workspace in this floor will also be removed from Orca.'
           }
         )
 
@@ -112,10 +112,10 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       ? null
       : t(
           'auto.components.sidebar.RemoveFolderDialog.openTerminalWarning',
-          '{{count}} open terminals in this project will be closed.',
+          '{{count}} open terminals in this floor will be closed.',
           {
             count: openTerminalCount,
-            defaultValue_one: '{{count}} open terminal in this project will be closed.'
+            defaultValue_one: '{{count}} open terminal in this floor will be closed.'
           }
         )
 
@@ -143,14 +143,14 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
   const handleConfirm = useCallback(() => {
     // Require the opener’s host so same-ID rows on other hosts cannot be removed.
     if (repoId && hostId) {
-      void removeProject(repoId, {
+      void removeFloor(repoId, {
         hostId,
         errorFeedback: 'toast',
         confirmedDiscards: confirmUnsavedDiscard(useAppStore.getState, unsavedTargets)
       })
     }
     closeModal()
-  }, [closeModal, hostId, removeProject, repoId, unsavedTargets])
+  }, [closeModal, hostId, removeFloor, repoId, unsavedTargets])
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -166,7 +166,7 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       <DialogContent surface="security" className="max-w-sm sm:max-w-sm" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="text-sm">
-            {t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Project')}
+            {t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Floor')}
           </DialogTitle>
           <DialogDescription className="text-xs">
             {descriptionBeforeName}

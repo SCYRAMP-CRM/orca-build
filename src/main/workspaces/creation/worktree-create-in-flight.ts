@@ -11,9 +11,9 @@ type InFlightWorktreeCreate = { repoId: string; paths: string[] }
 
 const inFlightCreates = new Set<InFlightWorktreeCreate>()
 const claimedCreatePaths = new Set<string>()
-const openCreatesByProject = new Map<string, number>()
+const openCreatesByFloor = new Map<string, number>()
 
-export class ProjectWorktreeCreateInProgressError extends Error {
+export class FloorWorktreeCreateInProgressError extends Error {
   readonly code = 'worktree_create_in_progress'
   constructor() {
     super('A workspace is still being created in this project. Try again when it finishes.')
@@ -22,28 +22,28 @@ export class ProjectWorktreeCreateInProgressError extends Error {
 }
 
 /** Call in the same tick the create reads its project row, so removal sees every create that could land a workspace. */
-export async function withProjectWorktreeCreate<T>(
+export async function withFloorWorktreeCreate<T>(
   repo: RepoHostTarget,
   create: () => Promise<T>
 ): Promise<T> {
   const key = getRepoHostIdentity(repo)
-  openCreatesByProject.set(key, (openCreatesByProject.get(key) ?? 0) + 1)
+  openCreatesByFloor.set(key, (openCreatesByFloor.get(key) ?? 0) + 1)
   try {
     return await create()
   } finally {
-    const remaining = (openCreatesByProject.get(key) ?? 1) - 1
+    const remaining = (openCreatesByFloor.get(key) ?? 1) - 1
     if (remaining === 0) {
-      openCreatesByProject.delete(key)
+      openCreatesByFloor.delete(key)
     } else {
-      openCreatesByProject.set(key, remaining)
+      openCreatesByFloor.set(key, remaining)
     }
   }
 }
 
 /** A create that outlives its project lands a workspace no project owns. */
-export function assertNoProjectWorktreeCreate(repo: RepoHostTarget): void {
-  if (openCreatesByProject.has(getRepoHostIdentity(repo))) {
-    throw new ProjectWorktreeCreateInProgressError()
+export function assertNoFloorWorktreeCreate(repo: RepoHostTarget): void {
+  if (openCreatesByFloor.has(getRepoHostIdentity(repo))) {
+    throw new FloorWorktreeCreateInProgressError()
   }
 }
 

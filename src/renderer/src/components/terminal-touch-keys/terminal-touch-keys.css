@@ -1,5 +1,5 @@
 /* The key row above the software keyboard (touch devices only; see TerminalTouchKeys.tsx). */
-.terminal-touch-keys {
+@utility terminal-touch-keys {
   display: flex;
   flex: 0 0 auto;
   align-items: stretch;
@@ -10,12 +10,12 @@
   background: var(--shell-frame, var(--background));
   border-top: 1px solid var(--border);
   -webkit-overflow-scrolling: touch;
+  html[data-phone-layout] & {
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
 }
-html[data-phone-layout] .terminal-touch-keys {
-  padding-left: max(4px, env(safe-area-inset-left));
-  padding-right: max(4px, env(safe-area-inset-right));
-}
-.terminal-touch-key {
+@utility terminal-touch-key {
   display: inline-flex;
   flex: 1 0 44px;
   align-items: center;
@@ -34,12 +34,12 @@ html[data-phone-layout] .terminal-touch-keys {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-}
-.terminal-touch-key:active,
-.terminal-touch-key[data-armed] {
-  background: var(--accent);
-  color: var(--accent-foreground, var(--foreground));
-}
-.terminal-touch-key[data-armed] {
-  border-color: var(--ring, var(--foreground));
+  &:active,
+  &[data-armed] {
+    background: var(--accent);
+    color: var(--accent-foreground, var(--foreground));
+  }
+  &[data-armed] {
+    border-color: var(--ring, var(--foreground));
+  }
 }

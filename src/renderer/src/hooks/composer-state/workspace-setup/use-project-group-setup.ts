@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { GroupHookCheckResult } from '../../../../../shared/project/groups/project-group-hooks'
 import type { SetupAgentStartupPolicy } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { getSetupConfig } from '../../../../../shared/workspace-setup/hooks/orca-hook-setup-config'
@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { buildSetupAgentStartupHookSettings } from '../../../../../shared/workspace-setup/repo-hook-settings-defaults'
 
-export function useProjectGroupSetup(group: ProjectGroup | null | undefined) {
+export function useFloorGroupSetup(group: FloorGroup | null | undefined) {
   const t = useTranslate()
   const owner = group ? projectGroupHookOwner(group) : null
   const support = useFolderSetupSupport(owner, PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY)

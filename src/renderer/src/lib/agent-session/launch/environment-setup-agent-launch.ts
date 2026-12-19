@@ -59,7 +59,7 @@ export async function launchEnvironmentSetupAgent(args: {
     toast.error(
       translate(
         'auto.lib.environmentSetupAgentLaunch.noWorkspace',
-        'Open a workspace for this project first, then try again.'
+        'Open a workspace for this floor first, then try again.'
       )
     )
     return false

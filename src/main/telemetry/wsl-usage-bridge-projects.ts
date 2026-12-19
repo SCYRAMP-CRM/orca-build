@@ -85,19 +85,19 @@ const STATES: readonly WslUsageBridgeMoveState[] = [
  * `distros`: lowercased distro name → WSL version. `records`: the running orchestrator's list;
  * null while it isn't running, which leaves the move-state buckets out rather than all `none`.
  */
-export function countWslBridgeProjects(
+export function countWslBridgeFloors(
   bridge: readonly { distro: string | null; bridge?: 'unmoved' | 'moved' }[],
   distros: ReadonlyMap<string, 1 | 2 | null>,
   records: readonly WslMoveOrchestratorRecord[] | null
 ): BridgeCounts {
-  const unmoved = bridge.flatMap((project) =>
-    project.bridge === 'unmoved' && project.distro ? [project.distro.toLowerCase()] : []
+  const unmoved = bridge.flatMap((floor) =>
+    floor.bridge === 'unmoved' && floor.distro ? [floor.distro.toLowerCase()] : []
   )
   const versions = unmoved.map((distro) => distros.get(distro) ?? null)
   const counts: BridgeCounts = {
     bridge_projects: bucketWslUsageCount(unmoved.length),
     bridge_projects_moved: bucketWslUsageCount(
-      bridge.filter((project) => project.bridge === 'moved').length
+      bridge.filter((floor) => floor.bridge === 'moved').length
     ),
     bridge_projects_wsl1: bucketWslUsageCount(versions.filter((v) => v === 1).length),
     bridge_projects_wsl2: bucketWslUsageCount(versions.filter((v) => v === 2).length)

@@ -7,7 +7,7 @@ import { createBotOwnerMatcher } from '../../shared/bots/bot-homes'
 import type { Bot } from '../../shared/bot-types'
 import { normalizeFolderWorkspaces } from '../../shared/folder-workspaces/folder-workspaces'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import type { WorktreeMeta } from '../../shared/worktree/meta-types'
 import type { WorkspaceBotOwner } from '../../shared/worktree/types'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
@@ -288,7 +288,7 @@ describe('bot deletion & group cleanup invariants', () => {
       { botId: 'b-rem', hostId: 'local', installationId: 'i-rem' }
     ])
     expect(match({ botOwner: metas['r::/r'].botOwner, hostId: 'local' })).toBeUndefined()
-    const pg = stub<ProjectGroup>({ id: 'pg-1', name: 'D', parentPath: '/w', connectionId: null })
+    const pg = stub<FloorGroup>({ id: 'pg-1', name: 'D', parentPath: '/w', connectionId: null })
     expect(
       normalizeFolderWorkspaces([{ ...f0, botOwner: releasedRem }], [pg])[0]?.botOwner
     ).toEqual(releasedRem)

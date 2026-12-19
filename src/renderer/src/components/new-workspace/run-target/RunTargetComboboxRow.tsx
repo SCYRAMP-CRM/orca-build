@@ -2,8 +2,8 @@ import React from 'react'
 import { ChevronRight } from 'lucide-react'
 import { FilePathCursorTooltip } from '@/components/file-actions/file-path-cursor-tooltip'
 import { cn } from '@/lib/class-names'
-import { ProjectOptionDetail } from '../project-selection/ProjectComboboxRow'
-import { translateProjectOptionDetail } from '../project-selection/project-combobox-localized-copy'
+import { FloorOptionDetail } from '../project-selection/ProjectComboboxRow'
+import { translateFloorOptionDetail } from '../project-selection/project-combobox-localized-copy'
 import { COMBOBOX_MENU_ROW } from '../type-ahead/type-ahead-combobox-styles'
 
 /** Match the project picker: single-line 36px menu rows with secondary detail in a cursor tooltip. */
@@ -43,7 +43,7 @@ export function RunTargetRow({
   onCommit: () => void
   trailing?: React.ReactNode
 }): React.JSX.Element {
-  const displayDetail = detail ? translateProjectOptionDetail(detail) : ''
+  const displayDetail = detail ? translateFloorOptionDetail(detail) : ''
   const showDetail = stacked && Boolean(displayDetail)
   const tooltipText =
     displayDetail && description && description !== displayDetail
@@ -92,7 +92,7 @@ export function RunTargetRow({
       {showDetail ? (
         <span className={cn('flex min-w-0 flex-1 flex-col', dimmed && 'opacity-60')}>
           <span className={cn('truncate', current && 'font-medium')}>{label}</span>
-          <ProjectOptionDetail
+          <FloorOptionDetail
             detail={detail}
             className="text-[11px] leading-[15px] text-muted-foreground"
           />

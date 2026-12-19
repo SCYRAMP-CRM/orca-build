@@ -2,7 +2,7 @@
 export const WSL_MOVE_ORCHESTRATOR_PROJECT_OPENED_THROTTLE_MS = 60_000
 
 /** Per distro: whether a project-opened wake may run now, counting it when it may. */
-export class WslMoveProjectOpenedThrottle {
+export class WslMoveFloorOpenedThrottle {
   private readonly openedAt = new Map<string, number>()
 
   take(key: string, now: number): boolean {

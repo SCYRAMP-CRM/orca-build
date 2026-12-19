@@ -4,8 +4,8 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type {
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult
 } from '../../../../shared/project/project-types'
 import {
   getEphemeralVmRecipeResultCheckoutMode,
@@ -29,14 +29,14 @@ export type PrepareEphemeralVmWorkspaceTargetArgs = {
   ref?: string
   provisionId?: string
   setupExistingFolder: (
-    args: ProjectHostSetupExistingFolderArgs
-  ) => Promise<ProjectHostSetupResult | null>
+    args: FloorHostSetupExistingFolderArgs
+  ) => Promise<FloorHostSetupResult | null>
 }
 
 export type PrepareEphemeralVmWorkspaceTargetResult =
   | {
       ok: true
-      setup: ProjectHostSetupResult
+      setup: FloorHostSetupResult
       runtimeId: string
       checkoutMode: 'orca-worktree' | 'provisioned-root'
       environmentId?: string
@@ -107,7 +107,7 @@ export async function prepareEphemeralVmWorkspaceTarget(
       }
     }
   }
-  let setup: ProjectHostSetupResult | null
+  let setup: FloorHostSetupResult | null
   try {
     setup = await args.setupExistingFolder({
       projectId: args.projectId,
@@ -129,7 +129,7 @@ export async function prepareEphemeralVmWorkspaceTarget(
       ok: false,
       error: translate(
         'auto.lib.ephemeralVmWorkspaceTarget.projectRootRegistrationFailed',
-        'Failed to register the recipe-created project root on the runtime.'
+        'Failed to register the recipe-created floor root on the runtime.'
       ),
       stderr: provisioned.stderr
     }

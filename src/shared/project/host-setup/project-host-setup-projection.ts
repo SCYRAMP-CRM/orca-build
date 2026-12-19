@@ -1,31 +1,31 @@
 import { getRepoExecutionHostId } from '../../execution-host/execution-host'
 import {
-  normalizeProjectHostSetupRow,
-  normalizeProjectRow
+  normalizeFloorHostSetupRow,
+  normalizeFloorRow
 } from '../catalog/project-catalog-row-normalization'
 import { normalizeGitHubRemoteHost } from '../../git/remotes/git-remote-host-alias'
 import {
   githubRepoIdentityKey,
   isDefaultGitHubHost
 } from '../../github/repositories/repository-identity-key'
-import type { Project, ProjectHostSetup, ProjectProviderIdentity } from '../project-types'
+import type { Floor, FloorHostSetup, FloorProviderIdentity } from '../project-types'
 import type { Repo } from '../../repository/repo-types'
 
 /** Own fresh mutable project drafts: using persisted/caller rows leaks mergeProjectRepo writes. Mirror sourceRepoIds in a set
  * to avoid membership rescans. */
-type ProjectAccumulator = {
-  project: Project
+type FloorAccumulator = {
+  project: Floor
   sourceRepoIds: Set<string>
 }
 
 export type ProjectHostSetupProjection = {
-  projects: readonly Project[]
-  setups: readonly ProjectHostSetup[]
+  projects: readonly Floor[]
+  setups: readonly FloorHostSetup[]
 }
 
-export function getProjectProviderIdentity(
+export function getFloorProviderIdentity(
   repo: Pick<Repo, 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
-): ProjectProviderIdentity | null {
+): FloorProviderIdentity | null {
   const owner = typeof repo.upstream?.owner === 'string' ? repo.upstream.owner.trim() : ''
   const name = typeof repo.upstream?.repo === 'string' ? repo.upstream.repo.trim() : ''
   if (owner && name) {
@@ -63,7 +63,7 @@ export function getProjectProviderIdentity(
 /** The GitHub identity the folder's own primary remote names, ignoring stamped `upstream`. */
 export function getGitRemoteProviderIdentity(
   repo: Pick<Repo, 'gitRemoteIdentity'>
-): ProjectProviderIdentity | null {
+): FloorProviderIdentity | null {
   // Prefer remote URLs preserving HTTP(S) API ports over canonical keys that omit them (GHES).
   return (
     parseGitHubRemoteUrl(repo.gitRemoteIdentity?.remoteUrl) ??
@@ -71,7 +71,7 @@ export function getGitRemoteProviderIdentity(
   )
 }
 
-function getProjectGitRemoteIdentity(
+function getFloorGitRemoteIdentity(
   repo: Pick<Repo, 'gitRemoteIdentity'>
 ): NonNullable<Repo['gitRemoteIdentity']> | null {
   const identity = repo.gitRemoteIdentity
@@ -86,35 +86,35 @@ function getProjectGitRemoteIdentity(
 export function isGitHubBackedRepo(
   repo: Pick<Repo, 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
 ): boolean {
-  return getProjectProviderIdentity(repo) !== null
+  return getFloorProviderIdentity(repo) !== null
 }
 
-export function hasProjectRemoteIdentity(
+export function hasFloorRemoteIdentity(
   repo: Pick<Repo, 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
 ): boolean {
-  return getProjectProviderIdentity(repo) !== null || getProjectGitRemoteIdentity(repo) !== null
+  return getFloorProviderIdentity(repo) !== null || getFloorGitRemoteIdentity(repo) !== null
 }
 
 /** Undefined remote identity is pending/unreachable, distinct from resolved null (checked, unusable).
  * Provider-neutral; GitHub repos usually resolve via persisted upstream. */
-export function isProjectRemoteIdentityPending(
+export function isFloorRemoteIdentityPending(
   repo: Pick<Repo, 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
 ): boolean {
-  return repo.gitRemoteIdentity === undefined && !hasProjectRemoteIdentity(repo)
+  return repo.gitRemoteIdentity === undefined && !hasFloorRemoteIdentity(repo)
 }
 
 const HOST_LOCAL_PROJECT_ID_PREFIX = 'repo:'
 /** A project keyed by its primary Git remote rather than a provider identity. */
 export const GIT_REMOTE_PROJECT_ID_PREFIX = 'git:'
 
-export function getProjectIdentityKey(
+export function getFloorIdentityKey(
   repo: Pick<Repo, 'id' | 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
 ): string {
-  const identity = getProjectProviderIdentity(repo)
+  const identity = getFloorProviderIdentity(repo)
   if (identity) {
-    return getProjectIdForProviderIdentity(identity)
+    return getFloorIdForProviderIdentity(identity)
   }
-  const gitRemoteIdentity = getProjectGitRemoteIdentity(repo)
+  const gitRemoteIdentity = getFloorGitRemoteIdentity(repo)
   if (gitRemoteIdentity) {
     return `${GIT_REMOTE_PROJECT_ID_PREFIX}${gitRemoteIdentity.canonicalKey}`
   }
@@ -122,18 +122,18 @@ export function getProjectIdentityKey(
 }
 
 /** repo:<id> fallback is host-local (folders/remote-less repos); identical projects elsewhere derive different IDs. */
-export function isHostLocalProjectId(projectId: string): boolean {
-  return projectId.startsWith(HOST_LOCAL_PROJECT_ID_PREFIX)
+export function isHostLocalFloorId(floorId: string): boolean {
+  return floorId.startsWith(HOST_LOCAL_PROJECT_ID_PREFIX)
 }
 
-export function getProjectIdForProviderIdentity(identity: ProjectProviderIdentity): string {
+export function getFloorIdForProviderIdentity(identity: FloorProviderIdentity): string {
   return `github:${githubRepoIdentityKey(identity)}`
 }
 
-function getProjectId(
+function getFloorId(
   repo: Pick<Repo, 'id' | 'upstream' | 'repoIcon' | 'gitRemoteIdentity'>
 ): string {
-  return getProjectIdentityKey(repo)
+  return getFloorIdentityKey(repo)
 }
 
 function isGitHubRemoteHost(host: string): boolean {
@@ -153,7 +153,7 @@ function projectProviderIdentity(
   host: string,
   owner: string,
   repo: string
-): ProjectProviderIdentity | null {
+): FloorProviderIdentity | null {
   const normalizedHost = normalizeGitHubRemoteHost(host)
   if (!isGitHubRemoteHost(normalizedHost)) {
     return null
@@ -176,7 +176,7 @@ function parseGitHubRemotePath(path: string): { owner: string; repo: string } | 
   return owner && repo ? { owner, repo } : null
 }
 
-function parseGitHubCanonicalKey(canonicalKey: string | undefined): ProjectProviderIdentity | null {
+function parseGitHubCanonicalKey(canonicalKey: string | undefined): FloorProviderIdentity | null {
   const trimmed = canonicalKey?.trim()
   if (!trimmed) {
     return null
@@ -190,7 +190,7 @@ function parseGitHubCanonicalKey(canonicalKey: string | undefined): ProjectProvi
   return path ? projectProviderIdentity(host, path.owner, path.repo) : null
 }
 
-function parseGitHubRemoteUrl(remoteUrl: string | undefined): ProjectProviderIdentity | null {
+function parseGitHubRemoteUrl(remoteUrl: string | undefined): FloorProviderIdentity | null {
   const trimmed = remoteUrl?.trim()
   if (!trimmed) {
     return null
@@ -247,12 +247,12 @@ export function mergeCatalogUpdatedAt(left: number, right: number): number {
   return Math.max(known, other)
 }
 
-function createProjectFromRepo(repo: Repo, projectId: string): Project {
-  const identity = getProjectProviderIdentity(repo)
-  const gitRemoteIdentity = getProjectGitRemoteIdentity(repo)
+function createFloorFromRepo(repo: Repo, floorId: string): Floor {
+  const identity = getFloorProviderIdentity(repo)
+  const gitRemoteIdentity = getFloorGitRemoteIdentity(repo)
   const addedAt = catalogTimestampFromAddedAt(repo.addedAt)
   return {
-    id: projectId,
+    id: floorId,
     displayName: repo.displayName,
     badgeColor: repo.badgeColor,
     ...(repo.repoIcon !== undefined ? { repoIcon: repo.repoIcon } : {}),
@@ -266,7 +266,7 @@ function createProjectFromRepo(repo: Repo, projectId: string): Project {
 }
 
 /** Mutates the draft in place — only ever call this on an accumulator this projection owns. */
-function mergeProjectRepo(accumulator: ProjectAccumulator, repo: Repo): void {
+function mergeFloorRepo(accumulator: FloorAccumulator, repo: Repo): void {
   const { project, sourceRepoIds } = accumulator
   if (!sourceRepoIds.has(repo.id)) {
     sourceRepoIds.add(repo.id)
@@ -277,13 +277,13 @@ function mergeProjectRepo(accumulator: ProjectAccumulator, repo: Repo): void {
   project.updatedAt = mergeCatalogUpdatedAt(project.updatedAt, addedAt)
 }
 
-function createSetupFromRepo(repo: Repo, projectId: string): ProjectHostSetup {
+function createSetupFromRepo(repo: Repo, floorId: string): FloorHostSetup {
   const hostId = getRepoExecutionHostId(repo)
   const createdAt = catalogTimestampFromAddedAt(repo.addedAt)
   const setupMethod = repo.projectHostSetupMethod ?? 'legacy-repo'
   return {
     id: repo.id,
-    projectId,
+    projectId: floorId,
     hostId,
     repoId: repo.id,
     path: repo.path,
@@ -306,32 +306,32 @@ export function projectHostSetupProjectionFromRepos(
   repos: readonly Repo[],
   _now?: number
 ): ProjectHostSetupProjection {
-  const projectById = new Map<string, ProjectAccumulator>()
-  const setups: ProjectHostSetup[] = []
+  const floorById = new Map<string, FloorAccumulator>()
+  const setups: FloorHostSetup[] = []
 
   for (const repo of repos) {
-    const projectId = getProjectId(repo)
-    const existing = projectById.get(projectId)
+    const floorId = getFloorId(repo)
+    const existing = floorById.get(floorId)
     if (existing) {
-      mergeProjectRepo(existing, repo)
+      mergeFloorRepo(existing, repo)
     } else {
-      const project = createProjectFromRepo(repo, projectId)
-      projectById.set(projectId, { project, sourceRepoIds: new Set(project.sourceRepoIds) })
+      const floor = createFloorFromRepo(repo, floorId)
+      floorById.set(floorId, { project: floor, sourceRepoIds: new Set(floor.sourceRepoIds) })
     }
     // Repo rows are untrusted too; normalize constructors copying id/path into fields callers trim.
-    const setup = normalizeProjectHostSetupRow(createSetupFromRepo(repo, projectId))
+    const setup = normalizeFloorHostSetupRow(createSetupFromRepo(repo, floorId))
     setups.push(setup)
   }
 
   return {
-    projects: [...projectById.values()].map((entry) => normalizeProjectRow(entry.project)),
+    projects: [...floorById.values()].map((entry) => normalizeFloorRow(entry.project)),
     setups
   }
 }
 
-export function getProjectHostSetupsForProject(
-  setups: readonly ProjectHostSetup[],
-  projectId: string
-): readonly ProjectHostSetup[] {
-  return setups.filter((setup) => setup.projectId === projectId)
+export function getFloorHostSetupsForFloor(
+  setups: readonly FloorHostSetup[],
+  floorId: string
+): readonly FloorHostSetup[] {
+  return setups.filter((setup) => setup.projectId === floorId)
 }

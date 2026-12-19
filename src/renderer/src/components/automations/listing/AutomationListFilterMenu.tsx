@@ -81,7 +81,7 @@ export function AutomationListFilterPills({
     <>
       {filter.bot ? (
         <RailPageFilterPill
-          label={t('auto.components.automations.AutomationListFilterMenu.bot', 'Bot')}
+          label={t('auto.components.automations.AutomationListFilterMenu.bot', 'Agent')}
           value={filter.bot.name}
           onClear={() => onChange({ ...filter, bot: null })}
           removeLabel={removeBotFilterLabel(filter.bot.name)}
@@ -110,7 +110,7 @@ export function AutomationListFilterPills({
       ) : null}
       {agentValueLabel ? (
         <RailPageFilterPill
-          label={t('auto.components.automations.AutomationListFilterMenu.agent', 'Agent')}
+          label={t('auto.components.automations.AutomationListFilterMenu.agent', 'Engine')}
           value={agentValueLabel}
           onClear={() => onChange({ ...filter, agentIds: [] })}
         />
@@ -179,7 +179,7 @@ export function AutomationListFilterMenu({
   }
   const statusLabel = t('auto.components.automations.AutomationsPage.tableStatus', 'Status')
   const lastRunLabel = t('auto.components.automations.AutomationListFilterMenu.lastRun', 'Last run')
-  const agentLabel = t('auto.components.automations.AutomationListFilterMenu.agent', 'Agent')
+  const agentLabel = t('auto.components.automations.AutomationListFilterMenu.agent', 'Engine')
   const agents = getAgentCatalog()
   const selectedAgentIds = filter.agentIds
   const [agentQuery, setAgentQuery] = React.useState('')

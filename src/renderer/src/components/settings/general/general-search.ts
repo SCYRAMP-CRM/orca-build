@@ -8,7 +8,7 @@ import { getGeneralEditorSearchEntries } from '../editor/general-editor-search'
 import { translate } from '@/i18n/i18n'
 import { searchKeywords, translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
+import { getGeneralFloorRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { getGeneralSupportSearchEntries } from './general-support-search'
 import { getUpdateDelayDescription, getUpdateDelayTitle } from '../updates/update-delay-copy'
 import { getDefaultWorktreeHostSearchEntry } from './default-worktree-host-search'
@@ -53,7 +53,7 @@ export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() =>
     ]
   }),
   generalSetting(GENERAL_SETTING_ANCHORS.nesting, {
-    title: translate('settings.general.folder.perProject', 'Folder per project'),
+    title: translate('settings.general.folder.perProject', 'Folder per floor'),
     description: translate(
       'auto.components.settings.general.search.b9cffd374d',
       'Create workspaces inside a repo-named subfolder.'
@@ -215,7 +215,7 @@ export const getGeneralUpdateSearchEntries = createLocalizedCatalog(() => [
 ])
 
 type GeneralPaneSearchOptions = {
-  includeProjectRuntime?: boolean
+  includeFloorRuntime?: boolean
   includeDefaultWorktreeHost?: boolean
 }
 
@@ -230,7 +230,7 @@ export function getGeneralPaneSearchEntries(
     ...getGeneralNavigationSearchEntries(),
     ...Object.values(getGeneralConfirmationSearchEntries()),
     ...getGeneralDestinationSearchEntries(),
-    ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
+    ...(options.includeFloorRuntime === false ? [] : getGeneralFloorRuntimeSearchEntries()),
     ...getGeneralEditorSearchEntries(),
     ...getGeneralCliSearchEntries(),
     ...getGeneralUpdateSearchEntries(),

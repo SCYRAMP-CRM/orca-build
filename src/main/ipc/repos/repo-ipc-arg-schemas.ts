@@ -117,7 +117,7 @@ export const FolderWorkspacePathStatusArgs = lazyZodSchema(() =>
   ])
 )
 
-export const ProjectGroupScanNestedArgs = lazyZodSchema(() =>
+export const FloorGroupScanNestedArgs = lazyZodSchema(() =>
   z.object({
     path: z.string().min(1),
     connectionId: z.string().min(1).optional(),
@@ -126,13 +126,13 @@ export const ProjectGroupScanNestedArgs = lazyZodSchema(() =>
   })
 )
 
-export const ProjectGroupCancelNestedScanArgs = lazyZodSchema(() =>
+export const FloorGroupCancelNestedScanArgs = lazyZodSchema(() =>
   z.object({
     scanId: z.string().min(1)
   })
 )
 
-export const ProjectGroupImportNestedArgs = lazyZodSchema(() =>
+export const FloorGroupImportNestedArgs = lazyZodSchema(() =>
   z.discriminatedUnion('mode', [
     z.object({
       parentPath: z.string().min(1),
@@ -161,7 +161,7 @@ export const ProjectGroupImportNestedArgs = lazyZodSchema(() =>
   ])
 )
 
-export function parseProjectGroupIpcArgs<T>(
+export function parseFloorGroupIpcArgs<T>(
   schema: z.ZodType<T>,
   value: unknown,
   errorCode: string

@@ -6,7 +6,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
-import { WslDriveRuntimeProjectAsk } from './WslDriveRuntimeProjectAsk'
+import { WslDriveRuntimeFloorAsk } from './WslDriveRuntimeProjectAsk'
 
 const LABEL = 'Keep on C:\\, run agents in Ubuntu'
 const windowsRepo: Repo = {
@@ -72,7 +72,7 @@ afterEach(() => {
 })
 
 it('adds the agents-only folder only after the warning, then asks to run the C:\\ entry on Windows', async () => {
-  render(<WslDriveRuntimeProjectAsk ask={ask} onReviewing={() => undefined} />)
+  render(<WslDriveRuntimeFloorAsk ask={ask} onReviewing={() => undefined} />)
   fireEvent.click(screen.getByRole('button', { name: LABEL }))
   expect(addRepoPath).not.toHaveBeenCalled()
   expect(screen.getByTestId('wsl-drive-host-folder-confirm').textContent).toContain(
@@ -101,7 +101,7 @@ it('adds the agents-only folder only after the warning, then asks to run the C:\
 
 it('stays on the card without converting when the add fails', async () => {
   addRepoPath.mockResolvedValueOnce(null)
-  render(<WslDriveRuntimeProjectAsk ask={ask} onReviewing={() => undefined} />)
+  render(<WslDriveRuntimeFloorAsk ask={ask} onReviewing={() => undefined} />)
   fireEvent.click(screen.getByRole('button', { name: LABEL }))
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: LABEL }))
@@ -112,7 +112,7 @@ it('stays on the card without converting when the add fails', async () => {
 
 it('is not offered when part of the project lives inside the distro', () => {
   render(
-    <WslDriveRuntimeProjectAsk ask={{ ...ask, hasWslFolder: true }} onReviewing={() => undefined} />
+    <WslDriveRuntimeFloorAsk ask={{ ...ask, hasWslFolder: true }} onReviewing={() => undefined} />
   )
   expect(screen.queryByRole('button', { name: LABEL })).toBeNull()
 })

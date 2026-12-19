@@ -339,7 +339,7 @@ export function AiVaultSessionVirtualList({
           <EmptyState
             title={t(
               'auto.components.right.sidebar.AiVaultPanel.noAgentSessionsFound',
-              'No agent sessions found'
+              'No engine sessions found'
             )}
           />
         ) : null}
@@ -350,7 +350,7 @@ export function AiVaultSessionVirtualList({
               noAgentsSelected
                 ? t(
                     'auto.components.right.sidebar.AiVaultPanel.noAgentsSelected',
-                    'No agents selected'
+                    'No engines selected'
                   )
                 : t(
                     'auto.components.right.sidebar.AiVaultPanel.noSessionsMatchFilters',

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Project, ProjectHostSetup } from '../../../shared/project/project-types'
-import { ProjectSecretResolver } from '../../credentials/project-secrets/project-secret-resolver'
+import type { Floor, FloorHostSetup } from '../../../shared/project/project-types'
+import { FloorSecretResolver } from '../../credentials/project-secrets/project-secret-resolver'
 import {
-  resolveProjectRuntimeContext,
-  type ProjectRuntimeContextStore,
-  type ResolveProjectRuntimeContextArgs
+  resolveFloorRuntimeContext,
+  type FloorRuntimeContextStore,
+  type ResolveFloorRuntimeContextArgs
 } from './project-runtime-context-resolver'
 
-const sampleProject: Project = {
+const sampleProject: Floor = {
   id: 'proj_acme',
   displayName: 'Acme Platform',
   badgeColor: '#3b82f6',
@@ -36,8 +36,8 @@ const sampleProject: Project = {
   updatedAt: 1
 }
 
-function makeStore(): ProjectRuntimeContextStore {
-  const setup: ProjectHostSetup = {
+function makeStore(): FloorRuntimeContextStore {
+  const setup: FloorHostSetup = {
     id: 'setup-1',
     projectId: 'proj_acme',
     repoId: 'repo-api',
@@ -56,8 +56,8 @@ function makeStore(): ProjectRuntimeContextStore {
   }
 }
 
-function makeSecretResolver(): NonNullable<ResolveProjectRuntimeContextArgs['resolveSecrets']> {
-  const resolver = new ProjectSecretResolver({
+function makeSecretResolver(): NonNullable<ResolveFloorRuntimeContextArgs['resolveSecrets']> {
+  const resolver = new FloorSecretResolver({
     readHostVaultSecret: async (ref) => `val:${ref}`
   })
   return (args) =>
@@ -89,7 +89,7 @@ describe('resolveProjectRuntimeContext', () => {
     const store = makeStore()
     const resolveSecrets = makeSecretResolver()
 
-    const nonOwner = await resolveProjectRuntimeContext({
+    const nonOwner = await resolveFloorRuntimeContext({
       store,
       projectId: 'proj_acme',
       principal: { kind: 'bot', isOwnerTurn: false, secretGrants: ['DATABASE_URL'] },
@@ -100,7 +100,7 @@ describe('resolveProjectRuntimeContext', () => {
     expect(nonOwner.primaryMemberRepoIds).toEqual(['repo-api', 'repo-docs'])
     expect(Object.keys(nonOwner.mcpServers)).toEqual(['linear'])
 
-    const owner = await resolveProjectRuntimeContext({
+    const owner = await resolveFloorRuntimeContext({
       store,
       projectId: 'proj_acme',
       principal: { kind: 'bot', isOwnerTurn: true, secretGrants: ['DATABASE_URL', 'DEPLOY_KEY'] },
@@ -117,7 +117,7 @@ describe('resolveProjectRuntimeContext', () => {
     const store = makeStore()
     const resolveSecrets = makeSecretResolver()
 
-    const buildCtx = await resolveProjectRuntimeContext({
+    const buildCtx = await resolveFloorRuntimeContext({
       store,
       repoId: 'repo-api',
       principal: { kind: 'user-terminal' },
@@ -132,7 +132,7 @@ describe('resolveProjectRuntimeContext', () => {
 
     vi.useFakeTimers()
     try {
-      const pending = resolveProjectRuntimeContext({
+      const pending = resolveFloorRuntimeContext({
         store,
         repoId: 'repo-api',
         principal: { kind: 'user-terminal' },

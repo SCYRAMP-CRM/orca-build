@@ -1,10 +1,10 @@
 import { browseRuntimeServerDirectory } from '@/runtime/files/reads/runtime-server-directory-browser'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
-import { getDefaultCreateProjectParent } from './create-project-defaults'
+import { getDefaultCreateFloorParent } from './create-project-defaults'
 
 /** The parent the runtime host suggests for Create project, from its own Workspace Directory setting. */
-export async function getRuntimeDefaultCreateProjectParent(
+export async function getRuntimeDefaultCreateFloorParent(
   environmentId: string,
   timeoutMs: number
 ): Promise<string> {
@@ -22,6 +22,6 @@ export async function getRuntimeDefaultCreateProjectParent(
     }
     // Older hosts can't read their settings for us; keep their previous <home>/orca/projects suggestion.
     const home = await browseRuntimeServerDirectory(environmentId, '~')
-    return getDefaultCreateProjectParent(home.resolvedPath)
+    return getDefaultCreateFloorParent(home.resolvedPath)
   }
 }

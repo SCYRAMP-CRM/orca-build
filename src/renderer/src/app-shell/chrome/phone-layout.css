@@ -89,15 +89,6 @@ html[data-phone-layout][data-phone-panel='right'] [data-right-sidebar-open] {
   background: var(--app-canvas);
 }
 
-.phone-layout-backdrop {
-  position: fixed;
-  z-index: 55;
-  inset: 0;
-  border: 0;
-  padding: 0;
-  background: rgb(0 0 0 / 0.4);
-}
-
 /* Touch targets of at least 44 px in the top bar. */
 html[data-phone-layout] :is(.sidebar-toggle, .titlebar-icon-button) {
   min-width: 44px;

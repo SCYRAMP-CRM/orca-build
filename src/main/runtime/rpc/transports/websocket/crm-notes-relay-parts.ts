@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -27,7 +27,7 @@ export type Route =
 
 export type CrmNotesRelayOptions = {
   /** True while the relay is switched on. Read for each request, so a switch takes effect without a restart. */
-  enabled: () => boolean
+  enabled: () => boolean | Promise<boolean>
   /** The CRM address; default is the one the chat names use. */
   crmOrigin?: string
   crmFetch?: typeof fetch
@@ -39,34 +39,45 @@ export type CrmNotesRelay = {
   handle: (request: IncomingMessage, response: ServerResponse) => Promise<void>
 }
 
-/** The switch: the relay is on only while this file in the profile folder says so. */
-export function crmNotesRelayConfigured(userDataPath: string | undefined): () => boolean {
-  if (!userDataPath) {
-    return () => false
+async function readRelaySwitch(file: string): Promise<boolean> {
+  try {
+    const handle = await open(file, 'r')
+    try {
+      const info = await handle.stat()
+      if (!info.isFile() || info.size >= 4096) {
+        return false
+      }
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(4096))
+      if (bytesRead !== info.size) {
+        return false
+      }
+      const parsed: unknown = JSON.parse(buffer.toString('utf8', 0, bytesRead))
+      return (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        'enabled' in parsed &&
+        parsed.enabled === true
+      )
+    } finally {
+      await handle.close()
+    }
+  } catch {
+    return false
   }
-  const file = join(userDataPath, 'crm-notes-relay.json')
+}
+
+/** Concurrent requests share the current file check, including its disabled result on errors. */
+export function crmNotesRelayConfigured(userDataPath: string | undefined): () => Promise<boolean> {
+  const file = userDataPath && join(userDataPath, 'crm-notes-relay.json')
   let checkedAt = 0
-  let on = false
+  let cached: Promise<boolean> | undefined
   return () => {
     const now = Date.now()
-    if (now - checkedAt < CONFIG_CACHE_MS) {
-      return on
+    if (!cached || now - checkedAt >= CONFIG_CACHE_MS) {
+      checkedAt = now
+      cached = file ? readRelaySwitch(file) : Promise.resolve(false)
     }
-    checkedAt = now
-    on = false
-    try {
-      if (statSync(file).size < 4096) {
-        // Why a sync read of a tiny file: the answer is cached for a few seconds and only read after the path matched.
-        const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
-        on =
-          typeof parsed === 'object' &&
-          parsed !== null &&
-          (parsed as { enabled?: unknown }).enabled === true
-      }
-    } catch {
-      on = false
-    }
-    return on
+    return cached
   }
 }
 

@@ -102,7 +102,7 @@ function AlreadyHave({
       >
         <DialogHeader className="items-center sm:text-center">
           <BotAvatar bot={bot} className="size-12 rounded-xl" />
-          <DialogTitle>{t('bots.share.receive.have', 'You already have this bot')}</DialogTitle>
+          <DialogTitle>{t('bots.share.receive.have', 'You already have this agent')}</DialogTitle>
           <DialogDescription>
             {t('bots.share.receive.haveDetail', '{{name}} · made {{date}}', {
               name: bot.name,

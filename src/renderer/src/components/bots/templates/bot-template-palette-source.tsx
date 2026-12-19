@@ -55,7 +55,7 @@ export function useBotTemplatePaletteSource({
               lastActiveAt: null,
               order,
               leading: <BotTemplateMascot template={template} className="size-4 rounded" />,
-              line: t('bots.templates.paletteLine', 'Bot template'),
+              line: t('bots.templates.paletteLine', 'Agent Template'),
               onSelect: () => openBotTemplates(template.id)
             }
           ]
@@ -67,7 +67,7 @@ export function useBotTemplatePaletteSource({
       shown
         ? {
             id: 'bot-templates',
-            sectionLabel: (translate) => translate('bots.templates.title', 'Bot templates'),
+            sectionLabel: (translate) => translate('bots.templates.title', 'Agent Templates'),
             emptyQueryCap: 0,
             typedPlacement: 'after-workspaces',
             leadsOnTie: false,

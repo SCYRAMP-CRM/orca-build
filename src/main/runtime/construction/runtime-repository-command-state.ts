@@ -216,7 +216,7 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
   protected readonly gitLabQueryCommands = new LazyRuntimeGitLabQueryCommands({
     resolveRepo: (selector) => this.resolveRepoSelector(selector),
     getLocalGitArgs: (repo) => this.getLocalGitExecutionOptionArgs(repo),
-    recordProjectRecent: (projectRef) => {
+    recordProjectRecent: (floorRef) => {
       if (!this.store?.updateSettings) {
         return
       }
@@ -226,8 +226,8 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
           getSettings: () => store.getSettings(),
           updateSettings: (updates) => store.updateSettings?.(updates)
         },
-        projectRef.host,
-        projectRef.path
+        floorRef.host,
+        floorRef.path
       )
     }
   })
@@ -257,7 +257,7 @@ export abstract class OrcaRuntimeWithRepositoryCommands extends OrcaRuntimeWithF
 
   protected readonly repositoryHooks = new LazyRuntimeRepositoryHooksCommands({
     resolveRepo: (selector) => this.resolveRepoSelector(selector),
-    resolveProjectGroupOwner: (groupId) => {
+    resolveFloorGroupOwner: (groupId) => {
       const group = this.store?.getProjectGroups?.().find((entry) => entry.id === groupId)
       return group ? projectGroupHookOwner(group) : null
     },

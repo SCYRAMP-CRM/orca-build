@@ -4,9 +4,9 @@ import type {
   RepoHookSettings
 } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type {
-  Project,
-  ProjectHostSetup,
-  ProjectUpdateArgs
+  Floor,
+  FloorHostSetup,
+  FloorUpdateArgs
 } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
@@ -22,20 +22,20 @@ import { SparsePresetSettingsSection } from './worktrees/SparsePresetSettingsSec
 import { RepositorySourceControlAiSection } from './source-control/RepositorySourceControlAiSection'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { RepositorySidebarVisibilitySection } from './RepositorySidebarVisibilitySection'
-import { RepositoryRemoveProjectSection } from './RepositoryRemoveProjectSection'
+import { RepositoryRemoveFloorSection } from './RepositoryRemoveProjectSection'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStore } from '@/store/index'
 import { getRepositoryPaneSearchMetadata } from './repository-search'
 import type { RepositoryPaneRepoUpdate } from './repository-pane-repo-update'
 import { useTranslate } from '@/i18n/use-translate'
 import { matchesRepositoryIdentitySearch } from './identity/repository-identity-search'
-import { ProjectConfigurationSections } from './project/ProjectConfigurationSections'
-import { ProjectSettingsHub, type ProjectSettingsSubpage } from './project/ProjectSettingsHub'
-import { ProjectSettingsSubpageView } from './project/ProjectSettingsSubpageView'
+import { FloorConfigurationSections } from './project/ProjectConfigurationSections'
+import { FloorSettingsHub, type FloorSettingsSubpage } from './project/ProjectSettingsHub'
+import { FloorSettingsSubpageView } from './project/ProjectSettingsSubpageView'
 import { RepositoryIdentitySearchRows } from './RepositoryIdentitySearchRows'
 import { useCopiedOrcaYamlTemplate } from './use-copied-orca-yaml-template'
 import { RepositoryWorkspaceCleanupSection } from './workspace-cleanup/RepositoryWorkspaceCleanupSection'
-import { getProjectRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
+import { getFloorRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
 import {
   RepositoryFormatterSection,
@@ -43,7 +43,7 @@ import {
 } from './RepositoryFormatterSection'
 
 const EMPTY_WSL_DISTROS: string[] = []
-const EMPTY_REMOVAL_SETUPS: ProjectHostSetup[] = []
+const EMPTY_REMOVAL_SETUPS: FloorHostSetup[] = []
 
 type RepositoryPaneProps = {
   repo: Repo
@@ -57,21 +57,18 @@ type RepositoryPaneProps = {
     options?: { hostId?: ExecutionHostId }
   ) => void | Promise<boolean>
   removeProject: () => void
-  project?: Project | null
+  project?: Floor | null
   /** Every checkout the remove action takes out of Orca. */
-  removalSetups?: readonly ProjectHostSetup[]
+  removalSetups?: readonly FloorHostSetup[]
   isLocalWindowsProject?: boolean
   wslAvailable?: boolean
   wslDistros?: string[]
   wslCapabilitiesLoading?: boolean
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   /** Lets the repository's text pickers save model lists its host reports. */
   writeSourceControlAiSettings?: (patch: SourceControlAiSettingsPatch) => Promise<void>
-  subPage?: ProjectSettingsSubpage | null
-  onSubPageChange?: (page: ProjectSettingsSubpage | null) => void
+  subPage?: FloorSettingsSubpage | null
+  onSubPageChange?: (page: FloorSettingsSubpage | null) => void
 }
 
 export function RepositoryPane({
@@ -120,7 +117,7 @@ export function RepositoryPane({
     : null
   const fetchWorktrees = useAppStore((state) => state.fetchWorktrees)
   const runtimeSessionSummary = useAppStore(
-    useShallow((state) => getProjectRuntimeSessionSummary(state, repo.id))
+    useShallow((state) => getFloorRuntimeSessionSummary(state, repo.id))
   )
   const {
     copiedTemplate,
@@ -129,7 +126,7 @@ export function RepositoryPane({
   } = useCopiedOrcaYamlTemplate()
   const [subpageState, setSubpageState] = useState<{
     repoId: string
-    page: ProjectSettingsSubpage | null
+    page: FloorSettingsSubpage | null
   }>({ repoId: repo.id, page: null })
   const activeSubpage =
     onSubPageChange !== undefined
@@ -137,7 +134,7 @@ export function RepositoryPane({
       : subpageState.repoId === repo.id
         ? subpageState.page
         : null
-  const setActiveSubpage = (page: ProjectSettingsSubpage | null): void => {
+  const setActiveSubpage = (page: FloorSettingsSubpage | null): void => {
     if (onSubPageChange) {
       onSubPageChange(page)
     } else {
@@ -169,8 +166,8 @@ export function RepositoryPane({
     mcp: mcpEntries,
     sharedPaths: symlinkEntries,
     sourceControlAi: sourceControlAiEntries,
-    projectRuntime: projectRuntimeEntries,
-    removeProject: removeProjectEntry,
+    projectRuntime: floorRuntimeEntries,
+    removeProject: removeFloorEntry,
     sidebarVisibility: sidebarVisibilityEntry
   } = getRepositoryPaneSearchMetadata(repo, { isLocalWindowsProject }, t)
 
@@ -202,7 +199,7 @@ export function RepositoryPane({
           <>
             {t(
               'auto.components.settings.RepositoryPane.b0a0c14a1c',
-              'Project-specific display details for the sidebar and tabs.'
+              'Floor-specific display details for the sidebar and tabs.'
             )}
             <span className="block">
               {t('auto.components.settings.RepositoryPane.323debba71', 'Type:')}{' '}
@@ -232,14 +229,14 @@ export function RepositoryPane({
           wslDistros={wslDistros}
           wslCapabilitiesLoading={wslCapabilitiesLoading}
           runtimeSessionSummary={runtimeSessionSummary}
-          projectRuntimeEntries={projectRuntimeEntries}
+          projectRuntimeEntries={floorRuntimeEntries}
           updateSelectedRepo={updateSelectedRepo}
           updateProject={updateProject}
           refreshRepoWorktrees={refreshRepoWorktrees}
         />
       </SettingsGroup>
     ) : null,
-    <ProjectConfigurationSections
+    <FloorConfigurationSections
       key={`project-config:${selectedHostId}:${repo.id}`}
       repo={repo}
       project={project}
@@ -293,13 +290,13 @@ export function RepositoryPane({
       />
     ) : null,
     // Last on the page: removal is rare and should not sit above everyday settings.
-    forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, [removeProjectEntry]) ? (
-      <RepositoryRemoveProjectSection
+    forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, [removeFloorEntry]) ? (
+      <RepositoryRemoveFloorSection
         key="remove-project"
         repo={repo}
         setups={removalSetups}
         removalScope="project"
-        searchEntry={removeProjectEntry}
+        searchEntry={removeFloorEntry}
         forceVisible={forceFullPaneForRepoMatch}
         removeProject={removeProject}
       />
@@ -307,12 +304,12 @@ export function RepositoryPane({
   ].filter(Boolean)
 
   const removeSection = (
-    <RepositoryRemoveProjectSection
+    <RepositoryRemoveFloorSection
       key="remove-project"
       repo={repo}
       setups={removalSetups}
       removalScope="project"
-      searchEntry={removeProjectEntry}
+      searchEntry={removeFloorEntry}
       forceVisible={forceFullPaneForRepoMatch || searchQuery.trim().length === 0}
       removeProject={removeProject}
     />
@@ -322,7 +319,7 @@ export function RepositoryPane({
     if (activeSubpage === null) {
       return (
         <div ref={setRepositoryPaneRootRef}>
-          <ProjectSettingsHub
+          <FloorSettingsHub
             repo={repo}
             project={project}
             yamlHooks={yamlHooks}
@@ -336,7 +333,7 @@ export function RepositoryPane({
     }
     return (
       <div ref={setRepositoryPaneRootRef}>
-        <ProjectSettingsSubpageView
+        <FloorSettingsSubpageView
           subpage={activeSubpage}
           repo={repo}
           project={project}
@@ -349,7 +346,7 @@ export function RepositoryPane({
           wslDistros={wslDistros}
           wslCapabilitiesLoading={wslCapabilitiesLoading}
           runtimeSessionSummary={runtimeSessionSummary}
-          projectRuntimeEntries={projectRuntimeEntries}
+          projectRuntimeEntries={floorRuntimeEntries}
           sidebarVisibilityEntry={sidebarVisibilityEntry}
           hooksSection={hooksSection}
           updateSelectedRepo={updateSelectedRepo}

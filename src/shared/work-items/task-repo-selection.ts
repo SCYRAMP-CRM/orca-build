@@ -1,8 +1,8 @@
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import {
-  getProjectIdentityKey,
-  hasProjectRemoteIdentity,
-  isProjectRemoteIdentityPending
+  getFloorIdentityKey,
+  hasFloorRemoteIdentity,
+  isFloorRemoteIdentityPending
 } from '../project/host-setup/project-host-setup-projection'
 import { isGitRepoKind } from '../repository/repo-kind'
 import type { Repo } from '../repository/repo-types'
@@ -32,8 +32,7 @@ export type TaskProjectPickerGroup<T extends TaskRepo = Repo> = {
 export function getTaskEligibleRepos<T extends TaskRepo>(repos: readonly T[]): T[] {
   return repos.filter(
     (repo) =>
-      isGitRepoKind(repo) &&
-      (hasProjectRemoteIdentity(repo) || isProjectRemoteIdentityPending(repo))
+      isGitRepoKind(repo) && (hasFloorRemoteIdentity(repo) || isFloorRemoteIdentityPending(repo))
   )
 }
 
@@ -110,7 +109,7 @@ export function normalizeTaskRepoSelection(
 }
 
 export function getTaskRepoProjectKey(repo: TaskRepo): string {
-  return getProjectIdentityKey(repo)
+  return getFloorIdentityKey(repo)
 }
 
 function compareTaskProjectPickerCandidate(

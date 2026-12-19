@@ -2,7 +2,7 @@ import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { ConfirmationDialogProvider } from '../../../dismiss/confirmation/confirmation-dialog'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import WorktreeContextMenu from './WorktreeContextMenu'
 
 const repo: Repo = {
@@ -47,7 +47,7 @@ const childWorktree: Worktree = {
 function menuFixture(
   fixtureRepo: Repo,
   fixtureWorktree: Worktree = worktree,
-  extra: { children?: Worktree[]; projectGroups?: ProjectGroup[] } = {}
+  extra: { children?: Worktree[]; projectGroups?: FloorGroup[] } = {}
 ) {
   const children = extra.children ?? []
   return defineFixture({
@@ -119,7 +119,7 @@ export const primaryCheckoutDeleteTooltip = defineFixture({
   }
 })
 export const withChild = menuFixture(repo, worktree, { children: [childWorktree] })
-const projectGroups: ProjectGroup[] = ['Releases', 'Experiments'].map((name, index) => ({
+const floorGroups: FloorGroup[] = ['Releases', 'Experiments'].map((name, index) => ({
   id: name.toLowerCase(),
   name,
   parentPath: null,
@@ -131,11 +131,11 @@ const projectGroups: ProjectGroup[] = ['Releases', 'Experiments'].map((name, ind
   createdAt: 1,
   updatedAt: 1
 }))
-export const groupedProject = menuFixture({ ...repo, projectGroupId: 'releases' }, worktree, {
-  projectGroups
+export const groupedFloor = menuFixture({ ...repo, projectGroupId: 'releases' }, worktree, {
+  projectGroups: floorGroups
 })
-export const ungroupedProject = menuFixture(repo, worktree, { projectGroups })
-export const folderProject = menuFixture({ ...repo, kind: 'folder' })
+export const ungroupedFloor = menuFixture(repo, worktree, { projectGroups: floorGroups })
+export const folderFloor = menuFixture({ ...repo, kind: 'folder' })
 export const folderWorkspace = menuFixture(repo, { ...worktree, id: 'folder:release' })
 export const recipeVm = menuFixture(
   { ...repo, connectionId: 'runtime-ssh-preview' },

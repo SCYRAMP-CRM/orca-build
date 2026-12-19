@@ -1,4 +1,11 @@
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
+import {
+  agentChatAccess,
+  agentSessionScope,
+  agentWorkspaceScope
+} from '../agents/agents-session-access'
+import { scopedBot, sessionSkillKey } from '../bots/bot-satellite-sessions'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { OrcaRuntimeService } from './orca-runtime'
 import { sessionRepliesInSlack } from '../external-conversations/external-conversation-links'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
@@ -30,15 +37,23 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
 
   /** The linked-project skills folder every chat of the bot homed at this workspace loads. */
   botLinkedSkillsFolderOfHome(workspaceId: string | null | undefined): string | null {
-    const bot = this.wiredBotLookup.byHome(workspaceId)
-    if (!bot) {
+    const original = this.wiredBotLookup.byHome(workspaceId)
+    if (!original || !workspaceId) {
       return null
     }
+    const satellite = folderWorkspaceKey(original.folderWorkspaceId) !== workspaceId
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the concrete runtime owns its Agents store.
+    const runtime = this as unknown as OrcaRuntimeService
+    const scope = satellite ? agentWorkspaceScope(runtime, workspaceId) : null
+    if (satellite && !scope) {
+      return null
+    }
+    const bot = scopedBot(original, scope)
     const effective = this.store
       ? mergeBotEffectiveSkillRepoIds(bot, this.store)
       : (bot.skillProjects ?? [])
     // Unlinking every project hides its skills at once, before the folder's links are removed.
-    return effective.length > 0 ? botLinkedSkillsFolder(bot.id) : null
+    return effective.length > 0 ? botLinkedSkillsFolder(sessionSkillKey(bot.id, scope)) : null
   }
 
   /** The bots on this host's store, read per call. */
@@ -48,10 +63,14 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
 
   /** The structured host's bot side: their sessions' tools and memory, Look around, and the queued-message gate. */
   protected botStructuredSessionHostDeps(store: () => RuntimeStore) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the concrete runtime owns its Agents store.
+    const runtime = this as unknown as OrcaRuntimeService
     return {
+      agentChats: agentChatAccess(runtime),
       owedItemAttachmentUploads: (stateDirectory: string, root: string) =>
         this.botItems.owedCommentAttachmentUploads(stateDirectory, root),
       ...botStructuredSessionWiring({
+        agentScope: (sessionId, workspaceId) => agentSessionScope(runtime, sessionId, workspaceId),
         store,
         botsAtInstall: this.store?.getBots?.() ?? [],
         bots: this.bots,
@@ -68,8 +87,10 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
         scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
       }),
-      assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
-        this.assertStructuredQueuedMessageAllowed(sessionId, messageId),
+      assertQueuedMessageAllowed: (sessionId: string, messageId: string) => {
+        agentSessionScope(runtime, sessionId)
+        this.assertStructuredQueuedMessageAllowed(sessionId, messageId)
+      },
       onMessageAdmitted: (message: AdmittedMessage) => this.onChatMessageAdmitted(message),
       teammateListsChat: (sessionId: string, workspaceId: string) =>
         this.teammateListsChat(sessionId, workspaceId),

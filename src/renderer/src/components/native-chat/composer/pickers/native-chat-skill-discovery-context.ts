@@ -1,7 +1,7 @@
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { runtimeEnvironmentIdForWorkspaceOwner } from '@/lib/workspace/ownership/resolve-owner'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { resolveWorkspaceDirectory } from '@/lib/workspace/paths/workspace-directory'
 import {
   resolveNativeChatTabDirectory,
@@ -144,26 +144,26 @@ export function resolveNativeChatSkillDiscoveryContext(
   const runtimeTarget: RuntimeClientTarget = runtimeEnvironmentId
     ? { kind: 'environment', environmentId: runtimeEnvironmentId }
     : { kind: 'local' }
-  const projectRuntime = runtimeEnvironmentId
+  const floorRuntime = runtimeEnvironmentId
     ? undefined
-    : getLocalProjectExecutionRuntimeContext(state, worktreeId)
-  const projectRuntimeKey =
-    projectRuntime?.status === 'resolved'
-      ? projectRuntime.runtime.cacheKey
-      : projectRuntime?.repair.cacheKey
+    : getLocalFloorExecutionRuntimeContext(state, worktreeId)
+  const floorRuntimeKey =
+    floorRuntime?.status === 'resolved'
+      ? floorRuntime.runtime.cacheKey
+      : floorRuntime?.repair.cacheKey
   return {
     key: JSON.stringify([
       runtimeTarget.kind,
       runtimeTarget.kind === 'environment' ? runtimeTarget.environmentId : null,
       hostId,
-      projectRuntimeKey ?? null,
+      floorRuntimeKey ?? null,
       cwd
     ]),
     cwd,
     executionHostKind: runtimeEnvironmentId ? 'runtime' : 'local',
     runtimeTarget,
     // Let the owning runtime resolve WSL project preferences when this client lacks them.
-    discoveryTarget: { cwd, worktreeId, ...(projectRuntime ? { projectRuntime } : {}) }
+    discoveryTarget: { cwd, worktreeId, ...(floorRuntime ? { projectRuntime: floorRuntime } : {}) }
   }
 }
 

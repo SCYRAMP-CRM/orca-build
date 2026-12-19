@@ -1,4 +1,4 @@
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { toAiVaultProjectKey } from '../../../../../../shared/ai-vault/scanning/ai-vault-project-key'
@@ -6,7 +6,7 @@ import { toAiVaultProjectKey } from '../../../../../../shared/ai-vault/scanning/
 export function resolveActiveProjectKey(
   activeRepo: Repo | null,
   activeWorktree: Worktree | null,
-  setupByRepoId: ReadonlyMap<string, ProjectHostSetup>
+  setupByRepoId: ReadonlyMap<string, FloorHostSetup>
 ): string | null {
   if (activeWorktree?.projectId) {
     return toAiVaultProjectKey(activeWorktree.projectId, activeWorktree.repoId)

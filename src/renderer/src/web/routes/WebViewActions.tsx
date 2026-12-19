@@ -10,7 +10,8 @@ export function WebViewActions({
   back = false
 }: {
   onCrm?: () => void
-  onNotes: () => void
+  /** Absent for a device that may not open the CRM notes. */
+  onNotes?: () => void
   back?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -31,16 +32,18 @@ export function WebViewActions({
           {back ? t('web.routes.back', 'Back') : t('web.routes.crm', 'CRM')}
         </Button>
       ) : null}
-      <Button
-        type="button"
-        variant="web-nav"
-        size="web-nav"
-        onClick={onNotes}
-        data-web-view-action="notes"
-      >
-        <StickyNote aria-hidden />
-        {t('web.notes.title', 'Notes')}
-      </Button>
+      {onNotes ? (
+        <Button
+          type="button"
+          variant="web-nav"
+          size="web-nav"
+          onClick={onNotes}
+          data-web-view-action="notes"
+        >
+          <StickyNote aria-hidden />
+          {t('web.notes.title', 'Notes')}
+        </Button>
+      ) : null}
     </>
   )
 }

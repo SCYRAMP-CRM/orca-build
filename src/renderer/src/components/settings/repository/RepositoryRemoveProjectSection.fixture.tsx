@@ -1,7 +1,7 @@
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import { RepositoryRemoveProjectSection } from './RepositoryRemoveProjectSection'
+import { RepositoryRemoveFloorSection } from './RepositoryRemoveProjectSection'
 
 const repo: Repo = {
   id: 'repo-1',
@@ -11,7 +11,7 @@ const repo: Repo = {
   addedAt: 0
 }
 
-function setup(id: string, hostId: ProjectHostSetup['hostId'], path: string): ProjectHostSetup {
+function setup(id: string, hostId: FloorHostSetup['hostId'], path: string): FloorHostSetup {
   return {
     id,
     projectId: 'project-1',
@@ -37,7 +37,7 @@ const entry = { title: 'Remove project', description: '', keywords: ['remove'] }
 export const collapsed = defineFixture({
   width: 720,
   render: () => (
-    <RepositoryRemoveProjectSection
+    <RepositoryRemoveFloorSection
       repo={repo}
       setups={setups}
       removalScope="project"

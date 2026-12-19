@@ -1,10 +1,10 @@
 import { isWslUncPath } from '../../../../../shared/file-access/wsl-paths'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 
 export function getForkAgentLaunchPlatform(args: {
   repo: { connectionId?: string | null } | null | undefined
   worktreePath?: string | null
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
 }): NodeJS.Platform | undefined {
   if (args.projectRuntime?.status === 'repair-required') {
     return args.projectRuntime.repair.preferredRuntime.kind === 'wsl' ? 'linux' : undefined

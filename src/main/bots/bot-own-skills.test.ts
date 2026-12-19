@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { botOwnSkillFolders, botOwnSkillsView, linkBotOwnSkills } from './bot-own-skills'
-import { linkedSkillProjects } from './bot-skill-projects'
+import { linkedSkillFloors } from './bot-skill-projects'
 import { MAX_SKILL_COPY_DEPTH, SKILL_COPY_LIMITS } from './bot-skill-copy-tree'
 import { makeTestBot } from './bot.test-fixture'
 import { useBotToolCredentialsRoot } from './bot-tool-credentials'
@@ -565,7 +565,7 @@ describe('linkBotOwnSkills', () => {
       addedAt: 0
     }
 
-    await linkedSkillProjects({ skillProjects: [repo.id] }, [repo], linkedFolder)
+    await linkedSkillFloors({ skillProjects: [repo.id] }, [repo], linkedFolder)
     await linkBotOwnSkills(home, { agent: 'claude' })
 
     const discovered = await discoverSkills({

@@ -14,19 +14,19 @@ import {
   resolveDismissedOnboardingFolderAgentLaunch,
   revealOnboardingFolderWithAgentLaunch
 } from '@/components/onboarding/onboarding-folder-agent-launch'
-import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
+import { markOnboardingFloorAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { reportNonGitFolderAdd } from './non-git-folder-confirmation'
-import { upsertAddedRepoWithProjectHostSetup } from '../completion/add-repo-store-upsert'
+import { upsertAddedRepoWithFloorHostSetup } from '../completion/add-repo-store-upsert'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import { addRuntimeSshRepo } from '@/runtime/hosts/ssh/runtime-ssh-target-management'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
 // Only the paired server can add folder projects on its own SSH host.
-async function addSshFolderProject(args: {
+async function addSshFolderFloor(args: {
   connectionId: string
   runtimeEnvironmentId: string | null
   remotePath: string
@@ -51,7 +51,7 @@ async function addSshFolderProject(args: {
     ...(args.displayName ? { displayName: args.displayName } : {})
   })
   return {
-    repo: upsertAddedRepoWithProjectHostSetup(added, {
+    repo: upsertAddedRepoWithFloorHostSetup(added, {
       runtimeEnvironmentId: args.runtimeEnvironmentId
     }).repo,
     ownerOptions: worktreeRefreshOptions(args.runtimeEnvironmentId)
@@ -95,15 +95,15 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
       void (async () => {
         try {
           const stateBeforeAdd = useAppStore.getState()
-          const { repo, ownerOptions } = await addSshFolderProject({
+          const { repo, ownerOptions } = await addSshFolderFloor({
             connectionId,
             runtimeEnvironmentId: runtimeEnvironmentId || null,
             remotePath: folderPath,
             displayName
           })
           const state = useAppStore.getState()
-          const hadProjectBeforeAdd = stateBeforeAdd.repos.length > 0
-          const onboardingBeforeAdd = await markOnboardingProjectAdded('addedFolder')
+          const hadFloorBeforeAdd = stateBeforeAdd.repos.length > 0
+          const onboardingBeforeAdd = await markOnboardingFloorAdded('addedFolder')
           await state.fetchWorktrees(repo.id, ownerOptions)
           // Reveal the synthetic folder workspace so successful adds show a visible result, matching local folders.
           const folderWorktree = selectWorktreesByRepo(useAppStore.getState())[repo.id]?.find(
@@ -115,7 +115,7 @@ const NonGitFolderDialog = React.memo(function NonGitFolderDialog() {
               worktreeId: folderWorktree.id,
               store: useAppStore.getState(),
               onboarding: onboardingBeforeAdd,
-              hasExistingProject: hadProjectBeforeAdd,
+              hasExistingFloor: hadFloorBeforeAdd,
               executionHostId: ownerOptions.executionHostId ?? connectionId
             })
             await revealOnboardingFolderWithAgentLaunch({

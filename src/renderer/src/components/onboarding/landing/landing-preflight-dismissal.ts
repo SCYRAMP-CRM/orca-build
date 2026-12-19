@@ -1,5 +1,5 @@
 import {
-  getProjectIdentityKey,
+  getFloorIdentityKey,
   isGitHubBackedRepo
 } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -20,7 +20,7 @@ function storageKey(issueId: string): string {
 export function githubProjectKeys(repos: readonly Repo[]): string[] {
   const keys = repos
     .filter((repo) => isGitHubBackedRepo(repo))
-    .map((repo) => getProjectIdentityKey(repo))
+    .map((repo) => getFloorIdentityKey(repo))
   return [...new Set(keys)].sort()
 }
 

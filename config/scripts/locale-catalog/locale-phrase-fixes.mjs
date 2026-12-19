@@ -366,7 +366,7 @@ export const LOCALE_PHRASE_FIXES = {
       replacement: '没有阻塞 PR 操作',
       whenEnIncludes: 'blocking PR action'
     },
-    { pattern: /项目行动/g, replacement: '项目操作', whenEnIncludes: 'project actions' },
+    { pattern: /楼层行动/g, replacement: '楼层操作', whenEnIncludes: 'floor actions' },
     { pattern: /快速行动/g, replacement: '快捷操作', whenEnIncludes: 'Quick actions' },
     {
       pattern: /没有审稿人要求/g,

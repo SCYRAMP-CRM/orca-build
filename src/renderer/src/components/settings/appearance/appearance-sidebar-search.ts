@@ -16,7 +16,7 @@ export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): Settings
     ...translateSearchKeyword('auto.components.settings.appearance.search.5bff6a2ef0', 'sidebar'),
     ...translateSearchKeyword(
       'auto.components.settings.appearance.search.leftSidebarAppearance.project',
-      'project'
+      'floor'
     ),
     ...translateSearchKeyword(
       'auto.components.settings.appearance.search.leftSidebarAppearance.background',
@@ -79,7 +79,7 @@ export const getShowPinnedWorktreesInGroupsEntry = createLocalizedCatalog(
     ),
     description: translate(
       'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.description',
-      'Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR.'
+      'Pinned worktrees stay in Pinned and also appear in All, Floor, Status, and PR.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -101,7 +101,7 @@ export const getShowPinnedWorktreesInGroupsEntry = createLocalizedCatalog(
       ),
       ...translateSearchKeyword(
         'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.project',
-        'project'
+        'floor'
       ),
       ...translateSearchKeyword(
         'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.status',

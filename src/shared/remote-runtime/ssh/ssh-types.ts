@@ -281,7 +281,7 @@ export type SshManagedServerUpdateNote = {
 }
 
 /** A project the server already held at the same host path: this desktop uses the server's now. */
-export type SshManagedServerLinkedProject = {
+export type SshManagedServerLinkedFloor = {
   path: string
   /** This desktop's automations on it, which stay behind with its tabs. */
   automations: number
@@ -310,7 +310,7 @@ export type SshManagedServerStatus =
       /** Set when the server did not answer and no start brought it up; never a terminal verdict. */
       serving?: SshManagedServerServingNote
       /** Set on the connect that moved this host's projects, when some were linked instead. */
-      linked?: SshManagedServerLinkedProject[]
+      linked?: SshManagedServerLinkedFloor[]
       /** Set on the connect that moved this host's automations, when its server kept some off. */
       automationsLeftDisabled?: number
       /**

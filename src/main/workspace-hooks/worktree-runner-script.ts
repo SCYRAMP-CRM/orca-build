@@ -34,7 +34,7 @@ import { buildPosixRunnerScript, buildWindowsRunnerScript } from './setup-runner
 import type { WorkspaceHookOwner } from '../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { WorktreeSetupLaunch } from '../../shared/worktree/creation/launch-types'
 import type { SetupAgentStartupPolicy } from '../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../shared/execution-host/project-execution-runtime'
 
 type SetupRunnerShellSettings = Record<string, unknown> | undefined
 
@@ -58,9 +58,9 @@ export async function createSetupRunnerScript(
   repo: WorkspaceHookOwner,
   worktreePath: string,
   script: string,
-  projectRuntime?: ProjectExecutionRuntimeResolution | HookRuntimeTarget,
+  floorRuntime?: FloorExecutionRuntimeResolution | HookRuntimeTarget,
   setupShell?: SetupRunnerShell,
-  projectStartupPolicy?: SetupAgentStartupPolicy,
+  floorStartupPolicy?: SetupAgentStartupPolicy,
   identity?: HookWorkspaceIdentity
 ): Promise<WorktreeSetupLaunch> {
   return createWorktreeRunnerScript({
@@ -69,10 +69,10 @@ export async function createSetupRunnerScript(
     worktreePath,
     script,
     runnerBaseName: 'setup-runner',
-    runtimeTarget: getHookRuntimeTarget(projectRuntime),
+    runtimeTarget: getHookRuntimeTarget(floorRuntime),
     waitForAgentStartup: shouldWaitForSetupBeforeAgentStartup(
       repo.hookSettings?.setupAgentStartupPolicy,
-      projectStartupPolicy
+      floorStartupPolicy
     ),
     setupShell
   })

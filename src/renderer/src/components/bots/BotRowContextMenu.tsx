@@ -86,7 +86,7 @@ export function BotRowMenuItems({
     <>
       <ContextMenuItem onSelect={() => openBotSettings(bot.id)}>
         <Settings className="size-3.5" />
-        {t('bots.row.settings', 'Bot settings…')}
+        {t('bots.row.settings', 'Agent settings…')}
       </ContextMenuItem>
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>
@@ -99,7 +99,7 @@ export function BotRowMenuItems({
         onSelect={() => run(updateBot(bot, { paused: !bot.paused }))}
       >
         {bot.paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-        {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
+        {bot.paused ? t('bots.row.resume', 'Resume agent') : t('bots.row.pause', 'Pause agent')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => window.api.ui.writeClipboardText(home.folderPath)}>
@@ -128,7 +128,7 @@ export function BotRowMenuFooter({
         onSelect={() => void handleDelete()}
       >
         <Trash2 className="size-3.5" />
-        {t('bots.row.delete', 'Delete bot')}
+        {t('bots.row.delete', 'Delete agent')}
       </ContextMenuItem>
     </>
   )

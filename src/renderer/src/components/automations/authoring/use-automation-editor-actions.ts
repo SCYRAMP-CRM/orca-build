@@ -44,7 +44,7 @@ export function useAutomationEditorActions({
     editingHostStableKey
   } = local
   const { getDefaultTarget, automationDispatchContext, rowRecoveryHost } = destination
-  const { destinationForProject, editHostResolution, editDestinationControl, editHostEntries } =
+  const { destinationForFloor, editHostResolution, editDestinationControl, editHostEntries } =
     destinationForm
 
   const openCreateDialog = (template?: AutomationTemplate): void => {
@@ -126,10 +126,7 @@ export function useAutomationEditorActions({
     const initialHost = automationCreateHostFor(editHostEntries, rowHostStableKey)
     // A managed SSH host's row can only be saved by moving it to that host's Orca server.
     const movingToServer = initialHost !== null && initialHost.stableKey !== rowHostStableKey
-    const initialDestination = destinationForProject(
-      latest.projectId,
-      initialHost?.stableKey ?? null
-    )
+    const initialDestination = destinationForFloor(latest.projectId, initialHost?.stableKey ?? null)
     setEditingDestination(
       initialDestination ? { projectId: latest.projectId, destination: initialDestination } : null
     )
@@ -144,16 +141,16 @@ export function useAutomationEditorActions({
     return true
   }
 
-  const handleProjectChange = useCallback(
-    (projectId: string): void => {
+  const handleFloorChange = useCallback(
+    (floorId: string): void => {
       setTargetEdited(true)
       if (
-        editDestinationControl.recordedProject?.id === projectId &&
-        draftRef.current.projectId === projectId
+        editDestinationControl.recordedFloor?.id === floorId &&
+        draftRef.current.projectId === floorId
       ) {
         return
       }
-      const currentWorktrees = worktreesByRepo[projectId] ?? []
+      const currentWorktrees = worktreesByRepo[floorId] ?? []
       const currentDefaultWorktree = getDefaultWorktree(currentWorktrees)
       const selectedEditDestination =
         editingAutomationId !== null && editingHostStableKey
@@ -171,34 +168,34 @@ export function useAutomationEditorActions({
             }
           : undefined
       if (editingAutomationId !== null) {
-        const target = destinationForProject(projectId, editingHostStableKey)
-        setEditingDestination(target ? { projectId, destination: target } : null)
+        const target = destinationForFloor(floorId, editingHostStableKey)
+        setEditingDestination(target ? { projectId: floorId, destination: target } : null)
         if (target) {
           setEditingHostStableKey(target.entry.stableKey)
         }
       }
       setDraft((current) => ({
         ...current,
-        projectId,
+        projectId: floorId,
         workspaceId: currentDefaultWorktree?.id ?? '',
         baseBranch: ''
       }))
-      void fetchWorktrees(projectId, worktreeFetchOptions).then(() => {
-        const latestWorktrees = selectWorktreesByRepo(useAppStore.getState())[projectId] ?? []
+      void fetchWorktrees(floorId, worktreeFetchOptions).then(() => {
+        const latestWorktrees = selectWorktreesByRepo(useAppStore.getState())[floorId] ?? []
         const latestWorktree = getDefaultWorktree(latestWorktrees)
         if (!latestWorktree) {
           return
         }
         setDraft((current) =>
-          current.projectId === projectId && !current.workspaceId
+          current.projectId === floorId && !current.workspaceId
             ? { ...current, workspaceId: latestWorktree.id }
             : current
         )
       })
     },
     [
-      destinationForProject,
-      editDestinationControl.recordedProject,
+      destinationForFloor,
+      editDestinationControl.recordedFloor,
       draftRef,
       editingAutomationId,
       editingHostStableKey,
@@ -224,7 +221,7 @@ export function useAutomationEditorActions({
           next.workspaceMode !== current.workspaceMode)
       ) {
         setTargetEdited(true)
-        const target = destinationForProject(next.projectId, editingHostStableKey)
+        const target = destinationForFloor(next.projectId, editingHostStableKey)
         setEditingDestination(target ? { projectId: next.projectId, destination: target } : null)
         if (target) {
           setEditingHostStableKey(target.entry.stableKey)
@@ -232,7 +229,7 @@ export function useAutomationEditorActions({
       }
     },
     [
-      destinationForProject,
+      destinationForFloor,
       draftRef,
       editingAutomationId,
       editingHostStableKey,
@@ -246,7 +243,7 @@ export function useAutomationEditorActions({
   return {
     openCreateDialog,
     openEditDialog,
-    handleProjectChange,
+    handleProjectChange: handleFloorChange,
     handleDraftChange
   }
 }

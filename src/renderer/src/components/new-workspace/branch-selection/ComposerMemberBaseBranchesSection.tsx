@@ -32,46 +32,46 @@ export function ComposerMemberBaseBranchesSection({
   executionHostId
 }: ComposerMemberBaseBranchesSectionProps): React.JSX.Element | null {
   const t = useTranslate()
-  const projects = useAppStore((state) => state.projects)
+  const floors = useAppStore((state) => state.projects)
   const setups = useAppStore((state) => state.projectHostSetups)
   const repos = useAppStore((state) => state.repos)
 
-  const resolvedProject = useMemo(() => {
+  const resolvedFloor = useMemo(() => {
     if (projectId) {
-      return projects.find((entry) => entry.id === projectId) ?? null
+      return floors.find((entry) => entry.id === projectId) ?? null
     }
     const setup = setups.find(
       (entry) =>
         entry.repoId === repoId &&
         (!executionHostId || !entry.hostId || entry.hostId === executionHostId)
     )
-    return setup ? (projects.find((entry) => entry.id === setup.projectId) ?? null) : null
-  }, [projectId, repoId, executionHostId, projects, setups])
+    return setup ? (floors.find((entry) => entry.id === setup.projectId) ?? null) : null
+  }, [projectId, repoId, executionHostId, floors, setups])
 
   const anchorRepo = useMemo(() => repos.find((entry) => entry.id === repoId), [repos, repoId])
 
   const gitMembers = useMemo(() => {
-    if (!resolvedProject?.members) {
+    if (!resolvedFloor?.members) {
       return []
     }
     const folderAnchor = anchorRepo ? isFolderRepo(anchorRepo) : false
-    if (!folderAnchor && resolvedProject.members.length <= 1) {
+    if (!folderAnchor && resolvedFloor.members.length <= 1) {
       return []
     }
-    return resolvedProject.members.filter((member) => member.kind === 'git')
-  }, [resolvedProject, anchorRepo])
+    return resolvedFloor.members.filter((member) => member.kind === 'git')
+  }, [resolvedFloor, anchorRepo])
 
-  const activeProjectId = resolvedProject?.id ?? null
+  const activeFloorId = resolvedFloor?.id ?? null
   const [expanded, setExpanded] = useState(false)
   const drafts = useSyncExternalStore(
     subscribeComposerMemberBaseBranches,
-    () => getComposerMemberBaseBranchesSnapshot(activeProjectId),
+    () => getComposerMemberBaseBranchesSnapshot(activeFloorId),
     () => getComposerMemberBaseBranchesSnapshot(null)
   )
   const defaultPlaceholder = t('settings.project.members.defaultBasePlaceholder', 'Default')
-  useEffect(() => () => clearComposerMemberBaseBranches(activeProjectId), [activeProjectId])
+  useEffect(() => () => clearComposerMemberBaseBranches(activeFloorId), [activeFloorId])
 
-  if (!activeProjectId || gitMembers.length === 0) {
+  if (!activeFloorId || gitMembers.length === 0) {
     return null
   }
 
@@ -105,7 +105,7 @@ export function ComposerMemberBaseBranchesSection({
           </span>
         ) : (
           <span className="text-2xs text-muted-foreground/80">
-            {t('newWorkspace.memberBaseBranches.usingDefaults', 'Project defaults')}
+            {t('newWorkspace.memberBaseBranches.usingDefaults', 'Floor defaults')}
           </span>
         )}
       </button>
@@ -121,7 +121,7 @@ export function ComposerMemberBaseBranchesSection({
                 type="text"
                 value={drafts[member.id] ?? ''}
                 onChange={(event) => {
-                  setComposerMemberBaseBranch(activeProjectId, member.id, event.target.value)
+                  setComposerMemberBaseBranch(activeFloorId, member.id, event.target.value)
                 }}
                 placeholder={defaultPlaceholderForMember(member, defaultPlaceholder)}
                 className="h-6 w-40 shrink-0 rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"

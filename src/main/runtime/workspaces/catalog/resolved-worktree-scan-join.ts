@@ -2,7 +2,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import {
   getRepoHostIdentityForParts,
   type HostScopedRepoKey
@@ -12,7 +12,7 @@ import {
   type HostScopedWorktreeKey
 } from '../../../../shared/worktree/host-qualified-identity'
 import { projectResolvedWorktreeLineage } from '../../../../shared/worktree/lineage/resolved-worktree-lineage'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { getAgentLaunchPlatformForRepo } from '../../terminal/launch/runtime-agent-launch-resolution'
 import type { ResolvedWorktreeSnapshot } from './runtime-resolved-worktree-cache'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
@@ -47,12 +47,12 @@ function resolvedWorktreeRepoScanKey(repo: Repo): HostScopedRepoKey {
 
 export function platformsByRepoId(
   repos: readonly Repo[],
-  projectRuntimeByRepoId: ReadonlyMap<string, ProjectExecutionRuntimeResolution>
+  floorRuntimeByRepoId: ReadonlyMap<string, FloorExecutionRuntimeResolution>
 ): Map<string, NodeJS.Platform> {
   return new Map(
     repos.map((repo) => [
       repo.id,
-      getAgentLaunchPlatformForRepo(repo, projectRuntimeByRepoId.get(repo.id))
+      getAgentLaunchPlatformForRepo(repo, floorRuntimeByRepoId.get(repo.id))
     ])
   )
 }
@@ -70,14 +70,14 @@ export async function scanResolvedWorktreeRepos(
   const registered = store.getRepos()
   const repoOwners = createRepoRowExecutionHostLookup(registered)
   const repos = registered.filter((repo) => !isFolderRepo(repo))
-  const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(store, repos)
+  const floorRuntimeByRepoId = resolveLocalFloorRuntimesForRepos(store, repos)
   const deps = rowDeps()
   await Promise.all(
     repos.map(async (repo) => {
       const scan = await scanRepoWorktreeRows(
         deps,
         repo,
-        projectRuntimeByRepoId,
+        floorRuntimeByRepoId,
         repoOwners.rowsFor(repo.id).length
       )
       // The owner observation the scan answered from; verification never mints a new one.
@@ -96,7 +96,7 @@ export function joinResolvedWorktreeScans(
 ): ResolvedWorktreeScanJoin {
   const repos = store?.getRepos() ?? []
   const platformByRepoId = store
-    ? platformsByRepoId(repos, resolveLocalProjectRuntimesForRepos(store, repos))
+    ? platformsByRepoId(repos, resolveLocalFloorRuntimesForRepos(store, repos))
     : new Map<string, NodeJS.Platform>()
   return { ...joinRows(store, rowDeps, scans, repos), platformByRepoId }
 }

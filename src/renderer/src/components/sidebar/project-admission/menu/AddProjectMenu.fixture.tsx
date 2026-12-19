@@ -2,9 +2,9 @@ import React from 'react'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
-import type { ProjectHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
-import { NewWorkspaceComposerProjectSection } from '@/components/new-workspace/composer/NewWorkspaceComposerProjectSection'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { FloorHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
+import { NewWorkspaceComposerFloorSection } from '@/components/new-workspace/composer/NewWorkspaceComposerProjectSection'
 import { SidebarHeaderActions } from '../../chrome/sidebar-header-actions'
 
 const ubuntuRuntime: PublicKnownRuntimeEnvironment = {
@@ -64,7 +64,7 @@ const multiHostStore = {
   ])
 }
 
-const composerProjects: NewWorkspaceProjectOption[] = [
+const composerFloors: NewWorkspaceFloorOption[] = [
   {
     kind: 'project',
     id: 'orca',
@@ -83,7 +83,7 @@ const composerProjects: NewWorkspaceProjectOption[] = [
   }
 ]
 
-const composerHosts: ProjectHostSetupOption[] = [
+const composerHosts: FloorHostSetupOption[] = [
   {
     kind: 'ready',
     id: 'setup-local',
@@ -118,10 +118,10 @@ function SidebarHeaderFrame(): React.JSX.Element {
 }
 
 function ComposerRunOnUbuntuFrame({
-  projectOptions = composerProjects,
+  projectOptions = composerFloors,
   selectedProjectId = 'orca'
 }: {
-  projectOptions?: NewWorkspaceProjectOption[]
+  projectOptions?: NewWorkspaceFloorOption[]
   selectedProjectId?: string | null
 } = {}): React.JSX.Element {
   return (
@@ -132,7 +132,7 @@ function ComposerRunOnUbuntuFrame({
           Esc
         </span>
       </div>
-      <NewWorkspaceComposerProjectSection
+      <NewWorkspaceComposerFloorSection
         projectError={null}
         selectedRepoConnectionId={null}
         selectedRepoRequiresConnection={false}
@@ -228,16 +228,16 @@ async function waitForSelector(selector: string, timeoutMs = 2000): Promise<HTML
 async function openComboboxCascade(frame: HTMLElement): Promise<void> {
   frame.querySelector<HTMLInputElement>('[aria-label="Project"][role="combobox"]')?.focus()
   await waitForSelector('[role="option"]')
-  const addProjectOption = Array.from(
-    document.querySelectorAll<HTMLElement>('[role="option"]')
-  ).find((option) => option.textContent?.includes('Add project'))
-  addProjectOption?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-  addProjectOption?.click()
+  const addFloorOption = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+    (option) => option.textContent?.includes('Add project')
+  )
+  addFloorOption?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+  addFloorOption?.click()
   await waitForSelector('[data-add-project-menu] [role="menuitem"]')
   await new Promise((resolve) => setTimeout(resolve, 60))
 }
 
-const manyComposerProjects: NewWorkspaceProjectOption[] = Array.from({ length: 24 }, (_, i) => ({
+const manyComposerFloors: NewWorkspaceFloorOption[] = Array.from({ length: 24 }, (_, i) => ({
   kind: 'project',
   id: `project-${i + 1}`,
   projectId: `project-${i + 1}`,
@@ -272,7 +272,7 @@ export const composerComboboxSingleCascade = defineFixture({
   store: multiHostStore,
   render: () => (
     <ComposerRunOnUbuntuFrame
-      projectOptions={composerProjects.slice(0, 1)}
+      projectOptions={composerFloors.slice(0, 1)}
       selectedProjectId="orca"
     />
   ),
@@ -283,7 +283,7 @@ export const composerComboboxManyCascade = defineFixture({
   width: 680,
   store: multiHostStore,
   render: () => (
-    <ComposerRunOnUbuntuFrame projectOptions={manyComposerProjects} selectedProjectId="project-1" />
+    <ComposerRunOnUbuntuFrame projectOptions={manyComposerFloors} selectedProjectId="project-1" />
   ),
   interact: openComboboxCascade
 })

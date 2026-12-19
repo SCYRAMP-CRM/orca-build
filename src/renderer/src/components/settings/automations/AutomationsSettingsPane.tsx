@@ -54,7 +54,7 @@ export function AutomationsSettingsPane({
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {t(
                     'auto.components.settings.automations.defineStepDescription',
-                    'Choose a project, agent, prompt, and schedule.'
+                    'Choose a floor, agent, prompt, and schedule.'
                   )}
                 </p>
               </div>

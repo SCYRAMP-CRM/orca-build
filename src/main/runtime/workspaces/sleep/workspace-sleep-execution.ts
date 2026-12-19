@@ -187,11 +187,11 @@ export async function sleepWorkspace(
   markAsleep: boolean,
   batch: { chatsSettled: () => void; batchChatsSettled: Promise<unknown> },
   reopened: () => boolean,
-  projectMovePauseId?: string,
+  floorMovePauseId?: string,
   admit?: WorkspaceChatStopAdmission
 ): Promise<WorkspaceSleepAttempt> {
   const { worktreeId } = target
-  const move = projectMovePauseId ? { projectMovePauseId } : {}
+  const move = floorMovePauseId ? { projectMovePauseId: floorMovePauseId } : {}
   await deps.vmWakeSettled(worktreeId)
   deps.notify({ worktreeId, phase: 'started', ...move })
   let failure: string | undefined

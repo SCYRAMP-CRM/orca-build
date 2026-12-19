@@ -2,22 +2,22 @@ import React, { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { runWslWorktreeRepairClick } from '../wsl-move/wsl-worktree-repair-feedback'
-import type { WslDriveProjectBlocker } from '../../../../shared/wsl-move/wsl-drive-project-types'
-import { wslDriveProjectBlockerMessage } from './wsl-drive-project-copy'
+import type { WslDriveFloorBlocker } from '../../../../shared/wsl-move/wsl-drive-project-types'
+import { wslDriveFloorBlockerMessage } from './wsl-drive-project-copy'
 
 /** Blockers "Repair" can fix: Git for Windows can rewrite links WSL Git wrote on a drive. */
-export function wslDriveProjectBlockerRepairable(
-  blocker: WslDriveProjectBlocker
-): blocker is Extract<WslDriveProjectBlocker, { kind: 'wsl-authored-worktrees' }> {
+export function wslDriveFloorBlockerRepairable(
+  blocker: WslDriveFloorBlocker
+): blocker is Extract<WslDriveFloorBlocker, { kind: 'wsl-authored-worktrees' }> {
   return blocker.kind === 'wsl-authored-worktrees'
 }
 
 /** Why a C:\ project can't switch to Git for Windows yet; Repair runs on the user's click only. */
-export function WslDriveProjectBlockers({
+export function WslDriveFloorBlockers({
   blockers,
   onRepair
 }: {
-  blockers: readonly WslDriveProjectBlocker[]
+  blockers: readonly WslDriveFloorBlocker[]
   onRepair: (repoId: string) => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
@@ -28,8 +28,8 @@ export function WslDriveProjectBlockers({
     <div role="alert" className="space-y-1 text-xs text-muted-foreground">
       {blockers.map((blocker) => (
         <p key={`${blocker.kind}:${'repoId' in blocker ? blocker.repoId : ''}`}>
-          {wslDriveProjectBlockerMessage(blocker, t)}
-          {wslDriveProjectBlockerRepairable(blocker) ? (
+          {wslDriveFloorBlockerMessage(blocker, t)}
+          {wslDriveFloorBlockerRepairable(blocker) ? (
             <Button
               type="button"
               variant="outline"

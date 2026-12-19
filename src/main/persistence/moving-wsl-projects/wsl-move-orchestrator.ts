@@ -35,7 +35,7 @@ import {
 import { WslMoveOrchestratorSidecar } from './orchestration/wsl-move-orchestrator-sidecar'
 import { pruneWslMoveOrchestratorRecords } from './orchestration/wsl-move-orchestrator-prune'
 import { recheckWslMovedDistros } from './orchestration/wsl-move-orchestrator-r38-recheck'
-import { WslMoveProjectOpenedThrottle } from './orchestration/wsl-move-project-opened-throttle'
+import { WslMoveFloorOpenedThrottle } from './orchestration/wsl-move-project-opened-throttle'
 
 type Take = (record: WslMoveOrchestratorRecord) => WslMoveOrchestratorRecord
 
@@ -46,7 +46,7 @@ export class WslMoveOrchestrator {
   /** Distros whose next user step is a Move to a replaced distro's host. */
   private readonly newHostMoves = new Set<string>()
   private readonly timers: WslMoveOrchestratorTimers
-  private readonly projectOpened = new WslMoveProjectOpenedThrottle()
+  private readonly projectOpened = new WslMoveFloorOpenedThrottle()
   /** A wake that arrived while the distro was busy, run once the current step ends. */
   private readonly queued = new Map<
     string,

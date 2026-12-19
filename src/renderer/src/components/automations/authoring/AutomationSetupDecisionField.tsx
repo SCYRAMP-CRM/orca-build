@@ -6,13 +6,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { getVisibleAutomationSetupDecision } from './automation-setup-decision'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
 type AutomationSetupDecisionFieldProps = {
   draft: AutomationDraft
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
   yamlHooks?: OrcaHooks | null
   onDraftChange: (updater: (current: AutomationDraft) => AutomationDraft) => void
   onSetupDecisionTouched: () => void
@@ -102,7 +102,7 @@ export function AutomationSetupDecisionField({
             <p className="pl-6 text-xs text-muted-foreground">
               {t(
                 'auto.components.automations.AutomationSetupDecisionField.874b72195b',
-                "When this automation creates a workspace, prepare it the same way creating a worktree by hand does — run the project's setup and open its terminal tabs."
+                "When this automation creates a workspace, prepare it the same way creating a worktree by hand does — run the floor's setup and open its terminal tabs."
               )}
             </p>
           </div>

@@ -40,7 +40,7 @@ export function RuntimeDefaultHostFallback({
     })
   const label = t(
     'auto.components.settings.serverList.defaultHostFallback',
-    'New projects open on {{name}}',
+    'New floors open on {{name}}',
     { name }
   )
   return (

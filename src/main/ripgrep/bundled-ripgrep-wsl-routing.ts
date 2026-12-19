@@ -13,14 +13,14 @@ const WINDOWS_DRIVE_PATH = /^[A-Za-z]:[\\/]/
  * Symlink-following stays in WSL because Windows cannot resolve guest drvfs symlinks. */
 export function resolveBundledRipgrepWslRouting(
   rootPath: string,
-  projectWslDistro: string | undefined,
+  floorWslDistro: string | undefined,
   options: { followSymlinks?: boolean } = {}
 ): BundledRipgrepWslRouting {
   if (WINDOWS_DRIVE_PATH.test(rootPath) && !options.followSymlinks) {
     return {}
   }
   return {
-    wslDistro: projectWslDistro,
-    wslDistroForOutput: parseWslPath(rootPath)?.distro ?? projectWslDistro
+    wslDistro: floorWslDistro,
+    wslDistroForOutput: parseWslPath(rootPath)?.distro ?? floorWslDistro
   }
 }

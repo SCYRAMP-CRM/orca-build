@@ -4,7 +4,7 @@ import {
 } from '../../../../../../shared/terminal/pty/lifecycle/pty-listed-session'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId
@@ -96,7 +96,7 @@ export function buildResourcePtyRows(args: {
   bindings: ResourceSessionBindingInputs
   worktrees: readonly Worktree[]
   repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   activityStamps: WorkspaceActivityStampSlots
 }): ResourcePtyRow[] {
   const repoById = new Map(args.repos.map((repo) => [repo.id, repo]))

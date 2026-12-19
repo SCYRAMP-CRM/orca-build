@@ -1,16 +1,16 @@
 import type {
-  Project,
-  ProjectHostSetup,
-  ProjectHostSetupCloneArgs,
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteArgs,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult,
-  ProjectUpdateArgs
+  Floor,
+  FloorHostSetup,
+  FloorHostSetupCloneArgs,
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteArgs,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult,
+  FloorUpdateArgs
 } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import {
@@ -19,7 +19,7 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import { getProjectHostSetupForRepo } from '../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupForRepo } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import type { RepositoryMetadataOwner } from '../../workspaces/catalog/imported-folder-project-link'
 import { invalidateAuthorizedRootsCache } from '../../ipc/worktrees/removal/registered-worktree-roots-cache'
 import { SshHostNotServedError } from '../../providers/ssh-host-not-served-error'
@@ -28,27 +28,27 @@ import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { readAllWorktreeMetaForRepo } from '../../persistence/host-qualified-worktree-meta'
 import {
   countRepoWorkspacesWithMetadata,
-  describeProjectRemovalRefusal
+  describeFloorRemovalRefusal
 } from '../workspaces/removal/project-removal-impact'
 import {
   assertWslMoveHostSetupIdWritable,
   assertWslMoveHostSetupWritable,
   assertWslMoveReposWritable
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import { runtimeVisibleProjectHostSetups } from '../workspaces/catalog/runtime-visible-catalog'
-import { assertNoProjectWorktreeCreate } from '../../workspaces/creation/worktree-create-in-flight'
+import { runtimeVisibleFloorHostSetups } from '../workspaces/catalog/runtime-visible-catalog'
+import { assertNoFloorWorktreeCreate } from '../../workspaces/creation/worktree-create-in-flight'
 import { releaseWorktreeCreatePreparationsForRepo } from '../../workspaces/creation/preparation/worktree-create-preparation-project-removal'
 import {
-  findProjectHostSetup,
+  findFloorHostSetup,
   SERVER_SSH_PROJECT_ADD_UNAVAILABLE_MESSAGE,
-  type ProjectHostSetupTarget
+  type FloorHostSetupTarget
 } from '../../../shared/project/host-setup/project-host-setup-target'
 
-type RuntimeProjectHostSetupDependencies = RepositoryMetadataOwner & {
+type RuntimeFloorHostSetupDependencies = RepositoryMetadataOwner & {
   getStore: () => RuntimeStore | null
   listRepos: () => Repo[]
   addRepo: (path: string, kind: 'folder' | 'git', hostId: ExecutionHostId) => Promise<Repo>
-  cloneRepo: (args: ProjectHostSetupCloneArgs) => Promise<Repo>
+  cloneRepo: (args: FloorHostSetupCloneArgs) => Promise<Repo>
   invalidateResolvedWorktrees: () => void
   invalidateWorktreeScan: (repoId: string) => void
   notifyReposChanged: () => void
@@ -69,39 +69,39 @@ function sshTargetNotServedError(connectionId: string): SshHostNotServedError {
   return new SshHostNotServedError(connectionId, SERVER_SSH_PROJECT_ADD_UNAVAILABLE_MESSAGE)
 }
 
-export class RuntimeProjectHostSetupController {
-  constructor(private readonly deps: RuntimeProjectHostSetupDependencies) {}
+export class RuntimeFloorHostSetupController {
+  constructor(private readonly deps: RuntimeFloorHostSetupDependencies) {}
 
-  listProjects(): Project[] {
+  listProjects(): Floor[] {
     return this.deps.getStore()?.getProjects?.() ?? []
   }
 
-  updateProject(projectId: string, updates: ProjectUpdateArgs['updates']): Project {
+  updateProject(floorId: string, updates: FloorUpdateArgs['updates']): Floor {
     const store = this.deps.getStore()
     if (!store?.updateProject) {
       throw new Error('runtime_unavailable')
     }
-    const existing = store.getProjects?.().find((entry) => entry.id === projectId)
+    const existing = store.getProjects?.().find((entry) => entry.id === floorId)
     assertWslMoveReposWritable(store, existing?.sourceRepoIds ?? [])
-    const project = store.updateProject(projectId, updates)
-    if (!project) {
-      throw new Error(`Project not found: ${projectId}`)
+    const floor = store.updateProject(floorId, updates)
+    if (!floor) {
+      throw new Error(`Project not found: ${floorId}`)
     }
     this.deps.invalidateResolvedWorktrees()
     this.deps.notifyReposChanged()
-    return project
+    return floor
   }
 
-  listSetups(): ProjectHostSetup[] {
+  listSetups(): FloorHostSetup[] {
     return this.deps.getStore()?.getProjectHostSetups?.() ?? []
   }
 
   /** What clients may list; internal lookups keep the full store, as `listSetups` does. */
-  listVisibleSetups(): ProjectHostSetup[] {
-    return runtimeVisibleProjectHostSetups(this.deps.getStore())
+  listVisibleSetups(): FloorHostSetup[] {
+    return runtimeVisibleFloorHostSetups(this.deps.getStore())
   }
 
-  createSetup(args: ProjectHostSetupCreateArgs): ProjectHostSetupCreateResult {
+  createSetup(args: FloorHostSetupCreateArgs): FloorHostSetupCreateResult {
     const store = this.deps.getStore()
     if (!store?.createProjectHostSetup) {
       throw new Error('runtime_unavailable')
@@ -115,9 +115,7 @@ export class RuntimeProjectHostSetupController {
     return result
   }
 
-  async setupExistingFolder(
-    args: ProjectHostSetupExistingFolderArgs
-  ): Promise<ProjectHostSetupResult> {
+  async setupExistingFolder(args: FloorHostSetupExistingFolderArgs): Promise<FloorHostSetupResult> {
     if (!this.deps.getStore()) {
       throw new Error('runtime_unavailable')
     }
@@ -147,7 +145,7 @@ export class RuntimeProjectHostSetupController {
     throw new SshHostNotServedError(args.connectionId, SERVER_SSH_PROJECT_ADD_UNAVAILABLE_MESSAGE)
   }
 
-  async setupClone(args: ProjectHostSetupCloneArgs): Promise<ProjectHostSetupResult> {
+  async setupClone(args: FloorHostSetupCloneArgs): Promise<FloorHostSetupResult> {
     assertCloneHostIsSupported(args.hostId)
     const knownRepoIds = new Set(this.deps.listRepos().map((repo) => repo.id))
     const repo = await this.deps.cloneRepo(args)
@@ -165,28 +163,28 @@ export class RuntimeProjectHostSetupController {
   }
 
   // Refuse unavailable/WSL-moving projects before any Git probe.
-  updateSetup(args: ProjectHostSetupUpdateArgs): Promise<ProjectHostSetupUpdateResult> {
+  updateSetup(args: FloorHostSetupUpdateArgs): Promise<FloorHostSetupUpdateResult> {
     const store = this.deps.getStore()
-    const updateProjectHostSetup = store?.updateProjectHostSetup?.bind(store)
-    if (!store || !updateProjectHostSetup) {
+    const updateFloorHostSetup = store?.updateProjectHostSetup?.bind(store)
+    if (!store || !updateFloorHostSetup) {
       throw new Error('runtime_unavailable')
     }
     assertWslMoveHostSetupIdWritable(store, args)
-    return this.finishSetupUpdate(store, updateProjectHostSetup, args)
+    return this.finishSetupUpdate(store, updateFloorHostSetup, args)
   }
 
   private async finishSetupUpdate(
     store: RuntimeStore,
-    updateProjectHostSetup: NonNullable<RuntimeStore['updateProjectHostSetup']>,
-    args: ProjectHostSetupUpdateArgs
-  ): Promise<ProjectHostSetupUpdateResult> {
-    const { updateProjectHostSetupWithProvenKind } =
+    updateFloorHostSetup: NonNullable<RuntimeStore['updateProjectHostSetup']>,
+    args: FloorHostSetupUpdateArgs
+  ): Promise<FloorHostSetupUpdateResult> {
+    const { updateFloorHostSetupWithProvenKind } =
       await import('../../workspaces/catalog/folder-repo-git-conversion')
-    const result = await updateProjectHostSetupWithProvenKind(
+    const result = await updateFloorHostSetupWithProvenKind(
       store,
       (setupArgs) => {
         assertWslMoveHostSetupIdWritable(store, setupArgs)
-        return updateProjectHostSetup(setupArgs)
+        return updateFloorHostSetup(setupArgs)
       },
       args,
       true
@@ -208,7 +206,7 @@ export class RuntimeProjectHostSetupController {
     return result
   }
 
-  deleteSetup(args: ProjectHostSetupDeleteArgs): ProjectHostSetupDeleteResult {
+  deleteSetup(args: FloorHostSetupDeleteArgs): FloorHostSetupDeleteResult {
     const store = this.deps.getStore()
     if (!store?.deleteProjectHostSetup) {
       throw new Error('runtime_unavailable')
@@ -216,7 +214,7 @@ export class RuntimeProjectHostSetupController {
     assertWslMoveHostSetupIdWritable(store, args)
     const repo = this.findSetupRepo(args)
     if (repo) {
-      assertNoProjectWorktreeCreate(repo)
+      assertNoFloorWorktreeCreate(repo)
       if (args.force === false) {
         this.assertSetupRemovalIsUnused(store, repo)
       }
@@ -241,8 +239,8 @@ export class RuntimeProjectHostSetupController {
   }
 
   // The exact host row the store will delete, never its same-id sibling.
-  private findSetupRepo(target: ProjectHostSetupTarget): Repo | undefined {
-    const setup = findProjectHostSetup(this.listSetups(), target)
+  private findSetupRepo(target: FloorHostSetupTarget): Repo | undefined {
+    const setup = findFloorHostSetup(this.listSetups(), target)
     return setup?.repoId
       ? this.deps
           .listRepos()
@@ -254,7 +252,7 @@ export class RuntimeProjectHostSetupController {
 
   // Only explicit force:false adds refusal; omission preserves older clients' delete behavior.
   private assertSetupRemovalIsUnused(store: RuntimeStore, repo: Repo): void {
-    const refusal = describeProjectRemovalRefusal({
+    const refusal = describeFloorRemovalRefusal({
       liveTerminals: this.deps.countLiveTerminalsForRepo(repo),
       workspacesWithMetadata: countRepoWorkspacesWithMetadata(
         repo,
@@ -268,11 +266,11 @@ export class RuntimeProjectHostSetupController {
   }
 
   private async completeSetup(
-    args: ProjectHostSetupExistingFolderArgs,
+    args: FloorHostSetupExistingFolderArgs,
     initialRepo: Repo,
     repoWasCreated: boolean,
     folderRemote: Pick<Repo, 'gitRemoteIdentity'>
-  ): Promise<ProjectHostSetupResult> {
+  ): Promise<FloorHostSetupResult> {
     try {
       const result = await this.linkRepo(args, initialRepo, folderRemote)
       this.deps.notifyReposChanged()
@@ -291,24 +289,24 @@ export class RuntimeProjectHostSetupController {
   }
 
   private async linkRepo(
-    args: ProjectHostSetupExistingFolderArgs,
+    args: FloorHostSetupExistingFolderArgs,
     initialRepo: Repo,
     folderRemote: Pick<Repo, 'gitRemoteIdentity'>
-  ): Promise<ProjectHostSetupResult> {
-    const { linkImportedFolderToProject } =
+  ): Promise<FloorHostSetupResult> {
+    const { linkImportedFolderToFloor } =
       await import('../../workspaces/catalog/imported-folder-project-link')
-    const repo = await linkImportedFolderToProject(
+    const repo = await linkImportedFolderToFloor(
       this.deps.getStore,
       initialRepo,
       folderRemote,
       args,
       this.deps
     )
-    const setup = getProjectHostSetupForRepo(this.listSetups(), repo)
-    const project = this.listProjects().find((entry) => entry.id === setup.projectId)
-    if (!project) {
+    const setup = getFloorHostSetupForRepo(this.listSetups(), repo)
+    const floor = this.listProjects().find((entry) => entry.id === setup.projectId)
+    if (!floor) {
       throw new Error(`Project setup was created without a project record: ${setup.projectId}`)
     }
-    return { project, setup, repo }
+    return { project: floor, setup, repo }
   }
 }

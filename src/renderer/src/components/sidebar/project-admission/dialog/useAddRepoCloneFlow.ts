@@ -7,7 +7,7 @@ import { getCloneDestinationAutoFill } from '../create/clone-defaults'
 import type { AddRepoDialogStep } from './add-repo-dialog-types'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
-import { upsertAddedRepoWithProjectHostSetup } from '../completion/add-repo-store-upsert'
+import { upsertAddedRepoWithFloorHostSetup } from '../completion/add-repo-store-upsert'
 import {
   resolveAddRepoRuntimeTarget,
   worktreeRefreshOptions
@@ -176,7 +176,7 @@ export function useAddRepoCloneFlow({
       if (!isCurrent()) {
         return
       }
-      const { repo: ownedRepo } = upsertAddedRepoWithProjectHostSetup(repo, {
+      const { repo: ownedRepo } = upsertAddedRepoWithFloorHostSetup(repo, {
         runtimeEnvironmentId: activeRuntimeEnvironmentId
       })
       toast.success(

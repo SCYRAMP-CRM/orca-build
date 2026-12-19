@@ -3,7 +3,7 @@ import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
 import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { RuntimeWorktreeRemovalTarget } from './runtime-worktree-selection'
 import { assertWorktreeUnlockedForRemoval } from '../../../../shared/worktree/removal/removal'
@@ -32,7 +32,7 @@ export async function tryRemoveRuntimeStaleWorktreeRegistration(args: {
   removalTarget: RuntimeWorktreeRemovalTarget
   registeredWorktree: GitWorktreeInfo
   removedMeta: WorktreeMeta | undefined
-  localWorktreeGitOptions: LocalProjectWorktreeGitOptions
+  localWorktreeGitOptions: LocalFloorWorktreeGitOptions
   removedPushTarget: GitPushTarget | undefined
   removalHostId: ExecutionHostId
   deleteBranch: boolean
@@ -130,7 +130,7 @@ export async function isStaleLocalWorktreeRegistration(
   registeredWorktree: GitWorktreeInfo,
   force: boolean,
   removedMeta: WorktreeMeta | undefined,
-  localWorktreeGitOptions: LocalProjectWorktreeGitOptions
+  localWorktreeGitOptions: LocalFloorWorktreeGitOptions
 ): Promise<boolean | undefined> {
   const canonicalWorktreePath = registeredWorktree.path
   try {

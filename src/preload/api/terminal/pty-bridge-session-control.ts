@@ -9,7 +9,7 @@ import type {
 import type { ResourceViewAdmission } from '../../../shared/diagnostics/resource-view-admission'
 import type { SpawnIntent } from '../../../shared/terminal/pty/admission/spawn-admission-contract'
 import { ipcRenderer } from 'electron'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type { StartupCommandDelivery } from '../../../shared/agent-launch/startup/codex-startup-delivery'
 import type { TerminalInputKind } from '../../../shared/terminal/input/terminal-input-kind'
 import type {
@@ -67,7 +67,7 @@ export const ptySessionControlApi = {
     worktreeId?: string
     sessionId?: string
     shellOverride?: string
-    projectRuntime?: ProjectExecutionRuntimeResolution
+    projectRuntime?: FloorExecutionRuntimeResolution
     terminalKittyKeyboardProtocol?: boolean
     terminalColorQueryReplies?: { foreground?: string; background?: string }
     initiallyHidden?: boolean

@@ -1,5 +1,5 @@
 import type { Repo } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 import type { WorkspaceSortBy } from '../../workspace-view/workspace-row-sort'
 import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
 import type {
@@ -16,7 +16,7 @@ import {
 } from '../folders/folder-workspace-occurrences'
 import type { WorktreeOccurrenceSection } from '../lineage/worktree-occurrence-plan'
 import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './group-keys'
-import type { getProjectGroupOccurrencePaths } from './project-group-sections'
+import type { getFloorGroupOccurrencePaths } from './project-group-sections'
 import type { ProjectGroupingIndex } from './project-section-grouping'
 import { orderMainWorktreeFirst } from './section-order'
 import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-entry'
@@ -43,9 +43,9 @@ export function buildSidebarOccurrenceSections(args: {
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
   pendingByRepo: ReadonlyMap<string, PendingCreationRef[]>
   repoOrder?: Map<string, number>
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   renderableFolderWorkspaces: readonly RenderableFolderWorkspace[]
-  projectGroupPaths: ReturnType<typeof getProjectGroupOccurrencePaths>
+  projectGroupPaths: ReturnType<typeof getFloorGroupOccurrencePaths>
 }): SidebarOccurrenceSection[] {
   const {
     groupBy,

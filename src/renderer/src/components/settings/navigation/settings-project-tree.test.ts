@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
-import { setProjectsHiddenHosts } from '../../../../../shared/project/catalog/hidden-projects'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
+import { setFloorsHiddenHosts } from '../../../../../shared/project/catalog/hidden-projects'
 import { NO_ACTIVITY_STAMPS } from '@/store/slices/worktrees/session/workspace-activity-stamps'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { walkProjectGroupTree } from '../../../../../shared/sidebar-list/sections/project-group-tree'
+import { walkFloorGroupTree } from '../../../../../shared/sidebar-list/sections/project-group-tree'
 import { getLogicalRepoOrderRankById } from '../../../../../shared/sidebar-list/sections/project-section-order'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
-import { buildSettingsProjectList } from './settings-project-list'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import { buildSettingsFloorList } from './settings-project-list'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 import {
-  buildSettingsProjectGroupAncestors,
-  buildSettingsProjectTree,
+  buildSettingsFloorGroupAncestors,
+  buildSettingsFloorTree,
   collectRepoLastActivityAt,
   getSettingsGroupSectionId,
-  type SettingsProjectTreeNode
+  type SettingsFloorTreeNode
 } from './settings-project-tree'
 
 const makeGroup = (
-  overrides: Partial<ProjectGroup> & Pick<ProjectGroup, 'id' | 'name'>
-): ProjectGroup => ({
+  overrides: Partial<FloorGroup> & Pick<FloorGroup, 'id' | 'name'>
+): FloorGroup => ({
   parentPath: null,
   parentGroupId: null,
   createdFrom: 'manual',
@@ -36,14 +36,14 @@ const makeRepo = (overrides: Partial<Repo> & Pick<Repo, 'id' | 'path' | 'display
   ...overrides
 })
 
-const toSections = (repos: readonly Repo[]): SettingsProjectNavSection[] =>
-  buildSettingsProjectList(repos).map((project) => ({
-    id: `repo-${project.representativeRepoId}`,
-    title: project.project.displayName,
-    project
+const toSections = (repos: readonly Repo[]): SettingsFloorNavSection[] =>
+  buildSettingsFloorList(repos).map((floor) => ({
+    id: `repo-${floor.representativeRepoId}`,
+    title: floor.project.displayName,
+    project: floor
   }))
 
-function flattenShape(nodes: readonly SettingsProjectTreeNode[]): unknown[] {
+function flattenShape(nodes: readonly SettingsFloorTreeNode[]): unknown[] {
   return nodes.map((node) =>
     node.kind === 'group'
       ? {
@@ -91,7 +91,7 @@ describe('Settings project group tree', () => {
       makeRepo({ id: 'notes', path: '/Users/dev/notes', displayName: 'notes', kind: 'folder' })
     ]
 
-    const tree = buildSettingsProjectTree({
+    const tree = buildSettingsFloorTree({
       repoSections: toSections(repos),
       repos,
       projectGroups: [acme, services, oss, unsupported],
@@ -120,7 +120,7 @@ describe('Settings project group tree', () => {
       { repo: 'notes', id: 'repo-notes', depth: 0 }
     ])
 
-    const ancestors = buildSettingsProjectGroupAncestors(tree)
+    const ancestors = buildSettingsFloorGroupAncestors(tree)
     expect(ancestors.get(acmeScriptsId)).toEqual(['acme'])
     expect(ancestors.get('repo-api')).toEqual(['acme', 'services'])
     expect(ancestors.get('repo-playground')).toBeUndefined()
@@ -182,7 +182,7 @@ describe('Settings project group tree', () => {
       })
     ]
 
-    const tree = buildSettingsProjectTree({
+    const tree = buildSettingsFloorTree({
       repoSections: toSections(repos),
       repos,
       projectGroups: [localGroup, remoteGroup, remoteOnly],
@@ -206,7 +206,7 @@ describe('Settings project group tree', () => {
       }
     ])
 
-    const ancestors = buildSettingsProjectGroupAncestors(tree)
+    const ancestors = buildSettingsFloorGroupAncestors(tree)
     expect(ancestors.get(localScriptsId)).toEqual(['shared'])
     expect(ancestors.get(remoteScriptsId)).toEqual(['shared'])
   })
@@ -241,17 +241,17 @@ describe('Settings project group tree', () => {
       b: [{ id: 'wt-b', hostId: 'local' as const, isArchived: false, lastActivityAt: 500 }]
     }
 
-    setProjectsHiddenHosts(new Set(['ssh:hidden-peer']))
+    setFloorsHiddenHosts(new Set(['ssh:hidden-peer']))
     let repoLastActivityAt: Map<string, number>
     try {
       repoLastActivityAt = collectRepoLastActivityAt(repos, worktreesByRepo, NO_ACTIVITY_STAMPS)
     } finally {
-      setProjectsHiddenHosts(new Set())
+      setFloorsHiddenHosts(new Set())
     }
     expect(repoLastActivityAt.get('shared-id')).toBe(100)
     expect(repoLastActivityAt.get('b')).toBe(500)
 
-    const tree = buildSettingsProjectTree({
+    const tree = buildSettingsFloorTree({
       repoSections: toSections(repos),
       repos,
       projectGroups: [group],
@@ -261,7 +261,7 @@ describe('Settings project group tree', () => {
     })
 
     const sidebarIds: string[] = []
-    walkProjectGroupTree(
+    walkFloorGroupTree(
       {
         entries: repos.map((repo) => [
           `repo-${repo.id}`,

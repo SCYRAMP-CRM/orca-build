@@ -2,12 +2,12 @@ import { useCallback, useEffect } from 'react'
 import { useAppStore } from '@/store'
 import { isContextualTourSessionConsumed } from '@/store/slices/ui/ui-slice-tour-actions'
 import { hasFeatureInteraction } from '../../../../../../shared/feature-education/interactions/feature-interactions'
-import { isProjectSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { isFloorSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 
 const TOUR_ID = 'projects-collapse-all'
 const SOURCE = 'project_header_collapsed'
 
-export function useProjectsCollapseAllAnnouncement(enabled: boolean): (groupKey: string) => void {
+export function useFloorsCollapseAllAnnouncement(enabled: boolean): (groupKey: string) => void {
   useEffect(() => {
     if (!enabled) {
       useAppStore.getState().suppressContextualTour(TOUR_ID, SOURCE)
@@ -20,7 +20,7 @@ export function useProjectsCollapseAllAnnouncement(enabled: boolean): (groupKey:
       const state = useAppStore.getState()
       if (
         !enabled ||
-        !isProjectSectionGroupKey(groupKey) ||
+        !isFloorSectionGroupKey(groupKey) ||
         !state.collapsedGroups.has(groupKey) ||
         state.contextualToursSeenIds.includes(TOUR_ID) ||
         hasFeatureInteraction(state.featureInteractions, TOUR_ID) ||

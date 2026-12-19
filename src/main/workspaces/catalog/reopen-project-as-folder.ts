@@ -10,7 +10,7 @@ import { runAsWslUserAct, wslDistroForPath } from '../../wsl/filesystem/wsl-unc-
 import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { runWorktreeChangeInvalidators } from '../../ipc/worktrees/listing/worktree-change-invalidators'
 
-export async function reopenProjectAsFolder(
+export async function reopenFloorAsFolder(
   store: Pick<Store, 'getRepo' | 'getRepos' | 'updateRepo'>,
   repo: Repo
 ): Promise<Repo> {

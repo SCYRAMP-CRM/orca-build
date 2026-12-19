@@ -5,7 +5,7 @@ import {
 import type { GitWorktreeInfo } from '../../../../shared/worktree/types'
 import type { Store } from '../../../persistence/loading-store/store'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { withRepositoryGitCause } from '../../../git/repository-git-cause'
 import { listRepoWorktreesForDetectedScan } from '../../../workspaces/catalog/repo-worktrees'
@@ -84,7 +84,7 @@ export async function listDetectedGitWorktrees(
   store: Store,
   repo: Repo
 ): Promise<DetectedWorktreeScanResult> {
-  const localWorktreeGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localWorktreeGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID || isFolderRepo(repo)) {
     const generation = getLocalWorktreeScanGeneration(repo.id)
     return {
@@ -101,7 +101,7 @@ export async function listDetectedGitWorktrees(
     await assertWslUncPathRunning(repo.path, localWorktreeGitOptions.wslDistro)
     if (
       resolveWorktreeScanRuntime(store, repo).runtimeKey !== runtimeKey ||
-      getLocalProjectWorktreeGitOptions(store, repo).wslDistro !== localWorktreeGitOptions.wslDistro
+      getLocalFloorWorktreeGitOptions(store, repo).wslDistro !== localWorktreeGitOptions.wslDistro
     ) {
       // The route changed during admission; the bounded overtaken rescan admits the new one.
       return {

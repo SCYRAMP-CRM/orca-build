@@ -187,14 +187,14 @@ describe('BotShareSkillReads', () => {
 describe('a reused skill listing on disk', () => {
   let root: string
   let home: string
-  let project: string
+  let floor: string
   const bot = makeTestBot({
     id: '3f2b6c1e-8d4a-4b7e-9c1f-5a6d7e8f9a0b',
     name: 'Release notes',
     skillProjects: ['team-skills']
   })
   const repos = (): Repo[] => [
-    { id: 'team-skills', path: project, displayName: 'team-skills', badgeColor: '#000', addedAt: 0 }
+    { id: 'team-skills', path: floor, displayName: 'team-skills', badgeColor: '#000', addedAt: 0 }
   ]
   const write = async (folder: string, path: string, text: string): Promise<void> => {
     await mkdir(join(folder, path, '..'), { recursive: true })
@@ -207,7 +207,7 @@ describe('a reused skill listing on disk', () => {
     root = await mkdtemp(join(tmpdir(), 'orca-bot-share-skill-reads-test-'))
     useBotToolCredentialsRoot(join(root, 'credentials'))
     home = join(root, 'home')
-    project = join(root, 'team-skills')
+    floor = join(root, 'team-skills')
     await write(home, 'SOUL.md', '# Release notes\n')
   })
 
@@ -220,7 +220,7 @@ describe('a reused skill listing on disk', () => {
   it.skipIf(process.platform === 'win32')(
     'leaves out a listed skill whose folder was swapped for a link before a pick packs it',
     async () => {
-      await write(project, '.agents/skills/deploy/SKILL.md', skillText('deploy'))
+      await write(floor, '.agents/skills/deploy/SKILL.md', skillText('deploy'))
       await write(root, 'elsewhere/deploy/SKILL.md', skillText('deploy'))
       await write(root, 'elsewhere/deploy/secret.txt', 'not the project')
       const skillReads = new BotShareSkillReads()
@@ -235,8 +235,8 @@ describe('a reused skill listing on disk', () => {
           reuseSkills
         })
       await build(false)
-      await rm(join(project, '.agents/skills/deploy'), { recursive: true })
-      await symlink(join(root, 'elsewhere/deploy'), join(project, '.agents/skills/deploy'))
+      await rm(join(floor, '.agents/skills/deploy'), { recursive: true })
+      await symlink(join(root, 'elsewhere/deploy'), join(floor, '.agents/skills/deploy'))
 
       const candidates = new BotShareCandidates(join(root, 'candidates'))
       try {
@@ -259,7 +259,7 @@ describe('a reused skill listing on disk', () => {
     async () => {
       await write(root, 'checkouts/a/.agents/skills/alpha/SKILL.md', skillText('alpha'))
       await write(root, 'checkouts/b/.agents/skills/beta/SKILL.md', skillText('beta'))
-      await symlink(join(root, 'checkouts/a'), project)
+      await symlink(join(root, 'checkouts/a'), floor)
       const skillReads = new BotShareSkillReads()
       const build = async (reuseSkills: boolean) =>
         (
@@ -274,8 +274,8 @@ describe('a reused skill listing on disk', () => {
           })
         ).skills.map((skill) => skill.name)
       await expect(build(false)).resolves.toEqual(['alpha'])
-      await rm(project)
-      await symlink(join(root, 'checkouts/b'), project)
+      await rm(floor)
+      await symlink(join(root, 'checkouts/b'), floor)
 
       await expect(build(true)).resolves.toEqual(['beta'])
     }
@@ -298,8 +298,8 @@ describe('a reused skill listing on disk', () => {
         })
       ).skills.map((skill) => skill.name)
     const pointAt = async (checkout: string): Promise<void> => {
-      await rm(project, { force: true })
-      await symlink(join(root, 'checkouts', checkout), project)
+      await rm(floor, { force: true })
+      await symlink(join(root, 'checkouts', checkout), floor)
     }
 
     beforeEach(async () => {
@@ -333,7 +333,7 @@ describe('a reused skill listing on disk', () => {
         await expect(build(true)).resolves.toEqual(['alpha'])
 
         expect(walks).toBe(1)
-        expect(lookups.paths.filter((path) => path === project)).toHaveLength(2)
+        expect(lookups.paths.filter((path) => path === floor)).toHaveLength(2)
       }
     )
 
@@ -342,10 +342,10 @@ describe('a reused skill listing on disk', () => {
       async () => {
         await build(false)
         await pointAt('beta')
-        lookups.next.set(project, notFound)
+        lookups.next.set(floor, notFound)
         await build(true)
         await pointAt('gamma')
-        lookups.next.set(project, notFound)
+        lookups.next.set(floor, notFound)
 
         await expect(build(true)).resolves.toEqual([])
         await expect(build(true)).resolves.toEqual(['gamma'])
@@ -357,7 +357,7 @@ describe('a reused skill listing on disk', () => {
       async () => {
         await build(false)
         await pointAt('beta')
-        lookups.next.set(project, async (resolve) => {
+        lookups.next.set(floor, async (resolve) => {
           const real = await resolve()
           await pointAt('alpha')
           return real
@@ -377,7 +377,7 @@ describe('a reused skill listing on disk', () => {
     ])(
       'never keeps a listing read while the project folder $change and is then put back',
       async ({ redirect }) => {
-        lookups.next.set(project, async (resolve) => {
+        lookups.next.set(floor, async (resolve) => {
           const real = await resolve()
           await rename(alpha(), away())
           if (redirect) {
@@ -412,14 +412,14 @@ describe('a reused skill listing on disk', () => {
 
   it('stops a replaced read without recording anything', async () => {
     await write(home, 'skills/triage/SKILL.md', skillText('triage'))
-    await write(project, '.agents/skills/deploy/SKILL.md', skillText('deploy'))
+    await write(floor, '.agents/skills/deploy/SKILL.md', skillText('deploy'))
     const leftOut: BotShareLeftOut[] = []
 
     const read = readShareSkills(
       bot,
       { path: home, real: await realpath(home) },
       leftOut,
-      [{ name: 'team-skills', path: project, real: project }],
+      [{ name: 'team-skills', path: floor, real: floor }],
       AbortSignal.abort()
     )
 

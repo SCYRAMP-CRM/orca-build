@@ -60,14 +60,14 @@ function questionKey(questions: readonly { question: string }[]): string | null 
 function projectItem(
   item: AgentJournalRenderItem,
   projections: WeakMap<AgentJournalRenderItem, Projection>,
-  projectMessage: ItemProjector
+  floorMessage: ItemProjector
 ): Projection {
   const cached = projections.get(item)
   if (cached) {
     return cached
   }
   const { body } = item
-  let message = projectMessage(item)
+  let message = floorMessage(item)
   let key: string | null = null
   if (body.kind === 'question') {
     const questions = body.questions?.length ? body.questions : [{ question: body.question }]
@@ -97,7 +97,7 @@ function projectItem(
 /** Question presentation is client-local; archives and older RPC consumers keep their projection. */
 function projectQuestions(
   items: readonly AgentJournalRenderItem[],
-  project: (item: AgentJournalRenderItem) => Projection
+  floor: (item: AgentJournalRenderItem) => Projection
 ): {
   messages: NativeChatMessage[]
   receipts: ReadonlyMap<string, NativeChatResolvedPrompt>
@@ -114,7 +114,7 @@ function projectQuestions(
     if (lifecycle) {
       turn = lifecycle.turnId
     }
-    const projection = project(item)
+    const projection = floor(item)
     rows.push({ item, projection, turn })
     if (turn && item.body.kind === 'question' && projection.questionKey) {
       let questions = questionsByTurn.get(turn)
@@ -207,11 +207,11 @@ type QuestionStreamState = {
 function questionRowIndexes(
   items: readonly AgentJournalRenderItem[],
   messages: readonly NativeChatMessage[],
-  project: (item: AgentJournalRenderItem) => Projection
+  floor: (item: AgentJournalRenderItem) => Projection
 ): number[] {
   let next = 0
   return items.map((item) => {
-    const message = project(item).message
+    const message = floor(item).message
     return message !== null && messages[next] === message ? next++ : -1
   })
 }
@@ -219,7 +219,7 @@ function questionRowIndexes(
 function reuseQuestions(
   previous: QuestionStreamState,
   items: readonly AgentJournalRenderItem[],
-  project: (item: AgentJournalRenderItem) => Projection
+  floor: (item: AgentJournalRenderItem) => Projection
 ): QuestionStreamState | null {
   if (items.length < previous.items.length) {
     return null
@@ -238,8 +238,8 @@ function reuseQuestions(
     ) {
       return null
     }
-    const old = project(before).message
-    const next = project(item).message
+    const old = floor(before).message
+    const next = floor(item).message
     const row = previous.rowOf[index]!
     if ((old === null) !== (next === null) || (old && previous.projection.messages[row] !== old)) {
       return null
@@ -254,7 +254,7 @@ function reuseQuestions(
     if (!isQuestionNeutralAgentJournalItem(item)) {
       return null
     }
-    const message = project(item).message
+    const message = floor(item).message
     messages ??= previous.projection.messages.slice()
     rowOf = rowOf === previous.rowOf ? rowOf.slice() : rowOf
     rowOf.push(message ? messages.push(message) - 1 : -1)
@@ -270,18 +270,18 @@ function reuseQuestions(
 
 /** Each surface owns caches for the item interpretation it renders. */
 export function createStructuredQuestionProjection(
-  projectMessage: ItemProjector = projectStructuredItemToNativeChat
+  floorMessage: ItemProjector = projectStructuredItemToNativeChat
 ) {
   const projections = new WeakMap<AgentJournalRenderItem, Projection>()
   const histories = new WeakMap<
     readonly AgentJournalRenderItem[],
     ReturnType<typeof projectQuestions>
   >()
-  const project = (item: AgentJournalRenderItem) => projectItem(item, projections, projectMessage)
+  const floor = (item: AgentJournalRenderItem) => projectItem(item, projections, floorMessage)
   const transcript = (items: readonly AgentJournalRenderItem[]) => {
     let projection = histories.get(items)
     if (!projection) {
-      projection = projectQuestions(items, project)
+      projection = projectQuestions(items, floor)
       histories.set(items, projection)
     }
     return projection
@@ -293,7 +293,7 @@ export function createStructuredQuestionProjection(
       if (previous?.items === items) {
         return previous.projection
       }
-      const reused = previous && reuseQuestions(previous, items, project)
+      const reused = previous && reuseQuestions(previous, items, floor)
       if (reused) {
         previous = reused
       } else {
@@ -301,7 +301,7 @@ export function createStructuredQuestionProjection(
         previous = {
           items,
           projection,
-          rowOf: questionRowIndexes(items, projection.messages, project)
+          rowOf: questionRowIndexes(items, projection.messages, floor)
         }
       }
       return previous.projection
@@ -316,5 +316,5 @@ export function createStructuredQuestionProjection(
 
 export const {
   transcript: structuredQuestionTranscript,
-  messages: projectStructuredQuestionMessages
+  messages: floorStructuredQuestionMessages
 } = createStructuredQuestionProjection()

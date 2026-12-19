@@ -16,7 +16,7 @@ import { inspectGitRepoForRegistrationAsync } from '../../git/repositories/disco
 import {
   ensureCloneDestination,
   getClonePathComparisonKey,
-  getSavedProjectPathKeys
+  getSavedFloorPathKeys
 } from '../../git/repositories/cloning/repo-clone-path'
 import { detectRepoLocalMetadata } from '../../repository-icons/repo-icon-autodetect'
 import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/worktree-root-preparation'
@@ -28,7 +28,7 @@ import {
 import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
 import { addLocalRepoFromPath } from './local-repo-registration'
-import { getDefaultCreateProjectParent } from '../../runtime/repositories/default-create-project-parent'
+import { getDefaultCreateFloorParent } from '../../runtime/repositories/default-create-project-parent'
 
 const GIT_AVAILABILITY_TIMEOUT_MS = 1500
 
@@ -48,7 +48,7 @@ export function registerRepoCreationHandlers(
 ): void {
   ipc.handle('repos:isGitAvailable', () => probeLocalGitAvailability())
   ipc.handle('repos:getDefaultCreateProjectParent', () =>
-    getDefaultCreateProjectParent(store.getSettings())
+    getDefaultCreateFloorParent(store.getSettings())
   )
 
   ipc.handle(
@@ -100,7 +100,7 @@ export function registerRepoCreationHandlers(
       }
 
       const targetPath = join(parentPath, name)
-      let targetPathKeys = await getSavedProjectPathKeys(targetPath)
+      let targetPathKeys = await getSavedFloorPathKeys(targetPath)
       // This creates a folder on this machine, so a remote project at the same path is not it.
       const isTargetRepo = (r: Repo): boolean =>
         targetPathKeys.includes(getClonePathComparisonKey(r.path)) &&
@@ -206,7 +206,7 @@ export function registerRepoCreationHandlers(
       }
 
       // IPC calls interleave while awaiting filesystem and Git work; recheck before registration.
-      targetPathKeys = await getSavedProjectPathKeys(targetPath)
+      targetPathKeys = await getSavedFloorPathKeys(targetPath)
       const raceWinner = store.getRepos().find(isTargetRepo)
       if (raceWinner) {
         // A concurrent winner owns the directory even if this request created it.

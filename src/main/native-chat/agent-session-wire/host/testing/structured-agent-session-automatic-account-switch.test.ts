@@ -58,8 +58,8 @@ it('switches immediately on a chain-0 cut with unknown destination, never re-fir
     env: {}
   })
   const home = { variable: 'CLAUDE_CONFIG_DIR', path: router.accountHome('current') }
-  const projects = join(home.path, 'projects')
-  const transcriptPath = join(projects, 'test.jsonl')
+  const floors = join(home.path, 'projects')
+  const transcriptPath = join(floors, 'test.jsonl')
   const switches: string[] = []
   let accountQueueIdle = true
   let failSelection = false
@@ -69,7 +69,7 @@ it('switches immediately on a chain-0 cut with unknown destination, never re-fir
   let now = NOW + 1
   let rig: Awaited<ReturnType<typeof createQueuedMessageTestRig>> | undefined
   try {
-    await mkdir(projects, { recursive: true })
+    await mkdir(floors, { recursive: true })
     await writeFile(transcriptPath, '{}\n')
     for (const id of ids) {
       const folder = router.accountHome(id)
@@ -83,7 +83,7 @@ it('switches immediately on a chain-0 cut with unknown destination, never re-fir
         JSON.stringify({ claudeAiOauth: { accessToken: 'fixture-only' } })
       )
       if (id !== 'current') {
-        await symlink(projects, join(folder, 'projects'), 'junction')
+        await symlink(floors, join(folder, 'projects'), 'junction')
       }
     }
     installClaudeProfileRouter(router)
@@ -266,14 +266,14 @@ it('switches on the first live-session sweep across concurrent lease renewal and
     env: {}
   })
   const home = { variable: 'CLAUDE_CONFIG_DIR', path: router.accountHome('current') }
-  const projects = join(home.path, 'projects')
-  const transcriptPath = join(projects, 'test.jsonl')
+  const floors = join(home.path, 'projects')
+  const transcriptPath = join(floors, 'test.jsonl')
   const switches: string[] = []
   let now = NOW + 1
   let midFlight: (() => Promise<void>) | undefined
   let rig: Awaited<ReturnType<typeof createQueuedMessageTestRig>> | undefined
   try {
-    await mkdir(projects, { recursive: true })
+    await mkdir(floors, { recursive: true })
     await writeFile(transcriptPath, '{}\n')
     for (const id of ids) {
       const folder = router.accountHome(id)
@@ -287,7 +287,7 @@ it('switches on the first live-session sweep across concurrent lease renewal and
         JSON.stringify({ claudeAiOauth: { accessToken: 'fixture-only' } })
       )
       if (id !== 'current') {
-        await symlink(projects, join(folder, 'projects'), 'junction')
+        await symlink(floors, join(folder, 'projects'), 'junction')
       }
     }
     installClaudeProfileRouter(router)
@@ -522,8 +522,8 @@ it('writes one in-place Orca reason notice per skip reason, revises in place whe
     env: {}
   })
   const home = { variable: 'CLAUDE_CONFIG_DIR', path: router.accountHome('current') }
-  const projects = join(home.path, 'projects')
-  const transcriptPath = join(projects, 'test.jsonl')
+  const floors = join(home.path, 'projects')
+  const transcriptPath = join(floors, 'test.jsonl')
   let transcript: string | undefined = transcriptPath
   let stateVersion = 'v1'
   let now = NOW + 1
@@ -536,7 +536,7 @@ it('writes one in-place Orca reason notice per skip reason, revises in place whe
   let rig!: Awaited<ReturnType<typeof createQueuedMessageTestRig>>
   let unsupportedRig: Awaited<ReturnType<typeof createQueuedMessageTestRig>> | undefined
   try {
-    await mkdir(projects, { recursive: true })
+    await mkdir(floors, { recursive: true })
     await writeFile(transcriptPath, '{}\n')
     const writeLogin = async (id: string, signedIn: boolean) => {
       const folder = router.accountHome(id)
@@ -552,7 +552,7 @@ it('writes one in-place Orca reason notice per skip reason, revises in place whe
         )
       }
       if (id !== 'current') {
-        await symlink(projects, join(folder, 'projects'), 'junction').catch(() => {})
+        await symlink(floors, join(folder, 'projects'), 'junction').catch(() => {})
       }
     }
     await writeLogin('current', true)

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import type { AgentType } from '../../agent-status/contracts/agent-status-types'
-import type { ProjectExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
 
 export type SkillProvider = 'codex' | 'claude' | 'agent-skills'
 
@@ -58,7 +58,7 @@ export type SkillDiscoveryTarget = {
   cwd?: string | null
   /** Let the owning runtime resolve projectRuntime when a remote client cannot supply it. */
   worktreeId?: string | null
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
   /** Bypass shared scans after known disk changes; old hosts ignore this and scan normally. */
   refresh?: boolean
   /** Optional inventory filter for callers that only need known installed skills. */
@@ -72,7 +72,7 @@ export type SkillDiscoveryTarget = {
   afterSnapshotId?: string | null
 }
 
-const ResolvedProjectRuntimeSchema = lazyZodSchema(() =>
+const ResolvedFloorRuntimeSchema = lazyZodSchema(() =>
   z.object({
     status: z.literal('resolved'),
     runtime: z.discriminatedUnion('kind', [
@@ -102,7 +102,7 @@ const ResolvedProjectRuntimeSchema = lazyZodSchema(() =>
   })
 )
 
-const RepairProjectRuntimeSchema = lazyZodSchema(() =>
+const RepairFloorRuntimeSchema = lazyZodSchema(() =>
   z.object({
     status: z.literal('repair-required'),
     repair: z.object({
@@ -123,7 +123,7 @@ export const SkillDiscoveryTargetSchema: z.ZodType<SkillDiscoveryTarget> = lazyZ
     cwd: z.string().nullable().optional(),
     worktreeId: z.string().nullable().optional(),
     projectRuntime: z
-      .discriminatedUnion('status', [ResolvedProjectRuntimeSchema, RepairProjectRuntimeSchema])
+      .discriminatedUnion('status', [ResolvedFloorRuntimeSchema, RepairFloorRuntimeSchema])
       .optional(),
     refresh: z.boolean().optional(),
     names: z.array(z.string().trim().min(1).max(200)).max(100).optional(),

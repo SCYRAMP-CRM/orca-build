@@ -14,7 +14,7 @@ import type { SshConnectionState } from '../remote-runtime/ssh/ssh-types'
 import type { RuntimeEnvironmentSource } from '../remote-runtime/host-catalog/runtime-environments'
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type { Repo } from '../repository/repo-types'
-import { isRepoOnProjectsHiddenHost } from '../project/catalog/hidden-projects'
+import { isRepoOnFloorsHiddenHost } from '../project/catalog/hidden-projects'
 import { annotateManagedOrcadExecutionHosts } from './managed-orcad-execution-host'
 import {
   annotateRelayedWslHosts,
@@ -176,7 +176,7 @@ export function buildExecutionHostRegistry(args: {
   if (args.hostSource !== 'configured-only') {
     for (const repo of args.repos) {
       const parsedHost = parseExecutionHostId(repo.executionHostId)
-      if (parsedHost?.kind === 'runtime' && !isRepoOnProjectsHiddenHost(repo)) {
+      if (parsedHost?.kind === 'runtime' && !isRepoOnFloorsHiddenHost(repo)) {
         addRuntimeHost(
           hosts,
           parsedHost.environmentId,

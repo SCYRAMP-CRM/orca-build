@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A paired server's sign-in pages open only in one of its bots' workspaces, so with none Settings
+// A paired server's sign-in pages open only in one of its agents' workspaces, so with none Settings
 // says to create one there instead of offering buttons that can only fail.
 
 import { act } from 'react'
@@ -153,7 +153,7 @@ const settle = (): Promise<void> =>
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
 
-/** The server's bots change as its host's list read says, with Settings open. */
+/** The server's agents change as its host's list read says, with Settings open. */
 async function serverBotsBecome(bots: Bot[]): Promise<void> {
   SERVER_BOTS.splice(0, SERVER_BOTS.length, ...bots)
   await act(async () => {
@@ -196,14 +196,14 @@ async function showServer({ listed = true } = {}): Promise<void> {
   await settle()
 }
 
-const LINE = 'Create a bot on g16 to connect this.'
+const LINE = 'Create an agent on g16 to connect this.'
 const buttonLabels = (): string[] =>
   [...container.querySelectorAll('button')].map((button) => button.textContent?.trim() ?? '')
 const count = (text: string, labels: string[]): number =>
   labels.filter((label) => label === text).length
 
-describe('Settings › Bots for a paired server', () => {
-  it('with no bot, says once to create one there and offers no sign-in that would fail', async () => {
+describe('Settings › Agents for a paired server', () => {
+  it('with no agent, says once to create one there and offers no sign-in that would fail', async () => {
     await showServer()
     expect(container.textContent?.split(LINE).length).toBe(2)
     const labels = buttonLabels()
@@ -215,7 +215,7 @@ describe('Settings › Bots for a paired server', () => {
     expect(labels).toContain('Forget')
   })
 
-  it('follows the server’s bots live: buttons once it has one, the line again once it has none', async () => {
+  it('follows the server’s agents live: buttons once it has one, the line again once it has none', async () => {
     await showServer()
     expect(container.textContent).toContain(LINE)
 
@@ -235,7 +235,7 @@ describe('Settings › Bots for a paired server', () => {
     expect(labels).not.toContain('Reconnect')
   })
 
-  it('with no bot, a Google account Google signed out offers no Reconnect', async () => {
+  it('with no agent, a Google account Google signed out offers no Reconnect', async () => {
     GOOGLE_ACCOUNTS.push({
       email: 'alex@acme.dev',
       status: 'reconnect',
@@ -251,7 +251,7 @@ describe('Settings › Bots for a paired server', () => {
     expect(count('Reconnect', buttonLabels())).toBe(5)
   })
 
-  it('says nothing about a missing bot until the server’s list has answered', async () => {
+  it('says nothing about a missing agent until the server’s list has answered', async () => {
     let answer = (): void => {}
     serverListed = new Promise((resolve) => {
       answer = resolve

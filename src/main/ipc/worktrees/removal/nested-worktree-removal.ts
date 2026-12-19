@@ -5,7 +5,7 @@ import type { RemoveWorktreeResult } from '../../../../shared/worktree/create-ty
 import { composeWorktreeId } from '../../../../shared/worktree/id'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { listWorktreesStrict } from '../../../git/worktrees/catalog/worktree-listing'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   SshHostNotServedError,
   SSH_WORKTREE_REMOVAL_NOT_SERVED_MESSAGE
@@ -36,7 +36,7 @@ export async function previewNestedWorktreeRemoval(
   }
   const worktrees = await listWorktreesStrict(
     repo.path,
-    getLocalProjectWorktreeGitOptions(context.store, repo)
+    getLocalFloorWorktreeGitOptions(context.store, repo)
   )
   return getNestedWorktreeRemovalPlan({
     repoPath: repo.path,

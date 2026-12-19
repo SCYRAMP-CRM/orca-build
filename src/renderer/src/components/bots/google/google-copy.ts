@@ -148,7 +148,7 @@ export function googleAdminRequest(clientId: string): string {
 export function googleStepTitle(step: GoogleConsoleStep, services: string): string {
   switch (step) {
     case 'project':
-      return translate('bots.google.step.project', 'Create a project')
+      return translate('bots.google.step.project', 'Create a floor')
     case 'apis':
       return translate('bots.google.step.apis', 'Turn on {{services}}', { services })
     case 'branding':
@@ -186,7 +186,7 @@ export function googleStepNotes(
       return [
         translate(
           'bots.google.notes.apis.project',
-          'Check the project at the top is the one you just made.'
+          'Check the floor at the top is the one you just made.'
         ),
         translate('bots.google.notes.apis.enable', 'Click <b>Next</b>, then <b>Enable</b>.')
       ]

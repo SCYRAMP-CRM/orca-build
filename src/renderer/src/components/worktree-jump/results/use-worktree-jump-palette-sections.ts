@@ -27,7 +27,7 @@ import {
 } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteOpenTabs } from '../tabs/use-worktree-jump-palette-open-tabs'
-import type { WorktreeJumpPaletteProjectTargets } from '../workspaces/use-worktree-jump-palette-project-targets'
+import type { WorktreeJumpPaletteFloorTargets } from '../workspaces/use-worktree-jump-palette-project-targets'
 import type { WorktreeJumpPaletteQuickActions } from '../workspaces/use-worktree-jump-palette-quick-actions'
 import type { WorktreeJumpPaletteRecentTabs } from '../tabs/use-worktree-jump-palette-recent-tabs'
 import type { WorktreeJumpPaletteWorktrees } from '../workspaces/use-worktree-jump-palette-worktrees'
@@ -36,7 +36,7 @@ import type { WorktreeJumpPaletteExtraResults } from './use-worktree-jump-palett
 
 type WorktreeJumpPaletteSectionsInput = WorktreeJumpPaletteOpenTabs &
   WorktreeJumpPaletteRecentTabs &
-  WorktreeJumpPaletteProjectTargets &
+  WorktreeJumpPaletteFloorTargets &
   Pick<WorktreeJumpPaletteQuickActions, 'middleItems'> &
   Pick<WorktreeJumpPaletteWorktrees, 'hasQuery'> &
   Pick<WorktreeJumpPaletteExtraResults, 'extraSections'> & { scoped: boolean } & Pick<
@@ -54,7 +54,7 @@ export function useWorktreeJumpPaletteSections({
   worktreeItems,
   openTabItems,
   recentTabItems,
-  projectTargetItems,
+  floorTargetItems,
   middleItems,
   extraSections,
   createWorktreeName,
@@ -102,10 +102,10 @@ export function useWorktreeJumpPaletteSections({
       bestEntityQualityRank,
       bestIntentQualityRank: bestPaletteQualityRank([
         bestCmdJPaletteSectionQualityClass(middleItems.map((item) => item.result)),
-        bestCmdJPaletteSectionQualityClass(projectTargetItems.map((item) => item.result))
+        bestCmdJPaletteSectionQualityClass(floorTargetItems.map((item) => item.result))
       ])
     })
-  }, [bestWorkspaceOrTabQualityRank, extraSections, hasQuery, middleItems, projectTargetItems])
+  }, [bestWorkspaceOrTabQualityRank, extraSections, hasQuery, middleItems, floorTargetItems])
 
   const handleExpandSection = useCallback(
     (sectionKey: string) => {
@@ -161,8 +161,8 @@ export function useWorktreeJumpPaletteSections({
           visible: worktreeItems.slice(0, worktreeCap),
           overflowCount: Math.max(0, worktreeItems.length - worktreeCap)
         }
-    const projectTargets = capPaletteSection(
-      hasQuery ? projectTargetItems : [],
+    const floorTargets = capPaletteSection(
+      hasQuery ? floorTargetItems : [],
       PALETTE_SECTION_RENDER_CAP + (expandedSectionCaps.projects ?? 0)
     )
     const middle = capPaletteSection(
@@ -194,8 +194,8 @@ export function useWorktreeJumpPaletteSections({
         ),
       visibleWorktreeItems: worktrees.visible as PaletteItem[],
       worktreeOverflowCount: worktrees.overflowCount,
-      visibleProjectTargetItems: projectTargets.visible as PaletteItem[],
-      projectTargetOverflowCount: projectTargets.overflowCount,
+      visibleFloorTargetItems: floorTargets.visible.slice(),
+      floorTargetOverflowCount: floorTargets.overflowCount,
       visibleMiddleItems: middle.visible as PaletteItem[],
       middleOverflowCount: middle.overflowCount,
       visibleOpenTabItems: openTabs.visible as PaletteItem[],
@@ -234,7 +234,7 @@ export function useWorktreeJumpPaletteSections({
     openTabItems,
     openTabsLeadSections,
     openTabsCap,
-    projectTargetItems,
+    floorTargetItems,
     recentTabItems,
     scoped,
     retainedOpenTabId,

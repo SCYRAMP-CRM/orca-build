@@ -83,7 +83,7 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
   protected abstract teammateWorkspaceFrame(
     list: string,
     includeAgentSenders?: boolean,
-    projectFor?: { clientNavigationId: string | undefined }
+    floorFor?: { clientNavigationId: string | undefined }
   ): RuntimeMobileSessionTabsResult
   /** A teammate's own workspace as the host keeps it, under its own key. */
   protected abstract teammateWorkspaceSnapshot(
@@ -201,14 +201,14 @@ export abstract class OrcaRuntimeWithPersonSessionTabs extends OrcaRuntimeWithRu
     worktreeId: string,
     clientNavigationId: string | undefined,
     includeAgentSenders?: boolean,
-    project = false
+    floor = false
   ): RuntimeMobileSessionTabsResult | null {
     const owner = this.tabOwnerOfClient(clientNavigationId, worktreeId)
     return isTeammateTabList(owner)
       ? this.teammateWorkspaceFrame(
           tabListOfPty({ worktreeId, holder: owner }),
           includeAgentSenders,
-          project ? { clientNavigationId } : undefined
+          floor ? { clientNavigationId } : undefined
         )
       : null
   }

@@ -29,7 +29,7 @@ import { allocateSshTargetGeneration as allocateSshTargetGenerationOperation } f
 import type { StoreRuntimeState } from '../store-runtime-state'
 import type { WriteSchedulingOperations } from '../profile-writing/write-scheduling'
 import type { RepoLifecycleOperations } from '../project-catalog/repo-lifecycle-operations'
-import { syncProjectHostSetupCompatibilityState } from '../project-catalog/repo-lifecycle-operations'
+import { syncFloorHostSetupCompatibilityState } from '../project-catalog/repo-lifecycle-operations'
 import { scheduleSave } from '../profile-writing/write-scheduling'
 import { forgetSshConnectionGeneration } from '../../../ssh/connection/authority/ssh-connection-generation'
 
@@ -141,7 +141,7 @@ export class SshProfileOperations {
       state: this[sshProfileOperationsContext].runtime.state,
       protectedSecrets: this[sshProfileOperationsContext].runtime.protectedSecrets,
       syncProjectHostSetupCompatibilityState: () =>
-        syncProjectHostSetupCompatibilityState(this[sshProfileOperationsContext].repos),
+        syncFloorHostSetupCompatibilityState(this[sshProfileOperationsContext].repos),
       scheduleSave: () =>
         scheduleSave(this[sshProfileOperationsContext].scheduling, SSH_TARGET_REASSIGNMENT_DOMAINS)
     }

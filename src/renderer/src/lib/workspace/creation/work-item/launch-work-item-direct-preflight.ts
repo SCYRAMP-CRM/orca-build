@@ -6,10 +6,10 @@ import { readAgentLaunchPreferencesForWorkspace } from '@/runtime/agent-launch-s
 import { useAppStore } from '@/store/index'
 import {
   ensureDetectedAgentsForRepo,
-  loadProjectLaunchContext
+  loadFloorLaunchContext
 } from '../../../agent-session/launch/inventory/agent-detection-target-inventory'
 import { CLIENT_PLATFORM } from '../new-workspace'
-import { getLocalRepoProjectExecutionRuntimeContext } from '../../../../runtime/hosts/preflight/local-preflight-context'
+import { getLocalRepoFloorExecutionRuntimeContext } from '../../../../runtime/hosts/preflight/local-preflight-context'
 import {
   refineLocalLaunchPlatform,
   resolveRepoExecutionHostPlatform
@@ -29,7 +29,7 @@ import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-clien
 import '../setup/workspace-setup-preparation'
 import type { AppState } from '@/store/types'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
-import type { ProjectLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
+import type { FloorLaunchContext } from '../../../../../../shared/rpc-contract/preflight/preflight-params'
 
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -84,7 +84,7 @@ export function resolveDirectLaunchOwnerRow(
 export async function planDirectWorkItemLaunch(args: {
   requestId: string
   prospectiveAgent: TuiAgent | null
-  projectContext?: ProjectLaunchContext
+  floorContext?: FloorLaunchContext
   repoId: string
   repoOwnerHostId: ExecutionHostId
   draftContent: string
@@ -95,7 +95,7 @@ export async function planDirectWorkItemLaunch(args: {
   launchInputs?: DirectWorkItemLaunchInputs
   launchChoice?: LaunchWorkItemDirectArgs['launchChoice']
 }) {
-  const { prospectiveAgent, projectContext } = args
+  const { prospectiveAgent, floorContext } = args
   if (!prospectiveAgent) {
     return undefined
   }
@@ -111,10 +111,10 @@ export async function planDirectWorkItemLaunch(args: {
     requestId: args.requestId,
     agent: prospectiveAgent,
     workspace: {
-      kind: projectContext?.workspaceKind ?? 'git-worktree',
+      kind: floorContext?.workspaceKind ?? 'git-worktree',
       repoId: args.repoId,
       executionHostId: args.repoOwnerHostId,
-      ...(projectContext ? { executionContext: projectContext.executionContext } : {})
+      ...(floorContext ? { executionContext: floorContext.executionContext } : {})
     },
     prompt: args.draftContent,
     promptDelivery: args.promptDelivery,
@@ -146,22 +146,22 @@ export function directLaunchSurfaceRequest(
 export async function resolveDirectProspectiveAgent(
   store: AppState,
   repo: Repo,
-  projectContext: ProjectLaunchContext | undefined,
+  floorContext: FloorLaunchContext | undefined,
   args: Pick<LaunchWorkItemDirectArgs, 'agentOverride' | 'agentLaunchPreferences'>
 ) {
   const { agentOverride, agentLaunchPreferences } = args
-  const detectedAgentsPromise = projectContext
-    ? Promise.resolve(projectContext.agents)
+  const detectedAgentsPromise = floorContext
+    ? Promise.resolve(floorContext.agents)
     : agentOverride
       ? null
       : ensureDetectedAgentsForRepo(store, repo)
   const detectedAgentIds = ((await detectedAgentsPromise) ?? []).filter(isTuiAgent)
   const current = useAppStore.getState()
   const workspace = {
-    kind: projectContext?.workspaceKind ?? 'git-worktree',
+    kind: floorContext?.workspaceKind ?? 'git-worktree',
     repoId: repo.id,
     executionHostId: getRepoExecutionHostId(repo),
-    ...(projectContext ? { executionContext: projectContext.executionContext } : {})
+    ...(floorContext ? { executionContext: floorContext.executionContext } : {})
   } as const
   const preferences =
     agentLaunchPreferences ?? readAgentLaunchPreferencesForWorkspace(current, workspace)
@@ -210,15 +210,15 @@ export function prepareDirectLaunchContext(
   const { repo, target: repoOwnerTarget } = owner
 
   const repoConnectionId = repo.connectionId?.trim() || null
-  const repoProjectRuntime = repoConnectionId
+  const repoFloorRuntime = repoConnectionId
     ? undefined
-    : getLocalRepoProjectExecutionRuntimeContext(store, args.repoId, CLIENT_PLATFORM)
+    : getLocalRepoFloorExecutionRuntimeContext(store, args.repoId, CLIENT_PLATFORM)
   // Why: the agent runs on the repo's execution host, so its OS decides quoting, not this client's (#27971).
   const repoLaunchFact = resolveRepoExecutionHostPlatform(
     store,
     readRuntimeStatuses(),
     repo,
-    () => repoProjectRuntime
+    () => repoFloorRuntime
   )
   if (repoLaunchFact.kind === 'withheld') {
     return { unavailable: repoLaunchFact }
@@ -227,7 +227,7 @@ export function prepareDirectLaunchContext(
   const shell: AgentStartupShell = repoLaunchHost.platform === 'win32' ? 'powershell' : 'posix'
   // Why: agent detection shells out and can be cold/slow. Start it now, but
   // don't let it serialize setup-policy resolution or git worktree creation.
-  const projectContextPromise = loadProjectLaunchContext(repoOwnerTarget, args.repoId).then(
+  const floorContextPromise = loadFloorLaunchContext(repoOwnerTarget, args.repoId).then(
     (context) => ({ context }),
     () => null
   )
@@ -235,10 +235,10 @@ export function prepareDirectLaunchContext(
   return {
     ...owner,
     repoConnectionId,
-    repoProjectRuntime,
+    repoProjectRuntime: repoFloorRuntime,
     repoLaunchHost,
     shell,
-    projectContextPromise
+    projectContextPromise: floorContextPromise
   }
 }
 
@@ -254,8 +254,8 @@ export function captureDirectWorkItemLaunchArgs(
   }
 }
 
-export function loadDirectWorkItemProjectPreflight(target: RuntimeClientTarget, repoId: string) {
-  return loadProjectLaunchContext(target, repoId).then(
+export function loadDirectWorkItemFloorPreflight(target: RuntimeClientTarget, repoId: string) {
+  return loadFloorLaunchContext(target, repoId).then(
     (context) => ({ context }),
     () => null
   )

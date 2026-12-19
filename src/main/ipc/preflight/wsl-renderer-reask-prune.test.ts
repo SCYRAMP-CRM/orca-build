@@ -58,7 +58,7 @@ afterEach(() => {
 function catalogStore(wslDistro: string): RuntimeStore & { reads: Record<string, number> } {
   const repos = Array.from({ length: 300 }, (_, i) => ({ id: `r${i}`, path: `C:\\work\\app${i}` }))
   repos.push({ id: 'r-wsl', path: `\\\\wsl.localhost\\${wslDistro}\\home\\qa\\repo` })
-  const projects = repos.map((repo, i) => ({ id: `p${i}`, sourceRepoIds: [repo.id] }))
+  const floors = repos.map((repo, i) => ({ id: `p${i}`, sourceRepoIds: [repo.id] }))
   const reads = { getRepos: 0, getProjects: 0 }
   const stub = {
     reads,
@@ -68,7 +68,7 @@ function catalogStore(wslDistro: string): RuntimeStore & { reads: Record<string,
     },
     getProjects: () => {
       reads.getProjects++
-      return projects.map((project) => ({ ...project }))
+      return floors.map((floor) => ({ ...floor }))
     },
     getSettings: () => ({}),
     getFolderWorkspaces: () => []

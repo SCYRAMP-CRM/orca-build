@@ -76,11 +76,11 @@ export function useSidebarRevealRequests(args: {
       return
     }
     const rowKey = pendingRevealSidebarRow.rowKey
-    const isProjectHeaderTarget =
+    const isFloorHeaderTarget =
       rowKey.startsWith('project-group:') ||
       rowKey.startsWith('project:') ||
       rowKey.startsWith('repo:')
-    if (isProjectHeaderTarget && groupBy !== 'repo') {
+    if (isFloorHeaderTarget && groupBy !== 'repo') {
       setGroupBy('repo')
       return
     }

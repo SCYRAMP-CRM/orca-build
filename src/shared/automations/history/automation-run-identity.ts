@@ -10,6 +10,6 @@ export function getAutomationRunRepoId(automation: AutomationRunIdentityFields):
   return automation.runContext?.repoId ?? getAutomationLegacyRepoId(automation)
 }
 
-export function getAutomationRunProjectId(automation: AutomationRunIdentityFields): string {
+export function getAutomationRunFloorId(automation: AutomationRunIdentityFields): string {
   return automation.runContext?.projectId ?? getAutomationLegacyRepoId(automation)
 }

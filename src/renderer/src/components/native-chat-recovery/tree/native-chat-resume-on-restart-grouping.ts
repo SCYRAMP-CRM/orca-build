@@ -207,12 +207,12 @@ export type ResumeGroupHeader =
 export function resolveResumeGroupHeader(
   repoId: string | null,
   repos: readonly { id: string; displayName: string; repoIcon?: RepoIcon | null }[],
-  projectGroups: readonly { id: string; name: string }[]
+  floorGroups: readonly { id: string; name: string }[]
 ): ResumeGroupHeader {
-  const projectGroupId = projectGroupIdFromRepoId(repoId)
-  if (projectGroupId !== null) {
-    const group = projectGroups.find((entry) => entry.id === projectGroupId)
-    return { kind: 'project', name: group?.name ?? projectGroupId }
+  const floorGroupId = projectGroupIdFromRepoId(repoId)
+  if (floorGroupId !== null) {
+    const group = floorGroups.find((entry) => entry.id === floorGroupId)
+    return { kind: 'project', name: group?.name ?? floorGroupId }
   }
   const repo = repos.find((entry) => entry.id === repoId)
   return {

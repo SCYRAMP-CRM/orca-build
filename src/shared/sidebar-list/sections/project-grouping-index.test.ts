@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import {
-  getProjectCheckoutKey,
-  getProjectGroupingSettings,
-  type ProjectGroupingSettings
+  getFloorCheckoutKey,
+  getFloorGroupingSettings,
+  type FloorGroupingSettings
 } from '../../project/grouping/project-grouping-settings'
 import {
-  buildProjectGroupingIndex,
-  getProjectGroupingForRepo,
-  type ProjectSectionSetup
+  buildFloorGroupingIndex,
+  getFloorGroupingForRepo,
+  type FloorSectionSetup
 } from './project-grouping-index'
 
-const PROJECT = 'github:acme/orca'
+const FLOOR = 'github:acme/orca'
 const FOLDER_PROJECT = 'repo:notes'
 
 function setup(
   repoId: string,
   path: string,
-  extra: Partial<ProjectSectionSetup> = {}
-): ProjectSectionSetup {
+  extra: Partial<FloorSectionSetup> = {}
+): FloorSectionSetup {
   return {
     id: repoId,
-    projectId: PROJECT,
+    projectId: FLOOR,
     hostId: 'local',
     repoId,
     path,
@@ -36,24 +36,21 @@ const devbox = setup('devbox', '/home/me/orca', { hostId: 'ssh:devbox', connecti
 const folder = setup('notes', '/Users/me/notes', { projectId: FOLDER_PROJECT, kind: 'folder' })
 
 function groupKeys(
-  setups: readonly ProjectSectionSetup[],
-  groupingSettings?: ProjectGroupingSettings
+  setups: readonly FloorSectionSetup[],
+  groupingSettings?: FloorGroupingSettings
 ): Record<string, string> {
   const model = {
     projects: [
-      { id: PROJECT, displayName: 'orca' },
+      { id: FLOOR, displayName: 'orca' },
       { id: FOLDER_PROJECT, displayName: 'notes' }
     ],
     projectHostSetups: setups,
     groupingSettings
   }
-  const index = buildProjectGroupingIndex(model)
+  const index = buildFloorGroupingIndex(model)
   const repoMap = new Map(setups.map((entry) => [entry.repoId, { displayName: entry.repoId }]))
   return Object.fromEntries(
-    setups.map((entry) => [
-      entry.repoId,
-      getProjectGroupingForRepo(entry.repoId, repoMap, index).key
-    ])
+    setups.map((entry) => [entry.repoId, getFloorGroupingForRepo(entry.repoId, repoMap, index).key])
   )
 }
 
@@ -63,87 +60,87 @@ describe('project grouping resolver', () => {
   it('groups checkouts by the viewer mode and per-checkout overrides', () => {
     // Unset keeps today's rule: only the same-host clones split.
     expect(groupKeys(all)).toEqual({
-      'clone-a': `project:${PROJECT}::setup:clone-a`,
-      'clone-b': `project:${PROJECT}::setup:clone-b`,
-      devbox: `project:${PROJECT}`,
+      'clone-a': `project:${FLOOR}::setup:clone-a`,
+      'clone-b': `project:${FLOOR}::setup:clone-b`,
+      devbox: `project:${FLOOR}`,
       notes: `project:${FOLDER_PROJECT}`
     })
     expect(groupKeys(all, { mode: 'repository' })).toEqual({
-      'clone-a': `project:${PROJECT}`,
-      'clone-b': `project:${PROJECT}`,
-      devbox: `project:${PROJECT}`,
+      'clone-a': `project:${FLOOR}`,
+      'clone-b': `project:${FLOOR}`,
+      devbox: `project:${FLOOR}`,
       notes: `project:${FOLDER_PROJECT}`
     })
     expect(groupKeys(all, { mode: 'separate' })).toEqual({
-      'clone-a': `project:${PROJECT}::setup:clone-a`,
-      'clone-b': `project:${PROJECT}::setup:clone-b`,
-      devbox: `project:${PROJECT}::setup:devbox`,
+      'clone-a': `project:${FLOOR}::setup:clone-a`,
+      'clone-b': `project:${FLOOR}::setup:clone-b`,
+      devbox: `project:${FLOOR}::setup:devbox`,
       notes: `project:${FOLDER_PROJECT}`
     })
-    const keepCloneASeparate: ProjectGroupingSettings = {
+    const keepCloneASeparate: FloorGroupingSettings = {
       mode: 'repository',
       overrides: { 'local\0/Users/me/a/orca': 'separate' }
     }
     expect(groupKeys(all, keepCloneASeparate)).toEqual({
-      'clone-a': `project:${PROJECT}::setup:clone-a`,
-      'clone-b': `project:${PROJECT}`,
-      devbox: `project:${PROJECT}`,
+      'clone-a': `project:${FLOOR}::setup:clone-a`,
+      'clone-b': `project:${FLOOR}`,
+      devbox: `project:${FLOOR}`,
       notes: `project:${FOLDER_PROJECT}`
     })
     // With no mode, an override moves only its own checkout.
     expect(groupKeys(all, { overrides: { 'local\0/Users/me/a/orca': 'repository' } })).toEqual({
-      'clone-a': `project:${PROJECT}`,
-      'clone-b': `project:${PROJECT}::setup:clone-b`,
-      devbox: `project:${PROJECT}`,
+      'clone-a': `project:${FLOOR}`,
+      'clone-b': `project:${FLOOR}::setup:clone-b`,
+      devbox: `project:${FLOOR}`,
       notes: `project:${FOLDER_PROJECT}`
     })
     // One repo id seen on two hosts splits when either registration's override says so, as in Settings.
     const runtimeTwin = setup('clone-a', '/Users/me/a/orca', { hostId: 'runtime:mac' })
     expect(groupKeys([cloneA, runtimeTwin], keepCloneASeparate)['clone-a']).toBe(
-      `project:${PROJECT}::setup:clone-a`
+      `project:${FLOOR}::setup:clone-a`
     )
     // Re-added under a new repo id at the same host and path, the override still applies.
     const readded = setup('clone-a-readded', '/Users/me/a/orca/')
     expect(groupKeys([readded, cloneB, devbox], keepCloneASeparate)['clone-a-readded']).toBe(
-      `project:${PROJECT}::setup:clone-a-readded`
+      `project:${FLOOR}::setup:clone-a-readded`
     )
     // Empty override maps normalize to unset so default grouping stays on the unconfigured fast path.
-    expect(getProjectGroupingSettings({ projectGroupingOverrides: {} })).toBeUndefined()
+    expect(getFloorGroupingSettings({ projectGroupingOverrides: {} })).toBeUndefined()
     expect(
-      getProjectGroupingSettings({
+      getFloorGroupingSettings({
         projectGroupingMode: 'repository',
         projectGroupingOverrides: {}
       })
     ).toEqual({ mode: 'repository', overrides: undefined })
     expect(
-      buildProjectGroupingIndex({
-        projects: [{ id: PROJECT, displayName: 'orca' }],
+      buildFloorGroupingIndex({
+        projects: [{ id: FLOOR, displayName: 'orca' }],
         projectHostSetups: all,
         groupingSettings: { overrides: {} }
       })?.groupingSettings
     ).toBeUndefined()
     expect(
-      buildProjectGroupingIndex({
-        projects: [{ id: PROJECT, displayName: 'orca' }],
+      buildFloorGroupingIndex({
+        projects: [{ id: FLOOR, displayName: 'orca' }],
         projectHostSetups: all,
         groupingSettings: { mode: 'repository', overrides: {} }
       })?.groupingSettings
     ).toEqual({ mode: 'repository', overrides: undefined })
     expect(groupKeys(all, { overrides: {} })).toEqual({
-      'clone-a': `project:${PROJECT}::setup:clone-a`,
-      'clone-b': `project:${PROJECT}::setup:clone-b`,
-      devbox: `project:${PROJECT}`,
+      'clone-a': `project:${FLOOR}::setup:clone-a`,
+      'clone-b': `project:${FLOOR}::setup:clone-b`,
+      devbox: `project:${FLOOR}`,
       notes: `project:${FOLDER_PROJECT}`
     })
   })
 
   it('keys checkouts by host and path, keeping Windows and WSL apart', () => {
-    expect(getProjectCheckoutKey(cloneA)).toBe('local\0/Users/me/a/orca')
-    expect(getProjectCheckoutKey(devbox)).toBe('ssh:devbox\0/home/me/orca')
-    expect(getProjectCheckoutKey(setup('win', 'C:\\Code\\Orca'))).toBe('local\0c:/code/orca')
-    expect(getProjectCheckoutKey(setup('wsl', '\\\\wsl$\\Ubuntu\\Code\\Orca'))).toBe(
+    expect(getFloorCheckoutKey(cloneA)).toBe('local\0/Users/me/a/orca')
+    expect(getFloorCheckoutKey(devbox)).toBe('ssh:devbox\0/home/me/orca')
+    expect(getFloorCheckoutKey(setup('win', 'C:\\Code\\Orca'))).toBe('local\0c:/code/orca')
+    expect(getFloorCheckoutKey(setup('wsl', '\\\\wsl$\\Ubuntu\\Code\\Orca'))).toBe(
       'local\0//wsl/ubuntu/Code/Orca'
     )
-    expect(getProjectCheckoutKey(setup('no-path', ''))).toBe('local\0no-path')
+    expect(getFloorCheckoutKey(setup('no-path', ''))).toBe('local\0no-path')
   })
 })

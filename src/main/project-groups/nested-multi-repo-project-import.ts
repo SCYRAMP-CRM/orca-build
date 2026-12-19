@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { Store } from '../persistence/loading-store/store'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { ProjectMember } from '../../shared/project/project-types'
-import type { ProjectGroupImportResult } from '../../shared/project/groups/project-group-types'
+import type { FloorGroupImportResult } from '../../shared/project/groups/project-group-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -37,7 +37,7 @@ type NestedMultiRepoImportStore = Pick<Store, 'getRepos' | 'addRepo'> &
  * Imports a parent folder containing nested Git repositories as a single plain-folder-rooted
  * Multi-Repo Project, attaching each selected child Git repository as a Project member.
  */
-export async function importNestedAsMultiRepoProject(args: {
+export async function importNestedAsMultiRepoFloor(args: {
   store: NestedMultiRepoImportStore
   parentPath: string
   projectName: string
@@ -45,11 +45,11 @@ export async function importNestedAsMultiRepoProject(args: {
   rejectedPaths: readonly string[]
   connectionId?: string
 }): Promise<{
-  result: ProjectGroupImportResult
+  result: FloorGroupImportResult
   addedRepos: Repo[]
 }> {
   const { store, parentPath, projectName, selectedPaths, rejectedPaths, connectionId } = args
-  const results: ProjectGroupImportResult['projects'] = rejectedPaths.map((repoPath) => ({
+  const results: FloorGroupImportResult['projects'] = rejectedPaths.map((repoPath) => ({
     path: repoPath,
     status: 'failed',
     errorCode: 'not_in_scan',
@@ -179,11 +179,11 @@ export async function importNestedAsMultiRepoProject(args: {
   }
 
   const setup = store.getProjectHostSetups?.().find((entry) => entry.repoId === anchorRepo.id)
-  const project = setup
+  const floor = setup
     ? store.getProjects?.().find((entry) => entry.id === setup.projectId)
     : undefined
-  if (project) {
-    const existingMembers = project.members ?? []
+  if (floor) {
+    const existingMembers = floor.members ?? []
     const existingPaths = new Set(
       existingMembers
         .map((member) => member.sourcePath)
@@ -216,7 +216,7 @@ export async function importNestedAsMultiRepoProject(args: {
         ...(entry.gitRemoteIdentity ? { gitRemoteIdentity: entry.gitRemoteIdentity } : {})
       })
     }
-    store.updateProject?.(project.id, {
+    store.updateProject?.(floor.id, {
       ...(projectName.trim() ? { displayName: projectName.trim() } : {}),
       members: nextMembers
     })

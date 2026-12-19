@@ -8,7 +8,7 @@ import {
   type FolderWorkspaceHostState
 } from '../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
 function matchesOrcadTarget(
@@ -38,7 +38,7 @@ export function repoBelongsToAnyOrcadSource(repo: Repo, targetIds: ReadonlySet<s
 }
 
 export function projectGroupBelongsToOrcadSource(
-  group: Pick<ProjectGroup, 'connectionId' | 'executionHostId'>,
+  group: Pick<FloorGroup, 'connectionId' | 'executionHostId'>,
   targetId: string
 ): boolean {
   if (group.connectionId === targetId) {
@@ -49,7 +49,7 @@ export function projectGroupBelongsToOrcadSource(
 }
 
 export function projectGroupBelongsToAnyOrcadSource(
-  group: Pick<ProjectGroup, 'connectionId' | 'executionHostId'>,
+  group: Pick<FloorGroup, 'connectionId' | 'executionHostId'>,
   targetIds: ReadonlySet<string>
 ): boolean {
   if (matchesOrcadTarget(group.connectionId, targetIds)) {

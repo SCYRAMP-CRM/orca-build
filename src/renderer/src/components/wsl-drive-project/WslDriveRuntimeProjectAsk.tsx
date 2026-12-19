@@ -6,14 +6,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import type { WslDriveProjectPreview } from '../../../../shared/wsl-move/wsl-drive-project-types'
-import type { WslDriveRuntimeAskProject } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
+import type { WslDriveFloorPreview } from '../../../../shared/wsl-move/wsl-drive-project-types'
+import type { WslDriveRuntimeAskFloor } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
 import { getRuntimeSessionWarning } from '../settings/repository/runtime/runtime-session-warning'
 import { allocateEntryRequestId } from '../sidebar/project-admission/menu/launch-add-project-menu-action'
-import {
-  WslDriveProjectBlockers,
-  wslDriveProjectBlockerRepairable
-} from './WslDriveProjectBlockers'
+import { WslDriveFloorBlockers, wslDriveFloorBlockerRepairable } from './WslDriveProjectBlockers'
 import { useHoldWslSidebarAsk } from '../wsl-move/wsl-sidebar-ask-order'
 import {
   reportWslWorktreeRepair,
@@ -34,14 +31,14 @@ import { useSessionCount, useWslHostIdForDistro } from './wsl-drive-runtime-proj
 type Step =
   | { kind: 'ask' }
   | { kind: 'checking' }
-  | { kind: 'review'; preview: WslDriveProjectPreview }
-  | { kind: 'converting'; preview: WslDriveProjectPreview }
+  | { kind: 'review'; preview: WslDriveFloorPreview }
+  | { kind: 'converting'; preview: WslDriveFloorPreview }
 
-export function WslDriveRuntimeProjectAsk({
+export function WslDriveRuntimeFloorAsk({
   ask,
   onReviewing
 }: {
-  ask: WslDriveRuntimeAskProject
+  ask: WslDriveRuntimeAskFloor
   onReviewing: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -57,7 +54,7 @@ export function WslDriveRuntimeProjectAsk({
   const hostId = useWslHostIdForDistro(ask.distro)
   const { projectId, displayName: name, cloneUrl, hasWslFolder, otherDistro } = ask
   const repoIds = useAppStore(
-    (s) => s.projects.find((project) => project.id === projectId)?.sourceRepoIds
+    (s) => s.projects.find((floor) => floor.id === projectId)?.sourceRepoIds
   )
   const liveTerminalCount = useSessionCount(repoIds ?? [], 'liveTerminalCount')
   const activeTaskCount = useSessionCount(repoIds ?? [], 'activeTaskCount')
@@ -72,10 +69,10 @@ export function WslDriveRuntimeProjectAsk({
       })
     } catch {
       setStep({ kind: 'ask' })
-      toast.error(t('wslDriveProject.checkFailed', 'Orca could not check this project.'))
+      toast.error(t('wslDriveProject.checkFailed', 'Orca could not check this floor.'))
     }
   }
-  const convert = async (preview: WslDriveProjectPreview): Promise<void> => {
+  const convert = async (preview: WslDriveFloorPreview): Promise<void> => {
     setStep({ kind: 'converting', preview })
     try {
       const result = await window.api.wslDriveProject.convert({
@@ -169,7 +166,7 @@ export function WslDriveRuntimeProjectAsk({
             hasWslFolder={hasWslFolder}
             cloneOffer={preview === null ? (hostId ? 'now' : 'later') : null}
           />
-          {preview?.blockers.some(wslDriveProjectBlockerRepairable) ? (
+          {preview?.blockers.some(wslDriveFloorBlockerRepairable) ? (
             <p className="text-muted-foreground">
               {t(
                 'wslDriveRuntimeAsk.project.repairOneWay',
@@ -178,7 +175,7 @@ export function WslDriveRuntimeProjectAsk({
             </p>
           ) : null}
           {preview && preview.blockers.length > 0 ? (
-            <WslDriveProjectBlockers blockers={preview.blockers} onRepair={repairWorktrees} />
+            <WslDriveFloorBlockers blockers={preview.blockers} onRepair={repairWorktrees} />
           ) : null}
           {preview && preview.blockers.length === 0 ? (
             <>

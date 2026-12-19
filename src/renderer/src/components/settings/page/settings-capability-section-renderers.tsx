@@ -24,7 +24,7 @@ export function renderAgentsSettingsSection(
   return (
     <SettingsSection
       id="agents"
-      title={t('auto.components.settings.Settings.8afa676615', 'Agents')}
+      title={t('auto.components.settings.Settings.8afa676615', 'Provider engines')}
       description={t(
         'auto.components.settings.Settings.ec1ba547f7',
         'Manage AI agents, set a default, and customize commands.'

@@ -4,7 +4,7 @@ import { useWorktreeJumpPaletteFilter } from './results/use-worktree-jump-palett
 import { useWorktreeJumpPaletteWorktrees } from './workspaces/use-worktree-jump-palette-worktrees'
 import { useWorktreeJumpPaletteOpenTabs } from './tabs/use-worktree-jump-palette-open-tabs'
 import { useWorktreeJumpPaletteRecentTabs } from './tabs/use-worktree-jump-palette-recent-tabs'
-import { useWorktreeJumpPaletteProjectTargets } from './workspaces/use-worktree-jump-palette-project-targets'
+import { useWorktreeJumpPaletteFloorTargets } from './workspaces/use-worktree-jump-palette-project-targets'
 import { useWorktreeJumpPaletteQuickActions } from './workspaces/use-worktree-jump-palette-quick-actions'
 import { useWorktreeJumpPaletteExtraResults } from './results/use-worktree-jump-palette-extra-results'
 import { useWorktreeJumpPaletteSections } from './results/use-worktree-jump-palette-sections'
@@ -115,7 +115,7 @@ export function useWorktreeJumpPaletteController({
     ...worktrees,
     ...openTabs
   })
-  const projectTargets = useWorktreeJumpPaletteProjectTargets({
+  const floorTargets = useWorktreeJumpPaletteFloorTargets({
     ...storeState,
     ...othersLocal,
     ...filter,
@@ -126,7 +126,7 @@ export function useWorktreeJumpPaletteController({
     ...othersLocal,
     ...worktrees,
     ...openTabs,
-    ...projectTargets
+    ...floorTargets
   })
   const sections = useWorktreeJumpPaletteSections({
     ...localState,
@@ -134,7 +134,7 @@ export function useWorktreeJumpPaletteController({
     ...worktrees,
     ...openTabs,
     ...recentTabs,
-    ...projectTargets,
+    ...floorTargets,
     ...quickActions,
     ...extraResults,
     ...taskUrl,
@@ -163,7 +163,7 @@ export function useWorktreeJumpPaletteController({
     ...worktrees,
     ...openTabs,
     ...recentTabs,
-    ...projectTargets,
+    ...floorTargets,
     ...quickActions,
     ...sections,
     ...listEntries,
@@ -210,7 +210,7 @@ export function useWorktreeJumpPaletteController({
     ...worktrees,
     ...openTabs,
     ...recentTabs,
-    ...projectTargets,
+    ...floorTargets,
     ...quickActions,
     ...extraResults,
     ...sections,

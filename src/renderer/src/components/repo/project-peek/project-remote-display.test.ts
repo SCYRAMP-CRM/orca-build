@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { getProjectRemoteDisplay } from './project-remote-display'
+import { getFloorRemoteDisplay } from './project-remote-display'
 
 function webUrlFor(remoteUrl: string): string | null | undefined {
-  return getProjectRemoteDisplay({
+  return getFloorRemoteDisplay({
     gitRemoteIdentity: { canonicalKey: 'unused', remoteName: 'origin', remoteUrl }
   })?.webUrl
 }

@@ -257,7 +257,7 @@ export function formatBotGroupAudience(
   }
   const { ids } = audience
   if (!audience.addressed && group.replyMode.kind === 'all') {
-    return t('bots.groups.allBots', 'All bots')
+    return t('bots.groups.allBots', 'All agents')
   }
   if (ids.length === 0) {
     return t('bots.groups.onlyWhenMentioned', 'Only when mentioned')
@@ -267,11 +267,11 @@ export function formatBotGroupAudience(
     // computer's bots.
     return (
       roomNamed(group, bots).find((bot) => bot.id === ids[0])?.name ??
-      t('bots.groups.unavailableBot', 'Unavailable bot')
+      t('bots.groups.unavailableBot', 'Unavailable agent')
     )
   }
   return ids.length === roomMemberIds(group).length
-    ? t('bots.groups.allBotsCount', 'All bots · {{count}}', { count: ids.length })
+    ? t('bots.groups.allBotsCount', 'All agents · {{count}}', { count: ids.length })
     : t('bots.groups.mentionedCount', '{{count}} mentioned', { count: ids.length })
 }
 

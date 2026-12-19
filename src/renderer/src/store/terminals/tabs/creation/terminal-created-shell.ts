@@ -1,5 +1,5 @@
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
-import { getProjectRuntimeFolder } from '@/runtime/hosts/wsl/local-project-runtime-workspace'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getFloorRuntimeFolder } from '@/runtime/hosts/wsl/local-project-runtime-workspace'
 import { findLocalFolderWorkspaceRuntimeRepo } from '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { folderWorkspaceToWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { isWslUncPath } from '../../../../../../shared/file-access/wsl-paths'
@@ -19,7 +19,7 @@ export function resolveTerminalCreatedShell(
   options: Parameters<TerminalActions['createTab']>[3],
   facts: TerminalCreationExecutionFacts | undefined
 ) {
-  const folder = getProjectRuntimeFolder(s, worktreeId, facts?.hostId)
+  const folder = getFloorRuntimeFolder(s, worktreeId, facts?.hostId)
   const selectedFolder = folder
     ? {
         ...folder.workspace,
@@ -59,7 +59,7 @@ export function resolveTerminalCreatedShell(
       ? facts.projectRuntime
       : isRemoteWorktree || options?.forceHostRuntime
         ? undefined
-        : getLocalProjectExecutionRuntimeContext(
+        : getLocalFloorExecutionRuntimeContext(
             s,
             worktreeId,
             undefined,

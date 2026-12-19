@@ -15,7 +15,7 @@ import type { WorktreeJumpPaletteTaskSearch } from '../tasks/use-worktree-jump-p
 import type { WorktreeJumpPaletteListEntries } from '../results/use-worktree-jump-palette-list-entries'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 import type { WorktreeJumpPaletteOpenTabs } from '../tabs/use-worktree-jump-palette-open-tabs'
-import type { WorktreeJumpPaletteProjectTargets } from '../workspaces/use-worktree-jump-palette-project-targets'
+import type { WorktreeJumpPaletteFloorTargets } from '../workspaces/use-worktree-jump-palette-project-targets'
 import type { WorktreeJumpPaletteQuickActions } from '../workspaces/use-worktree-jump-palette-quick-actions'
 import type { WorktreeJumpPaletteSections } from '../results/use-worktree-jump-palette-sections'
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
@@ -25,7 +25,7 @@ type WorktreeJumpPaletteSelectionLifecycleInput = WorktreeJumpPaletteStoreState 
   WorktreeJumpPaletteLocalState &
   Pick<WorktreeJumpPaletteTaskSearch, 'taskItems'> &
   WorktreeJumpPaletteOpenTabs &
-  WorktreeJumpPaletteProjectTargets &
+  WorktreeJumpPaletteFloorTargets &
   WorktreeJumpPaletteQuickActions &
   WorktreeJumpPaletteSections &
   WorktreeJumpPaletteListEntries &

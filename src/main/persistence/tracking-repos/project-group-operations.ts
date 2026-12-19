@@ -2,17 +2,17 @@ import type { ProfileSaveDomains } from '../profile-save-domains'
 import { WORKSPACE_SESSION_DOMAINS } from '../workspace-session-domains'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type {
-  ProjectGroup,
-  ProjectGroupMutation,
-  ProjectGroupParentMove,
-  ProjectGroupUpdate
+  FloorGroup,
+  FloorGroupMutation,
+  FloorGroupParentMove,
+  FloorGroupUpdate
 } from '../../../shared/project/groups/project-group-types'
 import {
-  createProjectGroup,
-  getProjectGroupSubtreeIds,
-  normalizeProjectGroupName
+  createFloorGroup,
+  getFloorGroupSubtreeIds,
+  normalizeFloorGroupName
 } from '../../../shared/project/groups/project-groups'
-import { getNextRootProjectOrder } from '../../../shared/sidebar-list/sections/root-project-order'
+import { getNextRootFloorOrder } from '../../../shared/sidebar-list/sections/root-project-order'
 import { getFolderWorkspaceHostId } from '../../../shared/folder-workspaces/folder-workspace-host-id'
 import {
   getRepoHostIdentity,
@@ -22,20 +22,20 @@ import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
 import { migrateFolderWorkspaceToWorktreeMeta } from '../loading-store/profile-loading/folder-workspace-to-worktree-migration'
 
-export type ProjectGroupMutationOperations = {
+export type FloorGroupMutationOperations = {
   state: PersistedState
   scheduleSave: (domains: ProfileSaveDomains) => void
   removeWorkspaceLineageForRemovedFolder: (folderWorkspaceId: string) => void
   pruneMobileClientTabSelections: (matchesWorktreeId: (worktreeId: string) => boolean) => void
 }
 
-const projectGroupIndexes = new WeakMap<
-  readonly ProjectGroup[],
-  { length: number; byId: Map<string, ProjectGroup> }
+const floorGroupIndexes = new WeakMap<
+  readonly FloorGroup[],
+  { length: number; byId: Map<string, FloorGroup> }
 >()
 
-export class ProjectGroupPersistenceOperations {
-  constructor(private readonly operations: ProjectGroupMutationOperations) {}
+export class FloorGroupPersistenceOperations {
+  constructor(private readonly operations: FloorGroupMutationOperations) {}
 
   private get state(): PersistedState {
     return this.operations.state
@@ -54,21 +54,21 @@ export class ProjectGroupPersistenceOperations {
   }
 
   /** One group by id, without copying and sorting the whole list. */
-  getProjectGroup(id: string): ProjectGroup | undefined {
+  getProjectGroup(id: string): FloorGroup | undefined {
     const groups = this.state.projectGroups
     if (!groups) {
       return undefined
     }
     // Rebuilt when the list is replaced or appended to in place; renames edit the indexed objects.
-    let index = projectGroupIndexes.get(groups)
+    let index = floorGroupIndexes.get(groups)
     if (!index || index.length !== groups.length) {
       index = { length: groups.length, byId: new Map(groups.map((group) => [group.id, group])) }
-      projectGroupIndexes.set(groups, index)
+      floorGroupIndexes.set(groups, index)
     }
     return index.byId.get(id)
   }
 
-  getProjectGroups(): ProjectGroup[] {
+  getProjectGroups(): FloorGroup[] {
     return [...(this.state.projectGroups ?? [])].sort(
       (left, right) => left.tabOrder - right.tabOrder || left.name.localeCompare(right.name)
     )
@@ -79,29 +79,29 @@ export class ProjectGroupPersistenceOperations {
     parentPath?: string | null
     connectionId?: string | null
     parentGroupId?: string | null
-    createdFrom: ProjectGroup['createdFrom']
-  }): ProjectGroup {
+    createdFrom: FloorGroup['createdFrom']
+  }): FloorGroup {
     let maxOrder = -1
     // Large persisted lists can exceed spread argument limits.
     for (const existingGroup of this.state.projectGroups ?? []) {
       maxOrder = Math.max(maxOrder, existingGroup.tabOrder)
     }
-    const group = createProjectGroup({
+    const group = createFloorGroup({
       ...input,
       tabOrder: maxOrder + 1
     })
-    const rootProjectOrder = !group.parentGroupId
-      ? getNextRootProjectOrder(this.state.repos, this.state.projectGroups ?? [])
+    const rootFloorOrder = !group.parentGroupId
+      ? getNextRootFloorOrder(this.state.repos, this.state.projectGroups ?? [])
       : undefined
-    if (rootProjectOrder !== undefined) {
-      group.rootProjectOrder = rootProjectOrder
+    if (rootFloorOrder !== undefined) {
+      group.rootProjectOrder = rootFloorOrder
     }
     this.state.projectGroups = [...(this.state.projectGroups ?? []), group]
     this.scheduleSave(['projectGroups'])
     return group
   }
 
-  updateProjectGroup(groupId: string, updates: ProjectGroupUpdate): ProjectGroup | null {
+  updateProjectGroup(groupId: string, updates: FloorGroupUpdate): FloorGroup | null {
     const group = (this.state.projectGroups ?? []).find((entry) => entry.id === groupId)
     if (!group) {
       return null
@@ -111,7 +111,7 @@ export class ProjectGroupPersistenceOperations {
     return group
   }
 
-  updateProjectGroups(mutations: readonly ProjectGroupMutation[]): ProjectGroup[] | null {
+  updateProjectGroups(mutations: readonly FloorGroupMutation[]): FloorGroup[] | null {
     const byId = new Map((this.state.projectGroups ?? []).map((group) => [group.id, group]))
     if (mutations.some(({ groupId }) => !byId.has(groupId))) {
       return null
@@ -128,9 +128,9 @@ export class ProjectGroupPersistenceOperations {
   }
 
   /** Moves nested groups under other groups in order, skipping unknown groups and moves that would form a cycle. */
-  setProjectGroupParents(moves: readonly ProjectGroupParentMove[]): ProjectGroup[] {
+  setProjectGroupParents(moves: readonly FloorGroupParentMove[]): FloorGroup[] {
     const byId = new Map((this.state.projectGroups ?? []).map((group) => [group.id, group]))
-    const moved: ProjectGroup[] = []
+    const moved: FloorGroup[] = []
     for (const { groupId, parentGroupId } of moves) {
       const group = byId.get(groupId)
       if (!group || !byId.has(parentGroupId) || group.parentGroupId === parentGroupId) {
@@ -156,9 +156,9 @@ export class ProjectGroupPersistenceOperations {
     return moved
   }
 
-  private applyGroupUpdate(group: ProjectGroup, updates: ProjectGroupUpdate): void {
+  private applyGroupUpdate(group: FloorGroup, updates: FloorGroupUpdate): void {
     if (updates.name !== undefined) {
-      group.name = normalizeProjectGroupName(updates.name, group.name)
+      group.name = normalizeFloorGroupName(updates.name, group.name)
     }
     if (updates.isCollapsed !== undefined) {
       group.isCollapsed = updates.isCollapsed
@@ -186,7 +186,7 @@ export class ProjectGroupPersistenceOperations {
   deleteProjectGroup(groupId: string): boolean {
     const existingGroups = this.state.projectGroups ?? []
     const before = existingGroups.length
-    const deletedGroupIds = getProjectGroupSubtreeIds(existingGroups, groupId)
+    const deletedGroupIds = getFloorGroupSubtreeIds(existingGroups, groupId)
     this.state.projectGroups = existingGroups.filter((group) => !deletedGroupIds.has(group.id))
     if ((this.state.projectGroups?.length ?? 0) === before) {
       return false
@@ -202,7 +202,7 @@ export class ProjectGroupPersistenceOperations {
     )
     const removedFolderWorkspaceKeys = new Set<string>()
     const retainedFolderWorkspaces: NonNullable<PersistedState['folderWorkspaces']> = []
-    let migratedProjectWorkspaces = false
+    let migratedFloorWorkspaces = false
     for (const workspace of this.state.folderWorkspaces ?? []) {
       if (!deletedGroupIds.has(workspace.projectGroupId)) {
         retainedFolderWorkspaces.push(workspace)
@@ -227,7 +227,7 @@ export class ProjectGroupPersistenceOperations {
             projectId: workspace.projectId,
             setupId: setup?.id
           })
-          migratedProjectWorkspaces = true
+          migratedFloorWorkspaces = true
           continue
         }
         retainedFolderWorkspaces.push({ ...workspace, projectGroupId: '' })
@@ -244,7 +244,7 @@ export class ProjectGroupPersistenceOperations {
       'projectGroups',
       'repos',
       'folderWorkspaces',
-      ...(migratedProjectWorkspaces ? (['worktreeMeta', 'worktreeLineageById'] as const) : []),
+      ...(migratedFloorWorkspaces ? (['worktreeMeta', 'worktreeLineageById'] as const) : []),
       'workspaceLineageByChildKey',
       'crossStoreLineageByChildKey',
       ...WORKSPACE_SESSION_DOMAINS,

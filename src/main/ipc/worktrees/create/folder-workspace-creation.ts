@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { getProjectHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
 import type { CreateWorktreeResult } from '../../../../shared/worktree/create-types'
 import type { Store } from '../../../persistence/loading-store/store'
 import type { CreateWorktreeArgsWithSystemProvenance } from '../ipc-context-schemas'
@@ -14,7 +14,7 @@ import {
 } from '../../../runtime/workspaces/creation/runtime-folder-worktree-setup'
 import { maybeMaterializePlainFolderTaskFolder } from '../../../runtime/workspaces/task-folder/plain-folder-task-folder-plan'
 import { cleanupCompanionMembersForWorktree } from '../../../runtime/workspaces/task-folder/project-worktree-companion-cleanup'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 
 export async function createFolderWorkspace(
   args: CreateWorktreeArgsWithSystemProvenance,
@@ -45,7 +45,7 @@ export async function createFolderWorkspace(
     meta = store.setWorktreeMeta(hostWorktreeTargetForRepo(worktreeId, repo), {
       instanceId,
       ...(store.getProjectHostSetups
-        ? getProjectHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
+        ? getFloorHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
         : {}),
       ...(materializedTaskFolder
         ? {
@@ -121,7 +121,7 @@ export async function createFolderWorkspace(
     repo,
     worktree,
     settings: store.getSettings(),
-    runtimeTarget: () => getLocalProjectWorktreeGitOptions(store, repo),
+    runtimeTarget: () => getLocalFloorWorktreeGitOptions(store, repo),
     shouldUseSetupRunner: true
   })
   const setup = isPreparedFolderSetup(prepared) ? prepared : undefined

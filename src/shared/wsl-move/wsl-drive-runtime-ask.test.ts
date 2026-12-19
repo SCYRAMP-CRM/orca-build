@@ -6,7 +6,7 @@ import {
   markWslDriveRuntimeAskAnswered,
   snoozeWslDriveRuntimeAsk,
   WSL_DRIVE_RUNTIME_ASK_SNOOZE_MS,
-  wslDriveRuntimeAskProjects,
+  wslDriveRuntimeAskFloors,
   wslDriveRuntimeAsksGlobalDefault,
   type DriveShares,
   type WslDriveRuntimeAskSettings
@@ -16,7 +16,7 @@ import { planGlobalSwitchToWindows, releaseAccountHold } from './wsl-drive-runti
 const NOW = 1_000_000
 const WEEK = WSL_DRIVE_RUNTIME_ASK_SNOOZE_MS
 
-function project(id: string, preference?: LocalWindowsRuntimePreference) {
+function floor(id: string, preference?: LocalWindowsRuntimePreference) {
   return {
     id,
     displayName: id,
@@ -37,24 +37,24 @@ const SHARES: DriveShares = { D: null, W: '\\\\wsl.localhost\\Ubuntu', X: '\\\\w
 type AskOptions = { isWindows?: boolean; now?: number; shares?: DriveShares }
 
 function asks(settings: WslDriveRuntimeAskSettings, options: AskOptions = {}) {
-  return askProjects(settings, options).map((ask) => `${ask.projectId}:${ask.distro}`)
+  return askFloors(settings, options).map((ask) => `${ask.projectId}:${ask.distro}`)
 }
 
-function askProjects(settings: WslDriveRuntimeAskSettings, options: AskOptions = {}) {
-  return wslDriveRuntimeAskProjects({
+function askFloors(settings: WslDriveRuntimeAskSettings, options: AskOptions = {}) {
+  return wslDriveRuntimeAskFloors({
     isWindows: options.isWindows ?? true,
     now: options.now ?? NOW,
     settings,
     driveShares: options.shares ?? SHARES,
     projects: [
-      project('inherits'),
-      project('pinned-wsl', { kind: 'wsl', distro: 'Debian' }),
-      project('windows', { kind: 'windows-host' }),
-      project('unc', { kind: 'wsl', distro: 'Ubuntu' }),
-      project('remote', { kind: 'wsl', distro: 'Ubuntu' }),
-      project('mapped', { kind: 'wsl', distro: 'Ubuntu' }),
-      project('mapped-dollar', { kind: 'wsl', distro: 'Ubuntu' }),
-      project('unknown-drive', { kind: 'wsl', distro: 'Ubuntu' })
+      floor('inherits'),
+      floor('pinned-wsl', { kind: 'wsl', distro: 'Debian' }),
+      floor('windows', { kind: 'windows-host' }),
+      floor('unc', { kind: 'wsl', distro: 'Ubuntu' }),
+      floor('remote', { kind: 'wsl', distro: 'Ubuntu' }),
+      floor('mapped', { kind: 'wsl', distro: 'Ubuntu' }),
+      floor('mapped-dollar', { kind: 'wsl', distro: 'Ubuntu' }),
+      floor('unknown-drive', { kind: 'wsl', distro: 'Ubuntu' })
     ],
     repos: [
       repo('inherits', 'C:\\src\\a'),
@@ -88,12 +88,12 @@ describe('wslDriveRuntimeAskProjects', () => {
 
   it('asks a project mixing a Windows-drive repo with WSL or remote ones, flagging the WSL folder', () => {
     const run = (paths: [string, `runtime:${string}`?][]) =>
-      wslDriveRuntimeAskProjects({
+      wslDriveRuntimeAskFloors({
         isWindows: true,
         now: NOW,
         settings: WSL_DEFAULT,
         driveShares: SHARES,
-        projects: [{ ...project('mix'), sourceRepoIds: paths.map((_, i) => `r${i}`) }],
+        projects: [{ ...floor('mix'), sourceRepoIds: paths.map((_, i) => `r${i}`) }],
         repos: paths.map(([path, host], i) => ({ ...repo('x', path, host), id: `r${i}` }))
       }).map((ask) => ask.hasWslFolder)
     expect(run([['C:\\src\\a'], ['/srv/b', 'runtime:server']])).toEqual([false])
@@ -110,7 +110,7 @@ describe('wslDriveRuntimeAskProjects', () => {
         isWindows: false,
         settings: WSL_DEFAULT,
         now: NOW,
-        askable: askProjects(WSL_DEFAULT)
+        askable: askFloors(WSL_DEFAULT)
       })
     ).toBe(false)
   })
@@ -127,7 +127,7 @@ describe('wslDriveRuntimeAskProjects', () => {
         isWindows: true,
         settings,
         now: NOW,
-        askable: askProjects(WSL_DEFAULT)
+        askable: askFloors(WSL_DEFAULT)
       })
     ).toBe(false)
     expect(asks(settings, { now: NOW + WEEK })).toEqual(['inherits:Ubuntu', 'pinned-wsl:Debian'])
@@ -150,7 +150,7 @@ describe('project card order', () => {
 })
 
 describe('the global default ask', () => {
-  const ask = (settings: WslDriveRuntimeAskSettings, askable = askProjects(WSL_DEFAULT)): boolean =>
+  const ask = (settings: WslDriveRuntimeAskSettings, askable = askFloors(WSL_DEFAULT)): boolean =>
     wslDriveRuntimeAsksGlobalDefault({ isWindows: true, settings, now: NOW, askable })
 
   it('asks only about a WSL default that names a distro', () => {
@@ -175,7 +175,7 @@ describe('the global default ask', () => {
         isWindows: true,
         settings: declined,
         now: NOW + 52 * WEEK,
-        askable: askProjects(WSL_DEFAULT)
+        askable: askFloors(WSL_DEFAULT)
       })
     ).toBe(false)
     // Project cards still ask on their own schedule.
@@ -184,16 +184,16 @@ describe('the global default ask', () => {
 })
 
 describe('planGlobalSwitchToWindows', () => {
-  const projects = [
-    project('inherits'),
-    project('explicit-inherit', { kind: 'inherit-global' }),
-    project('windows', { kind: 'windows-host' }),
-    project('mixed-same', undefined),
-    project('unc-other'),
-    project('worktree-other'),
-    project('remote')
+  const floors = [
+    floor('inherits'),
+    floor('explicit-inherit', { kind: 'inherit-global' }),
+    floor('windows', { kind: 'windows-host' }),
+    floor('mixed-same', undefined),
+    floor('unc-other'),
+    floor('worktree-other'),
+    floor('remote')
   ]
-  projects[3].sourceRepoIds = ['mixed-a', 'mixed-b']
+  floors[3].sourceRepoIds = ['mixed-a', 'mixed-b']
   const repos = [
     repo('inherits', 'C:\\src\\a'),
     repo('explicit-inherit', 'C:\\src\\b'),
@@ -208,7 +208,7 @@ describe('planGlobalSwitchToWindows', () => {
   const plan = (
     localAccountRuntime: 'auto' | 'host' | 'wsl',
     distro: string | null = 'Ubuntu',
-    list = projects
+    list = floors
   ) =>
     planGlobalSwitchToWindows({
       projects: list,
@@ -243,12 +243,12 @@ describe('planGlobalSwitchToWindows', () => {
   })
 
   it('holds the account target for an explicitly WSL project even with nothing to pin', () => {
-    const explicit = [project('inherits', { kind: 'wsl', distro: 'Ubuntu' })]
+    const explicit = [floor('inherits', { kind: 'wsl', distro: 'Ubuntu' })]
     expect(plan('auto', 'Ubuntu', explicit)?.pins).toEqual([])
     expect(plan('auto', 'Ubuntu', explicit)?.settings.localAccountRuntime).toBe('wsl')
-    expect(
-      plan('auto', 'Ubuntu', [project('inherits', { kind: 'windows-host' })])?.settings
-    ).toEqual({ localWindowsRuntimeDefault: { kind: 'windows-host' } })
+    expect(plan('auto', 'Ubuntu', [floor('inherits', { kind: 'windows-host' })])?.settings).toEqual(
+      { localWindowsRuntimeDefault: { kind: 'windows-host' } }
+    )
   })
 
   it('offers nothing for a default without a distro', () => {
@@ -278,18 +278,20 @@ describe('releaseAccountHold', () => {
     localAccountWslDistro: 'Ubuntu',
     wslDriveRuntimeAsk: { notNowUntil: 5, accountHold: hold }
   }
-  const projects = [
-    project('a', { kind: 'wsl', distro: 'Ubuntu' }),
-    project('b', { kind: 'windows-host' })
+  const floors = [
+    floor('a', { kind: 'wsl', distro: 'Ubuntu' }),
+    floor('b', { kind: 'windows-host' })
   ]
   const repos = [repo('a', 'C:\\src\\a'), repo('b', 'C:\\src\\b')]
 
   it('waits while a local project still runs in WSL', () => {
-    expect(releaseAccountHold({ projects, repos, settings })).toBeNull()
+    expect(releaseAccountHold({ projects: floors, repos, settings })).toBeNull()
   })
 
   it('returns the target to auto once the last WSL project went to Windows', () => {
-    expect(releaseAccountHold({ projects, repos, settings, windowsProjectId: 'a' })).toEqual({
+    expect(
+      releaseAccountHold({ projects: floors, repos, settings, windowsProjectId: 'a' })
+    ).toEqual({
       wslDriveRuntimeAsk: { notNowUntil: 5 },
       localAccountRuntime: 'auto',
       localAccountWslDistro: 'Old'
@@ -297,11 +299,11 @@ describe('releaseAccountHold', () => {
   })
 
   it('releases once the last WSL project is removed, but not while one runs in WSL by its UNC path', () => {
-    const windowsOnly = [project('b', { kind: 'windows-host' })]
+    const windowsOnly = [floor('b', { kind: 'windows-host' })]
     expect(releaseAccountHold({ projects: windowsOnly, repos, settings })).toMatchObject({
       localAccountRuntime: 'auto'
     })
-    const inferred = [...windowsOnly, project('u')]
+    const inferred = [...windowsOnly, floor('u')]
     const uncRepos = [...repos, repo('u', '\\\\wsl.localhost\\Debian\\home\\me\\u')]
     expect(releaseAccountHold({ projects: inferred, repos: uncRepos, settings })).toBeNull()
   })
@@ -309,11 +311,11 @@ describe('releaseAccountHold', () => {
   it('leaves a target the user changed since, and one it never held', () => {
     const changed = { ...settings, localAccountWslDistro: 'Debian' }
     expect(
-      releaseAccountHold({ projects, repos, settings: changed, windowsProjectId: 'a' })
+      releaseAccountHold({ projects: floors, repos, settings: changed, windowsProjectId: 'a' })
     ).toEqual({ wslDriveRuntimeAsk: { notNowUntil: 5 } })
     const notHeld = { ...settings, wslDriveRuntimeAsk: {} }
     expect(
-      releaseAccountHold({ projects, repos, settings: notHeld, windowsProjectId: 'a' })
+      releaseAccountHold({ projects: floors, repos, settings: notHeld, windowsProjectId: 'a' })
     ).toBeNull()
   })
 })

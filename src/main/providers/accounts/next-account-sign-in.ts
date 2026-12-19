@@ -26,14 +26,14 @@ type LoginEvidenceEntry = {
   login: Promise<CandidateLogin>
   signedIn?: Promise<boolean>
   canonicalHome?: Promise<string | null>
-  canonicalProjects?: Promise<string | null>
+  canonicalFloors?: Promise<string | null>
 }
 export type CandidateLoginEvidence = {
   home: string
   covered: boolean
   checkLogin?: () => Promise<boolean>
   canonicalHome: () => Promise<string | null>
-  canonicalProjects: () => Promise<string | null>
+  canonicalFloors: () => Promise<string | null>
   invalidate: () => void
 }
 
@@ -203,7 +203,7 @@ export async function resolveCandidateLogin(input: {
       covered: login.covered,
       checkLogin: login.checkLogin,
       canonicalHome: () => resolveHome(login.home),
-      canonicalProjects: () => resolveHome(join(login.home, 'projects')),
+      canonicalFloors: () => resolveHome(join(login.home, 'projects')),
       invalidate: () => {}
     }
   }
@@ -229,8 +229,7 @@ export async function resolveCandidateLogin(input: {
           }))
       : undefined,
     canonicalHome: () => (entry.canonicalHome ??= canonicalPath(login.home)),
-    canonicalProjects: () =>
-      (entry.canonicalProjects ??= canonicalPath(join(login.home, 'projects'))),
+    canonicalFloors: () => (entry.canonicalFloors ??= canonicalPath(join(login.home, 'projects'))),
     invalidate: () => {
       if (cache.get(key) === entry) {
         cache.delete(key)

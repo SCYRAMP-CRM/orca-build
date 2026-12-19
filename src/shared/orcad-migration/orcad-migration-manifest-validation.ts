@@ -9,7 +9,7 @@ import {
   assertLocalWslScopeMatchesPayload,
   parseLocalWslSource
 } from './orcad-migration-wsl-source-validation'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 import {
   MAX_ORCAD_MIGRATION_FOLDER_WORKSPACES,
@@ -113,10 +113,10 @@ export function parseOrcadMigrationCatalogPayload(value: unknown): OrcadMigratio
     parseRepository,
     'repositories'
   )
-  const projectGroups = boundedArray(
+  const floorGroups = boundedArray(
     value.projectGroups,
     MAX_ORCAD_MIGRATION_PROJECT_GROUPS,
-    parseProjectGroup,
+    parseFloorGroup,
     'projectGroups'
   )
   const folderWorkspaces = boundedArray(
@@ -126,7 +126,7 @@ export function parseOrcadMigrationCatalogPayload(value: unknown): OrcadMigratio
     'folderWorkspaces'
   )
   assertUniqueIds(repositories, 'repositories')
-  assertUniqueIds(projectGroups, 'projectGroups')
+  assertUniqueIds(floorGroups, 'projectGroups')
   assertUniqueIds(folderWorkspaces, 'folderWorkspaces')
   const dormantState =
     value.dormantState === undefined
@@ -141,7 +141,7 @@ export function parseOrcadMigrationCatalogPayload(value: unknown): OrcadMigratio
   }
   return {
     repositories,
-    projectGroups,
+    projectGroups: floorGroups,
     folderWorkspaces,
     ...(dormantState ? { dormantState } : {})
   }
@@ -194,9 +194,9 @@ function isMigratedRepository(value: unknown): value is Repo {
   return true
 }
 
-function parseProjectGroup(value: unknown): ProjectGroup {
+function parseFloorGroup(value: unknown): FloorGroup {
   const copy = structuredClone(value)
-  if (!isMigratedProjectGroup(copy)) {
+  if (!isMigratedFloorGroup(copy)) {
     throw new Error('orcad_migration_manifest_project_group_invalid')
   }
   return copy
@@ -204,7 +204,7 @@ function parseProjectGroup(value: unknown): ProjectGroup {
 
 // SAFETY: checks the fields import reads and throws the specific error; the rest pass through as
 // the client's own load normalized them.
-function isMigratedProjectGroup(value: unknown): value is ProjectGroup {
+function isMigratedFloorGroup(value: unknown): value is FloorGroup {
   if (!isRecord(value)) {
     throw new Error('orcad_migration_manifest_project_group_invalid')
   }

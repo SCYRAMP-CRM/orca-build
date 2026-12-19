@@ -62,7 +62,7 @@ export function useServerBotsEnabled(
         await refreshBotHost(hostId)
       } catch (error) {
         toast.error(
-          t('settings.bots.serverEnableFailed', 'Couldn’t change bots on {{host}}.', {
+          t('settings.bots.serverEnableFailed', 'Couldn’t change agents on {{host}}.', {
             host: hostName
           }),
           { description: error instanceof Error ? error.message : String(error) }

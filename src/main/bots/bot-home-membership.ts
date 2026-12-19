@@ -1,14 +1,14 @@
 // Whether a chat or caller lives in a bot's home folder: it is that bot's own conversation.
 import type { Bot } from '../../shared/bot-types'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 
 /** The bot whose home holds this place, if any. */
 export function botOfHome<B extends Pick<Bot, 'folderWorkspaceId'>>(
   bots: { list: () => readonly B[] } | undefined,
   place: { workspaceId: string } | undefined
 ): B | undefined {
-  return place
-    ? bots?.list().find((bot) => folderWorkspaceKey(bot.folderWorkspaceId) === place.workspaceId)
+  return place && bots
+    ? (botOfHomeWorkspace(bots.list(), place.workspaceId) ?? undefined)
     : undefined
 }
 

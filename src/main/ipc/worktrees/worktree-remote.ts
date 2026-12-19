@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 import {
   cleanupCompanionMembersForWorktree,
   materializeCompanionMembersForWorktree,
-  resolveProjectPrimaryMembersForWorktree
+  resolveFloorPrimaryMembersForWorktree
 } from '../../runtime/workspaces/task-folder/project-worktree-companion-members'
 import { qualifyRefWithRemote } from '../../runtime/workspaces/task-folder/task-folder-git'
 import {
@@ -74,7 +74,7 @@ import type {
   RemoteTrackingBase
 } from '../../runtime/repositories/runtime-remote-fetch-controller'
 import { staleRemoteTrackingBaseWarning } from '../../runtime/repositories/runtime-remote-tracking-base-fetch'
-import { getProjectHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import { getEffectiveHooksAsync, loadHooksAsync } from '../../workspace-hooks/hooks'
 import {
   createSetupRunnerScript,
@@ -181,8 +181,8 @@ import {
   type WorktreeCreateTimingRecorder
 } from '../../workspaces/creation/worktree-create-timing'
 import {
-  getLocalProjectGitExecOptions,
-  getLocalProjectWorktreeGitOptions,
+  getLocalFloorGitExecOptions,
+  getLocalFloorWorktreeGitOptions,
   getWorktreeMirrorDistro
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import {
@@ -1078,15 +1078,15 @@ async function performLocalWorktreeCreate(
     settings,
     getWorktreeMirrorDistro(store, repo)
   )
-  const localGitExecOptions = getLocalProjectGitExecOptions(store, repo)
-  const localWorktreeGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localGitExecOptions = getLocalFloorGitExecOptions(store, repo)
+  const localWorktreeGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   timing.recordExecutionHost(localWorktreeCreateExecutionHost(localGitExecOptions))
   const hasLocalWorktreeGitOptions = Object.keys(localWorktreeGitOptions).length > 0
   const localWorktreeGitOptionArgs: [] | [{ wslDistro?: string }] = hasLocalWorktreeGitOptions
     ? [localWorktreeGitOptions]
     : []
   const creationId = args.creationId
-  const addProjectGitOptions = (options?: AddWorktreeOptions): AddWorktreeOptions => ({
+  const addFloorGitOptions = (options?: AddWorktreeOptions): AddWorktreeOptions => ({
     ...options,
     ...localWorktreeGitOptions,
     ...(creationId
@@ -1114,7 +1114,7 @@ async function performLocalWorktreeCreate(
     !args.branchNameOverride && settings.branchPrefix === 'git-username'
       ? resolveLocalGitUsername(repo.path)
       : Promise.resolve('')
-  const anchorMemberPlan = resolveProjectPrimaryMembersForWorktree(store, repo)
+  const anchorMemberPlan = resolveFloorPrimaryMembersForWorktree(store, repo)
   const anchorOverrideBase = anchorMemberPlan
     ? qualifyRefWithRemote(
         args.memberBaseBranches?.[anchorMemberPlan.anchor.memberId],
@@ -1597,7 +1597,7 @@ async function performLocalWorktreeCreate(
       await legacyFetchPromise
     })
   }
-  const multiMemberPlan = resolveProjectPrimaryMembersForWorktree(store, repo)
+  const multiMemberPlan = resolveFloorPrimaryMembersForWorktree(store, repo)
   const taskFolderRootPath = multiMemberPlan ? worktreePath : undefined
   if (multiMemberPlan && taskFolderRootPath) {
     worktreePath = joinPath(taskFolderRootPath, multiMemberPlan.anchor.segment)
@@ -1623,14 +1623,14 @@ async function performLocalWorktreeCreate(
     ...remoteTrackingBaseOption,
     ...(suggestLocalBaseRefUpdate ? { suggestLocalBaseRefUpdate } : {})
   }
-  const preparedWorktreeOptions = addProjectGitOptions(
+  const preparedWorktreeOptions = addFloorGitOptions(
     suggestLocalBaseRefUpdate
       ? { ...remoteTrackingBaseOption, suggestLocalBaseRefUpdate }
       : remoteTrackingBaseOption
   )
   const newBranchOptions: AddWorktreeOptions = {
     ...(args.branchIntent === 'open-existing-v2'
-      ? addProjectGitOptions(existingBranchOption)
+      ? addFloorGitOptions(existingBranchOption)
       : preparedWorktreeOptions),
     // pathIsAvailable only picks a path that does not exist and claims it.
     pathProvenAbsent: true
@@ -1682,7 +1682,7 @@ async function performLocalWorktreeCreate(
                 sparseDirectories,
                 baseBranch,
                 settings.refreshLocalBaseRefOnWorktreeCreate,
-                addProjectGitOptions(existingBranchOption)
+                addFloorGitOptions(existingBranchOption)
               )
             }
             return addSparseWorktree(
@@ -1704,7 +1704,7 @@ async function performLocalWorktreeCreate(
               baseBranch,
               settings.refreshLocalBaseRefOnWorktreeCreate,
               false,
-              addProjectGitOptions(existingBranchOption)
+              addFloorGitOptions(existingBranchOption)
             )
           }
           return addWorktree(
@@ -1792,7 +1792,7 @@ async function performLocalWorktreeCreate(
     instanceId: randomUUID(),
     ...(args.comment ? { comment: args.comment } : {}),
     ...(store.getProjectHostSetups
-      ? getProjectHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
+      ? getFloorHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
       : {}),
     ...(materializedTaskFolder
       ? {

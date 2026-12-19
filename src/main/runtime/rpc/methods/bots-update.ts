@@ -9,7 +9,7 @@ import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { syncBotHomePermission } from '../../../bots/bot-home-permission-sync'
 import { relinkBotSkills } from '../../../bots/bot-skill-projects'
 import {
-  getBotProjectDisabledSkills,
+  getBotFloorDisabledSkills,
   mergeBotEffectiveSkillRepoIds
 } from '../../../bots/bot-project-runtime-env'
 import { linkBotOwnSkills } from '../../../bots/bot-own-skills'
@@ -17,7 +17,7 @@ import { botHomeFolder } from '../../../bots/bot-home'
 import { advanceBotToolsEpoch } from '../../../bots/bot-tools-revision'
 import { botToolRelay } from '../../../bots/tool-relay/bot-tool-relay'
 import { syncBotLaunchOptions } from '../../../bots/bot-launch-sync'
-import { normalizeBotProjectUpdate } from '../../../../shared/bots/bot-project-context'
+import { normalizeBotFloorUpdate } from '../../../../shared/bots/bot-project-context'
 import { sameBotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { Bot } from '../../../../shared/bot-types'
 import { BOT_TELEGRAM_OFF } from '../../../../shared/connector-bot-telegram-contract'
@@ -48,12 +48,12 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       throw new InvalidArgumentError(refusal)
     }
   }
-  let projectChanged = false
+  let floorChanged = false
   const prior: { setup: Pick<Bot, 'agent' | 'launch'> | null } = { setup: null }
   const bot = await context.runtime.bots.update(params.botId, (current) => {
     prior.setup = { agent: current.agent, ...(current.launch ? { launch: current.launch } : {}) }
-    const normalized = normalizeBotProjectUpdate(current.projectId, params.updates)
-    projectChanged =
+    const normalized = normalizeBotFloorUpdate(current.projectId, params.updates)
+    floorChanged =
       params.updates.projectId !== undefined && current.projectId !== normalized.projectId
     return normalized
   })
@@ -75,16 +75,16 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   if (params.updates.skillProjects !== undefined || params.updates.projectId !== undefined) {
     // Replies after the links and caches change, so a `/` menu opened next lists them.
     const repos = context.runtime.listRepos()
-    const projectStore = {
+    const floorStore = {
       getRepo: (repoId: string) => repos.find((entry) => entry.id === repoId),
       getProjects: () => context.runtime.listProjects(),
       getProjectHostSetups: () => context.runtime.listVisibleProjectHostSetups()
     }
-    const effectiveSkillProjects = mergeBotEffectiveSkillRepoIds(bot, projectStore)
-    const disabledSkills = getBotProjectDisabledSkills(bot, projectStore)
-    await relinkBotSkills({ ...bot, skillProjects: effectiveSkillProjects }, repos, disabledSkills)
+    const effectiveSkillFloors = mergeBotEffectiveSkillRepoIds(bot, floorStore)
+    const disabledSkills = getBotFloorDisabledSkills(bot, floorStore)
+    await relinkBotSkills({ ...bot, skillProjects: effectiveSkillFloors }, repos, disabledSkills)
   }
-  if (projectChanged) {
+  if (floorChanged) {
     // Drop live host MCP reach immediately and relaunch running chats on next turn with the new project.
     const home = botHomeFolder(bot)
     advanceBotToolsEpoch(home)

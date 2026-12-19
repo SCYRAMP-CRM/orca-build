@@ -9,7 +9,7 @@ import { invalidateAuthorizedRootsCache } from '../../ipc/worktrees/removal/regi
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { teardownStops } from '../workspaces/removal/owned-session-teardown-policy'
-import { assertNoProjectWorktreeCreate } from '../../workspaces/creation/worktree-create-in-flight'
+import { assertNoFloorWorktreeCreate } from '../../workspaces/creation/worktree-create-in-flight'
 import { releaseWorktreeCreatePreparationsForRepo } from '../../workspaces/creation/preparation/worktree-create-preparation-project-removal'
 
 const PROJECT_TERMINAL_STOP_BUDGET_MS = 10_000
@@ -19,7 +19,7 @@ type RuntimeRepositorySettingsDependencies = {
   resolveRepo: (selector: RuntimeRepoSelector) => Promise<Repo>
   forgetTerminalTopology: (repoId: string) => void
   /** Optional so test doubles and older wiring keep removing without it. */
-  stopProjectTerminals?: (
+  stopFloorTerminals?: (
     repo: Repo,
     options: { deadline: number; closeStructuredSessions: boolean }
   ) => Promise<unknown>
@@ -196,24 +196,24 @@ export class RuntimeRepositorySettingsController {
     }
     const repo = typeof target === 'string' ? await this.deps.resolveRepo(target) : target
     assertWslMoveRepoWritable(store, repo)
-    assertNoProjectWorktreeCreate(repo)
+    assertNoFloorWorktreeCreate(repo)
     // Host owns all shells; clients may stop only loaded workspaces or none. Bound teardown inside repo.rm timeout.
     const deadline = Date.now() + PROJECT_TERMINAL_STOP_BUDGET_MS
-    const stopProjectTerminals = async (closeStructuredSessions: boolean): Promise<void> => {
+    const stopFloorTerminals = async (closeStructuredSessions: boolean): Promise<void> => {
       await this.deps
-        .stopProjectTerminals?.(repo, { deadline, closeStructuredSessions })
+        .stopFloorTerminals?.(repo, { deadline, closeStructuredSessions })
         .catch((error: unknown) => {
           console.warn('[runtime] failed to stop project terminals on removal', error)
         })
     }
-    await stopProjectTerminals(false)
+    await stopFloorTerminals(false)
     // Recheck both fences after stop awaits.
     assertWslMoveRepoWritable(store, repo)
-    assertNoProjectWorktreeCreate(repo)
+    assertNoFloorWorktreeCreate(repo)
     releaseWorktreeCreatePreparationsForRepo(store, repo)
     store.removeProjectForHost(repo)
     // Sweep again for terminals spawned during stop. Retire chats only after the final WSL fence because that step is irreversible.
-    await stopProjectTerminals(teardownStops('project-removal', 'structured-chat'))
+    await stopFloorTerminals(teardownStops('project-removal', 'structured-chat'))
     this.deps.forgetTerminalTopology(repo.id)
     this.deps.invalidateResolvedWorktrees()
     this.deps.invalidateWorktreeScan(repo.id)

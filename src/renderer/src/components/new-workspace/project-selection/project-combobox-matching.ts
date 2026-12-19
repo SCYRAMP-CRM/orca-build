@@ -1,10 +1,10 @@
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
-import { isNewWorkspaceProjectOptionQueryTooLarge } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import { isNewWorkspaceFloorOptionQueryTooLarge } from '@/lib/workspace/creation/new-workspace-project-options'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export type ScoredProjectOption = {
-  option: NewWorkspaceProjectOption
+export type ScoredFloorOption = {
+  option: NewWorkspaceFloorOption
   score: number
   nameHits: readonly number[]
   detailHits: readonly number[]
@@ -44,16 +44,16 @@ function nameScore(name: string, hits: readonly number[]): number {
 }
 
 /** Rank matches with most-recent-first IDs breaking ties and ordering empty queries. */
-export function rankProjectOptions(
-  options: readonly NewWorkspaceProjectOption[],
+export function rankFloorOptions(
+  options: readonly NewWorkspaceFloorOption[],
   rawQuery: string,
   recentIds: readonly string[]
-): ScoredProjectOption[] {
-  if (isNewWorkspaceProjectOptionQueryTooLarge(rawQuery)) {
+): ScoredFloorOption[] {
+  if (isNewWorkspaceFloorOptionQueryTooLarge(rawQuery)) {
     return []
   }
   const query = rawQuery.trim().toLowerCase()
-  const scored: ScoredProjectOption[] = []
+  const scored: ScoredFloorOption[] = []
   for (const option of options) {
     const recentAt = recentIds.indexOf(option.id)
     const recency = recentAt === -1 ? 0 : 32 - recentAt * 4
@@ -81,10 +81,10 @@ export function rankProjectOptions(
   )
 }
 
-export type ProjectOptionSection = {
+export type FloorOptionSection = {
   key: 'recent' | 'projects' | 'folders' | 'results'
   heading: string | null
-  items: ScoredProjectOption[]
+  items: ScoredFloorOption[]
 }
 
 /** Below this a list is scannable, so sections are chrome rather than help. */
@@ -92,12 +92,12 @@ const SECTION_THRESHOLD = 6
 const RECENT_LIMIT = 4
 
 /** Use one unlabelled list while searching so sections cannot reorder ranked results. */
-export function sectionProjectOptions(
-  matches: readonly ScoredProjectOption[],
+export function sectionFloorOptions(
+  matches: readonly ScoredFloorOption[],
   query: string,
   recentIds: readonly string[],
   t: Translate = translate
-): ProjectOptionSection[] {
+): FloorOptionSection[] {
   if (query.trim() !== '' || matches.length < SECTION_THRESHOLD) {
     return [{ key: 'results', heading: null, items: [...matches] }]
   }
@@ -107,7 +107,7 @@ export function sectionProjectOptions(
   const recent = recentIds.flatMap((id) =>
     recentSet.has(id) ? matches.filter((m) => m.option.id === id) : []
   )
-  const sections: ProjectOptionSection[] = [
+  const sections: FloorOptionSection[] = [
     {
       key: 'recent',
       heading: t('auto.components.new.workspace.projectCombobox.recentHeading', 'Recent'),
@@ -115,7 +115,7 @@ export function sectionProjectOptions(
     },
     {
       key: 'projects',
-      heading: t('auto.components.new.workspace.projectCombobox.projectsHeading', 'Projects'),
+      heading: t('auto.components.new.workspace.projectCombobox.projectsHeading', 'Floors'),
       items: matches.filter((m) => m.option.kind === 'project' && !recentSet.has(m.option.id))
     },
     {
@@ -129,8 +129,8 @@ export function sectionProjectOptions(
 }
 
 /** Ids whose displayName repeats — those rows can't be read by name alone. */
-export function getAmbiguousProjectOptionIds(
-  options: readonly NewWorkspaceProjectOption[]
+export function getAmbiguousFloorOptionIds(
+  options: readonly NewWorkspaceFloorOption[]
 ): Set<string> {
   const counts = new Map<string, number>()
   for (const option of options) {

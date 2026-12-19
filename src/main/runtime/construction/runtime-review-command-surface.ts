@@ -61,7 +61,7 @@ export function installRuntimeReviewCommandSurface(
   const ghq = owners.gitHubReviewQueries
   const ghm = owners.gitHubReviewMutations
   const comments = owners.gitHubIssueComments
-  const projects = owners.gitHubProjects
+  const floors = owners.gitHubProjects
   Object.assign(target, {
     listGitLabRepoWorkItems: glq.listGitLabRepoWorkItems.bind(glq),
     listGitLabRepoMRs: glq.listGitLabRepoMRs.bind(glq),
@@ -109,22 +109,22 @@ export function installRuntimeReviewCommandSurface(
     addRepoIssueComment: comments.addRepoIssueComment.bind(comments),
     addRepoPRReviewComment: comments.addRepoPRReviewComment.bind(comments),
     addRepoPRReviewCommentReply: comments.addRepoPRReviewCommentReply.bind(comments),
-    listGitHubProjects: projects.listGitHubProjects.bind(projects),
-    listGitHubLabelsBySlug: projects.listGitHubLabelsBySlug.bind(projects),
-    listGitHubAssignableUsersBySlug: projects.listGitHubAssignableUsersBySlug.bind(projects),
-    listGitHubIssueTypesBySlug: projects.listGitHubIssueTypesBySlug.bind(projects),
-    resolveGitHubProjectRef: projects.resolveGitHubProjectRef.bind(projects),
-    listGitHubProjectViews: projects.listGitHubProjectViews.bind(projects),
-    getGitHubProjectViewTable: projects.getGitHubProjectViewTable.bind(projects),
+    listGitHubProjects: floors.listGitHubProjects.bind(floors),
+    listGitHubLabelsBySlug: floors.listGitHubLabelsBySlug.bind(floors),
+    listGitHubAssignableUsersBySlug: floors.listGitHubAssignableUsersBySlug.bind(floors),
+    listGitHubIssueTypesBySlug: floors.listGitHubIssueTypesBySlug.bind(floors),
+    resolveGitHubProjectRef: floors.resolveGitHubProjectRef.bind(floors),
+    listGitHubProjectViews: floors.listGitHubProjectViews.bind(floors),
+    getGitHubProjectViewTable: floors.getGitHubProjectViewTable.bind(floors),
     getGitHubProjectWorkItemDetailsBySlug:
-      projects.getGitHubProjectWorkItemDetailsBySlug.bind(projects),
-    updateGitHubProjectItemField: projects.updateGitHubProjectItemField.bind(projects),
-    clearGitHubProjectItemField: projects.clearGitHubProjectItemField.bind(projects),
-    updateGitHubIssueBySlug: projects.updateGitHubIssueBySlug.bind(projects),
-    updateGitHubPullRequestBySlug: projects.updateGitHubPullRequestBySlug.bind(projects),
-    updateGitHubIssueTypeBySlug: projects.updateGitHubIssueTypeBySlug.bind(projects),
-    addGitHubIssueCommentBySlug: projects.addGitHubIssueCommentBySlug.bind(projects),
-    updateGitHubIssueCommentBySlug: projects.updateGitHubIssueCommentBySlug.bind(projects),
-    deleteGitHubIssueCommentBySlug: projects.deleteGitHubIssueCommentBySlug.bind(projects)
+      floors.getGitHubProjectWorkItemDetailsBySlug.bind(floors),
+    updateGitHubProjectItemField: floors.updateGitHubProjectItemField.bind(floors),
+    clearGitHubProjectItemField: floors.clearGitHubProjectItemField.bind(floors),
+    updateGitHubIssueBySlug: floors.updateGitHubIssueBySlug.bind(floors),
+    updateGitHubPullRequestBySlug: floors.updateGitHubPullRequestBySlug.bind(floors),
+    updateGitHubIssueTypeBySlug: floors.updateGitHubIssueTypeBySlug.bind(floors),
+    addGitHubIssueCommentBySlug: floors.addGitHubIssueCommentBySlug.bind(floors),
+    updateGitHubIssueCommentBySlug: floors.updateGitHubIssueCommentBySlug.bind(floors),
+    deleteGitHubIssueCommentBySlug: floors.deleteGitHubIssueCommentBySlug.bind(floors)
   })
 }

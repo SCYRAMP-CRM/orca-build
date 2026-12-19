@@ -1,9 +1,9 @@
 import { dedupeInFlightRun } from '../../runtime/concurrency/in-flight-run-dedupe'
-import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
+import type { FloorSecretDeclaration } from '../../../shared/project/project-config-types'
 import type {
-  HostProjectSecretBinding,
-  ProjectSecretCheckEntry,
-  ProjectSecretReadinessResult
+  HostFloorSecretBinding,
+  FloorSecretCheckEntry,
+  FloorSecretReadinessResult
 } from '../../../shared/project/secrets/project-secret-types'
 import {
   resolveAwsSecretsBatch,
@@ -16,7 +16,7 @@ import {
   type OnePasswordRefQuery
 } from './onepassword-secret-provider'
 
-export type ProjectSecretResolverDeps = {
+export type FloorSecretResolverDeps = {
   readHostVaultSecret: (sealedRef: string) => Promise<string | null>
   readHostEnv?: (envVarName: string) => string | undefined
   awsFetchSecretString?: AwsSecretFetchFn
@@ -32,7 +32,7 @@ export type ProjectSecretResolverDeps = {
 }
 
 type CacheEntry = {
-  result: ProjectSecretReadinessResult
+  result: FloorSecretReadinessResult
   expiresAt: number
 }
 
@@ -48,7 +48,7 @@ function matchesAllowedPrefixes(
   return allowedPrefixes.some((prefix) => value.startsWith(prefix))
 }
 
-function copyResult(result: ProjectSecretReadinessResult): ProjectSecretReadinessResult {
+function copyResult(result: FloorSecretReadinessResult): FloorSecretReadinessResult {
   return {
     ready: result.ready,
     entries: result.entries.map((entry) => ({ ...entry })),
@@ -58,31 +58,31 @@ function copyResult(result: ProjectSecretReadinessResult): ProjectSecretReadines
 
 /** Fail-closed host-side secret resolver for Project secret declarations.
  * Resolves built-in host vault, AWS Secrets Manager, 1Password CLI, and host env bindings locally. */
-export class ProjectSecretResolver {
+export class FloorSecretResolver {
   private readonly cache = new Map<string, CacheEntry>()
   // Concurrent cold resolves of one key share a run so the user sees one 1Password/SSO prompt.
-  private readonly inFlight = new Map<string, Promise<ProjectSecretReadinessResult>>()
+  private readonly inFlight = new Map<string, Promise<FloorSecretReadinessResult>>()
   private globalGeneration = 0
-  private readonly projectGenerations = new Map<string, number>()
+  private readonly floorGenerations = new Map<string, number>()
 
-  constructor(private readonly deps: ProjectSecretResolverDeps) {}
+  constructor(private readonly deps: FloorSecretResolverDeps) {}
 
-  private generationFor(projectId: string): string {
-    return `${this.globalGeneration}:${this.projectGenerations.get(projectId) ?? 0}`
+  private generationFor(floorId: string): string {
+    return `${this.globalGeneration}:${this.floorGenerations.get(floorId) ?? 0}`
   }
 
-  invalidate(projectId?: string): void {
-    if (!projectId) {
+  invalidate(floorId?: string): void {
+    if (!floorId) {
       this.globalGeneration += 1
-      this.projectGenerations.clear()
+      this.floorGenerations.clear()
       this.cache.clear()
       this.inFlight.clear()
       return
     }
-    this.projectGenerations.set(projectId, (this.projectGenerations.get(projectId) ?? 0) + 1)
+    this.floorGenerations.set(floorId, (this.floorGenerations.get(floorId) ?? 0) + 1)
     for (const map of [this.cache, this.inFlight]) {
       for (const key of map.keys()) {
-        if (key.startsWith(`${projectId}\u0000`)) {
+        if (key.startsWith(`${floorId}\u0000`)) {
           map.delete(key)
         }
       }
@@ -91,13 +91,13 @@ export class ProjectSecretResolver {
 
   async resolve(args: {
     projectId: string
-    declarations: readonly ProjectSecretDeclaration[]
-    bindings: readonly HostProjectSecretBinding[]
+    declarations: readonly FloorSecretDeclaration[]
+    bindings: readonly HostFloorSecretBinding[]
     /** Execution stage filter: 'build' excludes runtime-only secrets so snapshots never bake them. */
     stage?: 'build' | 'runtime' | 'all'
     cacheSalt?: string
     fresh?: boolean
-  }): Promise<ProjectSecretReadinessResult> {
+  }): Promise<FloorSecretReadinessResult> {
     const stage = args.stage ?? 'runtime'
     const activeDeclarations = args.declarations.filter((decl) => {
       if (stage === 'all') {
@@ -118,7 +118,7 @@ export class ProjectSecretResolver {
     )
     const cacheKey = `${args.projectId}\u0000${stage}\u0000${args.cacheSalt ?? ''}\u0000${sources}`
     const startGeneration = this.generationFor(args.projectId)
-    const run = async (): Promise<ProjectSecretReadinessResult> => {
+    const run = async (): Promise<FloorSecretReadinessResult> => {
       const result = await this.resolveUncached(bindingByName, activeDeclarations)
       // Never cache failures so recovering auth (e.g. `aws sso login` / `op signin`) works immediately,
       // and never re-seed the cache if `invalidate()` ran while this resolve was in flight.
@@ -147,10 +147,10 @@ export class ProjectSecretResolver {
   }
 
   private async resolveUncached(
-    bindingByName: ReadonlyMap<string, HostProjectSecretBinding>,
-    activeDeclarations: readonly ProjectSecretDeclaration[]
-  ): Promise<ProjectSecretReadinessResult> {
-    const entries: ProjectSecretCheckEntry[] = []
+    bindingByName: ReadonlyMap<string, HostFloorSecretBinding>,
+    activeDeclarations: readonly FloorSecretDeclaration[]
+  ): Promise<FloorSecretReadinessResult> {
+    const entries: FloorSecretCheckEntry[] = []
     const resolvedEnv: Record<string, string> = {}
     const awsQueries: { name: string; query: AwsSecretQuery; required: boolean }[] = []
     const opQueries: { query: OnePasswordRefQuery; required: boolean }[] = []

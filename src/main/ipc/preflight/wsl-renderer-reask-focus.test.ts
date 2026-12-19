@@ -124,12 +124,12 @@ it('drains an expired wait on the first focus after an outside start', async () 
 
 it('takes no focus list for an expired wait whose distro is unused or unregistered', async () => {
   const { focus, clock } = focusHook()
-  const projects = { remaining: true }
-  await refuse('orca-qa-f7d', () => new Set(projects.remaining ? ['orca-qa-f7d'] : []))
+  const floors = { remaining: true }
+  await refuse('orca-qa-f7d', () => new Set(floors.remaining ? ['orca-qa-f7d'] : []))
   await refuse('orca-qa-f7e')
   await vi.advanceTimersByTimeAsync(RENDERER_REASK_POLL_LIFETIME_MS * 2)
   // Both expired; then the project is removed and the other distro unregistered.
-  projects.remaining = false
+  floors.remaining = false
   unregistered.add('orca-qa-f7e')
   const before = running.probes
 

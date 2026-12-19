@@ -10,9 +10,9 @@ import {
   useRepositoryIconActions,
   type RepoAppearanceUpdate
 } from '../../settings/repository/identity/use-repository-icon-actions'
-import type { ProjectRemoteDisplay } from './project-remote-display'
+import type { FloorRemoteDisplay } from './project-remote-display'
 import { GlyphPanel, LettersPanel, useSuggestedMonogram } from './ProjectIconStylePanels'
-import { ProjectImageSourceList } from './ProjectImageSourceList'
+import { FloorImageSourceList } from './ProjectImageSourceList'
 
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <div className="text-2xs font-medium text-muted-foreground">{children}</div>
@@ -33,7 +33,7 @@ function iconStyleOf(repoIcon: Repo['repoIcon']): IconStyle {
   return repoIcon.type === 'image' ? 'image' : 'icon'
 }
 
-export function ProjectAppearanceEditor({
+export function FloorAppearanceEditor({
   repo,
   remote,
   autoColor,
@@ -42,7 +42,7 @@ export function ProjectAppearanceEditor({
   updateRepo
 }: {
   repo: Repo
-  remote: ProjectRemoteDisplay | null
+  remote: FloorRemoteDisplay | null
   autoColor: string
   /** Changes on Reset and Undo, which supersede any preview or fetch still pending. */
   appearanceEpoch: number
@@ -133,7 +133,7 @@ export function ProjectAppearanceEditor({
           <GlyphPanel repo={repo} color={autoColorFor(repo, autoColor)} onSetIcon={setIcon} />
         </TabsContent>
         <TabsContent value="image" className="mt-1">
-          <ProjectImageSourceList
+          <FloorImageSourceList
             // A fresh list on Reset or Undo drops any fetch still loading and its error.
             key={`${repo.id}:${appearanceEpoch}`}
             repo={repo}

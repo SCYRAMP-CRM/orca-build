@@ -61,10 +61,10 @@ export function wslHostsPolicyState(policy: WslHostsPolicy | null): WslHostsPoli
   return policy?.wslHosts ?? 'missing'
 }
 
-export type WslHostsMovedProjects = 'keep' | 'bring-back'
+export type WslHostsMovedFloors = 'keep' | 'bring-back'
 
 /** `keep` unless the policy blocks and asks for moved projects back. */
-export function wslHostsPolicyMovedProjects(policy: WslHostsPolicy | null): WslHostsMovedProjects {
+export function wslHostsPolicyMovedFloors(policy: WslHostsPolicy | null): WslHostsMovedFloors {
   return policy?.wslHosts === 'block' && policy.movedProjects === 'bring-back'
     ? 'bring-back'
     : 'keep'

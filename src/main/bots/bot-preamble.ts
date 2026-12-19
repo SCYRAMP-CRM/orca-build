@@ -7,7 +7,7 @@ import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
 import { workflowWaitRecipe } from '../../shared/automation-workflow-wait-recipe'
-import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { teamSharingOn } from './team-share/team-sharing-switch'
@@ -260,9 +260,7 @@ export async function botSessionPreamble<
   /** `agent` is the one the preamble was rendered for. */
   onRead?: (bot: B, files: BotHomeFiles, agent: BotAgent) => void
 ): Promise<string | null> {
-  const bot = bots.find(
-    (entry) => folderWorkspaceKey(entry.folderWorkspaceId) === session.workspaceId
-  )
+  const bot = botOfHomeWorkspace(bots, session.workspaceId)
   if (!bot) {
     return null
   }

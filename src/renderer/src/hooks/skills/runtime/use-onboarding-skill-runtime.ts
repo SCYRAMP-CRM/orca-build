@@ -13,14 +13,14 @@ import { resolveOnboardingSkillScope } from '@/lib/skills/runtime/onboarding-ski
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { readHostStructuredAgents } from '@/runtime/native-chat/agent-catalogs/host-structured-agents'
 import { useAppStore } from '@/store/index'
-import { useActiveProjectSkillRuntime } from './useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from './useActiveProjectSkillRuntime'
 
 const LOCAL_RUNTIME = { kind: 'local' } as const
 const HOST_DISCOVERY = { runtime: 'host' } as const
 
 /** Onboarding's chat choice runs on this computer, independently of the selected project's terminal runtime. */
 export function useOnboardingSkillRuntime() {
-  const project = useActiveProjectSkillRuntime()
+  const floor = useActiveFloorSkillRuntime()
   const selected = useAppStore((state) => state.settings?.defaultTuiAgent)
   const selectedAgent = selected && selected !== 'blank' ? selected : undefined
   const chatRequested = useAppStore((state) =>
@@ -48,18 +48,18 @@ export function useOnboardingSkillRuntime() {
         selectedAgent,
         chat,
         waitingForChatCatalog,
-        projectTarget: project.bundledSkillTarget
+        floorTarget: floor.bundledSkillTarget
       }),
-    [chat, project.bundledSkillTarget, selectedAgent, waitingForChatCatalog]
+    [chat, floor.bundledSkillTarget, selectedAgent, waitingForChatCatalog]
   )
   const runtimeTarget: RuntimeClientTarget | null = chat
     ? LOCAL_RUNTIME
-    : project.discoveryRuntimeTarget
+    : floor.discoveryRuntimeTarget
   const discoveryTarget: SkillDiscoveryTarget | undefined = chat
     ? HOST_DISCOVERY
-    : project.discoveryTarget
+    : floor.discoveryTarget
   return {
-    ...project,
+    ...floor,
     ...(chat
       ? {
           projectRuntime: undefined,

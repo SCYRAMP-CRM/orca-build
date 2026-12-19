@@ -15,9 +15,9 @@ import {
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../../shared/execution-host/execution-host'
 import type {
-  Project,
+  Floor,
   ProjectMember,
-  ProjectUpdateArgs
+  FloorUpdateArgs
 } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
@@ -35,15 +35,12 @@ import {
   DropdownMenuTrigger
 } from '../../../ui/dropdown-menu'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { ProjectMemberCard } from './ProjectMemberCard'
+import { FloorMemberCard } from './ProjectMemberCard'
 
-type ProjectMembersSectionProps = {
+type FloorMembersSectionProps = {
   repo: Repo
-  project?: Project | null
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => Promise<unknown> | void
+  project?: Floor | null
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => Promise<unknown> | void
   forceVisible?: boolean
 }
 
@@ -58,12 +55,12 @@ function defaultMemberForRepo(repo: Repo): ProjectMember {
   }
 }
 
-export function ProjectMembersSection({
+export function FloorMembersSection({
   repo,
   project,
   updateProject,
   forceVisible = false
-}: ProjectMembersSectionProps): React.JSX.Element | null {
+}: FloorMembersSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const repos = useAppStore((state) => state.repos)
   const [saving, setSaving] = useState(false)
@@ -119,7 +116,7 @@ export function ProjectMembersSection({
         setSaving(false)
         if (result === false) {
           setErrorText(
-            t('settings.project.members.saveFailed', 'Could not save project members. Try again.')
+            t('settings.project.members.saveFailed', 'Could not save floor members. Try again.')
           )
           return false
         }
@@ -342,7 +339,7 @@ export function ProjectMembersSection({
             const isAnchor = member.repoId === repo.id
 
             return (
-              <ProjectMemberCard
+              <FloorMemberCard
                 key={member.id}
                 member={member}
                 displayPath={displayPath}

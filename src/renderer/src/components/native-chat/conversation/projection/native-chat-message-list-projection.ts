@@ -89,7 +89,7 @@ function projectFully(
     )
     return sorted
   }
-  const projectScope = (rows: readonly NativeChatMessage[]): NativeChatMessage[] => {
+  const floorScope = (rows: readonly NativeChatMessage[]): NativeChatMessage[] => {
     const grouped = foldSubagentItems(rows)
     for (const source of grouped) {
       kinds.set(source, previous?.kinds.get(source) ?? nativeChatToolFoldKind(source))
@@ -119,7 +119,7 @@ function projectFully(
     compareMessages,
     journal,
     order,
-    projectScope
+    floorScope
   )
   for (const scope of scopes) {
     const first =

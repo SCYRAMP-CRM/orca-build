@@ -35,7 +35,7 @@ import type { RuntimeSyncedLeaf } from '../../../shared/remote-runtime/session-g
 import type { readOrchestrationFleetAgentStatusSnapshot } from '../orchestration/addressing/orchestration-fleet-agent-status-snapshot'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type { RuntimeWorktreeScanResult } from '../workspaces/catalog/repo-worktree-resolution-scan'
 import type { ProcessedAgentStatusChunk } from '../../../shared/agent-status/transport/agent-status-osc'
 import type { RuntimeTerminalAgentPresenceOptions } from '../terminal/query/runtime-terminal-agent-presence'
@@ -69,8 +69,8 @@ export abstract class RuntimeConstructionServices extends RuntimeAgentStatusRead
     ...args: Calls.StopTerminalsForWorktreeArgs
   ): Calls.StopTerminalsForWorktreeResult
   abstract stopTerminalsForProject(
-    ...args: Calls.StopTerminalsForProjectArgs
-  ): Calls.StopTerminalsForProjectResult
+    ...args: Calls.StopTerminalsForFloorArgs
+  ): Calls.StopTerminalsForFloorResult
   abstract resolveOrchestrationWorkerServer(
     ...args: Calls.ResolveOrchestrationWorkerServerArgs
   ): Calls.ResolveOrchestrationWorkerServerResult
@@ -222,7 +222,7 @@ export abstract class RuntimeConstructionServices extends RuntimeAgentStatusRead
   protected abstract selectReposBySelector(selector: string): Repo[]
   protected abstract listRepoWorktreesForListing(
     repo: Repo,
-    projectRuntimeByRepoId?: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
+    floorRuntimeByRepoId?: ReadonlyMap<string, FloorExecutionRuntimeResolution>,
     options?: { claimsHygiene?: boolean }
   ): Promise<RuntimeWorktreeScanResult>
   protected abstract listKnownExecutionHostIds(

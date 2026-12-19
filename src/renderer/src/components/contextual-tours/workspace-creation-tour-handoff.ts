@@ -4,10 +4,10 @@ import { requestContextualTourWhenReady } from './request-contextual-tour-when-r
 
 export function openWorkspaceCreationComposerWithTourHandoff(): void {
   const state = useAppStore.getState()
-  const hasProjects = state.repos.length > 0
+  const hasFloors = state.repos.length > 0
 
   const shouldHandoffFromAgentSessionsTour =
-    hasProjects &&
+    hasFloors &&
     state.activeContextualTourId === 'workspace-agent-sessions' &&
     getContextualTour('workspace-agent-sessions').steps[state.activeContextualTourStepIndex]?.id ===
       'agent-sessions-parallel'

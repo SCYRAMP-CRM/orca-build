@@ -72,8 +72,10 @@ export async function locateChat(
 export function chatNamesServiceFor(runtime: OrcaRuntimeService): ChatNamesService {
   let service = services.get(runtime)
   if (!service) {
-    service = new ChatNamesService(getAppEnvironment().getPath('userData'), () =>
-      readChatNames(runtime)
+    service = new ChatNamesService(
+      getAppEnvironment().getPath('userData'),
+      () => readChatNames(runtime),
+      (dir, op, value) => runtime.persistChatNames(dir, op, value)
     )
     services.set(runtime, service)
   }

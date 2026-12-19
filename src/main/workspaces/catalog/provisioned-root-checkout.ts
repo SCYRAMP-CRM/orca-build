@@ -10,7 +10,7 @@ import type {
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import type { AutomationWorkspaceProvenance, GitWorktreeInfo } from '../../../shared/worktree/types'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
-import { getProjectHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
 import { getWorktreeCreationLayout } from '../../ipc/worktrees/paths/worktree-logic'
 import {
@@ -133,7 +133,7 @@ export function buildProvisionedRootMeta(
   return {
     instanceId: randomUUID(),
     ...(store.getProjectHostSetups
-      ? getProjectHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
+      ? getFloorHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
       : {}),
     ...(options.hostId ? { hostId: options.hostId } : {}),
     ephemeralVmCheckoutMode: 'provisioned-root',

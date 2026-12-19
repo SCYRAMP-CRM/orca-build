@@ -152,7 +152,7 @@ it('tells the agent once when the connection drops with an error it does not nam
   press()
   await vi.waitFor(() => expect(host.toasts).toBe(1))
   // The card stays answered, so it says the bot may have it rather than try again.
-  expect(host.toast).toBe("Couldn't confirm the bot got this, but it may already have it.")
+  expect(host.toast).toBe("Couldn't confirm the agent got this, but it may already have it.")
   host.failure = null
   press()
   await vi.waitFor(() => expect(host.refusedClaims).toBe(1))

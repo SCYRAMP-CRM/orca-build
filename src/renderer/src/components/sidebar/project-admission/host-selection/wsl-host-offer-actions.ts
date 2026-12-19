@@ -17,7 +17,7 @@ export type WslHostOfferDeps = {
   addWslHost: (args: { distro: string; startIfStopped: boolean }) => Promise<WslHostAddResult>
   addLocalPath: (path: string, source: AddRepoExistingWorkspaceSource) => Promise<unknown>
   /** Moves what this add just added onto the host, and only that: Stage 1 never moves the others. */
-  moveAddedProject: (offer: WslHostOffer, added: unknown) => void
+  moveAddedFloor: (offer: WslHostOffer, added: unknown) => void
 }
 
 type WslHostAddRefusal = Extract<WslHostAddResult, { ok: false }>
@@ -119,14 +119,14 @@ export async function acceptWslHostOffer(
   const added = await deps.addLocalPath(offer.sharePath ?? offer.path, offer.source)
   const pausedAdd = projectAddedAfterPause(added)
   if (!pausedAdd) {
-    deps.moveAddedProject(offer, added)
+    deps.moveAddedFloor(offer, added)
     return null
   }
   // A plain folder or nested repos exist only once the user finishes "Open as Folder" or the
   // nested review; cancelling either moves nothing.
   void pausedAdd.then((settled) => {
     if (settled) {
-      deps.moveAddedProject(offer, settled)
+      deps.moveAddedFloor(offer, settled)
     }
   })
   return null

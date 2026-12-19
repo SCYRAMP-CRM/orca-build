@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../host-setup/project-host-setup-projection'
-import { mergeFetchedHostProjectCatalog } from './project-compatibility-host-merge'
-import type { ProjectCatalogRows } from './project-compatibility-merge'
+import { mergeFetchedHostFloorCatalog } from './project-compatibility-host-merge'
+import type { FloorCatalogRows } from './project-compatibility-merge'
 
 const REMOTE_HOST_ID = 'runtime:env-a'
 
@@ -22,12 +22,12 @@ function repo(id: string, displayName: string, executionHostId: Repo['executionH
 function foldHosts(
   repos: readonly Repo[],
   hostOrder: readonly string[],
-  start: ProjectCatalogRows = { projects: [], projectHostSetups: [] }
-): ProjectCatalogRows {
+  start: FloorCatalogRows = { projects: [], projectHostSetups: [] }
+): FloorCatalogRows {
   let rows = start
   for (const hostId of hostOrder) {
     const hostRepos = repos.filter((entry) => (entry.executionHostId ?? 'local') === hostId)
-    rows = mergeFetchedHostProjectCatalog({
+    rows = mergeFetchedHostFloorCatalog({
       previous: rows,
       fetched: projectHostSetupProjectionFromRepos(hostRepos),
       repos,
@@ -49,7 +49,7 @@ describe('project display name across host refreshes', () => {
       [REMOTE_HOST_ID, REMOTE_HOST_ID]
     ]) {
       const { projects } = foldHosts(repos, order)
-      expect(projects.map((project) => project.displayName)).toEqual(['My widget'])
+      expect(projects.map((floor) => floor.displayName)).toEqual(['My widget'])
     }
 
     const renamed = [repo('local-repo', 'Renamed', 'local'), repos[1]!]

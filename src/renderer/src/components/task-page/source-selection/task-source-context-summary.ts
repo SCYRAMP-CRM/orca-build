@@ -168,7 +168,7 @@ function getRepoBackedTaskSourceSummary(
         ? projectCountLabel(repoCount, t)
         : (identityLabels[0] ??
           contexts[0]?.accountLabel ??
-          t('auto.components.taskSourceContextSummary.selectedProject', 'Selected project'))
+          t('auto.components.taskSourceContextSummary.selectedProject', 'Selected floor'))
   const titleParts = [
     args.providerLabel,
     hostLabels.length > 0 ? hostTitlePart(formatLongList(hostLabels), t) : null,

@@ -5,12 +5,12 @@ import {
   fetchPairedServerCatalog,
   PairedServerCatalogCache,
   type PairedServerCatalog,
-  type ProjectCatalogRelayHosts
+  type FloorCatalogRelayHosts
 } from './mobile-relay-server-catalog-cache'
 import { RelayServerCatalogHostTracker } from './mobile-relay-server-catalog-listing'
 
 export { withinFetchBound } from './server-worktree-fetch'
-export type { ProjectCatalogRelayHosts } from './mobile-relay-server-catalog-cache'
+export type { FloorCatalogRelayHosts as ProjectCatalogRelayHosts } from './mobile-relay-server-catalog-cache'
 
 type FetchTarget = { host: DescribedRelayHost; fence: string; previous: PairedServerCatalog | null }
 
@@ -27,7 +27,7 @@ const IDLE_TEARDOWN_MS = 3 * 60_000
  * Reads return cached catalogs immediately without awaiting remote RPCs, while bounded, cancellable
  * background fetches warm/refresh and push coalesced notifications when catalogs populate or change.
  */
-export class MobileRelayServerProjectCatalogs {
+export class MobileRelayServerFloorCatalogs {
   private readonly cache = new PairedServerCatalogCache()
   private readonly refreshing = new Map<string, number>()
   private readonly inFlightAborts = new Set<AbortController>()
@@ -44,7 +44,7 @@ export class MobileRelayServerProjectCatalogs {
   private nextSeq = 0
 
   constructor(
-    private readonly hosts: ProjectCatalogRelayHosts,
+    private readonly hosts: FloorCatalogRelayHosts,
     hostLabelOverrides: () => ReadonlyMap<ExecutionHostId, string>,
     private readonly now: () => number = Date.now,
     private readonly ttlMs: number = CATALOG_CACHE_TTL_MS

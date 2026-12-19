@@ -369,9 +369,9 @@ it('does not cache a Claude stale-token check reading so a later switch within 3
     })
     installClaudeProfileRouter(router)
     const firstHome = router.accountHome('first')
-    const projects = join(firstHome, 'projects')
-    const transcriptPath = join(projects, 'session.jsonl')
-    mkdirSync(projects, { recursive: true })
+    const floors = join(firstHome, 'projects')
+    const transcriptPath = join(floors, 'session.jsonl')
+    mkdirSync(floors, { recursive: true })
     writeFileSync(transcriptPath, '{}\n')
     for (const id of ids) {
       const folder = router.accountHome(id)
@@ -385,7 +385,7 @@ it('does not cache a Claude stale-token check reading so a later switch within 3
         JSON.stringify({ claudeAiOauth: { accessToken: 'fixture-only' } })
       )
       if (id !== 'first') {
-        symlinkSync(projects, join(folder, 'projects'), 'junction')
+        symlinkSync(floors, join(folder, 'projects'), 'junction')
       }
     }
     vi.mocked(fetchInactiveClaudeAccountUsage).mockResolvedValue({

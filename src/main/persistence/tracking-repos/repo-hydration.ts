@@ -12,7 +12,7 @@ import { sanitizeAgentWorkspaceTrustDecision } from '../../../shared/agent-launc
 import {
   sanitizeForkSyncMode,
   sanitizeGitRemoteIdentity,
-  sanitizeRepoProjectHostSetupMethod,
+  sanitizeRepoFloorHostSetupMethod,
   sanitizeRepoUpstream
 } from './repo-sanitization'
 import {
@@ -35,7 +35,7 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
     gitRemoteIdentity: rawGitRemoteIdentity,
     sourceControlAi: rawSourceControlAi,
     workspaceCleanupPolicy: rawWorkspaceCleanupPolicy,
-    projectHostSetupMethod: rawProjectHostSetupMethod,
+    projectHostSetupMethod: rawFloorHostSetupMethod,
     forkSyncMode: rawForkSyncMode,
     agentWorkspaceTrust: rawAgentWorkspaceTrust,
     ghAccount: rawGhAccount,
@@ -50,7 +50,7 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
   const gitRemoteIdentity = sanitizeGitRemoteIdentity(rawGitRemoteIdentity)
   const sourceControlAi = normalizeRepoSourceControlAiOverrides(rawSourceControlAi)
   const workspaceCleanupPolicy = normalizeRepoWorkspaceCleanupPolicy(rawWorkspaceCleanupPolicy)
-  const projectHostSetupMethod = sanitizeRepoProjectHostSetupMethod(rawProjectHostSetupMethod)
+  const floorHostSetupMethod = sanitizeRepoFloorHostSetupMethod(rawFloorHostSetupMethod)
   const forkSyncMode = sanitizeForkSyncMode(rawForkSyncMode)
   const agentWorkspaceTrust = sanitizeAgentWorkspaceTrustDecision(rawAgentWorkspaceTrust)
   const ghAccount = normalizeGhAccountBinding(rawGhAccount)
@@ -77,7 +77,7 @@ export function hydrateRepo(repo: Repo, gitUsernameCache: ReadonlyMap<string, st
     ...(gitRemoteIdentity !== undefined ? { gitRemoteIdentity } : {}),
     ...(sourceControlAi !== undefined ? { sourceControlAi } : {}),
     ...(workspaceCleanupPolicy !== undefined ? { workspaceCleanupPolicy } : {}),
-    ...(projectHostSetupMethod !== undefined ? { projectHostSetupMethod } : {}),
+    ...(floorHostSetupMethod !== undefined ? { projectHostSetupMethod: floorHostSetupMethod } : {}),
     ...(forkSyncMode !== undefined ? { forkSyncMode } : {}),
     ...(agentWorkspaceTrust !== undefined ? { agentWorkspaceTrust } : {}),
     ...(ghAccount ? { ghAccount } : {}),

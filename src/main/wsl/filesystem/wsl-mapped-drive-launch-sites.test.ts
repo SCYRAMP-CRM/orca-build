@@ -149,7 +149,7 @@ describe('launch-time sites for a project on a WSL-mapped drive letter', () => {
       getSettings: () => ({ terminalWindowsShell: 'powershell.exe' }),
       resolveStartupCwd: (_id, cwd, fallback) =>
         cwd && (!fallback || fallback.directoryExists(cwd)) ? cwd : undefined,
-      projectRuntimeSource: { kind: 'sent', projectRuntime: undefined },
+      floorRuntimeSource: { kind: 'sent', projectRuntime: undefined },
       wslStartHold: { wslPassiveRestore: true, sessionId: 'session-1' }
     })
     await expect(target).rejects.toThrow(/orca-qa-own/)

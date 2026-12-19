@@ -45,7 +45,10 @@ export const BOT_TEMPLATES_RELEASES: readonly BotTemplate[] = [
     schedules: [],
     events: [],
     skills: ['release-notes-style'],
-    example: ['Draft for 1.5: 4 new, 9 fixed, 2 changed.', 'Biggest change: bots can share skills.']
+    example: [
+      'Draft for 1.5: 4 new, 9 fixed, 2 changed.',
+      'Biggest change: agents can share skills.'
+    ]
   },
   {
     id: 'ci-failures',
@@ -81,7 +84,7 @@ export const BOT_TEMPLATES_RELEASES: readonly BotTemplate[] = [
     ],
     skills: ['ci-failure-triage'],
     needsSetup:
-      'GitHub can’t filter failures by branch yet, so the bot looks at every failure in the repo and skips the ones that don’t matter. Each one costs a turn.',
+      'GitHub can’t filter failures by branch yet, so the agent looks at every failure in the repo and skips the ones that don’t matter. Each one costs a turn.',
     example: [
       '#4130 typecheck: a renamed export, two call sites missed. Fix is one commit.',
       'Flakiest this week: terminal-resize test, 4 of 30 runs.'

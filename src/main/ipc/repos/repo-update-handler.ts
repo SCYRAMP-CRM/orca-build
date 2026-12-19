@@ -27,7 +27,7 @@ import { normalizeDictationTerms } from '../../../shared/speech/dictation/dictat
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { notifyReposChanged } from './repos-changed-notification'
 import {
-  assertWslMoveProjectWritable,
+  assertWslMoveFloorWritable,
   isWslMoveSourceHost
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
@@ -83,7 +83,7 @@ export function registerRepoUpdateHandler(
       }
     ): Promise<Repo | null> => {
       if (isWslMoveSourceHost(args.hostId)) {
-        assertWslMoveProjectWritable(store, { repoId: args.repoId })
+        assertWslMoveFloorWritable(store, { repoId: args.repoId })
       }
       // Invalid preferences would silently resolve to auto; discard only the malformed field.
       const updates = { ...args.updates }
@@ -271,7 +271,7 @@ export function registerRepoUpdateHandler(
       }
       const write = (proven: Pick<Repo, 'folderUpgradeGitRootPath'>): Repo | null => {
         if (isWslMoveSourceHost(args.hostId)) {
-          assertWslMoveProjectWritable(store, { repoId: args.repoId })
+          assertWslMoveFloorWritable(store, { repoId: args.repoId })
         }
         return store.updateRepo(target, { ...updates, ...proven })
       }

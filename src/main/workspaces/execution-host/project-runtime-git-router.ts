@@ -10,8 +10,8 @@ import { win32 } from 'node:path'
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import {
-  buildProjectRuntimeGitRoutes,
-  type ProjectRuntimeGitRouterStore,
+  buildFloorRuntimeGitRoutes,
+  type FloorRuntimeGitRouterStore,
   type Route
 } from './project-runtime-git-routes'
 import {
@@ -32,12 +32,12 @@ import {
   wslDrivePathUnderRoots
 } from '../../wsl/filesystem/wsl-automount-root'
 
-export type { ProjectRuntimeGitRouterStore }
+export type { FloorRuntimeGitRouterStore as ProjectRuntimeGitRouterStore }
 
 /** The `.git` entry at or above a folder: a main checkout's directory or a worktree's link file. */
 export type DotGitReader = (folder: string) => { root: string; gitdir: string | null } | null
 
-export type ProjectRuntimeGitRouterFs = {
+export type FloorRuntimeGitRouterFs = {
   readDotGit: DotGitReader
   /** The real folder behind a symlink, junction or `subst` drive; null when it can't be read. */
   realpath: (folder: string) => string | null
@@ -45,28 +45,28 @@ export type ProjectRuntimeGitRouterFs = {
   automountRoots: () => readonly string[]
 }
 
-export type ProjectRuntimeGitRouter = LocalGitRuntimeRouter & {
+export type FloorRuntimeGitRouter = LocalGitRuntimeRouter & {
   /** Drops the table and every traced folder; the next lookup rebuilds from the store. */
   invalidate: () => void
   /** The distros the projects' Git runs in. */
   distros: () => string[]
 }
 
-export function createProjectRuntimeGitRouter(
-  store: ProjectRuntimeGitRouterStore,
-  fs: ProjectRuntimeGitRouterFs = {
+export function createFloorRuntimeGitRouter(
+  store: FloorRuntimeGitRouterStore,
+  fs: FloorRuntimeGitRouterFs = {
     readDotGit: readNearestDotGit,
     realpath: readRealpath,
     automountRoots: knownWslAutomountRoots
   }
-): ProjectRuntimeGitRouter {
+): FloorRuntimeGitRouter {
   let routes: Route[] | null = null
   // Bumped by each write, so a miss rebuilds the table at most once per write.
   let generation = 0
   let rebuiltForGeneration = -1
   // Each folder is traced once per write; the walk stats the disk, on the main thread.
   const traced = new Map<string, string | undefined>()
-  const table = (): Route[] => (routes ??= buildProjectRuntimeGitRoutes(store))
+  const table = (): Route[] => (routes ??= buildFloorRuntimeGitRoutes(store))
   const lookup = (folder: string): Route | undefined =>
     table().find(
       ({ root }) => folder === root || folder.startsWith(root.endsWith('/') ? root : `${root}/`)
@@ -193,8 +193,8 @@ const ROUTE_DOMAINS: ReadonlySet<string> = new Set([
  * Ships with WSL hosts (D1c): until then a WSL-runtime `C:\` project keeps today's mix, because
  * routing all of its Git through WSL is ~300x slower there before it can switch to Git for Windows.
  */
-export function installProjectRuntimeGitRouter(
-  store: ProjectRuntimeGitRouterStore & {
+export function installFloorRuntimeGitRouter(
+  store: FloorRuntimeGitRouterStore & {
     onStateWritten: (listener: (dirtyDomains: readonly string[] | undefined) => void) => () => void
   }
 ): void {
@@ -203,7 +203,7 @@ export function installProjectRuntimeGitRouter(
     setBackgroundWslGitGate(null)
     return
   }
-  const router = createProjectRuntimeGitRouter(store)
+  const router = createFloorRuntimeGitRouter(store)
   // Stage 1 is opt-in: with the WSL hosts setting off, Git runs exactly as before D1c.
   const optedIn = (): boolean => wslHostsOptedIn(store.getSettings())
   const applyOptIn = (): void => {

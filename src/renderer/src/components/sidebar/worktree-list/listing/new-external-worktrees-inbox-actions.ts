@@ -20,10 +20,10 @@ type NewExternalWorktreesInboxActionDeps = {
   projectId: string
   repo: Pick<Repo, 'externalWorktreeInboxBaselinePaths' | 'importedExternalWorktreePaths'>
   worktreePaths: readonly string[]
-  setInboxState: (projectId: string, state: NewExternalWorktreesInboxActionState | null) => void
-  updateRepo: (projectId: string, updates: RepoExternalWorktreeInboxUpdate) => Promise<boolean>
+  setInboxState: (floorId: string, state: NewExternalWorktreesInboxActionState | null) => void
+  updateRepo: (floorId: string, updates: RepoExternalWorktreeInboxUpdate) => Promise<boolean>
   fetchWorktrees: (
-    projectId: string,
+    floorId: string,
     options?: { requireAuthoritative?: boolean }
   ) => Promise<boolean>
 }

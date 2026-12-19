@@ -1,5 +1,5 @@
 import { isWorktreeRetiredByRemoval } from '../../../../shared/worktree/removal/removal-visibility'
-import type { ProjectGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
+import type { FloorGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
 import {
   getRepoDisplayLabelKey,
   getRepoDisplayLabelsByPath
@@ -10,7 +10,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { withoutHiddenRepos } from '../../../../shared/project/catalog/hidden-projects'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -62,7 +62,7 @@ export type PaletteFilterModel = {
   hosts: readonly PaletteFilterOption[]
   repositories: readonly PaletteFilterOption[]
   /** Repository IDs represented by each project row in the sidebar grouping. */
-  repoIdsByProjectKey: ReadonlyMap<string, readonly string[]>
+  repoIdsByFloorKey: ReadonlyMap<string, readonly string[]>
   /** Every execution host that owns a repository ID. */
   hostIdsByRepoId: ReadonlyMap<string, ReadonlySet<ExecutionHostId>>
   /** Same last-row-wins repository index used by the sidebar. */
@@ -101,25 +101,25 @@ export function resolveWorktreeFilterHostId(
   return getWorktreeExecutionHostId(worktree, repoById.get(worktree.repoId), defaultHostId)
 }
 
-function buildRepoIdsByProjectKey(
+function buildRepoIdsByFloorKey(
   repos: readonly Repo[],
   repoById: Map<string, Repo>,
   grouping: ProjectGroupingModel
 ): Map<string, string[]> {
-  const repoIdsByProjectKey = new Map<string, string[]>()
+  const repoIdsByFloorKey = new Map<string, string[]>()
   for (const repo of repos) {
     const target = getProjectHeaderRevealTarget(repo.id, repoById, grouping)
     if (!target.repo) {
       continue
     }
-    const repoIds = repoIdsByProjectKey.get(target.key)
+    const repoIds = repoIdsByFloorKey.get(target.key)
     if (repoIds) {
       repoIds.push(repo.id)
     } else {
-      repoIdsByProjectKey.set(target.key, [repo.id])
+      repoIdsByFloorKey.set(target.key, [repo.id])
     }
   }
-  return repoIdsByProjectKey
+  return repoIdsByFloorKey
 }
 
 export function buildPaletteFilterModel({
@@ -134,14 +134,14 @@ export function buildPaletteFilterModel({
   repos: readonly Repo[]
   worktrees: readonly Worktree[]
   hostOptions: readonly SidebarHostOption[]
-  projects: readonly Project[]
-  projectHostSetups: readonly ProjectHostSetup[]
-  groupingSettings?: ProjectGroupingSettings
+  projects: readonly Floor[]
+  projectHostSetups: readonly FloorHostSetup[]
+  groupingSettings?: FloorGroupingSettings
   defaultHostId?: ExecutionHostId
 }): PaletteFilterModel {
   const repoById = new Map(repos.map((repo) => [repo.id, repo]))
   const hostIdsByRepoId = buildRepoHostIndex(repos, defaultHostId)
-  const repoIdsByProjectKey = buildRepoIdsByProjectKey([...repoById.values()], repoById, {
+  const repoIdsByFloorKey = buildRepoIdsByFloorKey([...repoById.values()], repoById, {
     projects,
     projectHostSetups,
     groupingSettings
@@ -200,7 +200,7 @@ export function buildPaletteFilterModel({
   return {
     hosts,
     repositories,
-    repoIdsByProjectKey,
+    repoIdsByFloorKey,
     hostIdsByRepoId,
     repoById,
     defaultHostId,

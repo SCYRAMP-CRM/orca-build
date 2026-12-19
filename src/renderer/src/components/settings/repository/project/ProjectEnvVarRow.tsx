@@ -3,9 +3,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
-import { ProjectKeyValueRow } from './ProjectKeyValueRow'
+import { FloorKeyValueRow } from './ProjectKeyValueRow'
 
-type ProjectEnvVarRowProps = {
+type FloorEnvVarRowProps = {
   envKey: string
   value: string
   isEditing: boolean
@@ -19,7 +19,7 @@ type ProjectEnvVarRowProps = {
   onRemove: () => void
 }
 
-export function ProjectEnvVarRow({
+export function FloorEnvVarRow({
   envKey,
   value,
   isEditing,
@@ -31,11 +31,11 @@ export function ProjectEnvVarRow({
   onCancelEdit,
   onSaveEdit,
   onRemove
-}: ProjectEnvVarRowProps): React.JSX.Element {
+}: FloorEnvVarRowProps): React.JSX.Element {
   const t = useTranslate()
 
   return (
-    <ProjectKeyValueRow
+    <FloorKeyValueRow
       label={
         <span className="block truncate font-mono text-sm text-foreground" title={envKey}>
           {envKey}

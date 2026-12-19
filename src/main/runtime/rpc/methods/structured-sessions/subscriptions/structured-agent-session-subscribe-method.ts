@@ -47,10 +47,10 @@ export const STRUCTURED_AGENT_SESSION_SUBSCRIBE_METHOD = defineStreamingMethod({
     if (stream.isClosed()) {
       return
     }
-    const projectBackgroundTasks = backgroundTaskSubscriberProjection(ctx)
+    const floorBackgroundTasks = backgroundTaskSubscriberProjection(ctx)
     // Resolve once registered; the opening snapshot follows on the stream. A racing close disposes it.
     dispose = await host.subscribe({
-      ...(projectBackgroundTasks ? { projectBackgroundTasks } : {}),
+      ...(floorBackgroundTasks ? { projectBackgroundTasks: floorBackgroundTasks } : {}),
       commandsOnRequest: clientRequestsCommands(ctx),
       readsCurrentRequests: clientReadsCurrentRequests(ctx),
       id: subscriptionId,

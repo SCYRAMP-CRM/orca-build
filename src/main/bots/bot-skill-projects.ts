@@ -3,7 +3,7 @@
 import { lstat, mkdir, open, readdir, realpath, rm, symlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Bot } from '../../shared/bot-types'
-import type { BotSkillProjectView } from '../../shared/bots/bot-skill-projects'
+import type { BotSkillFloorView } from '../../shared/bots/bot-skill-projects'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
@@ -13,7 +13,7 @@ import { skillDirectoryMaxDepth } from '../../shared/skills/discovery/skill-disc
 import { declaredSkillMetadata } from '../../shared/skills/discovery/skill-metadata'
 import { findSkillFiles } from '../skills/discovery/skill-root-file-walk'
 import type {
-  LinkedProjectSkill,
+  LinkedFloorSkill,
   LinkedSkillListing,
   LinkedSkills
 } from '../native-chat/native-chat-skill-roots'
@@ -26,9 +26,9 @@ const SKILL_FOLDERS = ['.agents', '.claude'] as const
 const MAX_SKILL_FILE_BYTES = 256 * 1024
 
 /** An admitted skill, with the real folder its link in Orca's folder points to. */
-export type ScannedSkill = LinkedProjectSkill & { folder: string }
+export type ScannedSkill = LinkedFloorSkill & { folder: string }
 
-type ScannedProject = { skillsDir: string; skills: ScannedSkill[] }
+type ScannedFloor = { skillsDir: string; skills: ScannedSkill[] }
 
 /** A file's text, up to the cap; null when it can't be read. */
 async function readCapped(path: string): Promise<string | null> {
@@ -85,10 +85,10 @@ export async function scanSkillsFolder(
 }
 
 /** The project's skills from .agents/skills, else .claude/skills; null when it has none. */
-export async function scanSkillProject(
+export async function scanSkillFloor(
   repoPath: string,
   signal?: AbortSignal
-): Promise<ScannedProject | null> {
+): Promise<ScannedFloor | null> {
   for (const folder of SKILL_FOLDERS) {
     const skillsDir = join(repoPath, folder, 'skills')
     const skills = await scanSkillsFolder(skillsDir, signal)
@@ -176,7 +176,7 @@ function isLocalRepo(repo: Repo): boolean {
 }
 
 /** These linked projects that are on this host, the only ones a bot loads skills from. */
-export function localSkillProjects(ids: readonly string[], repos: readonly Repo[]): Repo[] {
+export function localSkillFloors(ids: readonly string[], repos: readonly Repo[]): Repo[] {
   return ids.flatMap((id) => {
     const repo = repos.find((entry) => entry.id === id)
     return repo && isLocalRepo(repo) ? [repo] : []
@@ -184,21 +184,21 @@ export function localSkillProjects(ids: readonly string[], repos: readonly Repo[
 }
 
 /** These linked projects on this host that have skills, scanned in place. */
-async function scanLinkedProjects(
+async function scanLinkedFloors(
   ids: readonly string[],
   repos: readonly Repo[],
   disabledSkills?: ReadonlySet<string>
 ): Promise<{ repo: Repo; skills: ScannedSkill[] }[]> {
   const scanned = await Promise.all(
-    localSkillProjects(ids, repos).map(async (repo) => {
-      const project = await scanSkillProject(repo.path)
-      if (!project) {
+    localSkillFloors(ids, repos).map(async (repo) => {
+      const floor = await scanSkillFloor(repo.path)
+      if (!floor) {
         return []
       }
       const skills =
         disabledSkills && disabledSkills.size > 0
-          ? project.skills.filter((skill) => !disabledSkills.has(skill.name))
-          : project.skills
+          ? floor.skills.filter((skill) => !disabledSkills.has(skill.name))
+          : floor.skills
       return skills.length > 0 ? [{ repo, skills }] : []
     })
   )
@@ -211,7 +211,7 @@ export async function linkedSkillListing(
   repos: readonly Repo[],
   disabledSkills?: ReadonlySet<string>
 ): Promise<LinkedSkillListing[]> {
-  return (await scanLinkedProjects(ids, repos, disabledSkills)).map(({ repo, skills }) => ({
+  return (await scanLinkedFloors(ids, repos, disabledSkills)).map(({ repo, skills }) => ({
     name: repo.displayName,
     skills: skills.map(({ folder: _folder, ...skill }) => skill)
   }))
@@ -224,7 +224,7 @@ export async function linkedSkillListing(
  * instructions. Kept in place, so a running Claude or Codex loads a linked project's skills, and
  * drops an unlinked one's, without a restart.
  */
-export async function linkedSkillProjects(
+export async function linkedSkillFloors(
   bot: Pick<Bot, 'skillProjects'>,
   repos: readonly Repo[],
   folder: string,
@@ -232,11 +232,11 @@ export async function linkedSkillProjects(
 ): Promise<LinkedSkills> {
   // Rejects when the folder can't be brought up to date, so no caller takes a partial list.
   const scanned = await serialized(folder, async () => {
-    const projects = await scanLinkedProjects(bot.skillProjects ?? [], repos, disabledSkills)
-    const links = skillLinks(projects.flatMap((project) => project.skills))
+    const floors = await scanLinkedFloors(bot.skillProjects ?? [], repos, disabledSkills)
+    const links = skillLinks(floors.flatMap((floor) => floor.skills))
     await syncLinks(join(folder, 'skills'), links)
     await syncLinks(join(folder, '.claude', 'skills'), links)
-    return projects
+    return floors
   })
   return {
     root: { skillsRoot: join(folder, 'skills'), pluginDir: folder, linksOut: true },
@@ -255,7 +255,7 @@ export function relinkBotSkills(
   repos: readonly Repo[],
   disabledSkills?: ReadonlySet<string>
 ): Promise<void> {
-  return linkedSkillProjects(bot, repos, botLinkedSkillsFolder(bot.id), disabledSkills)
+  return linkedSkillFloors(bot, repos, botLinkedSkillsFolder(bot.id), disabledSkills)
     .then(
       () => {},
       (error: unknown) => {
@@ -272,12 +272,12 @@ export function relinkBotSkills(
 }
 
 /** Projects as Settings shows them, from the same scan a chat's launch uses. */
-export async function botSkillProjectViews(
+export async function botSkillFloorViews(
   repoIds: readonly string[],
   repos: readonly Repo[]
-): Promise<BotSkillProjectView[]> {
+): Promise<BotSkillFloorView[]> {
   return Promise.all(
-    repoIds.map(async (repoId): Promise<BotSkillProjectView> => {
+    repoIds.map(async (repoId): Promise<BotSkillFloorView> => {
       const repo = repos.find((entry) => entry.id === repoId)
       if (!repo) {
         return { repoId, name: repoId, status: 'missing', skillsDir: null, skills: [] }
@@ -285,7 +285,7 @@ export async function botSkillProjectViews(
       if (!isLocalRepo(repo)) {
         return { repoId, name: repo.displayName, status: 'remote', skillsDir: null, skills: [] }
       }
-      const scanned = await scanSkillProject(repo.path)
+      const scanned = await scanSkillFloor(repo.path)
       return {
         repoId,
         name: repo.displayName,

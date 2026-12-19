@@ -14,7 +14,7 @@ import type { OrcaRuntimeWithPreservedBranchCleanup as HostServices } from './ru
 
 import type { RuntimeEdgeCommandSurface } from './runtime-edge-command-controller'
 import type { OrcaRuntimeWithListManagedWorktrees as ListManagedWorktrees } from '../workspaces/managed-workspace-operations'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import { OrcaRuntimeWithBotSessionHost } from '../orca-runtime-bot-session-host'
 
 import type { RuntimeStore } from './runtime-store-contract'
@@ -112,7 +112,7 @@ export abstract class OrcaRuntimeWithStateFields extends OrcaRuntimeWithBotSessi
   ): ReturnType<ListManagedWorktrees['showManagedWorktree']>
   abstract resolveProjectRuntimeForWorktree(
     worktreeId: string | null | undefined
-  ): ProjectExecutionRuntimeResolution | undefined
+  ): FloorExecutionRuntimeResolution | undefined
   protected abstract ensureNativeWindowsConptyDa1Override(ptyId: string): void
 
   readonly getSetupTerminalTitle: () => string

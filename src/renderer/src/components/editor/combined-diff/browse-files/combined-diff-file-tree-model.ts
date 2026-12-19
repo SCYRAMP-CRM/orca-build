@@ -111,14 +111,14 @@ export function getViewedCombinedDiffTreeVisibility({
     fileCount: number
   }
 
-  const projectVisibleTree = (node: CombinedDiffTreeNode): VisibleTreeNode | null => {
+  const floorVisibleTree = (node: CombinedDiffTreeNode): VisibleTreeNode | null => {
     if (node.type === 'file') {
       return viewedSectionKeys.has(getCombinedDiffFileTreeSectionKey(mode, node.entry))
         ? null
         : { source: node, children: [], fileCount: 1 }
     }
     const children = node.children
-      .map((child) => projectVisibleTree(child as CombinedDiffTreeNode))
+      .map((child) => floorVisibleTree(child as CombinedDiffTreeNode))
       .filter((child): child is VisibleTreeNode => child !== null)
     if (children.length === 0) {
       return null
@@ -171,7 +171,7 @@ export function getViewedCombinedDiffTreeVisibility({
 
   let visibleFileCount = 0
   for (const root of roots) {
-    const projected = projectVisibleTree(root)
+    const projected = floorVisibleTree(root)
     if (!projected) {
       continue
     }

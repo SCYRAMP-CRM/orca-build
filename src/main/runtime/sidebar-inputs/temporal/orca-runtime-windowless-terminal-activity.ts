@@ -18,8 +18,8 @@ import {
 } from '../../../agent-hooks/observations/agent-transition-detector'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
 import {
-  isWslMoveProjectBlocked,
-  wslMoveProjectRefForWorkspace
+  isWslMoveFloorBlocked,
+  wslMoveFloorRefForWorkspace
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { isOwnerPty } from '../../terminal/records/pty-audience'
 
@@ -109,9 +109,9 @@ export abstract class OrcaRuntimeWithWindowlessTerminalActivity extends OrcaRunt
     // A WSL move freezes only this machine's projects.
     if (
       !workspace.sshHostId &&
-      isWslMoveProjectBlocked(
+      isWslMoveFloorBlocked(
         this.store ?? undefined,
-        wslMoveProjectRefForWorkspace(workspace.worktreeId)
+        wslMoveFloorRefForWorkspace(workspace.worktreeId)
       )
     ) {
       return

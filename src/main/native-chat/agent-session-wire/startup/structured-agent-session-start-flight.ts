@@ -102,7 +102,7 @@ export class StructuredAgentSessionStartFlights {
     return this.get(sessionId)?.children?.some((owned) => sameProviderChild(owned, child)) === true
   }
 
-  projectsStarting(sessionId: string): boolean {
+  floorsStarting(sessionId: string): boolean {
     const flight = this.get(sessionId)
     return !!flight?.children?.length && !flight.signal?.aborted
   }

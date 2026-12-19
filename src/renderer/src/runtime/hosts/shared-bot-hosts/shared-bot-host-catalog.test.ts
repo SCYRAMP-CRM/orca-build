@@ -17,16 +17,16 @@ import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/e
 import { useAppStore } from '@/store'
 import { resolveNativeChatRuntimeSessionAttachmentOwner } from '@/components/native-chat/attachments/uploads/native-chat-attachment-owner'
 import {
-  everyUserProjectHidden,
-  indexHiddenProjects,
+  everyUserFloorHidden,
+  indexHiddenFloors,
   isRepoHidden,
-  isRepoHiddenFromProjects,
+  isRepoHiddenFromFloors,
   pickerRepos,
   userManagedRepos
 } from '../../../../../shared/project/catalog/hidden-projects'
 import { buildExecutionHostRegistry } from '../../../../../shared/execution-host/execution-host-registry'
 import { followSharedHostsInRepoCatalog } from '@/store/repos/shared-host-repo-catalog'
-import { setProjectHidden } from '@/components/sidebar/hidden-projects/set-project-hidden'
+import { setFloorHidden } from '@/components/sidebar/hidden-projects/set-project-hidden'
 import { loadRuntimeHostCatalogs } from '@/store/host-catalog/host-catalog-fence'
 import { getRuntimeClientEventEnvironmentIds } from '@/hooks/ipc-events/runtime-events/runtime-environment-subscription-selection'
 import { getReachableRuntimeSessionMirrorTargets } from '../../web-session-tabs-sync/subscriptions/runtime-session-mirror-targets'
@@ -221,11 +221,11 @@ describe('a shared agent’s chats in this window', () => {
     const local = { ...shared, id: 'repo-2', executionHostId: 'local' as const }
     const repos = [shared, local]
     // The one selector: on a shared host, not by the user's own Hide toggle.
-    expect(isRepoHiddenFromProjects(shared)).toBe(true)
+    expect(isRepoHiddenFromFloors(shared)).toBe(true)
     expect(isRepoHidden(shared)).toBe(false)
-    expect(isRepoHiddenFromProjects(local)).toBe(false)
+    expect(isRepoHiddenFromFloors(local)).toBe(false)
     // Projects lists and pickers read it.
-    const hidden = indexHiddenProjects(repos, 'local')
+    const hidden = indexHiddenFloors(repos, 'local')
     expect(hidden.isRowHidden({ repoId: 'repo-1', hostId: shared.executionHostId })).toBe(true)
     expect(hidden.isRowHidden({ repoId: 'repo-2', hostId: 'local' })).toBe(false)
     expect(pickerRepos(repos)).toEqual([local])
@@ -235,11 +235,11 @@ describe('a shared agent’s chats in this window', () => {
     const updateRepo = vi.fn(async () => true)
     useAppStore.setState({ updateRepo })
     const both = { ...shared, executionHostId: 'local' as const }
-    await expect(setProjectHidden([shared, both], true, 'proj')).resolves.toBe(true)
+    await expect(setFloorHidden([shared, both], true, 'proj')).resolves.toBe(true)
     expect(updateRepo).toHaveBeenCalledTimes(1)
     expect(updateRepo).toHaveBeenCalledWith('repo-1', expect.anything(), { hostId: 'local' })
     // No "every project is hidden" for a user with none of their own.
-    expect(everyUserProjectHidden([shared])).toBe(false)
+    expect(everyUserFloorHidden([shared])).toBe(false)
     // Nor is the host one of this user's hosts.
     expect(
       buildExecutionHostRegistry({
@@ -327,7 +327,7 @@ it('drops an ended share’s repos where the share ends, and republishes the cat
   // A share arriving republishes it, so every reader keyed on it re-reads which hosts are kept out.
   push({ hosts: [HOST, { ...HOST, environmentId: 'env-2', shareId: 'share-2' }], sharing: true })
   expect(useAppStore.getState().repos).not.toBe(before)
-  expect(isRepoHiddenFromProjects(shared)).toBe(true)
+  expect(isRepoHiddenFromFloors(shared)).toBe(true)
   push({ hosts: [HOST], sharing: true })
   // The share ends: its host's repos go, so nothing of it reaches Projects or settings.
   push({ hosts: [], sharing: true })

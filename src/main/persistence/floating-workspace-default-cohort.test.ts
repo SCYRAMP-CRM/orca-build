@@ -19,8 +19,8 @@ import {
 } from './profile-state/offline-access/profile-state-offline-settings'
 import { initializeNewOrcaProfileState } from '../orca-profiles/storage/new-profile-state'
 import { getOrcaProfileDataFile } from '../orca-profiles/profile-storage-paths'
-import { migrateProfileProjectTransferParticipant } from '../orca-profiles/project-transfer/profile-project-transfer-migration'
-import { normalizeProfileProjectState } from '../orca-profiles/project-transfer/profile-project-state-file'
+import { migrateProfileFloorTransferParticipant } from '../orca-profiles/project-transfer/profile-project-transfer-migration'
+import { normalizeProfileFloorState } from '../orca-profiles/project-transfer/profile-project-state-file'
 import { sanitizeRendererSettingsUpdate } from '../ipc/settings/renderer-settings-update'
 import { openProfileStateDatabase } from './profile-state/database/profile-state-database'
 import { ProfileStateRevisionConflictError } from './profile-state/documents/profile-state-document-validation'
@@ -293,16 +293,15 @@ describe('floating workspace default cohort', () => {
   })
 
   it('seeds a project-transfer target that has no state or only telemetry', () => {
-    migrateProfileProjectTransferParticipant('target', testState.dir, {
-      state: normalizeProfileProjectState({})
+    migrateProfileFloorTransferParticipant('target', testState.dir, {
+      state: normalizeProfileFloorState({})
     })
     const target = readPersistedState(getOrcaProfileDataFile('target', testState.dir), 'target')
     expect(target.settings.floatingWorkspaceInSettings).toBe(false)
     expect(target.settings.floatingTerminalEnabled).toBe(false)
 
     // Inactive-profile JSON arrives untyped, exactly as the transfer reader parses it.
-    const fromJson = (root: unknown) =>
-      normalizeProfileProjectState(JSON.parse(JSON.stringify(root)))
+    const fromJson = (root: unknown) => normalizeProfileFloorState(JSON.parse(JSON.stringify(root)))
     expect(fromJson(TELEMETRY_ONLY).settings.floatingWorkspaceInSettings).toBe(false)
     expect(
       fromJson({ ...TELEMETRY_ONLY, repos: [makeRepo()] }).settings.floatingWorkspaceInSettings

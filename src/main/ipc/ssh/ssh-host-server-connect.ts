@@ -1,7 +1,7 @@
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import type {
   SshConnectionState,
-  SshManagedServerLinkedProject,
+  SshManagedServerLinkedFloor,
   SshManagedServerStatus,
   SshManagedServerServingNote,
   SshManagedServerUpdateNote,
@@ -76,7 +76,7 @@ export function publishManagedServerConnect(
   environmentId: string,
   update?: SshManagedServerUpdateNote,
   serving?: SshManagedServerServingNote,
-  linked?: SshManagedServerLinkedProject[],
+  linked?: SshManagedServerLinkedFloor[],
   automationsLeftDisabled?: number
 ): SshConnectionState {
   const managedServer = {

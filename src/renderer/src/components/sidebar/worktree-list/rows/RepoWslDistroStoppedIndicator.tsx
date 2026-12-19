@@ -7,7 +7,7 @@ import { useAppStore } from '@/store/index'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { DetectedWorktreeListResult } from '../../../../../../shared/worktree/types'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import {
   handleRepoHeaderActionPointerDown,
   stopRepoHeaderKeyboardToggle
@@ -45,7 +45,7 @@ export function RepoWslDistroStoppedIndicator({
   const startAndScan = async (): Promise<void> => {
     if (hostEnvironmentId) {
       // The host's own start boots the distro, reconnects and reloads its projects.
-      await startWslHostAndReloadProjects(hostEnvironmentId)
+      await startWslHostAndReloadFloors(hostEnvironmentId)
       return
     }
     // Local path: the scan may start the distro; a failed start still re-lists.
@@ -99,7 +99,7 @@ export function RepoWslDistroStoppedIndicator({
               <div className="text-muted-foreground">
                 {t(
                   'auto.components.sidebar.RepoScanUnavailableIndicator.wslHostStoppedHint',
-                  'Orca reconnects to this project’s WSL host once the distro runs. Click the icon to start it.'
+                  'Orca reconnects to this floor’s WSL host once the distro runs. Click the icon to start it.'
                 )}
               </div>
             ) : (

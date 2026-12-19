@@ -21,8 +21,8 @@ import {
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { getRepositoryIconSectionId } from '@/components/settings/repository/repository-settings-targets'
-import { WslMoveProjectMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { WslMoveFloorMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type {
   Repo,
   WorktreeVisibilityDefaults
@@ -33,9 +33,9 @@ import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
 } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
-import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
+import { setFloorHidden } from '../../hidden-projects/set-project-hidden'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
-import type { RepoHeaderProjectActions } from './repo-header-project-actions'
+import type { RepoHeaderFloorActions } from './repo-header-project-actions'
 
 function getWorktreeVisibilityMenuLabel(
   repo: Repo,
@@ -58,7 +58,7 @@ function getWorktreeVisibilityMenuLabel(
       )
 }
 
-export function RepoHeaderProjectActionsMenuContent({
+export function RepoHeaderFloorActionsMenuContent({
   repo,
   hostRepos,
   label,
@@ -68,8 +68,8 @@ export function RepoHeaderProjectActionsMenuContent({
   repo: Repo
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
-  projectGroups: readonly ProjectGroup[]
-  actions: RepoHeaderProjectActions
+  projectGroups: readonly FloorGroup[]
+  actions: RepoHeaderFloorActions
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -87,13 +87,13 @@ export function RepoHeaderProjectActionsMenuContent({
     >
       <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
         <SlidersHorizontal className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}
+        {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Floor Settings')}
       </DropdownMenuItem>
       <DropdownMenuItem
         onSelect={() => actions.onOpenRepoSettings(repo.id, getRepositoryIconSectionId(repo.id))}
       >
         <Shapes className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.e82d3589a1', 'Change Project Icon')}
+        {t('auto.components.sidebar.WorktreeList.e82d3589a1', 'Change Floor Icon')}
       </DropdownMenuItem>
       {isGitRepoKind(repo) ? (
         <DropdownMenuItem onSelect={() => actions.onOpenWorktreeVisibility(repo)}>
@@ -104,7 +104,7 @@ export function RepoHeaderProjectActionsMenuContent({
       <DropdownMenuItem onSelect={() => actions.onCreateGroupFromRepo(repo)}>
         {/* Not FolderPlus: that now means "Add project" in the sidebar header above. */}
         <FolderTree className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.cbfd565f83', 'New group from project')}
+        {t('auto.components.sidebar.WorktreeList.cbfd565f83', 'New group from floor')}
       </DropdownMenuItem>
       {projectGroups.length > 0 ? (
         <DropdownMenuSub>
@@ -117,7 +117,7 @@ export function RepoHeaderProjectActionsMenuContent({
               <DropdownMenuItem
                 key={group.id}
                 disabled={repo.projectGroupId === group.id}
-                onSelect={() => actions.onMoveProjectToGroup(repo, group.id)}
+                onSelect={() => actions.onMoveFloorToGroup(repo, group.id)}
               >
                 <span className="max-w-48 truncate">{group.name}</span>
               </DropdownMenuItem>
@@ -126,24 +126,24 @@ export function RepoHeaderProjectActionsMenuContent({
         </DropdownMenuSub>
       ) : null}
       {repo.projectGroupId ? (
-        <DropdownMenuItem onSelect={() => actions.onRemoveProjectFromGroup(repo)}>
+        <DropdownMenuItem onSelect={() => actions.onRemoveFloorFromGroup(repo)}>
           <CircleX className="size-3.5" />
           {t('auto.components.sidebar.WorktreeList.64e55f7f01', 'Remove from group')}
         </DropdownMenuItem>
       ) : null}
-      <WslMoveProjectMenuItem repo={repo} />
+      <WslMoveFloorMenuItem repo={repo} />
       <DropdownMenuSeparator />
       <DropdownMenuItem
         onSelect={() =>
-          void setProjectHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
+          void setFloorHidden(hostRepos ? [...hostRepos.values()] : [repo], true, label)
         }
       >
         <EyeOff className="size-3.5" />
         {t('sidebar.hiddenProjects.hideFromSidebar', 'Hide from Sidebar')}
       </DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemoveProject(repo)}>
+      <DropdownMenuItem variant="destructive" onSelect={() => actions.onRemoveFloor(repo)}>
         <Trash2 className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeList.c83968f87f', 'Remove Project')}
+        {t('auto.components.sidebar.WorktreeList.c83968f87f', 'Remove Floor')}
       </DropdownMenuItem>
     </DropdownMenuContent>
   )

@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { WslBridgeOfflineIndicator } from '@/components/wsl-move/WslBridgeOfflineIndicator'
 import { wslBridgeOfflineFolderGroupRows } from '@/components/wsl-move/wsl-bridge-offline'
 import { useWslBridgeOfflineDistro } from '@/components/wsl-move/use-wsl-bridge-offline-distro'
@@ -17,7 +17,7 @@ export function FolderGroupWslBridgeOfflineIndicator({
   hostId,
   onDelete
 }: {
-  group: ProjectGroup | null
+  group: FloorGroup | null
   label: string
   hostId?: ExecutionHostId
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void

@@ -203,7 +203,7 @@ export function scopeLabel(
   t: Translate = translate
 ): string {
   const labels: Record<string, string> = {
-    repo: t('components.native-chat.composer.skillScopeProject', 'Project'),
+    repo: t('components.native-chat.composer.skillScopeProject', 'Floor'),
     home: t('components.native-chat.composer.skillScopePersonal', 'Personal'),
     bundled: t('components.native-chat.composer.skillScopeBuiltIn', 'Built-in'),
     plugin: t('components.native-chat.composer.skillScopePlugin', 'Plugin')

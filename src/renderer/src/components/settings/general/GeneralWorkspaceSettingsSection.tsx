@@ -64,7 +64,7 @@ export function GeneralWorkspaceSettingsSection({
           <WorkspaceDirectorySetting settings={settings} updateSettings={updateSettings} />
           <SearchableSetting
             id={GENERAL_SETTING_ANCHORS.nesting}
-            title={t('settings.general.folder.perProject', 'Folder per project')}
+            title={t('settings.general.folder.perProject', 'Folder per floor')}
             description={t(
               'auto.components.settings.GeneralWorkspaceSettingsSection.4fbf910ded',
               'Create workspaces inside a repo-named subfolder.'
@@ -81,7 +81,7 @@ export function GeneralWorkspaceSettingsSection({
             ]}
           >
             <SettingsSwitchRow
-              label={t('settings.general.folder.perProject', 'Folder per project')}
+              label={t('settings.general.folder.perProject', 'Folder per floor')}
               description={
                 nestWorkspaces.setting.state === 'unsupported'
                   ? getHostSettingUnsupportedNote(hostLabel, t)

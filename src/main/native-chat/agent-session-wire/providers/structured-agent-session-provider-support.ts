@@ -4,6 +4,7 @@ import type {
 } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter } from './structured-agent-session-adapter'
 import type { StructuredAgentRegistry } from './structured-agent-registry'
+import type { AgentChatAccessDeps } from '../host/structured-agent-session-reveal'
 import { agentPinsAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 
 export function adapterSupportsCreate(
@@ -48,13 +49,14 @@ export function agentDrivesSession(
 
 /** Share launch support checks with restart/retry offers; stored history needs no adapter. */
 export function hostCanStartRecord(
-  deps: {
+  deps: AgentChatAccessDeps & {
     adapter: StructuredAgentSessionAdapter
     agents: Pick<StructuredAgentRegistry, 'definition'>
   },
   record: AgentSessionRecord
 ): boolean {
   return (
+    !deps.agentChats?.retired(record.sessionId) &&
     adapterSupportsCreateIfDeclared(deps.adapter, record.location, record.provider) &&
     agentDrivesSession(deps.agents, record)
   )

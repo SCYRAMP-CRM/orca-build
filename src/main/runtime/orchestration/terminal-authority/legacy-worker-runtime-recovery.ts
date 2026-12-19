@@ -65,7 +65,7 @@ export abstract class LegacyWorkerRuntimeRecovery extends RuntimeWorkspaceSessio
         )
         launch.start(deps)
         if (deps) {
-          const projectRecovered = <T>(
+          const floorRecovered = <T>(
             promise: Promise<T>,
             extract: (value: T) => Iterable<string>,
             label: string
@@ -81,8 +81,8 @@ export abstract class LegacyWorkerRuntimeRecovery extends RuntimeWorkspaceSessio
                 console.warn(`[agent-session] projecting ${label} restart chats failed`, error)
               })
           }
-          projectRecovered(launch.taken, (rows) => rows.map((row) => row.sessionId), 'reserved')
-          projectRecovered(
+          floorRecovered(launch.taken, (rows) => rows.map((row) => row.sessionId), 'reserved')
+          floorRecovered(
             launch.continued,
             (settled) =>
               new Set([

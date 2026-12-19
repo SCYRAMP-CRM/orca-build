@@ -37,15 +37,15 @@ function lookup<T>(
   state: AppState,
   getRawEntry: (state: AppState) => Entry<T> | undefined,
   read: (signal?: AbortSignal) => Promise<T | null>,
-  project: (value: T) => WorkspaceReferenceDetails | null
+  floor: (value: T) => WorkspaceReferenceDetails | null
 ) {
   const entry = getRawEntry(state)
   return {
     getRawEntry,
-    getEntry: () => entry && { ...entry, data: entry.data && project(entry.data) },
+    getEntry: () => entry && { ...entry, data: entry.data && floor(entry.data) },
     read: async (signal?: AbortSignal) => {
       const value = await read(signal)
-      return value && project(value)
+      return value && floor(value)
     }
   }
 }

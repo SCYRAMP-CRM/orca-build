@@ -98,7 +98,7 @@ export function WslMoveProgressBody({
               : current > 0
                 ? t(
                     'wslMove.progress.readOnly',
-                    'These projects are read-only while they move. You can cancel until the switch starts.'
+                    'These floors are read-only while they move. You can cancel until the switch starts.'
                   )
                 : t(
                     'wslMove.progress.cancelUntilSwitch',

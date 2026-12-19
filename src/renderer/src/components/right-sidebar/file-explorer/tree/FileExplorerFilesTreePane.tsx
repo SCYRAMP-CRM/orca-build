@@ -10,7 +10,7 @@ import type { RightSidebarExplorerView } from '../../../../../../shared/ui-chrom
 import { FileExplorerStartingWslDistro, FileExplorerTreeStatus } from './FileExplorerTreeStatus'
 import { fileExplorerStartingWslDistro } from './file-explorer-wake-reads'
 import { FileExplorerVirtualRows } from '../panel/FileExplorerVirtualRows'
-import { canShowAddAsProjectAction } from '../navigation/file-explorer-add-project-action'
+import { canShowAddAsFloorAction } from '../navigation/file-explorer-add-project-action'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import type { useFileExplorerSelection } from '../selection/useFileExplorerSelection'
 import type { useFileExplorerTree } from './useFileExplorerTree'
@@ -100,7 +100,7 @@ export function FileExplorerFilesTreePane({
     handleRowClick,
     handleCollapseFolderSubtree,
     handleFindInFolder,
-    handleAddFolderAsProject,
+    handleAddFolderAsFloor,
     handleOpenInTerminal
   } = nodeCommands
 
@@ -215,8 +215,8 @@ export function FileExplorerFilesTreePane({
           onStartNew={startNew}
           onStartRename={handleStartRename}
           onDuplicate={handleDuplicate}
-          onAddFolderAsProject={handleAddFolderAsProject}
-          canAddFolderAsProject={(node) => canShowAddAsProjectAction(node, activeRepo)}
+          onAddFolderAsProject={handleAddFolderAsFloor}
+          canAddFolderAsProject={(node) => canShowAddAsFloorAction(node, activeRepo)}
           onOpenInTerminal={handleOpenInTerminal}
           onRequestDelete={handleContextMenuDelete}
           onCollapseFolderSubtree={handleCollapseFolderSubtree}

@@ -1,7 +1,7 @@
 import type { RepoHookSettings } from '../../workspace-setup/orca-yaml-hook-types'
-export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
+export type FloorGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
 
-export type ProjectGroup = {
+export type FloorGroup = {
   id: string
   name: string
   parentPath: string | null
@@ -11,7 +11,7 @@ export type ProjectGroup = {
   /** Renderer-owned host stamp for groups fetched from a runtime environment. */
   executionHostId?: string | null
   parentGroupId: string | null
-  createdFrom: ProjectGroupCreatedFrom
+  createdFrom: FloorGroupCreatedFrom
   tabOrder: number
   rootProjectOrder?: number
   isCollapsed: boolean
@@ -20,13 +20,13 @@ export type ProjectGroup = {
   updatedAt: number
 }
 
-export type ProjectGroupUpdate = Partial<
-  Pick<ProjectGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings'>
+export type FloorGroupUpdate = Partial<
+  Pick<FloorGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings'>
 > & { rootProjectOrder?: number | null }
 
-export type ProjectGroupMutation = { groupId: string; updates: ProjectGroupUpdate }
+export type FloorGroupMutation = { groupId: string; updates: FloorGroupUpdate }
 
-export type ProjectGroupParentMove = { groupId: string; parentGroupId: string }
+export type FloorGroupParentMove = { groupId: string; parentGroupId: string }
 
 export type NestedRepoScanOptions = {
   maxDepth?: number
@@ -53,22 +53,25 @@ export type NestedRepoScanResult = {
   timeoutMs: number | null
 }
 
-export type ProjectGroupImportMode = 'project' | 'group' | 'separate'
+export type FloorGroupImportMode = 'project' | 'group' | 'separate'
 
-export type ProjectGroupImportErrorCode = 'not_in_scan' | 'not_git_repository' | 'import_failed'
+export type FloorGroupImportErrorCode = 'not_in_scan' | 'not_git_repository' | 'import_failed'
 
-export type ProjectGroupImportProjectResult = {
+export type FloorGroupImportFloorResult = {
   path: string
   projectId?: string
   status: 'imported' | 'already-known' | 'failed'
   error?: string
-  errorCode?: ProjectGroupImportErrorCode
+  errorCode?: FloorGroupImportErrorCode
 }
 
-export type ProjectGroupImportResult = {
-  group?: ProjectGroup
-  projects: ProjectGroupImportProjectResult[]
+export type FloorGroupImportResult = {
+  group?: FloorGroup
+  projects: FloorGroupImportFloorResult[]
   importedCount: number
   alreadyKnownCount: number
   failedCount: number
 }
+
+/** Compatibility for existing mobile and extension clients. */
+export type { FloorGroup as ProjectGroup }

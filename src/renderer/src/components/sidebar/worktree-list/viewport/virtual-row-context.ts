@@ -1,6 +1,6 @@
 import type React from 'react'
 import type { AppState } from '@/store/types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { LineageRowProjection } from '../listing/lineage-row-projection'
 import type { RenderRow } from '../listing/render-row'
@@ -16,13 +16,13 @@ import type { WorktreeSidebarHeaderDrag } from '../drag/use-header-drag'
 import type { WorktreeListVirtualizer } from './use-virtualizer'
 import type { VirtualizedWorktreeViewportProps } from './viewport-props'
 import type { WorktreeVirtualRowContext } from '../rows/virtual-row-dispatch'
-import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actions'
+import type { RepoHeaderFloorActions } from '../rows/repo-header-project-actions'
 
-import type { ProjectHeaderHostContext } from '../rows/project-header-host-context'
+import type { FloorHeaderHostContext } from '../rows/project-header-host-context'
 
 type BuildArgs = {
   props: VirtualizedWorktreeViewportProps
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   dragUnitsByRow: ReadonlyMap<number, { identity: string }>
   hiddenDragRanges: readonly { start: number; end: number }[]
   projection: LineageRowProjection
@@ -32,7 +32,7 @@ type BuildArgs = {
   virtualization: WorktreeListVirtualizer
   measureVirtualRowElement: (element: HTMLDivElement | null) => void
   settings: AppState['settings']
-  projectActions: RepoHeaderProjectActions
+  projectActions: RepoHeaderFloorActions
   newCardStyle: boolean
   newCardStyleV2: boolean
   session: WorktreeDragSession
@@ -41,7 +41,7 @@ type BuildArgs = {
   reveal: SidebarRevealHighlight
   statusDrag: ReturnType<typeof useWorkspaceStatusRowDrag>
   nativeDrag: ReturnType<typeof useWorktreeNativeDrag>
-  projectHeaderHostContexts: ReadonlyMap<string, ProjectHeaderHostContext>
+  floorHeaderHostContexts: ReadonlyMap<string, FloorHeaderHostContext>
   headerDrag: WorktreeSidebarHeaderDrag
   getCachedFolderWorkspacePathStatus: ReturnType<typeof useFolderWorkspacePathStatusRows>
   getLineageToggleHandler: (groupKey: string) => LineageToggleHandler
@@ -91,14 +91,14 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
       dragOverStatus: runtime.dragOverStatus,
       pinDragOver: runtime.pinDragOver,
       headerDrag,
-      projectHeaderHostContexts: args.projectHeaderHostContexts,
+      floorHeaderHostContexts: args.floorHeaderHostContexts,
       getCachedFolderWorkspacePathStatus: args.getCachedFolderWorkspacePathStatus,
       toggleGroupWithScrollAnchor: args.toggleGroupWithScrollAnchor,
       toggleAllProjects: props.onToggleAllProjects,
       projectActions: args.projectActions,
-      onRenameProjectGroup: props.handleRenameProjectGroup,
-      onDeleteProjectGroup: props.handleDeleteProjectGroup,
-      onRefreshProjectGroup: props.handleRefreshProjectGroup,
+      onRenameFloorGroup: props.handleRenameProjectGroup,
+      onDeleteFloorGroup: props.handleDeleteProjectGroup,
+      onRefreshFloorGroup: props.handleRefreshProjectGroup,
       onCreateFolderWorkspace: props.handleCreateFolderWorkspace,
       onWorkspaceStatusDragOver: statusDrag.handleWorkspaceStatusDragOver,
       onWorkspaceStatusDragLeave: statusDrag.handleWorkspaceStatusDragLeave,

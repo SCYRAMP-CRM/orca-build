@@ -8,7 +8,7 @@ import { canSelectAddRepoHost } from './add-repo-host-availability'
  * The WSL host Add project opens on when this computer is focused and the Windows runtime default
  * names a distro. Only a host that can take a project right now counts; otherwise Local stays.
  */
-export function defaultWslHostForAddProject(
+export function defaultWslHostForAddFloor(
   settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'> | null | undefined,
   hosts: readonly SidebarHostOption[],
   focusedHost: Pick<SidebarHostOption, 'id'> | undefined,

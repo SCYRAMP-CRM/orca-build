@@ -1,3 +1,4 @@
+import { writeFixture } from './chat-names-write.test-fixture'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { hostname, tmpdir } from 'node:os'
@@ -17,7 +18,7 @@ let server: Server
 let url = ''
 let answer = 200
 /** Answers 400 to a send that holds a projectName, as a backend from before item 77 would. */
-let refuseProject = false
+let refuseFloor = false
 const received: { method: string; authorization?: string; body: unknown }[] = []
 
 beforeAll(async () => {
@@ -35,7 +36,7 @@ beforeAll(async () => {
         })
       )
       const refused =
-        refuseProject &&
+        refuseFloor &&
         req.method === 'PUT' &&
         ((body?.chats ?? []) as ChatNameEntry[]).some((chat) => 'projectName' in chat)
       res
@@ -59,6 +60,7 @@ const service = (crm = () => url): ChatNamesService =>
   new ChatNamesService(
     dir,
     async () => chats,
+    writeFixture,
     crm,
     () => time
   )
@@ -78,15 +80,18 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('the computer id', () => {
-  it('is made once and shared: an id another feature wrote is kept, never rewritten', () => {
-    const first = readOrCreateComputerId(dir)
-    expect(readOrCreateComputerId(dir)).toBe(first)
+  it('is made once and shared: an id another feature wrote is kept, never rewritten', async () => {
+    const [first, ...others] = await Promise.all(
+      Array.from({ length: 12 }, () => readOrCreateComputerId(dir))
+    )
+    expect(new Set([first, ...others]).size).toBe(1)
+    expect(await readOrCreateComputerId(dir)).toBe(first)
     const file = join(dir, 'orca-computer.json')
     writeFileSync(file, '{"deviceId":"usage-page-id","extra":1}')
-    expect(readOrCreateComputerId(dir)).toBe('usage-page-id')
+    expect(await readOrCreateComputerId(dir)).toBe('usage-page-id')
     expect(readFileSync(file, 'utf8')).toBe('{"deviceId":"usage-page-id","extra":1}')
     writeFileSync(file, '{}')
-    expect(() => readOrCreateComputerId(dir)).toThrow('no usable deviceId')
+    await expect(readOrCreateComputerId(dir)).rejects.toThrow('no usable deviceId')
   })
 })
 
@@ -222,31 +227,31 @@ describe('the project name (item 77)', () => {
     chats = [{ ...entry('s-1', 'Lead Bot'), projectName: 'shared-project' }]
     const names = service()
     await names.connect(CODE)
-    expect(
-      (received[0].body as { chats: { projectName?: string }[] }).chats[0].projectName
-    ).toBe('shared-project')
+    expect((received[0].body as { chats: { projectName?: string }[] }).chats[0].projectName).toBe(
+      'shared-project'
+    )
     // The stand-in's answer carries no projectName at all, as an older backend's would not.
-    expect(names.status().problem).toBeNull()
-    expect(names.status().chats[0].chatName).toBe('Lead Bot')
-    expect(names.status().chats[0].projectName).toBeUndefined()
+    expect((await names.status()).problem).toBeNull()
+    expect((await names.status()).chats[0].chatName).toBe('Lead Bot')
+    expect((await names.status()).chats[0].projectName).toBeUndefined()
   })
 
   it('is sent again without the project name when the CRM refuses the field, and stays that way', async () => {
     chats = [{ ...entry('s-1', 'Lead Bot'), projectName: 'shared-project' }]
-    refuseProject = true
+    refuseFloor = true
     try {
       const names = service()
       await names.connect(CODE)
       expect(received).toHaveLength(2)
       expect((received[1].body as { chats: object[] }).chats[0]).not.toHaveProperty('projectName')
-      expect(names.status().problem).toBeNull()
+      expect((await names.status()).problem).toBeNull()
       received.length = 0
       time += ASK_EVERY_MS + 1
       await names.check()
       expect(received).toHaveLength(1)
       expect((received[0].body as { chats: object[] }).chats[0]).not.toHaveProperty('projectName')
     } finally {
-      refuseProject = false
+      refuseFloor = false
     }
   })
 })
@@ -283,15 +288,15 @@ describe('sending and the saved copy', () => {
     address = 'http://127.0.0.1:1'
     chats = [entry('s-1', 'Changed offline'), entry('s-2', 'New offline')]
     await names.check()
-    expect(names.status()).toMatchObject({ connected: true, problem: 'offline' })
-    expect(names.status().chats.map((chat) => chat.chatName)).toEqual(['Lead Bot'])
+    expect(await names.status()).toMatchObject({ connected: true, problem: 'offline' })
+    expect((await names.status()).chats.map((chat) => chat.chatName)).toEqual(['Lead Bot'])
     // A restart while offline loses nothing: the key and the copy are on disk.
     const again = service(() => address)
-    expect(again.status().chats).toHaveLength(1)
+    expect((await again.status()).chats).toHaveLength(1)
     address = url
     await again.check()
-    expect(again.status()).toMatchObject({ problem: null })
-    expect(again.status().chats.map((chat) => chat.chatName)).toEqual([
+    expect(await again.status()).toMatchObject({ problem: null })
+    expect((await again.status()).chats.map((chat) => chat.chatName)).toEqual([
       'Changed offline',
       'New offline'
     ])
@@ -340,19 +345,23 @@ describe('where the other computers open', () => {
   it('is kept on this computer: in the status, across a new code, never sent to the CRM', async () => {
     const names = service()
     await names.connect(CODE)
-    expect(names.setComputerAddress('lap-id', 'lap.example.ts.net:16788').addresses).toEqual({
+    expect(
+      (await names.setComputerAddress('lap-id', 'lap.example.ts.net:16788')).addresses
+    ).toEqual({
       'lap-id': 'https://lap.example.ts.net:16788'
     })
     await names.disconnect()
     await names.connect(CODE)
-    expect(names.status().addresses).toEqual({ 'lap-id': 'https://lap.example.ts.net:16788' })
+    expect((await names.status()).addresses).toEqual({
+      'lap-id': 'https://lap.example.ts.net:16788'
+    })
     expect(JSON.stringify(received)).not.toContain('lap.example.ts.net')
   })
-  it('refuses an address that is not a web address', () => {
-    expect(() => service().setComputerAddress('lap-id', 'javascript:alert(1)')).toThrow(
+  it('refuses an address that is not a web address', async () => {
+    await expect(service().setComputerAddress('lap-id', 'javascript:alert(1)')).rejects.toThrow(
       'not a web address'
     )
-    expect(service().status().addresses).toEqual({})
+    expect((await service().status()).addresses).toEqual({})
   })
 })
 
@@ -361,7 +370,7 @@ describe('the device name', () => {
     expect(computerName({ ORCA_COMPUTER_NAME: '  Laptop  ' })).toBe('Laptop')
     expect(computerName({ ORCA_COMPUTER_NAME: '   ' })).toBe(hostname() || 'Unnamed computer')
     const names = service()
-    expect(names.status().thisComputerName).toBe(computerName())
+    expect((await names.status()).thisComputerName).toBe(computerName())
     await names.connect(CODE)
     expect((received[0].body as { computerName: string }).computerName).toBe(computerName())
   })

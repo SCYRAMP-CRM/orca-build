@@ -1,5 +1,5 @@
 import { materializeWorktreePushTargetRemote } from '../../../ipc/worktrees/worktree-remote'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { GitPushTarget } from '../../../../shared/worktree/types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
@@ -9,9 +9,9 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { hostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
 import type { WorktreePushTargetStore } from '../../../git/remotes/worktree-push-target-cleanup'
-import type { ProjectRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 
-type TerminalPushTargetStore = WorktreePushTargetStore & ProjectRuntimeResolutionStore
+type TerminalPushTargetStore = WorktreePushTargetStore & FloorRuntimeResolutionStore
 
 // Materialize deferred fork remotes before autonomous agent Git use (#17828); existing remotes cost one probe per spawn.
 // Fire-and-forget so terminal startup never waits for remote add/fetch.
@@ -48,7 +48,7 @@ export function triggerTerminalSpawnPushTargetMaterialization(
 }
 
 function localGitOptionsForTerminalSpawn(
-  store: ProjectRuntimeResolutionStore | null | undefined,
+  store: FloorRuntimeResolutionStore | null | undefined,
   repo: Repo | null | undefined
 ): { wslDistro?: string } {
   if (!store || !repo) {
@@ -56,7 +56,7 @@ function localGitOptionsForTerminalSpawn(
   }
   try {
     // Use the terminal's WSL distro for remote mutation; repair-required runtime failures fall back to host Git rather than crash spawn.
-    return getLocalProjectWorktreeGitOptions(store, repo)
+    return getLocalFloorWorktreeGitOptions(store, repo)
   } catch (error) {
     console.warn(`[terminal-spawn] failed to resolve local git options for ${repo.path}:`, error)
     return {}

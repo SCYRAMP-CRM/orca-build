@@ -4,10 +4,10 @@ import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
 import { SshConnectUiTimeoutError } from '@/ssh/ssh-connect-ui-timeout'
-import type { NeedsSetupProjectHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
+import type { NeedsSetupFloorHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
 
 export function toastHostConnectFailure(
-  action: NonNullable<NeedsSetupProjectHostOption['connectAction']>,
+  action: NonNullable<NeedsSetupFloorHostOption['connectAction']>,
   error: unknown
 ): void {
   const fallback = translate(

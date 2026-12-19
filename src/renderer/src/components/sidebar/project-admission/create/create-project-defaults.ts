@@ -5,7 +5,7 @@ function pathSeparatorFor(pathValue: string): '/' | '\\' {
 }
 
 /** Use ~ only for recognized OS home layouts; suffix-matching arbitrary orca/projects paths would mislabel them. */
-function isHomeProjectsFallback(pathValue: string): boolean {
+function isHomeFloorsFallback(pathValue: string): boolean {
   return /^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]orca[\\/]projects$/.test(
     pathValue
   )
@@ -22,7 +22,7 @@ function trimTrailingSeparators(pathValue: string): string {
   return trimmed
 }
 
-export function joinCreateProjectPath(parentPath: string, childName: string): string {
+export function joinCreateFloorPath(parentPath: string, childName: string): string {
   const parent = trimTrailingSeparators(parentPath.trim())
   const child = childName.trim().replace(/^[\\/]+/, '')
   if (!parent || !child) {
@@ -35,15 +35,15 @@ export function joinCreateProjectPath(parentPath: string, childName: string): st
   return `${parent}${separator}${child}`
 }
 
-export function getDefaultCreateProjectParent(homeDir: string): string {
+export function getDefaultCreateFloorParent(homeDir: string): string {
   const trimmedHomeDir = trimTrailingSeparators(homeDir.trim())
   if (!trimmedHomeDir) {
     return ''
   }
-  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, 'orca'), 'projects')
+  return joinCreateFloorPath(joinCreateFloorPath(trimmedHomeDir, 'orca'), 'projects')
 }
 
-export function getCreateProjectDefaultParentAutoFill({
+export function getCreateFloorDefaultParentAutoFill({
   step,
   createParent,
   activeRuntimeEnvironmentId,
@@ -69,7 +69,7 @@ export function getCreateProjectDefaultParentAutoFill({
   return { parent }
 }
 
-export function formatCreateProjectParentSummary({
+export function formatCreateFloorParentSummary({
   parent,
   defaultParent,
   runtimeEnvironmentId,
@@ -93,7 +93,7 @@ export function formatCreateProjectParentSummary({
     trimmedParent === defaultParent &&
     !runtimeEnvironmentId &&
     !isRemoteHost &&
-    isHomeProjectsFallback(trimmedParent)
+    isHomeFloorsFallback(trimmedParent)
   ) {
     return '~/orca/projects'
   }

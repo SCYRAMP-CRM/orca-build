@@ -1,7 +1,7 @@
 import {
-  PROJECT_MOVE_PAUSE_PROTOCOL,
-  type ProjectMovePauseRequest,
-  type ProjectMovePauseResponse
+  FLOOR_MOVE_PAUSE_PROTOCOL,
+  type FloorMovePauseRequest,
+  type FloorMovePauseResponse
 } from '../../../../../../shared/project/move/project-move-pause'
 import type { WorkspaceSleepNotice } from '../../../../../../shared/workspace/lifecycle/workspace-sleep'
 import { useAppStore } from '@/store'
@@ -18,10 +18,8 @@ type Pause = {
 }
 
 /** The handshake and sleep follower share one lifetime, so an old follower cannot claim support. */
-export function createProjectMovePauseFollower(
-  respond: (response: ProjectMovePauseResponse) => void
-): {
-  request: (request: ProjectMovePauseRequest) => Promise<void>
+export function createFloorMovePauseFollower(respond: (response: FloorMovePauseResponse) => void): {
+  request: (request: FloorMovePauseRequest) => Promise<void>
   follow: (notice: WorkspaceSleepNotice) => void
 } {
   const pauses = new Map<string, Pause>()
@@ -29,10 +27,10 @@ export function createProjectMovePauseFollower(
     request: async (request) => {
       const envelope = {
         requestId: request.requestId,
-        protocol: PROJECT_MOVE_PAUSE_PROTOCOL
+        protocol: FLOOR_MOVE_PAUSE_PROTOCOL
       } as const
       try {
-        if (request.protocol !== PROJECT_MOVE_PAUSE_PROTOCOL) {
+        if (request.protocol !== FLOOR_MOVE_PAUSE_PROTOCOL) {
           throw new Error('project_move_pause_unsupported_protocol')
         }
         if (request.phase === 'release') {

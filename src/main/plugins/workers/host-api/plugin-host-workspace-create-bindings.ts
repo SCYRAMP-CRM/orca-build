@@ -11,7 +11,7 @@ import {
   pluginRuntimeErrorIs,
   type PluginRuntimeRpc
 } from './plugin-host-runtime-call'
-import { resolvePluginProject, type PluginProjectTarget } from './plugin-host-project-target'
+import { resolvePluginFloor, type PluginFloorTarget } from './plugin-host-project-target'
 import { recordPluginOpenedTerminal } from './plugin-opened-terminals'
 import { PLUGIN_AGENT_RESUME_HANDLERS } from './plugin-host-agent-resume-binding'
 
@@ -49,13 +49,13 @@ const listedId = (worktree: z.output<typeof worktreeRecord>): string =>
   pluginWorkspaceId({ id: worktree.id, identityKey: worktree.identity?.key })
 
 /** Every worktree of the project on its host; the list is not paged, so none is missed. */
-async function projectWorktrees(call: PluginRuntimeRpc, project: PluginProjectTarget) {
+async function projectWorktrees(call: PluginRuntimeRpc, floor: PluginFloorTarget) {
   const { worktrees } = worktreeListAnswer.parse(
     await call('worktree.list', { limit: Number.MAX_SAFE_INTEGER })
   )
   return worktrees.filter(
     (worktree) =>
-      worktree.repoId === project.id && (!project.hostId || worktree.hostId === project.hostId)
+      worktree.repoId === floor.id && (!floor.hostId || worktree.hostId === floor.hostId)
   )
 }
 
@@ -68,16 +68,16 @@ const setupDecisionRequired = (): PluginHostCallError =>
 export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
   'workspace.create': bind(api['workspace.create'], async (params, ctx) => {
     const call = rpc(ctx.services)
-    const project = await resolvePluginProject(
+    const floor = await resolvePluginFloor(
       call,
       params.projectId,
       params.hostId,
       'pass the hostId project.list gives'
     )
-    if (project.kind === 'folder') {
+    if (floor.kind === 'folder') {
       throw new PluginHostCallError('action_failed', 'folder projects have no worktrees')
     }
-    const existing = await projectWorktrees(call, project)
+    const existing = await projectWorktrees(call, floor)
     const open = params.open === true
     // A creature no workspace of the project uses; a later clash gets a suffix from the host.
     const name =
@@ -88,8 +88,8 @@ export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
     // Never `run`, an approved setup hash or a startup command: those approve or run repository
     // code the person has not. Absent, setup follows the project's settings and approvals.
     const create = {
-      repo: `id:${project.id}`,
-      ...(project.hostId ? { repoHostId: project.hostId } : {}),
+      repo: `id:${floor.id}`,
+      ...(floor.hostId ? { repoHostId: floor.hostId } : {}),
       name,
       ...(params.name
         ? { displayName: name, displayNameKind: 'user' }
@@ -126,7 +126,7 @@ export const PLUGIN_WORKSPACE_CREATE_HANDLERS = {
       }).catch(async (error: unknown) => {
         const refusal = setupRefusal(error)
         throw refusal === error
-          ? await withCreatedWorkspace(call, project, existing, name, error)
+          ? await withCreatedWorkspace(call, floor, existing, name, error)
           : refusal
       })
     )
@@ -163,7 +163,7 @@ function madeFromName(
  */
 async function withCreatedWorkspace(
   call: PluginRuntimeRpc,
-  project: PluginProjectTarget,
+  floor: PluginFloorTarget,
   before: readonly { id: string }[],
   name: string,
   error: unknown
@@ -171,7 +171,7 @@ async function withCreatedWorkspace(
   const known = new Set(before.map((worktree) => worktree.id))
   const { suggestionPathBasename } =
     await import('../../../../shared/worktree/naming/worktree-name-suggestion')
-  const created = await projectWorktrees(call, project).then(
+  const created = await projectWorktrees(call, floor).then(
     (after) =>
       after.filter(
         (worktree) =>

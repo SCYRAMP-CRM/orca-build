@@ -5,7 +5,7 @@ import type {
   SettingsNavIcon,
   SettingsNavInstallStatus
 } from '@/components/settings/navigation/settings-navigation-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { cn } from '@/lib/class-names'
 import {
@@ -26,15 +26,15 @@ import {
 import { WorkspaceCleanupNavProgress } from '../../workspace-cleanup/removal/run/WorkspaceCleanupNavProgress'
 import { scrollActiveSettingsNavItemIntoView } from './settings-navigation-foundations'
 import { SettingsSearchField, SettingsSearchResultsList } from './SettingsSidebarSearch'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 import { SettingsSetupGuideNavRow } from './SettingsSetupGuideNavRow'
 import {
-  SettingsProjectGroupNav,
-  useSettingsProjectGroupCollapse,
-  useSettingsProjectSuffixes
+  SettingsFloorGroupNav,
+  useSettingsFloorGroupCollapse,
+  useSettingsFloorSuffixes
 } from './SettingsProjectGroupNav'
-import type { SettingsProjectTreeNode } from './settings-project-tree'
-import type { SettingsProjectHostSelection } from './settings-project-list'
+import type { SettingsFloorTreeNode } from './settings-project-tree'
+import type { SettingsFloorHostSelection } from './settings-project-list'
 
 type NavSection = {
   id: string
@@ -54,18 +54,18 @@ type NavGroup = {
 type SettingsSidebarProps = {
   className?: string
   activeSectionId: string
-  activeCheckout?: ProjectHostSetup
+  activeCheckout?: FloorHostSetup
   revealRequestTick?: number
   settings: GlobalSettings | null
   generalGroups: NavGroup[]
-  repoSections: SettingsProjectNavSection[]
-  projectTree: readonly SettingsProjectTreeNode[]
+  repoSections: SettingsFloorNavSection[]
+  projectTree: readonly SettingsFloorTreeNode[]
   searchCandidates: readonly SettingsSearchResult[]
   searchInputRef?: RefObject<HTMLInputElement | null>
   searchAutoFocus?: boolean
   setupGuideProgress?: SettingsSetupGuideProgress
   onBack: () => void
-  onSelectSection: (sectionId: string, checkout?: SettingsProjectHostSelection) => void
+  onSelectSection: (sectionId: string, checkout?: SettingsFloorHostSelection) => void
   onPreloadSection?: (sectionId: string) => void
   onOpenSearchResult: (result: SettingsSearchResult) => void
 }
@@ -127,12 +127,12 @@ export function SettingsSidebar({
     () => new Map(repoSections.map((section) => [section.id, section] as const)),
     [repoSections]
   )
-  const projectSuffixes = useSettingsProjectSuffixes(repoSections)
+  const floorSuffixes = useSettingsFloorSuffixes(repoSections)
   const groupTitleById = useMemo(
     () => new Map(generalGroups.map((group) => [group.id, group.title] as const)),
     [generalGroups]
   )
-  const { collapsedGroupIds, toggleGroup, revealSection } = useSettingsProjectGroupCollapse(
+  const { collapsedGroupIds, toggleGroup, revealSection } = useSettingsFloorGroupCollapse(
     projectTree,
     activeSectionId,
     revealRequestTick
@@ -342,28 +342,25 @@ export function SettingsSidebar({
 
             <div className="space-y-2">
               <p className="px-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                {t('auto.components.settings.SettingsSidebar.5c9669ff9c', 'Projects')}
+                {t('auto.components.settings.SettingsSidebar.5c9669ff9c', 'Floors')}
               </p>
 
               {projectTree.length > 0 ? (
                 <div className="space-y-1">
-                  <SettingsProjectGroupNav
+                  <SettingsFloorGroupNav
                     nodes={projectTree}
                     collapsedGroupIds={collapsedGroupIds}
                     onToggleGroup={toggleGroup}
                     activeSectionId={activeSectionId}
                     activeCheckout={resolvedActiveCheckout}
-                    projectSuffixes={projectSuffixes}
+                    projectSuffixes={floorSuffixes}
                     navItemClassName={navItemClassName}
                     onSelectSection={onSelectSection}
                   />
                 </div>
               ) : (
                 <p className="px-3 text-xs text-muted-foreground">
-                  {t(
-                    'auto.components.settings.SettingsSidebar.df38d612b7',
-                    'No projects added yet.'
-                  )}
+                  {t('auto.components.settings.SettingsSidebar.df38d612b7', 'No floors added yet.')}
                 </p>
               )}
             </div>

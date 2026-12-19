@@ -11,7 +11,7 @@ import {
 import type { OrcadDeploymentLink } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { wslHostRunRefusal, WSL_HOST_REMOVING_MESSAGE } from './wsl-host-add-admission'
 import type {
-  WslHostsMovedProjects,
+  WslHostsMovedFloors,
   WslHostsPolicyState
 } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-policy'
 import { noteWslBridgeOffline, wslBridgeOffline } from './wsl-bridge-offline'
@@ -29,7 +29,7 @@ let policyBlocked = false
 // The cached remote policy this launch read; null when the internal gate was closed, so none was read.
 let policyState: WslHostsPolicyState | null = null
 // What a block asks for already-moved projects; `keep` whenever nothing blocks.
-let movedProjects: WslHostsMovedProjects = 'keep'
+let movedFloors: WslHostsMovedFloors = 'keep'
 
 // Unreadable state counts as absent: today's closed behavior.
 async function readFact(fact: () => boolean | Promise<boolean>): Promise<boolean> {
@@ -54,15 +54,15 @@ function readPolicy(read: (() => WslHostsPolicyState) | undefined): WslHostsPoli
 
 function notePolicy(
   state: WslHostsPolicyState | null,
-  moved: (() => WslHostsMovedProjects) | undefined
+  moved: (() => WslHostsMovedFloors) | undefined
 ): void {
   policyState = state
   policyBlocked = state === 'block'
   noteWslHostsPolicyBlocked(policyBlocked)
-  movedProjects = 'keep'
+  movedFloors = 'keep'
   if (policyBlocked && moved) {
     try {
-      movedProjects = moved()
+      movedFloors = moved()
     } catch {
       // Unreadable: moved projects stay served, which is what a block alone does.
     }
@@ -78,7 +78,7 @@ export async function configureWslHostsGate(facts: {
   hasWslMoveCutover: () => boolean | Promise<boolean>
   policy?: () => WslHostsPolicyState
   /** Read only when the policy blocks. */
-  movedProjects?: () => WslHostsMovedProjects
+  movedProjects?: () => WslHostsMovedFloors
 }): Promise<void> {
   notePolicy(readPolicy(facts.policy), facts.movedProjects)
   promoted = wslHostsGateOpen()
@@ -97,7 +97,7 @@ export async function configureWslHostsGate(facts: {
 export type WslHostsResolvedGate = {
   state: WslHostsGateState
   policy: WslHostsPolicyState | null
-  movedProjects: WslHostsMovedProjects
+  movedProjects: WslHostsMovedFloors
   /** The bridge's end state for the run; absent from older mains, so off. */
   bridgeOffline?: boolean
 }
@@ -106,7 +106,7 @@ export function resolvedWslHostsGate(): WslHostsResolvedGate {
   return {
     state: wslHostsGateState(),
     policy: policyState,
-    movedProjects,
+    movedProjects: movedFloors,
     bridgeOffline: wslBridgeOffline()
   }
 }
@@ -194,8 +194,8 @@ export function wslHostsAppliedPolicyState(): WslHostsPolicyState | null {
 }
 
 /** What this run's block asks for moved projects; null when nothing blocks. */
-export function wslHostsAppliedMovedProjects(): WslHostsMovedProjects | null {
-  return policyBlocked ? movedProjects : null
+export function wslHostsAppliedMovedFloors(): WslHostsMovedFloors | null {
+  return policyBlocked ? movedFloors : null
 }
 
 /** Saved hosts and moved projects stay reachable: `open` or `serve-only`. */

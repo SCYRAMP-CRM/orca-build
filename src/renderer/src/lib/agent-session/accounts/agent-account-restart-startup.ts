@@ -11,7 +11,7 @@ import {
 import type { AgentResumeLaunchTarget } from '@/lib/agent-session/resume/agent-resume-launch-target'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { repoMatchesHostIdentity } from '@/store/repos/repo-host-identity'
 import { isSessionHeldByAnotherPane } from '@/lib/agent-session/identity/claude-session-pane-holders'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
@@ -26,7 +26,7 @@ import { resolveStartupShell } from '../../../../../shared/agent-launch/startup/
 import { withPowerShellCallOperator } from '../../../../../shared/agent-launch/startup/powershell-call-operator'
 import type { AppState } from '@/store/types'
 import type { AccountRestartAgent } from '@/store/terminals/terminal-contracts'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 export {
   CODEX_WINDOWS_RESTART_KEPT_RUNNING,
   CODEX_WINDOWS_RESTART_UNAVAILABLE,
@@ -78,12 +78,12 @@ export function resolveAgentAccountRestartResumeStartup(
   if (!providerSession) {
     return null
   }
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(state, args.worktreeId)
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(state, args.worktreeId)
   // Why Codex only: a WSL Claude resume reads the guest's selected-account pointer at launch.
   if (
     agent === 'codex' &&
-    projectRuntime?.status === 'resolved' &&
-    projectRuntime.runtime.kind === 'wsl'
+    floorRuntime?.status === 'resolved' &&
+    floorRuntime.runtime.kind === 'wsl'
   ) {
     return null
   }
@@ -93,7 +93,7 @@ export function resolveAgentAccountRestartResumeStartup(
     : sleeping?.agent === agent
       ? sleeping.launchConfig
       : undefined
-  const resumeTarget = resolveAccountRestartLaunchTarget(state, args, projectRuntime)
+  const resumeTarget = resolveAccountRestartLaunchTarget(state, args, floorRuntime)
   const startupPlan = buildAgentResumeStartupPlan({
     agent,
     providerSession,
@@ -178,7 +178,7 @@ export function buildFreshAccountRestartStartup(
   const target = resolveAccountRestartLaunchTarget(
     state,
     args,
-    getLocalProjectExecutionRuntimeContext(state, args.worktreeId)
+    getLocalFloorExecutionRuntimeContext(state, args.worktreeId)
   )
   const command = resolveAgentLaunchCommand({
     agent,
@@ -200,7 +200,7 @@ export function buildFreshAccountRestartStartup(
 function resolveAccountRestartLaunchTarget(
   state: AppState,
   args: AccountRestartTarget,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): AgentResumeLaunchTarget {
   const executionHostId = getExecutionHostIdForWorktree(state, args.worktreeId)
   const worktree = state.getKnownWorktreeById(args.worktreeId, executionHostId)
@@ -210,7 +210,7 @@ function resolveAccountRestartLaunchTarget(
   // Why: a folder or nested-SSH workspace on a server runs on its SSH target, not the server.
   const connectionId = repo?.connectionId ?? getConnectionIdFromState(state, args.worktreeId)
   return resolveAgentResumeLaunchTarget({
-    projectRuntime,
+    projectRuntime: floorRuntime,
     connectionId,
     executionHostId,
     worktreePath: worktree?.path,

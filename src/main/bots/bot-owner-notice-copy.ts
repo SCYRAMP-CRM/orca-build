@@ -6,7 +6,7 @@ import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-deskto
 export const BOT_OWNER_NOTICE_COPY = {
   couldNotFinish: "{{bot}} couldn't finish",
   turnEnded: '"{{automation}}" ended before it finished.',
-  folderMissing: '"{{automation}}" couldn\'t start because the bot\'s folder is missing.',
+  folderMissing: '"{{automation}}" couldn\'t start because the agent\'s folder is missing.',
   sessionRefused: '"{{automation}}" couldn\'t start.',
   askedYou: '{{bot}} asked you',
   accessAsked: '{{person}} asked to use {{bot}}',

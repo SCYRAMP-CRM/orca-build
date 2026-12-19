@@ -115,7 +115,7 @@ export async function saveOrcaAutomation(
     setupResolution?.status === 'ready' && selectedRepos.length === 1
       ? getRepoExecutionHostId(selectedRepos[0])
       : undefined
-  const setupProjectHostSetups = setupHostId
+  const setupFloorHostSetups = setupHostId
     ? projectHostSetups.filter(
         (candidate) => candidate.repoId !== draft.projectId || candidate.hostId === setupHostId
       )
@@ -126,7 +126,7 @@ export async function saveOrcaAutomation(
           workspaceMode: draft.workspaceMode,
           repoId: draft.projectId,
           repos: dialogRepos,
-          projectHostSetups: setupProjectHostSetups,
+          projectHostSetups: setupFloorHostSetups,
           yamlHooks:
             draft.workspaceMode === 'new_per_run'
               ? await setup.loadAutomationYamlHooksForRepo(draft.projectId, setupHostId)
@@ -154,7 +154,7 @@ export async function saveOrcaAutomation(
       buildAutomationRunContextForRepo({
         repoId: draft.projectId,
         repos: dialogRepos,
-        projectHostSetups: setupProjectHostSetups
+        projectHostSetups: setupFloorHostSetups
       }))
     : currentAutomation?.runContext
   if (targetEdited && !runContext) {

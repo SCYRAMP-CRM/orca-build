@@ -11,7 +11,7 @@ vi.mock('./panel-content', () => ({
 }))
 vi.mock('./header-toolbar', () => ({ SourceControlHeaderToolbar: () => null }))
 vi.mock('./panel-dialogs', () => ({ SourceControlPanelDialogs: () => null }))
-vi.mock('./ProjectSecretsMissingBanner', () => ({ ProjectSecretsMissingBanner: () => null }))
+vi.mock('./ProjectSecretsMissingBanner', () => ({ FloorSecretsMissingBanner: () => null }))
 vi.mock('./TaskFolderPrStatusBadge', () => ({ TaskFolderPrStatusBadge: () => null }))
 vi.mock('../sync/git-graph-open-button', () => ({
   GitGraphOpenButton: () => null,

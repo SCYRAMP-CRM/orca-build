@@ -2,8 +2,8 @@ import { lazy, Suspense, useCallback, useMemo, useState, type RefObject } from '
 import { Check, Plus, Settings, X } from 'lucide-react'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { BOTS_PROJECT_BINDING_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
-import type { Project } from '../../../../shared/project/project-types'
-import { getProjectHostIds } from '../../../../shared/project/catalog/project-compatibility-host-merge'
+import type { Floor } from '../../../../shared/project/project-types'
+import { getFloorHostIds } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostHas } from '@/lib/bot-host-status'
@@ -17,7 +17,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { useComposerHostedAddProject } from '@/components/new-workspace/project-selection/use-composer-hosted-add-project'
+import { useComposerHostedAddFloor } from '@/components/new-workspace/project-selection/use-composer-hosted-add-project'
 
 const HostedAddRepoDialog = lazy(
   () => import('@/components/sidebar/project-admission/dialog/AddRepoDialog')
@@ -25,65 +25,65 @@ const HostedAddRepoDialog = lazy(
 
 const skipGroupImport = (): boolean => false
 
-export function useBotHostedAddProject(
+export function useBotHostedAddFloor(
   hostId: ExecutionHostId,
   nameInputRef: RefObject<HTMLInputElement | null>,
-  selectAddedProjectRepo: (repoId: string) => void
+  selectAddedFloorRepo: (repoId: string) => void
 ) {
-  return useComposerHostedAddProject({
+  return useComposerHostedAddFloor({
     nameInputRef,
     defaultHostId: hostId,
-    selectAddedProjectRepo,
+    selectAddedProjectRepo: selectAddedFloorRepo,
     selectAddedProjectGroup: skipGroupImport
   })
 }
 
-export function useNewBotProjectField(
+export function useNewBotFloorField(
   hostId: ExecutionHostId,
-  initialProjectId: string | undefined,
+  initialFloorId: string | undefined,
   offerSourceHostId: ExecutionHostId | undefined,
   nameInputRef: RefObject<HTMLInputElement | null>
 ) {
-  const selection = useBotProjectSelection(hostId, initialProjectId, offerSourceHostId)
-  const addProject = useBotHostedAddProject(hostId, nameInputRef, selection.selectAddedRepo)
-  return { ...selection, addProject }
+  const selection = useBotFloorSelection(hostId, initialFloorId, offerSourceHostId)
+  const addFloor = useBotHostedAddFloor(hostId, nameInputRef, selection.selectAddedRepo)
+  return { ...selection, addProject: addFloor }
 }
 
-export type NewBotProjectField = ReturnType<typeof useNewBotProjectField>
+export type NewBotFloorField = ReturnType<typeof useNewBotFloorField>
 
-export function BotHostedAddProjectDialog({
+export function BotHostedAddFloorDialog({
   field
 }: {
-  field: NewBotProjectField
+  field: NewBotFloorField
 }): React.JSX.Element | null {
-  if (!field.addProject.addProjectMounted) {
+  if (!field.addProject.addFloorMounted) {
     return null
   }
   return (
     <Suspense fallback={null}>
-      <HostedAddRepoDialog hosted={field.addProject.addProjectController} />
+      <HostedAddRepoDialog hosted={field.addProject.addFloorController} />
     </Suspense>
   )
 }
 
 /** Projects available on `hostId`, sorted by display name. */
-export function useBotHostProjects(hostId: ExecutionHostId): Project[] {
-  const projects = useAppStore((state) => state.projects)
-  const projectHostSetups = useAppStore((state) => state.projectHostSetups)
+export function useBotHostFloors(hostId: ExecutionHostId): Floor[] {
+  const floors = useAppStore((state) => state.projects)
+  const floorHostSetups = useAppStore((state) => state.projectHostSetups)
   const repos = useAppStore((state) => state.repos)
 
   return useMemo(
     () =>
-      projects
-        .filter((project) => getProjectHostIds(project, projectHostSetups, repos).has(hostId))
+      floors
+        .filter((floor) => getFloorHostIds(floor, floorHostSetups, repos).has(hostId))
         .sort((left, right) => left.displayName.localeCompare(right.displayName)),
-    [hostId, projectHostSetups, projects, repos]
+    [hostId, floorHostSetups, floors, repos]
   )
 }
 
-export function useBotProjectSelection(
+export function useBotFloorSelection(
   hostId: ExecutionHostId,
-  initialProjectId?: string,
+  initialFloorId?: string,
   offerSourceHostId?: ExecutionHostId
 ) {
   const hostSupports = useBotHostHas(hostId, BOTS_PROJECT_BINDING_RUNTIME_CAPABILITY)
@@ -92,57 +92,56 @@ export function useBotProjectSelection(
     BOTS_PROJECT_BINDING_RUNTIME_CAPABILITY
   )
   const supported = hostSupports && sourceSupports
-  const [selected, setSelected] = useState<string | null>(initialProjectId ?? null)
+  const [selected, setSelected] = useState<string | null>(initialFloorId ?? null)
   const [userEdited, setUserEdited] = useState(false)
-  const hostProjects = useBotHostProjects(hostId)
-  const projectId =
-    supported && selected && hostProjects.some((project) => project.id === selected)
+  const hostFloors = useBotHostFloors(hostId)
+  const floorId =
+    supported && selected && hostFloors.some((floor) => floor.id === selected)
       ? selected
       : undefined
   const initialAvailable = Boolean(
-    supported && initialProjectId && hostProjects.some((project) => project.id === initialProjectId)
+    supported && initialFloorId && hostFloors.some((floor) => floor.id === initialFloorId)
   )
-  const setProjectId = useCallback((next: string | null): void => {
+  const setFloorId = useCallback((next: string | null): void => {
     setUserEdited(true)
     setSelected(next)
   }, [])
   const selectAddedRepo = useCallback(
     (repoId: string): void => {
       const state = useAppStore.getState()
-      const nextProjectId =
+      const nextFloorId =
         state.projectHostSetups.find((setup) => setup.repoId === repoId)?.projectId ??
-        state.projects.find((project) => project.sourceRepoIds.includes(repoId))?.id ??
+        state.projects.find((floor) => floor.sourceRepoIds.includes(repoId))?.id ??
         null
-      if (nextProjectId) {
-        setProjectId(nextProjectId)
+      if (nextFloorId) {
+        setFloorId(nextFloorId)
       }
     },
-    [setProjectId]
+    [setFloorId]
   )
   const reset = useCallback((): void => {
     setUserEdited(false)
-    setSelected(initialProjectId ?? null)
-  }, [initialProjectId])
+    setSelected(initialFloorId ?? null)
+  }, [initialFloorId])
 
   return {
     supported,
-    projectId,
-    dirty:
-      userEdited && (projectId ?? null) !== (initialAvailable ? (initialProjectId ?? null) : null),
-    setProjectId,
+    projectId: floorId,
+    dirty: userEdited && (floorId ?? null) !== (initialAvailable ? (initialFloorId ?? null) : null),
+    setProjectId: setFloorId,
     selectAddedRepo,
     reset
   }
 }
 
-type BotProjectPickerProps = {
+type BotFloorPickerProps = {
   hostId: ExecutionHostId
-  field: NewBotProjectField
+  field: NewBotFloorField
   onManageProjects?: (repoId: string | null) => void
   disabled?: boolean
 }
 
-export function BotProjectMark({ project }: { project: Project }): React.JSX.Element {
+export function BotFloorMark({ project }: { project: Floor }): React.JSX.Element {
   const repos = useAppStore((state) => state.repos)
   const primaryRepo =
     repos.find((repo) => project.sourceRepoIds.includes(repo.id)) ??
@@ -159,44 +158,42 @@ export function BotProjectMark({ project }: { project: Project }): React.JSX.Ele
   return <RepoMark repo={markRepo} size="sm" />
 }
 
-export function BotProjectPicker({
+export function BotFloorPicker({
   hostId,
   field,
   onManageProjects,
   disabled
-}: BotProjectPickerProps): React.JSX.Element | null {
+}: BotFloorPickerProps): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
-  const availableProjects = useBotHostProjects(hostId)
+  const availableFloors = useBotHostFloors(hostId)
   if (!field.supported) {
     return null
   }
   const value = field.projectId ?? null
   const onChange = field.setProjectId
-  const onAddProject = field.addProject.handleOpenAddProject
-  const selectedProject = value
-    ? (availableProjects.find((project) => project.id === value) ?? null)
-    : null
+  const onAddFloor = field.addProject.handleOpenAddFloor
+  const selectedFloor = value ? (availableFloors.find((floor) => floor.id === value) ?? null) : null
 
-  const handleSelect = (nextProjectId: string | null): void => {
-    onChange(nextProjectId)
+  const handleSelect = (nextFloorId: string | null): void => {
+    onChange(nextFloorId)
     setOpen(false)
   }
 
-  const handleAddProjectClick = (): void => {
+  const handleAddFloorClick = (): void => {
     setOpen(false)
-    onAddProject?.()
+    onAddFloor?.()
   }
 
-  const handleManageProjectsClick = (): void => {
+  const handleManageFloorsClick = (): void => {
     setOpen(false)
-    onManageProjects?.(selectedProject?.sourceRepoIds[0] ?? null)
+    onManageProjects?.(selectedFloor?.sourceRepoIds[0] ?? null)
   }
 
   return (
     <div className="flex min-w-0 items-center">
       <Popover open={open} onOpenChange={setOpen}>
-        {selectedProject ? (
+        {selectedFloor ? (
           <span className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border bg-muted/50 pr-1 pl-2.5 text-xs font-medium text-foreground">
             <PopoverTrigger asChild>
               <button
@@ -204,14 +201,14 @@ export function BotProjectPicker({
                 disabled={disabled}
                 className="inline-flex min-w-0 items-center gap-1.5 truncate outline-none hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
               >
-                <BotProjectMark project={selectedProject} />
-                <span className="truncate">{selectedProject.displayName}</span>
+                <BotFloorMark project={selectedFloor} />
+                <span className="truncate">{selectedFloor.displayName}</span>
               </button>
             </PopoverTrigger>
             <button
               type="button"
               disabled={disabled}
-              aria-label={t('bots.new.removeProject', 'Remove project')}
+              aria-label={t('bots.new.removeProject', 'Remove floor')}
               onClick={() => onChange(null)}
               className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
@@ -226,41 +223,39 @@ export function BotProjectPicker({
               className="inline-flex h-7 items-center gap-1.5 rounded-full border border-dashed border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-solid hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <Plus className="size-3.5" />
-              <span>{t('bots.new.linkProject', 'Link to a project')}</span>
+              <span>{t('bots.new.linkProject', 'Link to a floor')}</span>
             </button>
           </PopoverTrigger>
         )}
 
         <PopoverContent align="start" tone="panel" className="w-72">
           <Command>
-            {availableProjects.length > 0 ? (
+            {availableFloors.length > 0 ? (
               <CommandInput
                 variant="picker"
-                placeholder={t('bots.new.searchProjects', 'Search projects…')}
+                placeholder={t('bots.new.searchProjects', 'Search floors…')}
               />
             ) : null}
             <CommandList className="max-h-52">
-              {availableProjects.length > 0 ? (
+              {availableFloors.length > 0 ? (
                 <>
-                  <CommandEmpty>
-                    {t('bots.new.noProjectsMatch', 'No matching projects')}
-                  </CommandEmpty>
+                  <CommandEmpty>{t('bots.new.noProjectsMatch', 'No matching floors')}</CommandEmpty>
                   <CommandGroup>
                     <CommandItem value="__standalone__" onSelect={() => handleSelect(null)}>
                       <span className="flex-1 truncate text-muted-foreground">
                         {t('bots.new.projectStandalone', 'None (standalone)')}
                       </span>
-                      {!selectedProject ? <Check className="size-3.5 text-foreground" /> : null}
+                      {!selectedFloor ? <Check className="size-3.5 text-foreground" /> : null}
                     </CommandItem>
-                    {availableProjects.map((project) => (
+                    {availableFloors.map((floor) => (
                       <CommandItem
-                        key={project.id}
-                        value={`${project.displayName} ${project.id}`}
-                        onSelect={() => handleSelect(project.id)}
+                        key={floor.id}
+                        value={`${floor.displayName} ${floor.id}`}
+                        onSelect={() => handleSelect(floor.id)}
                       >
-                        <BotProjectMark project={project} />
-                        <span className="flex-1 truncate">{project.displayName}</span>
-                        {selectedProject?.id === project.id ? (
+                        <BotFloorMark project={floor} />
+                        <span className="flex-1 truncate">{floor.displayName}</span>
+                        {selectedFloor?.id === floor.id ? (
                           <Check className="size-3.5 shrink-0 text-foreground" />
                         ) : null}
                       </CommandItem>
@@ -272,20 +267,20 @@ export function BotProjectPicker({
             <div className="border-t border-border p-1">
               <button
                 type="button"
-                onClick={handleAddProjectClick}
+                onClick={handleAddFloorClick}
                 className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <Plus className="size-3.5 shrink-0" />
-                <span>{t('bots.new.addProject', 'Add project…')}</span>
+                <span>{t('bots.new.addProject', 'Add floor…')}</span>
               </button>
               {onManageProjects ? (
                 <button
                   type="button"
-                  onClick={handleManageProjectsClick}
+                  onClick={handleManageFloorsClick}
                   className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <Settings className="size-3.5 shrink-0" />
-                  <span>{t('bots.new.manageProjects', 'Manage projects')}</span>
+                  <span>{t('bots.new.manageProjects', 'Manage floors')}</span>
                 </button>
               ) : null}
             </div>

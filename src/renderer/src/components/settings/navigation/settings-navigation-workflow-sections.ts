@@ -83,7 +83,7 @@ export function buildWorkflowSettingsSections(
               {
                 title: t('settings.sharedLinks.title', 'Shared links'),
                 keywords: [
-                  t('settings.sharedLinks.keywordBots', 'bots'),
+                  t('settings.sharedLinks.keywordBots', 'agents'),
                   t('settings.sharedLinks.keywordSkills', 'skills'),
                   t('settings.sharedLinks.keywordShare', 'share')
                 ]
@@ -155,7 +155,7 @@ export function buildWorkflowSettingsSections(
       title: t('auto.hooks.useSettingsNavigationMetadata.3fc3db144f', 'Quick Commands'),
       description: t(
         'auto.hooks.useSettingsNavigationMetadata.42ae40842f',
-        'Saved terminal commands, scoped globally or per project.'
+        'Saved terminal commands, scoped globally or per floor.'
       ),
       icon: Play,
       searchEntries: getQuickCommandsPaneSearchEntries(),

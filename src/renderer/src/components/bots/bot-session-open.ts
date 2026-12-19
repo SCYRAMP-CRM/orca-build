@@ -27,15 +27,19 @@ import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { openAgentSessionHistoryModal } from '../right-sidebar/ai-vault/panel/agent-session-history-modal'
 import { openBotAutomation } from './bot-automation-open'
 import { openWorkspaceHomeChatRow, resolveWorkspaceAction } from './workspace-agent-target'
+import { openBotChatTabIn } from './bot-floor-chat-open'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  folderIdOfSelector,
+  folderWorkspaceKey
+} from '../../../../shared/workspace/identity/workspace-scope'
 
 /** A bot's home as the catalog stamps it: on the host that listed the bot, not only this computer. */
 type BotHome = Pick<Bot, 'folderWorkspaceId'> & BotOnHost
 
 /** Why the open stopped, as the toast's one body line: the Home lives on the bot's host. */
 function homeDidNotLoad(): string {
-  return translate('bots.chatOpen.homeDidNotLoad', "Bot's Home didn't load.")
+  return translate('bots.chatOpen.homeDidNotLoad', "Agent's Home didn't load.")
 }
 
 function admitHome(bot: BotHome): ReturnType<typeof activateAndRevealFolderWorkspaceWithOutcome> {
@@ -216,8 +220,29 @@ export function openBotSession(
   )
 }
 
+export function openSatelliteChat(bot: Bot, chat: BotChatTreeChat): boolean {
+  const target = chat.agentChat
+  if (
+    !target ||
+    target.instanceId !== bot.id ||
+    !target.workspaceId ||
+    target.chatId !== chat.chatId
+  ) {
+    return false
+  }
+  const folder = folderIdOfSelector(target.workspaceId)
+  if (!folder || folder === bot.folderWorkspaceId) {
+    return false
+  }
+  void openBotChatTabIn(bot, chat.chatId, folder)
+  return true
+}
+
 /** Opens a chat row from the Chats panel inside `workspaceId` (defaulting to the agent's Home). */
 export function openWorkspaceChatRow(bot: Bot, chat: BotChatTreeChat, workspaceId?: string): void {
+  if (!chat.closed && openSatelliteChat(bot, chat)) {
+    return
+  }
   const { run } = chat
   if (run) {
     // A terminal run has no chat: its terminal is what opens, else its run record.

@@ -132,26 +132,26 @@ export type OtherComputerChatPlacement = {
  *  (after projectNameKey) are one place, and the list puts the chats under the first. */
 export function placeOtherComputerChats(
   chats: readonly OtherComputerChat[],
-  localProjects: Iterable<string>
+  localFloors: Iterable<string>
 ): OtherComputerChatPlacement {
   const local = new Set<string>()
-  for (const name of localProjects) {
+  for (const name of localFloors) {
     const key = projectNameKey(name)
     if (key) {
       local.add(key)
     }
   }
-  const inProjects = new Map<string, OtherComputerChat[]>()
-  const withoutProject: OtherComputerChat[] = []
+  const inFloors = new Map<string, OtherComputerChat[]>()
+  const withoutFloor: OtherComputerChat[] = []
   const others = new Map<string, { key: string; projectName: string; chats: OtherComputerChat[] }>()
   for (const chat of chats) {
     const key = chat.projectName ? projectNameKey(chat.projectName) : ''
     if (!chat.projectName || !key) {
-      withoutProject.push(chat)
+      withoutFloor.push(chat)
     } else if (local.has(key)) {
-      const list = inProjects.get(key) ?? []
+      const list = inFloors.get(key) ?? []
       list.push(chat)
-      inProjects.set(key, list)
+      inFloors.set(key, list)
     } else {
       const group = others.get(key) ?? { key, projectName: chat.projectName, chats: [] }
       group.chats.push(chat)
@@ -159,5 +159,5 @@ export function placeOtherComputerChats(
     }
   }
   // Map order is the order of each group's newest chat, because the chats arrive newest first.
-  return { inProjects, withoutProject, otherProjects: [...others.values()] }
+  return { inProjects: inFloors, withoutProject: withoutFloor, otherProjects: [...others.values()] }
 }

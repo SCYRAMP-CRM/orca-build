@@ -68,7 +68,7 @@ function renderEnableBots(): HTMLElement {
       />
     </TooltipProvider>
   )
-  return screen.getByRole('switch', { name: 'Enable bots' })
+  return screen.getByRole('switch', { name: 'Enable agents' })
 }
 
 async function skipFromCard(how: 'skip' | 'hide'): Promise<void> {

@@ -11,7 +11,7 @@ import {
 } from '../../../../shared/worktree/id'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { wslMovedProjectOnHost } from './wsl-moved-projects'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { selectWorktreesByRepo } from '../workspaces/catalog/workspace-record-fields'
 import { omitRecordKeys } from '../slices/worktrees/teardown/record-key-omission'
 import { repoCatalogSource } from './saved-host-catalog-rows'
@@ -98,14 +98,14 @@ function movedRepoIdsOnHost(
   if (state.wslMovedProjects.length === 0) {
     return ids
   }
-  const firstById = new Map<string, WslMovedProject>()
-  for (const project of state.wslMovedProjects) {
-    if (project.kind === 'repo' && !firstById.has(project.id)) {
-      firstById.set(project.id, project)
+  const firstById = new Map<string, WslMovedFloor>()
+  for (const floor of state.wslMovedProjects) {
+    if (floor.kind === 'repo' && !firstById.has(floor.id)) {
+      firstById.set(floor.id, floor)
     }
   }
-  for (const [id, project] of firstById) {
-    if (wslMovedProjectOnHost(project, state.runtimeEnvironments, hostId)) {
+  for (const [id, floor] of firstById) {
+    if (wslMovedProjectOnHost(floor, state.runtimeEnvironments, hostId)) {
       ids.add(id)
     }
   }

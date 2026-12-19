@@ -24,7 +24,7 @@ import {
 } from '../../shared/workspace-cleanup/workspace-cleanup-verdict-labels'
 
 // The host reports no next run when no rule is on for any Git project it owns.
-const NO_RULE_APPLIES = 'No cleanup rule is on for any project here'
+const NO_RULE_APPLIES = 'No cleanup rule is on for any floor here'
 export const NO_WORKSPACE_CLEANUP_RULE_ON = `${NO_RULE_APPLIES}, so nothing was removed.`
 
 // Names and errors come from the host; strip terminal controls so a label can't rewrite the screen.
@@ -99,7 +99,7 @@ export function formatWorkspaceCleanupPreview(preview: WorkspaceCleanupPreview):
   }
   const removing = watched.filter((row) => row.evaluation.action !== 'keep').length
   const table = formatTable(
-    ['WORKSPACE', 'PROJECT', 'ACTION', 'WHY'],
+    ['WORKSPACE', 'FLOOR', 'ACTION', 'WHY'],
     watched.map((row) => [...workspaceCells(row), row.evaluation.action, formatWhy(row.evaluation)])
   )
   return `Would remove ${removing}, keep ${watched.length - removing}.\n\n${table}`
@@ -128,7 +128,7 @@ export function formatWorkspaceCleanupRun(run: WorkspaceCleanupRun): string {
     lines.push(
       '',
       formatTable(
-        ['WORKSPACE', 'PROJECT', 'OUTCOME', 'WHY'],
+        ['WORKSPACE', 'FLOOR', 'OUTCOME', 'WHY'],
         run.rows.map((row) => [...workspaceCells(row), row.outcome, formatRunRowWhy(row)])
       )
     )

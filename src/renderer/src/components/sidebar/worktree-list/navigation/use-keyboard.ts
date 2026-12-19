@@ -14,7 +14,7 @@ import type { LastActiveCycleWorkspace, SidebarWorkspacePreview } from './worktr
 import { resolveCycledWorkspaceRow } from './worktree-keyboard-cycle'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import { focusActiveWorkspaceSurfaceFromSidebar, focusProjects } from './focus-workspace-surface'
+import { focusActiveWorkspaceSurfaceFromSidebar, focusFloors } from './focus-workspace-surface'
 import type { WorktreeContextMenuDeleteIntent } from '../../workspace-actions/context-menu/worktree-context-menu-delete-intent'
 import { useSidebarWorkspaceDeleteKeyboard } from './use-sidebar-workspace-delete-keyboard'
 import { textInputOwnsComposition } from '../../../../../../shared/keybindings/text-input-shortcut-policy'
@@ -203,7 +203,7 @@ export function useWorktreeListKeyboardNavigation(args: {
         !textFieldClaimsActionKey(e, 'sidebar.focusWorktreeList') &&
         !hasVisibleOverlay()
       ) {
-        focusProjects(() => scrollRef.current)
+        focusFloors(() => scrollRef.current)
         e.preventDefault()
         return
       }

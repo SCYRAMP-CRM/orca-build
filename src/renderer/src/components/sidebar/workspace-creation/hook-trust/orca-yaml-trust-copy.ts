@@ -85,7 +85,7 @@ export function getTitle(
       case 'commands':
         return t(
           'auto.components.sidebar.OrcaYamlTrustDialog.commandsChangedTitle',
-          "{{repo}}'s project commands changed — run the new version?",
+          "{{repo}}'s floor commands changed — run the new version?",
           repo
         )
       case 'archive':
@@ -130,7 +130,7 @@ export function getTitle(
     case 'commands':
       return t(
         'auto.components.sidebar.OrcaYamlTrustDialog.commandsRunTitle',
-        'Run project command from {{repo}}?',
+        'Run floor command from {{repo}}?',
         repo
       )
     case 'archive':
@@ -165,11 +165,11 @@ export function getDescription(
     return previouslyApproved
       ? t(
           'auto.components.sidebar.OrcaYamlTrustDialog.archiveSharedFolderChangedBody',
-          '<code>orca.yaml</code> changed since you last approved. Every workspace in this project shares the folder <folder/>, and the archive script runs there when this workspace is removed.'
+          '<code>orca.yaml</code> changed since you last approved. Every workspace in this floor shares the folder <folder/>, and the archive script runs there when this workspace is removed.'
         )
       : t(
           'auto.components.sidebar.OrcaYamlTrustDialog.archiveSharedFolderRunBody',
-          "Every workspace in this project shares the folder <folder/>. This project's <code>orca.yaml</code> archive script runs there when this workspace is removed. Only run if you trust <repo/>."
+          "Every workspace in this floor shares the folder <folder/>. This floor's <code>orca.yaml</code> archive script runs there when this workspace is removed. Only run if you trust <repo/>."
         )
   }
   if (previouslyApproved) {
@@ -192,7 +192,7 @@ export function getDescription(
       case 'commands':
         return t(
           'auto.components.sidebar.OrcaYamlTrustDialog.commandsChangedBody',
-          '<code>orca.yaml</code> changed since you last approved. Re-review before running project commands.'
+          '<code>orca.yaml</code> changed since you last approved. Re-review before running floor commands.'
         )
       case 'archive':
         return t(
@@ -273,8 +273,8 @@ export function getScriptHeading(
         : t('auto.components.sidebar.OrcaYamlTrustDialog.refreshScript', 'Refresh script')
     case 'commands':
       return previouslyApproved
-        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newCommands', 'New project commands')
-        : t('auto.components.sidebar.OrcaYamlTrustDialog.commands', 'Project commands')
+        ? t('auto.components.sidebar.OrcaYamlTrustDialog.newCommands', 'New floor commands')
+        : t('auto.components.sidebar.OrcaYamlTrustDialog.commands', 'Floor commands')
     case 'archive':
       return previouslyApproved
         ? t('auto.components.sidebar.OrcaYamlTrustDialog.newArchiveScript', 'New archive script')

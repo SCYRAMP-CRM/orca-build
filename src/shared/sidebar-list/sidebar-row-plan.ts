@@ -1,7 +1,7 @@
 import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
-import type { ProjectOrderBy } from '../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../ui-chrome/ui-chrome-types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
 import type { SidebarLineageParentIdentities } from './lineage/worktree-lineage-projection'
 import type { WorkspaceStatusDefinition, Worktree } from '../worktree/types'
@@ -9,7 +9,7 @@ import type { ExecutionHostId } from '../execution-host/execution-host'
 import {
   NO_HIDDEN_PROJECTS,
   withoutHiddenFilterRepoIds,
-  type HiddenProjects
+  type HiddenFloors
 } from '../project/catalog/hidden-projects'
 import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './sections/group-keys'
 import { appendOrderedGroups, type SectionAppendContext } from './sections/group-sections'
@@ -24,14 +24,14 @@ import {
   getProjectGroupingForRepo,
   type ProjectSectionModel
 } from './sections/project-section-grouping'
-import { createProjectGroupHostLookup } from './hosts/project-group-host-ids'
+import { createFloorGroupHostLookup } from './hosts/project-group-host-ids'
 import { buildWorktreeOccurrencePlan } from './lineage/worktree-occurrence-plan'
 import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
 import type { OrderedGroupEntry } from './sections/worktree-group-entry'
 
 import {
-  appendProjectGroupSections,
-  getProjectGroupOccurrencePaths
+  appendFloorGroupSections,
+  getFloorGroupOccurrencePaths
 } from './sections/project-group-sections'
 import { getSidebarLineageChildren } from './lineage/pinned-section-worktrees'
 import { emitPinnedGroup } from './sections/pinned-group-rows'
@@ -70,13 +70,13 @@ export type SidebarRowPlanInputs = {
   prGroupOf: SidebarPRGroupReader
   repoOrder?: Map<string, number>
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   lineageById: Record<string, WorktreeLineage>
   /** Parents resolved once over every visible store's complete rows; nesting reuses them. */
   lineageParentIdentities?: SidebarLineageParentIdentities
   worktreeMap: Map<string, Worktree>
   nestLineage: boolean
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   placeholderRepoIds: ReadonlySet<string>
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
@@ -88,7 +88,7 @@ export type SidebarRowPlanInputs = {
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   filterRepoIds: readonly string[]
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
-  hiddenProjects?: HiddenProjects
+  hiddenProjects?: HiddenFloors
 }
 
 const EMPTY_PENDING_BY_REPO = new Map<string, PendingCreationRef[]>()
@@ -128,7 +128,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     projectGroups.length > 0 &&
     withoutHiddenFilterRepoIds(filterRepoIds, inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS).length >
       0
-  const projectIndex = buildProjectGroupingIndex(projectGrouping)
+  const floorIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
   const renderableFolderWorkspaces = getRenderableFolderWorkspaces(folderWorkspaces, projectGroups)
@@ -145,7 +145,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     }
   }
 
-  const projectGroupPaths = getProjectGroupOccurrencePaths(projectGroups)
+  const floorGroupPaths = getFloorGroupOccurrencePaths(projectGroups)
   // Folder rows are occurrences too, so a folder parent nests its children like any other row.
   const folders = getSidebarFolderOccurrences(renderableFolderWorkspaces, inputs.hiddenProjects)
   const lineageChildren = nestLineage
@@ -165,7 +165,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     isPinned: (worktree) => worktree.isPinned === true && !folders.isFolder(worktree),
     duplicatePinned: pinnedDisplayPolicy === 'duplicate-in-groups',
     owningSectionKeyOf: (worktree) =>
-      getProjectGroupingForRepo(worktree.repoId, repoMap, projectIndex).key,
+      getProjectGroupingForRepo(worktree.repoId, repoMap, floorIndex).key,
     projectIdOf: (worktree) => worktree.repoId,
     sectionsOf: ({ pinned, natural, displayRootByIdentity }) =>
       buildSidebarOccurrenceSections({
@@ -179,7 +179,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         repoMap,
         prGroupOf,
         workspaceStatuses,
-        projectIndex,
+        projectIndex: floorIndex,
         placeholderRepoIds,
         importedWorktreesByRepo,
         newExternalWorktreesInboxByRepo,
@@ -187,7 +187,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         repoOrder,
         projectOrderBy,
         renderableFolderWorkspaces,
-        projectGroupPaths
+        projectGroupPaths: floorGroupPaths
       })
   })
   const pinnedSectionWorktrees =
@@ -228,7 +228,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         noticeRepoIds,
         repoMap.keys(),
         repoMap,
-        projectIndex,
+        floorIndex,
         hostLabelById
       )
     }
@@ -287,7 +287,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       repoOf,
       defaultHostId,
       hostLabelById,
-      projectIndex,
+      projectIndex: floorIndex,
       importedWorktreesByRepo,
       newExternalWorktreesInboxByRepo,
       pendingByRepo,
@@ -305,7 +305,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       return groupBy === 'repo' ? result : withImportedLines(result)
     }
 
-    appendProjectGroupSections(sectionContext, {
+    appendFloorGroupSections(sectionContext, {
       orderedGroups,
       projectGroups,
       folderWorkspaces: renderableFolderWorkspaces,
@@ -317,6 +317,6 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     return result
   }
   // Only host sections read it, to place an empty group; built once per plan, on first use.
-  const getProjectGroupHostIds = createProjectGroupHostLookup(repos, projectGroups, defaultHostId)
-  return { occurrencePlan, render, getProjectGroupHostIds }
+  const getFloorGroupHostIds = createFloorGroupHostLookup(repos, projectGroups, defaultHostId)
+  return { occurrencePlan, render, getProjectGroupHostIds: getFloorGroupHostIds }
 }

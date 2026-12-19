@@ -12,13 +12,13 @@ import { onWslDriveUncConversionJournalChange } from '../../../wsl/filesystem/ws
 import { resolveWslMoveFence, type WslMoveFenceState } from './wsl-move-fence'
 import { comparableWslPath, isAtOrUnder } from '../manifest-scope/wsl-move-comparable-path'
 import {
-  findProjectHostSetup,
-  type ProjectHostSetupTarget
+  findFloorHostSetup,
+  type FloorHostSetupTarget
 } from '../../../../shared/project/host-setup/project-host-setup-target'
 
-export type WslMoveProjectRef = { repoId: string } | { folderWorkspaceId: string }
+export type WslMoveFloorRef = { repoId: string } | { folderWorkspaceId: string }
 
-export class WslMoveProjectFencedError extends Error {
+export class WslMoveFloorFencedError extends Error {
   readonly code = 'wsl_move_in_progress'
   /** `hostDistro`: the move already committed, so the host, not a retry, is the way forward. */
   constructor(hostDistro?: string | null) {
@@ -32,7 +32,7 @@ export class WslMoveProjectFencedError extends Error {
 }
 
 /** Project paths are needed only when journal state is unreadable. */
-type ProjectStore = {
+type FloorStore = {
   getRepo: (repoId: string) => { path: string } | undefined
   // RuntimeStore exposes only the list.
   getFolderWorkspace?: (folderWorkspaceId: string) => { folderPath: string } | undefined
@@ -94,7 +94,7 @@ function readFence(userDataPath: string): FenceView {
   }
 }
 
-export function wslMoveProjectRefForWorkspace(workspaceId: string): WslMoveProjectRef | null {
+export function wslMoveFloorRefForWorkspace(workspaceId: string): WslMoveFloorRef | null {
   const scope = parseWorkspaceKey(workspaceId)
   if (scope?.type === 'folder') {
     return { folderWorkspaceId: scope.folderWorkspaceId }
@@ -104,13 +104,13 @@ export function wslMoveProjectRefForWorkspace(workspaceId: string): WslMoveProje
   return repoId && repoId !== worktreeId ? { repoId } : null
 }
 
-function inScope(scope: WslMoveFenceState['fenced'], ref: WslMoveProjectRef): boolean {
+function inScope(scope: WslMoveFenceState['fenced'], ref: WslMoveFloorRef): boolean {
   return 'repoId' in ref
     ? scope.repoIds.has(ref.repoId)
     : scope.folderWorkspaceIds.has(ref.folderWorkspaceId)
 }
 
-function projectPath(store: ProjectStore, ref: WslMoveProjectRef): string | undefined {
+function projectPath(store: FloorStore, ref: WslMoveFloorRef): string | undefined {
   if ('repoId' in ref) {
     return store.getRepo(ref.repoId)?.path
   }
@@ -122,24 +122,24 @@ function projectPath(store: ProjectStore, ref: WslMoveProjectRef): string | unde
 }
 
 /** Block moving/moved projects; unreadable journals require path evidence or conservatively block. */
-export function isWslMoveProjectBlocked(
-  store: ProjectStore | undefined,
-  ref: WslMoveProjectRef | null
+export function isWslMoveFloorBlocked(
+  store: FloorStore | undefined,
+  ref: WslMoveFloorRef | null
 ): boolean {
   return matchesFence(store, ref, true)
 }
 
 /** Already-owned projects are hidden rather than mid-move fenced. */
-export function isWslMoveProjectFenced(
-  store: ProjectStore | undefined,
-  ref: WslMoveProjectRef | null
+export function isWslMoveFloorFenced(
+  store: FloorStore | undefined,
+  ref: WslMoveFloorRef | null
 ): boolean {
   return matchesFence(store, ref, false)
 }
 
 function matchesFence(
-  store: ProjectStore | undefined,
-  ref: WslMoveProjectRef | null,
+  store: FloorStore | undefined,
+  ref: WslMoveFloorRef | null,
   includeHidden: boolean
 ): boolean {
   const fence = loaded?.view
@@ -152,25 +152,25 @@ function matchesFence(
   return !store || mayBeInWsl(projectPath(store, ref) ?? '')
 }
 
-export function assertWslMoveProjectWritable(
-  store: ProjectStore | undefined,
-  ref: WslMoveProjectRef | null
+export function assertWslMoveFloorWritable(
+  store: FloorStore | undefined,
+  ref: WslMoveFloorRef | null
 ): void {
-  if (isWslMoveProjectBlocked(store, ref)) {
-    throw new WslMoveProjectFencedError()
+  if (isWslMoveFloorBlocked(store, ref)) {
+    throw new WslMoveFloorFencedError()
   }
 }
 
 // Background bookkeeping can defer quietly; user edits must refuse.
 const PASSIVE_WORKSPACE_UPDATE_KEYS: ReadonlySet<string> = new Set(['isUnread', 'lastActivityAt'])
 
-export type WslMoveProjectUpdate = Readonly<Record<string, unknown>> & {
+export type WslMoveFloorUpdate = Readonly<Record<string, unknown>> & {
   readonly isUnread?: boolean
   readonly lastActivityAt?: number
 }
 
 // Activity stamps and read clears are passive; an unread raise must refuse, never vanish.
-export function isPassiveWorkspaceUpdate(updates: WslMoveProjectUpdate): boolean {
+export function isPassiveWorkspaceUpdate(updates: WslMoveFloorUpdate): boolean {
   const keys = Object.keys(updates)
   if (keys.length === 0 || !keys.every((key) => PASSIVE_WORKSPACE_UPDATE_KEYS.has(key))) {
     return false
@@ -184,25 +184,25 @@ export function isWslMoveSourceHost(hostId: string | null | undefined): boolean 
 }
 
 export function assertWslMoveRepoWritable(
-  store: ProjectStore | undefined,
+  store: FloorStore | undefined,
   repo: { id: string; connectionId?: string | null; executionHostId?: string | null }
 ): void {
   if (isWslMoveSourceHost(getRepoExecutionHostId(repo))) {
-    assertWslMoveProjectWritable(store, { repoId: repo.id })
+    assertWslMoveFloorWritable(store, { repoId: repo.id })
   }
 }
 
 /** Freeze shared projects only mid-move; already-owned repos must not freeze project settings forever. */
 export function assertWslMoveReposWritable(
-  store: ProjectStore | undefined,
+  store: FloorStore | undefined,
   repoIds: readonly string[]
 ): void {
-  if (repoIds.some((repoId) => isWslMoveProjectFenced(store, { repoId }))) {
-    throw new WslMoveProjectFencedError()
+  if (repoIds.some((repoId) => isWslMoveFloorFenced(store, { repoId }))) {
+    throw new WslMoveFloorFencedError()
   }
 }
 
-type HostSetupStore = ProjectStore & {
+type HostSetupStore = FloorStore & {
   getProjects?: () => readonly { id: string; sourceRepoIds: readonly string[] }[]
   getProjectHostSetups?: () => readonly {
     id: string
@@ -222,43 +222,43 @@ export function assertWslMoveHostSetupWritable(
   }
   // A setup's own repo stays blocked after migration; shared project repos block only mid-move.
   if (setup.repoId) {
-    assertWslMoveProjectWritable(store, { repoId: setup.repoId })
+    assertWslMoveFloorWritable(store, { repoId: setup.repoId })
   }
-  const project = store?.getProjects?.().find((entry) => entry.id === setup.projectId)
-  assertWslMoveReposWritable(store, project?.sourceRepoIds ?? [])
+  const floor = store?.getProjects?.().find((entry) => entry.id === setup.projectId)
+  assertWslMoveReposWritable(store, floor?.sourceRepoIds ?? [])
 }
 
 /** Unknown setups defer to the store's not-found handling. */
 export function assertWslMoveHostSetupIdWritable(
   store: HostSetupStore | undefined,
-  target: ProjectHostSetupTarget
+  target: FloorHostSetupTarget
 ): void {
-  const setup = findProjectHostSetup(store?.getProjectHostSetups?.() ?? [], target)
+  const setup = findFloorHostSetup(store?.getProjectHostSetups?.() ?? [], target)
   if (setup) {
     assertWslMoveHostSetupWritable(store, setup)
   }
 }
 
 /** Drop passive updates quietly; refuse user edits to blocked projects. */
-export function shouldDropWslMoveProjectUpdate(
-  store: ProjectStore | undefined,
-  ref: WslMoveProjectRef | null,
-  updates: WslMoveProjectUpdate
+export function shouldDropWslMoveFloorUpdate(
+  store: FloorStore | undefined,
+  ref: WslMoveFloorRef | null,
+  updates: WslMoveFloorUpdate
 ): boolean {
-  if (!isWslMoveProjectBlocked(store, ref)) {
+  if (!isWslMoveFloorBlocked(store, ref)) {
     return false
   }
   if (!isPassiveWorkspaceUpdate(updates)) {
-    throw new WslMoveProjectFencedError()
+    throw new WslMoveFloorFencedError()
   }
   return true
 }
 
 export function isWslMoveWorkspaceBlocked(
-  store: ProjectStore | undefined,
+  store: FloorStore | undefined,
   workspaceId: string | null | undefined
 ): boolean {
-  return !!workspaceId && isWslMoveProjectBlocked(store, wslMoveProjectRefForWorkspace(workspaceId))
+  return !!workspaceId && isWslMoveFloorBlocked(store, wslMoveFloorRefForWorkspace(workspaceId))
 }
 
 /**
@@ -280,13 +280,13 @@ export function isWslMoveCwdFenced(cwd: string): boolean {
   })
 }
 
-export function isWslMoveProjectSessionFrozen(ref: WslMoveProjectRef | null): boolean {
+export function isWslMoveFloorSessionFrozen(ref: WslMoveFloorRef | null): boolean {
   const fence = loaded?.view
   return !!ref && !!fence?.readable && inScope(fence.state.sessionFrozen, ref)
 }
 
 export function isWslMoveWorkspaceSessionFrozen(workspaceId: string): boolean {
-  return isWslMoveProjectSessionFrozen(wslMoveProjectRefForWorkspace(workspaceId))
+  return isWslMoveFloorSessionFrozen(wslMoveFloorRefForWorkspace(workspaceId))
 }
 
 /** Unreadable journals must not silently discard session writes; their visible edit fence already blocks moves. */
@@ -300,11 +300,11 @@ export function hasWslMoveFrozenSessions(): boolean {
 }
 
 export function assertWslMoveWorkspaceWritable(
-  store: ProjectStore | undefined,
+  store: FloorStore | undefined,
   workspaceId: string | null | undefined
 ): void {
   if (isWslMoveWorkspaceBlocked(store, workspaceId)) {
-    throw new WslMoveProjectFencedError()
+    throw new WslMoveFloorFencedError()
   }
 }
 
@@ -321,7 +321,7 @@ export function withoutWslMovedFolderWorkspaces<T extends HostedRow & { id: stri
   return withoutHidden(folderWorkspaces, (folder) => ({ folderWorkspaceId: folder.id }))
 }
 
-function withoutHidden<T extends HostedRow>(rows: T[], toRef: (row: T) => WslMoveProjectRef): T[] {
+function withoutHidden<T extends HostedRow>(rows: T[], toRef: (row: T) => WslMoveFloorRef): T[] {
   const fence = loaded?.view
   if (rows.length === 0 || !fence?.readable) {
     return rows
@@ -334,7 +334,7 @@ function withoutHidden<T extends HostedRow>(rows: T[], toRef: (row: T) => WslMov
 }
 
 /** The distro whose WSL host owns the project, once a move committed it; null otherwise. */
-export function wslMoveHostDistro(ref: WslMoveProjectRef | null): string | null {
+export function wslMoveHostDistro(ref: WslMoveFloorRef | null): string | null {
   const fence = loaded?.view
   if (!ref || !fence?.readable) {
     return null
@@ -348,7 +348,7 @@ export function wslMoveHostDistro(ref: WslMoveProjectRef | null): string | null 
 }
 
 export function isWslMoveWorkspaceHostOwned(workspaceId: string): boolean {
-  return wslMoveHostDistro(wslMoveProjectRefForWorkspace(workspaceId)) !== null
+  return wslMoveHostDistro(wslMoveFloorRefForWorkspace(workspaceId)) !== null
 }
 
 /** A retained local row of a project a committed move gave to its WSL host; its Git runs there. */

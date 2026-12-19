@@ -39,7 +39,7 @@ import {
   canUseGitHubRepoContext,
   getGitHubSourceRuntimeHost
 } from '@/lib/work-items/github/github-source-runtime-context'
-import { getLocalRepoProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalRepoFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import { resolveRepoExecutionHostPlatform } from '@/runtime/hosts/platform/execution-host-facts'
 import { resolveSourceControlActionRecipe } from '../../../../../shared/source-control/ai/source-control-ai-operation-policy'
@@ -161,7 +161,7 @@ export function ChecksTab({
       runtimeStatusByEnvironmentId,
       repo,
       () =>
-        getLocalRepoProjectExecutionRuntimeContext(
+        getLocalRepoFloorExecutionRuntimeContext(
           // Why: repo-scoped resolution only reads repos/projects/settings, and subscribing keeps the launch platform fresh.
           {
             activeRepoId: null,

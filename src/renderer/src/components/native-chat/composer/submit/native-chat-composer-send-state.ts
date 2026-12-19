@@ -132,7 +132,7 @@ export function nativeChatComposerSendState(
         ? (input.mentionHoldReason ??
           translateText(
             'components.native-chat.composer.mentionChecking',
-            "Checking the bot's chat…"
+            "Checking the agent's chat…"
           ))
         : null) ??
       (hostHold && !runsWhileHostHolds ? transport?.sendBlockedReason : null) ??

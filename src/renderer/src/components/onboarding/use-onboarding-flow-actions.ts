@@ -122,7 +122,7 @@ export function useOnboardingFlowActions({
                 ? translate('components.onboarding.flow.actions.continue', 'Continue')
                 : translate(
                     'components.onboarding.flow.actions.openingAddProject',
-                    'Opening Add Project...'
+                    'Opening Add Floor...'
                   )
             )
             await complete(

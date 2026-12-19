@@ -250,7 +250,7 @@ describe('agent hook main-path perf contracts', () => {
       emitEvent
     })
 
-    const project = vi.fn((index: number) => ({
+    const floor = vi.fn((index: number) => ({
       workspaceId: 'wt-1',
       paneKey: `tab-${index}:11111111-1111-4111-8111-111111111111`,
       state: 'working' as const,
@@ -258,19 +258,19 @@ describe('agent hook main-path perf contracts', () => {
     }))
 
     for (let i = 0; i < 20; i++) {
-      forward(() => project(i))
+      forward(() => floor(i))
     }
     await Promise.resolve()
-    expect(project).toHaveBeenCalledTimes(0)
+    expect(floor).toHaveBeenCalledTimes(0)
     expect(listTerminals).toHaveBeenCalledTimes(0)
     expect(emitEvent).toHaveBeenCalledTimes(0)
 
     subscribed = true
     wantsEvent.mockClear()
-    forward(() => project(99), 'term-99')
+    forward(() => floor(99), 'term-99')
     // Exactly one synchronous interest check before enqueue (never duplicated).
     expect(wantsEvent).toHaveBeenCalledTimes(1)
-    expect(project).toHaveBeenCalledTimes(1)
+    expect(floor).toHaveBeenCalledTimes(1)
     await vi.waitFor(() => expect(emitEvent).toHaveBeenCalledTimes(1))
   })
 

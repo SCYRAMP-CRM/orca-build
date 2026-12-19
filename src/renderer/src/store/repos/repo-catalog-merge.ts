@@ -1,9 +1,9 @@
-import { isProjectGroupHookTrustKey } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
+import { isFloorGroupHookTrustKey } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { setPendingLaunchReadoptions } from '@/components/native-chat/drafts/native-chat-launch-draft-source'
 import { continueReadoptedLaunchDrafts } from '@/components/native-chat/drafts/native-chat-launch-draft-continuity'
 import type { AppState } from '../types'
 import type { SshRepoReadoption } from '../../../../shared/remote-runtime/ssh/ssh-types'
-import type { ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { ProjectHostSetupProjection } from '../../../../shared/project/host-setup/project-host-setup-projection'
 import {
@@ -17,7 +17,7 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
-import { fetchProjectHostSetupCompatibility } from '../projects/project-host-routing'
+import { fetchFloorHostSetupCompatibility } from '../projects/project-host-routing'
 import { mergeFetchedReposForHost } from './repo-catalog-identity'
 import { dropWorktreeRowsOfDroppedRepos } from './dropped-repo-worktree-rows'
 import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-identity'
@@ -51,7 +51,7 @@ export async function fetchRepoCatalogForTarget(
   const repos = fetchedRepos.map((repo) => adoptFromEndpoint(target, { kind: 'repo', row: repo }))
   return {
     repos,
-    projectHostSetupCompatibility: await fetchProjectHostSetupCompatibility(target, repos),
+    projectHostSetupCompatibility: await fetchFloorHostSetupCompatibility(target, repos),
     hostId: getRuntimeTargetHostId(target),
     reposAtRequest,
     sourceOwner,
@@ -91,10 +91,10 @@ export function reconcileSupersededSshRepos(
 }
 
 export function filterSetupsForPrunedRepoRows(
-  setups: readonly ProjectHostSetup[],
+  setups: readonly FloorHostSetup[],
   mergedRepos: readonly Repo[],
   reconciledRepos: readonly Repo[]
-): readonly ProjectHostSetup[] {
+): readonly FloorHostSetup[] {
   const survivingOwners = new Set(
     reconciledRepos.map((repo) => `${getRepoExecutionHostId(repo)}:${repo.id}`)
   )
@@ -175,7 +175,7 @@ export function filterTrustedOrcaHooksToValidRepos(
 ): AppState['trustedOrcaHooks'] {
   const next: AppState['trustedOrcaHooks'] = {}
   for (const [repoId, entry] of Object.entries(trust)) {
-    if (validRepoIds.has(repoId) || isProjectGroupHookTrustKey(repoId)) {
+    if (validRepoIds.has(repoId) || isFloorGroupHookTrustKey(repoId)) {
       next[repoId] = entry
     }
   }

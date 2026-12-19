@@ -16,7 +16,7 @@ export function botLinearErrorMessage(code: string, hostName: string | null): st
     case 'not_linked':
       return translate(
         'bots.linear.errors.notLinked',
-        'Connect Linear from a bot’s Connectors to link your account.'
+        'Connect Linear from an agent’s Connectors to link your account.'
       )
     case 'expired':
       return translate(
@@ -31,7 +31,7 @@ export function botLinearErrorMessage(code: string, hostName: string | null): st
     case 'already_linked':
       return translate(
         'bots.linear.errors.alreadyLinked',
-        'This Orca account is linked to another Linear user in that workspace. Unlink it in Settings › Bots › Linear first.'
+        'This Orca account is linked to another Linear user in that workspace. Unlink it in Settings › Agents › Linear first.'
       )
     case 'not_a_member':
       return translate(

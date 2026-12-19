@@ -1,5 +1,5 @@
 import type { AppState } from '../../../types'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
 import { findRepoForHost } from '../../../repos/repo-host-identity'
 import { reuseEqualCatalogRows } from '../../../../lib/catalog-reconciliation/catalog-row-reconciliation'
@@ -22,7 +22,7 @@ export function withRepoHostOwnership<
     projectId?: string
     projectHostSetupId?: string
   }
->(worktree: T, hostId: ExecutionHostId, setup?: ProjectHostSetup): T {
+>(worktree: T, hostId: ExecutionHostId, setup?: FloorHostSetup): T {
   const parsedOwner = parseExecutionHostId(hostId)
   const runtimeOwnerEnvironmentId =
     parsedOwner?.kind === 'runtime' ? parsedOwner.environmentId : undefined
@@ -33,13 +33,13 @@ export function withRepoHostOwnership<
       parseExecutionHostId(worktree.hostId)?.kind === 'ssh')
       ? worktree.hostId
       : hostId
-  const projectId = worktree.projectId ?? setup?.projectId
-  const projectHostSetupId = worktree.projectHostSetupId ?? setup?.id
+  const floorId = worktree.projectId ?? setup?.projectId
+  const floorHostSetupId = worktree.projectHostSetupId ?? setup?.id
   if (
     nextHostId === worktree.hostId &&
     runtimeOwnerEnvironmentId === worktree.runtimeOwnerEnvironmentId &&
-    projectId === worktree.projectId &&
-    projectHostSetupId === worktree.projectHostSetupId
+    floorId === worktree.projectId &&
+    floorHostSetupId === worktree.projectHostSetupId
   ) {
     return worktree
   }
@@ -47,9 +47,9 @@ export function withRepoHostOwnership<
     ...worktree,
     ...(nextHostId ? { hostId: nextHostId } : {}),
     runtimeOwnerEnvironmentId,
-    ...(projectId ? { projectId } : {}),
-    ...(projectHostSetupId ? { projectHostSetupId } : {})
-  } as T
+    ...(floorId ? { projectId: floorId } : {}),
+    ...(floorHostSetupId ? { projectHostSetupId: floorHostSetupId } : {})
+  }
 }
 
 export function repoHostId(
@@ -108,7 +108,7 @@ export function repoHasExactlyOneExecutionHostOwner(
 export function toVisibleWorktrees(
   result: DetectedWorktreeListResult,
   hostId: ExecutionHostId,
-  setup?: ProjectHostSetup
+  setup?: FloorHostSetup
 ): Worktree[] {
   const visible: Worktree[] = []
   for (const worktree of result.worktrees) {
@@ -119,11 +119,11 @@ export function toVisibleWorktrees(
   return visible
 }
 
-export function getProjectHostSetupForRepoHost(
+export function getFloorHostSetupForRepoHost(
   state: Partial<Pick<AppState, 'projectHostSetups'>>,
   repoId: string,
   hostId: ExecutionHostId
-): ProjectHostSetup | undefined {
+): FloorHostSetup | undefined {
   return state.projectHostSetups?.find(
     (setup) => setup.repoId === repoId && setup.hostId === hostId
   )

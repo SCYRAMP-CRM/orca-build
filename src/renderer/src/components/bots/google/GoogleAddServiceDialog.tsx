@@ -54,10 +54,10 @@ export function GoogleAddServiceDialog({
           <DialogTitle>{t('bots.google.add.title', 'Add a Google service')}</DialogTitle>
           <DialogDescription>
             {offered.length === 0
-              ? t('bots.google.add.allOn', 'Your bots can already use every service.')
+              ? t('bots.google.add.allOn', 'Your agents can already use every service.')
               : t(
                   'bots.google.add.note',
-                  'Sign in once more to let your bots use it. {{have}} keeps working while you do.',
+                  'Sign in once more to let your agents use it. {{have}} keeps working while you do.',
                   { have: names.format(have.map(googleChoiceLabel)) }
                 )}
           </DialogDescription>

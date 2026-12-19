@@ -8,7 +8,7 @@ import { templateBotFolderName } from '../../shared/bots/bot-template-view'
 import {
   assertBotOwnsHome,
   botsRootFolder,
-  isBotsProjectGroup,
+  isBotsFloorGroup,
   localBotHomeFilesystem as fs,
   writeBotHome
 } from './bot-home'
@@ -197,9 +197,9 @@ describe('bot folder names', () => {
 
   it('names only the local bots root group as the Bots group', () => {
     const root = join('home', 'me', '.orca', 'bots')
-    expect(isBotsProjectGroup({ parentPath: root, connectionId: null }, root)).toBe(true)
-    expect(isBotsProjectGroup({ parentPath: root, connectionId: 'ssh-1' }, root)).toBe(false)
-    expect(isBotsProjectGroup({ parentPath: join('home', 'me'), connectionId: null }, root)).toBe(
+    expect(isBotsFloorGroup({ parentPath: root, connectionId: null }, root)).toBe(true)
+    expect(isBotsFloorGroup({ parentPath: root, connectionId: 'ssh-1' }, root)).toBe(false)
+    expect(isBotsFloorGroup({ parentPath: join('home', 'me'), connectionId: null }, root)).toBe(
       false
     )
   })

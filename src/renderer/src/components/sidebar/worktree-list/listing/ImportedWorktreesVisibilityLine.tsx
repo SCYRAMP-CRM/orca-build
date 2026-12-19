@@ -112,12 +112,12 @@ export default function ImportedWorktreesVisibilityLine({
   )
   const keepHiddenAriaLabel = t(
     'auto.components.sidebar.ImportedWorktreesVisibilityLine.keepHiddenAriaLabel',
-    'Keep {{count}} discovered worktrees hidden for {{repo}}; recover from the project menu',
+    'Keep {{count}} discovered worktrees hidden for {{repo}}; recover from the floor menu',
     {
       count: hiddenCount,
       repo: repoScopeLabel,
       defaultValue_one:
-        'Keep {{count}} discovered worktree hidden for {{repo}}; recover from the project menu'
+        'Keep {{count}} discovered worktree hidden for {{repo}}; recover from the floor menu'
     }
   )
 
@@ -209,7 +209,7 @@ export default function ImportedWorktreesVisibilityLine({
                 <TooltipContent side="top" sideOffset={4}>
                   {t(
                     'auto.components.sidebar.ImportedWorktreesVisibilityLine.keepHiddenTooltip',
-                    'Keep hidden - recover from the project menu'
+                    'Keep hidden - recover from the floor menu'
                   )}
                 </TooltipContent>
               </Tooltip>
@@ -299,7 +299,7 @@ export default function ImportedWorktreesVisibilityLine({
             <p className="rounded-md bg-worktree-sidebar-accent px-2 py-1 text-[10px] font-medium leading-4 text-worktree-sidebar-accent-foreground">
               {t(
                 'auto.components.sidebar.ImportedWorktreesVisibilityLine.9f4f14e821',
-                'Change this later from the project menu.'
+                'Change this later from the floor menu.'
               )}
             </p>
             <div className="flex min-w-0 items-center gap-1.5">

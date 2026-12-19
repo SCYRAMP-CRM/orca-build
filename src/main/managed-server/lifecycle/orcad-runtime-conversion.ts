@@ -39,7 +39,7 @@ import {
 } from '../../persistence/migrating-orcad-catalog/retained-source/orcad-migration-moved-automations'
 import {
   linkedOrcadMigrationCutoverPort,
-  linkedOrcadMigrationProjects,
+  linkedOrcadMigrationFloors,
   linkServerHeldRepositories
 } from '../migration/linking/orcad-migration-repository-link'
 import type { OrcadServerRepository } from '../migration/linking/orcad-server-repositories'
@@ -150,12 +150,12 @@ export async function convertSshTargetToManagedOrcad(
       })
     }
   }
-  const linkedProjects = linkedOrcadMigrationProjects(store, linked)
+  const linkedFloors = linkedOrcadMigrationFloors(store, linked)
   return {
     outcome: 'converted',
     environment: redactRuntimeEnvironment(marked),
     migrationId: committed.migrationId,
-    ...(linkedProjects.length > 0 ? { linkedProjects } : {}),
+    ...(linkedFloors.length > 0 ? { linkedProjects: linkedFloors } : {}),
     ...(automationsLeftDisabled > 0 ? { automationsLeftDisabled } : {})
   }
 }

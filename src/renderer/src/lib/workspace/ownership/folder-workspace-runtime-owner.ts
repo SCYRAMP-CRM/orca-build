@@ -8,14 +8,14 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey
 } from '../../../../../shared/workspace/identity/workspace-scope'
 import {
   findIndexedFolderWorkspaceOwner,
-  findIndexedProjectGroupOwner
+  findIndexedFloorGroupOwner
 } from './worktree-runtime-owner-index'
 import { resolveQualifiedIndexedFolderWorkspace } from '@/store/folder-workspaces/folder-workspace-record-index'
 import type { SingleRuntimeLegacyOwnerState } from './single-runtime-legacy-owner'
@@ -83,11 +83,11 @@ export function findFolderWorkspaceOwner(
     : null
 }
 
-function findFolderProjectGroup(
+function findFolderFloorGroup(
   state: FolderWorkspaceRuntimeOwnerState,
   folderWorkspaceId: string,
   executionHostId?: ExecutionHostId
-): Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'> | null {
+): Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'> | null {
   const preferredHostId = getPreferredFolderExecutionHostId(
     state,
     folderWorkspaceId,
@@ -97,7 +97,7 @@ function findFolderProjectGroup(
   if (!folderWorkspace) {
     return null
   }
-  const qualified = findIndexedProjectGroupOwner(
+  const qualified = findIndexedFloorGroupOwner(
     state.projectGroups,
     folderWorkspace.projectGroupId,
     preferredHostId
@@ -105,7 +105,7 @@ function findFolderProjectGroup(
   if (qualified) {
     return qualified
   }
-  const group = findIndexedProjectGroupOwner(state.projectGroups, folderWorkspace.projectGroupId)
+  const group = findIndexedFloorGroupOwner(state.projectGroups, folderWorkspace.projectGroupId)
   return parseExecutionHostId(group?.executionHostId)?.kind === 'runtime' ? group : null
 }
 
@@ -138,9 +138,9 @@ export function getRuntimeEnvironmentIdForFolderWorkspace(
     }
   }
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, executionHostId)
-  const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, executionHostId)
+  const floorGroup = findFolderFloorGroup(state, folderWorkspaceId, executionHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace?.executionHostId ?? floorGroup?.executionHostId
   )
   if (parsed?.kind === 'runtime') {
     return parsed.environmentId
@@ -149,7 +149,7 @@ export function getRuntimeEnvironmentIdForFolderWorkspace(
     parsed?.kind === 'local' ||
     parsed?.kind === 'ssh' ||
     folderWorkspace?.connectionId?.trim() ||
-    projectGroup?.connectionId?.trim()
+    floorGroup?.connectionId?.trim()
   ) {
     return getPairedWebClientEnvironmentId(state)
   }
@@ -178,14 +178,14 @@ export function getExplicitRuntimeEnvironmentIdForFolderWorkspace(
     }
   }
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, executionHostId)
-  const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, executionHostId)
+  const floorGroup = findFolderFloorGroup(state, folderWorkspaceId, executionHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace?.executionHostId ?? floorGroup?.executionHostId
   )
   if (parsed) {
     return parsed.kind === 'runtime' ? parsed.environmentId : null
   }
-  if (folderWorkspace?.connectionId?.trim() || projectGroup?.connectionId?.trim()) {
+  if (folderWorkspace?.connectionId?.trim() || floorGroup?.connectionId?.trim()) {
     return null
   }
   return getRestoredRuntimeHostForFolderWorkspace(state, folderWorkspaceId)?.environmentId ?? null
@@ -212,7 +212,7 @@ export function getNestedSshTargetIdForFolderWorkspace(
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, executionHostId)
   const owner = folderWorkspace?.executionHostId
     ? folderWorkspace
-    : findFolderProjectGroup(state, folderWorkspaceId, executionHostId)
+    : findFolderFloorGroup(state, folderWorkspaceId, executionHostId)
   return owner && parseExecutionHostId(owner.executionHostId)?.kind === 'runtime'
     ? owner.connectionId?.trim() || null
     : null
@@ -233,14 +233,14 @@ export function getExecutionHostIdForFolderWorkspace(
     return selected.value.hostId
   }
   const folderWorkspace = findFolderWorkspaceOwner(state, folderWorkspaceId, preferredHostId)
-  const projectGroup = findFolderProjectGroup(state, folderWorkspaceId, preferredHostId)
+  const floorGroup = findFolderFloorGroup(state, folderWorkspaceId, preferredHostId)
   const parsed = parseExecutionHostId(
-    folderWorkspace?.executionHostId ?? projectGroup?.executionHostId
+    folderWorkspace?.executionHostId ?? floorGroup?.executionHostId
   )
   if (parsed) {
     return parsed.id
   }
-  const connectionId = folderWorkspace?.connectionId?.trim() || projectGroup?.connectionId?.trim()
+  const connectionId = folderWorkspace?.connectionId?.trim() || floorGroup?.connectionId?.trim()
   if (connectionId) {
     return toSshExecutionHostId(connectionId)
   }

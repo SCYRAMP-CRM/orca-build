@@ -10,7 +10,7 @@ import type {
   AutomationRunOutputSnapshot
 } from '../../../shared/automations/history/automation-run'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { normalizeAutomationPrecheck } from '../../../shared/automations/launch/automation-precheck'
 import { hasExtraAgentArgs } from '../../../shared/agent-launch/startup/automation-extra-agent-args'
@@ -149,7 +149,7 @@ export function normalizeAutomationSetupDecisionForWorkspaceMode(
 
 export function getAutomationContextsForRepo(
   repo: Repo | undefined,
-  projectHostSetups: readonly ProjectHostSetup[]
+  floorHostSetups: readonly FloorHostSetup[]
 ): Pick<Automation, 'runContext' | 'sourceContext'> {
   if (!repo) {
     return {
@@ -163,7 +163,7 @@ export function getAutomationContextsForRepo(
   // Shared repo IDs require host-scoped context lookup.
   const repoHostId = getRepoExecutionHostId(repo)
   const setup =
-    projectHostSetups.find(
+    floorHostSetups.find(
       (candidate) => candidate.repoId === repo.id && candidate.hostId === repoHostId
     ) ?? projectedSetup
   const runContext = setup

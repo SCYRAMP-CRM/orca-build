@@ -7,7 +7,7 @@ export function workspaceRenameUnsupportedReason(target: SidebarRevealTarget): s
   if (target.section === 'bots' && !target.worker) {
     return translate(
       'sidebar.revealCurrent.renameBotPage',
-      'A bot’s or group’s page isn’t a worktree. To rename it, use Rename in its row’s menu.'
+      'An agent’s or group’s page isn’t a worktree. To rename it, use Rename in its row’s menu.'
     )
   }
   if (

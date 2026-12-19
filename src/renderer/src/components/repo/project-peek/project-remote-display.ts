@@ -4,7 +4,7 @@ import { normalizeGitRemoteUrl } from '../../../../../shared/git/remotes/git-rem
 import { getGitRemoteProviderIdentity } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import { parseRemoteRepo } from '../../right-sidebar/source-control/review/remote-repo'
 
-export type ProjectRemoteDisplay = {
+export type FloorRemoteDisplay = {
   provider: 'github' | 'gitlab' | 'other'
   /** `owner/repo` for hosted remotes, else the normalized remote path. */
   slug: string
@@ -30,7 +30,7 @@ function githubIdentityFromAvatar(
 }
 
 /** The checkout's own remote; a fork's parent is reported separately by the fork indicator. */
-export function getProjectRemoteDisplay(repo: RemoteRepo): ProjectRemoteDisplay | null {
+export function getFloorRemoteDisplay(repo: RemoteRepo): FloorRemoteDisplay | null {
   const github = getGitRemoteProviderIdentity(repo) ?? githubIdentityFromAvatar(repo)
   if (github) {
     const host = github.host && github.host !== 'github.com' ? github.host : null

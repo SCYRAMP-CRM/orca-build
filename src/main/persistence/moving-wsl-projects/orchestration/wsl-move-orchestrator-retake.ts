@@ -16,7 +16,7 @@ import {
   withoutUserAsk
 } from './wsl-move-orchestrator-record-compare'
 import { withWslMoveOrchestratorState } from './wsl-move-orchestrator-transitions'
-import { withWslMoveNewDistroProjects } from './wsl-move-orchestrator-new-distro-projects'
+import { withWslMoveNewDistroFloors } from './wsl-move-orchestrator-new-distro-projects'
 import type { WslMoveOrchestratorPorts } from './wsl-move-orchestrator-ports'
 
 export const WSL_MOVE_USER_ASK_LAPSE_MS = 7 * 24 * 60 * 60_000
@@ -72,7 +72,7 @@ export function withWslMoveUserListEdits(
     return next
   }
   const marked = { ...next, newDistroProjects: current.newDistroProjects }
-  return withWslMoveNewDistroProjects(marked, next.newDistroProjects?.projects ?? [])
+  return withWslMoveNewDistroFloors(marked, next.newDistroProjects?.projects ?? [])
 }
 
 /** Turns back on the re-take automations `next` stops holding: never left off unseen. */

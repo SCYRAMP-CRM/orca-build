@@ -9,7 +9,7 @@ import { getResolvedExecutionHostIdForWorktree } from '../lib/workspace/ownershi
 import { getActiveWorkspaceExecutionHostId } from '../lib/workspace/ownership/active-workspace-host'
 import {
   findIndexedFolderWorkspaceOwner,
-  findIndexedProjectGroupOwner
+  findIndexedFloorGroupOwner
 } from '../lib/workspace/ownership/worktree-runtime-owner-index'
 import {
   findIndexedRepoOwnerForHost,
@@ -83,7 +83,7 @@ export function getNotificationWorkspaceLabels(
     // The group ID is only unique per host, so qualify it with the folder's own host.
     const group =
       folder &&
-      findIndexedProjectGroupOwner(
+      findIndexedFloorGroupOwner(
         state.projectGroups,
         folder.projectGroupId,
         getRepoExecutionHostId(folder)

@@ -8,36 +8,36 @@ import { prepareProfileStateDomainMutation } from '../../persistence/profile-sta
 import type { ProfileStateDomainMutation } from '../../persistence/profile-state/documents/profile-state-domain-writes'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 
-export type ProfileProjectDomainDigest = { domain: string; hash: string }
+export type ProfileFloorDomainDigest = { domain: string; hash: string }
 
-export type ProfileProjectDomainChanges = {
+export type ProfileFloorDomainChanges = {
   expectedRevision: number
-  before: ProfileProjectDomainDigest[]
+  before: ProfileFloorDomainDigest[]
   afterHash: string
   replacements: { domain: string; payload: string | null }[]
 }
 
-export function profileProjectDomainFingerprint(
-  domains: readonly ProfileProjectDomainDigest[]
+export function profileFloorDomainFingerprint(
+  domains: readonly ProfileFloorDomainDigest[]
 ): string {
   const pairs = domains.map(({ domain, hash }) => [domain, hash])
   pairs.sort(([left = ''], [right = '']) => (left < right ? -1 : left > right ? 1 : 0))
   return hashProfileStateJson(`orca-profile-move-domains-v2:${JSON.stringify(pairs)}`)
 }
 
-export function profileProjectDomainDigests(
+export function profileFloorDomainDigests(
   documents: readonly ProfileStateParsedDocument[]
-): ProfileProjectDomainDigest[] {
+): ProfileFloorDomainDigest[] {
   return documents.map(({ domain, contentHash }) => ({ domain, hash: contentHash }))
 }
 
-export function prepareProfileProjectDomainChanges(
+export function prepareProfileFloorDomainChanges(
   revision: number,
   documents: readonly ProfileStateParsedDocument[],
   state: PersistedState | Readonly<Record<string, unknown>>
-): ProfileProjectDomainChanges {
+): ProfileFloorDomainChanges {
   const originals = new Map(documents.map((document) => [document.domain, document]))
-  const replacements: ProfileProjectDomainChanges['replacements'] = []
+  const replacements: ProfileFloorDomainChanges['replacements'] = []
   for (const [domain, value] of Object.entries(state)) {
     const original = originals.get(domain)
     // Transfer projections retain unchanged values; do not serialize unrelated history/output.
@@ -58,19 +58,19 @@ export function prepareProfileProjectDomainChanges(
       replacements.push({ domain, payload: null })
     }
   }
-  const before = profileProjectDomainDigests(documents)
+  const before = profileFloorDomainDigests(documents)
   return {
     expectedRevision: revision,
     before,
-    afterHash: profileProjectDomainFingerprint(applyDomainDigests(before, replacements)),
+    afterHash: profileFloorDomainFingerprint(applyDomainDigests(before, replacements)),
     replacements
   }
 }
 
 function applyDomainDigests(
-  before: readonly ProfileProjectDomainDigest[],
+  before: readonly ProfileFloorDomainDigest[],
   replacements: readonly ProfileStateDomainMutation[]
-): ProfileProjectDomainDigest[] {
+): ProfileFloorDomainDigest[] {
   const digests = new Map(before.map(({ domain, hash }) => [domain, hash]))
   for (const { domain, payload } of replacements) {
     if (payload === null) {
@@ -82,9 +82,9 @@ function applyDomainDigests(
   return [...digests].map(([domain, hash]) => ({ domain, hash }))
 }
 
-export function validateProfileProjectDomainChanges(
+export function validateProfileFloorDomainChanges(
   value: unknown
-): asserts value is ProfileProjectDomainChanges {
+): asserts value is ProfileFloorDomainChanges {
   if (
     !isRecord(value) ||
     typeof value.expectedRevision !== 'number' ||
@@ -98,7 +98,7 @@ export function validateProfileProjectDomainChanges(
   ) {
     throw new Error('Profile move domain changes are malformed')
   }
-  const before: ProfileProjectDomainDigest[] = []
+  const before: ProfileFloorDomainDigest[] = []
   const domains = new Set<string>()
   for (const digest of value.before) {
     if (
@@ -129,8 +129,8 @@ export function validateProfileProjectDomainChanges(
     replacements.push(mutation)
   }
   if (
-    profileProjectDomainFingerprint(applyDomainDigests(before, replacements)) !== value.afterHash ||
-    profileProjectDomainFingerprint(before) === value.afterHash
+    profileFloorDomainFingerprint(applyDomainDigests(before, replacements)) !== value.afterHash ||
+    profileFloorDomainFingerprint(before) === value.afterHash
   ) {
     throw new Error('Profile move domain changes do not match their fingerprint')
   }

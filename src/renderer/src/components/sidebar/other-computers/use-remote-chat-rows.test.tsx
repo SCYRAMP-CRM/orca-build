@@ -18,12 +18,12 @@ vi.mock('@/store/index', () => ({
 import { setChatListView, resetChatListViewForTest } from './chat-list-view-store'
 import { useRowsWithRemoteChats } from './use-remote-chat-rows'
 
-const chat = (chatId: string, projectName: string | null, deviceId = 'lap'): OtherComputerChat => ({
+const chat = (chatId: string, floorName: string | null, deviceId = 'lap'): OtherComputerChat => ({
   key: `${deviceId}:${chatId}`,
   chatId,
   chatName: `Chat ${chatId}`,
   workspaceName: 'ws',
-  projectName,
+  projectName: floorName,
   deviceId,
   computerName: deviceId.toUpperCase(),
   lastActiveAt: null,

@@ -11,27 +11,27 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { BotProjectMark } from '../BotProjectPicker'
+import { BotFloorMark } from '../BotProjectPicker'
 import { SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 
-type BotProjectBindingGroupProps = {
+type BotFloorBindingGroupProps = {
   bot: Bot
   update: (updates: BotUpdateParams['updates']) => Promise<Bot | null>
 }
 
 const STANDALONE_VALUE = '__standalone__'
 
-export function BotProjectBindingGroup({
+export function BotFloorBindingGroup({
   bot,
   update
-}: BotProjectBindingGroupProps): React.JSX.Element {
+}: BotFloorBindingGroupProps): React.JSX.Element {
   const t = useTranslate()
-  const projects = useAppStore((state) => state.projects)
-  const boundProject = projects.find((entry) => entry.id === bot.projectId) ?? null
-  const declaredSecrets = boundProject?.config?.secretDeclarations ?? []
+  const floors = useAppStore((state) => state.projects)
+  const boundFloor = floors.find((entry) => entry.id === bot.projectId) ?? null
+  const declaredSecrets = boundFloor?.config?.secretDeclarations ?? []
   const grantedSet = new Set(bot.projectSecretGrants ?? [])
 
-  const handleProjectChange = (value: string): void => {
+  const handleFloorChange = (value: string): void => {
     if (value === STANDALONE_VALUE) {
       void update({ projectId: null, projectSecretGrants: [] })
       return
@@ -48,20 +48,20 @@ export function BotProjectBindingGroup({
   }
 
   return (
-    <SettingsInsetGroup title={t('bots.settingsView.project', 'Project')}>
+    <SettingsInsetGroup title={t('bots.settingsView.project', 'Floor')}>
       <SettingsInsetRow
-        icon={boundProject ? <BotProjectMark project={boundProject} /> : <FolderKanban />}
-        title={t('bots.settingsView.boundProject', 'Bound project')}
+        icon={boundFloor ? <BotFloorMark project={boundFloor} /> : <FolderKanban />}
+        title={t('bots.settingsView.boundProject', 'Bound floor')}
         detail={t(
           'bots.settingsView.boundProjectDetail',
-          'Optional. Leave unset to keep this bot as a standalone folder bot.'
+          'Optional. Leave unset to keep this agent as a standalone folder agent.'
         )}
         wrapDetail
         wrapEnd="select"
         end={
           <Select
-            value={boundProject ? boundProject.id : STANDALONE_VALUE}
-            onValueChange={handleProjectChange}
+            value={boundFloor ? boundFloor.id : STANDALONE_VALUE}
+            onValueChange={handleFloorChange}
           >
             <SelectTrigger size="xs" className="max-w-40">
               <SelectValue />
@@ -70,11 +70,11 @@ export function BotProjectBindingGroup({
               <SelectItem value={STANDALONE_VALUE}>
                 {t('bots.settingsView.standaloneBot', 'None (standalone)')}
               </SelectItem>
-              {projects.map((project) => (
-                <SelectItem key={project.id} value={project.id} textValue={project.displayName}>
+              {floors.map((floor) => (
+                <SelectItem key={floor.id} value={floor.id} textValue={floor.displayName}>
                   <span className="inline-flex items-center gap-2">
-                    <BotProjectMark project={project} />
-                    <span className="truncate">{project.displayName}</span>
+                    <BotFloorMark project={floor} />
+                    <span className="truncate">{floor.displayName}</span>
                   </span>
                 </SelectItem>
               ))}
@@ -82,7 +82,7 @@ export function BotProjectBindingGroup({
           </Select>
         }
       />
-      {boundProject && declaredSecrets.length > 0
+      {boundFloor && declaredSecrets.length > 0
         ? declaredSecrets.map((decl) => (
             <SettingsInsetRow
               key={decl.name}
@@ -92,7 +92,7 @@ export function BotProjectBindingGroup({
                 decl.description ??
                 t(
                   'bots.settingsView.secretGrantDetail',
-                  'Allow this bot to use this project secret during owner-approved runs.'
+                  'Allow this agent to use this floor secret during owner-approved runs.'
                 )
               }
               end={

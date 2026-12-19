@@ -20,7 +20,7 @@ import {
   releaseWslMovesForNewHostNow,
   turnOnWslMoveRetakeAutomations
 } from './wsl-move-new-host-wiring'
-import { moveProjectsToWslHost } from '../../persistence/moving-wsl-projects/wsl-move-driver'
+import { moveFloorsToWslHost } from '../../persistence/moving-wsl-projects/wsl-move-driver'
 import { previewWslMove } from '../../persistence/moving-wsl-projects/execution/wsl-move-driver-preview'
 import { wslMoveDistroMappedDrivesLastKnown } from './wsl-move-mapped-drive-ports'
 import { onNextWslMappedDriveAnswer } from '../../wsl/filesystem/wsl-mapped-drive-last-known'
@@ -58,10 +58,10 @@ import {
   requestSleptPanes
 } from './wsl-move-orchestrator-slept-panes'
 import { wslHostRemovalPending } from './wsl-move-host-connect'
-import { wslMoveAutoMovesBridgeProjectsFor } from '../../wsl/host-lifecycle/wsl-move-auto-move-policy'
+import { wslMoveAutoMovesBridgeFloorsFor } from '../../wsl/host-lifecycle/wsl-move-auto-move-policy'
 import {
   currentWslMoveOrchestrator,
-  noteWslMoveProjectOpened,
+  noteWslMoveFloorOpened,
   startWslMoveOrchestratorWithHostService
 } from './wsl-move-orchestrator-start'
 
@@ -153,7 +153,7 @@ function createOrchestrator(
     autoMoveEnabled: () =>
       process.env[WSL_MOVE_ORCHESTRATOR_AUTO_ENV] !== '0' && wslHostsOptedIn(store.getSettings()),
     // Stage 2, from the remote policy.
-    autoMovesBridgeProjects: () => wslMoveAutoMovesBridgeProjectsFor(store),
+    autoMovesBridgeProjects: () => wslMoveAutoMovesBridgeFloorsFor(store),
     prepareHost: (distro, stillWanted) => prepareHost(userDataPath, distro, stillWanted),
     isDistroInUse: async (distro, check) =>
       await isDistroInUse(store, userDataPath, distro, () =>
@@ -178,7 +178,7 @@ function createOrchestrator(
       }
       await prepare?.()
       return runTrackedWslMove(driverDeps(), initiator, (deps) =>
-        moveProjectsToWslHost(deps, { distro, sleptPanes, ...fromPreview })
+        moveFloorsToWslHost(deps, { distro, sleptPanes, ...fromPreview })
       )
     },
     finishedMove: (distro) => finishedWslMove(userDataPath, distro),
@@ -230,7 +230,7 @@ export function registerWslMoveOrchestrator(
         isMainWindow(event.sender) &&
         typeof distro === 'string'
       ) {
-        noteWslMoveProjectOpened(distro)
+        noteWslMoveFloorOpened(distro)
       }
     }
   )
@@ -255,9 +255,9 @@ export function registerWslMoveOrchestrator(
       if (!action || (action === 'retry' && !wslHostsOptedIn(store.getSettings()))) {
         return null
       }
-      const projects = 'projects' in request ? request.projects : undefined
-      const keys = Array.isArray(projects)
-        ? projects.filter((key): key is string => typeof key === 'string').slice(0, 500)
+      const floors = 'projects' in request ? request.projects : undefined
+      const keys = Array.isArray(floors)
+        ? floors.filter((key): key is string => typeof key === 'string').slice(0, 500)
         : []
       return orchestrator.userAction(request.distro, action, keys)
     }

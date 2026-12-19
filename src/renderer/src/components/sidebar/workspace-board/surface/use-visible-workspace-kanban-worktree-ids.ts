@@ -20,7 +20,7 @@ import {
 } from '../../worktree-list/listing/visible-worktree-activity-inputs'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 
 type UseVisibleWorkspaceKanbanWorktreeIdsParams = {
   repoMap: Map<string, Repo>
@@ -100,7 +100,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
           : EMPTY_PAIRED_DEVICE_IDS_BY_ENVIRONMENT,
         alwaysShowDefaultBranchWorkspace,
         repoMap,
-        hiddenProjects: indexHiddenProjects(repos, defaultHostId),
+        hiddenProjects: indexHiddenFloors(repos, defaultHostId),
         workspaceHostScope,
         visibleWorkspaceHostIds,
         defaultHostId,

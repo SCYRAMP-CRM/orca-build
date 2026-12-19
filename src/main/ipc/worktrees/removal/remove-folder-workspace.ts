@@ -22,7 +22,7 @@ import {
   removeFolderWorkspaceRunnerFiles
 } from '../../../workspaces/removal/folder-workspace-archive-hook'
 import { readWorktreeMetaForRepo } from '../../../persistence/host-qualified-worktree-meta'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { hasEffectiveArchiveScriptAsync } from '../../../workspace-hooks/archive-hook-config-lookup'
 import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import {
@@ -58,7 +58,7 @@ export async function removeFolderWorkspace(
     ...(existingMeta?.taskFolderRoot ? { workspacePath: existingMeta.taskFolderRoot } : {}),
     runArchive: !args.skipArchive,
     allowFailure: args.allowFailedArchiveHook === true,
-    runtimeTarget: () => getLocalProjectWorktreeGitOptions(store, repo)
+    runtimeTarget: () => getLocalFloorWorktreeGitOptions(store, repo)
   })
   // When skipped, check for a configured archive script without starting a stopped WSL distro.
   const archiveSkipped =

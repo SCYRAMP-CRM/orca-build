@@ -38,11 +38,11 @@ const NOW = 1_700_000_000_000
 function makeFolder(
   id: string,
   executionHostId?: ExecutionHostId | null,
-  projectGroupId = 'group-1'
+  floorGroupId = 'group-1'
 ): FolderWorkspace {
   return {
     id,
-    projectGroupId,
+    projectGroupId: floorGroupId,
     name: `Folder ${id}`,
     folderPath: `/folders/${id}`,
     ...(executionHostId !== undefined ? { executionHostId } : {}),

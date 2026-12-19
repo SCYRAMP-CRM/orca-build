@@ -204,7 +204,7 @@ export const BotUpdate = lazyZodSchema(() =>
 )
 
 /** Projects' skills as a bot would load them; ids that name no project read as missing. */
-export const BotSkillProjectsScan = lazyZodSchema(() =>
+export const BotSkillFloorsScan = lazyZodSchema(() =>
   z.object({
     repoIds: z.array(z.string().min(1)).max(500),
     /** Adds this bot's own skills (`own`); older hosts ignore it. */

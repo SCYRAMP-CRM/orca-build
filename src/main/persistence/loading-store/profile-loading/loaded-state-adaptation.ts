@@ -1,7 +1,7 @@
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platform-path'
-import { createProjectGroup } from '../../../../shared/project/groups/project-groups'
-import { createNestedProjectGroupResolver } from '../../../project-groups/nested-repo-import'
+import { createFloorGroup } from '../../../../shared/project/groups/project-groups'
+import { createNestedFloorGroupResolver } from '../../../project-groups/nested-repo-import'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
 
@@ -74,7 +74,7 @@ export class LoadedStateAdaptationOperations {
         continue
       }
 
-      const resolver = createNestedProjectGroupResolver({
+      const resolver = createNestedFloorGroupResolver({
         parentPath: rootPath,
         groupName: rootGroup.name,
         mode: 'group',
@@ -84,7 +84,7 @@ export class LoadedStateAdaptationOperations {
             return rootGroup
           }
           maxOrder += 1
-          const group = createProjectGroup({
+          const group = createFloorGroup({
             ...input,
             tabOrder: maxOrder
           })

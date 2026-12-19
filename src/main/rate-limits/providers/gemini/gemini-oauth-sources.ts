@@ -146,7 +146,7 @@ export async function refreshAccessToken(
   }
 }
 
-export async function loadProjectId(accessToken: string, signal?: AbortSignal): Promise<string> {
+export async function loadFloorId(accessToken: string, signal?: AbortSignal): Promise<string> {
   const res = await getMainHttpClient().fetch(LOAD_CODE_ASSIST_URL, {
     method: 'POST',
     headers: {

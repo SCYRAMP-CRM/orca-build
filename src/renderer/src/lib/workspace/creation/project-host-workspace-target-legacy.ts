@@ -5,12 +5,12 @@ import {
   type ExecutionHostId,
   type ExecutionHostScope
 } from '../../../../../shared/execution-host/execution-host'
-import { isRepoHiddenFromProjects } from '../../../../../shared/project/catalog/hidden-projects'
+import { isRepoHiddenFromFloors } from '../../../../../shared/project/catalog/hidden-projects'
 import {
-  getProjectIdentityKey,
+  getFloorIdentityKey,
   projectHostSetupProjectionFromRepos
 } from '../../../../../shared/project/host-setup/project-host-setup-projection'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { resolveNewWorkspaceDialogRepoId } from '../../../../../shared/new-workspace/new-workspace-dialog-repo'
 import type {
@@ -29,18 +29,18 @@ export function sameExecutionHostId(
 }
 
 /** True when pinning projectHostSetupId won't fail closed with setup-not-found (raw setup exists, or store is in projected-only mode). */
-export function canPinProjectHostSetup(
-  projectHostSetups: readonly ProjectHostSetup[],
-  projectHostSetupId: string | null | undefined,
+export function canPinFloorHostSetup(
+  floorHostSetups: readonly FloorHostSetup[],
+  floorHostSetupId: string | null | undefined,
   hostId: ExecutionHostId | null | undefined
 ): boolean {
-  if (!projectHostSetupId || !hostId) {
+  if (!floorHostSetupId || !hostId) {
     return false
   }
   return (
-    projectHostSetups.length === 0 ||
-    projectHostSetups.some(
-      (setup) => setup.id === projectHostSetupId && sameExecutionHostId(setup.hostId, hostId)
+    floorHostSetups.length === 0 ||
+    floorHostSetups.some(
+      (setup) => setup.id === floorHostSetupId && sameExecutionHostId(setup.hostId, hostId)
     )
   )
 }
@@ -48,8 +48,8 @@ export function canPinProjectHostSetup(
 export function resolveLegacyWorkspaceCreationTarget(args: {
   eligibleRepos: readonly Repo[]
   reposById: ReadonlyMap<string, readonly Repo[]>
-  allSetups: readonly ProjectHostSetup[]
-  setups: readonly ProjectHostSetup[]
+  allSetups: readonly FloorHostSetup[]
+  setups: readonly FloorHostSetup[]
   draftRepoId?: string | null
   initialRepoId?: string | null
   activeRepoId?: string | null
@@ -58,13 +58,13 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
   activeHostId?: ExecutionHostId | null
   actionableHostIds?: ReadonlySet<ExecutionHostId>
   createTarget: (
-    setup: ProjectHostSetup,
+    setup: FloorHostSetup,
     reposById: ReadonlyMap<string, readonly Repo[]>
   ) => WorkspaceCreationTarget | null
   findReadySetupTarget: (
-    setups: readonly ProjectHostSetup[],
+    setups: readonly FloorHostSetup[],
     reposById: ReadonlyMap<string, readonly Repo[]>,
-    predicate: (setup: ProjectHostSetup) => boolean
+    predicate: (setup: FloorHostSetup) => boolean
   ) => WorkspaceCreationTarget | null
 }): WorkspaceCreationTargetResolution {
   const {
@@ -111,12 +111,12 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
     (draftRepoId != null && reposById.has(draftRepoId)) ||
     (args.initialRepoId != null && reposById.has(args.initialRepoId)) ||
     (args.activeRepoId != null &&
-      (reposById.get(args.activeRepoId) ?? []).some((repo) => !isRepoHiddenFromProjects(repo)))
+      (reposById.get(args.activeRepoId) ?? []).some((repo) => !isRepoHiddenFromFloors(repo)))
   if (!hasSeededRepo) {
     for (const hostId of hostPriorityOrder) {
       for (const repo of eligibleRepos) {
         if (
-          isRepoHiddenFromProjects(repo) ||
+          isRepoHiddenFromFloors(repo) ||
           !sameExecutionHostId(getRepoExecutionHostId(repo), hostId)
         ) {
           continue
@@ -152,9 +152,9 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
       )
     : null
 
-  const isListedSetup = (setup: ProjectHostSetup): boolean => {
+  const isListedSetup = (setup: FloorHostSetup): boolean => {
     const target = createTarget(setup, reposById)
-    return Boolean(target && !isRepoHiddenFromProjects(target.repo))
+    return Boolean(target && !isRepoHiddenFromFloors(target.repo))
   }
 
   // Retarget an implicitly seeded repo to the user's preferred host when that project has a listed setup there.
@@ -165,12 +165,12 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
     const seedSetup = allSetups.find(
       (setup) => setup.repoId === seedRepo.id && sameExecutionHostId(setup.hostId, seedHostId)
     )
-    const seedProjectId = seedSetup?.projectId ?? getProjectIdentityKey(seedRepo)
+    const seedFloorId = seedSetup?.projectId ?? getFloorIdentityKey(seedRepo)
     const preferredTarget = findReadySetupTarget(
       setups,
       reposById,
       (setup) =>
-        setup.projectId === seedProjectId &&
+        setup.projectId === seedFloorId &&
         sameExecutionHostId(setup.hostId, preferredHostId) &&
         isListedSetup(setup)
     )
@@ -187,7 +187,7 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
   for (const candidate of [preferredLegacyRepo, focusedLegacyRepo, activeLegacyRepo]) {
     if (
       candidate &&
-      (allowHiddenCandidate || !isRepoHiddenFromProjects(candidate)) &&
+      (allowHiddenCandidate || !isRepoHiddenFromFloors(candidate)) &&
       !orderedLegacyCandidates.includes(candidate)
     ) {
       orderedLegacyCandidates.push(candidate)
@@ -195,7 +195,7 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
   }
   if (
     legacyCandidates.length === 1 &&
-    (allowHiddenCandidate || !isRepoHiddenFromProjects(legacyCandidates[0])) &&
+    (allowHiddenCandidate || !isRepoHiddenFromFloors(legacyCandidates[0])) &&
     !orderedLegacyCandidates.includes(legacyCandidates[0])
   ) {
     orderedLegacyCandidates.push(legacyCandidates[0])
@@ -209,7 +209,7 @@ export function resolveLegacyWorkspaceCreationTarget(args: {
   }
   if (!legacyTarget && repoId) {
     const disambiguatedHostId = preferredHostId ?? focusedHostId ?? activeHostId
-    const matchesVisibility = (setup: ProjectHostSetup): boolean =>
+    const matchesVisibility = (setup: FloorHostSetup): boolean =>
       allowHiddenCandidate || isListedSetup(setup)
     legacyTarget =
       (disambiguatedHostId

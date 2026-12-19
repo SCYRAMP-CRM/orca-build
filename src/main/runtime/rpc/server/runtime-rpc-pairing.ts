@@ -198,7 +198,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
       mobileRelayHostCatalog?.publishRowChanges((hostId) =>
         this.runtime.notifyRelayHostRowsChanged(hostId)
       ),
-      mobileRelayHostCatalog && (() => mobileRelayHostCatalog.disposeProjectCatalogs()),
+      mobileRelayHostCatalog && (() => mobileRelayHostCatalog.disposeFloorCatalogs()),
       // Phones filter pending VM checkouts when they read; a change makes them read again.
       mobileRelayHostCatalog &&
         publishPendingVmCheckoutRepoChanges(pendingVmCheckouts, (repoId) =>

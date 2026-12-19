@@ -7,7 +7,7 @@ import {
   type ExecutionHostScope
 } from '../../execution-host/execution-host'
 import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import type { HostSectionOption } from './host-section-rows'
 
@@ -44,16 +44,16 @@ export function mayDrawHostSections(args: {
 }
 
 // Use identical host filtering for visible cards and Cmd+1–9 numbering.
-export function filterProjectGroupsForVisibleHosts(
-  projectGroups: readonly ProjectGroup[],
+export function filterFloorGroupsForVisibleHosts(
+  floorGroups: readonly FloorGroup[],
   visibleHostIdSet: ReadonlySet<ExecutionHostId> | null,
   defaultHostId: ExecutionHostId
-): readonly ProjectGroup[] {
+): readonly FloorGroup[] {
   if (!visibleHostIdSet) {
-    return projectGroups
+    return floorGroups
   }
-  return projectGroups.filter((group) =>
-    visibleHostIdSet.has(getProjectGroupExecutionHostIdForRows(group, defaultHostId))
+  return floorGroups.filter((group) =>
+    visibleHostIdSet.has(getFloorGroupExecutionHostIdForRows(group, defaultHostId))
   )
 }
 
@@ -71,27 +71,27 @@ export function filterReposForVisibleHosts(
 
 export function filterFolderWorkspacesForVisibleHosts(
   folderWorkspaces: readonly FolderWorkspace[],
-  projectGroups: readonly ProjectGroup[],
+  floorGroups: readonly FloorGroup[],
   visibleHostIdSet: ReadonlySet<ExecutionHostId> | null,
   defaultHostId: ExecutionHostId
 ): readonly FolderWorkspace[] {
   if (!visibleHostIdSet) {
     return folderWorkspaces
   }
-  const projectGroupById = new Map(projectGroups.map((group) => [group.id, group]))
+  const floorGroupById = new Map(floorGroups.map((group) => [group.id, group]))
   return folderWorkspaces.filter((folderWorkspace) =>
     visibleHostIdSet.has(
       getFolderWorkspaceExecutionHostIdForRows({
         folderWorkspace,
-        projectGroup: projectGroupById.get(folderWorkspace.projectGroupId),
+        projectGroup: floorGroupById.get(folderWorkspace.projectGroupId),
         defaultHostId
       })
     )
   )
 }
 
-export function getProjectGroupExecutionHostIdForRows(
-  group: Pick<ProjectGroup, 'connectionId' | 'executionHostId'>,
+export function getFloorGroupExecutionHostIdForRows(
+  group: Pick<FloorGroup, 'connectionId' | 'executionHostId'>,
   defaultHostId: ExecutionHostId
 ): ExecutionHostId {
   const executionHostId = normalizeExecutionHostId(group.executionHostId)
@@ -107,7 +107,7 @@ export function getFolderWorkspaceExecutionHostIdForRows({
   defaultHostId
 }: {
   folderWorkspace: Pick<FolderWorkspace, 'connectionId' | 'executionHostId'>
-  projectGroup: Pick<ProjectGroup, 'connectionId' | 'executionHostId'> | undefined
+  projectGroup: Pick<FloorGroup, 'connectionId' | 'executionHostId'> | undefined
   defaultHostId: ExecutionHostId
 }): ExecutionHostId {
   const explicitFolderHostId = normalizeExecutionHostId(folderWorkspace.executionHostId)
@@ -115,13 +115,13 @@ export function getFolderWorkspaceExecutionHostIdForRows({
     return explicitFolderHostId
   }
   if (projectGroup) {
-    const explicitProjectGroupHostId = normalizeExecutionHostId(projectGroup.executionHostId)
-    if (explicitProjectGroupHostId) {
-      return explicitProjectGroupHostId
+    const explicitFloorGroupHostId = normalizeExecutionHostId(projectGroup.executionHostId)
+    if (explicitFloorGroupHostId) {
+      return explicitFloorGroupHostId
     }
-    const projectGroupHostId = getProjectGroupExecutionHostIdForRows(projectGroup, defaultHostId)
-    if (projectGroupHostId !== defaultHostId || !folderWorkspace.connectionId) {
-      return projectGroupHostId
+    const floorGroupHostId = getFloorGroupExecutionHostIdForRows(projectGroup, defaultHostId)
+    if (floorGroupHostId !== defaultHostId || !folderWorkspace.connectionId) {
+      return floorGroupHostId
     }
   }
   return folderWorkspace.connectionId

@@ -408,7 +408,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
     )
     return collector.items()
   }
-  const project = (records: typeof source, budget?: number) =>
+  const floor = (records: typeof source, budget?: number) =>
     collect(records, budget).find(
       (row) =>
         row.body.kind === 'tool-call' &&
@@ -463,7 +463,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
       state: 'interrupted',
       outcome: 'cancellation'
     })
-    expect(project([...source.slice(0, -2), otherAbort, closure])).toMatchObject({
+    expect(floor([...source.slice(0, -2), otherAbort, closure])).toMatchObject({
       state: 'failed',
       exitCode: -1
     })
@@ -476,7 +476,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
     state: 'completed',
     outcome: 'failure'
   })
-  expect(project([...source.slice(0, -2), closure, abort, closure])).toMatchObject({
+  expect(floor([...source.slice(0, -2), closure, abort, closure])).toMatchObject({
     state: 'failed',
     exitCode: -1
   })
@@ -485,11 +485,11 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
     timestamp: '2026-11-06T12:39:21.570Z',
     payload: { type: 'task_started', turn_id: 'next' }
   }
-  expect(project([...source.slice(0, -1), next, closure])).toMatchObject({
+  expect(floor([...source.slice(0, -1), next, closure])).toMatchObject({
     state: 'failed',
     exitCode: -1
   })
-  expect(project([...source, next, closure])).toMatchObject({ endedAs: 'interrupted' })
+  expect(floor([...source, next, closure])).toMatchObject({ endedAs: 'interrupted' })
   const churn = Array.from({ length: 30 }, (_, n) => ({
     ...source[5]!,
     payload: {
@@ -497,7 +497,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
       item: { ...readRecord(source[5]!.payload.item), id: `evict-${n}` }
     }
   }))
-  expect(project([...source.slice(0, -2), closure, ...churn, abort, closure], 4096)).toMatchObject({
+  expect(floor([...source.slice(0, -2), closure, ...churn, abort, closure], 4096)).toMatchObject({
     state: 'failed',
     exitCode: -1
   })
@@ -506,7 +506,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
     timestamp: '2026-11-05T12:00:00Z',
     payload: { ...record.payload, turn_id: 'prior' }
   }))
-  expect(project([...prior, ...source], 4096)).toMatchObject({ endedAs: 'interrupted' })
+  expect(floor([...prior, ...source], 4096)).toMatchObject({ endedAs: 'interrupted' })
   const background = await recordedCodexRollout('b')
   const backgroundChurn = Array.from({ length: 100 }, (_, n) => ({
     ...background[12]!,
@@ -634,7 +634,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
       item: { ...readRecord(closure.payload.item), status: 'in_progress', exit_code: null }
     }
   }
-  expect(project([...source.slice(0, -2), running])).toMatchObject({ state: 'running' })
+  expect(floor([...source.slice(0, -2), running])).toMatchObject({ state: 'running' })
   const started = {
     ...running,
     payload: {
@@ -644,7 +644,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
       item: { ...readRecord(running.payload.item), duration: null }
     }
   }
-  expect(project([source[1]!, started])).toMatchObject({ state: 'running' })
+  expect(floor([source[1]!, started])).toMatchObject({ state: 'running' })
   const snapshots = collect([started, closure, started])
   expect(snapshots).toHaveLength(1)
   expect(snapshots[0]?.body).toMatchObject({ state: 'failed', exitCode: -1 })
@@ -662,7 +662,7 @@ it('does not regain first-terminal proof after eviction, replay or a new task st
     { kind: 'diff', patch: { head: 'before\n' } }
   ])
   const missingTime = { ...closure, payload: { ...closure.payload, started_at_ms: undefined } }
-  expect(project([...source.slice(0, -1), missingTime])).toMatchObject({
+  expect(floor([...source.slice(0, -1), missingTime])).toMatchObject({
     state: 'failed',
     exitCode: -1
   })

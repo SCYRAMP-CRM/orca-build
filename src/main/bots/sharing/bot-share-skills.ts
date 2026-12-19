@@ -21,7 +21,7 @@ import {
   type ObservedSkillPackage
 } from '../../skills/package-archive/skill-package-identity'
 import { readBotOwnSkills } from '../bot-own-skills'
-import { admittedSkill, scanSkillProject, type ScannedSkill } from '../bot-skill-projects'
+import { admittedSkill, scanSkillFloor, type ScannedSkill } from '../bot-skill-projects'
 import { ownPath, validPartName, within, type Home } from './bot-share-own-path'
 
 export type BotShareSkill = {
@@ -38,11 +38,11 @@ export type BotShareSkill = {
 }
 
 /** A project the bot links for skills, on this host. */
-export type BotShareSkillProject = { name: string; path: string }
+export type BotShareSkillFloor = { name: string; path: string }
 
 /** A linked project with the real folder its path resolved to (null: it could not be resolved),
  *  resolved once so the listing is read from, and kept under, the same folder. */
-export type BotShareSkillRoot = BotShareSkillProject & { real: string | null }
+export type BotShareSkillRoot = BotShareSkillFloor & { real: string | null }
 
 type Source = {
   skills: ScannedSkill[]
@@ -117,17 +117,17 @@ async function homeSources(
  *  once the listing is complete, true when a project's folder went missing, or was put back or
  *  swapped for a link, since it was first checked. */
 async function projectSources(
-  projects: readonly BotShareSkillRoot[],
+  floors: readonly BotShareSkillRoot[],
   signal?: AbortSignal
 ): Promise<{ sources: Source[]; moved: () => Promise<boolean> }> {
   const scans = await Promise.all(
-    projects.map(async ({ real, ...project }) => {
+    floors.map(async ({ real, ...floor }) => {
       // The folder the path resolved to, not the path again: a link moved since lists nothing new.
       if (real === null) {
         return { source: null, moved: async () => false }
       }
       const before = await lstat(real).catch(() => null)
-      const scanned = before?.isDirectory() ? await scanSkillProject(real, signal) : null
+      const scanned = before?.isDirectory() ? await scanSkillFloor(real, signal) : null
       const moved = async () => {
         const after = await lstat(real).catch(() => null)
         return (
@@ -140,9 +140,9 @@ async function projectSources(
       const source: Source | null = scanned && {
         skills: scanned.skills,
         root: null,
-        label: () => project.name,
+        label: () => floor.name,
         homePath: () => null,
-        optInFrom: (folder) => (within(real, folder) ? undefined : project.name)
+        optInFrom: (folder) => (within(real, folder) ? undefined : floor.name)
       }
       return { source, moved }
     })
@@ -165,13 +165,13 @@ export async function readShareSkills(
   bot: Pick<Bot, 'agent'>,
   home: Home,
   leftOut: BotShareLeftOut[],
-  projects: readonly BotShareSkillRoot[] = [],
+  floors: readonly BotShareSkillRoot[] = [],
   /** Aborted when a newer read replaces this one: it stops walking and rejects. */
   signal?: AbortSignal
 ): Promise<{ skills: BotShareSkill[]; moved: boolean }> {
   const fromHome = await homeSources(bot, home, leftOut, signal)
-  const projectsFound = await projectSources(projects, signal)
-  const sources = [...fromHome, ...projectsFound.sources]
+  const floorsFound = await projectSources(floors, signal)
+  const sources = [...fromHome, ...floorsFound.sources]
   const valid: { skill: ScannedSkill; source: Source }[] = []
   const refused: { folder: string; entry: BotShareLeftOut }[] = []
   for (const source of sources) {
@@ -226,18 +226,18 @@ export async function readShareSkills(
     left.name.localeCompare(right.name, 'en-US')
   )
   // After the shape checks too: a folder gone while they ran leaves its skills out of this listing.
-  return { skills: listed, moved: await projectsFound.moved() }
+  return { skills: listed, moved: await floorsFound.moved() }
 }
 
 function optInField(
-  project: string | undefined,
+  floor: string | undefined,
   folder: string
 ): Pick<BotShareSkill, 'optInFrom' | 'optInKey'> {
-  if (project === undefined) {
+  if (floor === undefined) {
     return {}
   }
   const optInKey = createHash('sha256').update(folder).digest('hex').slice(0, 32)
-  return { optInFrom: project, optInKey }
+  return { optInFrom: floor, optInKey }
 }
 
 /** The first skills a package can carry, the bot's own first; the rest are left out with why. */

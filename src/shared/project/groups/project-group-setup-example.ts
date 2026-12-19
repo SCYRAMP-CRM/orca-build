@@ -2,7 +2,7 @@ import type { Repo } from '../../repository/repo-types'
 import { quoteStartupArg } from '../../agent-launch/startup/tui-agent-startup-shell'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../cli/orca-cli-display-command'
 
-export function projectGroupSetupExample(
+export function floorGroupSetupExample(
   repos: readonly Pick<Repo, 'id' | 'displayName'>[],
   platform: NodeJS.Platform
 ): string {

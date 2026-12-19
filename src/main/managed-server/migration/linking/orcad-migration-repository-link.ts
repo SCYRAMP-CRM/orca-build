@@ -4,7 +4,7 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folde
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
 import { isRepoOnCatalogHost } from '../../../../shared/execution-host/execution-host'
 import type { OrcadMigrationSourceCutover } from '../../../../shared/orcad-migration/orcad-migration-source-cutover'
-import type { SshManagedServerLinkedProject } from '../../../../shared/remote-runtime/ssh/ssh-types'
+import type { SshManagedServerLinkedFloor } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { parseWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { splitWorktreeId } from '../../../../shared/worktree/id'
 import type { Store } from '../../../persistence/loading-store/store'
@@ -28,7 +28,7 @@ import {
   type OrcadServerFolderCatalog
 } from './orcad-server-folder-workspaces'
 
-import { projectGroupsHeldByServer, serverHeldProjectGroups } from './orcad-server-project-groups'
+import { projectGroupsHeldByServer, serverHeldFloorGroups } from './orcad-server-project-groups'
 
 import type { SshTargetOrcadClaims } from '../../../ssh/targets/ssh-target-orcad-claims'
 import type { OrcadServerRepository } from './orcad-server-repositories'
@@ -173,14 +173,14 @@ function assertNoRelayTerminalsIn(
   }
 }
 
-export function linkedOrcadMigrationProjects(
+export function linkedOrcadMigrationFloors(
   store: {
     getRepos(): OrcadServerRepository[]
     getFolderWorkspaces(): Pick<FolderWorkspace, 'id' | 'folderPath'>[]
     listAutomations(): Pick<Automation, 'projectId' | 'runContext'>[]
   },
   cutover: Pick<OrcadMigrationSourceCutover, 'linkedRepositoryIds' | 'linkedFolderWorkspaceIds'>
-): SshManagedServerLinkedProject[] {
+): SshManagedServerLinkedFloor[] {
   const linked = new Set(cutover.linkedRepositoryIds ?? [])
   const linkedFolders = new Set(cutover.linkedFolderWorkspaceIds ?? [])
   if (linked.size === 0 && linkedFolders.size === 0) {
@@ -240,10 +240,10 @@ export async function linkServerHeldRepositories(args: {
   const linkedFolderWorkspaceIds = [
     ...new Set([...(cutover.linkedFolderWorkspaceIds ?? []), ...folders])
   ]
-  const linkedProjectGroupIds = [
+  const linkedFloorGroupIds = [
     ...new Set([
       ...(cutover.linkedProjectGroupIds ?? []),
-      ...serverHeldProjectGroups(
+      ...serverHeldFloorGroups(
         cutover.manifest.payload,
         {
           repositoryIds: new Set(linkedRepositoryIds),
@@ -256,7 +256,7 @@ export async function linkServerHeldRepositories(args: {
   ]
   const linkedIds = {
     ...(linkedRepositoryIds.length > 0 ? { linkedRepositoryIds } : {}),
-    ...(linkedProjectGroupIds.length > 0 ? { linkedProjectGroupIds } : {}),
+    ...(linkedFloorGroupIds.length > 0 ? { linkedProjectGroupIds: linkedFloorGroupIds } : {}),
     ...(linkedFolderWorkspaceIds.length > 0 ? { linkedFolderWorkspaceIds } : {})
   }
   const view = linkedOrcadMigrationSource(args.store, { ...cutover, ...linkedIds })?.()

@@ -24,14 +24,14 @@ export function useNativeChatTranscriptProjection(
   messages: NativeChatMessage[]
   subagentRows: ReadonlyMap<string, readonly NativeChatSubagentRow[]>
 } {
-  const projectMessages = useMemo(
+  const floorMessages = useMemo(
     () => createNativeChatMessageListProjection(),
     // Rebound sessions must release the previous transcript's cached rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [session.agent, session.sessionId]
   )
   const projection = useMemo(() => {
-    const projected = projectMessages(
+    const projected = floorMessages(
       session.messages,
       journalItems
         ? { items: journalItems, submissions: journalSubmissions ?? [], latestTurn }
@@ -43,10 +43,10 @@ export function useNativeChatTranscriptProjection(
       journalSubmissions,
       latestTurn
     ]
-    noteStreamedTextDerivation(projectMessages, session.messages, structure, projected.conversation)
+    noteStreamedTextDerivation(floorMessages, session.messages, structure, projected.conversation)
     return projected
-  }, [journalItems, journalSubmissions, latestTurn, projectMessages, session.messages])
-  const projectConversation = useMemo(
+  }, [journalItems, journalSubmissions, latestTurn, floorMessages, session.messages])
+  const floorConversation = useMemo(
     () => createNativeChatConversationProjection(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [session.agent, session.sessionId]
@@ -55,12 +55,12 @@ export function useNativeChatTranscriptProjection(
   const messages = useMemo(
     () =>
       noteStreamedTextDerivation(
-        projectConversation,
+        floorConversation,
         projection.conversation,
         [hideGoals],
-        projectConversation(projection.conversation, hideGoals)
+        floorConversation(projection.conversation, hideGoals)
       ),
-    [hideGoals, projectConversation, projection.conversation]
+    [hideGoals, floorConversation, projection.conversation]
   )
   return { messages, subagentRows: projection.subagentRows }
 }

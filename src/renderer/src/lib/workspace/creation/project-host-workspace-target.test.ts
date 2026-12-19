@@ -7,7 +7,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { normalizeDefaultWorktreeHostId } from '../../../../../shared/execution-host/default-worktree-host'
-import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { resolveWorkspaceCreationTarget } from './project-host-workspace-target'
 
@@ -24,9 +24,9 @@ function makeRepo(overrides: Partial<Repo> & Pick<Repo, 'id' | 'path'>): Repo {
 }
 
 function makeSetup(
-  overrides: Partial<ProjectHostSetup> &
-    Pick<ProjectHostSetup, 'id' | 'projectId' | 'hostId' | 'repoId' | 'path'>
-): ProjectHostSetup {
+  overrides: Partial<FloorHostSetup> &
+    Pick<FloorHostSetup, 'id' | 'projectId' | 'hostId' | 'repoId' | 'path'>
+): FloorHostSetup {
   return {
     displayName: overrides.repoId,
     setupState: 'ready',
@@ -51,7 +51,7 @@ describe('normalizeDefaultWorktreeHostId', () => {
 })
 
 describe('resolveWorkspaceCreationTarget', () => {
-  const projectOrca: Project = {
+  const floorOrca: Floor = {
     id: 'github:stablyai/orca',
     displayName: 'orca',
     badgeColor: '#111111',
@@ -59,7 +59,7 @@ describe('resolveWorkspaceCreationTarget', () => {
     createdAt: 1,
     updatedAt: 1
   }
-  const projectDocs: Project = {
+  const floorDocs: Floor = {
     id: 'github:stablyai/docs',
     displayName: 'docs',
     badgeColor: '#222222',
@@ -90,33 +90,33 @@ describe('resolveWorkspaceCreationTarget', () => {
     executionHostId: LOCAL_EXECUTION_HOST_ID
   })
 
-  const projects = [projectOrca, projectDocs]
+  const floors = [floorOrca, floorDocs]
   const eligibleRepos = [localOrcaRepo, remoteServerOrcaRepo, remoteSshOrcaRepo, localDocsRepo]
-  const projectHostSetups = [
+  const floorHostSetups = [
     makeSetup({
       id: 'setup-orca-local',
-      projectId: projectOrca.id,
+      projectId: floorOrca.id,
       hostId: LOCAL_EXECUTION_HOST_ID,
       repoId: localOrcaRepo.id,
       path: localOrcaRepo.path
     }),
     makeSetup({
       id: 'setup-orca-remote',
-      projectId: projectOrca.id,
+      projectId: floorOrca.id,
       hostId: REMOTE_SERVER_HOST,
       repoId: remoteServerOrcaRepo.id,
       path: remoteServerOrcaRepo.path
     }),
     makeSetup({
       id: 'setup-orca-ssh',
-      projectId: projectOrca.id,
+      projectId: floorOrca.id,
       hostId: REMOTE_SSH_HOST,
       repoId: remoteSshOrcaRepo.id,
       path: remoteSshOrcaRepo.path
     }),
     makeSetup({
       id: 'setup-docs-local',
-      projectId: projectDocs.id,
+      projectId: floorDocs.id,
       hostId: LOCAL_EXECUTION_HOST_ID,
       repoId: localDocsRepo.id,
       path: localDocsRepo.path
@@ -131,8 +131,8 @@ describe('resolveWorkspaceCreationTarget', () => {
   it('retargets an active local repo to the saved default remote host for the same project', () => {
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos,
-      projects,
-      projectHostSetups,
+      projects: floors,
+      projectHostSetups: floorHostSetups,
       activeRepoId: localOrcaRepo.id,
       activeHostId: LOCAL_EXECUTION_HOST_ID,
       focusedHostScope: 'all',
@@ -151,13 +151,13 @@ describe('resolveWorkspaceCreationTarget', () => {
   it('keeps explicit host pins ahead of the saved default host', () => {
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos,
-      projects,
-      projectHostSetups,
+      projects: floors,
+      projectHostSetups: floorHostSetups,
       initialRepoId: localOrcaRepo.id,
-      projectId: projectOrca.id,
+      projectId: floorOrca.id,
       hostId: LOCAL_EXECUTION_HOST_ID,
       projectHostSetupId: 'setup-orca-local',
-      projectHostSetupHostId: LOCAL_EXECUTION_HOST_ID,
+      floorHostSetupHostId: LOCAL_EXECUTION_HOST_ID,
       focusedHostScope: 'all',
       preferredHostId: REMOTE_SERVER_HOST,
       actionableHostIds
@@ -173,8 +173,8 @@ describe('resolveWorkspaceCreationTarget', () => {
   it('falls back cleanly when the active project is not set up on the saved default host', () => {
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos,
-      projects,
-      projectHostSetups,
+      projects: floors,
+      projectHostSetups: floorHostSetups,
       activeRepoId: localDocsRepo.id,
       activeHostId: LOCAL_EXECUTION_HOST_ID,
       focusedHostScope: 'all',
@@ -184,7 +184,7 @@ describe('resolveWorkspaceCreationTarget', () => {
 
     expect(result.status).toBe('ready')
     if (result.status === 'ready') {
-      expect(result.target.projectId).toBe(projectDocs.id)
+      expect(result.target.projectId).toBe(floorDocs.id)
       expect(result.target.hostId).toBe(LOCAL_EXECUTION_HOST_ID)
       expect(result.target.repoId).toBe(localDocsRepo.id)
     }
@@ -193,8 +193,8 @@ describe('resolveWorkspaceCreationTarget', () => {
   it('selects a repo on the saved default host when no active repo is set', () => {
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos,
-      projects,
-      projectHostSetups,
+      projects: floors,
+      projectHostSetups: floorHostSetups,
       activeRepoId: null,
       focusedHostScope: 'all',
       preferredHostId: REMOTE_SSH_HOST,
@@ -222,14 +222,14 @@ describe('resolveWorkspaceCreationTarget', () => {
     const sharedSetups = [
       makeSetup({
         id: 'shared-local-setup',
-        projectId: projectOrca.id,
+        projectId: floorOrca.id,
         hostId: LOCAL_EXECUTION_HOST_ID,
         repoId: 'shared-repo-id',
         path: sharedLocal.path
       }),
       makeSetup({
         id: 'shared-remote-setup',
-        projectId: projectOrca.id,
+        projectId: floorOrca.id,
         hostId: REMOTE_SERVER_HOST,
         repoId: 'shared-repo-id',
         path: sharedRemote.path
@@ -238,7 +238,7 @@ describe('resolveWorkspaceCreationTarget', () => {
 
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos: [sharedLocal, sharedRemote],
-      projects: [projectOrca],
+      projects: [floorOrca],
       projectHostSetups: sharedSetups,
       activeRepoId: 'shared-repo-id',
       activeHostId: REMOTE_SERVER_HOST,
@@ -268,14 +268,14 @@ describe('resolveWorkspaceCreationTarget', () => {
     const sharedSetups = [
       makeSetup({
         id: 'shared-local-setup',
-        projectId: projectOrca.id,
+        projectId: floorOrca.id,
         hostId: LOCAL_EXECUTION_HOST_ID,
         repoId: 'shared-repo-id',
         path: sharedLocal.path
       }),
       makeSetup({
         id: 'shared-remote-setup',
-        projectId: projectOrca.id,
+        projectId: floorOrca.id,
         hostId: REMOTE_SERVER_HOST,
         repoId: 'shared-repo-id',
         path: sharedRemote.path
@@ -284,7 +284,7 @@ describe('resolveWorkspaceCreationTarget', () => {
 
     const result = resolveWorkspaceCreationTarget({
       eligibleRepos: [sharedLocal, sharedRemote],
-      projects: [projectOrca],
+      projects: [floorOrca],
       projectHostSetups: sharedSetups,
       draftRepoId: 'shared-repo-id',
       activeHostId: LOCAL_EXECUTION_HOST_ID,
@@ -302,7 +302,7 @@ describe('resolveWorkspaceCreationTarget', () => {
     // When the preferred host is unreachable, the reachable copy of the same shared repo id must still win.
     const fallbackResult = resolveWorkspaceCreationTarget({
       eligibleRepos: [sharedLocal, sharedRemote],
-      projects: [projectOrca],
+      projects: [floorOrca],
       projectHostSetups: sharedSetups,
       draftRepoId: 'shared-repo-id',
       activeHostId: LOCAL_EXECUTION_HOST_ID,

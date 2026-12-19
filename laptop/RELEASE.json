@@ -7,11 +7,5 @@
   "bytes": 276476975,
   "orcadVersion": "0.1.0+68574ec92670",
   "filesSha256": "13508fc62c4b47a4c198a1a5f199c5afafeb4b8deef1a822855633ac8241fb3c",
-  "patches": [
-    "dedc6f15",
-    "22b8a5b9",
-    "534d9aab",
-    "a26aeef8",
-    "project-name-0445c50d"
-  ]
+  "patches": ["dedc6f15", "22b8a5b9", "534d9aab", "a26aeef8", "project-name-0445c50d"]
 }

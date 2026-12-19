@@ -18,7 +18,7 @@ const computer = (
 const chat = (
   deviceId: string,
   chatId: string,
-  projectName: string | null,
+  floorName: string | null,
   lastActiveAt: string | null,
   extra: Partial<OtherComputerChat> = {}
 ): OtherComputerChat => ({
@@ -26,7 +26,7 @@ const chat = (
   chatId,
   chatName: `Chat ${chatId}`,
   workspaceName: 'ws',
-  projectName,
+  projectName: floorName,
   deviceId,
   computerName: deviceId.toUpperCase(),
   lastActiveAt,
@@ -126,10 +126,10 @@ describe('groupChatsByDevice', () => {
       ],
       computers: [computer('lap', 'LAP')]
     })
-    const projects = sections[1]?.projects ?? []
-    expect(projects).toHaveLength(1)
-    expect(projects[0]?.projectName).toBe('my app')
-    expect(projects[0]?.chats).toHaveLength(2)
+    const floors = sections[1]?.projects ?? []
+    expect(floors).toHaveLength(1)
+    expect(floors[0]?.projectName).toBe('my app')
+    expect(floors[0]?.chats).toHaveLength(2)
   })
 
   it('orders the other computers by their newest thread, then by when they last reached the CRM', () => {

@@ -336,7 +336,7 @@ describe('session.tabs.subscribeAll stream coalescing and delta scoping', () => 
       )
       desktopEvents.length = 0
       mobileEvents.length = 0
-      const projectSpy = vi.spyOn(agentSessionProjection, 'projectAgentSessionTabsSnapshot')
+      const floorSpy = vi.spyOn(agentSessionProjection, 'projectAgentSessionTabsSnapshot')
 
       for (let tick = 0; tick < 20; tick += 1) {
         runtime.touchSessionTabList(
@@ -354,14 +354,14 @@ describe('session.tabs.subscribeAll stream coalescing and delta scoping', () => 
       expect(mobileEvents.every((event) => event.worktree === 'repo::/wt-0')).toBe(true)
       expect(desktopEvents).toHaveLength(0)
       // Desktop O(1) revision gate skips agent-session projection entirely on status-only ticks.
-      expect(projectSpy).not.toHaveBeenCalled()
+      expect(floorSpy).not.toHaveBeenCalled()
       const counts = {
         desktop: desktopEvents.length,
         mobile: mobileEvents.length,
-        desktopProjections: projectSpy.mock.calls.length
+        desktopProjections: floorSpy.mock.calls.length
       }
 
-      projectSpy.mockRestore()
+      floorSpy.mockRestore()
       desktopAbort.abort()
       mobileAbort.abort()
       await vi.advanceTimersByTimeAsync(SESSION_TABS_INVENTORY_COALESCE_INTERVAL_MS * 2)
@@ -669,7 +669,7 @@ describe('session.tabs.subscribeAll stream coalescing and delta scoping', () => 
       expect(desktopEvents.map((event) => event.type)).toEqual(['snapshots'])
       desktopEvents.length = 0
 
-      const projectSpy = vi.spyOn(agentSessionProjection, 'projectAgentSessionTabsSnapshot')
+      const floorSpy = vi.spyOn(agentSessionProjection, 'projectAgentSessionTabsSnapshot')
       for (let tick = 0; tick < 20; tick += 1) {
         runtime.touchSessionTabList(
           { workspaceId: 'repo::/wt-0', holder: undefined },
@@ -686,8 +686,8 @@ describe('session.tabs.subscribeAll stream coalescing and delta scoping', () => 
       }
       await vi.advanceTimersByTimeAsync(SESSION_TABS_INVENTORY_COALESCE_INTERVAL_MS * 2)
       const unchangedFrames = desktopEvents.length
-      const unchangedProjections = projectSpy.mock.calls.length
-      projectSpy.mockRestore()
+      const unchangedProjections = floorSpy.mock.calls.length
+      floorSpy.mockRestore()
 
       // Subsequent real chat change still delivers.
       runtime.addChatTab('repo::/wt-0', 'chat-0-new', 'session-0-new', 'New Chat')

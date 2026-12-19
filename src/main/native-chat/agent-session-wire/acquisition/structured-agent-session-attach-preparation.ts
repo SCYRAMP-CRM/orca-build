@@ -7,7 +7,10 @@ import type {
 import type { StructuredAgentSessionAttachLock } from './structured-agent-session-attach-lock'
 
 import '../operations/structured-agent-session-mutation-admission'
-import { refuseAgentSessionMutation } from '../operations/structured-agent-session-mutation-refusals'
+import {
+  AGENT_SESSION_NOT_ATTACHED,
+  refuseAgentSessionMutation
+} from '../operations/structured-agent-session-mutation-refusals'
 import { structuredAgentSessionConversationFence } from '../host/structured-agent-session-provider-child'
 import { openConversationForWrite } from '../operations/structured-agent-session-send-preparation'
 import { withAgentSessionCreatePhase } from '../../../observability/agent-session-instrumentation'
@@ -20,6 +23,9 @@ export async function prepareStructuredAgentSessionAttach(
   lock: StructuredAgentSessionAttachLock
 ) {
   const sessionId = params.envelope.sessionId
+  if (context.deps.agentChats?.retired(sessionId)) {
+    return refuseAgentSessionMutation(AGENT_SESSION_NOT_ATTACHED)
+  }
   const recordPhase = options.recordPhase
   // Moving the fence requires rebaselining existing readers.
   let fenceBefore = context.sessions.has(sessionId)

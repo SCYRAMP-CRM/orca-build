@@ -14,7 +14,7 @@ import type { BrowserPaletteSearchResult } from '@/lib/browser/palette/browser-p
 import type { SimulatorPaletteSearchResult } from '@/lib/simulator/search/simulator-palette-search-types'
 import type { WorkspaceTabPaletteSearchResult } from '@/lib/workspace/search/tabs/workspace-tab-palette-results'
 import type { CmdJActionResult, CmdJSettingsResult } from '@/components/cmd-j/palette-results'
-import type { CmdJProjectSearchResult } from '@/components/cmd-j/palette-project-results'
+import type { CmdJFloorSearchResult } from '@/components/cmd-j/palette-project-results'
 import { getUnavailableQuickActionMessage } from '../../cmd-j/quick-action-context'
 import { getSettingsTargetFromSectionId } from '../worktree-jump-palette-settings-target'
 import type { Worktree } from '../../../../../shared/worktree/types'
@@ -216,8 +216,8 @@ export function useWorktreeJumpPaletteSelectionActions({
     },
     [buildQuickActionContext, dismissForSelection, liveQueryRef, recordFeatureInteraction]
   )
-  const handleSelectProjectTarget = useCallback(
-    (result: CmdJProjectSearchResult) => {
+  const handleSelectFloorTarget = useCallback(
+    (result: CmdJFloorSearchResult) => {
       skipRestoreFocusRef.current = true
       // Why switch: picking a project row explicitly asks to see it in the workspace list.
       useAppStore.getState().setSidebarBody('workspaces')
@@ -267,7 +267,7 @@ export function useWorktreeJumpPaletteSelectionActions({
       if (item.type === 'worktree') {
         handleSelectWorktree(item.worktree)
       } else if (item.type === 'project-target') {
-        handleSelectProjectTarget(item.result)
+        handleSelectFloorTarget(item.result)
       } else if (item.type === 'browser-page') {
         handleSelectBrowserPage(item.result)
       } else if (item.type === 'simulator-tab') {
@@ -292,7 +292,7 @@ export function useWorktreeJumpPaletteSelectionActions({
       dismissForSelection,
       handleSelectTask,
       handleSelectBrowserPage,
-      handleSelectProjectTarget,
+      handleSelectFloorTarget,
       handleSelectQuickAction,
       handleSelectSettings,
       handleSelectSimulatorTab,

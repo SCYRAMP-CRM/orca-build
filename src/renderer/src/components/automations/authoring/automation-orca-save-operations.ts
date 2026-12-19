@@ -106,7 +106,7 @@ export function resolveAutomationEditDestination(
       notice: {
         message: t(
           'auto.components.automations.createDestination.projectStale',
-          '{host} changed while this form was open. Choose the project again before saving.'
+          '{host} changed while this form was open. Choose the floor again before saving.'
         ).replace('{host}', revalidated.entry.label),
         recovery: 'retry',
         severity: 'owner'
@@ -139,7 +139,7 @@ function unavailableDestinationNotice(t: Translate = translate): AutomationActio
   return {
     message: t(
       'auto.components.automations.createDestination.projectUnavailable',
-      'Choose an available project on this host before saving.'
+      'Choose an available floor on this host before saving.'
     ),
     recovery: 'retry',
     severity: 'owner'

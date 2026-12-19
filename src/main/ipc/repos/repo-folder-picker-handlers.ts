@@ -11,7 +11,7 @@ import { withoutWslMovedRepos } from '../../persistence/moving-wsl-projects/quie
 import { showSingleFlightOpenDialog } from '../dialogs/single-flight-open-dialog'
 
 // Why: the OS's last-used folder is shared with attachment and save dialogs, so start beside the newest local project.
-function newestLocalProjectParent(store: Pick<Store, 'getRepos'>): string | undefined {
+function newestLocalFloorParent(store: Pick<Store, 'getRepos'>): string | undefined {
   let newest: Repo | undefined
   for (const repo of withoutWslMovedRepos(store.getRepos())) {
     if (
@@ -29,13 +29,14 @@ export function registerRepoFolderPickerHandlers(
   store: Pick<Store, 'getRepos'>,
   ipc: Pick<typeof ipcMain, 'handle'> = ipcMain
 ): void {
-  const projectPickerOptions = (
-    properties: OpenDialogOptions['properties']
-  ): OpenDialogOptions => ({ defaultPath: newestLocalProjectParent(store), properties })
+  const floorPickerOptions = (properties: OpenDialogOptions['properties']): OpenDialogOptions => ({
+    defaultPath: newestLocalFloorParent(store),
+    properties
+  })
 
   ipc.handle('repos:pickFolder', async () => {
     const result = await showSingleFlightOpenDialog(
-      projectPickerOptions(['openDirectory']),
+      floorPickerOptions(['openDirectory']),
       mainWindow
     )
     if (result.canceled || result.filePaths.length === 0) {
@@ -46,7 +47,7 @@ export function registerRepoFolderPickerHandlers(
 
   ipc.handle('repos:pickFolders', async () => {
     const result = await showSingleFlightOpenDialog(
-      projectPickerOptions(['openDirectory', 'multiSelections']),
+      floorPickerOptions(['openDirectory', 'multiSelections']),
       mainWindow
     )
     if (result.canceled || result.filePaths.length === 0) {
@@ -59,7 +60,7 @@ export function registerRepoFolderPickerHandlers(
   ipc.handle('repos:pickDirectory', async () => {
     const result = await showSingleFlightOpenDialog(
       // macOS creates typed partial paths when directory creation is enabled; defer creation to submit.
-      projectPickerOptions(['openDirectory']),
+      floorPickerOptions(['openDirectory']),
       mainWindow
     )
     if (result.canceled || result.filePaths.length === 0) {

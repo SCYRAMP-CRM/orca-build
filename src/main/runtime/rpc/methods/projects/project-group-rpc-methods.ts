@@ -1,14 +1,14 @@
 import { defineMethod } from '../../core'
 import { projectRepoVisibilityForClient } from '../../workspace-client-views/repo-visibility-projection'
 import {
-  ProjectGroupHooksCheck,
-  ProjectGroupCreate,
-  ProjectGroupImportNested,
-  ProjectGroupMoveProject,
-  ProjectGroupScanNested,
-  ProjectGroupSelector,
-  ProjectGroupUpdate,
-  ProjectGroupUpdateMany
+  FloorGroupHooksCheck,
+  FloorGroupCreate,
+  FloorGroupImportNested,
+  FloorGroupMoveFloor,
+  FloorGroupScanNested,
+  FloorGroupSelector,
+  FloorGroupUpdate,
+  FloorGroupUpdateMany
 } from '../../../../../shared/rpc-contract/projects/repo-params'
 
 export const PROJECT_GROUP_METHODS = [
@@ -16,7 +16,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.checkHooks',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupHooksCheck,
+    params: FloorGroupHooksCheck,
     handler: (params, { runtime }) =>
       runtime.checkProjectGroupHooks(params.groupId, { background: params.background })
   }),
@@ -31,7 +31,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.create',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupCreate,
+    params: FloorGroupCreate,
     handler: async (params, { runtime }) => ({
       group: await runtime.createProjectGroup(params)
     })
@@ -40,7 +40,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.update',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupUpdate,
+    params: FloorGroupUpdate,
     handler: async (params, { runtime }) => ({
       group: await runtime.updateProjectGroup(params.groupId, params.updates)
     })
@@ -49,14 +49,14 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.delete',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupSelector,
+    params: FloorGroupSelector,
     handler: async (params, { runtime }) => runtime.deleteProjectGroup(params.groupId)
   }),
   defineMethod({
     name: 'projectGroup.updateMany',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupUpdateMany,
+    params: FloorGroupUpdateMany,
     handler: async (params, { runtime }) => ({
       groups: await runtime.updateProjectGroups(params.mutations)
     })
@@ -65,7 +65,7 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.moveProject',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupMoveProject,
+    params: FloorGroupMoveFloor,
     handler: async (params, context) => ({
       repo: projectRepoVisibilityForClient(
         await context.runtime.moveProjectToGroup(
@@ -82,14 +82,14 @@ export const PROJECT_GROUP_METHODS = [
     name: 'projectGroup.scanNested',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupScanNested,
+    params: FloorGroupScanNested,
     handler: async (params, { runtime }) => runtime.scanNestedRepos(params.path)
   }),
   defineMethod({
     name: 'projectGroup.importNested',
     permission: 'workspace',
     share: 'not-shared',
-    params: ProjectGroupImportNested,
+    params: FloorGroupImportNested,
     handler: async (params, { runtime }) => runtime.importNestedRepos(params)
   })
 ]

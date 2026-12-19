@@ -128,7 +128,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   },
   'project setup-delete': {
     force:
-      '--force                Remove the setup even if the project has open terminals or saved workspace details'
+      '--force                Remove the setup even if the floor has open terminals or saved workspace details'
   },
   'file open': {
     line: '--line <n>             Cursor line (1-based)',

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildAwsOidcTrustPolicyJson,
-  buildProjectOidcClaims,
+  buildFloorOidcClaims,
   ORCA_CLOUD_OIDC_AUDIENCE,
   ORCA_CLOUD_OIDC_ISSUER
 } from './project-cloud-oidc-contract'
 import {
   resolveCloudSnapshotBuildPolicy,
-  unifyLegacyCloudProject
+  unifyLegacyCloudFloor
 } from './project-cloud-target-adapter'
 
 describe('Project Cloud OIDC contract & snapshot hygiene', () => {
   it('mints short-lived principal-scoped OIDC claims and least-privilege AWS trust policy', () => {
-    const claims = buildProjectOidcClaims({
+    const claims = buildFloorOidcClaims({
       orgId: 'org_acme',
       projectId: 'proj_123',
       principalKind: 'bot',
@@ -40,7 +40,7 @@ describe('Project Cloud OIDC contract & snapshot hygiene', () => {
   })
 
   it('excludes runtime-only secrets from snapshot builds and preserves initialize script', () => {
-    const project = unifyLegacyCloudProject({
+    const floor = unifyLegacyCloudFloor({
       environment: {
         id: 'env_1',
         name: 'Acme Cloud',
@@ -49,8 +49,8 @@ describe('Project Cloud OIDC contract & snapshot hygiene', () => {
         envVarNames: ['NPM_TOKEN']
       }
     })
-    project.config = {
-      ...project.config,
+    floor.config = {
+      ...floor.config,
       secretDeclarations: [
         { name: 'NPM_TOKEN', required: true, stage: 'build' },
         { name: 'BUILD_AND_RUN', required: true, stage: 'both' },
@@ -58,7 +58,7 @@ describe('Project Cloud OIDC contract & snapshot hygiene', () => {
         { name: 'DEFAULT_RUNTIME_SECRET', required: true }
       ]
     }
-    const buildPolicy = resolveCloudSnapshotBuildPolicy({ project })
+    const buildPolicy = resolveCloudSnapshotBuildPolicy({ project: floor })
     expect(buildPolicy.initializeScript).toBe('pnpm install --frozen-lockfile')
     expect(buildPolicy.allowedBuildSecretNames).toEqual(['NPM_TOKEN', 'BUILD_AND_RUN'])
   })

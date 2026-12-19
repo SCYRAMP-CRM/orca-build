@@ -38,7 +38,7 @@ export function wslMappedDriveLaunchPaths(store: WslMappedDriveLaunchStore): {
     const path = splitWorktreeId(id)?.worktreePath
     return path ? [path] : []
   }
-  const projects = [
+  const floors = [
     ...store.getRepos().map((repo) => repo.path),
     ...store.getFolderWorkspaces().map((folder) => folder.folderPath)
   ]
@@ -53,7 +53,7 @@ export function wslMappedDriveLaunchPaths(store: WslMappedDriveLaunchStore): {
       ]
     )
   )
-  return { projects, others: [...worktrees, ...tabs] }
+  return { projects: floors, others: [...worktrees, ...tabs] }
 }
 
 /**
@@ -71,12 +71,12 @@ export async function loadWslMappedDriveStartup(
   installMainWslMappedDriveChecks()
   const { loadWslMappedDriveAnswers } = await import('./wsl-mapped-drive-answers-file')
   await loadWslMappedDriveAnswers(userDataPath)
-  const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+  const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
   return async (store) => {
     // The same saved rows bound the bridge's offline state, in main and in a backend core alike.
     setWslBridgeOfflineProjectRoots(() => wslBridgeOfflineProjectRoots(store))
     setFolderUpgradeBridgeOfflineCheck((path) => wslBridgeOfflineDistroOfPath(path) !== null)
     const { projects, others } = wslMappedDriveLaunchPaths(store)
-    await classifyProjectDriveLetters(projects, others)
+    await classifyFloorDriveLetters(projects, others)
   }
 }

@@ -48,7 +48,7 @@ function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
   const canSwitchCardStyle = useAppStore((s) =>
     s.settings ? isWorktreeCardStyleInSettings(s.settings) : null
   )
-  const hasProjects = useAppStore((s) => s.repos.length > 0 || selectFolderWorkspaces(s).length > 0)
+  const hasFloors = useAppStore((s) => s.repos.length > 0 || selectFolderWorkspaces(s).length > 0)
   const hasRanAgent = useAppStore(
     (s) =>
       s.agentStatusByPaneKey.size > 0 ||
@@ -77,7 +77,7 @@ function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
         }
         return
       }
-      if (!hasProjects || !hasRanAgent || store.worktreeCardsMinimalDisplayIntroSeen) {
+      if (!hasFloors || !hasRanAgent || store.worktreeCardsMinimalDisplayIntroSeen) {
         return
       }
       store.markWorktreeCardsMinimalDisplayIntroSeen()
@@ -85,7 +85,7 @@ function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
       trackWorktreeCardsIntroAction('shown', 'v2', 'v2')
       return
     }
-    if (!hasProjects) {
+    if (!hasFloors) {
       return
     }
     if (savedStyle === 'classic') {
@@ -122,7 +122,7 @@ function useWorktreeCardsIntroNotice(): IntroNoticeState | null {
     minimalDisplaySeen,
     savedStyle,
     canSwitchCardStyle,
-    hasProjects,
+    hasFloors,
     hasRanAgent
   ])
 

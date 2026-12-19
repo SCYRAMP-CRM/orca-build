@@ -1,4 +1,4 @@
-import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../shared/project/project-types'
 import {
   projectHostSetupProjectionFromRepos,
   type ProjectHostSetupProjection
@@ -10,7 +10,7 @@ const derivedProjectionByRepos = new WeakMap<AppState['repos'], ProjectHostSetup
 // Catalog writers replace these readonly arrays; their identities are the invalidation boundary.
 const resolvedProjectionByCatalog = new WeakMap<
   AppState['repos'],
-  WeakMap<readonly Project[], WeakMap<readonly ProjectHostSetup[], ProjectHostSetupProjection>>
+  WeakMap<readonly Floor[], WeakMap<readonly FloorHostSetup[], ProjectHostSetupProjection>>
 >()
 
 function getDerivedProjection(repos: AppState['repos']): ProjectHostSetupProjection {
@@ -31,15 +31,15 @@ export function getProjectHostSetupProjectionFromState(
   if (!projects || !setups) {
     return getDerivedProjection(repos)
   }
-  let byProjects = resolvedProjectionByCatalog.get(repos)
-  if (!byProjects) {
-    byProjects = new WeakMap()
-    resolvedProjectionByCatalog.set(repos, byProjects)
+  let byFloors = resolvedProjectionByCatalog.get(repos)
+  if (!byFloors) {
+    byFloors = new WeakMap()
+    resolvedProjectionByCatalog.set(repos, byFloors)
   }
-  let bySetups = byProjects.get(projects)
+  let bySetups = byFloors.get(projects)
   if (!bySetups) {
     bySetups = new WeakMap()
-    byProjects.set(projects, bySetups)
+    byFloors.set(projects, bySetups)
   }
   const cached = bySetups.get(setups)
   if (cached) {

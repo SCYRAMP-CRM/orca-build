@@ -2,7 +2,7 @@ import { automationRequiresHostReselection } from '../../../shared/automations/o
 import type { Automation } from '../../../shared/automations/automation-definition'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
@@ -57,7 +57,7 @@ export type AutomationOwnerMigrationInput = {
   sshTargets: readonly SshTarget[]
   repos: readonly Repo[]
   folderWorkspaces?: readonly FolderWorkspace[]
-  projectGroups?: readonly ProjectGroup[]
+  projectGroups?: readonly FloorGroup[]
   sshTargetGenerationCounter?: number
   storageAuthority?: 'desktop' | 'runtime'
 }

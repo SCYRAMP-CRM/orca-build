@@ -26,7 +26,7 @@ import { getRecipeRepo, resolveRecipeForRepo } from './ephemeral-vm-recipe-conte
 import type { PluginService } from '../../plugins/plugin-service'
 import { getApprovedPluginVmRecipes } from '../../plugins/contributions/plugin-approved-vm-recipes'
 import { resolveProvisionedRootSource } from '../../ephemeral-vm/provisioned-root-source'
-import { resolveProjectRuntimeContext } from '../../runtime/project-context/project-runtime-context-resolver'
+import { resolveFloorRuntimeContext } from '../../runtime/project-context/project-runtime-context-resolver'
 import { getRuntimeEnvironmentRegistryRoot } from '../runtime-environments/catalog/runtime-environment-registry-root'
 import {
   ephemeralVmFailure,
@@ -145,7 +145,7 @@ export async function handleEphemeralVmProvision(
       recipeRepoUrl = source.remoteUrl ?? recipeRepoUrl
     }
     const repoUrl = getProvisionedRootRecipeRepoUrl(recipe.checkoutMode, recipeRepoUrl)
-    const projectCtx = await resolveProjectRuntimeContext({
+    const floorCtx = await resolveFloorRuntimeContext({
       store,
       repoId: repo.repo.id,
       projectId: args.projectId,
@@ -158,7 +158,7 @@ export async function handleEphemeralVmProvision(
       repoPath: repo.repo.path,
       repoId: repo.repo.id,
       recipe,
-      ...(Object.keys(projectCtx.env).length > 0 ? { extraEnv: projectCtx.env } : {}),
+      ...(Object.keys(floorCtx.env).length > 0 ? { extraEnv: floorCtx.env } : {}),
       projectId: args.projectId,
       workspaceId: args.workspaceId,
       workspaceName: args.workspaceName,

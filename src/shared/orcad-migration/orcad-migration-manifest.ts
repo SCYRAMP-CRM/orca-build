@@ -2,7 +2,7 @@ import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-type
 import type { Automation } from '../automations/automation-definition'
 import type { AutomationRun } from '../automations/history/automation-run'
 import type { OrcadMigrationManifestVersion } from './orcad-migration-manifest-validation'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 import type { SparsePreset } from '../worktree/create-types'
 import type { WorkspaceLineage, WorktreeLineage } from '../worktree/lineage-types'
@@ -42,7 +42,7 @@ export type OrcadMigrationManifestSource =
 
 export type OrcadMigrationCatalogPayload = {
   repositories: Repo[]
-  projectGroups: ProjectGroup[]
+  projectGroups: FloorGroup[]
   folderWorkspaces: FolderWorkspace[]
   dormantState?: OrcadMigrationDormantStatePayload
 }

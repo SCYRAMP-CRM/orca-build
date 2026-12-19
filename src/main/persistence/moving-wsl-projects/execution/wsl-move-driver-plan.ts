@@ -7,7 +7,7 @@ import {
   WSL_MOVE_FINISH_PENDING_DETAIL,
   WSL_MOVE_HOST_LAUNCH_UNPROVEN_DETAIL,
   WSL_MOVE_HOST_NOT_WSL_LAUNCHED_DETAIL,
-  type WslMoveDroppedProject,
+  type WslMoveDroppedFloor,
   type WslMoveRefusal,
   type WslMoveRequest
 } from '../../../../shared/wsl-move/wsl-move-driver-types'
@@ -21,7 +21,7 @@ import {
   journaledWslMoveDrives,
   readWslMoveSourceDrives,
   wslMoveStartDriveRefusal,
-  wslMoveStartDroppedProjects
+  wslMoveStartDroppedFloors
 } from './wsl-move-driver-source-drives'
 import { listWslMoveCutoverChain } from '../cutover-recovery/wsl-move-cutover-journal'
 
@@ -53,7 +53,7 @@ export type WslMovePrepared = {
   scope: WslMoveTerminalScope
   blockers: WslMoveGateBlocker[]
   /** A whole-distro start's previewed projects left because their drive now points elsewhere. */
-  droppedForDrives?: WslMoveDroppedProject[]
+  droppedForDrives?: WslMoveDroppedFloor[]
 }
 
 export function refusal(
@@ -311,7 +311,7 @@ export async function prepareWslMove(
     return changedDrives
   }
   const droppedForDrives = expectedMappedDrives
-    ? wslMoveStartDroppedProjects(catalog, request, drives.mappedDrives, expectedMappedDrives, plan)
+    ? wslMoveStartDroppedFloors(catalog, request, drives.mappedDrives, expectedMappedDrives, plan)
     : []
   const scope: WslMoveTerminalScope = {
     workspaceIds: exported.workspaceIds,

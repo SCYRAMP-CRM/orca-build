@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MobileRelayServerProjectCatalogs } from './mobile-relay-server-project-catalogs'
+import { MobileRelayServerFloorCatalogs } from './mobile-relay-server-project-catalogs'
 import { SERVER_FETCH_TIMEOUT_MS } from './server-worktree-fetch'
 import {
-  createProjectCatalogTestHosts,
+  createFloorCatalogTestHosts,
   makeTestGroup,
   makeTestRepo
 } from './mobile-relay-server-project-catalogs.test-fixture'
@@ -18,9 +18,9 @@ describe('MobileRelayServerProjectCatalogs', () => {
   })
 
   it('warms in background, covers pre-ready & dropped watches, retains cache across idle, and blocks stale re-pair overwrites', async () => {
-    const fake = createProjectCatalogTestHosts(['remote-1'])
+    const fake = createFloorCatalogTestHosts(['remote-1'])
     let notified = 0
-    const catalogs = new MobileRelayServerProjectCatalogs(
+    const catalogs = new MobileRelayServerFloorCatalogs(
       fake.hosts,
       () => new Map(),
       () => Date.now()
@@ -101,8 +101,8 @@ describe('MobileRelayServerProjectCatalogs', () => {
   })
 
   it('retries partial projectGroup.list failures on TTL and clears idle cache on pause', async () => {
-    const fake = createProjectCatalogTestHosts(['remote-1'])
-    const catalogs = new MobileRelayServerProjectCatalogs(
+    const fake = createFloorCatalogTestHosts(['remote-1'])
+    const catalogs = new MobileRelayServerFloorCatalogs(
       fake.hosts,
       () => new Map(),
       () => Date.now()

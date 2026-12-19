@@ -1,15 +1,15 @@
 import { Eye, EyeOff } from 'lucide-react'
 import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-types'
-import type { ProjectSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
+import type { FloorSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { DialogDisclosure } from '../../../ui/dialog-parts'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 
-type SelectableSecretProviderKind = Exclude<ProjectSecretProviderKind, 'host-env'>
+type SelectableSecretProviderKind = Exclude<FloorSecretProviderKind, 'host-env'>
 
-type ProjectSecretBindingFieldsProps = {
+type FloorSecretBindingFieldsProps = {
   isCreate: boolean
   providerKind: SelectableSecretProviderKind
   normalizedName: string
@@ -29,7 +29,7 @@ type ProjectSecretBindingFieldsProps = {
   onRequestProviderSetup: (provider: 'aws' | 'onepassword') => void
 }
 
-export function ProjectSecretBindingFields({
+export function FloorSecretBindingFields({
   isCreate,
   providerKind,
   normalizedName,
@@ -47,7 +47,7 @@ export function ProjectSecretBindingFields({
   onAwsJsonKeyChange,
   onAwsRegionChange,
   onRequestProviderSetup
-}: ProjectSecretBindingFieldsProps): React.JSX.Element {
+}: FloorSecretBindingFieldsProps): React.JSX.Element {
   const t = useTranslate()
   const awsConnected = connectors?.awsSecretsManager?.enabled === true
   const opConnected = connectors?.onepassword?.enabled === true
@@ -109,7 +109,7 @@ export function ProjectSecretBindingFields({
           <p className="text-xs text-muted-foreground">
             {t(
               'settings.project.secrets.awsNotSetup',
-              "AWS Secrets Manager isn't set up for this project."
+              "AWS Secrets Manager isn't set up for this floor."
             )}
           </p>
           <Button
@@ -192,7 +192,7 @@ export function ProjectSecretBindingFields({
     return (
       <div className="flex items-center justify-between gap-3 py-2">
         <p className="text-xs text-muted-foreground">
-          {t('settings.project.secrets.opNotSetup', "1Password isn't set up for this project.")}
+          {t('settings.project.secrets.opNotSetup', "1Password isn't set up for this floor.")}
         </p>
         <Button
           type="button"

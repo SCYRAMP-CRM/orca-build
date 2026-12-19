@@ -1,5 +1,5 @@
 import { normalizeExecutionHostId } from '../../shared/execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
 import { normalizeTypedName } from '../../shared/text/typed-name-normalization'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -8,29 +8,29 @@ function matchesName(value: string | undefined, selector: string): boolean {
   return value !== undefined && normalizeTypedName(value) === normalizeTypedName(selector)
 }
 
-export function setupHostId(setup: ProjectHostSetup): string {
+export function setupHostId(setup: FloorHostSetup): string {
   return normalizeExecutionHostId(setup.hostId) ?? setup.hostId
 }
 
-export async function findProjectSetups(
+export async function findFloorSetups(
   client: RuntimeClient,
-  setups: readonly ProjectHostSetup[],
-  projectSelector: string
-): Promise<ProjectHostSetup[]> {
-  const byId = setups.filter((candidate) => candidate.projectId === projectSelector)
+  setups: readonly FloorHostSetup[],
+  floorSelector: string
+): Promise<FloorHostSetup[]> {
+  const byId = setups.filter((candidate) => candidate.projectId === floorSelector)
   if (byId.length > 0) {
     return byId
   }
-  const projects = await listProjectsUnlessUnsupported(client)
-  if (projects === null) {
-    return legacyNameMatchedSetups(setups, projectSelector)
+  const floors = await listFloorsUnlessUnsupported(client)
+  if (floors === null) {
+    return legacyNameMatchedSetups(setups, floorSelector)
   }
   // An exact id must not fall through to another project whose name equals it.
-  if (projects.some((project) => project.id === projectSelector)) {
+  if (floors.some((floor) => floor.id === floorSelector)) {
     return []
   }
-  const named = projects.filter((project) => matchesName(project.displayName, projectSelector))
-  assertProjectNameUnambiguous(named, projectSelector)
+  const named = floors.filter((floor) => matchesName(floor.displayName, floorSelector))
+  assertFloorNameUnambiguous(named, floorSelector)
   const matchedId = named[0]?.id
   return matchedId === undefined
     ? []
@@ -38,64 +38,64 @@ export async function findProjectSetups(
 }
 
 /** Unknown selectors pass through for the server to resolve. */
-export async function resolveProjectIdSelector(
+export async function resolveFloorIdSelector(
   client: RuntimeClient,
-  projectSelector: string
+  floorSelector: string
 ): Promise<string> {
-  let projects: Project[]
+  let floors: Floor[]
   try {
-    projects = (await client.call<{ projects: Project[] }>('project.list')).result.projects
+    floors = (await client.call<{ projects: Floor[] }>('project.list')).result.projects
   } catch {
     // Failed name lookup must not prevent a valid id from reaching the server.
-    return projectSelector
+    return floorSelector
   }
-  if (projects.some((project) => project.id === projectSelector)) {
-    return projectSelector
+  if (floors.some((floor) => floor.id === floorSelector)) {
+    return floorSelector
   }
-  const named = projects.filter((project) => matchesName(project.displayName, projectSelector))
-  assertProjectNameUnambiguous(named, projectSelector)
-  return named[0]?.id ?? projectSelector
+  const named = floors.filter((floor) => matchesName(floor.displayName, floorSelector))
+  assertFloorNameUnambiguous(named, floorSelector)
+  return named[0]?.id ?? floorSelector
 }
 
-function assertProjectNameUnambiguous(named: readonly Project[], projectSelector: string): void {
+function assertFloorNameUnambiguous(named: readonly Floor[], floorSelector: string): void {
   if (named.length <= 1) {
     return
   }
   throw new RuntimeClientError(
     'invalid_argument',
-    `Ambiguous --project ${projectSelector}: ${named.length} projects are named that. Use the project id.`,
+    `Ambiguous --project ${floorSelector}: ${named.length} projects are named that. Use the project id.`,
     {
-      knownProjects: named.map((project) => ({ id: project.id, name: project.displayName })),
-      nextSteps: named.map((project) => `Use --project ${project.id} for ${project.displayName}.`)
+      knownProjects: named.map((floor) => ({ id: floor.id, name: floor.displayName })),
+      nextSteps: named.map((floor) => `Use --project ${floor.id} for ${floor.displayName}.`)
     }
   )
 }
 
 // Older servers expose only setup display names, which name repos rather than projects.
 function legacyNameMatchedSetups(
-  setups: readonly ProjectHostSetup[],
-  projectSelector: string
-): ProjectHostSetup[] {
-  const matched = setups.filter((candidate) => matchesName(candidate.displayName, projectSelector))
-  const projectIds = [...new Set(matched.map((candidate) => candidate.projectId))]
+  setups: readonly FloorHostSetup[],
+  floorSelector: string
+): FloorHostSetup[] {
+  const matched = setups.filter((candidate) => matchesName(candidate.displayName, floorSelector))
+  const floorIds = [...new Set(matched.map((candidate) => candidate.projectId))]
   // Repo folder names can collide across projects; never guess between them.
-  if (projectIds.length <= 1) {
+  if (floorIds.length <= 1) {
     return matched
   }
   throw new RuntimeClientError(
     'invalid_argument',
-    `Ambiguous --project ${projectSelector}: ${projectIds.length} projects have a setup named that. Use the project id.`,
+    `Ambiguous --project ${floorSelector}: ${floorIds.length} projects have a setup named that. Use the project id.`,
     {
-      knownProjects: projectIds.map((id) => ({ id })),
-      nextSteps: projectIds.map((id) => `Use --project ${id}.`)
+      knownProjects: floorIds.map((id) => ({ id })),
+      nextSteps: floorIds.map((id) => `Use --project ${id}.`)
     }
   )
 }
 
 /** Null when the server has no project.list at all, as opposed to no matching project. */
-async function listProjectsUnlessUnsupported(client: RuntimeClient): Promise<Project[] | null> {
+async function listFloorsUnlessUnsupported(client: RuntimeClient): Promise<Floor[] | null> {
   try {
-    return (await client.call<{ projects: Project[] }>('project.list')).result.projects
+    return (await client.call<{ projects: Floor[] }>('project.list')).result.projects
   } catch (error) {
     // Only a version gap permits the weaker name match; propagate network and permission failures.
     if (error instanceof RuntimeClientError && error.code === 'method_not_found') {

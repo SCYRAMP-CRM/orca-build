@@ -49,26 +49,62 @@ async function mail(
   vi.spyOn(r.runtime.bots, 'enabled').mockReturnValue(true)
   sequence += 1
   const messageId = `msg_${String(sequence).padStart(12, '0')}`
-  const routed = await deliverPeerMailToBot(
-    r.runtime,
-    {
-      conversationId: `peerconv_${String(sequence).padStart(12, '0')}`,
-      messageId,
-      to: `bot:${bot(r).name}`,
-      senderLabel: "Mate's helper on Mate's Mac",
-      subject: 'cut a build',
-      type: 'question',
-      ...(chat ? { chat } : {}),
-      askers
-    },
-    'peer-fingerprint-mate',
-    undefined,
-    teammate
-  )
-  expect(routed).toBe('delivered')
+  const send = () =>
+    deliverPeerMailToBot(
+      r.runtime,
+      {
+        conversationId: `peerconv_${String(sequence).padStart(12, '0')}`,
+        messageId,
+        to: `bot:${bot(r).name}`,
+        senderLabel: "Mate's helper on Mate's Mac",
+        subject: 'cut a build',
+        type: 'question',
+        ...(chat ? { chat } : {}),
+        askers
+      },
+      'peer-fingerprint-mate',
+      undefined,
+      teammate
+    )
+  // Seed historical shared chats when no tab is visible. Existing chats stay in
+  // the store. Restore actual tab visibility before checking mail and ownership.
+  const visibility =
+    chat === 'new' ? vi.spyOn(r.host, 'isSessionTabVisible').mockReturnValue(false) : null
+  try {
+    expect(await send()).toBe('delivered')
+  } finally {
+    visibility?.mockRestore()
+  }
   const to = r.runtime.getOrchestrationDb().getMessageById(messageId)?.to_handle ?? ''
   return to.slice('orca_session_id:'.length)
 }
+
+it('refuses new peer chats alongside the existing visible Home chat', async () => {
+  const r = await rig()
+  await r.reveal('owner-desk', O)
+  stubUserData()
+  vi.spyOn(r.runtime.bots, 'enabled').mockReturnValue(true)
+  const before = await r.hostChats()
+  await expect(
+    deliverPeerMailToBot(
+      r.runtime,
+      {
+        conversationId: 'peerconv_000000000000',
+        messageId: 'msg_000000000000',
+        to: `bot:${bot(r).name}`,
+        senderLabel: 'Other agent',
+        subject: 'Check the project',
+        type: 'question',
+        chat: 'new',
+        askers: [{ kind: 'owner' }]
+      },
+      'peer-fingerprint-mate',
+      undefined,
+      TEAMMATE
+    )
+  ).rejects.toThrow(/one chat per workspace/)
+  expect(await r.hostChats()).toEqual(before)
+})
 
 it("lists a teammate's `--chat new` chat as theirs, whoever else their agent was answering", async () => {
   const r = await rig()

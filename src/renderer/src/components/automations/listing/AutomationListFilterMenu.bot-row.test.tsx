@@ -9,7 +9,7 @@ import { botListFilter, type AutomationListFilter } from './automation-list-view
 afterEach(cleanup)
 
 const BOT = { workspaceId: 'folder:fixture-bot', name: 'Fixture Bot', hostId: 'local' } as const
-const ROW_NAME = 'Remove Bot filter: Fixture Bot'
+const ROW_NAME = 'Remove Agent filter: Fixture Bot'
 
 function Harness(): React.JSX.Element {
   const [filter, setFilter] = useState<AutomationListFilter>(botListFilter(BOT))
@@ -29,7 +29,7 @@ function openMenu(): HTMLElement {
   return trigger
 }
 
-it('names the Bot row like the pill, as a plain menu item', () => {
+it('names the Agent row like the pill, as a plain menu item', () => {
   openMenu()
   const row = screen.getByRole('menuitem', { name: ROW_NAME })
   expect(row.getAttribute('aria-label')).toBe(ROW_NAME)
@@ -41,7 +41,7 @@ it.each([
   ['Enter', (row: HTMLElement) => fireEvent.keyDown(row, { key: 'Enter' })],
   ['Space', (row: HTMLElement) => fireEvent.keyDown(row, { key: ' ' })],
   ['click', (row: HTMLElement) => fireEvent.click(row)]
-])('%s on the Bot row clears the filter, closes the menu and returns focus', async (_, act) => {
+])('%s on the Agent row clears the filter, closes the menu and returns focus', async (_, act) => {
   const trigger = openMenu()
   act(screen.getByRole('menuitem', { name: ROW_NAME }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())

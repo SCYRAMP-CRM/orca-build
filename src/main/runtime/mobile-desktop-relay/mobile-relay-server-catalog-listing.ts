@@ -8,7 +8,7 @@ import {
 } from './mobile-relay-host-descriptions'
 import type {
   CachedRelayListing,
-  ProjectCatalogRelayHosts,
+  FloorCatalogRelayHosts,
   ReadyWatchHandle,
   WatchOpeningHandle
 } from './mobile-relay-server-catalog-cache'
@@ -45,7 +45,7 @@ export class RelayServerCatalogHostTracker {
   private activationEpoch = 0
 
   constructor(
-    private readonly hosts: ProjectCatalogRelayHosts,
+    private readonly hosts: FloorCatalogRelayHosts,
     private readonly hostLabelOverrides: () => ReadonlyMap<ExecutionHostId, string>,
     private readonly callbacks: HostTrackerCallbacks
   ) {}

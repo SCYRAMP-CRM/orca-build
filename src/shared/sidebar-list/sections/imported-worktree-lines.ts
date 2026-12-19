@@ -15,18 +15,18 @@ export function appendImportedWorktreeLines(
     hostLabelById?: ReadonlyMap<string, string>
   }
 ): Row[] {
-  const projectsByHostId = new Map<ExecutionHostId, ImportedWorktreesCardCandidate[]>()
+  const floorsByHostId = new Map<ExecutionHostId, ImportedWorktreesCardCandidate[]>()
   for (const candidate of args.importedWorktreesByRepo.values()) {
     const hostId = getRepoExecutionHostIdOrDefault(candidate.repo, args.defaultHostId)
-    const projects = projectsByHostId.get(hostId)
-    if (projects) {
-      projects.push(candidate)
+    const floors = floorsByHostId.get(hostId)
+    if (floors) {
+      floors.push(candidate)
     } else {
-      projectsByHostId.set(hostId, [candidate])
+      floorsByHostId.set(hostId, [candidate])
     }
   }
-  const nameHosts = projectsByHostId.size > 1
-  for (const [hostId, projects] of projectsByHostId) {
+  const nameHosts = floorsByHostId.size > 1
+  for (const [hostId, floors] of floorsByHostId) {
     const hostLabel = nameHosts
       ? getHostContextLabel(hostId, { hostLabelById: args.hostLabelById })
       : undefined
@@ -35,7 +35,7 @@ export function appendImportedWorktreeLines(
       key: `imported-worktrees-card:all-projects:${hostId}`,
       placement: 'all-projects',
       hostId,
-      projects,
+      projects: floors,
       ...(hostLabel ? { hostContextLabel: hostLabel, hostContextHostId: hostId } : {})
     })
   }

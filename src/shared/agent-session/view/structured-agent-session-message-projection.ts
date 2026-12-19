@@ -150,13 +150,12 @@ export function projectStructuredAgentSessionMessages(
   items: readonly AgentJournalRenderItem[],
   optimistic: readonly StructuredAgentSessionOptimisticMessage[],
   submissions: readonly AgentJournalSubmission[],
-  projectItems = projectStructuredItemsToNativeChat
+  floorItems = projectStructuredItemsToNativeChat
 ): NativeChatMessage[] {
-  return projectStructuredAgentSessionMessageRows(items, optimistic, submissions, projectItems)
-    .output
+  return projectStructuredAgentSessionMessageRows(items, optimistic, submissions, floorItems).output
 }
 
-export type StructuredAgentSessionItemProjector = (
+export type StructuredAgentSessionItemFlooror = (
   items: readonly AgentJournalRenderItem[]
 ) => NativeChatMessage[]
 
@@ -171,7 +170,7 @@ export function projectStructuredAgentSessionMessageRows(
   items: readonly AgentJournalRenderItem[],
   optimistic: readonly StructuredAgentSessionOptimisticMessage[],
   submissions: readonly AgentJournalSubmission[],
-  projectItems: StructuredAgentSessionItemProjector
+  floorItems: StructuredAgentSessionItemFlooror
 ): StructuredAgentSessionMessageRows {
   // Keep stopped-before-start sends in conversation history; queued handoffs stay in their cards.
   const stoppedBeforeStart = new Map(
@@ -219,7 +218,7 @@ export function projectStructuredAgentSessionMessageRows(
   const held: NativeChatMessage[] = []
   const shownStopped = new Set<string>()
   let moved = false
-  for (const row of projectItems(visibleItems)) {
+  for (const row of floorItems(visibleItems)) {
     const submission = submissionsByItemId.get(row.id)
     const message: NativeChatMessage =
       submission?.dispatchState === 'pending' || submission?.dispatchState === 'unknown'
@@ -268,7 +267,7 @@ export function projectStructuredAgentSessionMessageRows(
     unsentItems.length > 0
       ? withRowsAtJournalPlaces(
           conversation,
-          projectItems(unsentItems).map((message) => ({ ...message, unsent: true as const }))
+          floorItems(unsentItems).map((message) => ({ ...message, unsent: true as const }))
         )
       : conversation
   const output = [

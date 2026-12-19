@@ -50,7 +50,7 @@ export function TaskPageLinearProjectFields({
             void handleCreateNewLinearProject()
           }
         }}
-        placeholder={t('auto.components.TaskPage.ecbcc83140', 'Project name')}
+        placeholder={t('auto.components.TaskPage.ecbcc83140', 'Floor name')}
         disabled={newLinearProjectSubmitting}
         className="w-full border-none bg-transparent p-0 text-xl font-semibold text-foreground outline-none placeholder:text-muted-foreground focus:outline-none focus:ring-0 focus-visible:ring-0"
       />
@@ -353,7 +353,7 @@ export function TaskPageLinearProjectFields({
           onChange={(event) => setNewLinearProjectContent(event.target.value)}
           placeholder={t(
             'auto.components.TaskPage.cf72580c04',
-            'Write a description, project brief, or collect ideas...'
+            'Write a description, floor brief, or collect ideas...'
           )}
           rows={8}
           disabled={newLinearProjectSubmitting}

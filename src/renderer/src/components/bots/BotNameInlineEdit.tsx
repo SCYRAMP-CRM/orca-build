@@ -101,7 +101,7 @@ export function BotNameInlineEdit({
         spellCheck={false}
         autoComplete="off"
         style={{ font: 'inherit' }}
-        aria-label={t('bots.settingsView.name', 'Bot name')}
+        aria-label={t('bots.settingsView.name', 'Agent name')}
         onChange={(event) => setValue(event.target.value)}
         onBlur={() => void save()}
         onKeyDown={(event) => {

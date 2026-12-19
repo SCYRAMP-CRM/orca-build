@@ -3,7 +3,7 @@ import { createTestStore, seedStore } from '../../../testing/app-store-test-fixt
 import { TEST_REPO } from '../../../repos/repo.test-fixture'
 import {
   makeFolderWorkspace,
-  makeProjectGroup
+  makeFloorGroup
 } from '@/components/sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 import { requestSettingsOrcaYamlApproval } from '@/components/settings/repository/hooks/OrcaYamlApprovalRow'
 import {
@@ -111,7 +111,7 @@ describe('archive hook warning state machine', () => {
     const store = createTestStore()
     const noopAsync = vi.fn().mockResolvedValue(undefined)
     seedStore(store, {
-      projectGroups: [{ ...makeProjectGroup(), executionHostId: hostId }],
+      projectGroups: [{ ...makeFloorGroup(), executionHostId: hostId }],
       folderWorkspaces: [makeFolderWorkspace({ id: 'fw-old', executionHostId: hostId })],
       shutdownWorktreeBrowsers: noopAsync,
       deleteManagedBrowserSessionProfile: noopAsync,
@@ -205,7 +205,7 @@ describe('archive hook warning state machine', () => {
       const toastOpts = lastToastCall?.[1]
       expect(toastOpts?.description).toBe('Or run the archive script manually from the repository.')
       expect(toastOpts?.action?.label).toBe('Review & approve')
-      expect(toastOpts?.cancel?.label).toBe('Project settings')
+      expect(toastOpts?.cancel?.label).toBe('Floor settings')
 
       // Approving from the toast opens the deleted-archive review dialog and grants repo-wide trust.
       toastOpts?.action?.onClick()

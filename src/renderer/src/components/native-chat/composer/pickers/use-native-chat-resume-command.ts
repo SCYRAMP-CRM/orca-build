@@ -33,7 +33,7 @@ export function withNativeChatResumeCommand(
   t: Translate = translate
 ): SlashCommandSuggestion[] {
   return withNativeChatOrcaCommands(commands, {
-    resume: t('components.native-chat.resumeCommand.description', 'Open Agent Session History'),
+    resume: t('components.native-chat.resumeCommand.description', 'Open Engine Session History'),
     resumeArgumentHint: t('components.native-chat.resumeCommand.argumentHint', '[search]'),
     ...(accountUsage
       ? {

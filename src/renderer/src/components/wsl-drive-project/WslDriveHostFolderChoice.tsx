@@ -24,11 +24,11 @@ const WINDOWS_DRIVE = /^([A-Za-z]:)[\\/]/
 /** The project's first local Windows-drive repo, as the WSL host mounts it; null when it has none.
  * A project with several drive repos gets this one here; Add Project adds the others the same way. */
 function useHostFolderTarget(
-  projectId: string,
+  floorId: string,
   hostId: ExecutionHostId
 ): { linuxPath: string; drive: string; added: boolean } | null {
   const windowsPath = useAppStore((s) => {
-    const repoIds = s.projects.find((project) => project.id === projectId)?.sourceRepoIds ?? []
+    const repoIds = s.projects.find((floor) => floor.id === floorId)?.sourceRepoIds ?? []
     return (
       s.repos.find(
         (entry) =>

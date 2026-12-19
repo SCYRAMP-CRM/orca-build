@@ -1,5 +1,4 @@
-import { stat } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { agentsDevices } from '../../../agents/agents-devices'
 import { AGENT_LAUNCH_RUNTIME_CAPABILITY } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { placeUnshownLiveTerminalsBestEffort } from '../../terminal/adoption/unshown-live-terminal-placement'
@@ -27,15 +26,6 @@ import {
   WS_BIND_HOST_ALL_INTERFACES,
   WS_BIND_HOST_LOOPBACK
 } from './runtime-rpc-pairing-types'
-import {
-  createRuntimeTransportMetadata,
-  runtimeSocketDirs,
-  sweepOrphanedRuntimeSockets
-} from './runtime-rpc-socket-metadata'
-import {
-  daemonSocketDirIsTrusted,
-  ensureDaemonSocketDir
-} from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import { forgetPeerViewPicks } from '../../../bots/team-share/teammate-peer-view-request'
 import {
@@ -43,40 +33,19 @@ import {
   publishHostDescriptor
 } from '../../hosts/platform-probe/host-descriptor'
 
+import { prepareLocalTransport } from './prepare-local-transport'
 export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
   async start(): Promise<void> {
     if (this.activeTransports.length > 0) {
       return
     }
 
-    const transportMeta = createRuntimeTransportMetadata(
+    const transportMeta = await prepareLocalTransport(
       this.userDataPath,
       this.pid,
       this.platform,
       this.runtime.getRuntimeId()
     )
-
-    // Verify a relocated dir's owner before anything lists or unlinks inside it.
-    if (transportMeta.kind === 'unix') {
-      ensureDaemonSocketDir(transportMeta.endpoint)
-    }
-
-    // Sweep sockets orphaned by SIGKILL/OOM; Windows pipes leave no files.
-    if (this.platform !== 'win32') {
-      for (const dir of runtimeSocketDirs(this.userDataPath)) {
-        if (
-          dir === this.userDataPath ||
-          ((await stat(dir).then(
-            () => true,
-            () => false
-          )) &&
-            daemonSocketDirIsTrusted(join(dir, basename(transportMeta.endpoint))))
-        ) {
-          sweepOrphanedRuntimeSockets(dir, this.pid)
-        }
-      }
-    }
-
     const socketTransport = new UnixSocketTransport({
       endpoint: transportMeta.endpoint,
       kind: transportMeta.kind as 'unix' | 'named-pipe',
@@ -268,6 +237,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       },
       onReady: (socket, firstPairedDevice) => {
         connectionLog.record('connected', socket)
+        agentsDevices.ready(this.runtime, socket.device)
         if (socket.transport.transport === 'direct') {
           this.authenticatedSourceRecorder.note(socket.transport.sourceClass)
         }
@@ -333,6 +303,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       }
     })
     this.mobileSocketWiring = mobileSocketWiring
+    agentsDevices.wire(mobileSocketWiring)
     return mobileSocketWiring
   }
 }

@@ -94,7 +94,7 @@ export function createEmittedPathTracker() {
 }
 
 /** A project group's header (it names no host itself): its nesting depth, else null. */
-export function getProjectGroupHeaderDepth(row: Row): number | null {
+export function getFloorGroupHeaderDepth(row: Row): number | null {
   return row.type === 'header' && row.projectGroup && !row.repo
     ? (row.projectGroupDepth ?? 0)
     : null

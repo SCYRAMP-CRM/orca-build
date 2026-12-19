@@ -2,17 +2,17 @@ import type { ExecutionHostId } from '../../execution-host/execution-host'
 import type { Row } from '../row-types'
 
 /** A project header's copy for one host: that host's registration, count and workspaces. */
-export function localizeProjectHeader(
+export function localizeFloorHeader(
   row: Extract<Row, { type: 'header' }>,
   hostId: ExecutionHostId
 ): Extract<Row, { type: 'header' }> {
-  const { hostRepos, ...projectHeader } = row
+  const { hostRepos, ...floorHeader } = row
   const repo = hostRepos?.get(hostId)
   if (!repo) {
     return row
   }
   return {
-    ...projectHeader,
+    ...floorHeader,
     repo,
     anchorRepo: row.repo,
     hostId,
@@ -28,7 +28,7 @@ export function localizeRowsToHost(
 ): Row[] {
   return hostId
     ? rows.map((row) =>
-        row.type === 'header' && row.hostRepos ? localizeProjectHeader(row, hostId) : row
+        row.type === 'header' && row.hostRepos ? localizeFloorHeader(row, hostId) : row
       )
     : [...rows]
 }

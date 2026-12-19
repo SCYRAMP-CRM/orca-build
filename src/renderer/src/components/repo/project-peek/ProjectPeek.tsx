@@ -19,8 +19,8 @@ import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../../../shared/repository/appearance/repo-badge-color'
 import type { RepoAppearanceUpdate } from '../../settings/repository/identity/use-repository-icon-actions'
 import { RepoMarkTile, useRepoAutoMarkColor, useRepoMarkAppearance } from '../RepoMark'
-import { ProjectAppearanceEditor } from './ProjectAppearanceEditor'
-import { getProjectRemoteDisplay, type ProjectRemoteDisplay } from './project-remote-display'
+import { FloorAppearanceEditor } from './ProjectAppearanceEditor'
+import { getFloorRemoteDisplay, type FloorRemoteDisplay } from './project-remote-display'
 
 const REMOTE_ICONS = { github: Github, gitlab: Gitlab, other: Globe } as const
 
@@ -85,7 +85,7 @@ function RemoteLines({
   remote
 }: {
   repo: Repo
-  remote: ProjectRemoteDisplay | null
+  remote: FloorRemoteDisplay | null
 }): React.JSX.Element {
   const t = useTranslate()
   const upstream = repo.upstream
@@ -127,14 +127,14 @@ function RemoteLines({
   )
 }
 
-function ProjectPeekHeader({
+function FloorPeekHeader({
   repo,
   remote,
   onOpenSettings,
   onReset
 }: {
   repo: Repo
-  remote: ProjectRemoteDisplay | null
+  remote: FloorRemoteDisplay | null
   onOpenSettings: () => void
   onReset: () => void
 }): React.JSX.Element {
@@ -184,7 +184,7 @@ function ProjectPeekHeader({
   )
 }
 
-export function ProjectPeek({
+export function FloorPeek({
   repo,
   onRequestClose
 }: {
@@ -198,7 +198,7 @@ export function ProjectPeek({
   const openSettingsPage = useAppStore((state) => state.openSettingsPage)
   const autoColor = useRepoAutoMarkColor(repo)
   const hostId = getRepoExecutionHostId(repo)
-  const remote = getProjectRemoteDisplay(repo)
+  const remote = getFloorRemoteDisplay(repo)
   // Same-ID repos can exist on several hosts; write to the owner of this card's repo.
   // Why: the repo prop lags queued writes on a slow host. Every icon write from this card passes
   // here, so tab switches read the icon it last asked for until that write settles.
@@ -245,13 +245,13 @@ export function ProjectPeek({
   }
   return (
     <div className="text-xs">
-      <ProjectPeekHeader
+      <FloorPeekHeader
         repo={repo}
         remote={remote}
         onOpenSettings={openRepoSettings}
         onReset={reset}
       />
-      <ProjectAppearanceEditor
+      <FloorAppearanceEditor
         repo={repo}
         remote={remote}
         autoColor={autoColor}

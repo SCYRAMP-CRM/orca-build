@@ -11,6 +11,7 @@ import {
 } from './use-native-chat-resume-command'
 import type { NativeChatStructuredComposerTransport } from '../submit/native-chat-structured-composer-transport'
 import { useNativeChatSideChatCommand } from './use-native-chat-side-chat-command'
+import { useNativeChatReductionCommand } from './use-native-chat-reduction-command'
 import { useNativeChatMentionNameMatches } from '../../native-chat-composer-room'
 import type { NativeChatComposerRoom } from '../native-chat-composer-types'
 import type { NativeChatPickerItem } from '../../../../../../shared/native-chat/input/composer/native-chat-picker-items'
@@ -107,6 +108,11 @@ export function useNativeChatComposerCommandPicker(
     setNotice
   })
   const side = useNativeChatSideChatCommand({ structuredTransport, picker, editor })
+  const { match: reductionMatch, consume: reductionConsume } = useNativeChatReductionCommand(
+    mode === undefined && !room ? structuredTransport : undefined,
+    picker.isPickedSkill,
+    editor.setCaret
+  )
   // `/btw` and `/resume` never collide, so each draft and pick has at most one owner.
   const { consume: sideConsume, matchesDraft: sideMatches, interceptPick: sideIntercept } = side
   const {
@@ -116,11 +122,21 @@ export function useNativeChatComposerCommandPicker(
   } = resume
   const orcaCommands = useMemo(
     (): NativeChatResumeCommand => ({
-      matchesDraft: (draft) => sideMatches(draft) || resumeMatches(draft),
-      consume: (draft) => sideConsume(draft) || resumeConsume(draft),
+      matchesDraft: (draft) =>
+        sideMatches(draft) || resumeMatches(draft) || reductionMatch(draft) !== null,
+      consume: (draft) => sideConsume(draft) || resumeConsume(draft) || reductionConsume(draft),
       interceptPick: (pick) => sideIntercept(resumeIntercept(pick))
     }),
-    [resumeConsume, resumeIntercept, resumeMatches, sideConsume, sideIntercept, sideMatches]
+    [
+      resumeConsume,
+      resumeIntercept,
+      resumeMatches,
+      sideConsume,
+      sideIntercept,
+      sideMatches,
+      reductionMatch,
+      reductionConsume
+    ]
   )
   return {
     picker,

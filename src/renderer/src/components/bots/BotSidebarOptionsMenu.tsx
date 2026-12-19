@@ -40,9 +40,9 @@ const SORT_LABELS: Record<BotSidebarSortBy, (t: Translate) => string> = {
 }
 const SORT_DESCRIPTIONS: Partial<Record<BotSidebarSortBy, (t: Translate) => string>> = {
   manual: (t) =>
-    t('bots.options.sortManualDescription', 'Drag bots to arrange them. New bots go on top.'),
+    t('bots.options.sortManualDescription', 'Drag agents to arrange them. New agents go on top.'),
   smart: (t) =>
-    t('bots.options.sortSmartDescription', 'Bots that need you, then most recent activity.')
+    t('bots.options.sortSmartDescription', 'Agents that need you, then most recent activity.')
 }
 
 function BotHostsOptionItem({
@@ -95,7 +95,7 @@ export function BotSidebarOptionsMenu({
     Number(hostFiltered)
   // Only while team sharing is offered and something is shared with this account (or on to undo).
   const showHideShared = sharingOffered && (anyShared || view.hideSharedBots)
-  const title = t('bots.options.title', 'Bot options')
+  const title = t('bots.options.title', 'Agent options')
   const choices = BOT_SIDEBAR_SORT_CHOICES.map(({ id }) => ({
     id,
     label: SORT_LABELS[id](t),
@@ -105,9 +105,9 @@ export function BotSidebarOptionsMenu({
     <SidebarOptionsPopover
       ariaLabel={
         activeFilterCount > 0
-          ? t('bots.options.activeFilters', 'Bot options ({{count}} filters active)', {
+          ? t('bots.options.activeFilters', 'Agent options ({{count}} filters active)', {
               count: activeFilterCount,
-              defaultValue_one: 'Bot options ({{count}} filter active)'
+              defaultValue_one: 'Agent options ({{count}} filter active)'
             })
           : title
       }
@@ -131,17 +131,17 @@ export function BotSidebarOptionsMenu({
       <SectionHeading section="filters" />
       <FilterToggleRow
         icon={<Moon className="size-3.5" />}
-        label={t('bots.options.hideSleepingBots', 'Hide sleeping bots')}
+        label={t('bots.options.hideSleepingBots', 'Hide sleeping agents')}
         ariaLabel={t(
           'bots.options.hideSleepingBotsAria',
-          'Hide bots with nothing running, waiting on you, or unread'
+          'Hide agents with nothing running, waiting on you, or unread'
         )}
         checked={view.hideSleepingBots}
         onChange={(hideSleepingBots) => setView({ hideSleepingBots })}
       />
       <FilterToggleRow
         icon={<Pause className="size-3.5" />}
-        label={t('bots.options.hidePaused', 'Hide paused bots')}
+        label={t('bots.options.hidePaused', 'Hide paused agents')}
         checked={view.hidePausedBots}
         onChange={(hidePausedBots) => setView({ hidePausedBots })}
       />
@@ -150,7 +150,7 @@ export function BotSidebarOptionsMenu({
         label={t('bots.options.hideSleepingWorkers', 'Hide sleeping workers')}
         ariaLabel={t(
           'bots.options.hideSleepingWorkersAria',
-          "Hide a bot's worker workspaces that have nothing running"
+          "Hide an agent's worker workspaces that have nothing running"
         )}
         checked={view.hideSleepingWorkers}
         onChange={(hideSleepingWorkers) => setView({ hideSleepingWorkers })}

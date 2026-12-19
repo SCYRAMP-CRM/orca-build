@@ -3,12 +3,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { Project } from '../../../../../../shared/project/project-types'
+import type { Floor } from '../../../../../../shared/project/project-types'
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import { resolveProjectExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
-import { showsProjectRuntimeSetting } from '../runtime/project-runtime-setting-visibility'
-import { ProjectSettingsHub } from './ProjectSettingsHub'
-import { ProjectSettingsSubpageView } from './ProjectSettingsSubpageView'
+import { resolveFloorExecutionRuntime } from '../../../../../../shared/execution-host/project-execution-runtime'
+import { showsFloorRuntimeSetting } from '../runtime/project-runtime-setting-visibility'
+import { FloorSettingsHub } from './ProjectSettingsHub'
+import { FloorSettingsSubpageView } from './ProjectSettingsSubpageView'
 
 vi.mock('../../../wsl-move/wsl-move-entry', () => ({ useWslMoveTargetForRepo: () => null }))
 vi.mock('../../../../runtime/hosts/wsl/use-wsl-hosts-enabled', () => ({
@@ -27,7 +27,7 @@ const folderRepo = (path: string, extra: Partial<Repo> = {}): Repo => ({
   ...extra
 })
 
-const project: Project = {
+const floor: Floor = {
   id: 'project-downloads',
   displayName: 'Downloads',
   badgeColor: '#000',
@@ -46,12 +46,12 @@ describe('project runtime setting for a Windows-drive folder (WSL default)', () 
   it('offers Hosts & runtime for a local C:\\ folder project', () => {
     const repo = folderRepo('C:\\Users\\me\\Downloads')
     render(
-      <ProjectSettingsHub
+      <FloorSettingsHub
         repo={repo}
-        project={project}
+        project={floor}
         yamlHooks={null}
         hooksSupported={false}
-        isLocalWindowsProject={showsProjectRuntimeSetting(repo, true)}
+        isLocalWindowsProject={showsFloorRuntimeSetting(repo, true)}
         onOpenSubpage={() => {}}
         removeSection={null}
       />
@@ -62,17 +62,17 @@ describe('project runtime setting for a Windows-drive folder (WSL default)', () 
   it('choosing Windows pins the folder project to the Windows host', () => {
     const repo = folderRepo('C:\\Users\\me\\Downloads')
     const settings = wslDefaultSettings()
-    const updateProject = vi.fn()
+    const updateFloor = vi.fn()
     render(
-      <ProjectSettingsSubpageView
+      <FloorSettingsSubpageView
         subpage="hosts"
         repo={repo}
-        project={project}
+        project={floor}
         yamlHooks={null}
         selectedHostId="local"
         settings={settings}
         repoOwnerSettings={settings}
-        isLocalWindowsProject={showsProjectRuntimeSetting(repo, true)}
+        isLocalWindowsProject={showsFloorRuntimeSetting(repo, true)}
         wslAvailable
         wslDistros={['Ubuntu']}
         wslCapabilitiesLoading={false}
@@ -81,20 +81,20 @@ describe('project runtime setting for a Windows-drive folder (WSL default)', () 
         sidebarVisibilityEntry={{ title: '', description: '', keywords: [] }}
         hooksSection={null}
         updateSelectedRepo={() => {}}
-        updateProject={updateProject}
+        updateProject={updateFloor}
         refreshRepoWorktrees={() => {}}
         onBack={() => {}}
       />
     )
     fireEvent.click(screen.getByRole('radio', { name: 'Windows' }))
-    expect(updateProject).toHaveBeenCalledWith('project-downloads', {
+    expect(updateFloor).toHaveBeenCalledWith('project-downloads', {
       localWindowsRuntimePreference: { kind: 'windows-host' }
     })
-    const [, updates] = updateProject.mock.calls[0]
+    const [, updates] = updateFloor.mock.calls[0]
     expect(
-      resolveProjectExecutionRuntime({
+      resolveFloorExecutionRuntime({
         appPlatform: 'win32',
-        projectId: project.id,
+        projectId: floor.id,
         projectRuntimePreference: updates.localWindowsRuntimePreference,
         globalWindowsRuntimeDefault: settings.localWindowsRuntimeDefault,
         wslAvailable: true,
@@ -104,24 +104,24 @@ describe('project runtime setting for a Windows-drive folder (WSL default)', () 
   })
 
   it('offers it for a folder on a non-WSL network share', () => {
-    expect(showsProjectRuntimeSetting(folderRepo('\\\\nas\\share\\x'), true)).toBe(true)
-    expect(showsProjectRuntimeSetting(folderRepo('\\\\wsl$\\Ubuntu\\home\\me'), true)).toBe(false)
+    expect(showsFloorRuntimeSetting(folderRepo('\\\\nas\\share\\x'), true)).toBe(true)
+    expect(showsFloorRuntimeSetting(folderRepo('\\\\wsl$\\Ubuntu\\home\\me'), true)).toBe(false)
   })
 
   it('hides the setting for WSL-share, WSL host, SSH, and non-Windows projects', () => {
+    expect(showsFloorRuntimeSetting(folderRepo('\\\\wsl.localhost\\Ubuntu\\home\\me'), true)).toBe(
+      false
+    )
     expect(
-      showsProjectRuntimeSetting(folderRepo('\\\\wsl.localhost\\Ubuntu\\home\\me'), true)
-    ).toBe(false)
-    expect(
-      showsProjectRuntimeSetting(
+      showsFloorRuntimeSetting(
         folderRepo('/home/me/app', { executionHostId: 'runtime:wsl-ubuntu' }),
         true
       )
     ).toBe(false)
     expect(
-      showsProjectRuntimeSetting(folderRepo('C:\\src', { connectionId: 'ssh-berlin' }), true)
+      showsFloorRuntimeSetting(folderRepo('C:\\src', { connectionId: 'ssh-berlin' }), true)
     ).toBe(false)
-    expect(showsProjectRuntimeSetting(folderRepo('C:\\Users\\me\\Downloads'), false)).toBe(false)
-    expect(showsProjectRuntimeSetting(folderRepo('/Users/me/Downloads'), false)).toBe(false)
+    expect(showsFloorRuntimeSetting(folderRepo('C:\\Users\\me\\Downloads'), false)).toBe(false)
+    expect(showsFloorRuntimeSetting(folderRepo('/Users/me/Downloads'), false)).toBe(false)
   })
 })

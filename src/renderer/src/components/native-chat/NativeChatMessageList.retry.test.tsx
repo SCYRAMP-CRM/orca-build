@@ -258,7 +258,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 0, 800, 600)
     )
-    const project = createStructuredAgentSessionMessageProjection()
+    const floor = createStructuredAgentSessionMessageProjection()
     const makeItems = (liveRetryShown: boolean): AgentJournalRenderItem[] => [
       {
         itemId: 'user-1',
@@ -344,7 +344,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
       },
       BASE_TIME + 5_000
     )
-    const view = render(renderList('codex', project(olderHostState.items, [], []), null))
+    const view = render(renderList('codex', floor(olderHostState.items, [], []), null))
     expect(screen.getByText(/Claude is rate-limited and retrying/i)).toBeTruthy()
     expect(screen.getByText(/Codex couldn't respond because the service is busy/i)).toBeTruthy()
 
@@ -374,7 +374,7 @@ describe('NativeChatMessageList provider retry activity line', () => {
       },
       BASE_TIME + 10_000
     )
-    view.rerender(renderList('codex', project(reopenedState.items, [], []), null))
+    view.rerender(renderList('codex', floor(reopenedState.items, [], []), null))
     expect(screen.queryByText(/Claude is rate-limited and retrying/i)).toBeNull()
     expect(screen.getByText(/Codex couldn't respond because the service is busy/i)).toBeTruthy()
   })

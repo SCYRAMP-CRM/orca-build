@@ -1,33 +1,33 @@
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { Repo } from '../../repository/repo-types'
-import { getEffectiveProjectGroupManualRank } from '../../project/groups/project-groups'
+import { getEffectiveFloorGroupManualRank } from '../../project/groups/project-groups'
 import { getLogicalRepoOrderRankById } from './project-section-order'
 import { compareCodePoints, compareSidebarText } from '../sorting/text-order'
 
-export type RootProjectEntry =
-  | { kind: 'group'; group: ProjectGroup }
+export type RootFloorEntry =
+  | { kind: 'group'; group: FloorGroup }
   | { kind: 'repo'; repo: Pick<Repo, 'id' | 'projectGroupOrder'> }
 
-export function getRootProjectEntryKey(entry: RootProjectEntry): string {
+export function getRootFloorEntryKey(entry: RootFloorEntry): string {
   return entry.kind === 'group' ? `group:${entry.group.id}` : `repo:${entry.repo.id}`
 }
 
-export function getRootProjectEntryRank(
-  entry: RootProjectEntry,
+export function getRootFloorEntryRank(
+  entry: RootFloorEntry,
   repoOrder?: ReadonlyMap<string, number>
 ): number {
   return entry.kind === 'group'
     ? (entry.group.rootProjectOrder ?? Number.NEGATIVE_INFINITY)
-    : getEffectiveProjectGroupManualRank(entry.repo, repoOrder)
+    : getEffectiveFloorGroupManualRank(entry.repo, repoOrder)
 }
 
-export function compareRootProjectEntries(
-  left: RootProjectEntry,
-  right: RootProjectEntry,
+export function compareRootFloorEntries(
+  left: RootFloorEntry,
+  right: RootFloorEntry,
   repoOrder?: ReadonlyMap<string, number>
 ): number {
-  const leftRank = getRootProjectEntryRank(left, repoOrder)
-  const rightRank = getRootProjectEntryRank(right, repoOrder)
+  const leftRank = getRootFloorEntryRank(left, repoOrder)
+  const rightRank = getRootFloorEntryRank(right, repoOrder)
   if (leftRank === rightRank) {
     return left.kind === 'group' && right.kind === 'group'
       ? left.group.tabOrder - right.group.tabOrder ||
@@ -39,9 +39,9 @@ export function compareRootProjectEntries(
   return leftRank < rightRank ? -1 : 1
 }
 
-export function getNextRootProjectOrder(
+export function getNextRootFloorOrder(
   repos: readonly Repo[],
-  groups: readonly ProjectGroup[]
+  groups: readonly FloorGroup[]
 ): number | undefined {
   if (!groups.some((group) => group.rootProjectOrder !== undefined)) {
     return undefined
@@ -56,7 +56,7 @@ export function getNextRootProjectOrder(
   }
   for (const repo of repos) {
     if (!repo.projectGroupId || !groupIds.has(repo.projectGroupId)) {
-      maximum = Math.max(maximum, getEffectiveProjectGroupManualRank(repo, repoOrder))
+      maximum = Math.max(maximum, getEffectiveFloorGroupManualRank(repo, repoOrder))
     }
   }
   return maximum + 1000

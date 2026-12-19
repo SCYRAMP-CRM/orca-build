@@ -42,7 +42,7 @@ export function BotsTeammateTipDialog({
       const titles = [
         t('featureTips.botsTeammate.title', 'Your AI teammate'),
         t('featureTips.botsTeammate.itemsTitle', 'Its work, in one list'),
-        t('featureTips.botsTeammate.groupTitle', 'Bots work together')
+        t('featureTips.botsTeammate.groupTitle', 'Agents work together')
       ]
       setAnnounced(
         t('featureTips.botsTeammate.pageAnnounce', 'Page {{number}} of {{count}}: {{title}}', {
@@ -135,7 +135,7 @@ export function BotsTeammateTipDialog({
     >
       <div className="bt-eyebrow">
         <span className="bt-new">{t('featureTips.eyebrowNew', 'New')}</span>
-        {t('featureTips.botsTeammate.product', 'Orca Bots')}
+        {t('featureTips.botsTeammate.product', 'Orca Agents')}
       </div>
       <div className="bt-copy-stack">
         {pages.map((copy, index) => (

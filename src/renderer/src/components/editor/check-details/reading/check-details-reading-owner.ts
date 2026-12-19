@@ -52,7 +52,7 @@ export function createCheckDetailsReadingOwner(
       writer.retire()
     }
   }
-  const project = (): void => {
+  const floor = (): void => {
     const files = store.getState().openFiles
     if (projectedFiles === files || retired) {
       return
@@ -121,10 +121,10 @@ export function createCheckDetailsReadingOwner(
       if (retired) {
         return () => {}
       }
-      const unsubscribe = store.subscribe(project)
+      const unsubscribe = store.subscribe(floor)
       ready = true
       projectedFiles = null
-      project()
+      floor()
       if (current()) {
         for (const writer of writers) {
           writer.start()

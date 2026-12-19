@@ -166,7 +166,7 @@ function projectTurn(
   return [...replaced]
 }
 
-function projects(
+function floors(
   projection: TurnProjection,
   messages: readonly NativeChatMessage[],
   indices: readonly number[],
@@ -202,7 +202,7 @@ export function nativeChatGeneratedImageAnswers(
   let result: NativeChatMessage[] | undefined
   for (const [turnKey, indices] of turns) {
     let projection = turnProjections.get(messages[indices[0]!]!)
-    if (!projection || !projects(projection, messages, indices, sources)) {
+    if (!projection || !floors(projection, messages, indices, sources)) {
       const rows = indices.map((index) => messages[index]!)
       projection = { rows, sources, replaced: projectTurn(rows, turnKey, sources) }
       turnProjections.set(rows[0]!, projection)

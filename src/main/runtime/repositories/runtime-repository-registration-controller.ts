@@ -16,21 +16,15 @@ import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-contain
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { runtimePathsEqual } from '../workspaces/catalog/runtime-worktree-path-identity'
 import { runtimeRepoIsRegistrationCandidate } from '../workspaces/catalog/runtime-worktree-selection'
-import { refuseWindowsDriveProject } from './windows-drive-folder-exemption'
-import {
-  WslHostWindowsDriveRefusalError,
-  type WslHostWindowsDriveRefusal
-} from '../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
+import { refuseWindowsDriveFloor } from './windows-drive-folder-exemption'
+import { WslHostWindowsDriveRefusalError } from '../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
 import { runAsWslUserAct, wslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
-import type { RepoCreateFailure } from '../../../shared/repository/creation/repo-create-failure-copy'
-import { getDefaultCreateProjectParent } from './default-create-project-parent'
+import { getDefaultCreateFloorParent } from './default-create-project-parent'
 
-type RuntimeRepositoryRegistrationDependencies = {
-  getStore: () => RuntimeStore | null
-  invalidateResolvedWorktrees: () => void
-  invalidateWorktreeScan: (repoId: string) => void
-  notifyReposChanged: () => void
-}
+import type {
+  RuntimeRepositoryRegistrationDependencies,
+  RepoCreationResult
+} from './repository-registration-types'
 
 export class RuntimeRepositoryRegistrationController {
   constructor(private readonly deps: RuntimeRepositoryRegistrationDependencies) {}
@@ -46,7 +40,7 @@ export class RuntimeRepositoryRegistrationController {
     if (!isAbsolute(path)) {
       throw new Error('Project path must be an absolute path')
     }
-    await refuseWindowsDriveProject(path, { kind, allowWindowsDrive: options?.allowWindowsDrive })
+    await refuseWindowsDriveFloor(path, { kind, allowWindowsDrive: options?.allowWindowsDrive })
     if (kind === 'folder') {
       const [{ getResolvedFolderWorkspacePathStatus }, { describeWslUncAccessDenied }] =
         await Promise.all([
@@ -99,7 +93,10 @@ export class RuntimeRepositoryRegistrationController {
       sameHostRepos().find(
         (repo) => runtimePathsEqual(repo.path, path) || runtimePathsEqual(repo.path, repoPath)
       )
-    const [{ findProjectAtSameRealPath }, { matchLinkedWorktreeMainCheckout }] = await Promise.all([
+    const [
+      { findFloorAtSameRealPath: findProjectAtSameRealPath },
+      { matchLinkedWorktreeMainCheckout }
+    ] = await Promise.all([
       import('../../workspaces/catalog/project-realpath-identity'),
       import('../../workspaces/catalog/linked-worktree-main-checkout')
     ])
@@ -152,9 +149,9 @@ export class RuntimeRepositoryRegistrationController {
     const previousKind = existing.kind
     let repo = existing
     if (reopen && !isFolderRepo(existing)) {
-      const { reopenProjectAsFolder } =
+      const { reopenFloorAsFolder } =
         await import('../../workspaces/catalog/reopen-project-as-folder')
-      repo = await reopenProjectAsFolder(store, existing)
+      repo = await reopenFloorAsFolder(store, existing)
     }
     const kindChanged = repo.kind !== previousKind
     if (kindChanged) {
@@ -179,9 +176,7 @@ export class RuntimeRepositoryRegistrationController {
     parentPath: string,
     name: string,
     kind: 'git' | 'folder' = 'git'
-  ): Promise<
-    { repo: Repo } | (RepoCreateFailure & { windowsDriveRefusal?: WslHostWindowsDriveRefusal })
-  > {
+  ): Promise<RepoCreationResult> {
     const store = this.requireStore()
     const { repoCreateFailure } =
       await import('../../../shared/repository/creation/repo-create-failure-copy')
@@ -201,15 +196,18 @@ export class RuntimeRepositoryRegistrationController {
       return repoCreateFailure('parentNotAbsolute')
     }
     try {
-      await refuseWindowsDriveProject(trimmedParentPath)
+      await refuseWindowsDriveFloor(trimmedParentPath)
     } catch (error) {
       // An optional field: older clients read only `error`.
       return error instanceof WslHostWindowsDriveRefusalError
         ? { error: error.message, windowsDriveRefusal: error.data }
         : { error: error instanceof Error ? error.message : String(error) }
     }
-    const { ensureCloneDestination, getClonePathComparisonKey, getSavedProjectPathKeys } =
-      await import('../../git/repositories/cloning/repo-clone-path')
+    const {
+      ensureCloneDestination,
+      getClonePathComparisonKey,
+      getSavedFloorPathKeys: getSavedProjectPathKeys
+    } = await import('../../git/repositories/cloning/repo-clone-path')
     const targetPath = join(trimmedParentPath, trimmedName)
     let targetPathKeys = await getSavedProjectPathKeys(targetPath)
     // Qualify by host: identical SSH paths name another machine's directory.
@@ -300,7 +298,7 @@ export class RuntimeRepositoryRegistrationController {
 
   /** Read on this host so a paired client suggests this host's Workspace Directory, not its own. */
   defaultCreateParent(): string {
-    return getDefaultCreateProjectParent(this.requireStore().getSettings())
+    return getDefaultCreateFloorParent(this.requireStore().getSettings())
   }
 
   private requireStore(): RuntimeStore {

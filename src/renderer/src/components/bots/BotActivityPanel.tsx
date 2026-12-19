@@ -16,7 +16,7 @@ import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
 import { updateBotReporting } from './bot-update-reporting'
 import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotPanelHeader } from './BotPanelHeader'
-import { BotProjectContextChip } from './BotProjectContextChip'
+import { BotFloorContextChip } from './BotProjectContextChip'
 import { BOT_PANEL_STICKY_HEADER_CLEARANCE, BotPanelStickyHeader } from './BotPanelStickyHeader'
 import {
   botAutomationCardRows,
@@ -320,7 +320,7 @@ function BotActivityTab({
           personMark={personMark}
           teammate={botPickedOther(pick, entries)?.label ?? null}
         />
-        <BotProjectContextChip
+        <BotFloorContextChip
           bot={bot}
           readOnly={readOnly || offline}
           onOpenBotSettings={() => setBotSettingsPlace('panel', { botId: bot.id, page: null })}

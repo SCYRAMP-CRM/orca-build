@@ -1,18 +1,18 @@
 import { stripCredentialsFromMessage } from '../../../../../shared/git/remotes/git-remote-error'
-import type { Project } from '../../../../../shared/project/project-types'
+import type { Floor } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
 /** Seed from the project remote after stripping embedded credentials: target-host clone persists URLs to .git/config and must not receive an unentered PAT. Match getProvisionedRootRecipeRepoUrl. */
-export function resolveProjectCloneUrlPrefill(
-  projects: readonly Project[],
+export function resolveFloorCloneUrlPrefill(
+  floors: readonly Floor[],
   repos: readonly Repo[],
-  selectedProjectId: string | null
+  selectedFloorId: string | null
 ): string {
-  if (!selectedProjectId) {
+  if (!selectedFloorId) {
     return ''
   }
   const sourceRepoIds =
-    projects.find((candidate) => candidate.id === selectedProjectId)?.sourceRepoIds ?? []
+    floors.find((candidate) => candidate.id === selectedFloorId)?.sourceRepoIds ?? []
   let reposById: Map<string, Repo> | undefined
   for (let index = 0; index < sourceRepoIds.length; index++) {
     if (index > 0 && !reposById) {

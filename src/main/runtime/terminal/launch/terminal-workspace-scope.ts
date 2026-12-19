@@ -14,7 +14,7 @@ import {
   parseExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { resolveRuntimeBrowserNetworkExecutionHost } from '../../browser/network/runtime-browser-network-execution-host'
-import { resolveLocalProjectRuntimeForWorktreeId } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimeForWorktreeId } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { getRegisteredSshState } from '../../../ssh/targets/ssh-target-registry'
 import {
   resolveWorktreeHostRouting,
@@ -91,10 +91,7 @@ export abstract class OrcaRuntimeWithResolveBrowserNetworkExecutionHostForWorktr
       executionHostId,
       ...(worktree
         ? {
-            projectRuntime: resolveLocalProjectRuntimeForWorktreeId(
-              this.requireStore(),
-              worktree.id
-            )
+            projectRuntime: resolveLocalFloorRuntimeForWorktreeId(this.requireStore(), worktree.id)
           }
         : {}),
       ...(parsedHost?.kind === 'ssh'

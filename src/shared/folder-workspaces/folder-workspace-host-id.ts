@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from './folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -10,7 +10,7 @@ import {
 
 export function getFolderWorkspaceHostId(
   workspace: FolderWorkspace,
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): ExecutionHostId {
   const explicitHostId = parseExecutionHostId(workspace.executionHostId)?.id
   if (explicitHostId) {
@@ -20,7 +20,7 @@ export function getFolderWorkspaceHostId(
     return toSshExecutionHostId(workspace.connectionId)
   }
   let matchingHostId: ExecutionHostId | undefined
-  for (const group of projectGroups) {
+  for (const group of floorGroups) {
     if (group.id !== workspace.projectGroupId) {
       continue
     }

@@ -248,7 +248,7 @@ function OpenablePill({
   const tooltip =
     headline.kind === 'updates'
       ? t('statusBar.attention.updates', 'Updates')
-      : t('statusBar.attention.agents', 'Agents')
+      : t('statusBar.attention.agents', 'Engine sessions')
   return (
     <Popover
       open={open}
@@ -314,7 +314,7 @@ function OpenablePill({
         side="top"
         align="end"
         sideOffset={6}
-        aria-label={t('statusBar.attention.popoverLabel', 'Agents and updates')}
+        aria-label={t('statusBar.attention.popoverLabel', 'Engine sessions and updates')}
         // Hidden, not closed, under a dialog it opened, so the dialog is never covered.
         className={`w-80 max-w-[calc(100vw-1rem)] ${modalOpen ? 'invisible' : ''}`}
       >

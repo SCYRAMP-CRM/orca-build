@@ -1,16 +1,19 @@
-import type { ProjectExecutionRuntimeRepair } from './project-execution-runtime'
+import type { FloorExecutionRuntimeRepair } from './project-execution-runtime'
 
+// Why: hosts older than Floors send `Project runtime`; a Floor host may send either, so the reader takes both.
 const TERMINAL_REFUSAL_PREFIX = 'Project runtime requires repair before terminal spawn: '
+const TERMINAL_REFUSAL_PREFIX_PATTERN =
+  '(?:Project|Floor) runtime requires repair before terminal spawn: '
 
-type RepairSource = ProjectExecutionRuntimeRepair['source']
+type RepairSource = FloorExecutionRuntimeRepair['source']
 
 // Older hosts sent the bare code, then the quoted distro alone; the end boundary keeps `-v2` out.
 const MISSING_DISTRO_REFUSAL = new RegExp(
-  `${TERMINAL_REFUSAL_PREFIX}wsl-distro-missing(?: "([^"\\r\\n]+)"(?: (project-override|global-default))?)?(?![\\w-])`
+  `${TERMINAL_REFUSAL_PREFIX_PATTERN}wsl-distro-missing(?: "([^"\\r\\n]+)"(?: (project-override|global-default))?)?(?![\\w-])`
 )
 
 /** The English refusal a terminal spawn throws; a missing distro carries its name and source for the pane's copy. */
-export function terminalSpawnRepairRefusal(repair: ProjectExecutionRuntimeRepair): string {
+export function terminalSpawnRepairRefusal(repair: FloorExecutionRuntimeRepair): string {
   const distro = repair.preferredRuntime.distro
   const detail =
     repair.reason === 'wsl-distro-missing' && distro ? ` "${distro}" ${repair.source}` : ''

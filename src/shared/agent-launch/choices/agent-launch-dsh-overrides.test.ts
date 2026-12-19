@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createProgramStatusProjector } from '../../program-status/agent-status-projector'
+import { createProgramStatusFlooror } from '../../program-status/agent-status-projector'
 import { checkAgentLaunchModelPreferences } from './agent-launch-model-preferences'
 import { resolveTuiAgentLaunchEnv } from './tui-agent-launch-defaults'
 
@@ -52,7 +52,7 @@ describe('DSH CLI permissions, model overrides, and OSC identity', () => {
   })
 
   it('canonicalizes OSC 7501 app=dsh-tui to agentType dsh', () => {
-    const projector = createProgramStatusProjector(() => 1_700_000_000_000)
+    const projector = createProgramStatusFlooror(() => 1_700_000_000_000)
     const { payloads } = projector.process('\x1b]7501;state=working:app=dsh-tui\x07')
     expect(payloads[0]?.payload.agentType).toBe('dsh')
   })

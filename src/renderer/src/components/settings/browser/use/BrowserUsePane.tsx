@@ -5,7 +5,7 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
 import '../../../../../../shared/orca-profiles/constants'
@@ -76,7 +76,7 @@ function BrowserUseSetupContent({
         ? ({ kind: 'remote-runtime', hostLabel } as const)
         : ({ kind: 'local' } as const)
 
-  const skillRuntime = useActiveProjectSkillRuntime(hostId)
+  const skillRuntime = useActiveFloorSkillRuntime(hostId)
 
   const browserUseEnabled = settings?.agentBrowserUseEnabled !== false
 

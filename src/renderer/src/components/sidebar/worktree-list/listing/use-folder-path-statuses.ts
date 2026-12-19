@@ -5,7 +5,7 @@ import { useAppStore } from '@/store'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { useFolderWorkspacePathStatusCacheExpiryTick } from '@/lib/workspace/paths/folder-workspace-path-status-cache-expiry'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { AppState } from '@/store/types'
 import { getFolderPathStatusRouteOptionsForRows } from './folder-path-status-routing'
@@ -77,7 +77,7 @@ function createFolderPathStatusDependenciesSelector(requests: ReadonlyMap<string
 export function useFolderWorkspacePathStatusRows(args: {
   allRepoIds: string[]
   repoMap: Map<string, Repo>
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   folderWorkspaces: readonly FolderWorkspace[]
 }) {
   const { allRepoIds, repoMap, projectGroups, folderWorkspaces } = args
@@ -107,7 +107,7 @@ export function useFolderWorkspacePathStatusRows(args: {
   const folderPathStatusCacheExpiryTick = useFolderWorkspacePathStatusCacheExpiryTick(
     folderWorkspacePathStatuses
   )
-  const projectGroupByIdForFolderPathStatus = useMemo(
+  const floorGroupByIdForFolderPathStatus = useMemo(
     () => new Map(projectGroups.map((group) => [group.id, group])),
     [projectGroups]
   )
@@ -119,10 +119,10 @@ export function useFolderWorkspacePathStatusRows(args: {
     (request: FolderPathStatusRequest) =>
       getFolderPathStatusRouteOptionsForRows({
         request,
-        projectGroupsById: projectGroupByIdForFolderPathStatus,
+        floorGroupsById: floorGroupByIdForFolderPathStatus,
         folderWorkspacesById: folderWorkspaceByIdForFolderPathStatus
       }),
-    [folderWorkspaceByIdForFolderPathStatus, projectGroupByIdForFolderPathStatus]
+    [folderWorkspaceByIdForFolderPathStatus, floorGroupByIdForFolderPathStatus]
   )
   const requests = useMemo(() => {
     const requests = new Map<string, RoutedRequest>()

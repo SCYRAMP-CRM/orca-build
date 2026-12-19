@@ -26,7 +26,7 @@ export function LandingAgentChoices({ hasProjects }: { hasProjects: boolean }): 
         )
       : t(
           'landing.agentChoices.needsProject',
-          'Claude and Codex start inside a project. Add a project first.'
+          'Claude and Codex start inside a floor. Add a floor first.'
         )
   const startFromPrerequisite = (): void => {
     if (hasProjects) {

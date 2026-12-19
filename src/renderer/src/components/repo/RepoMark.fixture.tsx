@@ -1,6 +1,6 @@
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { ProjectPeekPopover } from './project-peek/ProjectPeekPopover'
+import { FloorPeekPopover } from './project-peek/ProjectPeekPopover'
 import { RepoMark } from './RepoMark'
 
 function repo(id: string, addedAt: number, extra: Partial<Repo> = {}): Repo {
@@ -47,11 +47,11 @@ export const clickEditor = defineFixture({
   store: { repos: REPOS },
   render: () => (
     <div className="p-3">
-      <ProjectPeekPopover repo={REPOS[1]}>
+      <FloorPeekPopover repo={REPOS[1]}>
         <button type="button" data-testid="mark" className="inline-flex">
           <RepoMark repo={REPOS[1]} />
         </button>
-      </ProjectPeekPopover>
+      </FloorPeekPopover>
     </div>
   ),
   interact: async (frame) => {

@@ -24,7 +24,7 @@ describe('R38 status line', () => {
       wslMoveOrchestratorLine({ ...replaced(), state: { kind: 'distro-replaced', failed: reason } })
         ?.text
     expect(failed('folders-unreadable')).toBe(
-      "Couldn't check which project folders are in Ubuntu, so nothing was moved. Try Move to host again."
+      "Couldn't check which floor folders are in Ubuntu, so nothing was moved. Try Move to host again."
     )
     expect(failed('registry-unreadable')).toContain("Couldn't read Windows' list of WSL distros")
     expect(failed('move-running')).toContain('already running')

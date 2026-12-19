@@ -16,7 +16,7 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
@@ -30,7 +30,7 @@ export type ServedSshRuntimeChannelState = Omit<
     string,
     readonly Pick<Worktree, 'id' | 'repoId' | 'path' | 'hostId' | 'runtimeOwnerEnvironmentId'>[]
   >
-  projectGroups: readonly Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>[]
+  projectGroups: readonly Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'>[]
   folderWorkspaces?: readonly Pick<
     FolderWorkspace,
     'id' | 'folderPath' | 'projectGroupId' | 'connectionId' | 'executionHostId'

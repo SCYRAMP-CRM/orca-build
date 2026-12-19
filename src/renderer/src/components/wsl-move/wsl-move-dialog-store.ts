@@ -226,7 +226,7 @@ export function setWslMoveSelection(selected: WslMoveRowRef[]): void {
   void recheckWslMove()
 }
 
-export function skipWslMoveProjects(skipped: readonly WslMoveRowRef[]): void {
+export function skipWslMoveFloors(skipped: readonly WslMoveRowRef[]): void {
   const dialog = getDialog()
   if (dialog.stage !== 'preview') {
     return

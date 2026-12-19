@@ -1,38 +1,38 @@
 // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { SkillDiscoveryTarget } from '../../../../../shared/skills/discovery/skills'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { resolveWindowsShellStartupFamily } from '../../../../../shared/shell/launch/windows-terminal-shell'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export type ProjectAgentSkillRuntime = {
+export type FloorAgentSkillRuntime = {
   runtime: 'host' | 'wsl'
   wslDistro?: string | null
   label: string
 }
 
-export function getProjectSkillDiscoveryTarget(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+export function getFloorSkillDiscoveryTarget(
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): SkillDiscoveryTarget | undefined {
-  return projectRuntime ? { projectRuntime } : undefined
+  return floorRuntime ? { projectRuntime: floorRuntime } : undefined
 }
 
-export function getProjectAgentSkillRuntime(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+export function getFloorAgentSkillRuntime(
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   currentPlatform: NodeJS.Platform,
   t?: Translate
-): ProjectAgentSkillRuntime | undefined {
-  if (!projectRuntime) {
+): FloorAgentSkillRuntime | undefined {
+  if (!floorRuntime) {
     return undefined
   }
 
-  if (projectRuntime.status === 'repair-required') {
-    return getWslAgentSkillRuntime(projectRuntime.repair.preferredRuntime.distro, t)
+  if (floorRuntime.status === 'repair-required') {
+    return getWslAgentSkillRuntime(floorRuntime.repair.preferredRuntime.distro, t)
   }
 
-  if (projectRuntime.runtime.kind === 'wsl') {
-    return getWslAgentSkillRuntime(projectRuntime.runtime.distro, t)
+  if (floorRuntime.runtime.kind === 'wsl') {
+    return getWslAgentSkillRuntime(floorRuntime.runtime.distro, t)
   }
 
   return {
@@ -41,10 +41,10 @@ export function getProjectAgentSkillRuntime(
   }
 }
 
-export function getProjectAgentSkillTerminalShellOverride(
+export function getFloorAgentSkillTerminalShellOverride(
   currentPlatform: NodeJS.Platform,
   settings: Pick<GlobalSettings, 'terminalWindowsShell'> | null | undefined,
-  runtime: ProjectAgentSkillRuntime | undefined
+  runtime: FloorAgentSkillRuntime | undefined
 ): string | undefined {
   if (currentPlatform !== 'win32') {
     return undefined
@@ -58,29 +58,29 @@ export function getProjectAgentSkillTerminalShellOverride(
     : undefined
 }
 
-export function getProjectSkillInstallDisabledReason(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+export function getFloorSkillInstallDisabledReason(
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   t: Translate = translate
 ): string | null {
-  if (projectRuntime?.status !== 'repair-required') {
+  if (floorRuntime?.status !== 'repair-required') {
     return null
   }
 
-  switch (projectRuntime.repair.reason) {
+  switch (floorRuntime.repair.reason) {
     case 'wsl-unavailable':
       return t(
         'auto.lib.projectSkillRuntime.wslUnavailable',
-        'Project runtime needs WSL before this skill can be installed.'
+        'Floor runtime needs WSL before this skill can be installed.'
       )
     case 'wsl-distro-required':
       return t(
         'auto.lib.projectSkillRuntime.distroRequired',
-        'Select a WSL distro for this project before installing this skill.'
+        'Select a WSL distro for this floor before installing this skill.'
       )
     case 'wsl-distro-missing':
       return t(
         'auto.lib.projectSkillRuntime.distroMissing',
-        'The selected WSL distro is unavailable. Choose an available distro or switch this project to Windows.'
+        'The selected WSL distro is unavailable. Choose an available distro or switch this floor to Windows.'
       )
   }
 }
@@ -88,7 +88,7 @@ export function getProjectSkillInstallDisabledReason(
 function getWslAgentSkillRuntime(
   distro: string | null,
   t: Translate = translate
-): ProjectAgentSkillRuntime {
+): FloorAgentSkillRuntime {
   return {
     runtime: 'wsl',
     wslDistro: distro,

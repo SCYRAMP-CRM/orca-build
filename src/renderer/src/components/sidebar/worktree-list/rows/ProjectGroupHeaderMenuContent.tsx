@@ -4,15 +4,15 @@ import { toast } from 'sonner'
 import { DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refresh'
+import { getFolderFloorGroupRefreshHandler } from './project-group-folder-refresh'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 
-export function ProjectGroupHeaderMenuContent({
+export function FloorGroupHeaderMenuContent({
   groupId,
   hostId,
   label,
@@ -24,13 +24,13 @@ export function ProjectGroupHeaderMenuContent({
   groupId: string
   hostId?: ExecutionHostId
   label: string
-  projectGroup: ProjectGroup | null
-  onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
+  projectGroup: FloorGroup | null
+  onRefreshProjectGroup?: (floorGroup: FloorGroup) => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
+  const onRefresh = getFolderFloorGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
   const canUpgradeToMultiRepo = Boolean(
     projectGroup &&
     projectGroup.createdFrom === 'folder-scan' &&
@@ -53,7 +53,7 @@ export function ProjectGroupHeaderMenuContent({
           toast.success(
             t(
               'settings.projectGroup.upgradedToMultiRepo',
-              'Upgraded "{{name}}" to a Multi-Repo Project',
+              'Upgraded "{{name}}" to a Multi-Repo Floor',
               { name: label }
             )
           )
@@ -79,13 +79,13 @@ export function ProjectGroupHeaderMenuContent({
       {canUpgradeToMultiRepo ? (
         <DropdownMenuItem onSelect={handleUpgrade}>
           <Layers className="size-3.5" />
-          {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Project')}
+          {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Floor')}
         </DropdownMenuItem>
       ) : null}
       {onRefresh ? (
         <DropdownMenuItem onSelect={onRefresh}>
           <RefreshCw className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeList.refreshProjectGroup', 'Refresh projects')}
+          {t('auto.components.sidebar.WorktreeList.refreshProjectGroup', 'Refresh floors')}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>

@@ -10,7 +10,7 @@ import {
   testState
 } from '../../../persistence/persistence-test-harness'
 import type { Store } from '../../../persistence/loading-store/store'
-import { RuntimeProjectGroupController } from '../../../runtime/repositories/runtime-project-group-controller'
+import { RuntimeFloorGroupController } from '../../../runtime/repositories/runtime-project-group-controller'
 import { BotController } from '../../../bots/bot-controller'
 import { botsRootFolder, localBotHomeFilesystem } from '../../../bots/bot-home'
 import type { BotItemStatus } from '../../../../shared/bots/bot-items'
@@ -73,7 +73,7 @@ beforeEach(() => {
   reads = []
   itemWrites = new BotItemWriteRevisions()
   createGate = null
-  const projectGroups = new RuntimeProjectGroupController({
+  const floorGroups = new RuntimeFloorGroupController({
     getStore: () => store,
     resolveRepo: vi.fn(),
     notifyReposChanged: vi.fn(),
@@ -88,7 +88,7 @@ beforeEach(() => {
     notifyBotsWritten: vi.fn(),
     createFolderWorkspace: async (input) => {
       await createGate
-      return (await projectGroups.createFolderWorkspace(input)).folderWorkspace
+      return (await floorGroups.createFolderWorkspace(input)).folderWorkspace
     },
     deleteFolderWorkspace: vi.fn(async () => undefined),
     deleteBotAutomations: vi.fn(async () => undefined),

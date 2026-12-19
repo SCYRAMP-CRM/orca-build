@@ -20,8 +20,8 @@ import { clearEnvironmentListCache } from '../../../../shared/remote-runtime/hos
 import { environmentStoreWriteCount } from '../../../../shared/remote-runtime/host-store/runtime-environment-store-write-generation'
 import { closeEnvironmentStore } from '../../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import type { EnvironmentStoreRequest } from '../../../../shared/remote-runtime/host-store/runtime-environment-store-worker-protocol'
-import { createProjectGroup } from '../../../../shared/project/groups/project-groups'
-import { MobileRelayServerProjectCatalogs } from '../../../runtime/mobile-desktop-relay/mobile-relay-server-project-catalogs'
+import { createFloorGroup } from '../../../../shared/project/groups/project-groups'
+import { MobileRelayServerFloorCatalogs } from '../../../runtime/mobile-desktop-relay/mobile-relay-server-project-catalogs'
 
 const hoisted = vi.hoisted(
   (): {
@@ -125,7 +125,7 @@ vi.mock('../connections/runtime-environment-request-connections', () => ({
 vi.mock('../requests/runtime-environment-transport-routing', () => ({
   callRuntimeEnvironment: async (_userDataPath: string, environmentId: string, method: string) => {
     const group = {
-      ...createProjectGroup({
+      ...createFloorGroup({
         name: `Group ${environmentId}`,
         createdFrom: 'manual',
         tabOrder: 0,
@@ -294,7 +294,7 @@ describe('windowless cold activation registry I/O contract (STA-25510)', () => {
     hoisted.resolveEnvironmentCalls = 0
 
     const hosts = createRuntimeEnvironmentMobileRelayHosts()
-    const catalogs = new MobileRelayServerProjectCatalogs(
+    const catalogs = new MobileRelayServerFloorCatalogs(
       hosts,
       () => new Map(),
       () => Date.now()

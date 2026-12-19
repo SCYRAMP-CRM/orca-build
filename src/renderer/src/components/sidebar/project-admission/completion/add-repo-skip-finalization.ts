@@ -1,9 +1,9 @@
 import {
-  revealRepoInProjectFilter,
-  type ProjectFilterRevealState
+  revealRepoInFloorFilter,
+  type FloorFilterRevealState
 } from '../../worktree-list/controls/project-filter-reveal'
 
-export type AddRepoSkipFinalizationState = ProjectFilterRevealState & {
+export type AddRepoSkipFinalizationState = FloorFilterRevealState & {
   activeRepoId: string | null
   showActiveOnly: boolean
   setActiveRepo: (repoId: string | null) => void
@@ -18,7 +18,7 @@ export function finalizeImportedRepoAfterSkip(
   if (state.activeRepoId !== importedRepoId) {
     state.setActiveRepo(importedRepoId)
   }
-  revealRepoInProjectFilter(state, importedRepoId)
+  revealRepoInFloorFilter(state, importedRepoId)
   if (state.showActiveOnly) {
     state.setShowActiveOnly(false)
   }

@@ -18,7 +18,7 @@ type RuntimeWorkspaceState = Pick<AppState, 'activeWorktreeId' | 'repos' | 'work
 
 const EMPTY_WORKTREES_BY_REPO: AppState['worktreesByRepo'] = {}
 
-export function getProjectRuntimeFolder(
+export function getFloorRuntimeFolder(
   state: RuntimeWorkspaceState,
   worktreeId: string,
   hostId?: ExecutionHostId
@@ -38,7 +38,7 @@ export function getProjectRuntimeFolder(
   return result.kind === 'selected' ? result.value : null
 }
 
-export function getLocalProjectRuntimeWorkspace(
+export function getLocalFloorRuntimeWorkspace(
   state: RuntimeWorkspaceState,
   worktreeId?: string | null,
   selectedFolder?: FolderWorkspace
@@ -61,7 +61,7 @@ export function getLocalProjectRuntimeWorkspace(
     projectGroups: state.projectGroups ?? [],
     repos: state.repos
   }
-  const selected = selectedFolder ? null : getProjectRuntimeFolder(state, targetWorktreeId)
+  const selected = selectedFolder ? null : getFloorRuntimeFolder(state, targetWorktreeId)
   const folder =
     selectedFolder ??
     (selected && {

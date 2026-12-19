@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AgentHookServer } from '../../../agent-hook-server'
 import { buildBody, PANE, postHookEvent } from '../../server.test-fixtures'
 import {
-  createProgramStatusProjector,
+  createProgramStatusFlooror,
   lapsedProgramStatusChildHold
 } from '../../../../../../shared/program-status/agent-status-projector'
 import type { ParsedAgentStatusPayload } from '../../../../../../shared/agent-status/contracts/agent-status-types'
@@ -43,7 +43,7 @@ function ingestProgramRow(
 async function startHeldPiTurn() {
   await post({ hook_event_name: 'before_agent_start', prompt: 'build it' })
   await post({ hook_event_name: 'agent_start', subagents: [child] })
-  const projector = createProgramStatusProjector()
+  const projector = createProgramStatusFlooror()
   projector.process(`\x1b]7501;state=working:app=pi\x1b\\${childReport('working')}`)
   const held = ingestProgramRow(
     projector.process(`\x1b]7501;state=done:app=pi\x1b\\`).payloads[0]?.payload

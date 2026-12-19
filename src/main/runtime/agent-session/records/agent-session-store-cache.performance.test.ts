@@ -56,7 +56,7 @@ it('projects startup records without admitting them to the conversation cache', 
   vi.useFakeTimers({ toFake: ['Date'], now: 2_000_000 })
   const journalDatabase = await openTestAgentSessionDatabase(await scaleDirectory())
   const unreadable = viewModule.agentSessionConversationView(scaleRecord('unreadable'))
-  const project = vi.spyOn(viewModule, 'agentSessionConversationView')
+  const floor = vi.spyOn(viewModule, 'agentSessionConversationView')
   const store = AgentSessionRecordStore.open({
     journalDatabase,
     hostId: 'local',
@@ -78,7 +78,7 @@ it('projects startup records without admitting them to the conversation cache', 
   expect(store.replacedRuntime('readable')).toEqual({ fence: 7, lastProvenAliveAt: 30_000 })
   expect(store.replacedRuntime('unreadable')).toEqual({ fence: 7, lastProvenAliveAt: 30_000 })
   expect(store.replacedRuntime('invalid')).toBeUndefined()
-  const startupView = project.mock.results[0]?.value
+  const startupView = floor.mock.results[0]?.value
   const visible = store.listConversations()
   expect(visible.map((view) => view.sessionId)).toEqual(['readable', 'unreadable'])
   expect(visible[0]).toEqual(startupView)
@@ -89,19 +89,19 @@ it('projects startup records without admitting them to the conversation cache', 
 // PR #63326: repeated listings must not rebuild every saved chat's view.
 it('reuses the views of 28,000 saved chats until their rows change', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: 2_000_000 })
-  const project = vi.spyOn(viewModule, 'agentSessionConversationView')
+  const floor = vi.spyOn(viewModule, 'agentSessionConversationView')
   const { store } = await savedChatFleet(28_000)
-  project.mockClear()
+  floor.mockClear()
   const first = store.listConversations()
-  expect(project.mock.calls).toHaveLength(28_000)
-  project.mockClear()
+  expect(floor.mock.calls).toHaveLength(28_000)
+  floor.mockClear()
 
   const second = store.listConversations()
   expect(second).toHaveLength(28_000)
   expect(second).not.toBe(first)
   expect(second.filter((view, index) => view !== first[index])).toHaveLength(0)
   expect(store.getConversation('chat-00000')).toBe(first[0])
-  expect(project.mock.calls).toHaveLength(0)
+  expect(floor.mock.calls).toHaveLength(0)
 
   await store.setConversationName('chat-00000', 'Build status')
 
@@ -110,5 +110,5 @@ it('reuses the views of 28,000 saved chats until their rows change', async () =>
   expect(first[0]?.conversationName).toBeUndefined()
   expect(store.getConversation('chat-00000')).toBe(changed[0])
   expect(changed.filter((view, index) => view !== first[index])).toHaveLength(1)
-  expect(project.mock.calls).toHaveLength(1)
+  expect(floor.mock.calls).toHaveLength(1)
 })

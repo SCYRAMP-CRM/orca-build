@@ -26,7 +26,7 @@ import {
   createRepoRowExecutionHostLookup,
   type RepoRowExecutionHostLookup
 } from '../../../shared/execution-host/worktree-execution-host-resolution'
-import { RuntimeProjectLaunchContext } from './startup/runtime-project-launch-context'
+import { RuntimeFloorLaunchContext } from './startup/runtime-project-launch-context'
 import { folderIdOfSelector } from '../../../shared/workspace/identity/workspace-scope'
 import { storedNameMatcher } from '../../../shared/text/typed-name-normalization'
 import { worktreeMetaIdentityKey } from '../../../shared/worktree/identity'
@@ -41,7 +41,7 @@ import {
   type WorkspaceSelectorCandidate,
   type WorkspaceSelectorOptions
 } from './catalog/workspace-selector-candidates'
-export abstract class RuntimeWorkspaceSelectors extends RuntimeProjectLaunchContext {
+export abstract class RuntimeWorkspaceSelectors extends RuntimeFloorLaunchContext {
   protected abstract hasFreshResolvedWorktreeCache(
     ...args: Parameters<RuntimeWorkspaceCatalog['hasFreshResolvedWorktreeCache']>
   ): ReturnType<RuntimeWorkspaceCatalog['hasFreshResolvedWorktreeCache']>

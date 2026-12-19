@@ -33,7 +33,7 @@ it.each([
     testState.dir = dir
     vi.useFakeTimers({ toFake: ['Date'] })
     const store = createStore()
-    const project = store.createProjectGroup({
+    const floor = store.createProjectGroup({
       name: 'Seeded project',
       parentPath: dir,
       connectionId: null,
@@ -42,7 +42,7 @@ it.each([
     })
     const folders = Array.from({ length: folderCount }, (_, i) =>
       store.createFolderWorkspace({
-        projectGroupId: project.id,
+        projectGroupId: floor.id,
         folderPath: join(dir, `folder-${i}`)
       })
     )

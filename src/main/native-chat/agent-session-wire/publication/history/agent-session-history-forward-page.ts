@@ -46,7 +46,7 @@ export function readAgentSessionForwardHistory(
   let submissionBytes = submissionBytesByItemId(snapshot.submissions)
   // Shrink the row window; clipping items after advancing the cursor would permanently lose revisions.
   let rows = since.rows.slice(0, limit)
-  const project = (window: typeof rows) => {
+  const floor = (window: typeof rows) => {
     const result = projectJournalBatch({
       rows: window,
       snapshot,
@@ -63,7 +63,7 @@ export function readAgentSessionForwardHistory(
     submissionBytes = submissionBytesByItemId(result.batch.submissions)
     return { ...result, batch: { ...result.batch, items: result.batch.items.map(reader.form) } }
   }
-  let projected = project(rows)
+  let projected = floor(rows)
   if (!projected.ok) {
     return source.reset(projected.reset)
   }
@@ -74,7 +74,7 @@ export function readAgentSessionForwardHistory(
   )
   while (rows.length > 1 && contentBytes > reader.budgetBytes) {
     rows = rows.slice(0, Math.ceil(rows.length / 2))
-    const shrunk = project(rows)
+    const shrunk = floor(rows)
     if (!shrunk.ok) {
       return source.reset(shrunk.reset)
     }

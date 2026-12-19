@@ -12,7 +12,7 @@ import {
 } from '../../../shared/execution-host/execution-host'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
-import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { SshHostNotServedError } from '../../providers/ssh-host-not-served-error'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
@@ -83,7 +83,7 @@ export async function forceDeletePreservedBranch(
   if (sshTargetId) {
     throw new SshHostNotServedError(sshTargetId)
   }
-  const options = getLocalProjectWorktreeGitOptions(store, repo)
+  const options = getLocalFloorWorktreeGitOptions(store, repo)
   const [{ forceDeleteLocalBranch }, { cleanupUnusedWorktreePushTargetRemote }] = await Promise.all(
     [
       import('../../git/worktrees/removal/worktree-branch-removal'),

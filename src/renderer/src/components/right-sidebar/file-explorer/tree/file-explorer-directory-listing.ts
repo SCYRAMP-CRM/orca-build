@@ -44,7 +44,7 @@ export function fileExplorerEntriesToTreeNodes(
   depth: number,
   worktreePath: string | null,
   operationOwner: FileExplorerOperationOwner,
-  outsideProject = false
+  outsideFloor = false
 ): TreeNode[] {
   return entries.filter(shouldIncludeFileExplorerEntry).map((entry) => {
     const path = joinPath(dirPath, entry.name)
@@ -56,7 +56,7 @@ export function fileExplorerEntriesToTreeNodes(
       isSymlink: entry.isSymlink,
       depth: depth + 1,
       operationOwner,
-      ...(outsideProject ? { outsideProject: true as const } : {})
+      ...(outsideFloor ? { outsideProject: true as const } : {})
     }
   })
 }

@@ -25,7 +25,7 @@ export function botGitHubErrorMessage(code: string, hostName: string | null): st
     case 'already_linked':
       return translate(
         'bots.github.errors.alreadyLinked',
-        'This Orca account is linked to another GitHub user. Unlink it in Settings › Bots › GitHub first.'
+        'This Orca account is linked to another GitHub user. Unlink it in Settings › Agents › GitHub first.'
       )
     case 'wrong_account':
       return translate(

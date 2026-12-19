@@ -2,13 +2,19 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HostProjectSecretBindingStore } from './host-project-secret-binding-store'
+import { HostFloorSecretBindingStore } from './host-project-secret-binding-store'
 
 const SSH_ID = 'git:ssh.bitbucket.org/ws/repo'
 const ID = 'git:bitbucket.org/ws/repo'
 
-function hostEnv(projectId: string, name: string, envVarName: string) {
-  return { projectId, hostId: 'local', name, value: { kind: 'host-env', envVarName }, updatedAt: 1 }
+function hostEnv(floorId: string, name: string, envVarName: string) {
+  return {
+    projectId: floorId,
+    hostId: 'local',
+    name,
+    value: { kind: 'host-env', envVarName },
+    updatedAt: 1
+  }
 }
 
 type SavedBinding = { projectId: string; name: string; value: { envVarName?: string } }
@@ -52,7 +58,7 @@ describe('HostProjectSecretBindingStore Bitbucket SSH re-key', () => {
   }
 
   it('moves ssh.bitbucket.org bindings to bitbucket.org without overwriting one', async () => {
-    const store = new HostProjectSecretBindingStore(filePath)
+    const store = new HostFloorSecretBindingStore(filePath)
 
     const summaries = await store.listSummaries(ID)
     expect(summaries.map((entry) => [entry.name, entry.referenceDisplay])).toEqual([
@@ -70,7 +76,7 @@ describe('HostProjectSecretBindingStore Bitbucket SSH re-key', () => {
   })
 
   it('deletes the ssh.bitbucket.org binding a deleted one shadowed, so it cannot come back', async () => {
-    const store = new HostProjectSecretBindingStore(filePath)
+    const store = new HostFloorSecretBindingStore(filePath)
 
     expect(await store.deleteBinding(ID, 'BOTH')).toBe(true)
 

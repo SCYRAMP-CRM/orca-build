@@ -1,15 +1,15 @@
 import type { Bot } from './bot-record-schemas'
 import type {
-  Project,
+  Floor,
   ProjectAgentDefaults,
   ProjectMcpServerEntry,
   ProjectMember
 } from '../project/project-types'
 
-export type ResolvedBotProjectContext = {
+export type ResolvedBotFloorContext = {
   /** 'standalone' when no Project is bound (bot operates in its home folder as before). */
   mode: 'standalone' | 'project'
-  project: Project | null
+  project: Floor | null
   members: readonly ProjectMember[]
   /** Effective repo IDs whose skills this bot loads (combines bound Project repos + explicit skillProjects). */
   effectiveSkillRepoIds: readonly string[]
@@ -20,17 +20,17 @@ export type ResolvedBotProjectContext = {
   instructionsPath?: string
 }
 
-export function resolveBotProjectContext(args: {
+export function resolveBotFloorContext(args: {
   bot: Pick<Bot, 'projectId' | 'projectSecretGrants' | 'skillProjects'>
-  projects: readonly Project[]
+  projects: readonly Floor[]
   /** Required: non-owner turns (e.g. teammates in Slack/Linear) must explicitly pass false so secrets never leak. */
   isOwnerTurn: boolean
   /** Optional secret names declared in repo `orca.yaml` in addition to `project.config.secretDeclarations`. */
   extraDeclaredSecretNames?: readonly string[]
-}): ResolvedBotProjectContext {
+}): ResolvedBotFloorContext {
   const explicitSkillRepos = args.bot.skillProjects ?? []
-  const projectId = args.bot.projectId?.trim()
-  if (!projectId) {
+  const floorId = args.bot.projectId?.trim()
+  if (!floorId) {
     return {
       mode: 'standalone',
       project: null,
@@ -40,8 +40,8 @@ export function resolveBotProjectContext(args: {
     }
   }
 
-  const project = args.projects.find((entry) => entry.id === projectId) ?? null
-  if (!project) {
+  const floor = args.projects.find((entry) => entry.id === floorId) ?? null
+  if (!floor) {
     return {
       mode: 'standalone',
       project: null,
@@ -51,15 +51,15 @@ export function resolveBotProjectContext(args: {
     }
   }
 
-  const memberRepoIds = (project.members ?? [])
+  const memberRepoIds = (floor.members ?? [])
     .map((member) => member.repoId?.trim())
     .filter((repoId): repoId is string => Boolean(repoId))
   const effectiveSkillRepoIds = [
-    ...new Set([...project.sourceRepoIds, ...memberRepoIds, ...explicitSkillRepos])
+    ...new Set([...floor.sourceRepoIds, ...memberRepoIds, ...explicitSkillRepos])
   ]
 
   const declaredSecretNames = new Set([
-    ...(project.config?.secretDeclarations ?? []).map((decl) => decl.name),
+    ...(floor.config?.secretDeclarations ?? []).map((decl) => decl.name),
     ...(args.extraDeclaredSecretNames ?? [])
   ])
   const grantedSecretNames = args.isOwnerTurn
@@ -72,23 +72,21 @@ export function resolveBotProjectContext(args: {
 
   return {
     mode: 'project',
-    project,
-    members: project.members ?? [],
+    project: floor,
+    members: floor.members ?? [],
     effectiveSkillRepoIds,
     grantedSecretNames,
-    ...(project.config?.mcpServers ? { mcpServers: project.config.mcpServers } : {}),
-    ...(project.config?.agentDefaults ? { agentDefaults: project.config.agentDefaults } : {}),
-    ...(project.config?.instructionsPath
-      ? { instructionsPath: project.config.instructionsPath }
-      : {})
+    ...(floor.config?.mcpServers ? { mcpServers: floor.config.mcpServers } : {}),
+    ...(floor.config?.agentDefaults ? { agentDefaults: floor.config.agentDefaults } : {}),
+    ...(floor.config?.instructionsPath ? { instructionsPath: floor.config.instructionsPath } : {})
   }
 }
 
-export function normalizeBotProjectUpdate<
+export function normalizeBotFloorUpdate<
   T extends { projectId?: string | null; projectSecretGrants?: string[] }
->(existingProjectId: string | null | undefined, updates: T): T {
+>(existingFloorId: string | null | undefined, updates: T): T {
   return updates.projectId !== undefined &&
-    updates.projectId !== (existingProjectId ?? null) &&
+    updates.projectId !== (existingFloorId ?? null) &&
     updates.projectSecretGrants === undefined
     ? { ...updates, projectSecretGrants: [] }
     : updates

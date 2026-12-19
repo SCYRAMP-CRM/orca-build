@@ -48,12 +48,12 @@ export function botSlackErrorMessage(
     case 'unknown_bot':
       return translate(
         'bots.slack.errors.unknownBot',
-        'Orca Cloud has not seen this bot yet. Try again in a minute.'
+        'Orca Cloud has not seen this agent yet. Try again in a minute.'
       )
     case 'wrong_workspace':
       return translate(
         'bots.slack.errors.wrongWorkspace',
-        'This bot’s Slack app is in another workspace. Remove it from Slack first.'
+        'This agent’s Slack app is in another workspace. Remove it from Slack first.'
       )
     case 'handoff_expired':
       return translate(
@@ -61,7 +61,7 @@ export function botSlackErrorMessage(
         'That hand-off expired or was already used. Try again.'
       )
     case 'not_installed':
-      return translate('bots.slack.errors.notInstalled', 'Add this bot to Slack first.')
+      return translate('bots.slack.errors.notInstalled', 'Add this agent to Slack first.')
     case 'signed_out':
       return translate('bots.slack.errors.signedOut', 'Sign in to Orca Cloud to connect Slack.')
     case 'cloud_unreachable':

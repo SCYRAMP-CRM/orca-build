@@ -31,7 +31,7 @@ export function WslDriveRuntimeAskNotes({
         <p className="text-muted-foreground">
           {t(
             'wslDriveRuntimeAsk.project.wslFolder',
-            'Part of {{name}} is inside {{distro}}, so it can’t switch to Windows as a whole. Clone its Windows-drive repository into {{distro}}, or remove the WSL folder from the project first.',
+            'Part of {{name}} is inside {{distro}}, so it can’t switch to Windows as a whole. Clone its Windows-drive repository into {{distro}}, or remove the WSL folder from the floor first.',
             { name, distro }
           )}
         </p>

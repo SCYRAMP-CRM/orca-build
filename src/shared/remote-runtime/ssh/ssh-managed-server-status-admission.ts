@@ -1,6 +1,6 @@
 /** The managed-server status a retained SSH state carries, admitted field by field. */
 import type {
-  SshManagedServerLinkedProject,
+  SshManagedServerLinkedFloor,
   SshManagedServerNodeDownloadBlocked,
   SshManagedServerStatus,
   SshManagedServerUpdateNote
@@ -46,7 +46,7 @@ export function admitSshManagedServerStatus(value: unknown): {
             }
           }
         : {}
-    const linked = admitSshManagedServerLinkedProjects('linked' in value ? value.linked : undefined)
+    const linked = admitSshManagedServerLinkedFloors('linked' in value ? value.linked : undefined)
     return {
       managedServer: {
         kind: 'managed',
@@ -109,15 +109,15 @@ function admitNodeDownloadBlocked(value: unknown): {
 
 const SSH_MANAGED_SERVER_LINKED_MAX_ENTRIES = 64
 
-function admitSshManagedServerLinkedProjects(value: unknown): {
-  linked?: SshManagedServerLinkedProject[]
+function admitSshManagedServerLinkedFloors(value: unknown): {
+  linked?: SshManagedServerLinkedFloor[]
 } {
   if (!Array.isArray(value)) {
     return {}
   }
   const linked = value
     .slice(0, SSH_MANAGED_SERVER_LINKED_MAX_ENTRIES)
-    .flatMap((entry: unknown): SshManagedServerLinkedProject[] =>
+    .flatMap((entry: unknown): SshManagedServerLinkedFloor[] =>
       entry &&
       typeof entry === 'object' &&
       'path' in entry &&

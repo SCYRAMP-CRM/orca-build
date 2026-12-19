@@ -1,11 +1,11 @@
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { applyInheritedProjectGroups } from '../../../../shared/project/groups/project-group-inheritance'
+import { applyInheritedFloorGroups } from '../../../../shared/project/groups/project-group-inheritance'
 import { reconcileCatalogRows } from '../../../../shared/collections/catalog-row-reconcile'
 import { getRepoRowIdentity } from './repo-host-identity'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { RepoSlice } from './repo-state'
-import { mergeFetchedProjectCompatibilityForHost } from '../../../../shared/project/catalog/project-compatibility-host-merge'
-import { projectCompatibilityFromRepos } from '../../../../shared/project/catalog/project-compatibility-merge'
+import { mergeFetchedFloorCompatibilityForHost } from '../../../../shared/project/catalog/project-compatibility-host-merge'
+import { floorCompatibilityFromRepos } from '../../../../shared/project/catalog/project-compatibility-merge'
 import { mergeByIdentity } from '../../lib/catalog-reconciliation/catalog-identity'
 import { isSavedHostCatalogRow } from './saved-host-catalog-rows'
 
@@ -16,8 +16,8 @@ export function mergeFetchedReposForHost(
   /** The rows when the request went out; omitted, every row of the host is the answer's to drop. */
   reposAtRequest?: readonly Repo[]
 ): readonly Repo[] {
-  const fetchedWithProjectGroups = applyInheritedProjectGroups(previous, fetched)
-  const fetchedIdentities = new Set(fetchedWithProjectGroups.map(getRepoRowIdentity))
+  const fetchedWithFloorGroups = applyInheritedFloorGroups(previous, fetched)
+  const fetchedIdentities = new Set(fetchedWithFloorGroups.map(getRepoRowIdentity))
   const requested = reposAtRequest ? new Set(reposAtRequest.map(getRepoRowIdentity)) : null
   const preserved = previous.filter((repo) => {
     const identity = getRepoRowIdentity(repo)
@@ -30,12 +30,12 @@ export function mergeFetchedReposForHost(
   })
   return reconcileCatalogRows(
     previous,
-    mergeByIdentity(preserved, fetchedWithProjectGroups, getRepoRowIdentity),
+    mergeByIdentity(preserved, fetchedWithFloorGroups, getRepoRowIdentity),
     getRepoRowIdentity
   )
 }
 
-export function mergeProjectCompatibilityForHostRepoChange({
+export function mergeFloorCompatibilityForHostRepoChange({
   previous,
   nextRepos,
   hostId
@@ -44,9 +44,9 @@ export function mergeProjectCompatibilityForHostRepoChange({
   nextRepos: readonly Repo[]
   hostId: string
 }): Pick<RepoSlice, 'projects' | 'projectHostSetups'> {
-  return mergeFetchedProjectCompatibilityForHost({
+  return mergeFetchedFloorCompatibilityForHost({
     previous,
-    fetched: projectCompatibilityFromRepos(nextRepos),
+    fetched: floorCompatibilityFromRepos(nextRepos),
     repos: nextRepos,
     hostId
   })

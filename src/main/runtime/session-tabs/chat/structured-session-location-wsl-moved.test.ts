@@ -33,8 +33,8 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-async function movedRuntime(project?: Parameters<typeof seedRecordedWslMove>[0]) {
-  cleanups.push((await seedRecordedWslMove(project)).cleanup)
+async function movedRuntime(floor?: Parameters<typeof seedRecordedWslMove>[0]) {
+  cleanups.push((await seedRecordedWslMove(floor)).cleanup)
   const dir = mkdtempSync(join(tmpdir(), 'orca-moved-location-'))
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }))
   cleanups.push(closeTrackedTopologyStores)

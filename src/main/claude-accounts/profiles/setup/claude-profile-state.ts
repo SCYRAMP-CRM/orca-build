@@ -81,17 +81,17 @@ export function selectSharedClaudeProfileState(
 ): Record<string, unknown> {
   const shared = selectConfigFields(source, SHARED_CONFIG_KEYS)
   if (isPlainRecord(source.projects)) {
-    const projects: Record<string, unknown> = {}
+    const floors: Record<string, unknown> = {}
     for (const [path, entry] of Object.entries(source.projects)) {
       if (isPlainRecord(entry)) {
         const selected = selectConfigFields(entry, SHARED_PROJECT_KEYS)
         if (Object.keys(selected).length > 0) {
-          projects[path] = selected
+          floors[path] = selected
         }
       }
     }
-    if (Object.keys(projects).length > 0) {
-      shared.projects = projects
+    if (Object.keys(floors).length > 0) {
+      shared.projects = floors
     }
   }
   if (source.hasCompletedOnboarding === true) {
@@ -111,22 +111,22 @@ export function selectSharedClaudeProfileState(
   return shared
 }
 
-function mergeProjects(current: unknown, source: Record<string, unknown>): unknown {
+function mergeFloors(current: unknown, source: Record<string, unknown>): unknown {
   if (current !== undefined && !isPlainRecord(current)) {
     return current
   }
-  const projects: Record<string, unknown> = { ...current }
+  const floors: Record<string, unknown> = { ...current }
   for (const [path, entry] of Object.entries(source)) {
-    const own = projects[path]
+    const own = floors[path]
     if (isPlainRecord(entry) && (own === undefined || isPlainRecord(own))) {
-      projects[path] = {
+      floors[path] = {
         ...own,
         ...entry,
         ...(own?.hasTrustDialogAccepted === true ? { hasTrustDialogAccepted: true } : {})
       }
     }
   }
-  return projects
+  return floors
 }
 
 function mergeRejectedApiKeys(current: unknown, source: Record<string, unknown>): unknown {
@@ -161,7 +161,7 @@ export function mergeClaudeProfileState(
     } else if (key === 'customApiKeyResponses' && isPlainRecord(value)) {
       config[key] = mergeRejectedApiKeys(current[key], value)
     } else if (key === 'projects' && isPlainRecord(value)) {
-      config[key] = mergeProjects(current[key], value)
+      config[key] = mergeFloors(current[key], value)
     } else if (key === 'mcpServers' && isPlainRecord(current[key]) && isPlainRecord(value)) {
       config[key] = { ...current[key], ...value }
     } else {

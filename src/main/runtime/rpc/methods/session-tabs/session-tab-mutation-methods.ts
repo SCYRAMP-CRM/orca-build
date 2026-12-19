@@ -84,7 +84,7 @@ export const SESSION_TAB_MUTATION_METHODS = [
           clientKind
         })
       })
-      const projected = projectSessionTabsForMutationClient(
+      const projected = floorSessionTabsForMutationClient(
         result,
         clientKind,
         clientCapabilities,
@@ -258,7 +258,7 @@ async function resolveMovedPanePlacement(
   }
 }
 
-const projectSessionTabsForMutationClient = projectSessionTabsForClient
+const floorSessionTabsForMutationClient = projectSessionTabsForClient
 
 async function assertVisibleMutationTab(
   runtime: OrcaRuntimeService,

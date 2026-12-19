@@ -3,9 +3,9 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 const GROUP_HEADINGS = {
   commands: (t: Translate) => t('components.native-chat.composer.commands', 'Commands'),
   skills: (t: Translate) => t('components.native-chat.composer.skills', 'Skills'),
-  agents: (t: Translate) => t('components.native-chat.composer.agents', 'Agents'),
+  agents: (t: Translate) => t('components.native-chat.composer.agents', 'Subagents'),
   recent: (t: Translate) => t('components.native-chat.composer.recent', 'Recent'),
-  bots: (t: Translate) => t('components.native-chat.composer.bots', 'Bots'),
+  bots: (t: Translate) => t('components.native-chat.composer.bots', 'Agents'),
   files: (t: Translate) => t('components.native-chat.composer.files', 'Files')
 }
 

@@ -55,7 +55,7 @@ export function BotCopyLinkOnlySharingView({
             detail={t('bots.share.description', 'Anyone with the link can make a copy.')}
             wrapDetail
             wrapEnd="button"
-            end={shareButton(t('bots.share.shareBot', 'Share bot…'))}
+            end={shareButton(t('bots.share.shareBot', 'Share agent…'))}
           />
         </SettingsInsetGroup>
         {read.kind === 'offline' ? (

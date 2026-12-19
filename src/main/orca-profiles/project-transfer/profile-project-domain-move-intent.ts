@@ -1,31 +1,31 @@
 import { randomUUID } from 'node:crypto'
-import type { ProfileProjectDomainMoveIntent } from './profile-project-move-record'
+import type { ProfileFloorDomainMoveIntent } from './profile-project-move-record'
 
 import {
-  profileProjectDomainDigests,
-  profileProjectDomainFingerprint,
-  type ProfileProjectDomainChanges
+  profileFloorDomainDigests,
+  profileFloorDomainFingerprint,
+  type ProfileFloorDomainChanges
 } from './profile-project-domain-changes'
 import {
-  readProfileProjectTransferState,
-  type ReadProfileProjectTransferResult
+  readProfileFloorTransferState,
+  type ReadProfileFloorTransferResult
 } from './profile-project-domain-state'
 
-export function createProfileProjectDomainMoveIntent(args: {
+export function createProfileFloorDomainMoveIntent(args: {
   sourceProfileId: string
   targetProfileId: string
-  source: ProfileProjectDomainChanges
-  target: ProfileProjectDomainChanges
-}): ProfileProjectDomainMoveIntent {
+  source: ProfileFloorDomainChanges
+  target: ProfileFloorDomainChanges
+}): ProfileFloorDomainMoveIntent {
   return { version: 2, id: randomUUID(), ...args }
 }
 
-export function readProfileProjectDomainMoveState(
+export function readProfileFloorDomainMoveState(
   userDataPath: string,
-  intent: ProfileProjectDomainMoveIntent
+  intent: ProfileFloorDomainMoveIntent
 ): { sourceBefore: boolean; sourceAfter: boolean; targetBefore: boolean; targetAfter: boolean } {
-  const source = readProfileProjectTransferState(intent.sourceProfileId, userDataPath)
-  const target = readProfileProjectTransferState(intent.targetProfileId, userDataPath)
+  const source = readProfileFloorTransferState(intent.sourceProfileId, userDataPath)
+  const target = readProfileFloorTransferState(intent.targetProfileId, userDataPath)
   if (source.documents === undefined || target.documents === undefined) {
     throw new Error(`Profile move ${intent.id} no longer has two SQLite participants`)
   }
@@ -33,12 +33,12 @@ export function readProfileProjectDomainMoveState(
     sourceBefore: matches(
       source,
       intent.source.expectedRevision,
-      profileProjectDomainFingerprint(intent.source.before)
+      profileFloorDomainFingerprint(intent.source.before)
     ),
     targetBefore: matches(
       target,
       intent.target.expectedRevision,
-      profileProjectDomainFingerprint(intent.target.before)
+      profileFloorDomainFingerprint(intent.target.before)
     ),
     sourceAfter: matches(source, intent.source.expectedRevision + 1, intent.source.afterHash),
     targetAfter: matches(target, intent.target.expectedRevision + 1, intent.target.afterHash)
@@ -46,13 +46,13 @@ export function readProfileProjectDomainMoveState(
 }
 
 function matches(
-  snapshot: ReadProfileProjectTransferResult,
+  snapshot: ReadProfileFloorTransferResult,
   revision: number,
   hash: string
 ): boolean {
   return (
     snapshot.revision === revision &&
     snapshot.documents !== undefined &&
-    profileProjectDomainFingerprint(profileProjectDomainDigests(snapshot.documents)) === hash
+    profileFloorDomainFingerprint(profileFloorDomainDigests(snapshot.documents)) === hash
   )
 }

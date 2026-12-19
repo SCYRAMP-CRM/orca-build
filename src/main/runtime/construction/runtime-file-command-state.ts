@@ -3,7 +3,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-control/git-admission-tier-params'
-import type { LocalProjectGhExecOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorGhExecOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { OrcaRuntimeWithPreservedBranchCleanup } from './runtime-host-services'
 import { createRuntimeFileWatcherRemoval } from '../workspaces/removal/runtime-file-watcher-removal'
 import { resolveChatScratchSelectorFolder } from '../files/chat-scratch-file-root'
@@ -73,12 +73,12 @@ export abstract class OrcaRuntimeWithFileCommands extends OrcaRuntimeWithPreserv
     admissionTier?: GitAdmissionTier
   ):
     | {
-        localGitExecOptions: LocalProjectGhExecOptions & {
+        localGitExecOptions: LocalFloorGhExecOptions & {
           admissionTier?: GitAdmissionTier
         }
       }
     | undefined
-  protected abstract getLocalGitExecutionOptionArgs(repo: Repo): [] | [LocalProjectGhExecOptions]
+  protected abstract getLocalGitExecutionOptionArgs(repo: Repo): [] | [LocalFloorGhExecOptions]
 
   abstract requireStore(): RuntimeStore
 

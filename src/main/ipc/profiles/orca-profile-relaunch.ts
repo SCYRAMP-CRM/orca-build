@@ -20,7 +20,7 @@ async function showReopenOrcaNotice(
   const title =
     notice === 'profile-switched'
       ? translateMain('orcaProfiles.reopenNotice.switchedTitle', 'Profile switched')
-      : translateMain('orcaProfiles.reopenNotice.movedTitle', 'Project moved')
+      : translateMain('orcaProfiles.reopenNotice.movedTitle', 'Floor moved')
   await dialog.showMessageBox(window, {
     type: 'info',
     buttons: [translateMain('orcaProfiles.reopenNotice.okButton', 'OK')],

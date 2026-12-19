@@ -148,16 +148,16 @@ export function sourceHostCountLabel(count: number, t: Translate = translate): s
 }
 
 export function projectCountLabel(count: number, t: Translate = translate): string {
-  return t('auto.components.taskSourceContextSummary.projectCount', '{{count}} projects', {
+  return t('auto.components.taskSourceContextSummary.projectCount', '{{count}} floors', {
     count,
-    defaultValue_one: '{{count}} project'
+    defaultValue_one: '{{count}} floor'
   })
 }
 
 export function selectedProjectCountLabel(count: number, t: Translate = translate): string {
   return t(
     'auto.components.taskSourceContextSummary.selectedProjectCount',
-    '{{count}} selected projects',
-    { count, defaultValue_one: '{{count}} selected project' }
+    '{{count}} selected floors',
+    { count, defaultValue_one: '{{count}} selected floor' }
   )
 }

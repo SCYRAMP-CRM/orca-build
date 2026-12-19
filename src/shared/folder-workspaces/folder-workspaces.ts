@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from './folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import { normalizeStoredTaskSourceContext } from '../work-items/task-source-context'
 import { normalizeWorkspaceLinkedItem } from '../workspace-attachments/workspace-linked-item'
@@ -44,12 +44,12 @@ export function normalizeFolderWorkspaceName(
 
 export function normalizeFolderWorkspaces(
   value: unknown,
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): FolderWorkspace[] {
   if (!Array.isArray(value)) {
     return []
   }
-  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const groupsById = new Map(floorGroups.map((group) => [group.id, group]))
 
   const workspaces: FolderWorkspace[] = []
   const seen = new Set<string>()
@@ -67,11 +67,11 @@ export function normalizeFolderWorkspaces(
       continue
     }
     const group = groupsById.get(raw.projectGroupId)
-    const projectId =
+    const floorId =
       typeof raw.projectId === 'string' && raw.projectId.trim().length > 0
         ? raw.projectId
         : undefined
-    if (!group && !projectId) {
+    if (!group && !floorId) {
       continue
     }
     const folderPath =
@@ -93,7 +93,7 @@ export function normalizeFolderWorkspaces(
     workspaces.push({
       id: raw.id,
       projectGroupId: raw.projectGroupId,
-      ...(projectId ? { projectId } : {}),
+      ...(floorId ? { projectId: floorId } : {}),
       ...(Array.isArray(raw.taskFolderMembers) ? { taskFolderMembers: raw.taskFolderMembers } : {}),
       ...(Array.isArray(raw.taskFolderExtraRoots)
         ? { taskFolderExtraRoots: raw.taskFolderExtraRoots }

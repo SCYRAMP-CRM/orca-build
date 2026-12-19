@@ -1,7 +1,7 @@
 import type { BotAgentSkillsFolder } from './bot-package'
 
 /** A linked project's skills as Settings shows them. */
-export type BotSkillProjectView = {
+export type BotSkillFloorView = {
   repoId: string
   name: string
   /** local: scanned on this computer; remote: on another host, which a bot can't load yet; missing: no longer a project. */

@@ -72,19 +72,23 @@ export function OrcaYamlApprovalRow({
     []
   )
   const repos = useAppStore((state) => state.repos)
-  const projectGroups = useAppStore((state) => state.projectGroups)
+  const floorGroups = useAppStore((state) => state.projectGroups)
   const repoTrust = useAppStore((state) => state.trustedOrcaHooks[repoId])
   // Why 'archive': folders require repo-wide trust for archive scripts, matching delete checks.
   const isApproved = useMemo(
     () =>
       isDesktopHookRepoTrusted(
-        { repos, projectGroups, trustedOrcaHooks: repoTrust ? { [repoId]: repoTrust } : {} },
+        {
+          repos,
+          projectGroups: floorGroups,
+          trustedOrcaHooks: repoTrust ? { [repoId]: repoTrust } : {}
+        },
         repoId,
         'workspace',
         'archive',
         hostId
       ),
-    [repos, projectGroups, repoTrust, repoId, hostId]
+    [repos, floorGroups, repoTrust, repoId, hostId]
   )
   const clearOrcaHookTrustForRepo = useAppStore((state) => state.clearOrcaHookTrustForRepo)
 

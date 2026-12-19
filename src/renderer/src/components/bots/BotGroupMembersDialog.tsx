@@ -93,8 +93,8 @@ export function BotGroupMembersDialog({
   const suggestion = name ? null : suggestGroupName(picked.map((bot) => bot.name))
   const missing = needsLocal
     ? group
-      ? t('bots.groups.needsLocalBot', 'This group needs at least one bot on this computer.')
-      : t('bots.groups.pickLocalBot', 'Pick a bot on this computer')
+      ? t('bots.groups.needsLocalBot', 'This group needs at least one agent on this computer.')
+      : t('bots.groups.pickLocalBot', 'Pick an agent on this computer')
     : missingText(botGroupMissing(order.length, name, group !== undefined))
   // Editing saves only a real change: a new name, or other members or order.
   const unchanged =
@@ -215,7 +215,7 @@ export function BotGroupMembersDialog({
           </DialogTitle>
           {group ? (
             <DialogDescription>
-              {t('bots.groups.dialogDescription', 'Bots in a group share one room.')}
+              {t('bots.groups.dialogDescription', 'Agents in a group share one room.')}
             </DialogDescription>
           ) : null}
         </DialogHeader>
@@ -305,9 +305,9 @@ export function BotGroupMembersDialog({
               {canMix
                 ? t(
                     'bots.groups.pairedComputersOnly',
-                    'Groups can add bots only from paired computers.'
+                    'Groups can add agents only from paired computers.'
                   )
-                : t('bots.groups.sameComputer', 'Bots in a group must be on the same computer.')}
+                : t('bots.groups.sameComputer', 'Agents in a group must be on the same computer.')}
             </p>
           ) : null}
         </div>
@@ -400,9 +400,9 @@ export function suggestGroupName(names: readonly string[]): string | null {
 
 function missingText(missing: ReturnType<typeof botGroupMissing>): string | null {
   return missing === 'pickTwo'
-    ? translate('bots.groups.pickTwo', 'Pick 2 or more bots')
+    ? translate('bots.groups.pickTwo', 'Pick 2 or more agents')
     : missing === 'pickOne'
-      ? translate('bots.groups.pickOne', 'Pick a bot')
+      ? translate('bots.groups.pickOne', 'Pick an agent')
       : missing === 'nameIt'
         ? translate('bots.groups.nameIt', 'Name the group')
         : null

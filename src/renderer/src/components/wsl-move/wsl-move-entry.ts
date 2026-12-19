@@ -28,7 +28,7 @@ import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-rec
 import {
   findWslHostForDistro,
   wslMoveCatalogCandidates,
-  wslMoveLocalProjectPaths
+  wslMoveLocalFloorPaths
 } from './wsl-move-scope-rows'
 
 /** `only`: the projects that start checked; absent, every project of the distro does. */
@@ -117,7 +117,7 @@ export function useWslMoveTargetForRepo(
 export function useWslMoveCandidateCount(distro: string): number {
   const repos = useAppStore((s) => s.repos)
   const folders = useAppStore(selectFolderWorkspaces)
-  const paths = useMemo(() => wslMoveLocalProjectPaths({ repos, folders }), [repos, folders])
+  const paths = useMemo(() => wslMoveLocalFloorPaths({ repos, folders }), [repos, folders])
   const letters = useMemo(
     () =>
       [...new Set(paths.map(wslMappedDriveLetterOf))].filter(

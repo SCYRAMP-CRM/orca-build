@@ -9,10 +9,10 @@ import { getProjectRefForRemote } from '../../../gitlab/projects/gitlab-project-
 import { getWorkItemByProjectRef } from '../../../gitlab/work-items/work-item-queries'
 import { getGlabKnownHosts } from '../../../gitlab/projects/gitlab-known-host-probe'
 import {
-  getLocalProjectGitExecOptions,
-  getLocalProjectWorktreeGitOptions
+  getLocalFloorGitExecOptions,
+  getLocalFloorWorktreeGitOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
-import type { ProjectRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { resolveRuntimeGitLabForkMrBase } from './runtime-gitlab-fork-mr-base'
 import { resolveRuntimeGitLabIssueSourceRemote } from './runtime-gitlab-issue-source-remote'
 import { reviewStartPointFailure } from '../../../../shared/worktree/hosted-review/review-start-point-failure-copy'
@@ -35,7 +35,7 @@ type RuntimeGitLabWorktreeBaseResult =
 export async function resolveRuntimeGitLabWorktreeBase(
   args: RuntimeGitLabWorktreeBaseArgs,
   deps: {
-    store: ProjectRuntimeResolutionStore | null
+    store: FloorRuntimeResolutionStore | null
     resolveRepo: (selector: string) => Promise<Repo>
   }
 ): Promise<RuntimeGitLabWorktreeBaseResult> {
@@ -53,8 +53,8 @@ export async function resolveRuntimeGitLabWorktreeBase(
   }
   // Use shared host gating: executionHostId may be a row's only SSH marker.
   requireRepoLocalGitRoute(repo)
-  const localGitExecOptions = getLocalProjectGitExecOptions(deps.store, repo)
-  const localWorktreeGitOptions = getLocalProjectWorktreeGitOptions(deps.store, repo)
+  const localGitExecOptions = getLocalFloorGitExecOptions(deps.store, repo)
+  const localWorktreeGitOptions = getLocalFloorWorktreeGitOptions(deps.store, repo)
   // Source Control's push-target ensure asks unprompted; it must not start a stopped distro (E9).
   return resolvePrStartPointUnlessWslStopped(
     { path: repo.path, wslDistro: localGitExecOptions.wslDistro },
@@ -66,8 +66,8 @@ export async function resolveRuntimeGitLabWorktreeBase(
 async function resolveGitLabMrBaseInRepo(
   repo: Repo,
   args: RuntimeGitLabWorktreeBaseArgs,
-  localGitExecOptions: ReturnType<typeof getLocalProjectGitExecOptions>,
-  localWorktreeGitOptions: ReturnType<typeof getLocalProjectWorktreeGitOptions>
+  localGitExecOptions: ReturnType<typeof getLocalFloorGitExecOptions>,
+  localWorktreeGitOptions: ReturnType<typeof getLocalFloorWorktreeGitOptions>
 ): Promise<RuntimeGitLabWorktreeBaseResult> {
   const gitExec = (gitArgs: string[]) => gitExecFileAsync(gitArgs, localGitExecOptions)
   let sourceBranch = args.sourceBranch?.trim() ?? ''

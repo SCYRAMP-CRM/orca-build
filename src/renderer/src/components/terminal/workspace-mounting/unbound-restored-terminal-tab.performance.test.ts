@@ -156,7 +156,7 @@ it('defers never-viewed restored tabs with gone PTYs and skips unchanged retaine
     }
 
     const projection = createWorktreeTabBucketProjection<{ id: string }, { id: string }>({
-      projectTab: (tab) => tab,
+      floorTab: (tab) => tab,
       isSameProjectedTab: (previous, next) => previous.id === next.id
     })
     const initialProjectedTabs = projection.project(rawTabsByWorktree)
@@ -397,7 +397,7 @@ it('defers never-viewed restored tabs with gone PTYs and skips unchanged retaine
 
 it('preserves addressed record provenance through worktree tab bucket projection so localized closes avoid full owner scans', () => {
   const projection = createWorktreeTabBucketProjection<{ id: string }, { id: string }>({
-    projectTab: (tab) => tab,
+    floorTab: (tab) => tab,
     isSameProjectedTab: (previous, next) => previous.id === next.id
   })
   const initialSource: Record<string, { id: string }[]> = {}

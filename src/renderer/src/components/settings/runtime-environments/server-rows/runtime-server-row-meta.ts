@@ -75,7 +75,7 @@ export function getRuntimeServerProblemLine(
     return {
       text: t(
         'auto.components.settings.RuntimeEnvironmentsPane.pairedTwice',
-        'Same server as {{value0}}, paired twice. Remove one so its projects can be edited.',
+        'Same server as {{value0}}, paired twice. Remove one so its floors can be edited.',
         { value0: duplicateOfNames[0] }
       ),
       destructive: true

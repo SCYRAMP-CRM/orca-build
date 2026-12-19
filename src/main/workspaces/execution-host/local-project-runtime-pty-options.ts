@@ -1,5 +1,5 @@
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import {
   resolveLocalWindowsTerminalRuntimeOptions,
   type LocalWindowsTerminalRuntimeOptions
@@ -14,7 +14,7 @@ export type LocalPtySettings = Partial<
 /** Throws for a Windows runtime that needs repair. */
 export function resolveLocalPtyOptions(
   settings: LocalPtySettings | undefined,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+  floorRuntime: FloorExecutionRuntimeResolution | undefined,
   requestedShellOverride: string | undefined,
   options: { deferGitBashFallback?: boolean } = {}
 ): LocalWindowsTerminalRuntimeOptions {
@@ -27,7 +27,7 @@ export function resolveLocalPtyOptions(
   const resolved = resolveLocalWindowsTerminalRuntimeOptions({
     requestedShellOverride,
     settings,
-    projectRuntime,
+    projectRuntime: floorRuntime,
     sshLoginShell: resolveManagedSshHostLoginShell()
   })
   if (options.deferGitBashFallback) {

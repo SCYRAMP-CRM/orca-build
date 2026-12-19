@@ -1,5 +1,5 @@
-import type { ProjectGroup } from '../../project/groups/project-group-types'
-import type { ServedProjectSections } from './project-section-catalog-schema'
+import type { FloorGroup } from '../../project/groups/project-group-types'
+import type { ServedFloorSections } from './project-section-catalog-schema'
 import type { ProjectSectionRepo } from '../sections/project-section-grouping'
 import type { Repo } from '../../repository/repo-types'
 import type { SidebarFeedCatalog } from '../feed/sidebar-feed-rows'
@@ -25,19 +25,19 @@ function catalogRepo(repo: SidebarCatalogRepo): Repo {
 
 /** Use served all-host catalogs when available, otherwise the host’s own repos/groups. */
 export function buildSidebarFeedCatalog(
-  served: ServedProjectSections | null,
+  served: ServedFloorSections | null,
   hostRepos: readonly SidebarCatalogRepo[],
-  hostProjectGroups: readonly ProjectGroup[]
+  hostFloorGroups: readonly FloorGroup[]
 ): SidebarFeedCatalog {
   return served
     ? {
         repos: served.repos.map(catalogRepo),
-        projectGroups: served.projectGroups ?? hostProjectGroups,
+        projectGroups: served.projectGroups ?? hostFloorGroups,
         projectGrouping: { projects: served.projects, projectHostSetups: served.setups }
       }
     : {
         repos: hostRepos.map(catalogRepo),
-        projectGroups: hostProjectGroups,
+        projectGroups: hostFloorGroups,
         projectGrouping: { projects: [], projectHostSetups: [] }
       }
 }

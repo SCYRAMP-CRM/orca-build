@@ -24,6 +24,9 @@ import { makeTestBot } from './bot.test-fixture'
 import { searchBotChats } from './bot-chat-search-host'
 import { readBotChatTree, readBotChatTreeParts, type BotChatTreeHost } from './bot-chat-tree-host'
 import { createBotChatTreeIndex } from './bot-chat-tree-index'
+import { groupBotWorkspacesByChat } from '../../shared/bots/bot-sidebar-chat-groups'
+import { registerBotSatelliteWorkspace } from '../../shared/bots/bot-homes'
+import type { AgentChatInstance } from '../../shared/agents/agents-contract'
 
 const CHAT = testOrcaSessionId('parent-chat')
 const KEPT = testOrcaSessionId('kept-worker')
@@ -68,6 +71,66 @@ const parentChatLink: ExternalConversationLink = {
   paneKey: chatPaneKey(CHAT),
   createdAt: 0
 }
+
+it('keeps a Floor lead in the tree and excludes its worker chain even with no Home or parent tab', async () => {
+  dir = mkdtempSync(join(tmpdir(), 'orca-bot-floor-tree-'))
+  const orchestration = new OrchestrationDb(join(dir, 'orchestration.db'))
+  db = orchestration
+  const bot = { ...makeTestBot(), id: 'floor-owner', chatSessionId: null }
+  const lead: AgentChatInstance = {
+    instanceId: bot.id,
+    role: 'lead',
+    chatId: CHAT,
+    floorId: 'f',
+    name: 'Billing · Lead 2',
+    main: false,
+    ordinal: 2,
+    workspaceId: 'folder:floor-lead',
+    persisted: true,
+    createdAt: 1
+  }
+  const satellite = 'folder:floor-lead'
+  registerBotSatelliteWorkspace(bot.id, satellite)
+  chatWorker(orchestration, KEPT, 'worker-project')
+  chatWorker(orchestration, DELETED, 'helper-project', { creator: KEPT })
+  const base = agentSessionRecordFixture(agentSessionLeaseFixture({ sessionId: CHAT }))
+  const record = agentSessionConversationView({
+    ...base,
+    location: { ...base.location, workspaceId: satellite }
+  })
+  const agents = new Map<string, AgentChatInstance | null>([[CHAT, lead]])
+  const host: BotChatTreeHost = {
+    bots: () => [bot],
+    externalConversations: () => [],
+    chatTabs: async () => [],
+    statusRows: () => [],
+    automations: () => [],
+    automationRuns: () => new Map(),
+    recordedWorkers: async () => [],
+    agentChats: async () => agents,
+    sessionRecords: async () => ({
+      getRecord: (id) => (id === CHAT ? record : null),
+      listRecords: () => [record]
+    }),
+    db: () => orchestration,
+    dispatchWorkers: async () => [],
+    backgroundRuns: { botOfLook: () => null, botOfTidyUp: () => null }
+  }
+  const read = () => readBotChatTreeParts(host, { botId: bot.id })
+  const { tree, placed } = await read()
+  expect(placed).toEqual([])
+  expect(tree.chats.find((chat) => chat.chatId === CHAT)?.agentChat).toEqual(lead)
+  const groups = groupBotWorkspacesByChat(
+    tree.chats,
+    [{ id: 'worker-project' }, { id: 'helper-project' }, { id: 'legacy' }],
+    tree.workspaceChats
+  )
+  expect(groups.flatMap((group) => group.workspaces)).toEqual([{ id: 'legacy' }])
+  agents.set(CHAT, null)
+  const after = await read()
+  expect(after.tree.chats.map((c) => c.chatId)).not.toContain(CHAT)
+  expect(after.placed).toEqual([])
+})
 
 it("drops a deleted chat's worker from its parent chat, keeping its workspace there", async () => {
   dir = mkdtempSync(join(tmpdir(), 'orca-bot-chat-tree-host-'))

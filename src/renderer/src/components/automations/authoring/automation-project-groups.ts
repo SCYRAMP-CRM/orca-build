@@ -2,62 +2,62 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../shared/execution-host/execution-host'
-import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
+import { getFloorIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
-export type AutomationProjectGroup = {
+export type AutomationFloorGroup = {
   projectKey: string
   repo: Repo
   sources: Repo[]
 }
 
-export function getAutomationProjectGroups(
+export function getAutomationFloorGroups(
   repos: readonly Repo[],
   selectedRepoId: string
-): AutomationProjectGroup[] {
-  const groupsByProject = new Map<string, AutomationProjectGroup>()
+): AutomationFloorGroup[] {
+  const groupsByFloor = new Map<string, AutomationFloorGroup>()
   for (const repo of repos) {
-    const projectKey = getProjectIdentityKey(repo)
-    const current = groupsByProject.get(projectKey)
+    const floorKey = getFloorIdentityKey(repo)
+    const current = groupsByFloor.get(floorKey)
     if (!current) {
-      groupsByProject.set(projectKey, { projectKey, repo, sources: [repo] })
+      groupsByFloor.set(floorKey, { projectKey: floorKey, repo, sources: [repo] })
       continue
     }
     current.sources.push(repo)
-    if (compareAutomationProjectCandidate(repo, current.repo, selectedRepoId) < 0) {
+    if (compareAutomationFloorCandidate(repo, current.repo, selectedRepoId) < 0) {
       current.repo = repo
     }
   }
-  return [...groupsByProject.values()].map((group) => ({
+  return [...groupsByFloor.values()].map((group) => ({
     ...group,
-    sources: [...group.sources].sort(compareAutomationProjectSource)
+    sources: [...group.sources].sort(compareAutomationFloorSource)
   }))
 }
 
-export function getAutomationProjectGroupForRepo(
-  groups: readonly AutomationProjectGroup[],
+export function getAutomationFloorGroupForRepo(
+  groups: readonly AutomationFloorGroup[],
   repoId: string
-): AutomationProjectGroup | null {
+): AutomationFloorGroup | null {
   return groups.find((group) => group.sources.some((source) => source.id === repoId)) ?? null
 }
 
-export function getAutomationProjectSelectedSource(
-  group: AutomationProjectGroup,
+export function getAutomationFloorSelectedSource(
+  group: AutomationFloorGroup,
   repoId: string
 ): Repo {
   return group.sources.find((source) => source.id === repoId) ?? group.repo
 }
 
-function compareAutomationProjectCandidate(a: Repo, b: Repo, selectedRepoId: string): number {
+function compareAutomationFloorCandidate(a: Repo, b: Repo, selectedRepoId: string): number {
   const aSelected = a.id === selectedRepoId
   const bSelected = b.id === selectedRepoId
   if (aSelected !== bSelected) {
     return aSelected ? -1 : 1
   }
-  return compareAutomationProjectSource(a, b)
+  return compareAutomationFloorSource(a, b)
 }
 
-function compareAutomationProjectSource(a: Repo, b: Repo): number {
+function compareAutomationFloorSource(a: Repo, b: Repo): number {
   const aLocal = getRepoExecutionHostId(a) === LOCAL_EXECUTION_HOST_ID
   const bLocal = getRepoExecutionHostId(b) === LOCAL_EXECUTION_HOST_ID
   if (aLocal !== bLocal) {
@@ -66,12 +66,12 @@ function compareAutomationProjectSource(a: Repo, b: Repo): number {
   return (a.addedAt ?? 0) - (b.addedAt ?? 0) || a.id.localeCompare(b.id)
 }
 
-export function getAutomationProjectRepoDetail(repo: Repo, hostLabel?: string | null): string {
+export function getAutomationFloorRepoDetail(repo: Repo, hostLabel?: string | null): string {
   const label = hostLabel?.trim()
   return label ? `${label} · ${repo.path}` : repo.path
 }
 
-export function hasMultipleAutomationProjectHosts(repos: readonly Repo[]): boolean {
+export function hasMultipleAutomationFloorHosts(repos: readonly Repo[]): boolean {
   const hostIds = new Set<string>()
   for (const repo of repos) {
     hostIds.add(getRepoExecutionHostId(repo))

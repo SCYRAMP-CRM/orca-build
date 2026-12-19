@@ -17,8 +17,8 @@ import type { GitWorktreeInfo } from '../../../../shared/worktree/types'
 import { splitWorktreeId } from '../../../../shared/worktree/id'
 import { isLocalRuntimeWorktreePathMissing } from '../../../runtime/workspaces/catalog/runtime-worktree-filesystem'
 import { WORKSPACE_SELECTOR_NOT_FOUND } from '../../../runtime/workspaces/catalog/workspace-selector-candidates'
-import type { ProjectRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { FloorRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { readCheckoutMarkerState } from '../../../workspaces/removal/worktree-removal-gitdir-identity'
 import { listWorktreeGraphSharedStrict } from '../../../git/worktrees/catalog/worktree-scan-cache'
 import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-path-comparison'
@@ -26,7 +26,7 @@ import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-p
 const REMOVED_WORKTREE_CHECK_CONCURRENCY = 4
 
 export type WslMoveRemovedWorktreeFacts = {
-  store: ProjectRuntimeResolutionStore & { getRepos: () => Repo[] }
+  store: FloorRuntimeResolutionStore & { getRepos: () => Repo[] }
   hasLiveTerminal: (worktreeId: string) => boolean
 }
 
@@ -85,7 +85,7 @@ async function isRemovedWorktree(
     return false
   }
   try {
-    const gitOptions = getLocalProjectWorktreeGitOptions(facts.store, repo)
+    const gitOptions = getLocalFloorWorktreeGitOptions(facts.store, repo)
     if (await isLocalRuntimeWorktreePathMissing(parsed.worktreePath, gitOptions)) {
       return true
     }

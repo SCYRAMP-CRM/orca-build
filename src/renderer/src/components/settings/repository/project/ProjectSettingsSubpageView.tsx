@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { Project, ProjectUpdateArgs } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
@@ -30,20 +30,20 @@ import { RepositoryMcpSection } from '../mcp/RepositoryMcpSection'
 import { RepositoryForkSyncSection } from '../source-control/RepositoryForkSyncSection'
 import { RepositoryGitHubAccountSection } from '../source-control/RepositoryGitHubAccountSection'
 import { RepositorySourceControlAiSection } from '../source-control/RepositorySourceControlAiSection'
-import type { ProjectRuntimeSessionSummary } from '../runtime/repository-runtime-session-summary'
-import { ProjectMembersSection } from './ProjectMembersSection'
-import { ProjectEnvVarsSection } from './ProjectEnvVarsSection'
+import type { FloorRuntimeSessionSummary } from '../runtime/repository-runtime-session-summary'
+import { FloorMembersSection } from './ProjectMembersSection'
+import { FloorEnvVarsSection } from './ProjectEnvVarsSection'
 import {
-  ProjectSecretConnectorsSection,
+  FloorSecretConnectorsSection,
   type SecretProviderDialogKind
 } from './ProjectSecretConnectorsSection'
-import { ProjectSecretsSection } from './ProjectSecretsSection'
-import type { ProjectSettingsSubpage } from './ProjectSettingsHub'
+import { FloorSecretsSection } from './ProjectSecretsSection'
+import type { FloorSettingsSubpage } from './ProjectSettingsHub'
 
-type ProjectSettingsSubpageViewProps = {
-  subpage: ProjectSettingsSubpage
+type FloorSettingsSubpageViewProps = {
+  subpage: FloorSettingsSubpage
   repo: Repo
-  project: Project | null
+  project: Floor | null
   yamlHooks: OrcaHooks | null
   selectedHostId: ExecutionHostId
   settings: GlobalSettings | null
@@ -52,29 +52,24 @@ type ProjectSettingsSubpageViewProps = {
   wslAvailable: boolean
   wslDistros: string[]
   wslCapabilitiesLoading: boolean
-  runtimeSessionSummary: ProjectRuntimeSessionSummary
+  runtimeSessionSummary: FloorRuntimeSessionSummary
   projectRuntimeEntries: SettingsSearchEntry[]
   sidebarVisibilityEntry: SettingsSearchEntry
   hooksSection: React.ReactNode
   updateSelectedRepo: (repoId: string, updates: RepositoryPaneRepoUpdate) => void | Promise<boolean>
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   writeSourceControlAiSettings?: (patch: SourceControlAiSettingsPatch) => Promise<void>
   refreshRepoWorktrees: (repoId: string) => void | Promise<unknown>
   onBack: () => void
 }
 
-export function ProjectSettingsSubpageView(
-  props: ProjectSettingsSubpageViewProps
-): React.JSX.Element {
+export function FloorSettingsSubpageView(props: FloorSettingsSubpageViewProps): React.JSX.Element {
   const { subpage, repo, project, yamlHooks, selectedHostId, updateSelectedRepo, updateProject } =
     props
   const t = useTranslate()
   const [openProviderDialog, setOpenProviderDialog] = useState<SecretProviderDialogKind>(null)
   const isFolder = isFolderRepo(repo)
-  const projectName = project?.displayName || repo.displayName
+  const floorName = project?.displayName || repo.displayName
 
   let content: React.ReactNode = null
   switch (subpage) {
@@ -85,7 +80,7 @@ export function ProjectSettingsSubpageView(
             title={t('auto.components.settings.RepositoryPane.499a437335', 'Identity')}
             description={t(
               'settings.project.general.identityDesc',
-              'Name, icon, and project-wide defaults.'
+              'Name, icon, and floor-wide defaults.'
             )}
           >
             <div data-settings-row="" className="space-y-2 py-3.5">
@@ -124,7 +119,7 @@ export function ProjectSettingsSubpageView(
       break
     case 'members':
       content = (
-        <ProjectMembersSection
+        <FloorMembersSection
           repo={repo}
           project={project}
           updateProject={updateProject}
@@ -135,13 +130,13 @@ export function ProjectSettingsSubpageView(
     case 'secrets':
       content = (
         <>
-          <ProjectEnvVarsSection
+          <FloorEnvVarsSection
             key={`env:${project?.id ?? 'none'}`}
             project={project}
             updateProject={updateProject}
             forceVisible
           />
-          <ProjectSecretsSection
+          <FloorSecretsSection
             key={`secrets:${project?.id ?? 'none'}`}
             project={project}
             yamlHooks={yamlHooks}
@@ -149,7 +144,7 @@ export function ProjectSettingsSubpageView(
             onRequestProviderSetup={(provider) => setOpenProviderDialog(provider)}
             forceVisible
           />
-          <ProjectSecretConnectorsSection
+          <FloorSecretConnectorsSection
             key={`providers:${project?.id ?? 'none'}`}
             project={project}
             updateProject={updateProject}
@@ -260,7 +255,7 @@ export function ProjectSettingsSubpageView(
       <div>
         <Button type="button" variant="ghost" size="sm" onClick={props.onBack}>
           <ChevronLeft className="size-4" />
-          {projectName}
+          {floorName}
         </Button>
       </div>
       <div className="space-y-8">{content}</div>

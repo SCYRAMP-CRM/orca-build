@@ -27,12 +27,12 @@ import { BOT_MAX_SKILL_PROJECTS, type Bot } from '../../../../../shared/bot-type
 import {
   BOT_AGENTS_LISTING_LINKED_SKILLS,
   type BotOwnSkillsView,
-  type BotSkillProjectView
+  type BotSkillFloorView
 } from '../../../../../shared/bots/bot-skill-projects'
 import type { BotAgentSkillsFolder } from '../../../../../shared/bots/bot-package'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
-import { botSkillSourceNames, useBotOwnSkills, useBotSkillProjects } from './use-bot-skill-projects'
+import { botSkillSourceNames, useBotOwnSkills, useBotSkillFloors } from './use-bot-skill-projects'
 import { FolderLine, PlainRow, SkillList, skillCount, type ListedSkill } from './BotSkillRowParts'
 
 function RemoveButton({ onRemove }: { onRemove: () => void }): React.JSX.Element {
@@ -71,11 +71,11 @@ function remoteDescription(bot: Bot, host: string | null): string {
       )
 }
 
-function ProjectRow(props: {
+function FloorRow(props: {
   bot: Bot
   repo: Repo | undefined
   name: string
-  view: BotSkillProjectView | undefined
+  view: BotSkillFloorView | undefined
   onRemove: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -100,7 +100,7 @@ function ProjectRow(props: {
         description={
           view.status === 'remote'
             ? remoteDescription(bot, host)
-            : t('settings.bots.skills.missing', 'This project is no longer in Orca.')
+            : t('settings.bots.skills.missing', 'This floor is no longer in Orca.')
         }
         trailing={
           <>
@@ -123,7 +123,7 @@ function ProjectRow(props: {
         name={view.name}
         description={t(
           'settings.bots.skills.none',
-          'No skills in this project yet. Run your project’s setup to add its skills; they load in {{bot}}’s next chat.',
+          'No skills in this floor yet. Run your floor’s setup to add its skills; they load in {{bot}}’s next chat.',
           { bot: bot.name }
         )}
         trailing={
@@ -227,7 +227,7 @@ function OwnSkillsRow({
   )
 }
 
-function pickerDetail(view: BotSkillProjectView | undefined): string {
+function pickerDetail(view: BotSkillFloorView | undefined): string {
   if (!view) {
     return ''
   }
@@ -239,7 +239,7 @@ function pickerDetail(view: BotSkillProjectView | undefined): string {
     : translate('settings.bots.skills.noneShort', 'No skills')
 }
 
-function LinkProjectRow(props: {
+function LinkFloorRow(props: {
   bot: Bot
   repos: readonly Repo[]
   linked: readonly string[]
@@ -248,7 +248,7 @@ function LinkProjectRow(props: {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const views = useBotSkillProjects(
+  const views = useBotSkillFloors(
     props.bot,
     props.repos.map((repo) => repo.id),
     open
@@ -278,7 +278,7 @@ function LinkProjectRow(props: {
             <Plus className="size-4" />
           </span>
           <span className="text-sm font-medium">
-            {t('settings.bots.skills.link', 'Link a project')}
+            {t('settings.bots.skills.link', 'Link a floor')}
           </span>
         </button>
       </PopoverTrigger>
@@ -286,13 +286,13 @@ function LinkProjectRow(props: {
         <Command shouldFilter={false}>
           <CommandInput
             autoFocus
-            placeholder={t('settings.bots.skills.search', 'Search projects')}
+            placeholder={t('settings.bots.skills.search', 'Search floors')}
             value={query}
             onValueChange={setQuery}
           />
           <CommandList>
             <CommandEmpty>
-              {t('settings.bots.skills.noMatch', 'No projects match your search.')}
+              {t('settings.bots.skills.noMatch', 'No floors match your search.')}
             </CommandEmpty>
             {shown.map((repo) => {
               const view = views?.get(repo.id)
@@ -329,13 +329,13 @@ export function BotSkillsSection({
   onChange
 }: {
   bot: Bot
-  onChange: (skillProjects: string[]) => void
+  onChange: (skillFloors: string[]) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const repos = useUserManagedRepos()
   const linked = bot.skillProjects ?? []
-  const views = useBotSkillProjects(bot, linked)
+  const views = useBotSkillFloors(bot, linked)
   const own = useBotOwnSkills(bot)
   const agent = botAgentLabel(bot.agent)
   const listsSkills =
@@ -375,7 +375,7 @@ export function BotSkillsSection({
         ) : null}
         {own === null ? null : <OwnSkillsRow bot={bot} own={own} />}
         {linked.map((repoId) => (
-          <ProjectRow
+          <FloorRow
             key={repoId}
             bot={bot}
             repo={repos.find((repo) => repo.id === repoId)}
@@ -384,7 +384,7 @@ export function BotSkillsSection({
             onRemove={() => onChange(linked.filter((id) => id !== repoId))}
           />
         ))}
-        <LinkProjectRow bot={bot} repos={repos} linked={linked} onChange={onChange} />
+        <LinkFloorRow bot={bot} repos={repos} linked={linked} onChange={onChange} />
       </div>
     </section>
   )

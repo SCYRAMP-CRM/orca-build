@@ -1,4 +1,4 @@
-import type { RuntimeProjectGroupDependencies } from '../repositories/runtime-project-group-contract'
+import type { RuntimeFloorGroupDependencies } from '../repositories/runtime-project-group-contract'
 import type {
   WorkspaceSelectorCandidate,
   WorkspaceSelectorOptions
@@ -7,7 +7,7 @@ import type { ResolvedWorktree } from '../workspaces/catalog/runtime-worktree-pa
 import type { LegacyWorkerTerminalSurface } from '../orchestration/terminal-authority/legacy-worker-terminal-surface'
 import type { OrcaRuntimeWithMarkPtyLivenessUnverifiable as MarkPtyLivenessUnverifiable } from '../terminal/layout/terminal-input-floor'
 import type { OrcaRuntimeWithStopTerminalsForWorktree as StopTerminalsForWorktree } from '../terminal/stop/worktree-terminal-stop'
-import type { OrcaRuntimeWithStopTerminalsForProject as StopTerminalsForProject } from '../terminal/stop/project-terminal-stop'
+import type { OrcaRuntimeWithStopTerminalsForFloor as StopTerminalsForFloor } from '../terminal/stop/project-terminal-stop'
 import type { RuntimeFederationOperations } from '../orchestration/federation/runtime-federation-operations'
 import type { OrcaRuntimeWithHasExactPersistedTerminalSurfaceIdentity as HasExactPersistedTerminalSurfaceIdentity } from '../workspaces/persisted-surfaces/has-exact-persisted-terminal-surface-identity'
 import type { LegacyWorkerRuntimeRecovery } from '../orchestration/terminal-authority/legacy-worker-runtime-recovery'
@@ -28,11 +28,9 @@ export type StopTerminalsForWorktreeArgs = Parameters<
 export type StopTerminalsForWorktreeResult = ReturnType<
   StopTerminalsForWorktree['stopTerminalsForWorktree']
 >
-export type StopTerminalsForProjectArgs = Parameters<
-  StopTerminalsForProject['stopTerminalsForProject']
->
-export type StopTerminalsForProjectResult = ReturnType<
-  StopTerminalsForProject['stopTerminalsForProject']
+export type StopTerminalsForFloorArgs = Parameters<StopTerminalsForFloor['stopTerminalsForProject']>
+export type StopTerminalsForFloorResult = ReturnType<
+  StopTerminalsForFloor['stopTerminalsForProject']
 >
 export type ResolveOrchestrationWorkerServerArgs = Parameters<
   RuntimeFederationOperations['resolveOrchestrationWorkerServer']
@@ -117,6 +115,6 @@ export type SelectorResult = Promise<ResolvedWorktree>
 export type CandidateResult = Promise<WorkspaceSelectorCandidate>
 
 export type FinishGroupFolderCreation = NonNullable<
-  RuntimeProjectGroupDependencies['finishFolderCreation']
+  RuntimeFloorGroupDependencies['finishFolderCreation']
 >
-export type AcquireFileWatcherRemoval = RuntimeProjectGroupDependencies['acquireFileWatcherRemoval']
+export type AcquireFileWatcherRemoval = RuntimeFloorGroupDependencies['acquireFileWatcherRemoval']

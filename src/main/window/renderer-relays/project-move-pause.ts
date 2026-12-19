@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { ipcMain, type BrowserWindow, type IpcMainEvent } from 'electron'
 import {
-  PROJECT_MOVE_PAUSE_PROTOCOL,
-  projectMovePauseResponseSchema,
-  type ProjectMovePauseRequest,
-  type ProjectMovePauseResponse
+  FLOOR_MOVE_PAUSE_PROTOCOL,
+  floorMovePauseResponseSchema,
+  type FloorMovePauseRequest,
+  type FloorMovePauseResponse
 } from '../../../shared/project/move/project-move-pause'
 import type {
   WorkspaceSleepOutcome,
@@ -17,7 +17,7 @@ type SleepRuntime = {
 }
 
 /** Known stop receipts survive a renderer failure so the mover can journal partial progress. */
-export class ProjectMovePauseError extends Error {
+export class FloorMovePauseError extends Error {
   constructor(
     cause: unknown,
     readonly outcomes: readonly WorkspaceSleepOutcome[]
@@ -28,7 +28,7 @@ export class ProjectMovePauseError extends Error {
 }
 
 /** Caller holds the move fence; verify every stop outcome before export and journal partial outcomes on rejection. Main stops; renderer confirms persistence. */
-export async function pauseWorkspacesForProjectMove(
+export async function pauseWorkspacesForFloorMove(
   mainWindow: BrowserWindow,
   runtime: SleepRuntime,
   worktreeIds: readonly string[]
@@ -45,7 +45,7 @@ export async function pauseWorkspacesForProjectMove(
   let unavailable = false
   let waiting:
     | {
-        finish: (response?: ProjectMovePauseResponse, error?: Error) => void
+        finish: (response?: FloorMovePauseResponse, error?: Error) => void
       }
     | undefined
   const onUnavailable = (): void => {
@@ -66,21 +66,21 @@ export async function pauseWorkspacesForProjectMove(
     if (event.sender !== webContents) {
       return
     }
-    const response = projectMovePauseResponseSchema.safeParse(value)
+    const response = floorMovePauseResponseSchema.safeParse(value)
     if (!response.success || response.data.requestId !== requestId) {
       return
     }
     waiting?.finish(response.data)
   }
   const ask = (
-    request: ProjectMovePauseRequest,
+    request: FloorMovePauseRequest,
     timeoutMs: number
-  ): Promise<ProjectMovePauseResponse> => {
+  ): Promise<FloorMovePauseResponse> => {
     if (unavailable) {
       return Promise.reject(new Error('project_move_pause_renderer_unavailable'))
     }
     return new Promise((resolve, reject) => {
-      const finish = (response?: ProjectMovePauseResponse, error?: Error): void => {
+      const finish = (response?: FloorMovePauseResponse, error?: Error): void => {
         clearTimeout(timer)
         waiting = undefined
         if (error) {
@@ -111,7 +111,7 @@ export async function pauseWorkspacesForProjectMove(
     addFanoutListeners(webContents, ['destroyed', 'render-process-gone'], onUnavailable),
     addFanoutListener(webContents, 'did-start-navigation', onNavigation)
   ]
-  const envelope = { requestId, protocol: PROJECT_MOVE_PAUSE_PROTOCOL } as const
+  const envelope = { requestId, protocol: FLOOR_MOVE_PAUSE_PROTOCOL } as const
   let outcomes: WorkspaceSleepOutcome[] = []
   try {
     const prepared = await ask({ ...envelope, phase: 'prepare', worktreeIds: ids }, 20_000)
@@ -150,7 +150,7 @@ export async function pauseWorkspacesForProjectMove(
     )
     return outcomes
   } catch (error) {
-    throw new ProjectMovePauseError(error, outcomes)
+    throw new FloorMovePauseError(error, outcomes)
   } finally {
     if (!unavailable) {
       try {

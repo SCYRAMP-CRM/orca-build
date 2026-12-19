@@ -7,21 +7,21 @@ import {
 } from '../../persistence/profile-state/documents/profile-state-document-validation'
 import { getOrcaProfileMoveIntentDirectory } from '../profile-storage-paths'
 import {
-  validateProfileProjectDomainChanges,
-  type ProfileProjectDomainChanges
+  validateProfileFloorDomainChanges,
+  type ProfileFloorDomainChanges
 } from './profile-project-domain-changes'
 
 const PROFILE_MOVE_INTENT_VERSION = 1
 const INTENT_FILE_PATTERN = /^[0-9a-f-]{36}\.json$/
 const PROFILE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
-export type ProfileProjectMoveIdentity = {
+export type ProfileFloorMoveIdentity = {
   id: string
   sourceProfileId: string
   targetProfileId: string
 }
 
-export type ProfileProjectMoveIntentV1 = ProfileProjectMoveIdentity & {
+export type ProfileFloorMoveIntentV1 = ProfileFloorMoveIdentity & {
   version: typeof PROFILE_MOVE_INTENT_VERSION
   expectedSourceRevision: number
   expectedTargetRevision: number
@@ -33,17 +33,17 @@ export type ProfileProjectMoveIntentV1 = ProfileProjectMoveIdentity & {
   targetAfterJson: string
 }
 
-export type ProfileProjectDomainMoveIntent = ProfileProjectMoveIdentity & {
+export type ProfileFloorDomainMoveIntent = ProfileFloorMoveIdentity & {
   version: 2
-  source: ProfileProjectDomainChanges
-  target: ProfileProjectDomainChanges
+  source: ProfileFloorDomainChanges
+  target: ProfileFloorDomainChanges
 }
 
-export type ProfileProjectMoveIntent = ProfileProjectMoveIntentV1 | ProfileProjectDomainMoveIntent
+export type ProfileFloorMoveIntent = ProfileFloorMoveIntentV1 | ProfileFloorDomainMoveIntent
 
-export function profileHasPendingProjectMove(profileId: string, userDataPath: string): boolean {
+export function profileHasPendingFloorMove(profileId: string, userDataPath: string): boolean {
   try {
-    return readPendingProfileProjectMoveIntents(userDataPath).some(
+    return readPendingProfileFloorMoveIntents(userDataPath).some(
       (intent) => intent.sourceProfileId === profileId || intent.targetProfileId === profileId
     )
   } catch {
@@ -52,25 +52,23 @@ export function profileHasPendingProjectMove(profileId: string, userDataPath: st
   }
 }
 
-export function readPendingProfileProjectMoveIntents(
-  userDataPath: string
-): ProfileProjectMoveIntent[] {
+export function readPendingProfileFloorMoveIntents(userDataPath: string): ProfileFloorMoveIntent[] {
   const directory = getOrcaProfileMoveIntentDirectory(userDataPath)
   return existsSync(directory)
     ? readdirSync(directory)
         .filter((file) => INTENT_FILE_PATTERN.test(file))
-        .map((file) => readProfileProjectMoveIntent(join(directory, file)))
+        .map((file) => readProfileFloorMoveIntent(join(directory, file)))
     : []
 }
 
-export function profileProjectMoveIntentPath(userDataPath: string, intentId: string): string {
+export function profileFloorMoveIntentPath(userDataPath: string, intentId: string): string {
   if (!/^[0-9a-f-]{36}$/.test(intentId)) {
     throw new Error('Invalid profile move intent ID')
   }
   return join(getOrcaProfileMoveIntentDirectory(userDataPath), `${intentId}.json`)
 }
 
-function readProfileProjectMoveIntent(path: string): ProfileProjectMoveIntent {
+function readProfileFloorMoveIntent(path: string): ProfileFloorMoveIntent {
   let parsed: unknown
   try {
     parsed = JSON.parse(readFileSync(path, 'utf8'))
@@ -82,20 +80,20 @@ function readProfileProjectMoveIntent(path: string): ProfileProjectMoveIntent {
   if (!isRecord(parsed)) {
     throw new Error(`Profile move intent is malformed: ${path}`)
   }
-  validateProfileProjectMoveIntent(parsed)
+  validateProfileFloorMoveIntent(parsed)
   if (basename(path) !== `${parsed.id}.json`) {
     throw new Error(`Profile move intent ID does not match its file: ${path}`)
   }
   return parsed
 }
 
-export function validateProfileProjectMoveIntent(
+export function validateProfileFloorMoveIntent(
   value: unknown
-): asserts value is ProfileProjectMoveIntent {
+): asserts value is ProfileFloorMoveIntent {
   validateMoveIdentity(value)
   if (value.version === 2) {
-    validateProfileProjectDomainChanges(value.source)
-    validateProfileProjectDomainChanges(value.target)
+    validateProfileFloorDomainChanges(value.source)
+    validateProfileFloorDomainChanges(value.target)
     return
   }
   const intent = value
@@ -124,7 +122,7 @@ export function validateProfileProjectMoveIntent(
 
 function validateMoveIdentity(
   value: unknown
-): asserts value is ProfileProjectMoveIdentity & Record<string, unknown> {
+): asserts value is ProfileFloorMoveIdentity & Record<string, unknown> {
   if (
     !isRecord(value) ||
     typeof value.id !== 'string' ||

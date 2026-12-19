@@ -519,19 +519,19 @@
     "ko": "gh pr list --json number -q '.[0].number'"
   },
   "auto.components.automations.AutomationProjectCombobox.addProject": {
-    "ko": "프로젝트 추가"
+    "ko": "플로어 추가"
   },
   "auto.components.automations.AutomationProjectCombobox.adding": {
-    "ko": "프로젝트 추가 중..."
+    "ko": "플로어 추가 중..."
   },
   "auto.components.automations.AutomationProjectCombobox.chooseHost": {
     "ko": "자동화 호스트 선택"
   },
   "auto.components.automations.AutomationProjectCombobox.empty": {
-    "ko": "검색과 일치하는 프로젝트/폴더가 없습니다."
+    "ko": "검색과 일치하는 플로어/폴더가 없습니다."
   },
   "auto.components.automations.AutomationProjectCombobox.search": {
-    "ko": "프로젝트/폴더 검색..."
+    "ko": "플로어/폴더 검색..."
   },
   "auto.components.automations.AutomationRunHistory.8faaa00726": {
     "ko": "실행"
@@ -891,7 +891,7 @@
     "ko": "마일스톤"
   },
   "auto.components.feature.wall.FullDiskAccessSetupPrompt.0d6efe9cf4": {
-    "ko": "프로젝트나 워크트리가 보호된 폴더에 있는 경우 macOS에서 권장됩니다."
+    "ko": "플로어나 워크트리가 보호된 폴더에 있는 경우 macOS에서 권장됩니다."
   },
   "auto.components.feature.wall.ReviewNotesAnimatedVisual.1eee3a397e": {
     "ko": "src/server/migrate.ts (diff)"
@@ -1170,7 +1170,7 @@
     "ko": "최근"
   },
   "auto.components.new.workspace.ProjectCombobox.empty": {
-    "ko": "검색과 일치하는 프로젝트가 없습니다."
+    "ko": "검색과 일치하는 플로어가 없습니다."
   },
   "auto.components.new.workspace.ProjectCombobox.search": {
     "ko": "프로젝트 검색..."
@@ -1212,7 +1212,7 @@
     "ko": "중첩 저장소 스캔 한도"
   },
   "auto.components.repo.RepoCombobox.b4a235e886": {
-    "ko": "프로젝트 추가 중"
+    "ko": "플로어 추가 중"
   },
   "auto.components.repo.repo.icon.477b28c948": {
     "ko": "데이터베이스"
@@ -1653,22 +1653,22 @@
     "ko": "가능한 경우 리뷰 템플릿 사용"
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.defaultRuntime": {
-    "ko": "기본 프로젝트 런타임"
+    "ko": "기본 플로어 런타임"
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.distroRequired": {
-    "ko": "프로젝트가 WSL을 상속하려면 먼저 WSL 배포판을 선택하세요."
+    "ko": "플로어가 WSL을 상속하려면 먼저 WSL 배포판을 선택하세요."
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.selectDistro": {
     "ko": "배포판 선택"
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.windowsDescription": {
-    "ko": "프로젝트에서 재정의하지 않는 한 Windows를 상속합니다."
+    "ko": "플로어에서 재정의하지 않는 한 Windows를 상속합니다."
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslDescription": {
-    "ko": "프로젝트는 별도로 재정의하지 않는 한 WSL을 통해 {{value0}}을(를) 상속합니다."
+    "ko": "플로어는 별도로 재정의하지 않는 한 WSL을 통해 {{value0}}을(를) 상속합니다."
   },
   "auto.components.settings.DefaultWindowsProjectRuntimeSetting.wslUnavailable": {
-    "ko": "WSL을 사용할 수 없습니다. WSL을 상속하는 프로젝트는 복구가 필요합니다."
+    "ko": "WSL을 사용할 수 없습니다. WSL을 상속하는 플로어는 복구가 필요합니다."
   },
   "auto.components.settings.DevToolsPane.orcaCloudDescription": {
     "ko": "자사 클라우드 로그인의 개발자 전용 미리보기. 프로덕션에서는 숨겨집니다. 개발 환경에서는 ORCA_CLOUD_API_URL과 ORCA_CLOUD_CLIENT_ID가 설정되면 사이드바 계정 전환기에도 표시됩니다."
@@ -1755,7 +1755,7 @@
     "ko": "SSH 저장소는 원격 파일 시스템을 통해 읽힙니다. 스타터 생성은 워크스페이스 루트 구성으로 제한됩니다."
   },
   "auto.components.settings.MobileEmulatorExamples.4daa95f25a": {
-    "ko": "Orca CLI 스킬이 설치된 프로젝트의 Claude Code, Codex 또는 다른 에이전트에 이들 중 하나를 붙여넣으세요."
+    "ko": "Orca CLI 스킬이 설치된 플로어의 Claude Code, Codex 또는 다른 에이전트에 이들 중 하나를 붙여넣으세요."
   },
   "auto.components.settings.MobileEmulatorSettingsPane.a4f1c82d90": {
     "ko": "비활성화됨"
@@ -1785,37 +1785,37 @@
     "ko": "기본값({{value0}})"
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.distroMissing": {
-    "ko": "{{value0}}이(가) WSL에 설치되어 있지 않습니다. 설치된 배포판을 선택하거나 이 프로젝트를 Windows로 전환하세요."
+    "ko": "{{value0}}이(가) WSL에 설치되어 있지 않습니다. 설치된 배포판을 선택하거나 이 플로어를 Windows로 전환하세요."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.distroRequired": {
-    "ko": "WSL 배포판을 선택하거나 이 프로젝트를 Windows로 전환하세요."
+    "ko": "WSL 배포판을 선택하거나 이 플로어를 Windows로 전환하세요."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.inheritedWindows": {
-    "ko": "프로젝트 재정의가 없습니다. 일반 설정에서 Windows를 선택합니다."
+    "ko": "플로어 재정의가 없습니다. 일반 설정에서 Windows를 선택합니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.inheritedWsl": {
-    "ko": "프로젝트 재정의가 없습니다. 일반 설정에서 WSL을 통해 {{value0}}을(를) 선택합니다."
+    "ko": "플로어 재정의가 없습니다. 일반 설정에서 WSL을 통해 {{value0}}을(를) 선택합니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.pendingRuntimeChange": {
-    "ko": "런타임 변경이 대기 중입니다. 적용한 뒤 새 프로젝트 작업은 선택한 런타임을 사용합니다."
+    "ko": "런타임 변경이 대기 중입니다. 적용한 뒤 새 플로어 작업은 선택한 런타임을 사용합니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.projectRuntime": {
-    "ko": "프로젝트 런타임"
+    "ko": "플로어 런타임"
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.projectWindows": {
-    "ko": "이 프로젝트는 Windows에서 실행됩니다."
+    "ko": "이 플로어는 Windows에서 실행됩니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.projectWsl": {
-    "ko": "이 프로젝트는 WSL을 통해 {{value0}}에서 실행됩니다."
+    "ko": "이 플로어는 WSL을 통해 {{value0}}에서 실행됩니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.runtimeChangeHelp": {
-    "ko": "런타임 변경은 이 프로젝트의 새 터미널, 에이전트 확인 및 스킬 탐색에 적용됩니다. 기존 터미널은 현재 런타임을 유지합니다."
+    "ko": "런타임 변경은 이 플로어의 새 터미널, 에이전트 확인 및 스킬 탐색에 적용됩니다. 기존 터미널은 현재 런타임을 유지합니다."
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.selectDistro": {
     "ko": "배포판 선택"
   },
   "auto.components.settings.ProjectWindowsRuntimeSetting.wslUnavailable": {
-    "ko": "WSL을 사용할 수 없습니다. 이 프로젝트를 Windows로 전환하거나 WSL을 복구하세요."
+    "ko": "WSL을 사용할 수 없습니다. 이 플로어를 Windows로 전환하거나 WSL을 복구하세요."
   },
   "auto.components.settings.ProviderHostScopeControl.change_host": {
     "ko": "원격 서버 열기"
@@ -1884,13 +1884,13 @@
     "ko": "호스트 기능 확인 중"
   },
   "auto.components.settings.RepositoryPane.hostSetupMissingCapability": {
-    "ko": "프로젝트를 설정하려면 이 호스트의 Orca를 업데이트하세요."
+    "ko": "플로어를 설정하려면 이 호스트의 Orca를 업데이트하세요."
   },
   "auto.components.settings.RepositoryPane.projectRuntime": {
     "ko": "프로젝트 런타임"
   },
   "auto.components.settings.RepositoryPane.projectRuntimeDescription": {
-    "ko": "이 프로젝트를 Windows에서 실행할지 WSL에서 실행할지 선택합니다."
+    "ko": "이 플로어를 Windows에서 실행할지 WSL에서 실행할지 선택합니다."
   },
   "auto.components.settings.RepositoryPane.settingUpHost": {
     "ko": "가져오는 중..."
@@ -1920,7 +1920,7 @@
     "ko": "전역 터미널, 브라우저, Markdown 탭."
   },
   "auto.components.settings.Settings.6742c7932c": {
-    "ko": "전역 또는 프로젝트별로 적용되는 저장된 터미널 명령입니다."
+    "ko": "전역 또는 플로어별로 적용되는 저장된 터미널 명령입니다."
   },
   "auto.components.settings.Settings.7210ac09c4": {
     "ko": "에이전트 활동과 터미널 이벤트에 대한 네이티브 데스크톱 알림입니다."
@@ -2415,7 +2415,7 @@
     "ko": "Whisper"
   },
   "auto.components.settings.developer.permissions.search.05ab708ee5": {
-    "ko": "보호된 프로젝트 및 워크트리 파일 액세스를 위해 macOS 개인정보 보호 창을 엽니다."
+    "ko": "보호된 플로어 및 워크트리 파일 액세스를 위해 macOS 개인정보 보호 창을 엽니다."
   },
   "auto.components.settings.developer.permissions.search.2270ccff3f": {
     "ko": "개인정보 보호"
@@ -2502,7 +2502,7 @@
     "ko": "기본 프로젝트 런타임"
   },
   "auto.components.settings.general.search.defaultProjectRuntimeDescription": {
-    "ko": "로컬 Windows 프로젝트가 상속할 런타임을 선택합니다."
+    "ko": "로컬 Windows 플로어가 상속할 런타임을 선택합니다."
   },
   "auto.components.settings.general.search.e1ee631696": {
     "ko": "편집기"
@@ -2760,7 +2760,7 @@
     "ko": "프로젝트 런타임"
   },
   "auto.components.settings.repository.search.projectRuntimeDescription": {
-    "ko": "이 프로젝트를 Windows에서 실행할지 WSL에서 실행할지 선택합니다."
+    "ko": "이 플로어를 Windows에서 실행할지 WSL에서 실행할지 선택합니다."
   },
   "auto.components.settings.runtime.environments.search.09568ccc65": {
     "ko": "서버"
@@ -2790,7 +2790,7 @@
     "ko": "호스트 재정의"
   },
   "auto.components.settings.settingOwnership.projectOnThisHost": {
-    "ko": "이 호스트의 프로젝트"
+    "ko": "이 호스트의 플로어"
   },
   "auto.components.settings.settingOwnership.providerAccounts": {
     "ko": "자격 증명과 계정 확인은 공급자 연동을 소유한 로컬 클라이언트 또는 선택한 원격 서버에 속합니다."
@@ -2799,7 +2799,7 @@
     "ko": "공급자 호스트"
   },
   "auto.components.settings.settingOwnership.repositorySourceControlAi": {
-    "ko": "이 재정의는 이 프로젝트 설정에 적용되며, 사용자 지정하기 전까지 클라이언트의 소스 제어 AI 기본값을 상속합니다."
+    "ko": "이 재정의는 이 플로어 설정에 적용되며, 사용자 지정하기 전까지 클라이언트의 소스 제어 AI 기본값을 상속합니다."
   },
   "auto.components.settings.settingOwnership.sourceControlAiDefaults": {
     "ko": "레시피, 프롬프트, 호스팅 리뷰 기본값은 이 클라이언트에서 공유됩니다. 모델 선택과 탐색은 에이전트가 실행되는 호스트 범위에 유지됩니다."
@@ -3243,7 +3243,7 @@
     "ko": "{{value0}} 연결이 끊어졌습니다."
   },
   "auto.components.sidebar.AddRepoServerStartStep.3d0c035483": {
-    "ko": "호스트 프로젝트 열기"
+    "ko": "호스트 플로어 열기"
   },
   "auto.components.sidebar.AddRepoServerStartStep.423b5d3d31": {
     "ko": "선택한 호스트에 이미 있는 Git 저장소 또는 폴더를 추가하세요."
@@ -3252,7 +3252,7 @@
     "ko": "한 번에 여러 저장소를 가져오고 싶으신가요? 상위 폴더로 이동하세요."
   },
   "auto.components.sidebar.AddRepoServerStartStep.8efa930eb5": {
-    "ko": "선택한 호스트에서 다른 프로젝트를 추가하세요."
+    "ko": "선택한 호스트에서 다른 플로어를 추가하세요."
   },
   "auto.components.sidebar.AddRepoServerStartStep.a2ea37d549": {
     "ko": "원격 Git 저장소"
@@ -3354,7 +3354,7 @@
     "ko": "워크트리 만들기 취소"
   },
   "auto.components.sidebar.RemoteFileBrowser.971d85cc84": {
-    "ko": "이 호스트에서 프로젝트로 열립니다 · {{value0}}"
+    "ko": "이 호스트에서 플로어로 열립니다 · {{value0}}"
   },
   "auto.components.sidebar.RemoveFolderDialog.e62415c3d0": {
     "ko": "다음 항목만 제거합니다"
@@ -3387,10 +3387,10 @@
     "ko": "호스트"
   },
   "auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectRuntimeHost": {
-    "ko": "프로젝트 서버"
+    "ko": "플로어 서버"
   },
   "auto.components.sidebar.SidebarWorkspaceOptionsMenu.projectSshHost": {
-    "ko": "프로젝트 SSH"
+    "ko": "플로어 SSH"
   },
   "auto.components.sidebar.SshDisconnectedDialog.authFailed": {
     "ko": "원격 호스트 인증에 실패했습니다."
@@ -3435,13 +3435,13 @@
     "ko": "읽음으로 표시"
   },
   "auto.components.sidebar.WorktreeList.2ef41bf9a7": {
-    "ko": "프로젝트 작업"
+    "ko": "플로어 작업"
   },
   "auto.components.sidebar.WorktreeList.7a8b9c0d1e": {
     "ko": "업데이트 필요"
   },
   "auto.components.sidebar.WorktreeList.b667b59632": {
-    "ko": "일부 프로젝트를 Orca에서 제거하지 못했습니다."
+    "ko": "일부 플로어를 Orca에서 제거하지 못했습니다."
   },
   "auto.components.sidebar.WorktreeList.bfbedc547b": {
     "ko": "워크트리"
@@ -3453,7 +3453,7 @@
     "ko": "그룹을 삭제하지 못했습니다."
   },
   "auto.components.sidebar.WorktreeList.groupDeleteFailedDesc": {
-    "ko": "그룹을 삭제하는 중 문제가 발생했습니다. 제거된 프로젝트는 없습니다."
+    "ko": "그룹을 삭제하는 중 문제가 발생했습니다. 제거된 플로어는 없습니다."
   },
   "auto.components.sidebar.WorktreeList.hostAuthNeeded": {
     "ko": "인증 필요"
@@ -3477,7 +3477,7 @@
     "ko": "이 워크스페이스는 Git에 의해 잠겨 있습니다. Git 보고: {{value0}}. 저장소에서 git worktree unlock <worktree-path>을 실행한 후 삭제를 다시 시도하세요."
   },
   "auto.components.sidebar.sidebar.project.drop.740e8d0d46": {
-    "ko": "서버 경로는 프로젝트 추가를 사용하세요"
+    "ko": "서버 경로는 플로어 추가를 사용하세요"
   },
   "auto.components.sidebar.sidebarHostOptions.3e102f111c": {
     "ko": "모든 호스트"
@@ -3486,7 +3486,7 @@
     "ko": "호스트 {{value0}}개"
   },
   "auto.components.sidebar.useAddRepoLocalFolderFlow.7ab10e4974": {
-    "ko": "원격 호스트에서 프로젝트를 추가하려면 호스트 경로를 사용하세요."
+    "ko": "원격 호스트에서 플로어를 추가하려면 호스트 경로를 사용하세요."
   },
   "auto.components.sidebar.workspace.status.1a9383112b": {
     "ko": "Conductor 진행"
@@ -3816,19 +3816,19 @@
     "ko": "세션이 대기열에 추가됨"
   },
   "auto.components.task.project.source.combobox.allProjects": {
-    "ko": "모든 프로젝트"
+    "ko": "모든 플로어"
   },
   "auto.components.task.project.source.combobox.hostCount": {
     "ko": "호스트 {{value0}}개"
   },
   "auto.components.task.project.source.combobox.noMatches": {
-    "ko": "검색과 일치하는 프로젝트가 없습니다."
+    "ko": "검색과 일치하는 플로어가 없습니다."
   },
   "auto.components.task.project.source.combobox.noProjects": {
-    "ko": "프로젝트 없음"
+    "ko": "플로어 없음"
   },
   "auto.components.task.project.source.combobox.searchProjects": {
-    "ko": "프로젝트 검색..."
+    "ko": "플로어 검색..."
   },
   "auto.components.taskPageEmptyState.changeQueryDescription": {
     "ko": "쿼리를 변경하거나 지우세요."
@@ -3852,10 +3852,10 @@
     "ko": "일치하는 GitHub 작업 없음"
   },
   "auto.components.taskPageEmptyState.noProjectSourcesDescription": {
-    "ko": "Orca가 어느 호스트/계정에서 작업을 가져올지 알 수 있도록 프로젝트 소스를 하나 이상 선택하세요."
+    "ko": "Orca가 어느 호스트/계정에서 작업을 가져올지 알 수 있도록 플로어 소스를 하나 이상 선택하세요."
   },
   "auto.components.taskPageEmptyState.noProjectSourcesTitle": {
-    "ko": "선택한 프로젝트 소스 없음"
+    "ko": "선택한 플로어 소스 없음"
   },
   "auto.components.taskSourceContextSummary.reconnectOrUpdateTitle": {
     "ko": "이 소스를 불러오려면 {{value0}}을(를) 다시 연결하거나 업데이트하세요."
@@ -3900,7 +3900,7 @@
     "ko": "대상 워크스페이스가 이 자동화 실행 대상과 다른 호스트에 있습니다."
   },
   "auto.hooks.useComposerState.3db83fc58a": {
-    "ko": "이 호스트에 첨부 파일에 사용할 수 있는 프로젝트 경로가 없습니다."
+    "ko": "이 호스트에 첨부 파일에 사용할 수 있는 플로어 경로가 없습니다."
   },
   "auto.hooks.useSettingsNavigationMetadata.31e57d1c70": {
     "ko": "SSH를 통해 기존 머신의 파일, 터미널, Git, 워크스페이스를 사용합니다."
@@ -3921,16 +3921,16 @@
     "ko": "사람 댓글이 없습니다."
   },
   "auto.lib.projectSkillRuntime.distroMissing": {
-    "ko": "선택한 WSL 배포판을 사용할 수 없습니다. 사용 가능한 배포판을 선택하거나 이 프로젝트를 Windows로 전환하세요."
+    "ko": "선택한 WSL 배포판을 사용할 수 없습니다. 사용 가능한 배포판을 선택하거나 이 플로어를 Windows로 전환하세요."
   },
   "auto.lib.projectSkillRuntime.distroRequired": {
-    "ko": "이 스킬을 설치하기 전에 프로젝트의 WSL 배포판을 선택하세요."
+    "ko": "이 스킬을 설치하기 전에 플로어의 WSL 배포판을 선택하세요."
   },
   "auto.lib.projectSkillRuntime.wslDefault": {
     "ko": "WSL 기본값"
   },
   "auto.lib.projectSkillRuntime.wslUnavailable": {
-    "ko": "이 스킬을 설치하려면 프로젝트 런타임에 WSL이 필요합니다."
+    "ko": "이 스킬을 설치하려면 플로어 런타임에 WSL이 필요합니다."
   },
   "auto.lib.sidebarWorktreeActivation.wakeEphemeralVmFailed": {
     "ko": "임시 VM 워크스페이스 활성화 실패"
@@ -3951,7 +3951,7 @@
     "ko": "더 새로운 요청이 있어 Jira 연결 요청을 건너뛰었습니다."
   },
   "auto.store.slices.repos.e649269645": {
-    "ko": "선택한 호스트에 경로를 입력하려면 프로젝트 추가를 사용하세요."
+    "ko": "선택한 호스트에 경로를 입력하려면 플로어 추가를 사용하세요."
   },
   "auto.web.WebConnect.4a4c017be1": {
     "ko": "엔드포인트:"
@@ -4926,7 +4926,7 @@
     "ko": "저장소"
   },
   "auto.components.settings.quick.commands.search.d691c4e8d8": {
-    "ko": "전역적으로 또는 특정 프로젝트로 범위가 지정된 모든 터미널에서 실행할 수 있는 저장된 터미널 명령입니다."
+    "ko": "전역적으로 또는 특정 플로어로 범위가 지정된 모든 터미널에서 실행할 수 있는 저장된 터미널 명령입니다."
   },
   "auto.components.settings.QuickCommandsToolbar.searchLabel": {
     "ko": "명령 검색"
@@ -5097,7 +5097,7 @@
     "ko": "삭제 명령 없음"
   },
   "auto.components.settings.RuntimeEnvironmentsPane.b2290ed203": {
-    "ko": "Orca가 이 호스트로 포커스를 옮기고 해당 프로젝트를 불러옵니다. 다른 호스트의 기존 터미널과 브라우저 탭은 계속 유지됩니다."
+    "ko": "Orca가 이 호스트로 포커스를 옮기고 해당 플로어를 불러옵니다. 다른 호스트의 기존 터미널과 브라우저 탭은 계속 유지됩니다."
   },
   "auto.components.settings.RuntimeEnvironmentsPane.updateServer": {
     "ko": "업데이트"

@@ -1,4 +1,4 @@
-import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
@@ -11,24 +11,24 @@ import { normalizeRuntimePathForComparison } from '../../../../../shared/file-ac
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import type { ProjectGroupingModel } from '../../../../../shared/sidebar-list/sections/project-section-grouping'
 
-export type SettingsProject = {
-  project: Project
-  setups: ProjectHostSetup[]
+export type SettingsFloor = {
+  project: Floor
+  setups: FloorHostSetup[]
   representativeRepoId: string
   selectionKey: string
 }
 
-function getCheckoutSelectionKey(projectId: string, repoId: string): string {
-  return `${projectId}::setup:${repoId}`
+function getCheckoutSelectionKey(floorId: string, repoId: string): string {
+  return `${floorId}::setup:${repoId}`
 }
 
 /** Carry the latest explicit host pick across split/unsplit selection keys while that host remains present. */
 export function getSettingsEntryHostSelection(
-  settingsProject: SettingsProject,
+  settingsFloor: SettingsFloor,
   hostSelection: Readonly<Record<string, ExecutionHostId>>,
   setupSelection: Readonly<Record<string, string>>
 ): { hostId: ExecutionHostId | undefined; setupId: string | undefined } {
-  const { selectionKey, setups } = settingsProject
+  const { selectionKey, setups } = settingsFloor
   const keys = new Set([
     selectionKey,
     ...setups.map((setup) => getCheckoutSelectionKey(selectionKey, setup.repoId))
@@ -52,12 +52,10 @@ export function getSettingsEntryHostSelection(
   return { hostId: undefined, setupId: undefined }
 }
 
-export type SettingsProjectRemovalScope = 'project' | 'checkout'
+export type SettingsFloorRemovalScope = 'project' | 'checkout'
 
 /** Prefer local, then lowest repo ID, to keep navigation and pane identity stable until that repo is removed. */
-export function getSettingsProjectRepresentativeRepoId(
-  setups: readonly ProjectHostSetup[]
-): string {
+export function getSettingsFloorRepresentativeRepoId(setups: readonly FloorHostSetup[]): string {
   const localSetup = setups.find(
     (setup) => setup.hostId === LOCAL_EXECUTION_HOST_ID && setup.repoId.trim().length > 0
   )
@@ -74,10 +72,10 @@ export function getSettingsProjectRepresentativeRepoId(
   return lowest
 }
 
-export function buildSettingsProjectList(
+export function buildSettingsFloorList(
   repos: readonly Repo[],
-  projectGrouping?: ProjectGroupingModel
-): SettingsProject[] {
+  floorGrouping?: ProjectGroupingModel
+): SettingsFloor[] {
   const projection = projectHostSetupProjectionFromRepos(
     // Folders keep their own identity even if a former Git registration left metadata behind.
     repos.map((repo) =>
@@ -86,44 +84,44 @@ export function buildSettingsProjectList(
         : repo
     )
   )
-  const projectById = new Map(projection.projects.map((project) => [project.id, project]))
+  const floorById = new Map(projection.projects.map((floor) => [floor.id, floor]))
   const suppliedSetupByCheckout = new Map(
-    projectGrouping?.projectHostSetups.map((setup) => [getSettingsSetupCheckoutKey(setup), setup])
+    floorGrouping?.projectHostSetups.map((setup) => [getSettingsSetupCheckoutKey(setup), setup])
   )
   // Index once per refresh to avoid quadratic scans across projects.
-  const entriesByKey = new Map<string, Omit<SettingsProject, 'representativeRepoId'>>()
+  const entriesByKey = new Map<string, Omit<SettingsFloor, 'representativeRepoId'>>()
   for (const derivedSetup of projection.setups) {
     const setup =
       suppliedSetupByCheckout.get(getSettingsSetupCheckoutKey(derivedSetup)) ?? derivedSetup
-    const project = projectById.get(derivedSetup.projectId)
-    if (!project) {
+    const floor = floorById.get(derivedSetup.projectId)
+    if (!floor) {
       continue
     }
-    const key = project.id
+    const key = floor.id
     const entry = entriesByKey.get(key)
     if (entry) {
       entry.setups.push(setup)
     } else {
       entriesByKey.set(key, {
         selectionKey: key,
-        project,
+        project: floor,
         setups: [setup]
       })
     }
   }
   return [...entriesByKey.values()].map((entry) => ({
     ...entry,
-    representativeRepoId: getSettingsProjectRepresentativeRepoId(entry.setups)
+    representativeRepoId: getSettingsFloorRepresentativeRepoId(entry.setups)
   }))
 }
 
-export function getSettingsSetupCheckoutKey(setup: ProjectHostSetup): string {
+export function getSettingsSetupCheckoutKey(setup: FloorHostSetup): string {
   return `${getRepoHostIdentityForParts(setup.repoId, setup.hostId)}\0${normalizeRuntimePathForComparison(setup.path.trim())}`
 }
 
 /** Validate saved host selection against live setups; fall back to local, ready, then first. */
-export function resolveEffectiveProjectHost(
-  setups: readonly ProjectHostSetup[],
+export function resolveEffectiveFloorHost(
+  setups: readonly FloorHostSetup[],
   selectedHostId: ExecutionHostId | undefined
 ): ExecutionHostId | undefined {
   if (setups.length === 0) {
@@ -141,14 +139,12 @@ export function resolveEffectiveProjectHost(
 }
 
 /** Map host repo IDs to collapsed panes for repository deep links. */
-export function buildRepoIdToRepresentative(
-  projects: readonly SettingsProject[]
-): Map<string, string> {
+export function buildRepoIdToRepresentative(floors: readonly SettingsFloor[]): Map<string, string> {
   const map = new Map<string, string>()
-  for (const settingsProject of projects) {
-    for (const setup of settingsProject.setups) {
+  for (const settingsFloor of floors) {
+    for (const setup of settingsFloor.setups) {
       if (setup.repoId.trim().length > 0) {
-        map.set(setup.repoId, settingsProject.representativeRepoId)
+        map.set(setup.repoId, settingsFloor.representativeRepoId)
       }
     }
   }
@@ -156,7 +152,7 @@ export function buildRepoIdToRepresentative(
 }
 
 /** Which entry, host and setup row a Settings deep link opens. */
-export type SettingsProjectHostSelection = {
+export type SettingsFloorHostSelection = {
   selectionKey: string
   hostId: ExecutionHostId
   setupId: string
@@ -164,14 +160,14 @@ export type SettingsProjectHostSelection = {
 
 /** Resolve deep links to their exact setup: one host can own several (e.g. Windows + WSL clones). */
 export function buildRepoIdToHostSelection(
-  projects: readonly SettingsProject[]
-): Map<string, SettingsProjectHostSelection> {
-  const map = new Map<string, SettingsProjectHostSelection>()
-  for (const settingsProject of projects) {
-    for (const setup of settingsProject.setups) {
+  floors: readonly SettingsFloor[]
+): Map<string, SettingsFloorHostSelection> {
+  const map = new Map<string, SettingsFloorHostSelection>()
+  for (const settingsFloor of floors) {
+    for (const setup of settingsFloor.setups) {
       if (setup.repoId.trim().length > 0 && !map.has(setup.repoId)) {
         map.set(setup.repoId, {
-          selectionKey: settingsProject.selectionKey,
+          selectionKey: settingsFloor.selectionKey,
           hostId: setup.hostId,
           setupId: setup.id
         })
@@ -182,16 +178,16 @@ export function buildRepoIdToHostSelection(
 }
 
 export function getSettingsTargetHostSelection(
-  projects: readonly SettingsProject[],
+  floors: readonly SettingsFloor[],
   repoId: string,
   hostId: ExecutionHostId
-): SettingsProjectHostSelection | null {
-  for (const settingsProject of projects) {
-    const setup = settingsProject.setups.find(
+): SettingsFloorHostSelection | null {
+  for (const settingsFloor of floors) {
+    const setup = settingsFloor.setups.find(
       (candidate) => candidate.repoId === repoId && candidate.hostId === hostId
     )
     if (setup) {
-      return { selectionKey: settingsProject.selectionKey, hostId, setupId: setup.id }
+      return { selectionKey: settingsFloor.selectionKey, hostId, setupId: setup.id }
     }
   }
   return null
@@ -221,9 +217,9 @@ export function resolveSettingsTargetRepoId(
 }
 
 /** Remove sequentially to avoid interleaved teardown/projection updates; planned hosts have no repo to remove. */
-export async function removeSettingsProjectFromAllHosts(
-  setups: readonly ProjectHostSetup[],
-  removeProject: (
+export async function removeSettingsFloorFromAllHosts(
+  setups: readonly FloorHostSetup[],
+  removeFloor: (
     repoId: string,
     options: { hostId: ExecutionHostId; errorFeedback?: 'toast' | 'silent' }
   ) => Promise<void>
@@ -231,20 +227,20 @@ export async function removeSettingsProjectFromAllHosts(
   for (const setup of setups) {
     if (setup.repoId.trim().length > 0) {
       // Surface failures from user-initiated removal.
-      await removeProject(setup.repoId, { hostId: setup.hostId, errorFeedback: 'toast' })
+      await removeFloor(setup.repoId, { hostId: setup.hostId, errorFeedback: 'toast' })
     }
   }
 }
 
 /** Keep pane rendering and hook loading on the same repo ID and host, including same-ID self-pairs. */
-export function getSettingsProjectHostRepo(
-  settingsProject: SettingsProject,
+export function getSettingsFloorHostRepo(
+  settingsFloor: SettingsFloor,
   repos: readonly Repo[],
   selectedHostId: ExecutionHostId | undefined,
   selectedSetupId?: string
 ): Repo | undefined {
-  const effectiveSetup = getSettingsProjectSelectedSetup(
-    settingsProject.setups,
+  const effectiveSetup = getSettingsFloorSelectedSetup(
+    settingsFloor.setups,
     selectedHostId,
     selectedSetupId
   )
@@ -257,16 +253,16 @@ export function getSettingsProjectHostRepo(
         repo.id === effectiveSetup.repoId && getRepoExecutionHostId(repo) === effectiveSetup.hostId
     ) ??
     repos.find((repo) => repo.id === effectiveSetup.repoId) ??
-    repos.find((repo) => repo.id === settingsProject.representativeRepoId)
+    repos.find((repo) => repo.id === settingsFloor.representativeRepoId)
   )
 }
 
-export function getSettingsProjectSelectedSetup(
-  setups: readonly ProjectHostSetup[],
+export function getSettingsFloorSelectedSetup(
+  setups: readonly FloorHostSetup[],
   selectedHostId: ExecutionHostId | undefined,
   selectedSetupId: string | undefined
-): ProjectHostSetup | undefined {
-  const effectiveHostId = resolveEffectiveProjectHost(setups, selectedHostId)
+): FloorHostSetup | undefined {
+  const effectiveHostId = resolveEffectiveFloorHost(setups, selectedHostId)
   return (
     setups.find((setup) => setup.id === selectedSetupId && setup.hostId === effectiveHostId) ??
     setups.find((setup) => setup.hostId === effectiveHostId)

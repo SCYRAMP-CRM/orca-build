@@ -1,4 +1,5 @@
 import type { Bot } from '../bot-types'
+import { botSatelliteOwner } from './bot-homes'
 import { folderWorkspaceKey, parseWorkspaceKey } from '../workspace/identity/workspace-scope'
 
 const immutableBotSnapshots = new WeakSet<object>()
@@ -116,10 +117,19 @@ export function createBotLookupIndex<B extends Pick<Bot, 'id' | 'folderWorkspace
     return cached
   }
 
-  const byHome = (workspaceId: string | null | undefined): B | null =>
-    workspaceId && parseWorkspaceKey(workspaceId)?.type === 'folder'
-      ? (currentIndex().byHome.get(workspaceId) ?? null)
-      : null
+  const byHome = (workspaceId: string | null | undefined): B | null => {
+    if (!workspaceId || parseWorkspaceKey(workspaceId)?.type !== 'folder') {
+      return null
+    }
+    const index = currentIndex()
+    const home = index.byHome.get(workspaceId)
+    if (home) {
+      return home
+    }
+    // New satellites arrive after the immutable bot snapshot has been indexed.
+    const owner = botSatelliteOwner(workspaceId)
+    return owner ? (index.byId.get(owner) ?? null) : null
+  }
 
   return {
     byId: (botId) => currentIndex().byId.get(botId),

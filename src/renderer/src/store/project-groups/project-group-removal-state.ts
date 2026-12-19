@@ -1,7 +1,7 @@
 import { projectGroupHookTrustKey } from '../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { AppState } from '../types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
-import { getProjectGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
+import { getFloorGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
@@ -12,7 +12,7 @@ import '../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
 
 // Why: a group id can exist on several hosts; only the deleted owner's rows may be cascaded away.
-export function applyProjectGroupDeleteCascade(
+export function applyFloorGroupDeleteCascade(
   state: Pick<RepoSlice, 'projectGroups' | 'folderWorkspaces' | 'repos'> &
     Partial<Pick<AppState, 'trustedOrcaHooks'>>,
   groupId: string,
@@ -24,8 +24,8 @@ export function applyProjectGroupDeleteCascade(
   const ownerGroups = state.projectGroups.filter((group) =>
     ownsRowHost(getRepoExecutionHostId(group))
   )
-  const deletedGroupIds = getProjectGroupSubtreeIds(ownerGroups, groupId)
-  const isDeletedGroup = (group: ProjectGroup): boolean =>
+  const deletedGroupIds = getFloorGroupSubtreeIds(ownerGroups, groupId)
+  const isDeletedGroup = (group: FloorGroup): boolean =>
     deletedGroupIds.has(group.id) && ownsRowHost(getRepoExecutionHostId(group))
   const removedTrustKeys = new Set(
     state.projectGroups.filter(isDeletedGroup).map(projectGroupHookTrustKey)

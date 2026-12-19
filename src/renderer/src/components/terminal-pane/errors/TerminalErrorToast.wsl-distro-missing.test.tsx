@@ -29,11 +29,11 @@ function refusal(source: 'project-override' | 'global-default'): string {
 }
 
 const NOT_INSTALLED =
-  'Ubuntu is not installed in WSL. Choose an installed distro or switch this project to Windows.'
-const FOLLOWS_DEFAULT = 'This project follows the default in Settings > Project Runtime.'
-const SHARE_STEPS = 'reinstall or import it, or remove the project from Orca'
+  'Ubuntu is not installed in WSL. Choose an installed distro or switch this floor to Windows.'
+const FOLLOWS_DEFAULT = 'This floor follows the default in Settings > Floor Runtime.'
+const SHARE_STEPS = 'reinstall or import it, or remove the floor from Orca'
 
-it('gives a project override the setting copy, without share steps or an issue link', () => {
+it('gives a floor override the setting copy, without share steps or an issue link', () => {
   const text = renderToast(refusal('project-override'))
   expect(text).toContain(NOT_INSTALLED)
   expect(text).not.toContain(FOLLOWS_DEFAULT)
@@ -49,7 +49,7 @@ it('names the global default as the setting to change', () => {
   expect(screen.queryByText('file an issue')).toBeNull()
 })
 
-it('adds reinstall-or-remove steps for a project opened from that distro share', () => {
+it('adds reinstall-or-remove steps for a floor opened from that distro share', () => {
   const text = renderToast(refusal('project-override'), 'Ubuntu')
   expect(text).toContain(NOT_INSTALLED)
   expect(text).toContain(SHARE_STEPS)
@@ -59,7 +59,7 @@ it('explains the bare code from an older host', () => {
   const text = renderToast(
     'Project runtime requires repair before terminal spawn: wsl-distro-missing'
   )
-  expect(text).toContain("This project's WSL distro is not installed.")
+  expect(text).toContain("This floor's WSL distro is not installed.")
   expect(text).not.toContain('wsl-distro-missing')
   expect(screen.queryByText('file an issue')).toBeNull()
 })

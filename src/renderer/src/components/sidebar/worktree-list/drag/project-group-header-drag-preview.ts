@@ -1,9 +1,9 @@
-import type { ProjectGroupHeaderDragSession } from './project-group-header-drag-contract'
+import type { FloorGroupHeaderDragSession } from './project-group-header-drag-contract'
 
 /** With a floating preview, slides the other rows open at the drop slot, as a workspace drag does, with the line in the gap. */
 export function shiftHeaderDrop(
   floatingPreview: boolean,
-  session: ProjectGroupHeaderDragSession | null,
+  session: FloorGroupHeaderDragSession | null,
   drop: { dropIndex: number; dropIndicatorY: number }
 ): { dropIndex: number; dropIndicatorY: number; previewOffsetsById?: ReadonlyMap<string, number> } {
   if (!floatingPreview || !session) {

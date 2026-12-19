@@ -22,12 +22,12 @@ function copyFor(code: BotShareErrorCode): string {
     case BOT_SHARE_ERRORS.expired:
       return translate(
         'bots.share.error.expired',
-        'This share preview expired. Open Share bot again.'
+        'This share preview expired. Open Share agent again.'
       )
     case BOT_SHARE_ERRORS.prepareAgain:
       return translate(
         'bots.share.error.prepareAgain',
-        'This bot was shared from another window meanwhile. Open Share bot again.'
+        'This agent was shared from another window meanwhile. Open Share agent again.'
       )
     case BOT_SHARE_ERRORS.stopped:
       return translate(
@@ -37,19 +37,22 @@ function copyFor(code: BotShareErrorCode): string {
     case BOT_SHARE_ERRORS.moved:
       return translate(
         'bots.share.error.moved',
-        'This link was updated somewhere else. Open Share bot again to see it.'
+        'This link was updated somewhere else. Open Share agent again to see it.'
       )
     case BOT_SHARE_ERRORS.unavailable:
-      return translate('bots.share.error.unavailable', "Orca Cloud doesn't accept bot shares yet.")
+      return translate(
+        'bots.share.error.unavailable',
+        "Orca Cloud doesn't accept agent shares yet."
+      )
     case BOT_SHARE_ERRORS.avatarRefused:
       return translate(
         'bots.share.error.avatarRefused',
-        "Orca Cloud refused the bot's picture. Pick another picture, then try again."
+        "Orca Cloud refused the agent's picture. Pick another picture, then try again."
       )
     case BOT_SHARE_ERRORS.tooLarge:
       return translate(
         'bots.share.error.tooLarge',
-        'This bot is too large to share. Leave out some memory or skills, then try again.'
+        'This agent is too large to share. Leave out some memory or skills, then try again.'
       )
     case BOT_SHARE_ERRORS.signIn:
       return translate('bots.share.signIn', 'Sign in to Orca to share.')

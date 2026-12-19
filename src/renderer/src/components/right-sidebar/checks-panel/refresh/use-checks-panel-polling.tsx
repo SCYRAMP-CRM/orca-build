@@ -188,14 +188,14 @@ export function useChecksPanelPolling(model: ChecksPanelPollingInput) {
     async ({
       mrNumberOverride,
       headShaOverride,
-      projectRefOverride,
+      floorRefOverride,
       commitAsCurrent = false,
       isRequestCurrent,
       background = false
     }: {
       mrNumberOverride?: number | null
       headShaOverride?: string | null
-      projectRefOverride?: GitLabProjectRef
+      floorRefOverride?: GitLabProjectRef
       commitAsCurrent?: boolean
       isRequestCurrent?: () => boolean
       /** A poll or tab entry: refused rather than booting a stopped WSL distro. */
@@ -221,8 +221,8 @@ export function useChecksPanelPolling(model: ChecksPanelPollingInput) {
       } = modelRef.current
       const targetMRNumber = mrNumberOverride ?? activeGitLabReview?.number ?? null
       // Why: the project must belong to the same review as the iid; a missing one stays out of the payload.
-      const targetProjectRef =
-        mrNumberOverride == null ? activeGitLabReview?.gitlabProject : projectRefOverride
+      const targetFloorRef =
+        mrNumberOverride == null ? activeGitLabReview?.gitlabProject : floorRefOverride
       const targetHeadSha =
         headShaOverride === undefined ? (activeGitLabReview?.headSha ?? null) : headShaOverride
       if (!repo || !targetMRNumber) {
@@ -233,7 +233,7 @@ export function useChecksPanelPolling(model: ChecksPanelPollingInput) {
         branch,
         'gitlab',
         targetMRNumber,
-        targetProjectRef,
+        targetFloorRef,
         targetHeadSha
       )
       // Without commitAsCurrent the caller only reads for the selected review; skip a target the panel doesn't own.
@@ -272,7 +272,7 @@ export function useChecksPanelPolling(model: ChecksPanelPollingInput) {
               repoId: repo.id,
               iid: targetMRNumber,
               repoOwnerExecutionHostId: forgeOwnerHostIdForWorkspace(repo, activeWorktree),
-              projectRef: targetProjectRef,
+              projectRef: targetFloorRef,
               background
             })
             if (isRequestCurrent?.() === false || !isCurrentAsyncResult(requestKey)) {

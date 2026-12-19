@@ -20,8 +20,8 @@ export function WslMoveHostRowOffer({ distro }: { distro: string }): React.JSX.E
       <span className="min-w-0 flex-1 text-muted-foreground">
         {t(
           'wslMove.entry.hostRowOffer',
-          "{{count}} projects open this distro's files from Windows.",
-          { count, defaultValue_one: "{{count}} project opens this distro's files from Windows." }
+          "{{count}} floors open this distro's files from Windows.",
+          { count, defaultValue_one: "{{count}} floor opens this distro's files from Windows." }
         )}
       </span>
       <Button
@@ -30,7 +30,7 @@ export function WslMoveHostRowOffer({ distro }: { distro: string }): React.JSX.E
         variant="outline"
         onClick={() => openWslMoveDialogFor(distro)}
       >
-        {t('wslMove.entry.hostRowOfferMove', 'Move projects…')}
+        {t('wslMove.entry.hostRowOfferMove', 'Move floors…')}
       </Button>
     </div>
   )

@@ -5,7 +5,7 @@ import { afterEach, expect, it } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
-import { ProjectAppearanceEditor } from './ProjectAppearanceEditor'
+import { FloorAppearanceEditor } from './ProjectAppearanceEditor'
 
 afterEach(cleanup)
 
@@ -23,7 +23,7 @@ const repo: Repo = {
 function renderEditor(repoIcon: RepoIcon | null): void {
   render(
     <TooltipProvider>
-      <ProjectAppearanceEditor
+      <FloorAppearanceEditor
         repo={{ ...repo, repoIcon }}
         remote={null}
         autoColor="#737373"

@@ -10,7 +10,7 @@ import {
 } from '@/components/settings/plugins/plugins-search'
 import { getPrivacyPaneSearchEntries } from '@/components/settings/privacy/privacy-search'
 import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-search'
-import { buildSettingsProjectList } from '@/components/settings/navigation/settings-project-list'
+import { buildSettingsFloorList } from '@/components/settings/navigation/settings-project-list'
 import { getSettingsGroupSectionId } from '@/components/settings/navigation/settings-project-tree'
 import { groupSettingsCheckoutsByHost } from './settings-checkout-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
@@ -186,7 +186,7 @@ export function buildRemoteSettingsSections(
 }
 
 /** One page per project, last in Settings as projects are last in the sidebar. */
-export function buildProjectSettingsSections(
+export function buildFloorSettingsSections(
   {
     isLocalWindowsHost,
     repos,
@@ -197,21 +197,21 @@ export function buildProjectSettingsSections(
   t: Translate = translate
 ): SettingsNavSection[] {
   // Collapse host-specific repo rows to one project entry using the same inputs as settings panes.
-  const projectSettingsTitle = t('settings.breadcrumb.projectSettings', 'Project Settings')
-  const projectSettingsDescription = t(
+  const floorSettingsTitle = t('settings.breadcrumb.projectSettings', 'Floor Settings')
+  const floorSettingsDescription = t(
     'settings.projects.overviewDescription',
-    'Choose a project to configure its repositories, secrets, hooks, and workspace defaults.'
+    'Choose a floor to configure its repositories, secrets, hooks, and workspace defaults.'
   )
   return [
     {
       id: PROJECT_SETTINGS_SECTION_ID,
-      title: projectSettingsTitle,
-      description: projectSettingsDescription,
+      title: floorSettingsTitle,
+      description: floorSettingsDescription,
       icon: FolderGit2,
       searchEntries: [
         {
-          title: projectSettingsTitle,
-          description: projectSettingsDescription
+          title: floorSettingsTitle,
+          description: floorSettingsDescription
         }
       ],
       group: 'repositories'
@@ -233,8 +233,8 @@ export function buildProjectSettingsSections(
           ]
         : []
     }),
-    ...buildSettingsProjectList(repos, projectGrouping).map((settingsProject) => {
-      const { project, representativeRepoId, setups } = settingsProject
+    ...buildSettingsFloorList(repos, projectGrouping).map((settingsFloor) => {
+      const { project, representativeRepoId, setups } = settingsFloor
       const representativeRepo = reposById.get(representativeRepoId) ?? repos[0]
       const hostCount = groupSettingsCheckoutsByHost(setups).length
       const hostSummary =

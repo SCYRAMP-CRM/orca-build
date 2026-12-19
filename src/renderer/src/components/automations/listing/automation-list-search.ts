@@ -73,7 +73,7 @@ export function buildAutomationListSearchIndex(
   return index
 }
 
-export function buildAutomationProjectSearchText(parts: {
+export function buildAutomationFloorSearchText(parts: {
   displayName?: string | null
   path?: string | null
 }): string {

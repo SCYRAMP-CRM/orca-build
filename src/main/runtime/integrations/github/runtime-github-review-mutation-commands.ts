@@ -3,7 +3,7 @@ import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../../sh
 import type { GitHubPullRequestStateUpdate } from '../../../../shared/work-items/issue-mutation-types'
 import type { GitHubReactionContent } from '../../../../shared/github/comments/comment-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { LocalProjectGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { mergePR } from '../../../github/client/merge/merge-pr'
 import { markPRDraft, markPRReadyForReview } from '../../../github/client/update/pr-ready'
 import { removePRReviewers, requestPRReviewers } from '../../../github/client/update/pr-reviewers'
@@ -16,7 +16,7 @@ import { updatePRDetails, updatePRTitle } from '../../../github/client/update/pr
 import { updatePRState } from '../../../github/client/update/pr-state'
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 
-type LocalGitArgs = [] | [LocalProjectGhExecOptions]
+type LocalGitArgs = [] | [LocalFloorGhExecOptions]
 
 type RuntimeGitHubReviewMutationCommandsDeps = {
   resolveRepo: (selector: string) => Promise<Repo>

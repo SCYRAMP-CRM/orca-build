@@ -1,37 +1,35 @@
 import { recordCollapsedGroupChanges } from '@/store/slices/ui/collapsed-group-toggle'
-import { isProjectOrPinnedSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { isFloorOrPinnedSectionGroupKey } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
 
-export function getRenderedProjectCollapseKeys(rows: readonly HostSectionRow[]): string[] {
+export function getRenderedFloorCollapseKeys(rows: readonly HostSectionRow[]): string[] {
   const keys = new Set<string>()
   for (const row of rows) {
     if (row.type !== 'header' && row.type !== 'remote-project-header') {
       continue
     }
     const key = row.collapseKey ?? row.key
-    if (isProjectOrPinnedSectionGroupKey(key)) {
+    if (isFloorOrPinnedSectionGroupKey(key)) {
       keys.add(key)
     }
   }
   return [...keys]
 }
 
-export function areAllProjectsCollapsed(
-  projectKeys: readonly string[],
+export function areAllFloorsCollapsed(
+  floorKeys: readonly string[],
   collapsedGroups: ReadonlySet<string>
 ): boolean {
-  return projectKeys.length > 0 && projectKeys.every((key) => collapsedGroups.has(key))
+  return floorKeys.length > 0 && floorKeys.every((key) => collapsedGroups.has(key))
 }
 
 // Expanding clears pinned and every project key, including hidden nested projects.
-export function setAllProjectsCollapsed(
+export function setAllFloorsCollapsed(
   collapsedGroups: ReadonlySet<string>,
-  projectKeys: readonly string[],
+  floorKeys: readonly string[],
   collapsed: boolean
 ): Set<string> {
-  const keys = collapsed
-    ? projectKeys
-    : [...collapsedGroups].filter(isProjectOrPinnedSectionGroupKey)
+  const keys = collapsed ? floorKeys : [...collapsedGroups].filter(isFloorOrPinnedSectionGroupKey)
   const next = new Set(collapsedGroups)
   for (const key of keys) {
     if (collapsed) {

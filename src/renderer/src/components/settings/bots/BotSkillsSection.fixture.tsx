@@ -3,7 +3,7 @@ import { subscribeThroughCall } from '../../../component-fixtures/fixture-runtim
 import type { Bot } from '../../../../../shared/bot-types'
 import type {
   BotOwnSkillsView,
-  BotSkillProjectView
+  BotSkillFloorView
 } from '../../../../../shared/bots/bot-skill-projects'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { SettingsSectionStack } from '../section-layout/SettingsSectionStack'
@@ -59,7 +59,7 @@ const OWN: BotOwnSkillsView = {
   ]
 }
 
-const VIEWS: Record<string, BotSkillProjectView> = {
+const VIEWS: Record<string, BotSkillFloorView> = {
   orca: {
     repoId: 'orca',
     name: 'orca',
@@ -185,7 +185,7 @@ export const hostMcpServersOn = defineFixture({
   render: () => <Page bot={linked} skills={false} />
 })
 
-export const projectsLinked = defineFixture({
+export const floorsLinked = defineFixture({
   width: 720,
   store: { repos: REPOS },
   setup: () => stubRuntime(),

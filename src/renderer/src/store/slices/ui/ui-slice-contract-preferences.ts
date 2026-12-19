@@ -10,7 +10,7 @@ import type {
 import type {
   AgentActivityDisplayMode,
   ManualRepoOrderEntry,
-  ProjectOrderBy,
+  FloorOrderBy,
   StatusBarItem,
   WorktreeCardMode,
   WorktreeCardProperty,
@@ -41,8 +41,8 @@ export type UISlicePreferences = {
   setGroupBy: (g: UISlicePreferences['groupBy']) => void
   sortBy: 'name' | 'smart' | 'recent' | 'repo' | 'manual'
   setSortBy: (s: UISlicePreferences['sortBy']) => void
-  projectOrderBy: ProjectOrderBy
-  setProjectOrderBy: (p: ProjectOrderBy) => void
+  projectOrderBy: FloorOrderBy
+  setFloorOrderBy: (p: FloorOrderBy) => void
   showActiveOnly: boolean
   setShowActiveOnly: (v: boolean) => void
   showSleepingWorkspaces: boolean
@@ -147,7 +147,7 @@ export type UISlicePreferences = {
   sidebarBotsHeight: number | null
   setSidebarBotsHeight: (height: number | null) => void
   sidebarProjectsFirst: boolean
-  setSidebarProjectsFirst: (projectsFirst: boolean) => void
+  setSidebarFloorsFirst: (floorsFirst: boolean) => void
   syncTaskStatusFromWorkspaceBoard: boolean
   setSyncTaskStatusFromWorkspaceBoard: (enabled: boolean) => void
   /** Transient: the in-window Agent Dashboard companion drawer is open. Not persisted. */

@@ -9,7 +9,7 @@ export function buildDashboardSnapshotFilterOptions(
   state: Partial<Pick<AppState, 'workspaceStatuses'>>,
   activeWorkspaces: ActiveDashboardWorkspace[]
 ): DashboardFilterOptions {
-  const projects = [
+  const floors = [
     ...new Map(activeWorkspaces.map((workspace) => [workspace.projectId, workspace])).values()
   ].map((workspace) => ({
     id: workspace.projectId,
@@ -24,5 +24,5 @@ export function buildDashboardSnapshotFilterOptions(
     label: translateWorkspaceBoardStatusLabel(status),
     color: status.color
   }))
-  return { projects, workspaceStatuses }
+  return { projects: floors, workspaceStatuses }
 }

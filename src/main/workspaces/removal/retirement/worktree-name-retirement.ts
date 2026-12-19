@@ -31,13 +31,13 @@ import { runRetirementBackfillScan } from './worktree-retirement-backfill-scan'
 import { hasCachedWslHome } from '../../../wsl/discovery/wsl-home-cache'
 import { parseWslPath } from '../../../wsl/filesystem/unc-path-access'
 import { getWorktreeMirrorDistro } from '../../execution-host/project-runtime-git-options'
-import type { ProjectRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../../execution-host/local-project-runtime-resolution'
 
 const RETIREMENT_PROBE_NAME = 'orca-retirement-probe'
 
 type RetirementRuntimeStore = {
-  getProjects?: ProjectRuntimeResolutionStore['getProjects']
-  getSettings?: ProjectRuntimeResolutionStore['getSettings']
+  getProjects?: FloorRuntimeResolutionStore['getProjects']
+  getSettings?: FloorRuntimeResolutionStore['getSettings']
 }
 type RetirementReadStore = RetirementRuntimeStore & {
   getRetiredWorktreeNameRegistry(repoId: string): RetiredNameRegistry

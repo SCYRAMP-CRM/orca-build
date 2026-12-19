@@ -86,7 +86,7 @@ export function wslBridgeDistros(catalog: WslBridgeCatalog): Map<string, string>
 }
 
 /** The distro's bridge projects a move would take. */
-export function wslBridgeProjectCount(catalog: WslBridgeCatalog, distro: string): number {
+export function wslBridgeFloorCount(catalog: WslBridgeCatalog, distro: string): number {
   const candidates = wslMoveCatalogCandidates(catalog, distro)
   return (
     candidates.repoIds.filter((id) => !isWslDriveLegacyGitRepo(catalog.settings, id)).length +
@@ -114,9 +114,9 @@ export function wslBridgeMovePrompts(input: WslBridgeMovePromptInput): WslBridge
     if (!recordAllowsPrompt(input.records[key], input.now)) {
       continue
     }
-    const projects = wslBridgeProjectCount(input, distro)
-    if (projects > 0) {
-      prompts.push({ distro, projects })
+    const floors = wslBridgeFloorCount(input, distro)
+    if (floors > 0) {
+      prompts.push({ distro, projects: floors })
     }
   }
   return prompts

@@ -13,7 +13,7 @@ import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/wor
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import { localOrchestrationCliCommand } from '../../../../../../orchestration/workers/launch/orchestration-cli-command'
 import {
-  agentLaunchProjectRuntime,
+  agentLaunchFloorRuntime,
   newWorktreeLaunchScope
 } from '../../../../../../terminal/launch/agent-launch-scope-runtime'
 import type { WorkerWorktreeCreationTarget } from '../placement/worker-worktree-creation'
@@ -102,14 +102,14 @@ async function isNativeWindowsTerminalLaunchTarget(args: {
       if (scope.connectionId) {
         return false
       }
-      const projectRuntime = agentLaunchProjectRuntime(store, scope, args.agent)
-      if (executionRuntimePlatform(projectRuntime, scope.path, args.hostPlatform) !== 'win32') {
+      const floorRuntime = agentLaunchFloorRuntime(store, scope, args.agent)
+      if (executionRuntimePlatform(floorRuntime, scope.path, args.hostPlatform) !== 'win32') {
         return false
       }
       const pty = resolveLocalWindowsTerminalRuntimeOptions({
         requestedShellOverride: undefined,
         settings,
-        projectRuntime
+        projectRuntime: floorRuntime
       })
       return !isWslShellName(pty.shellOverride)
     } catch {
@@ -144,14 +144,14 @@ async function isNativeWindowsTerminalLaunchTarget(args: {
     repo,
     folderWorkspace
   }
-  const projectRuntime = agentLaunchProjectRuntime(store, scope, args.agent)
-  if (executionRuntimePlatform(projectRuntime, worktreePath, args.hostPlatform) !== 'win32') {
+  const floorRuntime = agentLaunchFloorRuntime(store, scope, args.agent)
+  if (executionRuntimePlatform(floorRuntime, worktreePath, args.hostPlatform) !== 'win32') {
     return false
   }
   const pty = resolveLocalWindowsTerminalRuntimeOptions({
     requestedShellOverride: undefined,
     settings,
-    projectRuntime
+    projectRuntime: floorRuntime
   })
   return !isWslShellName(pty.shellOverride)
 }

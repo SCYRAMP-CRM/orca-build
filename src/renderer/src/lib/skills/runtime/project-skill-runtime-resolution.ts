@@ -6,28 +6,28 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import {
   getGlobalWindowsExecutionRuntimeContext,
-  getLocalProjectExecutionRuntimeContext
+  getLocalFloorExecutionRuntimeContext
 } from '@/runtime/hosts/preflight/local-preflight-context'
-import type { LocalProjectRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
+import type { LocalFloorRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import {
-  getProjectAgentSkillRuntime,
-  getProjectAgentSkillTerminalShellOverride,
-  getProjectSkillDiscoveryTarget,
-  getProjectSkillInstallDisabledReason
+  getFloorAgentSkillRuntime,
+  getFloorAgentSkillTerminalShellOverride,
+  getFloorSkillDiscoveryTarget,
+  getFloorSkillInstallDisabledReason
 } from './project-skill-runtime'
-import type { ProjectAgentSkillRuntime } from './project-skill-runtime'
+import type { FloorAgentSkillRuntime } from './project-skill-runtime'
 import { resolveBundledSkillTarget } from './bundled-skill-target'
 import type { BundledSkillTarget } from './bundled-skill-target'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { SkillDiscoveryTarget } from '../../../../../shared/skills/discovery/skills'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
-export type ProjectSkillRuntime = {
-  projectRuntime?: ProjectExecutionRuntimeResolution
+export type FloorSkillRuntime = {
+  projectRuntime?: FloorExecutionRuntimeResolution
   discoveryTarget?: SkillDiscoveryTarget
   discoveryRuntimeTarget: RuntimeClientTarget | null
-  agentRuntime?: ProjectAgentSkillRuntime
+  agentRuntime?: FloorAgentSkillRuntime
   // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
   terminalShellOverride?: string
   installDisabledReason: string | null
@@ -36,16 +36,16 @@ export type ProjectSkillRuntime = {
   bundledSkillTarget: BundledSkillTarget | null
 }
 
-type ProjectSkillRuntimeState = Parameters<typeof getLocalProjectExecutionRuntimeContext>[0]
+type FloorSkillRuntimeState = Parameters<typeof getLocalFloorExecutionRuntimeContext>[0]
 
-type ProjectSkillRuntimeInput = {
-  state: ProjectSkillRuntimeState
+type FloorSkillRuntimeInput = {
+  state: FloorSkillRuntimeState
   /** The active workspace's serving host. */
   activeWorkspaceHostId: string | null
   /** The focused runtime owner; null while unresolved. */
   runtimeTarget: RuntimeClientTarget | null
   currentPlatform: NodeJS.Platform
-  wslContext: LocalProjectRuntimeWslContext
+  wslContext: LocalFloorRuntimeWslContext
   /** A host the caller picked; the active workspace counts only when it lives there. */
   hostId?: ExecutionHostId
   /** On a paired web client, the server its `local` host is. */
@@ -57,7 +57,7 @@ const LOCAL_RUNTIME_TARGET = { kind: 'local' } as const
 /** Whether setup surfaces show the plan's pill: this machine or a paired host, not WSL yet. */
 function shouldUseSkillFreshness(
   runtimeTarget: RuntimeClientTarget | null,
-  agentRuntime?: ProjectAgentSkillRuntime
+  agentRuntime?: FloorAgentSkillRuntime
 ): boolean {
   return (
     runtimeTarget?.kind === 'environment' ||
@@ -67,8 +67,8 @@ function shouldUseSkillFreshness(
 
 /** Keeps only a WSL-targeting resolution; a windows-host one is the same as having none here. */
 function wslOnly(
-  resolution: ProjectExecutionRuntimeResolution | undefined
-): ProjectExecutionRuntimeResolution | undefined {
+  resolution: FloorExecutionRuntimeResolution | undefined
+): FloorExecutionRuntimeResolution | undefined {
   if (!resolution) {
     return undefined
   }
@@ -87,8 +87,8 @@ function runtimeTargetForHost(
 }
 
 /** A picked host resolves like nothing is open when the active project lives elsewhere; an unresolved owner stays pending. */
-function activeProjectIsElsewhere(
-  state: ProjectSkillRuntimeState,
+function activeFloorIsElsewhere(
+  state: FloorSkillRuntimeState,
   activeWorkspaceHostId: string | null,
   hostId: ExecutionHostId
 ): boolean {
@@ -101,14 +101,14 @@ function activeProjectIsElsewhere(
   return repo !== undefined && getRepoExecutionHostId(repo) !== hostId
 }
 
-export function resolveProjectSkillRuntime(input: ProjectSkillRuntimeInput): ProjectSkillRuntime {
+export function resolveFloorSkillRuntime(input: FloorSkillRuntimeInput): FloorSkillRuntime {
   const { activeWorkspaceHostId, currentPlatform, wslContext, hostId } = input
   const runtimeTarget =
     hostId === undefined
       ? input.runtimeTarget
       : runtimeTargetForHost(hostId, input.webClientEnvironmentId)
   const state =
-    hostId !== undefined && activeProjectIsElsewhere(input.state, activeWorkspaceHostId, hostId)
+    hostId !== undefined && activeFloorIsElsewhere(input.state, activeWorkspaceHostId, hostId)
       ? { ...input.state, activeRepoId: null, activeWorktreeId: null }
       : input.state
   const ownerRuntimeTarget =
@@ -118,8 +118,8 @@ export function resolveProjectSkillRuntime(input: ProjectSkillRuntimeInput): Pro
   const localAuthority =
     ownerRuntimeTarget?.kind === 'local' &&
     (!state.activeWorktreeId || activeWorkspaceHostId === LOCAL_EXECUTION_HOST_ID)
-  const projectRuntime = localAuthority
-    ? (getLocalProjectExecutionRuntimeContext(state, undefined, currentPlatform, wslContext) ??
+  const floorRuntime = localAuthority
+    ? (getLocalFloorExecutionRuntimeContext(state, undefined, currentPlatform, wslContext) ??
       // Global WSL is the only no-project default that changes the install target (#12103).
       wslOnly(
         getGlobalWindowsExecutionRuntimeContext(state, undefined, currentPlatform, wslContext)
@@ -127,14 +127,14 @@ export function resolveProjectSkillRuntime(input: ProjectSkillRuntimeInput): Pro
     : undefined
   const bundledSkillTarget = resolveBundledSkillTarget(
     ownerRuntimeTarget,
-    projectRuntime,
+    floorRuntime,
     state.activeWorktreeId ? activeWorkspaceHostId : undefined
   )
   const discoveryRuntimeTarget =
     bundledSkillTarget?.kind === 'ssh'
       ? null
-      : (bundledSkillTarget ?? (localAuthority && projectRuntime ? ownerRuntimeTarget : null))
-  if (!projectRuntime) {
+      : (bundledSkillTarget ?? (localAuthority && floorRuntime ? ownerRuntimeTarget : null))
+  if (!floorRuntime) {
     return {
       discoveryRuntimeTarget,
       installDisabledReason: null,
@@ -143,19 +143,19 @@ export function resolveProjectSkillRuntime(input: ProjectSkillRuntimeInput): Pro
     }
   }
 
-  const agentRuntime = getProjectAgentSkillRuntime(projectRuntime, currentPlatform)
+  const agentRuntime = getFloorAgentSkillRuntime(floorRuntime, currentPlatform)
   return {
-    projectRuntime,
+    projectRuntime: floorRuntime,
     discoveryRuntimeTarget,
-    discoveryTarget: getProjectSkillDiscoveryTarget(projectRuntime),
+    discoveryTarget: getFloorSkillDiscoveryTarget(floorRuntime),
     agentRuntime,
     // COMPAT(wsl-bridge): removed when WSL runs as an orcad host.
-    terminalShellOverride: getProjectAgentSkillTerminalShellOverride(
+    terminalShellOverride: getFloorAgentSkillTerminalShellOverride(
       currentPlatform,
       state.settings,
       agentRuntime
     ),
-    installDisabledReason: getProjectSkillInstallDisabledReason(projectRuntime),
+    installDisabledReason: getFloorSkillInstallDisabledReason(floorRuntime),
     canUseSkillFreshness: shouldUseSkillFreshness(discoveryRuntimeTarget, agentRuntime),
     bundledSkillTarget
   }

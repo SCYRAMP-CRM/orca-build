@@ -4,22 +4,22 @@ import { useAppStore } from '@/store'
 import { projectRemovalTargets } from '../../workspace-actions/deletion/removal-unsaved-files'
 import { confirmUnsavedDiscard } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { translate } from '@/i18n/i18n'
-import { selectProjectGroupRemovalTargets } from '@/store/project-groups/project-group-removal-targets'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import { selectFloorGroupRemovalTargets } from '@/store/project-groups/project-group-removal-targets'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import { failProjectGroupCreate } from './project-group-create-failure'
-import { refreshFolderProjectGroup } from './project-group-folder-refresh'
+import { failFloorGroupCreate } from './project-group-create-failure'
+import { refreshFolderFloorGroup } from './project-group-folder-refresh'
 import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { runWithFinally } from '@/lib/run-with-finally'
 
-export type ProjectGroupNameDialogState =
+export type FloorGroupNameDialogState =
   | { type: 'create-from-repo'; repo: Repo }
   // hostId is the group row's owner host, so the mutation is not routed to whichever host has focus.
   | {
@@ -29,19 +29,19 @@ export type ProjectGroupNameDialogState =
       hostId?: ExecutionHostId
     }
 
-export type ProjectGroupDeleteDialogState = {
+export type FloorGroupDeleteDialogState = {
   groupId: string
   groupName: string
   removeContainedProjects: boolean
   hostId?: ExecutionHostId
 }
 
-export type ProjectGroupDialogs = ReturnType<typeof useProjectGroupDialogs>
+export type FloorGroupDialogs = ReturnType<typeof useFloorGroupDialogs>
 
-function reportProjectGroupDeleteFailures(result: {
+function reportFloorGroupDeleteFailures(result: {
   status: string
-  failedProjectRemovals: readonly unknown[]
-  requestedProjectIds: readonly unknown[]
+  failedFloorRemovals: readonly unknown[]
+  requestedFloorIds: readonly unknown[]
 }): void {
   // Why: a missing group is already the desired end state, so only a real delete failure warrants a toast.
   if (result.status === 'group-delete-failed') {
@@ -50,28 +50,28 @@ function reportProjectGroupDeleteFailures(result: {
       {
         description: translate(
           'auto.components.sidebar.WorktreeList.groupDeleteFailedDesc',
-          'Something went wrong while deleting the group. No projects were removed.'
+          'Something went wrong while deleting the group. No floors were removed.'
         )
       }
     )
     return
   }
-  if (result.status === 'deleted-group' && result.failedProjectRemovals.length > 0) {
-    const requestedCount = result.requestedProjectIds.length
+  if (result.status === 'deleted-group' && result.failedFloorRemovals.length > 0) {
+    const requestedCount = result.requestedFloorIds.length
     toast.error(
       translate(
         'auto.components.sidebar.WorktreeList.b667b59632',
-        'Some projects could not be removed from Orca'
+        'Some floors could not be removed from Orca'
       ),
       {
         description: translate(
           'auto.components.sidebar.WorktreeList.groupProjectsRemained',
-          '{{remaining}} of {{count}} contained projects remained after deleting the group.',
+          '{{remaining}} of {{count}} contained floors remained after deleting the group.',
           {
-            remaining: result.failedProjectRemovals.length,
+            remaining: result.failedFloorRemovals.length,
             count: requestedCount,
             defaultValue_one:
-              '{{remaining}} of {{count}} contained project remained after deleting the group.'
+              '{{remaining}} of {{count}} contained floor remained after deleting the group.'
           }
         )
       }
@@ -79,45 +79,45 @@ function reportProjectGroupDeleteFailures(result: {
   }
 }
 
-export function useProjectGroupDialogs(args: {
+export function useFloorGroupDialogs(args: {
   repos: readonly Repo[]
   repoMap: Map<string, Repo>
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
 }) {
   const { repos, repoMap, projectGroups } = args
-  const moveProjectToGroup = useAppStore((s) => s.moveProjectToGroup)
-  const createProjectGroup = useAppStore((s) => s.createProjectGroup)
-  const updateProjectGroup = useAppStore((s) => s.updateProjectGroup)
-  const deleteProjectGroupWithContainedProjects = useAppStore(
+  const moveFloorToGroup = useAppStore((s) => s.moveProjectToGroup)
+  const createFloorGroup = useAppStore((s) => s.createProjectGroup)
+  const updateFloorGroup = useAppStore((s) => s.updateProjectGroup)
+  const deleteFloorGroupWithContainedFloors = useAppStore(
     (s) => s.deleteProjectGroupWithContainedProjects
   )
   const refreshingGroupIds = useRef(new Set<string>())
-  const [nameDialog, setNameDialog] = useState<ProjectGroupNameDialogState | null>(null)
-  const [deleteDialog, setDeleteDialog] = useState<ProjectGroupDeleteDialogState | null>(null)
+  const [nameDialog, setNameDialog] = useState<FloorGroupNameDialogState | null>(null)
+  const [deleteDialog, setDeleteDialog] = useState<FloorGroupDeleteDialogState | null>(null)
 
   const handleCreateGroupFromRepo = useCallback((repo: Repo) => {
     setNameDialog({ type: 'create-from-repo', repo })
   }, [])
 
-  const handleMoveProjectToGroup = useCallback(
+  const handleMoveFloorToGroup = useCallback(
     (repo: Repo, groupId: string) => {
       if (repo.projectGroupId === groupId) {
         return
       }
-      void moveProjectToGroup(repo, groupId)
+      void moveFloorToGroup(repo, groupId)
     },
-    [moveProjectToGroup]
+    [moveFloorToGroup]
   )
 
-  const handleRemoveProjectFromGroup = useCallback(
+  const handleRemoveFloorFromGroup = useCallback(
     (repo: Repo) => {
-      void moveProjectToGroup(repo, null)
+      void moveFloorToGroup(repo, null)
     },
-    [moveProjectToGroup]
+    [moveFloorToGroup]
   )
 
-  const handleRefreshProjectGroup = useCallback(
-    async (group: ProjectGroup): Promise<void> => {
+  const handleRefreshFloorGroup = useCallback(
+    async (group: FloorGroup): Promise<void> => {
       if (refreshingGroupIds.current.has(group.id)) {
         return
       }
@@ -133,19 +133,19 @@ export function useProjectGroupDialogs(args: {
       await runWithFinally(
         async () => {
           try {
-            await refreshFolderProjectGroup(group, {
+            await refreshFolderFloorGroup(group, {
               getRepos: () => useAppStore.getState().repos,
               getProjectGroups: () => useAppStore.getState().projectGroups,
               scanNestedRepos: useAppStore.getState().scanNestedRepos,
               importNestedRepos: useAppStore.getState().importNestedRepos,
-              moveProjectToGroup
+              moveProjectToGroup: moveFloorToGroup
             })
           } catch (error) {
             console.error('Failed to refresh project group:', error)
             toast.error(
               translate(
                 'auto.components.sidebar.WorktreeList.projectGroupRefreshScanFailed',
-                'Could not scan this project group'
+                'Could not scan this floor group'
               ),
               { description: error instanceof Error ? error.message : String(error) }
             )
@@ -157,30 +157,30 @@ export function useProjectGroupDialogs(args: {
         }
       )
     },
-    [moveProjectToGroup]
+    [moveFloorToGroup]
   )
 
-  const handleRenameProjectGroup = useCallback(
+  const handleRenameFloorGroup = useCallback(
     (groupId: string, currentName: string, hostId?: ExecutionHostId) => {
       setNameDialog({ type: 'rename', groupId, currentName, hostId })
     },
     []
   )
 
-  const handleSubmitProjectGroupName = useCallback(
+  const handleSubmitFloorGroupName = useCallback(
     async (name: string) => {
       if (!nameDialog) {
         return
       }
       if (nameDialog.type === 'create-from-repo') {
-        const group = await createProjectGroup(name, getRepoExecutionHostId(nameDialog.repo))
+        const group = await createFloorGroup(name, getRepoExecutionHostId(nameDialog.repo))
         if (!group) {
-          failProjectGroupCreate()
+          failFloorGroupCreate()
         }
-        await moveProjectToGroup(nameDialog.repo, group.id)
+        await moveFloorToGroup(nameDialog.repo, group.id)
         return
       }
-      const renamed = await updateProjectGroup(
+      const renamed = await updateFloorGroup(
         nameDialog.groupId,
         { name },
         { hostId: nameDialog.hostId }
@@ -201,63 +201,63 @@ export function useProjectGroupDialogs(args: {
         )
       }
     },
-    [createProjectGroup, moveProjectToGroup, nameDialog, updateProjectGroup]
+    [createFloorGroup, moveFloorToGroup, nameDialog, updateFloorGroup]
   )
 
   const deleteTargets = useMemo(() => {
     if (!deleteDialog) {
       return null
     }
-    return selectProjectGroupRemovalTargets(
+    return selectFloorGroupRemovalTargets(
       projectGroups,
       repos,
       deleteDialog.groupId,
       deleteDialog.hostId
     )
   }, [deleteDialog, projectGroups, repos])
-  const deleteProjectCount = deleteTargets?.projectIds.length ?? 0
-  const deleteProjectNames = useMemo(
+  const deleteFloorCount = deleteTargets?.floorIds.length ?? 0
+  const deleteFloorNames = useMemo(
     () =>
-      (deleteTargets?.projectIds ?? []).map(
-        (projectId) => repoMap.get(projectId)?.displayName ?? projectId
+      (deleteTargets?.floorIds ?? []).map(
+        (floorId) => repoMap.get(floorId)?.displayName ?? floorId
       ),
     [deleteTargets, repoMap]
   )
-  const removeContainedProjects =
-    deleteProjectCount > 0 && deleteDialog?.removeContainedProjects === true
+  const removeContainedFloors =
+    deleteFloorCount > 0 && deleteDialog?.removeContainedProjects === true
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
   const deleteUnsavedTargets = useMemo(
     () =>
-      removeContainedProjects && deleteTargets
+      removeContainedFloors && deleteTargets
         ? projectRemovalTargets(
             { worktreesByRepo, detectedWorktreesByRepo },
-            deleteTargets.projects.map((project) => ({
-              repoId: project.id,
-              hostId: project.hostId
+            deleteTargets.projects.map((floor) => ({
+              repoId: floor.id,
+              hostId: floor.hostId
             }))
           )
         : [],
-    [deleteTargets, detectedWorktreesByRepo, removeContainedProjects, worktreesByRepo]
+    [deleteTargets, detectedWorktreesByRepo, removeContainedFloors, worktreesByRepo]
   )
 
-  const handleDeleteProjectGroup = useCallback(
+  const handleDeleteFloorGroup = useCallback(
     (groupId: string, groupName: string, hostId?: ExecutionHostId) => {
       setDeleteDialog({ groupId, groupName, removeContainedProjects: false, hostId })
     },
     []
   )
 
-  const handleConfirmDeleteProjectGroup = useCallback(async () => {
+  const handleConfirmDeleteFloorGroup = useCallback(async () => {
     if (!deleteDialog) {
       return
     }
     const confirmedDiscards = confirmUnsavedDiscard(useAppStore.getState, deleteUnsavedTargets)
     await runWithFinally(
       async () => {
-        reportProjectGroupDeleteFailures(
-          await deleteProjectGroupWithContainedProjects(deleteDialog.groupId, {
-            removeContainedProjects,
+        reportFloorGroupDeleteFailures(
+          await deleteFloorGroupWithContainedFloors(deleteDialog.groupId, {
+            removeContainedProjects: removeContainedFloors,
             hostId: deleteDialog.hostId,
             confirmedDiscards
           })
@@ -267,8 +267,8 @@ export function useProjectGroupDialogs(args: {
       () => setDeleteDialog(null)
     )
   }, [
-    deleteProjectGroupWithContainedProjects,
-    removeContainedProjects,
+    deleteFloorGroupWithContainedFloors,
+    removeContainedFloors,
     deleteDialog,
     deleteUnsavedTargets
   ])
@@ -278,17 +278,17 @@ export function useProjectGroupDialogs(args: {
     setNameDialog,
     deleteDialog,
     setDeleteDialog,
-    deleteProjectCount,
-    deleteProjectNames,
-    removeContainedProjects,
+    deleteProjectCount: deleteFloorCount,
+    deleteProjectNames: deleteFloorNames,
+    removeContainedProjects: removeContainedFloors,
     deleteUnsavedTargets,
     handleCreateGroupFromRepo,
-    handleMoveProjectToGroup,
-    handleRemoveProjectFromGroup,
-    handleRefreshProjectGroup,
-    handleRenameProjectGroup,
-    handleSubmitProjectGroupName,
-    handleDeleteProjectGroup,
-    handleConfirmDeleteProjectGroup
+    handleMoveProjectToGroup: handleMoveFloorToGroup,
+    handleRemoveProjectFromGroup: handleRemoveFloorFromGroup,
+    handleRefreshProjectGroup: handleRefreshFloorGroup,
+    handleRenameProjectGroup: handleRenameFloorGroup,
+    handleSubmitProjectGroupName: handleSubmitFloorGroupName,
+    handleDeleteProjectGroup: handleDeleteFloorGroup,
+    handleConfirmDeleteProjectGroup: handleConfirmDeleteFloorGroup
   }
 }

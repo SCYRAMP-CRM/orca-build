@@ -1,6 +1,6 @@
 import {
-  getRootProjectHeaderKey,
-  getRootProjectHeaderOccurrenceKey
+  getRootFloorHeaderKey,
+  getRootFloorHeaderOccurrenceKey
 } from '../drag/root-project-header-drop'
 import { estimateRenderRowSize } from './virtual-rows'
 import type { RenderRow } from '../listing/render-row'
@@ -51,7 +51,7 @@ export function getRepoHeaderSectionEndByRepoId(args: {
   return sectionEndByRepoId
 }
 
-export function getProjectGroupHeaderSectionEndByGroupId(args: {
+export function getFloorGroupHeaderSectionEndByGroupId(args: {
   rows: readonly RenderRow[]
   firstHeaderIndex: number
 }): Map<string, number> {
@@ -84,7 +84,7 @@ export function getProjectGroupHeaderSectionEndByGroupId(args: {
   return sectionEndByGroupId
 }
 
-export function getRootProjectHeaderSectionEndByKey(
+export function getRootFloorHeaderSectionEndByKey(
   rows: readonly RenderRow[],
   firstHeaderIndex: number
 ): Map<string, number> {
@@ -92,7 +92,7 @@ export function getRootProjectHeaderSectionEndByKey(
   const ends = new Map<string, number>()
   let pendingKey: string | undefined
   for (const [index, row] of rows.entries()) {
-    const key = row.type === 'header' ? getRootProjectHeaderKey(row) : undefined
+    const key = row.type === 'header' ? getRootFloorHeaderKey(row) : undefined
     const closesSection =
       key || row.type === 'host-header' || (row.type === 'header' && !row.repo && !row.projectGroup)
     if (closesSection) {
@@ -100,9 +100,7 @@ export function getRootProjectHeaderSectionEndByKey(
         ends.set(pendingKey, rowStarts[index])
       }
       pendingKey =
-        key && row.type === 'header'
-          ? getRootProjectHeaderOccurrenceKey(key, row.hostId)
-          : undefined
+        key && row.type === 'header' ? getRootFloorHeaderOccurrenceKey(key, row.hostId) : undefined
     }
   }
   if (pendingKey) {

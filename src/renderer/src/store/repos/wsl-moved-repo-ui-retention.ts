@@ -3,27 +3,22 @@
  * catalog prune: its local row is hidden once the WSL host owns it, and the host's row is missing
  * whenever that host's catalog has not loaded. Without a moved project every result is the input.
  */
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import {
   getSetupScriptPromptDismissalRepoId,
   sanitizeSetupScriptPromptDismissals
 } from '@/runtime/repo-hooks/setup-script-prompt'
 
 // Undefined in partial test stores and older state shapes; treated as no moved project.
-type MovedProjects = readonly WslMovedProject[] | undefined
+type MovedFloors = readonly WslMovedFloor[] | undefined
 
-function movedRepoIds(projects: MovedProjects): Set<string> {
-  return new Set(
-    (projects ?? []).flatMap((project) => (project.kind === 'repo' ? [project.id] : []))
-  )
+function movedRepoIds(floors: MovedFloors): Set<string> {
+  return new Set((floors ?? []).flatMap((floor) => (floor.kind === 'repo' ? [floor.id] : [])))
 }
 
 /** `validRepoIds` plus the moved repos. */
-export function withWslMovedRepoIds(
-  validRepoIds: Set<string>,
-  projects: MovedProjects
-): Set<string> {
-  const missing = [...movedRepoIds(projects)].filter((id) => !validRepoIds.has(id))
+export function withWslMovedRepoIds(validRepoIds: Set<string>, floors: MovedFloors): Set<string> {
+  const missing = [...movedRepoIds(floors)].filter((id) => !validRepoIds.has(id))
   return missing.length === 0 ? validRepoIds : new Set([...validRepoIds, ...missing])
 }
 
@@ -31,9 +26,9 @@ export function withWslMovedRepoIds(
 export function withWslMovedSetupScriptDismissals(
   persisted: unknown,
   retained: readonly string[],
-  projects: MovedProjects
+  floors: MovedFloors
 ): readonly string[] {
-  const moved = movedRepoIds(projects)
+  const moved = movedRepoIds(floors)
   if (moved.size === 0) {
     return retained
   }

@@ -70,7 +70,7 @@ export function createWorktreeCatalogWorkerProcessor() {
       resolveCustomWorktreeVisibilitySources(repo, settings.worktreeVisibilityDefaults),
       resolveConfiguredWorktreeBasePaths(repo)
     )
-    const { displayName: projectName } = repo
+    const { displayName: floorName } = repo
     const rows: ComputedDetectedGitWorktreeRow[] = liveWorktrees.map((gitWorktree) => {
       const { branch, path } = gitWorktree
       const id = composeWorktreeId(repo.id, path)
@@ -101,7 +101,7 @@ export function createWorktreeCatalogWorkerProcessor() {
         }),
         ...(visibilitySource ? { visibilitySource } : {}),
         branchShort: branch.replace(/^refs\/heads\//, ''),
-        automaticDisplayName: automaticWorktreeDisplayName({ branch, projectName, path })
+        automaticDisplayName: automaticWorktreeDisplayName({ branch, projectName: floorName, path })
       }
     })
     return {

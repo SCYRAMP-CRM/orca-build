@@ -1,5 +1,5 @@
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
-import type { Project, ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { DetectedWorktree, Worktree } from '../../../../../../shared/worktree/types'
 import { cloneDefaultWorkspaceStatuses } from '../../../../../../shared/workspace/status/workspace-statuses'
@@ -91,7 +91,7 @@ const pendingCreation: PendingWorktreeCreation = {
   }
 }
 
-const projects: Project[] = [
+const floors: Floor[] = [
   {
     id: 'p-orca',
     displayName: 'orca',
@@ -102,7 +102,7 @@ const projects: Project[] = [
   }
 ]
 
-function setup(repoValue: Repo, hostId: ProjectHostSetup['hostId']): ProjectHostSetup {
+function setup(repoValue: Repo, hostId: FloorHostSetup['hostId']): FloorHostSetup {
   return {
     id: repoValue.id,
     projectId: 'p-orca',
@@ -150,7 +150,7 @@ export function buildGoldenStoreState(
       // Cross-project lineage: a lab workspace spawned from orca's feat-a.
       [lMr.id]: lineage(lMr, oA)
     },
-    projects,
+    projects: floors,
     projectHostSetups: [setup(orca, 'local'), setup(orcaSsh, 'ssh:gpu-vm')],
     projectGroups: [
       group('pg-work', 'Work', { tabOrder: 0 }),

@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 
-type AutomationProjectHostMenuProps = {
+type AutomationFloorHostMenuProps = {
   sources: readonly Repo[]
   selectedSourceId: string
   open: boolean
@@ -17,7 +17,7 @@ type AutomationProjectHostMenuProps = {
 }
 
 /** The hosts one project is on, for a project open on several. */
-export function AutomationProjectHostMenu({
+export function AutomationFloorHostMenu({
   sources,
   selectedSourceId,
   open,
@@ -25,7 +25,7 @@ export function AutomationProjectHostMenu({
   onHoverChange,
   hostLabelOf,
   onSelect
-}: AutomationProjectHostMenuProps): React.JSX.Element {
+}: AutomationFloorHostMenuProps): React.JSX.Element {
   const t = useTranslate()
   const labelCounts = new Map<string, number>()
   for (const source of sources) {

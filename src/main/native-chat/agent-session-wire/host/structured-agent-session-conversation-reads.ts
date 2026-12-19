@@ -1,5 +1,6 @@
 import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/lifecycle/leases/agent-session-lease-adjudication'
 import { holdStructuredMailSources } from '../observations/structured-agent-session-mail-sources'
+import { prepareIdleSessionCheck } from '../observations/structured-agent-session-idle-check'
 import {
   createStructuredAgentSessionCatalogReads,
   structuredAgentSessionCatalogScopeOwned
@@ -34,6 +35,7 @@ import {
 } from '../termination/structured-agent-session-quit-keeps-agent'
 import { agentSessionRecordShownName } from '../../../runtime/agent-session/records/agent-session-record-shown-name'
 import type { RemoteServerUpdateStoppedChat } from '../../../../shared/remote-runtime/host-catalog/remote-server-update'
+import type { StructuredAgentSessionTaskQueue } from './structured-agent-session-task-queue'
 
 type ReadContext = {
   deps: StructuredAgentSessionHostDeps
@@ -42,11 +44,16 @@ type ReadContext = {
   seal: (id: string) => void
   clientDelivery: Pick<
     StructuredAgentSessionClientDelivery,
-    'readCommandsSettled' | 'subscribers' | 'readChildWork' | 'backgroundWork'
+    'readCommandsSettled' | 'subscribers' | 'readChildWork' | 'backgroundWork' | 'childWorkOpen'
   >
   conversation: (id: string) => Promise<StructuredAgentSessionHostSession>
   publishStatus: (id: string) => void
-  runtimeState: Pick<StructuredAgentSessionHostRuntimeState, 'startFlights'>
+  runtimeState: Pick<
+    StructuredAgentSessionHostRuntimeState,
+    'startFlights' | 'hasDeliveryWork' | 'hasPendingIngress' | 'acquireAborts' | 'deliveryOrder'
+  >
+  pendingCommand: (id: string) => boolean
+  tasks: Pick<StructuredAgentSessionTaskQueue, 'hasPendingOperation'>
 }
 
 /** Readers share the conversation owner; inventory never founds a journal or prepares a provider. */
@@ -94,6 +101,25 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
   }
   const journalOf = async (id: string) => (await context().conversation(id)).journal
   return {
+    prepareIdleCheck: async (id: string) => {
+      const { deps, sessions, tasks, runtimeState, clientDelivery, pendingCommand, conversation } =
+        context()
+      const session = await conversation(id)
+      return prepareIdleSessionCheck(
+        { store: deps.store, sessions },
+        id,
+        session,
+        () =>
+          tasks.hasPendingOperation(id) ||
+          pendingCommand(id) ||
+          runtimeState.hasDeliveryWork(id) ||
+          runtimeState.hasPendingIngress(id) ||
+          runtimeState.acquireAborts.has(id) ||
+          runtimeState.deliveryOrder.hasActiveSend(id) ||
+          clientDelivery.childWorkOpen(id) ||
+          (!session.child && runtimeState.startFlights.attempting(id))
+      )
+    },
     currentWorkAtRest: async (sessionId: string) => {
       await context().conversation(sessionId)
       const { deps, sessions } = context()

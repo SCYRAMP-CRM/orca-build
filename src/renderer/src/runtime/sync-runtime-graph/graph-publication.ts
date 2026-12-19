@@ -15,7 +15,7 @@ import { resolveRuntimeTerminalTitle } from './sync-projections'
 import { getCachedTerminalGroupGridSizes } from './terminal-group-grid-sizes'
 import { deliveredAgentSenderRevision } from '../native-chat/agent-senders/agent-sender-publication-patch'
 import { applyAgentSenderPublicationDelta } from '../../../../shared/orchestration/mailbox/agent-sender-publication-delta'
-import { getProjectSectionCatalogFromState } from './project-section-catalog'
+import { getFloorSectionCatalogFromState } from './project-section-catalog'
 import { addMountedPanes, mainListsWorkspaceTerminals } from './main-owned-terminal-list'
 import {
   collectAmbiguousTerminalTabIds,
@@ -69,9 +69,9 @@ export async function syncRuntimeGraph(): Promise<void> {
   const fontSize = state.settings?.terminalFontSize ?? 14
   const gridSizes = getCachedTerminalGroupGridSizes(fontSize, state.settings)
   // Switch point: main answers mobileRelay.projectSections from its own catalog.
-  const projectSectionCatalog = ORCA_SIDEBAR_INPUTS_IS_MAIN
+  const floorSectionCatalog = ORCA_SIDEBAR_INPUTS_IS_MAIN
     ? null
-    : getProjectSectionCatalogFromState(state)
+    : getFloorSectionCatalogFromState(state)
   const senderWhole = state.agentSenderPublicationsByHost?.local?.['*']
   const senderBase = senderWhole && deliveredAgentSenderRevision(senderWhole)
   const orchestrationBase = appliedOrchestrationRevision(state)
@@ -85,8 +85,8 @@ export async function syncRuntimeGraph(): Promise<void> {
     ...(gridSizes?.singleGroupWorkspace
       ? { singleGroupWorkspaceGridSize: gridSizes.singleGroupWorkspace }
       : {}),
-    ...(projectSectionCatalog && projectSectionCatalog !== graphState.publishedProjectSectionCatalog
-      ? { projectSectionCatalog }
+    ...(floorSectionCatalog && floorSectionCatalog !== graphState.publishedProjectSectionCatalog
+      ? { projectSectionCatalog: floorSectionCatalog }
       : {}),
     ...(windowViews && Object.keys(windowViews.views).length > 0
       ? { viewByWorkspace: windowViews.views }
@@ -172,7 +172,7 @@ export async function syncRuntimeGraph(): Promise<void> {
     rendererStatusGraphAccepted()
     graphState.publishedTerminalGroupGridSizesKey = JSON.stringify(gridSizes ?? null)
     graphState.publishedProjectSectionCatalog =
-      projectSectionCatalog ?? graphState.publishedProjectSectionCatalog
+      floorSectionCatalog ?? graphState.publishedProjectSectionCatalog
     commitWindowViewReport(windowViews)
     commitMobileSessionPublication(mobileSessionTabs, result?.mobileSessionResyncWorktrees)
     const currentState = graphState.getStoreState()

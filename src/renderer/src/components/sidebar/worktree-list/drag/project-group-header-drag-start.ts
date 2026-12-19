@@ -1,58 +1,58 @@
 import {
-  getRootProjectHeaderDragKeys,
-  measureRootProjectHeaderDragRects
+  getRootFloorHeaderDragKeys,
+  measureRootFloorHeaderDragRects
 } from './root-project-header-drop'
 import type { PointerEvent } from 'react'
 
 import {
-  getProjectGroupHeaderDragBucketKey,
-  measureProjectGroupHeaderDragRects,
-  type ProjectGroupHeaderDragBucketKey,
-  type ProjectGroupHeaderDragItem
+  getFloorGroupHeaderDragBucketKey,
+  measureFloorGroupHeaderDragRects,
+  type FloorGroupHeaderDragBucketKey,
+  type FloorGroupHeaderDragItem
 } from './project-group-header-drop'
 import {
-  isProjectGroupHeaderActionTarget,
-  isProjectGroupHeaderDragHandleTarget,
-  type ProjectGroupHeaderDragSession
+  isFloorGroupHeaderActionTarget,
+  isFloorGroupHeaderDragHandleTarget,
+  type FloorGroupHeaderDragSession
 } from './project-group-header-drag-contract'
 
-export function createProjectGroupHeaderDragSession(args: {
+export function createFloorGroupHeaderDragSession(args: {
   event: PointerEvent<HTMLElement>
   groupId: string
-  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
+  floorGroupById: ReadonlyMap<string, FloorGroupHeaderDragItem>
   sidebarProjectGroupHeaderIdsByBucket: ReadonlyMap<
-    ProjectGroupHeaderDragBucketKey,
+    FloorGroupHeaderDragBucketKey,
     readonly string[]
   >
   rootProjectHeaderKeys?: readonly string[]
   getScrollContainer: () => HTMLElement | null
-}): ProjectGroupHeaderDragSession | null {
+}): FloorGroupHeaderDragSession | null {
   if (args.event.button !== 0) {
     return null
   }
-  if (!isProjectGroupHeaderDragHandleTarget(args.event.target, args.event.currentTarget)) {
+  if (!isFloorGroupHeaderDragHandleTarget(args.event.target, args.event.currentTarget)) {
     return null
   }
-  if (isProjectGroupHeaderActionTarget(args.event.target, args.event.currentTarget)) {
+  if (isFloorGroupHeaderActionTarget(args.event.target, args.event.currentTarget)) {
     return null
   }
-  const group = args.projectGroupById.get(args.groupId)
+  const group = args.floorGroupById.get(args.groupId)
   if (!group) {
     return null
   }
-  const bucketKey = getProjectGroupHeaderDragBucketKey(group, args.projectGroupById)
-  const rootProjectHeaderHostId = args.rootProjectHeaderKeys?.some((key) => key.startsWith('host:'))
+  const bucketKey = getFloorGroupHeaderDragBucketKey(group, args.floorGroupById)
+  const rootFloorHeaderHostId = args.rootProjectHeaderKeys?.some((key) => key.startsWith('host:'))
     ? args.event.currentTarget.dataset.rootProjectHeaderHost
     : undefined
-  const rootProjectHeaderKeys = getRootProjectHeaderDragKeys(
+  const rootFloorHeaderKeys = getRootFloorHeaderDragKeys(
     args.rootProjectHeaderKeys,
     `group:${args.groupId}`,
-    rootProjectHeaderHostId
+    rootFloorHeaderHostId
   )
-  const sidebarProjectGroupHeaderIds =
-    rootProjectHeaderKeys ?? args.sidebarProjectGroupHeaderIdsByBucket.get(bucketKey) ?? []
+  const sidebarFloorGroupHeaderIds =
+    rootFloorHeaderKeys ?? args.sidebarProjectGroupHeaderIdsByBucket.get(bucketKey) ?? []
   // Why: a lone group in a parent bucket cannot move without reparenting.
-  if (sidebarProjectGroupHeaderIds.length <= 1) {
+  if (sidebarFloorGroupHeaderIds.length <= 1) {
     return null
   }
   const container = args.getScrollContainer()
@@ -64,20 +64,18 @@ export function createProjectGroupHeaderDragSession(args: {
   return {
     groupId: args.groupId,
     bucketKey,
-    sidebarProjectGroupHeaderIds,
+    sidebarFloorGroupHeaderIds,
     pointerId: args.event.pointerId,
-    rootProjectHeaderKeys,
-    rootProjectHeaderHostId,
-    headerRects: rootProjectHeaderKeys
-      ? measureRootProjectHeaderDragRects(
-          container,
-          rootProjectHeaderKeys,
-          rootProjectHeaderHostId
-        ).map((rect) => ({
-          ...rect,
-          groupId: rect.key
-        }))
-      : measureProjectGroupHeaderDragRects(container, bucketKey),
+    rootProjectHeaderKeys: rootFloorHeaderKeys,
+    rootFloorHeaderHostId,
+    headerRects: rootFloorHeaderKeys
+      ? measureRootFloorHeaderDragRects(container, rootFloorHeaderKeys, rootFloorHeaderHostId).map(
+          (rect) => ({
+            ...rect,
+            groupId: rect.key
+          })
+        )
+      : measureFloorGroupHeaderDragRects(container, bucketKey),
     handleEl,
     startX: args.event.clientX,
     startY: args.event.clientY,

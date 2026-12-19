@@ -91,11 +91,11 @@ export const PLUGIN_CAPABILITY_DESCRIPTIONS: Record<PluginCapabilityKind, string
   'settings:own': "Read and change the plugin's own settings",
   'appearance:write': 'Publish and select desktop application, editor and terminal colors',
   'workspace:create':
-    "Create workspaces (new Git branches and worktrees) in your projects, local and SSH; a project's setup script runs as its settings say",
+    "Create workspaces (new Git branches and worktrees) in your floors, local and SSH; a floor's setup script runs as its settings say",
   'automation:read':
-    'Read your automations: their names, prompts, agents, projects, workspaces and schedules',
+    'Read your automations: their names, prompts, agents, floors, workspaces and schedules',
   'automation:write':
-    'Create automations that start agents in your projects on a schedule, even when the plugin is not running, and change or delete them (Orca asks you first for ones the plugin did not create, and before it changes what one with extra agent settings runs)',
+    'Create automations that start agents in your floors on a schedule, even when the plugin is not running, and change or delete them (Orca asks you first for ones the plugin did not create, and before it changes what one with extra agent settings runs)',
   'history:read':
     "Read the list of your past agent sessions on this computer, from the history files of the coding agents Orca supports, including running WSL distributions on Windows (not SSH or other machines, Antigravity IDE conversations or subagent transcripts): each session's title, which is often the start of its first message, agent, workspace, branch, times, and message and token counts; never the conversation itself"
 }

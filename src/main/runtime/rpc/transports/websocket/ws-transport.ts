@@ -1,4 +1,5 @@
 // WebSocket transport letting mobile clients reach the Orca runtime over LAN (ws://); auth is per-device tokens, and E2EE runs above this layer.
+import { traceSocketSignedIn } from './socket-lifecycle-trace'
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -134,6 +135,7 @@ export class WebSocketTransport implements RpcTransport {
 
   setClientId(ws: WebSocket, clientId: string): void {
     this.wsClientIds.set(ws, clientId)
+    traceSocketSignedIn(ws, clientId)
     clearNodeWebSocketPreAuthTimer(ws, this.preAuthTimers)
     const peer = this.peers.get(ws)
     if (peer) {

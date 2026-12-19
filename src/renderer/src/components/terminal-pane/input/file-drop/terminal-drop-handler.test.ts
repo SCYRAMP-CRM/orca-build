@@ -18,7 +18,7 @@ vi.mock('@/runtime/files/imports/agent-file-staging', () => ({
   stageClientFilesForAgent: vi.fn()
 }))
 vi.mock('@/runtime/hosts/preflight/local-preflight-context', () => ({
-  getLocalProjectExecutionRuntimeContext: () =>
+  getLocalFloorExecutionRuntimeContext: () =>
     mocks.wslRuntimeDistro
       ? { status: 'resolved', runtime: { kind: 'wsl', distro: mocks.wslRuntimeDistro } }
       : undefined

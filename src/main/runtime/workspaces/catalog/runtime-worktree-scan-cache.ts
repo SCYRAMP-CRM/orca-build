@@ -4,10 +4,10 @@ import {
   getRepoRoutingConnectionId,
   getRepoSshConnectionId
 } from '../../../../shared/execution-host/execution-host'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import {
-  resolveLocalProjectRuntimeForRepo,
-  type ProjectRuntimeResolutionStore
+  resolveLocalFloorRuntimeForRepo,
+  type FloorRuntimeResolutionStore
 } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 
 import type { WorktreeCatalogObservation } from '../../../workspaces/catalog/repo-worktree-catalog-observation'
@@ -46,24 +46,24 @@ export function adaptiveWorktreeScanTtlMs(
 }
 
 export function resolveWorktreeScanRuntime(
-  store: ProjectRuntimeResolutionStore,
+  store: FloorRuntimeResolutionStore,
   repo: Repo,
-  projectRuntimeByRepoId?: ReadonlyMap<string, ProjectExecutionRuntimeResolution>
+  floorRuntimeByRepoId?: ReadonlyMap<string, FloorExecutionRuntimeResolution>
 ) {
   const sshConnectionId = getRepoSshConnectionId(repo)
-  const projectRuntime = projectRuntimeByRepoId
-    ? projectRuntimeByRepoId.get(repo.id)
+  const floorRuntime = floorRuntimeByRepoId
+    ? floorRuntimeByRepoId.get(repo.id)
     : !sshConnectionId
-      ? resolveLocalProjectRuntimeForRepo(store, repo)
+      ? resolveLocalFloorRuntimeForRepo(store, repo)
       : undefined
-  const runtimeKey = projectRuntime
-    ? projectRuntime.status === 'resolved'
-      ? projectRuntime.runtime.cacheKey
-      : projectRuntime.repair.cacheKey
+  const runtimeKey = floorRuntime
+    ? floorRuntime.status === 'resolved'
+      ? floorRuntime.runtime.cacheKey
+      : floorRuntime.repair.cacheKey
     : sshConnectionId
       ? `ssh:${sshConnectionId}`
       : 'local:default'
-  return { projectRuntime, runtimeKey, sshConnectionId }
+  return { projectRuntime: floorRuntime, runtimeKey, sshConnectionId }
 }
 
 export function resolveWorktreeScanCacheTtlMs(

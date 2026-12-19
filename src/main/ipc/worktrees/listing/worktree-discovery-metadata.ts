@@ -1,7 +1,7 @@
 import type { Store } from '../../../persistence/loading-store/store'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
-import { getProjectHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
 import {
   hostWorktreeTargetForRepo,
   readWorktreeMetaForRepo
@@ -9,12 +9,12 @@ import {
 import { getRepoOwnedWorktreeMeta } from '../../../workspaces/catalog/worktree-metadata-ownership'
 import { randomUUID } from 'node:crypto'
 
-export function getProjectHostSetupMetaUpdates(
+export function getFloorHostSetupMetaUpdates(
   store: Store,
   repo: Repo,
   existing?: WorktreeMeta
 ): Partial<Pick<WorktreeMeta, 'projectId' | 'hostId' | 'projectHostSetupId'>> {
-  const ownership = getProjectHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
+  const ownership = getFloorHostSetupWorktreeMeta(store.getProjectHostSetups(), repo)
   const sameSetup =
     existing?.projectHostSetupId === undefined ||
     existing.projectHostSetupId === ownership.projectHostSetupId
@@ -50,7 +50,7 @@ export function resolveWorktreeMetaWithDiscoveryBackfill(
       allMeta ?? (legacyMeta ? { [worktreeId]: legacyMeta } : {}),
       repoOwnerCount
     )
-  const ownershipUpdates = getProjectHostSetupMetaUpdates(store, repo, existing)
+  const ownershipUpdates = getFloorHostSetupMetaUpdates(store, repo, existing)
   if (existing) {
     const updates = {
       ...(!existing.instanceId ? { instanceId: randomUUID() } : {}),

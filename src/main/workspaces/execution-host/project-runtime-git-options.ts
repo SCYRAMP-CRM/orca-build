@@ -1,98 +1,95 @@
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import {
-  resolveLocalProjectRuntimeForRepo,
-  type ProjectRuntimeResolutionStore
+  resolveLocalFloorRuntimeForRepo,
+  type FloorRuntimeResolutionStore
 } from './local-project-runtime-resolution'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import { wslHostsOptedIn } from '../../wsl/host-lifecycle/wsl-host-gate'
 import { isWslDriveLegacyGitRepo } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 import { assertWslBridgePathOnline } from '../../wsl/host-lifecycle/wsl-bridge-offline'
 
-export type LocalProjectGitExecOptions = {
+export type LocalFloorGitExecOptions = {
   cwd: string
   wslDistro?: string
 }
 
-export type LocalProjectWorktreeGitOptions = {
+export type LocalFloorWorktreeGitOptions = {
   wslDistro?: string
 }
 
-export type LocalProjectGhExecOptions = LocalProjectWorktreeGitOptions & {
+export type LocalFloorGhExecOptions = LocalFloorWorktreeGitOptions & {
   ghAccount?: Repo['ghAccount']
 }
 
-export function getLocalProjectGitExecOptions(
-  store: ProjectRuntimeResolutionStore,
+export function getLocalFloorGitExecOptions(
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): LocalProjectGitExecOptions {
+): LocalFloorGitExecOptions {
   // Keep Git aligned with agent/terminal runtimes; repair states must not silently select host Git.
-  return getLocalProjectGitExecOptionsForRuntime(
-    repo,
-    resolveLocalProjectRuntimeForRepo(store, repo)
-  )
+  return getLocalFloorGitExecOptionsForRuntime(repo, resolveLocalFloorRuntimeForRepo(store, repo))
 }
 
-function getLocalProjectGitExecOptionsForRuntime(
+function getLocalFloorGitExecOptionsForRuntime(
   repo: Repo,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
-): LocalProjectGitExecOptions {
-  if (!projectRuntime) {
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
+): LocalFloorGitExecOptions {
+  if (!floorRuntime) {
     return { cwd: repo.path }
   }
-  if (projectRuntime.status === 'repair-required') {
+  if (floorRuntime.status === 'repair-required') {
     throw new Error(
-      `Project runtime requires repair before git execution: ${projectRuntime.repair.reason}`
+      `Project runtime requires repair before git execution: ${floorRuntime.repair.reason}`
     )
   }
-  if (projectRuntime.runtime.kind === 'wsl' && projectRuntime.runtime.git !== 'windows-host') {
-    return { cwd: repo.path, wslDistro: projectRuntime.runtime.distro }
+  if (floorRuntime.runtime.kind === 'wsl' && floorRuntime.runtime.git !== 'windows-host') {
+    return { cwd: repo.path, wslDistro: floorRuntime.runtime.distro }
   }
   return { cwd: repo.path }
 }
 
-export function getLocalProjectWorktreeGitOptions(
-  store: ProjectRuntimeResolutionStore,
+export function getLocalFloorWorktreeGitOptions(
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): LocalProjectWorktreeGitOptions {
-  const { wslDistro } = getLocalProjectGitExecOptions(store, repo)
+): LocalFloorWorktreeGitOptions {
+  const { wslDistro } = getLocalFloorGitExecOptions(store, repo)
   return wslDistro ? { wslDistro } : {}
 }
 
 /** Include the repo’s gh account binding; worktree Git options alone use the ambient login. */
-export function getLocalProjectGhExecOptions(
-  store: ProjectRuntimeResolutionStore,
+export function getLocalFloorGhExecOptions(
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): LocalProjectGhExecOptions {
+): LocalFloorGhExecOptions {
   // gh/glab often run with no cwd, only the distro: refuse by the project's own path, so a moved
   // project's runtime in the same distro keeps working (slice 10).
   assertWslBridgePathOnline(repo.path)
   return {
-    ...getLocalProjectWorktreeGitOptions(store, repo),
+    ...getLocalFloorWorktreeGitOptions(store, repo),
     ...(repo.ghAccount ? { ghAccount: repo.ghAccount } : {})
   }
 }
 
 /** Speculative prefetch falls back to host Git for unresolved runtimes instead of raising a repair error. */
 export function getWorktreeCreatePrefetchGitOptions(
-  store: ProjectRuntimeResolutionStore,
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): LocalProjectWorktreeGitOptions {
+): LocalFloorWorktreeGitOptions {
   if (isFolderRepo(repo)) {
     return {}
   }
-  const projectRuntime = resolveLocalProjectRuntimeForRepo(store, repo)
-  if (!projectRuntime || projectRuntime.status !== 'resolved') {
+  const floorRuntime = resolveLocalFloorRuntimeForRepo(store, repo)
+  if (!floorRuntime || floorRuntime.status !== 'resolved') {
     return {}
   }
-  return getLocalProjectWorktreeGitOptionsForRuntime(repo, projectRuntime)
+  return getLocalFloorWorktreeGitOptionsForRuntime(repo, floorRuntime)
 }
 
 /** Base-ref and remote-identity reads follow the runtime only once the user opted in to WSL hosts. */
-export function getProjectRuntimeReadGitOptions(
-  store: ProjectRuntimeResolutionStore,
+export function getFloorRuntimeReadGitOptions(
+  store: FloorRuntimeResolutionStore,
   repo: Repo
-): LocalProjectWorktreeGitOptions {
+): LocalFloorWorktreeGitOptions {
   const settings = store.getSettings?.()
   if (!wslHostsOptedIn(settings)) {
     return {}
@@ -103,31 +100,31 @@ export function getProjectRuntimeReadGitOptions(
     : getWorktreeCreatePrefetchGitOptions(store, repo)
 }
 
-export function getLocalProjectWorktreeGitOptionsForRuntime(
+export function getLocalFloorWorktreeGitOptionsForRuntime(
   repo: Repo,
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
-): LocalProjectWorktreeGitOptions {
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
+): LocalFloorWorktreeGitOptions {
   // Reuse batch-resolved runtimes to avoid rescanning projects per repo during polls.
-  const { wslDistro } = getLocalProjectGitExecOptionsForRuntime(repo, projectRuntime)
+  const { wslDistro } = getLocalFloorGitExecOptionsForRuntime(repo, floorRuntime)
   return wslDistro ? { wslDistro } : {}
 }
 
 /** Unresolved runtimes retain Windows-side worktree placement instead of blocking creation. */
 export function getWorktreeMirrorDistro(
-  store: ProjectRuntimeResolutionStore,
+  store: FloorRuntimeResolutionStore,
   repo: Repo
 ): string | undefined {
-  return getWorktreeMirrorDistroForRuntime(resolveLocalProjectRuntimeForRepo(store, repo))
+  return getWorktreeMirrorDistroForRuntime(resolveLocalFloorRuntimeForRepo(store, repo))
 }
 
 export function getWorktreeMirrorDistroForRuntime(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): string | undefined {
-  if (!projectRuntime || projectRuntime.status !== 'resolved') {
+  if (!floorRuntime || floorRuntime.status !== 'resolved') {
     return undefined
   }
   // Windows Git can't use a worktree WSL Git would create inside the distro.
-  return projectRuntime.runtime.kind === 'wsl' && projectRuntime.runtime.git !== 'windows-host'
-    ? projectRuntime.runtime.distro
+  return floorRuntime.runtime.kind === 'wsl' && floorRuntime.runtime.git !== 'windows-host'
+    ? floorRuntime.runtime.distro
     : undefined
 }

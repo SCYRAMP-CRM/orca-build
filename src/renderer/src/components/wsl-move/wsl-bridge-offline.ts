@@ -11,7 +11,7 @@ import {
 import { wslHostMovableDistroOfPath } from '../../../../shared/file-access/wsl-paths'
 import { wslMappedDrivePathToShare } from '../../../../shared/wsl-move/wsl-mapped-drive-share-path'
 import { wslMappedDriveLetterOf } from './wsl-mapped-drive-share-store'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { WslMoveRowRef } from '../../../../shared/wsl-move/wsl-move-driver-types'
 import type { WslBridgeDistroRegistry } from './wsl-bridge-removal-notice-eligibility'
 import { wslMoveOrchestratorDistroKey } from './wsl-move-orchestrator-status'
@@ -63,7 +63,7 @@ export function wslBridgeOfflineMappedDistro(
 /** The group's folder workspaces under the bridge, read when the user picks Move. */
 export function wslBridgeOfflineFolderGroupRows(
   state: Pick<AppState, 'folderWorkspaces'>,
-  group: Pick<ProjectGroup, 'id' | 'parentPath'>,
+  group: Pick<FloorGroup, 'id' | 'parentPath'>,
   distro: string
 ): WslMoveRowRef[] {
   const key = wslMoveOrchestratorDistroKey(distro)

@@ -2,7 +2,7 @@ import type { AppState } from '../../../../store/types'
 import { getRepoIdFromWorktreeId } from '../../../../../../shared/worktree/id'
 import { getTabIdToWorktreeId } from '../../../sidebar/workspace-card/activity/worktree-agent-row-selectors'
 
-export type ProjectRuntimeSessionSummary = {
+export type FloorRuntimeSessionSummary = {
   liveTerminalCount: number
   activeTaskCount: number
 }
@@ -15,7 +15,7 @@ type RuntimeSessionSummaryState = Pick<
 type SessionSummaryCache = {
   ptyIdsByTabId: AppState['ptyIdsByTabId']
   agentStatusByPaneKey: AppState['agentStatusByPaneKey']
-  byRepoId: Map<string, ProjectRuntimeSessionSummary>
+  byRepoId: Map<string, FloorRuntimeSessionSummary>
 }
 
 // Cache by the three input slices; every project pane otherwise rescans all worktrees/status panes on unrelated store writes.
@@ -26,18 +26,18 @@ function getTabIdFromPaneKey(paneKey: string): string | null {
   return separator > 0 ? paneKey.slice(0, separator) : null
 }
 
-function computeProjectRuntimeSessionSummary(
+function computeFloorRuntimeSessionSummary(
   state: RuntimeSessionSummaryState,
   repoId: string
-): ProjectRuntimeSessionSummary {
-  const projectWorktreeIds = new Set<string>()
+): FloorRuntimeSessionSummary {
+  const floorWorktreeIds = new Set<string>()
   let liveTerminalCount = 0
 
   for (const [worktreeId, tabs] of Object.entries(state.tabsByWorktree)) {
     if (getRepoIdFromWorktreeId(worktreeId) !== repoId) {
       continue
     }
-    projectWorktreeIds.add(worktreeId)
+    floorWorktreeIds.add(worktreeId)
 
     for (const tab of tabs) {
       const livePtyIds = new Set(state.ptyIdsByTabId[tab.id] ?? [])
@@ -60,7 +60,7 @@ function computeProjectRuntimeSessionSummary(
     if (!worktreeId) {
       continue
     }
-    if (projectWorktreeIds.has(worktreeId) || getRepoIdFromWorktreeId(worktreeId) === repoId) {
+    if (floorWorktreeIds.has(worktreeId) || getRepoIdFromWorktreeId(worktreeId) === repoId) {
       activeTaskCount += 1
     }
   }
@@ -68,10 +68,10 @@ function computeProjectRuntimeSessionSummary(
   return { liveTerminalCount, activeTaskCount }
 }
 
-export function getProjectRuntimeSessionSummary(
+export function getFloorRuntimeSessionSummary(
   state: RuntimeSessionSummaryState,
   repoId: string
-): ProjectRuntimeSessionSummary {
+): FloorRuntimeSessionSummary {
   let cache = sessionSummaryCache.get(state.tabsByWorktree)
   if (
     !cache ||
@@ -89,7 +89,7 @@ export function getProjectRuntimeSessionSummary(
   if (cached) {
     return cached
   }
-  const summary = computeProjectRuntimeSessionSummary(state, repoId)
+  const summary = computeFloorRuntimeSessionSummary(state, repoId)
   cache.byRepoId.set(repoId, summary)
   return summary
 }

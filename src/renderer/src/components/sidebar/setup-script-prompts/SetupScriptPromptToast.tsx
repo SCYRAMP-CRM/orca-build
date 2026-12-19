@@ -4,13 +4,13 @@ import { Trans } from 'react-i18next'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 
-type SavedInProjectSettingsToastProps = {
+type SavedInFloorSettingsToastProps = {
   onOpenSettings: () => void
 }
 
-function SavedInProjectSettingsToast({
+function SavedInFloorSettingsToast({
   onOpenSettings
-}: SavedInProjectSettingsToastProps): React.JSX.Element {
+}: SavedInFloorSettingsToastProps): React.JSX.Element {
   const t = useTranslate()
   return (
     <span>
@@ -18,7 +18,7 @@ function SavedInProjectSettingsToast({
         i18n={i18n}
         defaults={t(
           'auto.components.sidebar.SetupScriptPromptCard.savedInProjectSettings',
-          "Saved in this <settings>project's settings</settings>"
+          "Saved in this <settings>floor's settings</settings>"
         )}
         components={{
           settings: (
@@ -34,12 +34,12 @@ function SavedInProjectSettingsToast({
   )
 }
 
-export function showSavedInProjectSettingsToast(input: {
+export function showSavedInFloorSettingsToast(input: {
   onOpenSettings: () => void
   description?: React.ReactNode
 }): void {
   // Save confirmation links back to the exact local setup editor just changed.
-  toast.success(<SavedInProjectSettingsToast onOpenSettings={input.onOpenSettings} />, {
+  toast.success(<SavedInFloorSettingsToast onOpenSettings={input.onOpenSettings} />, {
     description: input.description
   })
 }

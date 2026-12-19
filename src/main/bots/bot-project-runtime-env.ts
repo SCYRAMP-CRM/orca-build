@@ -1,33 +1,33 @@
 import type { Bot } from '../../shared/bot-types'
 import {
-  resolveProjectRuntimeContext,
-  type ProjectRuntimeContextStore,
-  type ResolveProjectRuntimeContextArgs
+  resolveFloorRuntimeContext,
+  type FloorRuntimeContextStore,
+  type ResolveFloorRuntimeContextArgs
 } from '../runtime/project-context/project-runtime-context-resolver'
 
-export type BotProjectRuntimeEnvStore = Partial<ProjectRuntimeContextStore>
+export type BotFloorRuntimeEnvStore = Partial<FloorRuntimeContextStore>
 
-export type ResolvedBotProjectRuntimeEnv = {
+export type ResolvedBotFloorRuntimeEnv = {
   env: Record<string, string>
   effectiveSkillRepoIds: string[]
 }
 
-function hasProjectStoreMethods(
-  store: BotProjectRuntimeEnvStore | undefined
-): store is ProjectRuntimeContextStore {
+function hasFloorStoreMethods(
+  store: BotFloorRuntimeEnvStore | undefined
+): store is FloorRuntimeContextStore {
   return Boolean(store?.getRepo && store?.getProjects && store?.getProjectHostSetups)
 }
 
 export function mergeBotEffectiveSkillRepoIds(
   bot: Pick<Bot, 'projectId' | 'skillProjects'>,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): string[] {
   const base = [...(bot.skillProjects ?? [])]
-  if (!bot.projectId || !hasProjectStoreMethods(store)) {
+  if (!bot.projectId || !hasFloorStoreMethods(store)) {
     return base
   }
-  const project = store.getProjects().find((entry) => entry.id === bot.projectId)
-  if (!project) {
+  const floor = store.getProjects().find((entry) => entry.id === bot.projectId)
+  if (!floor) {
     return base
   }
   const seen = new Set<string>(base)
@@ -39,14 +39,14 @@ export function mergeBotEffectiveSkillRepoIds(
     seen.add(repoId)
     out.push(repoId)
   }
-  for (const member of project.members ?? []) {
+  for (const member of floor.members ?? []) {
     addRepoId(member.repoId)
   }
-  for (const repoId of project.sourceRepoIds ?? []) {
+  for (const repoId of floor.sourceRepoIds ?? []) {
     addRepoId(repoId)
   }
   for (const setup of store.getProjectHostSetups()) {
-    if (setup.projectId === project.id) {
+    if (setup.projectId === floor.id) {
       addRepoId(setup.repoId)
     }
   }
@@ -54,15 +54,15 @@ export function mergeBotEffectiveSkillRepoIds(
 }
 
 /** Returns the set of skill names explicitly disabled by the bot's bound Project config. */
-export function getBotProjectDisabledSkills(
+export function getBotFloorDisabledSkills(
   bot: Pick<Bot, 'projectId'>,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): ReadonlySet<string> {
   if (!bot.projectId || !store?.getProjects) {
     return new Set()
   }
-  const project = store.getProjects().find((entry) => entry.id === bot.projectId)
-  const disabled = project?.config?.disabledSkills
+  const floor = store.getProjects().find((entry) => entry.id === bot.projectId)
+  const disabled = floor?.config?.disabledSkills
   if (!disabled) {
     return new Set()
   }
@@ -76,12 +76,12 @@ export function getBotProjectDisabledSkills(
 /** Resolves a bot session's project envVars. Never seals owner secrets into long-lived bot processes. */
 export async function resolveBotSessionEnv(
   bot: Pick<Bot, 'id' | 'projectId' | 'projectSecretGrants' | 'skillProjects'> | null,
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
 ): Promise<Record<string, string>> {
   if (!bot?.projectId) {
     return {}
   }
-  const resolved = await resolveBotProjectRuntimeEnv({
+  const resolved = await resolveBotFloorRuntimeEnv({
     bot,
     store,
     isOwnerTurn: false
@@ -90,21 +90,21 @@ export async function resolveBotSessionEnv(
 }
 
 /** Resolves a Bot's Project envVars and granted secrets. Fails closed if an owner-turn granted secret is unbound or fails resolution. */
-export async function resolveBotProjectRuntimeEnv(args: {
+export async function resolveBotFloorRuntimeEnv(args: {
   bot: Pick<Bot, 'id' | 'projectId' | 'projectSecretGrants' | 'skillProjects'>
-  store: BotProjectRuntimeEnvStore | undefined
+  store: BotFloorRuntimeEnvStore | undefined
   isOwnerTurn: boolean
-  resolveSecrets?: ResolveProjectRuntimeContextArgs['resolveSecrets']
-}): Promise<ResolvedBotProjectRuntimeEnv> {
+  resolveSecrets?: ResolveFloorRuntimeContextArgs['resolveSecrets']
+}): Promise<ResolvedBotFloorRuntimeEnv> {
   const { bot, store, isOwnerTurn } = args
-  if (!bot.projectId || !hasProjectStoreMethods(store)) {
+  if (!bot.projectId || !hasFloorStoreMethods(store)) {
     return {
       env: {},
       effectiveSkillRepoIds: [...(bot.skillProjects ?? [])]
     }
   }
 
-  const context = await resolveProjectRuntimeContext({
+  const context = await resolveFloorRuntimeContext({
     store,
     projectId: bot.projectId,
     principal: {

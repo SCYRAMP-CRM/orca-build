@@ -3,7 +3,7 @@ import type { AgentProviderSessionMetadata } from '../../../../shared/agent-sess
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { WorkspaceSessionHydrationOptions } from '@/lib/workspace/persistence/workspace-session-hydration-keys'
 import type { HostSessionSlices } from '@/lib/workspace/persistence/workspace-session-host-split'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 
 export type TerminalCreationExecutionFacts = {
   hostId: ExecutionHostId
@@ -11,7 +11,7 @@ export type TerminalCreationExecutionFacts = {
   platform: NodeJS.Platform
   isRemote: boolean
   isWsl: boolean
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
 }
 
 /** In-memory recovery claim consumed only after the resumed terminal hook becomes live. */

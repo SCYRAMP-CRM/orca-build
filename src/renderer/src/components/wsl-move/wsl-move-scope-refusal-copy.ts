@@ -24,7 +24,7 @@ export function wslMoveScopeRefusalReason(reason: string, t: Translate = transla
     case 'windows-git-dir':
       return t(
         'wslMove.scopeRefused.windowsGitDir',
-        'Its Git folder is linked by a Windows path (a worktree or a separate Git folder Git for Windows set up), which Git on the WSL host can’t follow. If it is a worktree, run git worktree repair followed by its folder from its main project in WSL. For a separate Git folder, change the path in its .git file to a Linux path. Then check again.'
+        'Its Git folder is linked by a Windows path (a worktree or a separate Git folder Git for Windows set up), which Git on the WSL host can’t follow. If it is a worktree, run git worktree repair followed by its folder from its main floor in WSL. For a separate Git folder, change the path in its .git file to a Linux path. Then check again.'
       )
     case 'git-unreadable':
       return t(

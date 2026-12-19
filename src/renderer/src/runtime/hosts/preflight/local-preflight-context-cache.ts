@@ -2,14 +2,14 @@ import {
   getCachedWindowsTerminalCapabilities,
   hasCachedWindowsTerminalCapabilities
 } from '../capabilities/windows-terminal-capabilities'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 
 export type LocalPreflightContext =
   | {
       wslDistro?: string | null
       wslDefault?: boolean
       runtimeContextKey?: string
-      projectRuntime?: ProjectExecutionRuntimeResolution
+      projectRuntime?: FloorExecutionRuntimeResolution
     }
   | undefined
 
@@ -19,7 +19,7 @@ const PROJECT_RUNTIME_PREFLIGHT_CONTEXT_CACHE_MAX = 2048
 
 // Insertion-order eviction keeps broad-selector cache hits read-only rather than mutating Map on every store write.
 const wslPreflightContextsByDistro = new Map<string, NonNullable<LocalPreflightContext>>()
-const projectRuntimePreflightContextsByKey = new Map<string, NonNullable<LocalPreflightContext>>()
+const floorRuntimePreflightContextsByKey = new Map<string, NonNullable<LocalPreflightContext>>()
 
 export function getWslPreflightContext(wslDistro: string): NonNullable<LocalPreflightContext> {
   const cached = wslPreflightContextsByDistro.get(wslDistro)
@@ -33,11 +33,11 @@ export function getWslPreflightContext(wslDistro: string): NonNullable<LocalPref
   return context
 }
 
-export function getProjectRuntimePreflightContext(
-  resolution: ProjectExecutionRuntimeResolution
+export function getFloorRuntimePreflightContext(
+  resolution: FloorExecutionRuntimeResolution
 ): NonNullable<LocalPreflightContext> {
-  const cacheKey = getProjectRuntimeContextObjectCacheKey(resolution)
-  const cached = projectRuntimePreflightContextsByKey.get(cacheKey)
+  const cacheKey = getFloorRuntimeContextObjectCacheKey(resolution)
+  const cached = floorRuntimePreflightContextsByKey.get(cacheKey)
   if (cached) {
     return cached
   }
@@ -52,7 +52,7 @@ export function getProjectRuntimePreflightContext(
     projectRuntime: resolution
   })
   storeCacheEntry(
-    projectRuntimePreflightContextsByKey,
+    floorRuntimePreflightContextsByKey,
     cacheKey,
     context,
     PROJECT_RUNTIME_PREFLIGHT_CONTEXT_CACHE_MAX
@@ -60,9 +60,7 @@ export function getProjectRuntimePreflightContext(
   return context
 }
 
-function getProjectRuntimeContextObjectCacheKey(
-  resolution: ProjectExecutionRuntimeResolution
-): string {
+function getFloorRuntimeContextObjectCacheKey(resolution: FloorExecutionRuntimeResolution): string {
   if (resolution.status === 'resolved') {
     return `${resolution.runtime.cacheKey}:${resolution.runtime.reason}`
   }
@@ -84,12 +82,12 @@ function storeCacheEntry<T>(
   }
 }
 
-export type LocalProjectRuntimeWslContext = {
+export type LocalFloorRuntimeWslContext = {
   wslAvailable?: boolean
   availableWslDistros?: readonly string[] | null
 }
 
-export function getCachedLocalProjectRuntimeWslContext(): LocalProjectRuntimeWslContext {
+export function getCachedLocalFloorRuntimeWslContext(): LocalFloorRuntimeWslContext {
   // Why: preflight selectors are synchronous. Reuse an existing capability
   // answer when available without spawning WSL probes from store reads.
   if (!hasCachedWindowsTerminalCapabilities()) {

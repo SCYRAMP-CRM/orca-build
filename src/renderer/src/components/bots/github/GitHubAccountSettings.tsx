@@ -50,9 +50,9 @@ function DefaultBotPicker({
     <ConnectorDefaultBotPicker
       bots={bots}
       defaultBotId={defaultBotId}
-      ariaLabel={t('bots.github.account.defaultBot', 'Default bot for my requests')}
-      askEachTimeLabel={t('bots.github.account.askEachTime', 'Ask which bot')}
-      otherComputerLabel={t('bots.github.account.otherComputer', 'A bot on another computer')}
+      ariaLabel={t('bots.github.account.defaultBot', 'Default agent for my requests')}
+      askEachTimeLabel={t('bots.github.account.askEachTime', 'Ask which agent')}
+      otherComputerLabel={t('bots.github.account.otherComputer', 'An agent on another computer')}
       onChoose={choose}
     />
   )
@@ -188,22 +188,22 @@ export function GitHubAccountSettings({
           ? several
             ? t(
                 'bots.github.account.descriptionOnHostPlural',
-                'The GitHub users {{host}}’s bots work as and are owned by.',
+                'The GitHub users {{host}}’s agents work as and are owned by.',
                 { host: hostName }
               )
             : t(
                 'bots.github.account.descriptionOnHost',
-                'The GitHub user {{host}}’s bots work as and are owned by.',
+                'The GitHub user {{host}}’s agents work as and are owned by.',
                 { host: hostName }
               )
           : several
             ? t(
                 'bots.github.account.descriptionPlural',
-                'Your GitHub accounts, so your bots know which comments are yours.'
+                'Your GitHub accounts, so your agents know which comments are yours.'
               )
             : t(
                 'bots.github.account.description',
-                'Your GitHub account, so your bots know which comments are yours.'
+                'Your GitHub account, so your agents know which comments are yours.'
               )
       }
     />
@@ -250,7 +250,7 @@ export function GitHubAccountSettings({
               )
             : t(
                 'bots.github.account.unlinked',
-                'Add GitHub from a bot’s Connectors to link your account.'
+                'Add GitHub from an agent’s Connectors to link your account.'
               )}
         </p>
       )}

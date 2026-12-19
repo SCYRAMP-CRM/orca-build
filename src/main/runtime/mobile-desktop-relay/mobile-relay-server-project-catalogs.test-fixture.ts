@@ -1,4 +1,4 @@
-import { createProjectGroup } from '../../../shared/project/groups/project-groups'
+import { createFloorGroup } from '../../../shared/project/groups/project-groups'
 import { RUNTIME_PROTOCOL_VERSION } from '../../../shared/remote-runtime/protocol/protocol-version'
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import type {
@@ -24,20 +24,20 @@ export const makeTestStatus = (runtimeId: string) =>
   }) as unknown as RuntimeEnvironmentStatus
 
 export const makeTestGroup = (id: string, name: string) => ({
-  ...createProjectGroup({ name, createdFrom: 'manual', tabOrder: 0, now: 1 }),
+  ...createFloorGroup({ name, createdFrom: 'manual', tabOrder: 0, now: 1 }),
   id
 })
 
-export const makeTestRepo = (id: string, projectGroupId: string) => ({
+export const makeTestRepo = (id: string, floorGroupId: string) => ({
   id,
   path: `/srv/${id}`,
   displayName: id,
   badgeColor: '#fff',
   addedAt: 1,
-  projectGroupId
+  projectGroupId: floorGroupId
 })
 
-export function createProjectCatalogTestHosts(serverIds: readonly string[]) {
+export function createFloorCatalogTestHosts(serverIds: readonly string[]) {
   let listCalls = 0
   let rpcCalls = 0
   const serverGates = new Map<string, PromiseWithResolvers<void>>()

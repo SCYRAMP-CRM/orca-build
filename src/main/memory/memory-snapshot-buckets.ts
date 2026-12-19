@@ -2,14 +2,14 @@ import { basename } from 'node:path'
 import { splitWorktreeIdForFilesystem } from '../../shared/worktree/id'
 import type { ChatAgentMemory, SessionMemory } from '../../shared/diagnostics/process-stats-types'
 import type { Store } from '../persistence/loading-store/store'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import { parseWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { folderWorkspaceRepoId } from '../../shared/folder-workspaces/folder-workspace-worktree'
 
 export type MemorySnapshotStore = Pick<Store, 'getRepo' | 'getWorktreeMeta'> &
   Partial<Pick<Store, 'getFolderWorkspace' | 'getBots'>> & {
-    getProjectGroup?: (id: string) => Pick<ProjectGroup, 'id' | 'name'> | undefined
-    getProjectGroups?: () => Pick<ProjectGroup, 'id' | 'name'>[]
+    getProjectGroup?: (id: string) => Pick<FloorGroup, 'id' | 'name'> | undefined
+    getProjectGroups?: () => Pick<FloorGroup, 'id' | 'name'>[]
   }
 
 const APP_HISTORY_KEY = '__app__'
@@ -88,32 +88,32 @@ export type WorktreeMemoryBucket = {
 }
 
 /** Project-group names read once per snapshot, not once per folder bucket. */
-export type ProjectGroupNameLookup = (projectGroupId: string) => string | undefined
+export type FloorGroupNameLookup = (floorGroupId: string) => string | undefined
 
-export function createProjectGroupNameLookup(store: MemorySnapshotStore): ProjectGroupNameLookup {
+export function createFloorGroupNameLookup(store: MemorySnapshotStore): FloorGroupNameLookup {
   const { getProjectGroup } = store
   if (getProjectGroup) {
     // Keyed, so a sample with one folder workspace never copies and sorts every group.
     const names = new Map<string, string | undefined>()
-    return (projectGroupId) => {
-      if (!names.has(projectGroupId)) {
-        names.set(projectGroupId, getProjectGroup.call(store, projectGroupId)?.name)
+    return (floorGroupId) => {
+      if (!names.has(floorGroupId)) {
+        names.set(floorGroupId, getProjectGroup.call(store, floorGroupId)?.name)
       }
-      return names.get(projectGroupId)
+      return names.get(floorGroupId)
     }
   }
   let names: Map<string, string | undefined> | null = null
-  return (projectGroupId) => {
+  return (floorGroupId) => {
     // SAFETY: Missing optional capabilities keep the original direct-call failure.
     names ??= new Map(store.getProjectGroups!().map((group) => [group.id, group.name]))
-    return names.get(projectGroupId)
+    return names.get(floorGroupId)
   }
 }
 
 export function resolveWorktreeMemoryNames(
   worktreeId: string,
   store: MemorySnapshotStore,
-  projectGroupName: ProjectGroupNameLookup = createProjectGroupNameLookup(store)
+  floorGroupName: FloorGroupNameLookup = createFloorGroupNameLookup(store)
 ): {
   worktreeName: string
   repoId: string
@@ -128,7 +128,7 @@ export function resolveWorktreeMemoryNames(
     return {
       worktreeName: folder.name,
       repoId: folderWorkspaceRepoId(folder.projectGroupId),
-      repoName: projectGroupName(folder.projectGroupId)?.trim() || folder.name
+      repoName: floorGroupName(folder.projectGroupId)?.trim() || folder.name
     }
   }
   const parsed = splitWorktreeIdForFilesystem(worktreeId)

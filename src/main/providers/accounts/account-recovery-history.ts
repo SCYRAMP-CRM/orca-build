@@ -73,7 +73,7 @@ export async function readRecoveryHistory(
   chats: readonly RecoveryHistorySubject[],
   assertCurrent?: () => void
 ): Promise<RecoveryHistory> {
-  let projects: string | undefined
+  let floors: string | undefined
   for (const entry of chats) {
     assertCurrent?.()
     const { record, transcriptPath } = entry
@@ -86,10 +86,10 @@ export async function readRecoveryHistory(
     if (provider === 'claude') {
       const home = agentSessionAccountHomePath(record ? record.accountHome : entry.accountHome)
       const root = home && (await canonicalPath(join(home, 'projects')))
-      if (!root || (projects !== undefined && root !== projects)) {
+      if (!root || (floors !== undefined && root !== floors)) {
         return 'blocked'
       }
-      projects = root
+      floors = root
     } else {
       const rollout = transcriptPath ? await realpath(transcriptPath).catch(() => null) : null
       if (!rollout || !codexDatedRolloutRelativePath(resolve(rollout, '../../../..'), rollout)) {
@@ -97,7 +97,7 @@ export async function readRecoveryHistory(
       }
     }
   }
-  return projects ? { projects } : 'reachable'
+  return floors ? { projects: floors } : 'reachable'
 }
 
 export async function hasClaudeNonSubscriptionSettingsEnv(configDir: string): Promise<boolean> {

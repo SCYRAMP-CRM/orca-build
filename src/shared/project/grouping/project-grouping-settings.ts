@@ -1,31 +1,31 @@
 import { toSshExecutionHostId } from '../../execution-host/execution-host'
 import { normalizeRuntimePathForComparison } from '../../file-access/cross-platform-path'
-import type { ProjectHostSetup } from '../project-types'
+import type { FloorHostSetup } from '../project-types'
 
 /** Whether a checkout joins its repository's project or stands as its own. */
-export type ProjectGroupingMode = 'repository' | 'separate'
+export type FloorGroupingMode = 'repository' | 'separate'
 
 /** One viewer's grouping choices; absent mode keeps the same-host clone split. */
-export type ProjectGroupingSettings = {
-  mode?: ProjectGroupingMode
+export type FloorGroupingSettings = {
+  mode?: FloorGroupingMode
   /** Keyed by getProjectCheckoutKey. */
-  overrides?: Readonly<Record<string, ProjectGroupingMode>>
+  overrides?: Readonly<Record<string, FloorGroupingMode>>
 }
 
 /** Client settings: each viewer resolves groups with its own values. */
-export type ProjectGroupingClientSettings = {
+export type FloorGroupingClientSettings = {
   /** Unset keeps the same-host clone split. */
-  projectGroupingMode?: ProjectGroupingMode
+  projectGroupingMode?: FloorGroupingMode
   /** Keyed by getProjectCheckoutKey. */
-  projectGroupingOverrides?: Record<string, ProjectGroupingMode>
+  projectGroupingOverrides?: Record<string, FloorGroupingMode>
 }
 
-let lastGroupingSettings: ProjectGroupingSettings | undefined
-const overridesNonEmptyCache = new WeakMap<Readonly<Record<string, ProjectGroupingMode>>, boolean>()
+let lastGroupingSettings: FloorGroupingSettings | undefined
+const overridesNonEmptyCache = new WeakMap<Readonly<Record<string, FloorGroupingMode>>, boolean>()
 
-function hasProjectGroupingOverrides(
-  overrides: Readonly<Record<string, ProjectGroupingMode>> | undefined
-): overrides is Readonly<Record<string, ProjectGroupingMode>> {
+function hasFloorGroupingOverrides(
+  overrides: Readonly<Record<string, FloorGroupingMode>> | undefined
+): overrides is Readonly<Record<string, FloorGroupingMode>> {
   if (!overrides) {
     return false
   }
@@ -45,17 +45,17 @@ function hasProjectGroupingOverrides(
 }
 
 /** Drop empty override maps and invalid modes once per settings object so hot lookups never scan overrides. */
-export function normalizeProjectGroupingSettings(
-  settings: ProjectGroupingSettings | undefined
-): ProjectGroupingSettings | undefined {
+export function normalizeFloorGroupingSettings(
+  settings: FloorGroupingSettings | undefined
+): FloorGroupingSettings | undefined {
   if (!settings) {
     return undefined
   }
   if (settings === lastGroupingSettings) {
     return lastGroupingSettings
   }
-  const mode = isProjectGroupingMode(settings.mode) ? settings.mode : undefined
-  const overrides = hasProjectGroupingOverrides(settings.overrides) ? settings.overrides : undefined
+  const mode = isFloorGroupingMode(settings.mode) ? settings.mode : undefined
+  const overrides = hasFloorGroupingOverrides(settings.overrides) ? settings.overrides : undefined
   if (mode === undefined && overrides === undefined) {
     return undefined
   }
@@ -66,14 +66,14 @@ export function normalizeProjectGroupingSettings(
 }
 
 /** The viewer's grouping settings, identity-stable while both values are unchanged. */
-export function getProjectGroupingSettings(
-  settings: ProjectGroupingClientSettings | null | undefined
-): ProjectGroupingSettings | undefined {
-  const mode = isProjectGroupingMode(settings?.projectGroupingMode)
+export function getFloorGroupingSettings(
+  settings: FloorGroupingClientSettings | null | undefined
+): FloorGroupingSettings | undefined {
+  const mode = isFloorGroupingMode(settings?.projectGroupingMode)
     ? settings.projectGroupingMode
     : undefined
   const rawOverrides = settings?.projectGroupingOverrides
-  const overrides = hasProjectGroupingOverrides(rawOverrides) ? rawOverrides : undefined
+  const overrides = hasFloorGroupingOverrides(rawOverrides) ? rawOverrides : undefined
   if (mode === undefined && overrides === undefined) {
     return undefined
   }
@@ -87,11 +87,11 @@ export function getProjectGroupingSettings(
   return lastGroupingSettings
 }
 
-type CheckoutKeySetup = Pick<ProjectHostSetup, 'id' | 'hostId' | 'path'> &
-  Partial<Pick<ProjectHostSetup, 'connectionId' | 'executionHostId'>>
+type CheckoutKeySetup = Pick<FloorHostSetup, 'id' | 'hostId' | 'path'> &
+  Partial<Pick<FloorHostSetup, 'connectionId' | 'executionHostId'>>
 
 /** The SSH target, runtime environment or local host the checkout runs on. */
-export function getProjectSetupExecutionSurface(setup: CheckoutKeySetup): string {
+export function getFloorSetupExecutionSurface(setup: CheckoutKeySetup): string {
   const connectionId = setup.connectionId?.trim()
   if (connectionId) {
     return toSshExecutionHostId(connectionId)
@@ -100,39 +100,39 @@ export function getProjectSetupExecutionSurface(setup: CheckoutKeySetup): string
 }
 
 // Why: no repo or project id, so a removed and re-added checkout keeps its override.
-export function getProjectCheckoutKey(setup: CheckoutKeySetup): string {
+export function getFloorCheckoutKey(setup: CheckoutKeySetup): string {
   const path = normalizeRuntimePathForComparison(setup.path.trim())
-  return `${getProjectSetupExecutionSurface(setup)}\0${path || setup.id}`
+  return `${getFloorSetupExecutionSurface(setup)}\0${path || setup.id}`
 }
 
-export function isProjectGroupingMode(value: unknown): value is ProjectGroupingMode {
+export function isFloorGroupingMode(value: unknown): value is FloorGroupingMode {
   return value === 'repository' || value === 'separate'
 }
 
 /** The checkout's override, else the global mode; undefined keeps the legacy split. */
-export function resolveProjectGroupingMode(
+export function resolveFloorGroupingMode(
   setup: CheckoutKeySetup,
-  settings: ProjectGroupingSettings | undefined
-): ProjectGroupingMode | undefined {
+  settings: FloorGroupingSettings | undefined
+): FloorGroupingMode | undefined {
   const overrides = settings?.overrides
-  if (hasProjectGroupingOverrides(overrides)) {
-    const override: unknown = overrides[getProjectCheckoutKey(setup)]
-    if (isProjectGroupingMode(override)) {
+  if (hasFloorGroupingOverrides(overrides)) {
+    const override: unknown = overrides[getFloorCheckoutKey(setup)]
+    if (isFloorGroupingMode(override)) {
       return override
     }
   }
-  return isProjectGroupingMode(settings?.mode) ? settings.mode : undefined
+  return isFloorGroupingMode(settings?.mode) ? settings.mode : undefined
 }
 
 /** Override keys after an SSH target id rotation, or null when none name the old target. */
-export function migrateProjectGroupingOverridesSshTargetId(
-  overrides: Readonly<Record<string, ProjectGroupingMode>> | undefined,
+export function migrateFloorGroupingOverridesSshTargetId(
+  overrides: Readonly<Record<string, FloorGroupingMode>> | undefined,
   oldTargetId: string,
   newTargetId: string
-): Record<string, ProjectGroupingMode> | null {
+): Record<string, FloorGroupingMode> | null {
   const oldPrefix = `${toSshExecutionHostId(oldTargetId)}\0`
   const newPrefix = `${toSshExecutionHostId(newTargetId)}\0`
-  let next: Record<string, ProjectGroupingMode> | null = null
+  let next: Record<string, FloorGroupingMode> | null = null
   for (const [key, mode] of Object.entries(overrides ?? {})) {
     if (!key.startsWith(oldPrefix)) {
       continue

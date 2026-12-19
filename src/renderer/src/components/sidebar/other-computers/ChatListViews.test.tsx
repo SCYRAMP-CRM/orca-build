@@ -39,14 +39,14 @@ const found = (root: ParentNode, selector: string): HTMLElement => {
 
 const chat = (
   chatId: string,
-  projectName: string | null,
+  floorName: string | null,
   state: OtherComputerChat['state'] = 'open'
 ): OtherComputerChat => ({
   key: `lap:${chatId}`,
   chatId,
   chatName: `Chat ${chatId}`,
   workspaceName: 'ws',
-  projectName,
+  projectName: floorName,
   deviceId: 'lap',
   computerName: 'LAPTOP',
   lastActiveAt: '2026-12-17T08:00:00.000Z',
@@ -69,11 +69,11 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('starts on Projects with no computers block and remembers a change in this browser', () => {
+it('starts on Floors with no computers block and remembers a change in this browser', () => {
   model.current = { ...model.current, chats: [chat('a', 'App')], computers: [laptop()] }
   render(<ChatListViewHead />)
-  const projects = screen.getByRole('radio', { name: 'Projects' })
-  expect(projects.getAttribute('aria-checked')).toBe('true')
+  const floors = screen.getByRole('radio', { name: 'Floors' })
+  expect(floors.getAttribute('aria-checked')).toBe('true')
   expect(document.querySelector('[data-other-computers]')).toBeNull()
   expect(document.querySelector('[data-device-section]')).toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: 'Devices' }))
@@ -84,7 +84,7 @@ it('starts on Projects with no computers block and remembers a change in this br
   )
 })
 
-it('reads the stored choice, and a wrong stored value as Projects', () => {
+it('reads the stored choice, and a wrong stored value as Floors', () => {
   window.localStorage.setItem('orca.web.chatListView', 'devices')
   render(<ChatListViewHead />)
   expect(screen.getByRole('radio', { name: 'Devices' }).getAttribute('aria-checked')).toBe('true')
@@ -92,7 +92,7 @@ it('reads the stored choice, and a wrong stored value as Projects', () => {
   window.localStorage.setItem('orca.web.chatListView', 'nonsense')
   resetChatListViewForTest()
   render(<ChatListViewHead />)
-  expect(screen.getByRole('radio', { name: 'Projects' }).getAttribute('aria-checked')).toBe('true')
+  expect(screen.getByRole('radio', { name: 'Floors' }).getAttribute('aria-checked')).toBe('true')
 })
 
 it('works when the browser refuses storage', () => {
@@ -109,7 +109,7 @@ it('works when the browser refuses storage', () => {
   set.mockRestore()
 })
 
-it('keeps the project and unassigned thread links distinct in Devices', () => {
+it('keeps the floor and unassigned thread links distinct in Devices', () => {
   setChatListView('devices')
   model.current = {
     ...model.current,
@@ -120,7 +120,7 @@ it('keeps the project and unassigned thread links distinct in Devices', () => {
   const device = found(document, '[data-device-section="lap"]')
   expect(device.textContent).toContain('LAPTOP')
   expect(within(device).getByText('no-project-name')).toBeTruthy()
-  expect(within(device).getByText('No project name')).toBeTruthy()
+  expect(within(device).getByText('No floor name')).toBeTruthy()
   const row = found(device, '[data-device-project="no-project-name"] [data-other-computer-chat]')
   const unnamed = found(device, '[data-device-project=""] [data-other-computer-chat]')
   expect(unnamed.getAttribute('href')).toBe('https://lap.ts.net:16788/orca?openChat=b')
@@ -129,7 +129,7 @@ it('keeps the project and unassigned thread links distinct in Devices', () => {
   expect(device.querySelector('[data-other-computer-tag]')?.textContent).toBe('LAPTOP')
 })
 
-it('shows nothing in the tail in the Projects view', () => {
+it('shows nothing in the tail in the Floors view', () => {
   model.current = { ...model.current, chats: [chat('a', 'App')], computers: [laptop()] }
   expect(render(<ChatListViewTail />).container.innerHTML).toBe('')
 })

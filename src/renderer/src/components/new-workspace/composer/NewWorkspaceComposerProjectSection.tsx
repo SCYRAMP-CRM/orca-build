@@ -2,26 +2,26 @@ import React, { useMemo } from 'react'
 import { FolderPlus, LoaderCircle, PlugZap } from 'lucide-react'
 import type { AddRemoteHostMode } from '@/components/sidebar/host-admission/ssh/AddRemoteHostDialog'
 import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
-import { AddProjectMenu } from '@/components/sidebar/project-admission/menu/AddProjectMenu'
+import { AddFloorMenu } from '@/components/sidebar/project-admission/menu/AddProjectMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import ProjectCombobox from '@/components/new-workspace/project-selection/ProjectCombobox'
-import type { ProjectComboboxAddProjectMenu } from '../project-selection/ProjectComboboxAddProjectOption'
+import FloorCombobox from '@/components/new-workspace/project-selection/ProjectCombobox'
+import type { FloorComboboxAddFloorMenu } from '../project-selection/ProjectComboboxAddProjectOption'
 import WorkspaceRunTargetCombobox from '../run-target/WorkspaceRunTargetCombobox'
 import {
   openManageHostsSettings,
-  openManageProjectsSettings
+  openManageFloorsSettings
 } from '../type-ahead/manage-settings-navigation'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { getSelectedNewWorkspaceProjectOptionId } from '@/lib/workspace/creation/new-workspace-project-options'
-import { resolveComposerAddProjectDefaultHostId } from '../project-selection/composer-add-project-default-host'
+import { getSelectedNewWorkspaceFloorOptionId } from '@/lib/workspace/creation/new-workspace-project-options'
+import { resolveComposerAddFloorDefaultHostId } from '../project-selection/composer-add-project-default-host'
 import type { EphemeralVmRecipeOption } from '../run-target/run-target-options'
-import type { NeedsSetupProjectHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
+import type { NeedsSetupFloorHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
 import { EMPTY_PROJECT_OPTIONS } from './new-workspace-composer-card-props'
 
-type NewWorkspaceComposerProjectSectionProps = Pick<
+type NewWorkspaceComposerFloorSectionProps = Pick<
   NewWorkspaceComposerCardProps,
   | 'projectOptions'
   | 'selectedProjectId'
@@ -57,14 +57,14 @@ type NewWorkspaceComposerProjectSectionProps = Pick<
   handleAddRemoteServer: () => void
   /** A distro picked under Add host › WSL distro; the Add WSL distro dialog sets it up. */
   handleAddWslDistro?: (distro: string) => void
-  handleConnectRunTargetHost: (option: NeedsSetupProjectHostOption) => Promise<void>
-  handleSetLocation: (option: NeedsSetupProjectHostOption) => void
+  handleConnectRunTargetHost: (option: NeedsSetupFloorHostOption) => Promise<void>
+  handleSetLocation: (option: NeedsSetupFloorHostOption) => void
   sshStatusLabel: string
   connectButtonLabel: string
   selectedProjectName: string
 }
 
-export function NewWorkspaceComposerProjectSection({
+export function NewWorkspaceComposerFloorSection({
   disabled = false,
   projectOptions = EMPTY_PROJECT_OPTIONS,
   selectedProjectId = null,
@@ -100,14 +100,14 @@ export function NewWorkspaceComposerProjectSection({
   sshStatusLabel,
   connectButtonLabel,
   selectedProjectName,
-  onManageProjects = openManageProjectsSettings,
+  onManageProjects = openManageFloorsSettings,
   onManageHosts = openManageHostsSettings
-}: NewWorkspaceComposerProjectSectionProps): React.JSX.Element {
+}: NewWorkspaceComposerFloorSectionProps): React.JSX.Element {
   const t = useTranslate()
-  const addProjectLabel = t('auto.components.NewWorkspaceComposerCard.d6b0a96f32', 'Add project')
-  const defaultAddProjectHostId = useMemo(
+  const addFloorLabel = t('auto.components.NewWorkspaceComposerCard.d6b0a96f32', 'Add floor')
+  const defaultAddFloorHostId = useMemo(
     () =>
-      resolveComposerAddProjectDefaultHostId({
+      resolveComposerAddFloorDefaultHostId({
         projectHostSetupOptions,
         selectedProjectHostSetupId,
         selectedRepoExecutionHostId,
@@ -122,16 +122,16 @@ export function NewWorkspaceComposerProjectSection({
   )
   // Why: the combobox cascade lives inside a popover that closes before a remote-host dialog
   // could open, so it needs the caller-owned dialog; otherwise fall back to the plain row.
-  const comboboxAddProjectMenu = useMemo<ProjectComboboxAddProjectMenu | undefined>(
+  const comboboxAddFloorMenu = useMemo<FloorComboboxAddFloorMenu | undefined>(
     () =>
       onAddProjectEntryRequest && handleOpenRemoteHostDialog
         ? {
-            defaultHostId: defaultAddProjectHostId,
+            defaultHostId: defaultAddFloorHostId,
             onOpenEntryRequest: onAddProjectEntryRequest,
             onOpenRemoteHostDialog: handleOpenRemoteHostDialog
           }
         : undefined,
-    [defaultAddProjectHostId, handleOpenRemoteHostDialog, onAddProjectEntryRequest]
+    [defaultAddFloorHostId, handleOpenRemoteHostDialog, onAddProjectEntryRequest]
   )
   return (
     <fieldset disabled={disabled} className="space-y-1">
@@ -139,16 +139,16 @@ export function NewWorkspaceComposerProjectSection({
         <div className="min-w-0 space-y-1">
           <div className="flex h-5 items-center justify-between gap-2">
             <label className="text-xs font-medium text-muted-foreground">
-              {projectLabel ?? t('auto.components.NewWorkspaceComposerCard.969a8bff66', 'Project')}
+              {projectLabel ?? t('auto.components.NewWorkspaceComposerCard.969a8bff66', 'Floor')}
             </label>
             {showAddProjectButton ? (
               onAddProjectEntryRequest ? (
-                <AddProjectMenu
+                <AddFloorMenu
                   side="bottom"
                   align="end"
-                  tooltipLabel={addProjectLabel}
+                  tooltipLabel={addFloorLabel}
                   tooltipSide="top"
-                  defaultHostId={defaultAddProjectHostId}
+                  defaultHostId={defaultAddFloorHostId}
                   onOpenEntryRequest={onAddProjectEntryRequest}
                   onOpenRemoteHostDialog={handleOpenRemoteHostDialog}
                 >
@@ -157,11 +157,11 @@ export function NewWorkspaceComposerProjectSection({
                     variant="ghost"
                     size="icon-xs"
                     className="size-5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
-                    aria-label={addProjectLabel}
+                    aria-label={addFloorLabel}
                   >
                     <FolderPlus className="size-3" />
                   </Button>
-                </AddProjectMenu>
+                </AddFloorMenu>
               ) : (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -171,22 +171,22 @@ export function NewWorkspaceComposerProjectSection({
                       size="icon-xs"
                       onClick={onAddProject}
                       className="size-5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
-                      aria-label={addProjectLabel}
+                      aria-label={addFloorLabel}
                     >
                       <FolderPlus className="size-3" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={6}>
-                    {addProjectLabel}
+                    {addFloorLabel}
                   </TooltipContent>
                 </Tooltip>
               )
             ) : null}
           </div>
           <div className="space-y-1" data-contextual-tour-target="workspace-creation-project">
-            <ProjectCombobox
+            <FloorCombobox
               options={projectOptions}
-              value={getSelectedNewWorkspaceProjectOptionId(
+              value={getSelectedNewWorkspaceFloorOptionId(
                 projectOptions,
                 selectedProjectId,
                 selectedProjectHostSetupId,
@@ -194,12 +194,12 @@ export function NewWorkspaceComposerProjectSection({
               )}
               onValueChange={onProjectChange}
               onValueSelected={focusNameInput}
-              onAddProject={comboboxAddProjectMenu ? undefined : onAddProject}
+              onAddProject={comboboxAddFloorMenu ? undefined : onAddProject}
               onManageProjects={() => {
                 const selectedOption = projectOptions.find(
                   (option) =>
                     option.id ===
-                    getSelectedNewWorkspaceProjectOptionId(
+                    getSelectedNewWorkspaceFloorOptionId(
                       projectOptions,
                       selectedProjectId,
                       selectedProjectHostSetupId,
@@ -210,10 +210,10 @@ export function NewWorkspaceComposerProjectSection({
                   selectedOption?.kind === 'project' ? (selectedOption.repo?.id ?? null) : null
                 )
               }}
-              addProjectMenu={comboboxAddProjectMenu}
+              addProjectMenu={comboboxAddFloorMenu}
               placeholder={
                 projectPlaceholder ??
-                t('auto.components.NewWorkspaceComposerCard.dccd26d4e4', 'Choose project')
+                t('auto.components.NewWorkspaceComposerCard.dccd26d4e4', 'Choose floor')
               }
               triggerClassName="h-9 w-full border-input text-sm focus:border-ring focus:ring-[3px] focus:ring-ring/50"
               invalid={Boolean(projectError)}
@@ -228,7 +228,7 @@ export function NewWorkspaceComposerProjectSection({
                 {emptyProjectMessage ??
                   t(
                     'auto.components.NewWorkspaceComposerCard.addProjectBeforeWorkspace',
-                    'Add a project before creating a workspace.'
+                    'Add a floor before creating a workspace.'
                   )}
               </p>
             ) : null}

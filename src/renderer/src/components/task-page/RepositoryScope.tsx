@@ -38,7 +38,7 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
               defaultRepoSelection: [...normalized]
             }).catch(() => {
               toast.error(
-                t('auto.components.TaskPage.dfd72673e7', 'Failed to save project selection.')
+                t('auto.components.TaskPage.dfd72673e7', 'Failed to save floor selection.')
               )
             })
           }}
@@ -49,7 +49,7 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
               defaultRepoSelection: null
             }).catch(() => {
               toast.error(
-                t('auto.components.TaskPage.dfd72673e7', 'Failed to save project selection.')
+                t('auto.components.TaskPage.dfd72673e7', 'Failed to save floor selection.')
               )
             })
           }}
@@ -88,7 +88,7 @@ export function TaskPageRepositoryScope({ model }: Props): React.JSX.Element {
               ? t('auto.components.TaskPage.8d1e17a3ef', 'Open {{value0}} in GitHub', {
                   value0: selectedGitHubRepoExternalLink.label
                 })
-              : t('auto.components.TaskPage.bc46d8204e', 'Select one project to open in GitHub')}
+              : t('auto.components.TaskPage.bc46d8204e', 'Select one floor to open in GitHub')}
           </TooltipContent>
         </Tooltip>
       ) : null}

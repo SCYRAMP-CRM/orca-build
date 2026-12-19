@@ -11,7 +11,7 @@ import {
   getWorktreePathSettings
 } from '../../ipc/worktrees/paths/worktree-logic'
 import { getWorktreeMirrorDistro } from '../execution-host/project-runtime-git-options'
-import type { ProjectRuntimeResolutionStore } from '../execution-host/local-project-runtime-resolution'
+import type { FloorRuntimeResolutionStore } from '../execution-host/local-project-runtime-resolution'
 import { blockedWslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
 
 // Match create's mirror-distro resolution so root preparation cannot target a different directory.
@@ -20,7 +20,7 @@ type WorktreeRootPreparationSettings = Pick<GlobalSettings, 'workspaceDir' | 'ne
 type WorktreeRootPreparationStore = {
   getSettings: () => WorktreeRootPreparationSettings
   getRepos: () => Repo[]
-  getProjects?: ProjectRuntimeResolutionStore['getProjects']
+  getProjects?: FloorRuntimeResolutionStore['getProjects']
 }
 
 export async function prepareLocalWorktreeRootForRepo(

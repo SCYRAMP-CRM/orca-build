@@ -7,7 +7,7 @@ export function getWorktreeJumpPaletteResultCount(
 ): number {
   return controller.hasQuery
     ? controller.worktreeItems.length +
-        controller.projectTargetItems.length +
+        controller.floorTargetItems.length +
         controller.middleItems.length +
         controller.openTabItems.length +
         controller.taskItems.length +
@@ -27,7 +27,7 @@ export function getWorktreeJumpPaletteEmptyState(
       title: t('worktreeJumpPalette.filter.emptyTitle', 'No results match the active filter'),
       subtitle: t(
         'worktreeJumpPalette.filter.emptySubtitle',
-        'Clear the filter above, or widen it to more hosts and projects.'
+        'Clear the filter above, or widen it to more hosts and floors.'
       )
     }
   }

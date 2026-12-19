@@ -101,7 +101,7 @@ export function createUiTrustActions(set: UISliceSet, _get: UISliceGet): Partial
         return { mobileEmulatorAgentSetupDismissed: true }
       }),
     projectOrderManualDefaultNoticeDismissed: true,
-    dismissProjectOrderManualDefaultNotice: () =>
+    dismissFloorOrderManualDefaultNotice: () =>
       set((s) => {
         if (s.projectOrderManualDefaultNoticeDismissed) {
           return s

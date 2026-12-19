@@ -32,8 +32,8 @@ export function AddRepoHostSelectorSlot({
         selectedHostId={hostSelection.displayedHostId}
         open={hostSelection.hostSelectorOpen}
         onOpenChange={hostSelection.setHostSelectorOpen}
-        onSelectHost={(hostId) => void hostSelection.handleSelectAddProjectHost(hostId)}
-        onConnectHost={(hostId) => void hostSelection.handleConnectAddProjectHost(hostId)}
+        onSelectHost={(hostId) => void hostSelection.handleSelectAddFloorHost(hostId)}
+        onConnectHost={(hostId) => void hostSelection.handleConnectAddFloorHost(hostId)}
         onAddSshHost={() => setAddRemoteHostMode('ssh')}
         onAddRemoteServer={() => setAddRemoteHostMode('server')}
         onAddWslHost={wslHostsAcceptNewWork ? () => setAddRemoteHostMode('wsl') : undefined}

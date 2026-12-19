@@ -17,7 +17,7 @@ export function projectHeaderName(row: HostSectionRow): string | null {
  *  different projects of this computer share is left out: the chats of other computers cannot be told apart
  *  between them (only the name travels), so they get a group of their own instead of silently joining one. The
  *  same project drawn once per host counts once. */
-export function localProjectKeys(rows: readonly HostSectionRow[]): Set<string> {
+export function localFloorKeys(rows: readonly HostSectionRow[]): Set<string> {
   const identities = new Map<string, Set<string>>()
   for (const row of rows) {
     const name = projectHeaderName(row)
@@ -36,10 +36,10 @@ export function localProjectKeys(rows: readonly HostSectionRow[]): Set<string> {
  *  project hides them with its other rows. With nothing to place the same array comes back. */
 export function injectRemoteChatRows(
   rows: HostSectionRow[],
-  inProjects: ReadonlyMap<string, readonly OtherComputerChat[]>,
+  inFloors: ReadonlyMap<string, readonly OtherComputerChat[]>,
   collapsedGroups: ReadonlySet<string>
 ): HostSectionRow[] {
-  if (inProjects.size === 0) {
+  if (inFloors.size === 0) {
     return rows
   }
   const out: HostSectionRow[] = []
@@ -56,7 +56,7 @@ export function injectRemoteChatRows(
     out.push(row)
     const name = projectHeaderName(row)
     const key = name ? projectNameKey(name) : ''
-    const chats = key ? inProjects.get(key) : undefined
+    const chats = key ? inFloors.get(key) : undefined
     if (
       row.type === 'header' &&
       chats &&
@@ -76,7 +76,7 @@ export function injectRemoteChatRows(
 
 /** The collapse key of a project that exists only on other computers: a `project:` key, so collapse all and
  *  expand all treat it like any project. */
-export function remoteProjectCollapseKey(groupKey: string): string {
+export function remoteFloorCollapseKey(groupKey: string): string {
   return `project:remote:${groupKey}`
 }
 
@@ -89,7 +89,7 @@ function groupKeyOn(deviceId: string, key: string): string {
 /** One group per project name per computer that only the other computers have, each a header row and its threads,
  *  then one group per computer for threads that came with no project name. A folded group keeps its header and
  *  hides its threads. */
-export function remoteProjectGroupRows(
+export function remoteFloorGroupRows(
   placement: Pick<OtherComputerChatPlacement, 'otherProjects' | 'withoutProject'>,
   collapsedGroups: ReadonlySet<string>
 ): HostSectionRow[] {
@@ -122,7 +122,7 @@ export function remoteProjectGroupRows(
     (a, b) => Number(a.label === null) - Number(b.label === null)
   )
   for (const group of ordered) {
-    const collapseKey = remoteProjectCollapseKey(group.key)
+    const collapseKey = remoteFloorCollapseKey(group.key)
     out.push({
       type: 'remote-project-header',
       key: `remote-project:${group.key}`,

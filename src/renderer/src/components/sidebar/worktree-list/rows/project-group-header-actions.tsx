@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { getFolderWorkspacePathStatusDescription } from '@/lib/workspace/paths/folder-workspace-path-status'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspacePathStatus } from '../../../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { REPO_HEADER_ACTION_BUTTON_CLASS } from './repo-header-action-button-class'
@@ -17,15 +17,15 @@ import {
   stopRepoHeaderKeyboardToggle
 } from './header-event-guards'
 
-const LazyProjectGroupHeaderMenuContent = lazyWithRetry(
+const LazyFloorGroupHeaderMenuContent = lazyWithRetry(
   () =>
     import('./ProjectGroupHeaderMenuContent').then((module) => ({
-      default: module.ProjectGroupHeaderMenuContent
+      default: module.FloorGroupHeaderMenuContent
     })),
   { reloadKey: 'project-group-header-menu-content' }
 )
 
-export function ProjectGroupHeaderMenu({
+export function FloorGroupHeaderMenu({
   groupId,
   hostId,
   label,
@@ -38,8 +38,8 @@ export function ProjectGroupHeaderMenu({
   /** Owner host of the group row, so rename/delete route to the host that holds it. */
   hostId?: ExecutionHostId
   label: string
-  projectGroup: ProjectGroup | null
-  onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
+  projectGroup: FloorGroup | null
+  onRefreshProjectGroup?: (floorGroup: FloorGroup) => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
@@ -69,7 +69,7 @@ export function ProjectGroupHeaderMenu({
       </DropdownMenuTrigger>
       {hasOpened ? (
         <React.Suspense fallback={null}>
-          <LazyProjectGroupHeaderMenuContent
+          <LazyFloorGroupHeaderMenuContent
             groupId={groupId}
             hostId={hostId}
             label={label}
@@ -84,18 +84,18 @@ export function ProjectGroupHeaderMenu({
   )
 }
 
-export function ProjectGroupCreateWorkspaceButton({
+export function FloorGroupCreateWorkspaceButton({
   projectGroup,
   label,
   pathStatus,
   disabled,
   onCreate
 }: {
-  projectGroup: ProjectGroup
+  projectGroup: FloorGroup
   label: string
   pathStatus: FolderWorkspacePathStatus | null
   disabled: boolean
-  onCreate: (projectGroup: ProjectGroup) => void
+  onCreate: (floorGroup: FloorGroup) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const createLabel = t(

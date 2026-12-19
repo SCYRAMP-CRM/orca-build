@@ -21,7 +21,7 @@ async function fetchLocalReposAndRefreshChangedWorktrees(): Promise<void> {
   }
 }
 
-export function registerProjectCatalogIpcBridge(
+export function registerFloorCatalogIpcBridge(
   unsubs: (() => void)[],
   worktreeChangeRefreshQueue: WorktreeChangeRefreshQueue,
   isRuntimeEnvironmentActive: () => boolean,

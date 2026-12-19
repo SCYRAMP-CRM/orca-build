@@ -30,7 +30,7 @@ vi.mock('../../git/command-runner/host-routing/windows-host-git-environment', ()
 import { RuntimeRepositoryRegistrationController } from './runtime-repository-registration-controller'
 import { RuntimeNestedRepoImport } from './runtime-nested-repo-import'
 import { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
-import { RuntimeProjectGroupController } from './runtime-project-group-controller'
+import { RuntimeFloorGroupController } from './runtime-project-group-controller'
 import { RuntimeRepositorySettingsController } from './runtime-repository-settings-controller'
 import { simulateWslHostDrive } from '../terminal/launch/wsl-host-drive-test-harness'
 
@@ -135,7 +135,7 @@ describe('WSL host Windows-drive guard exemption', () => {
       WslHostWindowsDriveRefusalError
     )
 
-    const groups = new RuntimeProjectGroupController({
+    const groups = new RuntimeFloorGroupController({
       getStore: () => store.asStore(),
       resolveRepo: async () => gitRepo('unused', drive.root),
       notifyReposChanged: () => undefined,

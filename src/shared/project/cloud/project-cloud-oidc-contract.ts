@@ -2,45 +2,45 @@ export const ORCA_CLOUD_OIDC_ISSUER = 'https://oidc.orca.dev'
 export const ORCA_CLOUD_OIDC_AUDIENCE = 'sts.amazonaws.com'
 export const ORCA_CLOUD_OIDC_TTL_SECONDS = 300
 
-export type ProjectOidcPrincipalKind = 'user-workspace' | 'bot' | 'snapshot-build'
+export type FloorOidcPrincipalKind = 'user-workspace' | 'bot' | 'snapshot-build'
 
-export type ProjectOidcClaims = {
+export type FloorOidcClaims = {
   iss: string
   aud: string
   sub: string
   org_id: string
   project_id: string
-  principal_kind: ProjectOidcPrincipalKind
+  principal_kind: FloorOidcPrincipalKind
   principal_id: string
   iat: number
   exp: number
 }
 
-export function buildProjectOidcSubject(args: {
+export function buildFloorOidcSubject(args: {
   orgId: string
   projectId: string
-  principalKind: ProjectOidcPrincipalKind
+  principalKind: FloorOidcPrincipalKind
   principalId: string
 }): string {
   return `org:${args.orgId}:project:${args.projectId}:principal:${args.principalKind}:${args.principalId}`
 }
 
-export function buildProjectOidcClaims(args: {
+export function buildFloorOidcClaims(args: {
   orgId: string
   projectId: string
-  principalKind: ProjectOidcPrincipalKind
+  principalKind: FloorOidcPrincipalKind
   principalId: string
   nowSeconds?: number
   ttlSeconds?: number
   issuer?: string
   audience?: string
-}): ProjectOidcClaims {
+}): FloorOidcClaims {
   const iat = Math.floor(args.nowSeconds ?? Date.now() / 1000)
   const ttl = Math.max(60, Math.min(900, args.ttlSeconds ?? ORCA_CLOUD_OIDC_TTL_SECONDS))
   return {
     iss: args.issuer ?? ORCA_CLOUD_OIDC_ISSUER,
     aud: args.audience ?? ORCA_CLOUD_OIDC_AUDIENCE,
-    sub: buildProjectOidcSubject(args),
+    sub: buildFloorOidcSubject(args),
     org_id: args.orgId,
     project_id: args.projectId,
     principal_kind: args.principalKind,

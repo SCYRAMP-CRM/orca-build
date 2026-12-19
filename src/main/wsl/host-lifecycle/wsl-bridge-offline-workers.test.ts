@@ -32,7 +32,7 @@ vi.mock('../filesystem/wsl-mapped-drive-answers-file', () => ({
   loadWslMappedDriveAnswers: async () => {}
 }))
 vi.mock('../filesystem/wsl-mapped-drive-verification', () => ({
-  classifyProjectDriveLetters: async () => {}
+  classifyFloorDriveLetters: async () => {}
 }))
 
 const { loadWslMappedDriveStartup } = await import('../filesystem/wsl-mapped-drive-startup')

@@ -99,12 +99,12 @@ export function routingStillMatches(
   state: PersistedState,
   expected: NativeLocalWorktreeMetadataScanExpectation
 ): boolean {
-  const currentProject = state.projects.find((project) =>
-    project.sourceRepoIds.includes(expected.repo.id)
+  const currentFloor = state.projects.find((floor) =>
+    floor.sourceRepoIds.includes(expected.repo.id)
   )
   return (
-    currentProject === expected.routing.expectedProject &&
-    currentProject?.updatedAt === expected.routing.expectedProjectUpdatedAt &&
+    currentFloor === expected.routing.expectedProject &&
+    currentFloor?.updatedAt === expected.routing.expectedProjectUpdatedAt &&
     state.settings === expected.routing.expectedSettings
   )
 }

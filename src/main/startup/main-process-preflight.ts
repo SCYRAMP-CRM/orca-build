@@ -67,7 +67,7 @@ import { configureSessionParseCachePersistence } from '../ai-vault/parse-cache/s
 import '../orca-profiles/profile-index-store'
 // oxfmt-ignore
 import { getProfileUserDataPath, initOrcaProfilePaths } from '../orca-profiles/profile-storage-paths'
-import { recoverPendingProfileProjectMoves } from '../orca-profiles/project-transfer/profile-project-move-intent'
+import { recoverPendingProfileFloorMoves } from '../orca-profiles/project-transfer/profile-project-move-intent'
 import { initStatsPath } from '../stats/collector'
 import { registerDocPreviewSchemePrivileges } from '../browser/document-preview/doc-preview-protocol'
 import { PRIVILEGED_CUSTOM_SCHEMES } from './chromium-policy/privileged-custom-schemes'
@@ -298,7 +298,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   initOrcaProfilePaths()
   // Recover cross-profile moves before Store opens either profile so no reader sees half-committed ownership.
   const profileUserDataPath = getProfileUserDataPath()
-  recoverPendingProfileProjectMoves(
+  recoverPendingProfileFloorMoves(
     profileUserDataPath,
     getActiveProfileStateLocation(profileUserDataPath)?.profileId
   )

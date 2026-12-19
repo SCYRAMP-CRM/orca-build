@@ -7,7 +7,7 @@ import {
 } from '../../wsl/filesystem/wsl-unc-drive-fs-path'
 
 /** List only folders reached through a symlink whose own folder is inside a project. */
-export async function resolveProjectFolderLinkPath(
+export async function resolveFloorFolderLinkPath(
   targetPath: string,
   authorizeProjectPath: (path: string) => Promise<string>
 ): Promise<string> {

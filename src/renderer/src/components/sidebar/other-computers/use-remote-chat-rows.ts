@@ -6,8 +6,8 @@ import type { HostSectionRow } from '../../../../../shared/sidebar-list/hosts/ho
 import type { WorktreeGroupBy } from '../../../../../shared/sidebar-list/row-types'
 import {
   injectRemoteChatRows,
-  localProjectKeys,
-  remoteProjectGroupRows
+  localFloorKeys,
+  remoteFloorGroupRows
 } from './inject-remote-chat-rows'
 import { useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
@@ -29,13 +29,13 @@ export function useRowsWithRemoteChats(
   const filterRepoIds = useAppStore((s) => s.filterRepoIds)
   const enabled = isWebClientLocation() && view === 'projects' && model.ready && model.connected
   // Only a list grouped by project has project groups to sit inside.
-  const projects = useMemo(
-    () => (enabled && groupBy === 'repo' ? localProjectKeys(rows) : NO_PROJECTS),
+  const floors = useMemo(
+    () => (enabled && groupBy === 'repo' ? localFloorKeys(rows) : NO_PROJECTS),
     [enabled, groupBy, rows]
   )
   const placement = useMemo(
-    () => placeOtherComputerChats(model.chats, projects),
-    [model.chats, projects]
+    () => placeOtherComputerChats(model.chats, floors),
+    [model.chats, floors]
   )
   const filtered = filterRepoIds.length > 0
   return useMemo(() => {
@@ -43,6 +43,6 @@ export function useRowsWithRemoteChats(
       return rows
     }
     const inside = injectRemoteChatRows(rows, placement.inProjects, collapsedGroups)
-    return filtered ? inside : [...inside, ...remoteProjectGroupRows(placement, collapsedGroups)]
+    return filtered ? inside : [...inside, ...remoteFloorGroupRows(placement, collapsedGroups)]
   }, [enabled, filtered, rows, placement, collapsedGroups])
 }

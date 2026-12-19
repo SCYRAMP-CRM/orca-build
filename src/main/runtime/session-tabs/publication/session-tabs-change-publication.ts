@@ -135,7 +135,7 @@ export abstract class OrcaRuntimeWithScheduleMobileSessionTabsChanged extends Or
           ? undefined
           : this.mobileSessionTabsByWorktree.deliverySource(worktreeId),
       readChangeSequence: () => this.mobileSessionTabsChangeSequence,
-      projectFrame: (snapshot) => this.toMobileSessionTabsResult(snapshot),
+      floorFrame: (snapshot) => this.toMobileSessionTabsResult(snapshot),
       finalize: (baseFrames) => {
         let senderScope:
           | ReturnType<typeof this.agentProjections.senders.buildForFramePass>

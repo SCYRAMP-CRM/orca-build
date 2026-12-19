@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import type {
-  ProjectGroupHeaderDragController,
-  UseProjectGroupHeaderDragArgs
+  FloorGroupHeaderDragController,
+  UseFloorGroupHeaderDragArgs
 } from './project-group-header-drag-contract'
-import { useProjectGroupHeaderDrag } from './project-group-header-drag'
+import { useFloorGroupHeaderDrag } from './project-group-header-drag'
 import {
   createSidebarDragPreview,
   updateSidebarDragPreviewPosition
@@ -17,10 +17,10 @@ type FloatingDrag = {
 }
 
 /** A header drag that carries a floating copy of its row, as workspace rows do, with the others sliding open. */
-export function useFloatingProjectGroupHeaderDrag(
-  args: Omit<UseProjectGroupHeaderDragArgs, 'floatingPreview'>
-): ProjectGroupHeaderDragController {
-  const drag = useProjectGroupHeaderDrag({ ...args, floatingPreview: true })
+export function useFloatingFloorGroupHeaderDrag(
+  args: Omit<UseFloorGroupHeaderDragArgs, 'floatingPreview'>
+): FloorGroupHeaderDragController {
+  const drag = useFloorGroupHeaderDrag({ ...args, floatingPreview: true })
   const floatingRef = useRef<FloatingDrag | null>(null)
   const { onHandlePointerDown } = drag
   const draggingGroupId = drag.state.draggingGroupId

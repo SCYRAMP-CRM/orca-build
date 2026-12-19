@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronRight, Laptop, Server, Terminal } from 'lucide-react'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GitHubRepositoryIdentity } from '../../../../../shared/github/repositories/repository-identity'
 import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
@@ -16,8 +16,8 @@ import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import {
   getSettingsSetupCheckoutKey,
-  type SettingsProject,
-  type SettingsProjectHostSelection
+  type SettingsFloor,
+  type SettingsFloorHostSelection
 } from './settings-project-list'
 import {
   getSettingsCheckoutFolderName,
@@ -25,15 +25,11 @@ import {
   groupSettingsCheckoutsByHost
 } from './settings-checkout-list'
 import {
-  getSettingsProjectNavPaddingStart,
+  getSettingsFloorNavPaddingStart,
   SETTINGS_CHECKOUT_EXTRA_INDENT
 } from './settings-project-tree'
 
-export function SettingsCheckoutHostIcon({
-  setup
-}: {
-  setup: ProjectHostSetup
-}): React.JSX.Element {
+export function SettingsCheckoutHostIcon({ setup }: { setup: FloorHostSetup }): React.JSX.Element {
   const kind = parseExecutionHostId(getSettingsCheckoutHostId(setup))?.kind
   const Icon = kind === 'local' ? Laptop : kind === 'ssh' ? Terminal : Server
   return <Icon className="size-4 shrink-0" aria-hidden />
@@ -41,7 +37,7 @@ export function SettingsCheckoutHostIcon({
 
 export function selectSettingsCheckoutHostLabel(
   state: AppState,
-  setup: ProjectHostSetup,
+  setup: FloorHostSetup,
   t: Translate
 ): string {
   const hostId = getSettingsCheckoutHostId(setup)
@@ -56,11 +52,11 @@ export function selectSettingsCheckoutHostLabel(
       })
     : label
 }
-export type SettingsProjectNavSection = {
+export type SettingsFloorNavSection = {
   id: string
   title: string
-  project?: SettingsProject
-  activeCheckout?: ProjectHostSetup
+  project?: SettingsFloor
+  activeCheckout?: FloorHostSetup
   badgeColor?: string
   repoIcon?: RepoIcon | null
   upstream?: GitHubRepositoryIdentity | null
@@ -74,7 +70,7 @@ function CheckoutNavRow({
   className,
   onSelect
 }: {
-  setup: ProjectHostSetup
+  setup: FloorHostSetup
   sharedHost: boolean
   active: boolean
   paddingInlineStart: number
@@ -99,7 +95,7 @@ function CheckoutNavRow({
   )
 }
 
-export function SettingsProjectNavRow({
+export function SettingsFloorNavRow({
   section,
   depth = 0,
   suffix,
@@ -108,21 +104,21 @@ export function SettingsProjectNavRow({
   navItemClassName,
   onSelectSection
 }: {
-  section: SettingsProjectNavSection
+  section: SettingsFloorNavSection
   depth?: number
   suffix?: string
   active: boolean
-  activeCheckout?: ProjectHostSetup
+  activeCheckout?: FloorHostSetup
   navItemClassName: (active: boolean) => string
-  onSelectSection: (sectionId: string, checkout?: SettingsProjectHostSelection) => void
+  onSelectSection: (sectionId: string, checkout?: SettingsFloorHostSelection) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const project = section.project
-  const expandable = project && !isFolderRepo(project.project) && project.setups.length > 1
+  const floor = section.project
+  const expandable = floor && !isFolderRepo(floor.project) && floor.setups.length > 1
   const [open, setOpen] = useState(false)
   const parentActive = active && !(expandable && open)
-  const rowPaddingStart = getSettingsProjectNavPaddingStart(depth)
-  const checkoutPaddingStart = getSettingsProjectNavPaddingStart(
+  const rowPaddingStart = getSettingsFloorNavPaddingStart(depth)
+  const checkoutPaddingStart = getSettingsFloorNavPaddingStart(
     depth,
     SETTINGS_CHECKOUT_EXTRA_INDENT
   )
@@ -150,8 +146,8 @@ export function SettingsProjectNavRow({
           </span>
           <RepoForkIndicator upstream={section.upstream} />
           {!expandable &&
-          project &&
-          parseExecutionHostId(getSettingsCheckoutHostId(project.setups[0]))?.kind === 'ssh' ? (
+          floor &&
+          parseExecutionHostId(getSettingsCheckoutHostId(floor.setups[0]))?.kind === 'ssh' ? (
             <span className="ms-auto inline-flex shrink-0 items-center gap-1 text-3xs text-muted-foreground">
               <Server className="size-3" />
               {t('auto.components.settings.SettingsSidebar.e0900f83e7', 'SSH')}
@@ -177,7 +173,7 @@ export function SettingsProjectNavRow({
       </div>
       {expandable && open ? (
         <CollapsibleContent className="mt-1">
-          {groupSettingsCheckoutsByHost(project.setups).flatMap((group) =>
+          {groupSettingsCheckoutsByHost(floor.setups).flatMap((group) =>
             group.map((setup) => {
               const checkoutActive = active && setup === (activeCheckout ?? section.activeCheckout)
               return (
@@ -190,7 +186,7 @@ export function SettingsProjectNavRow({
                   className={cn(navItemClassName(checkoutActive), 'mt-1 first:mt-0')}
                   onSelect={() =>
                     onSelectSection(section.id, {
-                      selectionKey: project.selectionKey,
+                      selectionKey: floor.selectionKey,
                       hostId: setup.hostId,
                       setupId: setup.id
                     })

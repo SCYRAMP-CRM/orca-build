@@ -1,5 +1,6 @@
 import {
   HomeIcon,
+  BotIcon,
   MessagesSquareIcon,
   StickyNoteIcon,
   TerminalSquareIcon,
@@ -8,14 +9,18 @@ import {
 import type { Translate } from '@/i18n/use-translate'
 import { WEB_ROUTES, type WebRoute } from './web-route'
 
-type PageDetails = { label: string; hint: string; icon: LucideIcon }
+/** `aliases`: older or looser names a person may still type for this page (Agents used to be called bots). */
+type PageDetails = { label: string; hint: string; icon: LucideIcon; aliases?: readonly string[] }
 export type WebRouteChoice = PageDetails & { route: WebRoute }
 /** A Search pages entry: a page of the web app, or an action such as the CRM notes. */
 export type WebSearchChoice = PageDetails & { id: string; route?: WebRoute; action?: 'notes' }
 
-/** Every page, then the CRM notes (the touch way to Alt+N). */
-export function webSearchChoices(t: Translate): WebSearchChoice[] {
-  return [
+export function webSearchChoices(
+  t: Translate,
+  _crmSignedIn = false,
+  agentsOnly = false
+): WebSearchChoice[] {
+  const choices: WebSearchChoice[] = [
     ...webRouteChoices(t).map((choice): WebSearchChoice => ({ ...choice, id: choice.route })),
     {
       id: 'notes',
@@ -25,7 +30,12 @@ export function webSearchChoices(t: Translate): WebSearchChoice[] {
       icon: StickyNoteIcon
     }
   ]
+  // A device that may only use Agents is offered nothing else: no host Home, terminals or other screens.
+  return agentsOnly ? choices.filter((choice) => choice.route === 'agents') : choices
 }
+
+/** Not translated: these are the words people already type, in every language; they only add matches. */
+const AGENTS_ALIASES = ['bot', 'bots']
 
 export function webRouteChoices(t: Translate): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
@@ -36,13 +46,19 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
     },
     orca: {
       label: t('web.routes.orca', 'Orca'),
-      hint: t('web.routes.orcaHint', 'Projects, terminals and agents'),
+      hint: t('web.routes.orcaHint', 'Floors, terminals and agents'),
       icon: TerminalSquareIcon
     },
     chats: {
       label: t('web.routes.chats', 'All chats'),
       hint: t('web.routes.chatsHint', 'Chat names from all your computers'),
       icon: MessagesSquareIcon
+    },
+    agents: {
+      label: t('web.routes.agents', 'Agents'),
+      hint: t('web.routes.agentsHint', 'Agent Templates, Agent Instances, Floors and issues'),
+      icon: BotIcon,
+      aliases: AGENTS_ALIASES
     }
   }
   return WEB_ROUTES.map((route) => ({ route, ...details[route] }))
@@ -71,6 +87,8 @@ function score(choice: PageDetails, query: string): number {
       points = 80
     } else if (name.includes(term)) {
       points = 60
+    } else if (choice.aliases?.some((alias) => alias.startsWith(term))) {
+      points = 50
     } else if (hint.split(WORD_BREAKS).some((word) => word.startsWith(term))) {
       points = 35
     } else if (hint.includes(term)) {

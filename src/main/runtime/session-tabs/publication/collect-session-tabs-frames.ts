@@ -11,7 +11,7 @@ export type SlicedFrameCollectionDeps = {
   readCurrentSnapshot: (worktreeId: string) => RuntimeMobileSessionTabsSnapshot | undefined
   readFreshnessToken: (worktreeId: string) => unknown
   readChangeSequence: () => number
-  projectFrame: (snapshot: RuntimeMobileSessionTabsSnapshot) => RuntimeMobileSessionTabsResult
+  floorFrame: (snapshot: RuntimeMobileSessionTabsSnapshot) => RuntimeMobileSessionTabsResult
   finalize: (frames: RuntimeMobileSessionTabsResult[]) => RuntimeMobileSessionTabsResult[]
   waitBeforeCollect?: () => Promise<unknown>
   withSyncTail: <T>(consume: () => T extends PromiseLike<unknown> ? never : T) => Promise<T> | T
@@ -69,7 +69,7 @@ export async function collectSlicedMobileSessionTabsFrames(
     const snapshot = snapshotList[index]
     const wasCurrent =
       Boolean(deps.redoOnChange) && deps.readCurrentSnapshot(snapshot.worktree) === snapshot
-    const frame = deps.projectFrame(snapshot)
+    const frame = deps.floorFrame(snapshot)
     projected.push(frame)
     if (wasCurrent) {
       const settled = deps.readCurrentSnapshot(snapshot.worktree)
@@ -106,7 +106,7 @@ export async function collectSlicedMobileSessionTabsFrames(
               token !== undefined &&
               cached.token === token
               ? cached.frame
-              : deps.projectFrame(snapshot)
+              : deps.floorFrame(snapshot)
           })
         : projected
       return {

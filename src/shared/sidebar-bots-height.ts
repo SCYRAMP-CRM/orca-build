@@ -16,15 +16,12 @@ export function normalizeSidebarBotsHeight(value: unknown): number | null {
 }
 
 /** Tallest Bots section now: its height plus what the Projects list can give up above its minimum. */
-export function computeSidebarBotsMaxHeight(
-  botsHeight: number,
-  projectsListHeight: number
-): number {
-  if (!Number.isFinite(botsHeight) || !Number.isFinite(projectsListHeight)) {
+export function computeSidebarBotsMaxHeight(botsHeight: number, floorsListHeight: number): number {
+  if (!Number.isFinite(botsHeight) || !Number.isFinite(floorsListHeight)) {
     return SIDEBAR_BOTS_MAX_STORED_HEIGHT
   }
   return Math.max(
     SIDEBAR_BOTS_MIN_HEIGHT,
-    botsHeight + projectsListHeight - SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
+    botsHeight + floorsListHeight - SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
   )
 }

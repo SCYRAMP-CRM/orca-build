@@ -15,22 +15,22 @@ function namesText(names: readonly string[], t: BotChatTranslate): string {
     : shown
 }
 
-function projectsText(row: FirstLookRow, t: BotChatTranslate): string {
+function floorsText(row: FirstLookRow, t: BotChatTranslate): string {
   if (row.state !== 'done') {
-    return t('bots.firstScreen.projectsReading', 'Projects: looking at what you have in Orca…')
+    return t('bots.firstScreen.projectsReading', 'Floors: looking at what you have in Orca…')
   }
   if (row.count === undefined) {
-    return t('bots.firstScreen.projectsDone', 'Looked at your projects')
+    return t('bots.firstScreen.projectsDone', 'Looked at your floors')
   }
   if (row.count === 0) {
-    return t('bots.firstScreen.projectsNone', 'No projects in Orca yet')
+    return t('bots.firstScreen.projectsNone', 'No floors in Orca yet')
   }
   const names = namesText(row.names ?? [], t)
   return row.count === 1
-    ? t('bots.firstScreen.projectsOne', 'Found 1 project: {{names}}', {
+    ? t('bots.firstScreen.projectsOne', 'Found 1 floor: {{names}}', {
         names
       })
-    : t('bots.firstScreen.projectsMany', 'Found {{count}} projects: {{names}}', {
+    : t('bots.firstScreen.projectsMany', 'Found {{count}} floors: {{names}}', {
         count: row.count,
         names
       })
@@ -111,7 +111,7 @@ function toolsText(row: FirstLookRow, t: BotChatTranslate): string {
 }
 
 const ROW_TEXT = {
-  projects: projectsText,
+  projects: floorsText,
   github: githubText,
   linear: linearText,
   workspaces: workspacesText,

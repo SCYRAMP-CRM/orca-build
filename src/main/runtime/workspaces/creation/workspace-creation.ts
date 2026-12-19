@@ -17,7 +17,7 @@ import { assertWslMoveRepoWritable } from '../../../persistence/moving-wsl-proje
 import type { WorkspaceCreationHandle } from '../lifecycle/workspace-lifecycle-creations'
 import { workspaceLifecycleKey } from '../lifecycle/workspace-lifecycle-commands'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { withProjectWorktreeCreate } from '../../../workspaces/creation/worktree-create-in-flight'
+import { withFloorWorktreeCreate } from '../../../workspaces/creation/worktree-create-in-flight'
 import { extendOrcaWorktreeSettle } from '../../../ipc/worktrees/listing/orca-worktree-mutation-echo'
 import { createdWorktreeLifecycleIdentity } from '../lifecycle/worktree-lifecycle-event'
 
@@ -58,7 +58,7 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
     )
 
     const repo = await this.resolveRepoSelector(args.repoSelector)
-    return withProjectWorktreeCreate(repo, async () => {
+    return withFloorWorktreeCreate(repo, async () => {
       const { applyWorkspaceCreatePluginHook } =
         await import('../../../plugins/hooks/workspace-create-plugin-hook')
       const request = await applyWorkspaceCreatePluginHook(args, repo)
@@ -68,13 +68,13 @@ export abstract class OrcaRuntimeWithCreateManagedWorktree extends OrcaRuntimeWi
         repoId: repo.id,
         keyOf: (worktreeId) => workspaceLifecycleKey(getRepoExecutionHostId(repo), worktreeId)
       })
-      return this.createInResolvedProject(request, repo, creation, rearm, events).finally(() =>
+      return this.createInResolvedFloor(request, repo, creation, rearm, events).finally(() =>
         creation?.close()
       )
     })
   }
 
-  private async createInResolvedProject(
+  private async createInResolvedFloor(
     args: RuntimeManagedWorktreeCreateArgs,
     repo: Repo,
     creation: WorkspaceCreationHandle | undefined,

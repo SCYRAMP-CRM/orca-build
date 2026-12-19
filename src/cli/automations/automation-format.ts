@@ -166,7 +166,7 @@ export function formatAutomationList(result: AutomationListPayload): string {
 export function formatAutomationShow(result: AutomationShowPayload): string {
   const automation = result.automation
   const runContext = automation.runContext ?? null
-  const projectLines = runContext
+  const floorLines = runContext
     ? [
         `runProjectId: ${runContext.projectId}`,
         `runHostId: ${runContext.hostId}`,
@@ -208,7 +208,7 @@ export function formatAutomationShow(result: AutomationShowPayload): string {
     ...(hasAutomationSchedule(automation)
       ? [`nextRunAt: ${new Date(automation.nextRunAt).toISOString()}`]
       : []),
-    ...projectLines,
+    ...floorLines,
     `workspaceMode: ${automation.workspaceMode}`,
     // The saved choice only: what an unset choice does depends on the host's Orca version.
     ...(automation.workspaceMode === 'new_per_run'

@@ -7,7 +7,7 @@ import {
   automationListSearchIndexMatches,
   buildAutomationListSearchFingerprint,
   buildAutomationListSearchIndex,
-  buildAutomationProjectSearchText,
+  buildAutomationFloorSearchText,
   type AutomationListSearchFields,
   type AutomationListSearchIndex
 } from './automation-list-search'
@@ -55,7 +55,7 @@ export function buildAutomationSearchFields(
   const repo = context.repoMap.get(getAutomationRunRepoId(automation))
   return {
     name: automation.name,
-    project: buildAutomationProjectSearchText({
+    project: buildAutomationFloorSearchText({
       displayName: repo?.displayName,
       path: repo?.path
     }),

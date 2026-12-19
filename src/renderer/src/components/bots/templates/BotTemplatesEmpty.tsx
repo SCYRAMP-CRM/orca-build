@@ -21,12 +21,12 @@ export function BotTemplatesEmpty({
       <p className="text-xs text-muted-foreground">
         {t(
           'bots.templates.noMatchLine',
-          'Start a blank bot and tell it what it’s for in its first chat.'
+          'Start a blank agent and tell it what it’s for in its first chat.'
         )}
       </p>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={onBlank}>
-          {t('bots.templates.blankFor', 'Blank bot for “{{query}}”', { query: trimmed })}
+          {t('bots.templates.blankFor', 'Blank agent for “{{query}}”', { query: trimmed })}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClear}>
           {t('bots.templates.clearSearch', 'Clear search')}

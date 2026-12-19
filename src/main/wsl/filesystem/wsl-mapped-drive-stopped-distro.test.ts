@@ -170,7 +170,7 @@ describe("restoring a project's terminal on the drive, as the window asks main",
         cwd: 'L:\\home\\qa\\repo',
         sessionId: SESSION,
         shellOverride: 'powershell.exe',
-        projectRuntimeSource: { kind: 'sent', projectRuntime: undefined },
+        floorRuntimeSource: { kind: 'sent', projectRuntime: undefined },
         preAdopted: false,
         getSettings: undefined,
         resolveStartupCwd,
@@ -188,7 +188,7 @@ describe("restoring a project's terminal on the drive, as the window asks main",
       cwd: 'L:\\home\\qa\\repo',
       sessionId: SESSION,
       shellOverride: 'powershell.exe',
-      projectRuntimeSource: { kind: 'sent', projectRuntime: undefined },
+      floorRuntimeSource: { kind: 'sent', projectRuntime: undefined },
       preAdopted: true,
       getSettings: undefined,
       resolveStartupCwd: () => 'L:\\home\\qa\\repo',
@@ -249,9 +249,9 @@ describe('user acts and live shells on the drive', () => {
 describe('classifying project drive letters at launch', () => {
   it('names a session-only network drive from the connection list, as WSL', async () => {
     classifierSays(`M|Network|${SHARE}`)
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const lastKnown = await import('./wsl-mapped-drive-last-known')
-    await classifyProjectDriveLetters(['M:\\src\\app'])
+    await classifyFloorDriveLetters(['M:\\src\\app'])
     expect(lastKnown.wslMappedDriveDistroForPath('M:\\src\\app')).toBe('orca-qa-own')
     expect(String(runProcess.mock.calls[0]?.[0].args.at(-1))).toContain('EnumNetworkDrives')
   })
@@ -259,9 +259,9 @@ describe('classifying project drive letters at launch', () => {
   it('fails open for a network drive it cannot name, and says so once', async () => {
     classifierSays('M|Network|')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     const gate = await import('./wsl-unc-access-gate')
-    await classifyProjectDriveLetters(['M:\\src\\app'])
+    await classifyFloorDriveLetters(['M:\\src\\app'])
     expect(await gate.blockedWslDistroForPath('M:\\src\\app')).toBeNull()
     expect(warn).toHaveBeenCalledTimes(1)
     warn.mockRestore()
@@ -275,13 +275,13 @@ describe('classifying project drive letters at launch', () => {
           finishes.push(() => resolve({ code: 0, timedOut: false, stdout: 'L|Fixed|\r\nM|Fixed|' }))
         })
     )
-    const { classifyProjectDriveLetters } = await import('./wsl-mapped-drive-verification')
+    const { classifyFloorDriveLetters } = await import('./wsl-mapped-drive-verification')
     let knownDone = false
-    void classifyProjectDriveLetters(['L:\\a']).then(() => (knownDone = true))
+    void classifyFloorDriveLetters(['L:\\a']).then(() => (knownDone = true))
     await vi.waitFor(() => expect(knownDone).toBe(true))
     finishes[0]?.()
     let unknownDone = false
-    const unknown = classifyProjectDriveLetters(['M:\\a']).then(() => (unknownDone = true))
+    const unknown = classifyFloorDriveLetters(['M:\\a']).then(() => (unknownDone = true))
     await vi.waitFor(() => expect(finishes).toHaveLength(2))
     expect(unknownDone).toBe(false)
     finishes[1]?.()

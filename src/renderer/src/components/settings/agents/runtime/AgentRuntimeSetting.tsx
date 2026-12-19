@@ -167,7 +167,7 @@ function getDescription(
   if (runtimeDefault.kind === 'windows-host') {
     return t(
       'auto.components.settings.AgentRuntimeSetting.windowsDescription',
-      'Detect and launch agents on Windows for projects that do not override their runtime.'
+      'Detect and launch agents on Windows for floors that do not override their runtime.'
     )
   }
   if (!wslAvailable && !wslCapabilitiesLoading) {
@@ -179,12 +179,12 @@ function getDescription(
   if (!runtimeDefault.distro) {
     return t(
       'auto.components.settings.AgentRuntimeSetting.distroRequired',
-      'Choose a WSL distro before projects can inherit WSL.'
+      'Choose a WSL distro before floors can inherit WSL.'
     )
   }
   return t(
     'auto.components.settings.AgentRuntimeSetting.wslDescription',
-    'Detect and launch agents in {{value0}} via WSL for projects that do not override their runtime.',
+    'Detect and launch agents in {{value0}} via WSL for floors that do not override their runtime.',
     { value0: runtimeDefault.distro }
   )
 }

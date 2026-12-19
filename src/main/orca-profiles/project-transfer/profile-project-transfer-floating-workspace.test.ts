@@ -16,7 +16,7 @@ import { initDataPath } from '../../persistence/loading-store/user-data-path'
 import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { getOrcaProfileDataFile, getOrcaProfileIndexPath } from '../profile-storage-paths'
 import { writeProfileIndex } from '../profile-index-store'
-import { transferOrcaProfileProject } from './profile-project-transfer'
+import { transferOrcaProfileFloor } from './profile-project-transfer'
 
 vi.mock('electron', () => ({
   app: { getPath: () => testState.dir },
@@ -64,7 +64,7 @@ async function transferThenLoad(targetRoot: unknown) {
   })
   writeProfileJson(SOURCE, { schemaVersion: 1, repos: [REPO], settings: {}, ui: {} })
   writeProfileJson(TARGET, targetRoot)
-  const result = transferOrcaProfileProject(
+  const result = transferOrcaProfileFloor(
     { sourceProfileId: SOURCE, targetProfileId: TARGET, repoId: REPO.id, mode: 'copy' },
     testState.dir
   )

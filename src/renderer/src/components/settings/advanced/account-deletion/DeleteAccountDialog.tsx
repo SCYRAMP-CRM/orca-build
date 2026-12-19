@@ -308,7 +308,7 @@ function DeleteAccountDialogSession({ onClose }: { onClose: () => void }): React
             <p className="text-xs text-muted-foreground">
               {t(
                 'settings.deleteAccount.localDataStays',
-                'Projects and files on this computer stay.'
+                'Floors and files on this computer stay.'
               )}
             </p>
             <div className="space-y-2">

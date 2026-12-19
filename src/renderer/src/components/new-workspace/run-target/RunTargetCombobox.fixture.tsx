@@ -1,10 +1,10 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { ProjectHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
+import type { FloorHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
 import WorkspaceRunTargetCombobox from './WorkspaceRunTargetCombobox'
 
 // Shape produced by buildProjectHostSetupOptions with local + ephemeral VM setups and SSH hosts:
 // the VM is dropped entirely, SSH hosts become needs-setup rows.
-const options: ProjectHostSetupOption[] = [
+const options: FloorHostSetupOption[] = [
   {
     id: 'mac',
     kind: 'ready',
@@ -16,7 +16,7 @@ const options: ProjectHostSetupOption[] = [
     path: '/private/tmp/orca-38669/desktop-app'
   },
   ...['devbox', 'gpu-box', 'staging', 'bastion', 'build-01', 'build-02', 'pi'].map(
-    (name): ProjectHostSetupOption => ({
+    (name): FloorHostSetupOption => ({
       id: `needs-setup:ssh:${name}`,
       kind: 'needs-setup',
       projectId: 'p',

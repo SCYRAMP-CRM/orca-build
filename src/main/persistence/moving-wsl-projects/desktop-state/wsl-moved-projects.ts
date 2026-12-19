@@ -5,7 +5,7 @@
  */
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import {
   isLocalWslMoveRow,
   isWslMoveFenceReadable,
@@ -14,7 +14,7 @@ import {
 import {
   readWslMovedChatRecord,
   reconcileWslMovedChatRecord,
-  sameWslMovedProjects,
+  sameWslMovedFloors,
   writeWslMovedChatRecord,
   wslMovedRecordKey
 } from './wsl-moved-chat-record'
@@ -25,11 +25,11 @@ type MovedFolderRow = Pick<
   'id' | 'name' | 'folderPath' | 'connectionId' | 'executionHostId'
 >
 
-export function listWslMovedProjects(
+export function listWslMovedFloors(
   repos: readonly MovedRepoRow[],
   folderWorkspaces: readonly MovedFolderRow[]
-): WslMovedProject[] {
-  const moved: WslMovedProject[] = []
+): WslMovedFloor[] {
+  const moved: WslMovedFloor[] = []
   for (const repo of repos) {
     const distro = isLocalWslMoveRow(repo) ? wslMoveHostDistro({ repoId: repo.id }) : null
     if (distro) {
@@ -52,10 +52,10 @@ export function listWslMovedProjects(
 type MovedRows = { repos: readonly MovedRepoRow[]; folderWorkspaces: readonly MovedFolderRow[] }
 
 /** The moved projects, recorded idempotently as they list; one whose row is gone lists from the record. */
-export function listAndRecordWslMovedProjects(
+export function listAndRecordWslMovedFloors(
   userDataPath: string,
   readRows: () => MovedRows
-): Promise<WslMovedProject[]> {
+): Promise<WslMovedFloor[]> {
   // One at a time: overlapping listings would race their read-then-write of the record.
   const next = recording.then(() => listAndRecord(userDataPath, readRows))
   recording = next.catch(() => undefined)
@@ -67,11 +67,11 @@ let recording: Promise<unknown> = Promise.resolve()
 async function listAndRecord(
   userDataPath: string,
   readRows: () => MovedRows
-): Promise<WslMovedProject[]> {
+): Promise<WslMovedFloor[]> {
   const recorded = await readWslMovedChatRecord(userDataPath)
   // Rows and journal read after the await, so the record never lags a move or undo made meanwhile.
   const { repos, folderWorkspaces } = readRows()
-  const derived = listWslMovedProjects(repos, folderWorkspaces)
+  const derived = listWslMovedFloors(repos, folderWorkspaces)
   if (recorded === null) {
     // Never overwrite a record this build cannot read; the rows still list what they hold.
     return derived
@@ -86,13 +86,13 @@ async function listAndRecord(
     derived,
     localRowKeys,
     fenceReadable: isWslMoveFenceReadable(),
-    journalHostOwns: (project) =>
+    journalHostOwns: (floor) =>
       wslMoveHostDistro(
-        project.kind === 'repo' ? { repoId: project.id } : { folderWorkspaceId: project.id }
+        floor.kind === 'repo' ? { repoId: floor.id } : { folderWorkspaceId: floor.id }
       ) !== null,
     recorded
   })
-  if (!sameWslMovedProjects(recorded, persisted)) {
+  if (!sameWslMovedFloors(recorded, persisted)) {
     try {
       await writeWslMovedChatRecord(userDataPath, persisted)
     } catch (error) {

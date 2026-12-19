@@ -8,7 +8,7 @@ import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../../store/slices
 import type { DetectedWorktreeListResult, Worktree } from '../../../../../../shared/worktree/types'
 import { getNewExternalWorktreeInboxWorktrees } from '../../../../../../shared/worktree/visibility/external-worktree-inbox'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import { isRepoHiddenFromProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { isRepoHiddenFromFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { NewExternalWorktreesInboxCandidate } from '../../../../../../shared/sidebar-list/row-types'
 
 export function buildNewExternalWorktreesInboxCandidates(args: {
@@ -32,7 +32,7 @@ export function buildNewExternalWorktreesInboxCandidates(args: {
       continue
     }
     // A hidden project draws nothing in the sidebar, notices included.
-    if (!isGitRepoKind(repo) || isRepoHiddenFromProjects(repo)) {
+    if (!isGitRepoKind(repo) || isRepoHiddenFromFloors(repo)) {
       continue
     }
     const inboxWorktrees = getNewExternalWorktreeInboxWorktrees(

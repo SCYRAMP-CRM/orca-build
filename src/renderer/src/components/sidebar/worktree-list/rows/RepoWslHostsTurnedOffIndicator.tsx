@@ -2,7 +2,7 @@ import React from 'react'
 import { PowerOff } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import { getWslHostsTurnedOffLabel } from '../../host-admission/wsl/wsl-host-row-status'
 import {
   handleRepoHeaderActionPointerDown,
@@ -37,7 +37,7 @@ export function RepoWslHostsTurnedOffIndicator({
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
-              void startWslHostAndReloadProjects(environmentId)
+              void startWslHostAndReloadFloors(environmentId)
             }}
           >
             <PowerOff className="size-3.5" aria-hidden="true" />

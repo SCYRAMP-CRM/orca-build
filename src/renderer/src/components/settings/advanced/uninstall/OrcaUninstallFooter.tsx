@@ -135,7 +135,7 @@ function NextStep({
       <p className={HINT_CLASS}>
         {t(
           'settings.uninstall.agentStatusOff',
-          "Agent status is off. Orca won't add hooks again unless you turn it on in Settings → Agents."
+          "Agent status is off. Orca won't add hooks again unless you turn it on in Settings → Provider engines."
         )}
       </p>
     </div>
@@ -166,7 +166,7 @@ export function OrcaUninstallFooter({
     )
   }
   const running = phase === 'running'
-  let hint = t('settings.uninstall.keeps', 'Projects, worktrees and Orca settings stay.')
+  let hint = t('settings.uninstall.keeps', 'Floors, worktrees and Orca settings stay.')
   if (plan?.terminalDaemon) {
     hint = joinSentences([
       hint,

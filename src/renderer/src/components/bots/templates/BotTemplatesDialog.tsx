@@ -178,7 +178,7 @@ function BotTemplatesDialogContent({ onClose }: { onClose: () => void }): React.
       >
         <div className="flex items-center gap-2 border-b border-border py-3.5 pr-4 pl-6">
           <DialogTitle className="min-w-0 flex-1">
-            {t('bots.templates.title', 'Bot templates')}
+            {t('bots.templates.title', 'Agent Templates')}
           </DialogTitle>
           <Button
             variant="ghost"
@@ -193,7 +193,7 @@ function BotTemplatesDialogContent({ onClose }: { onClose: () => void }): React.
           </Button>
           <Button variant="outline" size="sm" onClick={() => openNewBot({ template: null })}>
             <Plus className="size-4" />
-            {t('bots.templates.blank', 'Blank bot')}
+            {t('bots.templates.blank', 'Blank agent')}
           </Button>
           <div className="mx-1 h-5 w-px bg-border/50" aria-hidden />
           <Tooltip>
@@ -278,7 +278,7 @@ function BotTemplatesDialogContent({ onClose }: { onClose: () => void }): React.
                 ) : (
                   <div
                     role="listbox"
-                    aria-label={t('bots.templates.title', 'Bot templates')}
+                    aria-label={t('bots.templates.title', 'Agent Templates')}
                     className="px-6 pb-8"
                   >
                     {groups.map((group) => {

@@ -14,7 +14,7 @@ import {
   wslMoveJournalKey,
   type WslMoveCutover
 } from '../../../../shared/wsl-move/wsl-move-cutover'
-import type { WslMoveNewDistroProject } from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
+import type { WslMoveNewDistroFloor } from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
 import type { WslDistroRegistration } from '../../../wsl/discovery/wsl-distro-registry-id'
 import type { WslMoveHostHolding } from '../manifest-scope/wsl-move-delta-plan'
 import { beginWslMoveUndoRun, isWslMoveRunning } from '../orchestration/wsl-move-running-moves'
@@ -26,7 +26,7 @@ export type WslMoveNewHostRelease =
    * Nothing to re-take: the moves stand, accepted under the distro's new GUID. `left`: moved
    * projects still journaled that the new distro's host lacks.
    */
-  | { kind: 'held'; distroGuid: string; left: WslMoveNewDistroProject[] }
+  | { kind: 'held'; distroGuid: string; left: WslMoveNewDistroFloor[] }
   /**
    * The newest moves are dropped and the window reloaded: their projects can move again.
    * `remaining`: the newest move still journaled, which the new GUID now stands for.
@@ -35,7 +35,7 @@ export type WslMoveNewHostRelease =
       kind: 'released'
       distroGuid: string
       remaining: string | null
-      left: WslMoveNewDistroProject[]
+      left: WslMoveNewDistroFloor[]
       /**
        * The dropped moves turned these off here. They stay off until the re-take really starts,
        * so a re-take that never starts leaves nothing running here.
@@ -75,7 +75,7 @@ function registeredGuid(
 }
 
 /** Each moved project the host lacks, with its Linux path and name, from its newest move. */
-function lackedProjects(
+function lackedFloors(
   moves: readonly WslMoveCutover[],
   held: ReadonlySet<string>
 ): Map<string, { ref: WslMoveRowRef; path: string; name: string }> {
@@ -135,7 +135,7 @@ export async function releaseWslMovesForNewHost(
     ...host.holding.repoIds.map((id) => wslMoveRowKey({ kind: 'repo', id })),
     ...host.holding.folderWorkspaceIds.map((id) => wslMoveRowKey({ kind: 'folder', id }))
   ])
-  const lacked = lackedProjects(committed(), held)
+  const lacked = lackedFloors(committed(), held)
   let present: ReadonlySet<string>
   try {
     present = await ports.foldersPresent(
@@ -151,12 +151,12 @@ export async function releaseWslMovesForNewHost(
   const retakable = (move: WslMoveCutover): boolean =>
     wslMoveScopeRefs(move).every((ref) => {
       const key = wslMoveRowKey(ref)
-      const project = lacked.get(key)
-      return !held.has(key) && rows.has(key) && project !== undefined && present.has(project.path)
+      const floor = lacked.get(key)
+      return !held.has(key) && rows.has(key) && floor !== undefined && present.has(floor.path)
     })
   const newest = (): WslMoveCutover | undefined => committed().at(-1)
   // Named from the moves still journaled, so a released move's projects are never named.
-  const left = (): WslMoveNewDistroProject[] => {
+  const left = (): WslMoveNewDistroFloor[] => {
     const journaled = new Set(
       committed().flatMap((move) => wslMoveScopeRefs(move).map(wslMoveRowKey))
     )

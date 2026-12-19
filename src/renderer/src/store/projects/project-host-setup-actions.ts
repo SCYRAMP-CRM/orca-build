@@ -1,12 +1,12 @@
-import { deleteProjectChatDrafts } from '../slices/worktrees/teardown/removed-worktree-chat-drafts'
+import { deleteFloorChatDrafts } from '../slices/worktrees/teardown/removed-worktree-chat-drafts'
 import type { StateCreator } from 'zustand'
 import { toast } from 'sonner'
 import type { AppState } from '../types'
 import type {
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateResult
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateResult
 } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { omitSparsePresetsForRepos } from '../slices/worktrees/create/sparse-presets'
@@ -17,19 +17,19 @@ import { getRepoExecutionHostId } from '../../../../shared/execution-host/execut
 import type { RepoSlice } from '../repos/repo-state'
 import { ERROR_TOAST_DURATION } from '../repos/repo-state'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
-import { normalizeProjectRow } from '../../../../shared/project/catalog/project-catalog-row-normalization'
+import { normalizeFloorRow } from '../../../../shared/project/catalog/project-catalog-row-normalization'
 import {
-  assertNotSshProjectHost,
-  assertProjectHostSetupMutationRuntimeCapabilities,
-  getProjectSetupRuntimeTarget,
-  isSameProjectHostSetup,
-  prepareProjectHostSetupMutation,
-  upsertProjectHostSetup
+  assertNotSshFloorHost,
+  assertFloorHostSetupMutationRuntimeCapabilities,
+  getFloorSetupRuntimeTarget,
+  isSameFloorHostSetup,
+  prepareFloorHostSetupMutation,
+  upsertFloorHostSetup
 } from './project-host-routing'
-import { toastProjectAddFailure } from './project-add-failure-toast'
-import { upsertProjectKeepingLocalName } from '../../../../shared/project/catalog/project-compatibility-merge'
+import { toastFloorAddFailure } from './project-add-failure-toast'
+import { upsertFloorKeepingLocalName } from '../../../../shared/project/catalog/project-compatibility-merge'
 
-export function createProjectHostSetupActions(
+export function createFloorHostSetupActions(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<
@@ -43,19 +43,21 @@ export function createProjectHostSetupActions(
   return {
     setupProjectExistingFolder: async (args) => {
       try {
-        assertNotSshProjectHost(get(), args.hostId)
-        const target = getProjectSetupRuntimeTarget(args.hostId)
-        await assertProjectHostSetupMutationRuntimeCapabilities(target)
-        const projectProviderIdentity =
+        assertNotSshFloorHost(get(), args.hostId)
+        const target = getFloorSetupRuntimeTarget(args.hostId)
+        await assertFloorHostSetupMutationRuntimeCapabilities(target)
+        const floorProviderIdentity =
           args.projectProviderIdentity ??
-          get().projects.find((project) => project.id === args.projectId)?.providerIdentity
+          get().projects.find((floor) => floor.id === args.projectId)?.providerIdentity
         // Why: the target host may not have a project record yet; carry the selected source-host identity across the boundary.
-        const setupArgs = projectProviderIdentity ? { ...args, projectProviderIdentity } : args
+        const setupArgs = floorProviderIdentity
+          ? { ...args, projectProviderIdentity: floorProviderIdentity }
+          : args
         const result =
           target.kind === 'local'
             ? await window.api.projects.setupExistingFolder(setupArgs)
             : (
-                await callRuntimeRpc<{ result: ProjectHostSetupResult }>(
+                await callRuntimeRpc<{ result: FloorHostSetupResult }>(
                   target,
                   'projectHostSetup.setupExistingFolder',
                   setupArgs,
@@ -71,7 +73,7 @@ export function createProjectHostSetupActions(
           kind: 'projectHostSetup',
           row: result.setup
         })
-        const project = normalizeProjectRow(result.project)
+        const floor = normalizeFloorRow(result.project)
         set((s) => {
           const nextRepos = s.repos.some((entry) =>
             repoMatchesHostIdentity(entry, repo.id, repoHostId)
@@ -80,34 +82,34 @@ export function createProjectHostSetupActions(
                 repoMatchesHostIdentity(entry, repo.id, repoHostId) ? repo : entry
               )
             : [...s.repos, repo]
-          const nextProjects = upsertProjectKeepingLocalName(s.projects, project, nextRepos)
-          const nextSetups = upsertProjectHostSetup(s.projectHostSetups, setup)
+          const nextFloors = upsertFloorKeepingLocalName(s.projects, floor, nextRepos)
+          const nextSetups = upsertFloorHostSetup(s.projectHostSetups, setup)
           return {
             repos: nextRepos,
-            projects: nextProjects,
+            projects: nextFloors,
             projectHostSetups: nextSetups
           }
         })
-        toast.success(translate('auto.store.slices.repos.8bb3ad7935', 'Project added'), {
+        toast.success(translate('auto.store.slices.repos.8bb3ad7935', 'Floor added'), {
           description: repo.displayName
         })
-        return { ...result, project, repo, setup }
+        return { ...result, project: floor, repo, setup }
       } catch (err) {
         console.error('Failed to set up project on host:', err)
-        toastProjectAddFailure(err)
+        toastFloorAddFailure(err)
         return null
       }
     },
 
     createProjectHostSetup: async (args) => {
       try {
-        const target = getProjectSetupRuntimeTarget(args.hostId)
-        await assertProjectHostSetupMutationRuntimeCapabilities(target)
+        const target = getFloorSetupRuntimeTarget(args.hostId)
+        await assertFloorHostSetupMutationRuntimeCapabilities(target)
         const result =
           target.kind === 'local'
             ? await window.api.projects.createHostSetup(args)
             : (
-                await callRuntimeRpc<{ result: ProjectHostSetupCreateResult }>(
+                await callRuntimeRpc<{ result: FloorHostSetupCreateResult }>(
                   target,
                   'projectHostSetup.create',
                   args,
@@ -118,16 +120,16 @@ export function createProjectHostSetupActions(
           kind: 'projectHostSetup',
           row: result.setup
         })
-        const project = normalizeProjectRow(result.project)
+        const floor = normalizeFloorRow(result.project)
         set((s) => ({
-          projects: upsertProjectKeepingLocalName(s.projects, project, s.repos),
-          projectHostSetups: upsertProjectHostSetup(s.projectHostSetups, setup)
+          projects: upsertFloorKeepingLocalName(s.projects, floor, s.repos),
+          projectHostSetups: upsertFloorHostSetup(s.projectHostSetups, setup)
         }))
-        return { project, setup }
+        return { project: floor, setup }
       } catch (err) {
         console.error('Failed to create project host setup:', err)
         const message = err instanceof Error ? err.message : String(err)
-        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add project'), {
+        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add floor'), {
           description: message,
           duration: ERROR_TOAST_DURATION
         })
@@ -137,7 +139,7 @@ export function createProjectHostSetupActions(
 
     updateProjectHostSetup: async (args) => {
       try {
-        const { target, hostArgs } = await prepareProjectHostSetupMutation(
+        const { target, hostArgs } = await prepareFloorHostSetupMutation(
           get().projectHostSetups,
           args
         )
@@ -145,7 +147,7 @@ export function createProjectHostSetupActions(
           target.kind === 'local'
             ? await window.api.projects.updateHostSetup(hostArgs)
             : (
-                await callRuntimeRpc<{ result: ProjectHostSetupUpdateResult }>(
+                await callRuntimeRpc<{ result: FloorHostSetupUpdateResult }>(
                   target,
                   'projectHostSetup.update',
                   hostArgs,
@@ -156,7 +158,7 @@ export function createProjectHostSetupActions(
           kind: 'projectHostSetup',
           row: result.setup
         })
-        const project = normalizeProjectRow(result.project)
+        const floor = normalizeFloorRow(result.project)
         const repo = result.repo
           ? adoptFromEndpoint(target, { kind: 'repo', row: result.repo })
           : undefined
@@ -171,15 +173,15 @@ export function createProjectHostSetupActions(
             : s.repos
           return {
             repos: nextRepos,
-            projects: upsertProjectKeepingLocalName(s.projects, project, nextRepos),
-            projectHostSetups: upsertProjectHostSetup(s.projectHostSetups, setup)
+            projects: upsertFloorKeepingLocalName(s.projects, floor, nextRepos),
+            projectHostSetups: upsertFloorHostSetup(s.projectHostSetups, setup)
           }
         })
-        return { ...result, project, repo, setup }
+        return { ...result, project: floor, repo, setup }
       } catch (err) {
         console.error('Failed to update project host setup:', err)
         const message = err instanceof Error ? err.message : String(err)
-        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add project'), {
+        toast.error(translate('auto.store.slices.repos.c6e022ddfc', 'Failed to add floor'), {
           description: message,
           duration: ERROR_TOAST_DURATION
         })
@@ -189,7 +191,7 @@ export function createProjectHostSetupActions(
 
     deleteProjectHostSetup: async (args) => {
       try {
-        const { target, hostArgs } = await prepareProjectHostSetupMutation(
+        const { target, hostArgs } = await prepareFloorHostSetupMutation(
           get().projectHostSetups,
           args
         )
@@ -197,7 +199,7 @@ export function createProjectHostSetupActions(
           target.kind === 'local'
             ? await window.api.projects.deleteHostSetup(hostArgs)
             : (
-                await callRuntimeRpc<{ result: ProjectHostSetupDeleteResult }>(
+                await callRuntimeRpc<{ result: FloorHostSetupDeleteResult }>(
                   target,
                   'projectHostSetup.delete',
                   hostArgs,
@@ -209,30 +211,30 @@ export function createProjectHostSetupActions(
           : undefined
         const repoHostId = repo ? getRepoExecutionHostId(repo) : null
         if (repo && repoHostId) {
-          deleteProjectChatDrafts(repo.id, repoHostId)
+          deleteFloorChatDrafts(repo.id, repoHostId)
         }
         const removedSetup = adoptFromEndpoint(target, {
           kind: 'projectHostSetup',
           row: result.setup
         })
         set((s) => {
-          const projectHostSetups = s.projectHostSetups.filter(
-            (setup) => !isSameProjectHostSetup(setup, removedSetup)
+          const floorHostSetups = s.projectHostSetups.filter(
+            (setup) => !isSameFloorHostSetup(setup, removedSetup)
           )
           const repos =
             repo && repoHostId
               ? s.repos.filter((entry) => !repoMatchesHostIdentity(entry, repo.id, repoHostId))
               : s.repos
-          const projects =
-            repo && !projectHostSetups.some((setup) => setup.projectId === result.project.id)
-              ? s.projects.filter((project) => project.id !== result.project.id)
+          const floors =
+            repo && !floorHostSetups.some((setup) => setup.projectId === result.project.id)
+              ? s.projects.filter((floor) => floor.id !== result.project.id)
               : s.projects
           const survivingRepoIds = new Set(repos.map((r) => r.id))
           const removedRepoIds = s.repos.filter((r) => !survivingRepoIds.has(r.id)).map((r) => r.id)
           return {
             repos,
-            projects,
-            projectHostSetups,
+            projects: floors,
+            projectHostSetups: floorHostSetups,
             ...omitSparsePresetsForRepos(s, removedRepoIds)
           }
         })
@@ -241,7 +243,7 @@ export function createProjectHostSetupActions(
         console.error('Failed to delete project host setup:', err)
         const message = err instanceof Error ? err.message : String(err)
         toast.error(
-          translate('auto.store.slices.repos.removeProjectFailed', 'Failed to remove project'),
+          translate('auto.store.slices.repos.removeProjectFailed', 'Failed to remove floor'),
           {
             description: message,
             duration: ERROR_TOAST_DURATION
@@ -253,9 +255,9 @@ export function createProjectHostSetupActions(
 
     setupProjectClone: async (args) => {
       try {
-        assertNotSshProjectHost(get(), args.hostId)
-        const target = getProjectSetupRuntimeTarget(args.hostId)
-        await assertProjectHostSetupMutationRuntimeCapabilities(target)
+        assertNotSshFloorHost(get(), args.hostId)
+        const target = getFloorSetupRuntimeTarget(args.hostId)
+        await assertFloorHostSetupMutationRuntimeCapabilities(target)
         const repo =
           target.kind === 'local'
             ? await window.api.repos.clone({
@@ -286,7 +288,7 @@ export function createProjectHostSetupActions(
         })
       } catch (err) {
         console.error('Failed to clone project on host:', err)
-        toastProjectAddFailure(err)
+        toastFloorAddFailure(err)
         return null
       }
     }

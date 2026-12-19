@@ -9,8 +9,8 @@ import type { DetectedWorktreeListResult, Worktree } from '../../../../../../sha
 import { getHiddenExternalWorktrees as getHiddenImportedWorktrees } from '../../../../../../shared/worktree/visibility/external-worktree-inbox'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import {
-  indexHiddenProjects,
-  isRepoHiddenFromProjects,
+  indexHiddenFloors,
+  isRepoHiddenFromFloors,
   withoutHiddenFilterRepoIds
 } from '../../../../../../shared/project/catalog/hidden-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
@@ -28,7 +28,7 @@ export function getExternalWorktreeNoticeFilterRepoIds(
 ): readonly string[] {
   return filterRepoIds.length === 0
     ? filterRepoIds
-    : withoutHiddenFilterRepoIds(filterRepoIds, indexHiddenProjects(repos, LOCAL_EXECUTION_HOST_ID))
+    : withoutHiddenFilterRepoIds(filterRepoIds, indexHiddenFloors(repos, LOCAL_EXECUTION_HOST_ID))
 }
 
 export function buildImportedWorktreesCardCandidates(args: {
@@ -53,7 +53,7 @@ export function buildImportedWorktreesCardCandidates(args: {
       continue
     }
     // A hidden project draws nothing in the sidebar, notices included.
-    if (!isGitRepoKind(repo) || isRepoHiddenFromProjects(repo)) {
+    if (!isGitRepoKind(repo) || isRepoHiddenFromFloors(repo)) {
       continue
     }
     if (typeof repo.externalWorktreeVisibilityPromptDismissedAt === 'number') {

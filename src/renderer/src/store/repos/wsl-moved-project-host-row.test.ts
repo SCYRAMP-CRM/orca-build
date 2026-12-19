@@ -3,20 +3,17 @@ import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/exec
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { makeStructuredChatTab } from '../slices/tabs/tab-group.test-fixture'
-import {
-  wslMovedProjectKey,
-  type WslMovedProject
-} from '../../../../shared/wsl-move/wsl-moved-project'
+import { wslMovedFloorKey, type WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
 import {
   canHideWslMovedEntry,
-  wslMovedProjectHasHostRow,
-  findWslMovedProjectForWorkspace,
+  wslMovedFloorHasHostRow,
+  findWslMovedFloorForWorkspace,
   selectListedWslMovedChatWorkspaces,
   selectWslMovedChatWorkspaces
 } from './wsl-moved-projects'
 
-const P2: WslMovedProject = {
+const P2: WslMovedFloor = {
   kind: 'repo',
   id: 'p2-local',
   displayName: 'p2',
@@ -61,7 +58,7 @@ function state(repos: Repo[], chats: Tab[] = []) {
 function listed(catalog: ReturnType<typeof state>) {
   const entries = selectWslMovedChatWorkspaces(catalog)
   return {
-    entries: selectListedWslMovedChatWorkspaces(entries, [wslMovedProjectKey(P2)], catalog),
+    entries: selectListedWslMovedChatWorkspaces(entries, [wslMovedFloorKey(P2)], catalog),
     canHide: entries.map((entry) => canHideWslMovedEntry(catalog, entry))
   }
 }
@@ -77,7 +74,7 @@ describe('a moved project re-added on its host under a new id', () => {
   it('keeps the entry, and its chats reachable, while it holds chats', () => {
     const chat = makeStructuredChatTab({ id: 'chat-1', worktreeId: LOCAL_KEY, entityId: 's1' })
     const catalog = state([hostRow('/home/dev/p2')], [chat])
-    expect(findWslMovedProjectForWorkspace(catalog, LOCAL_KEY)).toBe(P2)
+    expect(findWslMovedFloorForWorkspace(catalog, LOCAL_KEY)).toBe(P2)
     expect(listed(catalog).entries[0]?.workspaces.map((workspace) => workspace.key)).toEqual([
       LOCAL_KEY
     ])
@@ -90,24 +87,24 @@ describe('a moved project re-added on its host under a new id', () => {
 })
 
 describe('a moved folder re-added on its host', () => {
-  const FOLDER: WslMovedProject = { ...P2, kind: 'folder', id: 'f-local' }
+  const FOLDER: WslMovedFloor = { ...P2, kind: 'folder', id: 'f-local' }
   const catalog = (repos: Repo[]) => ({ ...state(repos), wslMovedProjects: [FOLDER] })
 
   // Add on host registers the folder as a folder-kind repo, not a folder workspace.
   it('is linked by a folder-kind repo of the same folder', () => {
     const row = { ...hostRow('/home/dev/p2/'), kind: 'folder' as const }
-    expect(wslMovedProjectHasHostRow(catalog([row]), FOLDER)).toBe(true)
+    expect(wslMovedFloorHasHostRow(catalog([row]), FOLDER)).toBe(true)
   })
 
   it('is not linked by a git repo of the same folder, another distro, or another case', () => {
-    expect(wslMovedProjectHasHostRow(catalog([hostRow('/home/dev/p2')]), FOLDER)).toBe(false)
+    expect(wslMovedFloorHasHostRow(catalog([hostRow('/home/dev/p2')]), FOLDER)).toBe(false)
     const folderRow = (path: string, environmentId?: string) => ({
       ...hostRow(path, environmentId),
       kind: 'folder' as const
     })
     expect(
-      wslMovedProjectHasHostRow(catalog([folderRow('/home/dev/p2', 'wsl-debian')]), FOLDER)
+      wslMovedFloorHasHostRow(catalog([folderRow('/home/dev/p2', 'wsl-debian')]), FOLDER)
     ).toBe(false)
-    expect(wslMovedProjectHasHostRow(catalog([folderRow('/home/Dev/p2')]), FOLDER)).toBe(false)
+    expect(wslMovedFloorHasHostRow(catalog([folderRow('/home/Dev/p2')]), FOLDER)).toBe(false)
   })
 })

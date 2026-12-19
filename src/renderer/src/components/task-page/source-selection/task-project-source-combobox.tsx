@@ -43,7 +43,7 @@ function renderTriggerLabel(
   if (groups.length === 0) {
     return (
       <span className="text-muted-foreground">
-        {t('auto.components.task.project.source.combobox.noProjects', 'No projects')}
+        {t('auto.components.task.project.source.combobox.noProjects', 'No floors')}
       </span>
     )
   }
@@ -51,7 +51,7 @@ function renderTriggerLabel(
   if (selectedProjectGroups.length === groups.length) {
     return (
       <span className="inline-flex min-w-0 items-center gap-1.5">
-        {t('auto.components.task.project.source.combobox.allProjects', 'All projects')}
+        {t('auto.components.task.project.source.combobox.allProjects', 'All floors')}
       </span>
     )
   }
@@ -239,7 +239,7 @@ export default function TaskProjectSourceCombobox({
             autoFocus
             placeholder={t(
               'auto.components.task.project.source.combobox.searchProjects',
-              'Search projects...'
+              'Search floors...'
             )}
             value={query}
             onValueChange={setQuery}
@@ -263,7 +263,7 @@ export default function TaskProjectSourceCombobox({
                 )}
               />
               <span>
-                {t('auto.components.task.project.source.combobox.allProjects', 'All projects')}
+                {t('auto.components.task.project.source.combobox.allProjects', 'All floors')}
               </span>
             </button>
           </div>
@@ -272,7 +272,7 @@ export default function TaskProjectSourceCombobox({
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
                 {t(
                   'auto.components.task.project.source.combobox.noMatches',
-                  'No projects match your search.'
+                  'No floors match your search.'
                 )}
               </div>
             ) : null}

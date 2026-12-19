@@ -5,10 +5,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { getRepositoryPaneSearchMetadata } from './repository-search'
-import { showsProjectRuntimeSetting } from './runtime/project-runtime-setting-visibility'
+import { showsFloorRuntimeSetting } from './runtime/project-runtime-setting-visibility'
 import { RepositoryIdentitySearchRows } from './RepositoryIdentitySearchRows'
 
-const searchState = { settingsSearchQuery: 'project runtime' }
+const searchState = { settingsSearchQuery: 'floor runtime' }
 vi.mock('@/store/retained-views/app-state-view', () => ({
   useAppStateValue: (selector: (state: typeof searchState) => unknown) => selector(searchState)
 }))
@@ -42,11 +42,11 @@ const folderRepo: Repo = {
   kind: 'folder'
 }
 
-it('indexes and renders a C:\\ folder project runtime setting in settings search', () => {
+it('indexes and renders a C:\\ folder floor runtime setting in settings search', () => {
   const { projectRuntime } = getRepositoryPaneSearchMetadata(folderRepo, {
     windowsRuntimeSupported: true
   })
-  expect(projectRuntime.map((entry) => entry.title)).toEqual(['Project runtime'])
+  expect(projectRuntime.map((entry) => entry.title)).toEqual(['Floor runtime'])
 
   const settings = {
     ...getDefaultSettings('/tmp/fixture-home'),
@@ -69,7 +69,7 @@ it('indexes and renders a C:\\ folder project runtime setting in settings search
       forceVisible={false}
       settings={settings}
       repoOwnerSettings={settings}
-      isLocalWindowsProject={showsProjectRuntimeSetting(folderRepo, true)}
+      isLocalWindowsProject={showsFloorRuntimeSetting(folderRepo, true)}
       wslAvailable
       wslDistros={['Ubuntu']}
       wslCapabilitiesLoading={false}

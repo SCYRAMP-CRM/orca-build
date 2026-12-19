@@ -38,16 +38,14 @@ export default function NoticeHostGlyph({
     : host.kind === 'ssh'
       ? t(
           'auto.components.sidebar.NoticeHostGlyph.sshHostProject',
-          'Project on SSH host {{hostName}}',
+          'Floor on SSH host {{hostName}}',
           { hostName: hostLabel }
         )
       : host.kind === 'local'
-        ? t('auto.components.sidebar.NoticeHostGlyph.localHostProject', 'Project on this host')
-        : t(
-            'auto.components.sidebar.NoticeHostGlyph.runtimeHostProject',
-            'Project on {{hostName}}',
-            { hostName: hostLabel }
-          )
+        ? t('auto.components.sidebar.NoticeHostGlyph.localHostProject', 'Floor on this host')
+        : t('auto.components.sidebar.NoticeHostGlyph.runtimeHostProject', 'Floor on {{hostName}}', {
+            hostName: hostLabel
+          })
 
   return (
     <Tooltip>

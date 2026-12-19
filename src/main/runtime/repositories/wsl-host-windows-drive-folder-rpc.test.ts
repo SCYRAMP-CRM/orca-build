@@ -33,10 +33,10 @@ describe('agents-only Windows-drive folder over RPC', () => {
   beforeEach(async () => {
     sandbox = await realpath(await mkdtemp(join(tmpdir(), 'orca-wsl-drive-rpc-')))
     drive = join(sandbox, 'mnt-c')
-    const project = join(drive, 'app')
-    await mkdir(project, { recursive: true })
+    const floor = join(drive, 'app')
+    await mkdir(floor, { recursive: true })
     // A real checkout, so only the drive refusal can stop a folder-to-Git upgrade.
-    await gitExecFileAsync(['init'], { cwd: project })
+    await gitExecFileAsync(['init'], { cwd: floor })
     restore = simulateWslHostDrive(drive)
     store = createSqliteTestStore(Store, { dataFile: join(sandbox, 'profile', 'data.json') })
     const dispatcher = new RpcDispatcher({

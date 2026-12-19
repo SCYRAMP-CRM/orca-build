@@ -24,7 +24,7 @@ import {
 } from '../../../shared/bots/bot-package'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { botHomeFolder } from '../bot-home'
-import { localSkillProjects } from '../bot-skill-projects'
+import { localSkillFloors } from '../bot-skill-projects'
 import { ownPath, validPartName, type Home } from './bot-share-own-path'
 import { readShareSkills, type BotShareSkill } from './bot-share-skills'
 import {
@@ -254,7 +254,7 @@ export async function readBotShareable(
   const leftOut: BotShareable['leftOut'] = []
   const homePath = input.home ?? botHomeFolder(input.bot)
   const home: Home = { path: homePath, real: await realpath(homePath) }
-  const skillProjects = localSkillProjects(input.bot.skillProjects ?? [], input.repos ?? []).map(
+  const skillFloors = localSkillFloors(input.bot.skillProjects ?? [], input.repos ?? []).map(
     (repo) => ({
       name: repo.displayName.trim() || basename(repo.path).trim() || repo.id,
       path: repo.path
@@ -270,9 +270,9 @@ export async function readBotShareable(
     // Each project's real folder, resolved once: the listing is read from these folders and kept
     // under them, so a path that now resolves elsewhere reads again, and nothing reads it twice.
     const roots = await Promise.all(
-      skillProjects.map(async (project) => ({
-        ...project,
-        real: await realpath(project.path).catch(() => null)
+      skillFloors.map(async (floor) => ({
+        ...floor,
+        real: await realpath(floor.path).catch(() => null)
       }))
     )
     const listSkills = async (signal?: AbortSignal): Promise<BotShareSkillListing> => {

@@ -4,7 +4,7 @@ import {
   getRepoDisplayLabelKey,
   getRepoDisplayLabelsByPath
 } from '../../repository/appearance/repo-display-labels'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 import { compareCodePoints, compareSidebarText } from '../sorting/text-order'
 
 export type ActivityItem = { lastActivityAt?: number }
@@ -130,14 +130,14 @@ export function getManualOrderAnchorRepo<R extends ProjectSectionRepo>(
 }
 
 /** Order headers by canonical repo order or newest visible workspace activity; inactive projects trail, then manual rank and label break ties. */
-export function sortProjectEntries<
+export function sortFloorEntries<
   T extends readonly [string, ProjectSectionEntry<ActivityItem, ProjectSectionRepo>]
 >(
   entries: T[],
-  projectOrderBy: ProjectOrderBy,
+  floorOrderBy: FloorOrderBy,
   repoOrder: ReadonlyMap<string, number> | undefined
 ): T[] {
-  if (projectOrderBy === 'recent') {
+  if (floorOrderBy === 'recent') {
     if (entries.length < 2) {
       return [...entries]
     }
@@ -169,20 +169,20 @@ export function sortProjectEntries<
 }
 
 /** Anchor headers on the leading manual repo so dragging/actions and row sorting share the persisted ordering source. */
-export function orderProjectSections<
+export function orderFloorSections<
   R extends ProjectSectionRepo,
   E extends ProjectSectionEntry<ActivityItem, R>
 >(
   sections: ReadonlyMap<string, E>,
   repoMap: ReadonlyMap<string, R>,
   repoOrder: ReadonlyMap<string, number> | undefined,
-  projectOrderBy: ProjectOrderBy
+  floorOrderBy: FloorOrderBy
 ): [string, E][] {
   for (const section of sections.values()) {
     section.repo = getManualOrderAnchorRepo(section, repoMap, repoOrder)
   }
   // Project header order is independent of workspace sortBy.
-  return sortProjectEntries(Array.from(sections.entries()), projectOrderBy, repoOrder)
+  return sortFloorEntries(Array.from(sections.entries()), floorOrderBy, repoOrder)
 }
 
 /** Each repo id's rank in catalog order; the first occurrence wins across hosts. */

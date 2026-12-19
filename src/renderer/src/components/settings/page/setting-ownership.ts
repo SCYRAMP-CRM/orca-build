@@ -26,13 +26,10 @@ function buildSummaries(t: Translate = translate): Record<string, SettingOwnersh
     },
     repositorySourceControlAi: {
       ownership: 'project-host-setup',
-      label: t(
-        'auto.components.settings.settingOwnership.projectOnThisHost',
-        'Project on this host'
-      ),
+      label: t('auto.components.settings.settingOwnership.projectOnThisHost', 'Floor on this host'),
       description: t(
         'auto.components.settings.settingOwnership.repositorySourceControlAi',
-        'These overrides apply to this project setup and inherit the client Source Control AI defaults until customized.'
+        'These overrides apply to this floor setup and inherit the client Source Control AI defaults until customized.'
       )
     },
     agentLaunchDefaults: {
@@ -47,11 +44,11 @@ function buildSummaries(t: Translate = translate): Record<string, SettingOwnersh
       ownership: 'host-collection',
       label: t(
         'auto.components.settings.settingOwnership.hostCollectionProjectScopes',
-        'Host collection + project scopes'
+        'Host collection + floor scopes'
       ),
       description: t(
         'auto.components.settings.settingOwnership.terminalQuickCommandHostCollections',
-        'Commands are saved on the selected Orca host, then scoped globally or to a project setup. Commands from this device also remain available in remote workspaces.'
+        'Commands are saved on the selected Orca host, then scoped globally or to a floor setup. Commands from this device also remain available in remote workspaces.'
       )
     },
     workspaceDirectory: {

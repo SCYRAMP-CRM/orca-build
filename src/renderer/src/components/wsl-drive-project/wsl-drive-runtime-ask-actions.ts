@@ -32,12 +32,12 @@ export function storeAskWriteDeps(): AskWriteDeps {
 }
 
 /** "Not now" writes only the snooze, which holds every one of these asks back; a project's card also counts as answered. */
-export async function notNowWslDriveRuntimeAsk(projectId?: string): Promise<void> {
+export async function notNowWslDriveRuntimeAsk(floorId?: string): Promise<void> {
   const { settings, updateSettingsOrThrow, projects } = useAppStore.getState()
   const state = snoozeWslDriveRuntimeAsk(settings?.wslDriveRuntimeAsk, Date.now())
-  const live = projects.map((project) => project.id)
+  const live = projects.map((floor) => floor.id)
   await updateSettingsOrThrow({
-    wslDriveRuntimeAsk: projectId ? markWslDriveRuntimeAskAnswered(state, projectId, live) : state
+    wslDriveRuntimeAsk: floorId ? markWslDriveRuntimeAskAnswered(state, floorId, live) : state
   })
 }
 
@@ -49,13 +49,13 @@ export async function declineWslDriveRuntimeGlobalDefaultAsk(): Promise<void> {
   })
 }
 
-export async function answerWslDriveRuntimeAsk(projectId: string): Promise<void> {
+export async function answerWslDriveRuntimeAsk(floorId: string): Promise<void> {
   const { settings, updateSettingsOrThrow, projects } = useAppStore.getState()
   await updateSettingsOrThrow({
     wslDriveRuntimeAsk: markWslDriveRuntimeAskAnswered(
       settings?.wslDriveRuntimeAsk,
-      projectId,
-      projects.map((project) => project.id)
+      floorId,
+      projects.map((floor) => floor.id)
     )
   })
 }

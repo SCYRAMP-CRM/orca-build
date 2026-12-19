@@ -49,7 +49,7 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 import type { OnboardingGate } from './startup/use-onboarding-and-feature-tips'
 
 import {
-  AddProjectFromFolderDialog,
+  AddFloorFromFolderDialog,
   AddRepoDialog,
   ContextualTourOverlay,
   DeleteWorktreeDialog,
@@ -64,7 +64,7 @@ import {
   OnboardingFlow,
   PetOverlay,
   PreservedBranchBatchReviewModal,
-  ProjectAddedDialog,
+  FloorAddedDialog,
   QuickOpen,
   RemoteServerUpdateDialog,
   SetupGuideModal,
@@ -77,6 +77,8 @@ import {
 const WorkspaceCleanupSetupDialog = lazy(
   () => import('../components/settings/workspace-cleanup/WorkspaceCleanupSetupDialog')
 )
+const BotChatMergeDialog = lazy(() => import('../components/bots/BotChatMergeDialog'))
+const BotQuickDialog = lazy(() => import('../components/bots/BotQuickDialog'))
 
 /** Keep root overlays in stable sibling order; fetch gated chunks only when their surfaces can appear. Memoized so active-workspace App renders skip every root overlay. */
 export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
@@ -162,12 +164,12 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         ) : null}
         {activeModal === 'confirm-add-project-from-folder' ? (
           <ModalBoundary boundaryId="modal.confirm-add-project-from-folder" resetKey>
-            <AddProjectFromFolderDialog />
+            <AddFloorFromFolderDialog />
           </ModalBoundary>
         ) : null}
         {activeModal === 'project-added' ? (
           <ModalBoundary boundaryId="modal.project-added" resetKey>
-            <ProjectAddedDialog />
+            <FloorAddedDialog />
           </ModalBoundary>
         ) : null}
         {/* Root hosting prevents chat capture handlers receiving /resume and /usage dialog events. */}
@@ -179,6 +181,16 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         {activeModal === 'chat-account-usage' ? (
           <ModalBoundary boundaryId="modal.chat-account-usage" resetKey>
             <NativeChatAccountUsageDialog />
+          </ModalBoundary>
+        ) : null}
+        {activeModal === 'bot-chat-merge' ? (
+          <ModalBoundary boundaryId="modal.bot-chat-merge" resetKey>
+            <BotChatMergeDialog />
+          </ModalBoundary>
+        ) : null}
+        {activeModal === 'bot-quick' ? (
+          <ModalBoundary boundaryId="modal.bot-quick" resetKey>
+            <BotQuickDialog />
           </ModalBoundary>
         ) : null}
         {/* Own store, not activeModal: another modal must never evict a running move. */}

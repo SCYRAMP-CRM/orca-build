@@ -1,7 +1,7 @@
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 
-export function makeProjectGroup(): ProjectGroup {
+export function makeFloorGroup(): FloorGroup {
   return {
     id: 'group-1',
     name: 'Platform',

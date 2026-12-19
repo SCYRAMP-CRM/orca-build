@@ -1,9 +1,9 @@
-import type { Project } from '../project/project-types'
-import { projectMatchesRepo } from '../project/project-repo-match'
+import type { Floor } from '../project/project-types'
+import { floorMatchesRepo } from '../project/project-repo-match'
 import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../execution-host/execution-host'
 import {
   getWorkspaceRuntimePreference,
-  normalizeProjectRuntimePreference,
+  normalizeFloorRuntimePreference,
   type LocalWindowsRuntimePreference
 } from '../execution-host/project-runtime-preference'
 import type { FolderWorkspace } from './folder-workspace-types'
@@ -13,13 +13,13 @@ import {
   type FolderWorkspaceHostState
 } from './folder-workspace-execution-host'
 
-type RuntimeProject = Pick<Project, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>
+type RuntimeFloor = Pick<Floor, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>
 
 /** A local folder spanning several repos runs where all their projects agree, else where its path
  *  and the global default place it. Single-repo and repo-less folders are not resolved here. */
 export function localMultiRepoFolderRuntimePreference(
   state: FolderWorkspaceHostState,
-  projects: readonly RuntimeProject[],
+  floors: readonly RuntimeFloor[],
   folderWorkspaceId: string,
   selectedFolder?: FolderWorkspace
 ): {
@@ -47,9 +47,8 @@ export function localMultiRepoFolderRuntimePreference(
     return null
   }
   const preferences = repos.map((repo) =>
-    normalizeProjectRuntimePreference(
-      projects.find((project) => projectMatchesRepo(project, repo.id))
-        ?.localWindowsRuntimePreference
+    normalizeFloorRuntimePreference(
+      floors.find((floor) => floorMatchesRepo(floor, repo.id))?.localWindowsRuntimePreference
     )
   )
   const [first] = preferences

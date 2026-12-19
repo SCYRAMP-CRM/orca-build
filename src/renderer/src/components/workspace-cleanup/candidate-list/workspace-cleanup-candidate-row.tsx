@@ -241,7 +241,7 @@ export const CandidateRow = React.memo(function CandidateRow({
               className="inline-flex min-w-0 max-w-64 shrink-[4] items-center gap-1 text-xs text-muted-foreground"
               aria-label={t(
                 'components.workspace.cleanup.browse.projectNamed',
-                'Project: {{value0}}',
+                'Floor: {{value0}}',
                 { value0: candidate.repoName }
               )}
             >

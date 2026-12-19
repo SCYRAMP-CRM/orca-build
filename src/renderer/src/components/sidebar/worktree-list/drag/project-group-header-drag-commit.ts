@@ -1,16 +1,16 @@
 import {
-  getProjectGroupTabOrderUpdatesForSidebarDrop,
-  type ProjectGroupHeaderDragItem
+  getFloorGroupTabOrderUpdatesForSidebarDrop,
+  type FloorGroupHeaderDragItem
 } from './project-group-header-drop'
-import type { ProjectGroupHeaderDragSession } from './project-group-header-drag-contract'
-import type { RootProjectHeaderDrag } from './root-project-header-drop'
+import type { FloorGroupHeaderDragSession } from './project-group-header-drag-contract'
+import type { RootFloorHeaderDrag } from './root-project-header-drop'
 
-export function commitProjectGroupHeaderDragDrop(
-  args: RootProjectHeaderDrag & {
-    session: ProjectGroupHeaderDragSession
+export function commitFloorGroupHeaderDragDrop(
+  args: RootFloorHeaderDrag & {
+    session: FloorGroupHeaderDragSession
     sidebarDropIndex: number
-    projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-    onCommitProjectGroupTabOrder: (groupId: string, tabOrder: number) => void
+    floorGroupById: ReadonlyMap<string, FloorGroupHeaderDragItem>
+    onCommitFloorGroupTabOrder: (groupId: string, tabOrder: number) => void
   }
 ): void {
   if (args.session.rootProjectHeaderKeys) {
@@ -21,13 +21,13 @@ export function commitProjectGroupHeaderDragDrop(
     )
     return
   }
-  const updates = getProjectGroupTabOrderUpdatesForSidebarDrop({
-    sidebarProjectGroupHeaderIds: args.session.sidebarProjectGroupHeaderIds,
+  const updates = getFloorGroupTabOrderUpdatesForSidebarDrop({
+    sidebarFloorGroupHeaderIds: args.session.sidebarFloorGroupHeaderIds,
     draggedGroupId: args.session.groupId,
     sidebarDropIndex: args.sidebarDropIndex,
-    projectGroupById: args.projectGroupById
+    floorGroupById: args.floorGroupById
   })
   for (const update of updates) {
-    args.onCommitProjectGroupTabOrder(update.groupId, update.tabOrder)
+    args.onCommitFloorGroupTabOrder(update.groupId, update.tabOrder)
   }
 }

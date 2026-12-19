@@ -2,7 +2,7 @@ import { createCwdContainment, isOnCallerFilesystem } from './caller-cwd-contain
 import { getCallerExecutionHostId } from './caller-host-worktree-selection'
 import { resolveQualifiedFolderWorkspaceResult } from '../../shared/folder-workspaces/folder-workspace-execution-host'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { RuntimeWorktreeListResult } from '../../shared/worktree/catalog/runtime-worktree-contracts'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
@@ -42,7 +42,7 @@ export async function readEnclosingWorkspaceCatalog(
   }
   // Hosts come first: only a folder on the caller's own filesystem may be resolved locally.
   const [groups, repos] = await Promise.all([
-    readOptional(client.call<{ groups: ProjectGroup[] }>('projectGroup.list')),
+    readOptional(client.call<{ groups: FloorGroup[] }>('projectGroup.list')),
     readOptional(client.call<{ repos: Repo[] }>('repo.list'))
   ])
   const contains = createCwdContainment(cwd, getCallerExecutionHostId())

@@ -2,37 +2,37 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, KeyRound } from 'lucide-react'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useAppStore } from '@/store/index'
-import { checkProjectSecretsReadiness } from '@/lib/project-secrets/project-secret-host-client'
+import { checkFloorSecretsReadiness } from '@/lib/project-secrets/project-secret-host-client'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 
-type ProjectSecretsMissingBannerProps = {
+type FloorSecretsMissingBannerProps = {
   repoId: string
   projectId?: string
   hostId?: ExecutionHostId
 }
 
-export function ProjectSecretsMissingBanner({
+export function FloorSecretsMissingBanner({
   repoId,
   projectId,
   hostId
-}: ProjectSecretsMissingBannerProps): React.JSX.Element | null {
+}: FloorSecretsMissingBannerProps): React.JSX.Element | null {
   const t = useTranslate()
-  const projects = useAppStore((s) => s.projects)
-  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
+  const floors = useAppStore((s) => s.projects)
+  const floorHostSetups = useAppStore((s) => s.projectHostSetups)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
 
-  const project = useMemo(() => {
+  const floor = useMemo(() => {
     if (projectId) {
-      return projects.find((entry) => entry.id === projectId) ?? null
+      return floors.find((entry) => entry.id === projectId) ?? null
     }
-    const setup = projectHostSetups.find((entry) => entry.repoId === repoId)
-    return setup ? (projects.find((entry) => entry.id === setup.projectId) ?? null) : null
-  }, [projects, projectHostSetups, projectId, repoId])
+    const setup = floorHostSetups.find((entry) => entry.repoId === repoId)
+    return setup ? (floors.find((entry) => entry.id === setup.projectId) ?? null) : null
+  }, [floors, floorHostSetups, projectId, repoId])
 
   const requiredDeclarations = useMemo(
-    () => (project?.config?.secretDeclarations ?? []).filter((d) => d.required !== false),
-    [project?.config?.secretDeclarations]
+    () => (floor?.config?.secretDeclarations ?? []).filter((d) => d.required !== false),
+    [floor?.config?.secretDeclarations]
   )
 
   const [unboundNames, setUnboundNames] = useState<string[]>([])
@@ -40,16 +40,16 @@ export function ProjectSecretsMissingBanner({
   const [checkFailed, setCheckFailed] = useState(false)
 
   useEffect(() => {
-    if (!project || requiredDeclarations.length === 0) {
+    if (!floor || requiredDeclarations.length === 0) {
       setUnboundNames([])
       setFailedNames([])
       setCheckFailed(false)
       return
     }
     let cancelled = false
-    void checkProjectSecretsReadiness(
+    void checkFloorSecretsReadiness(
       {
-        projectId: project.id,
+        projectId: floor.id,
         declarations: requiredDeclarations
       },
       hostId
@@ -83,10 +83,10 @@ export function ProjectSecretsMissingBanner({
     return () => {
       cancelled = true
     }
-  }, [project, requiredDeclarations, hostId])
+  }, [floor, requiredDeclarations, hostId])
 
   const affectedNames = [...unboundNames, ...failedNames]
-  if (!project || (!checkFailed && affectedNames.length === 0)) {
+  if (!floor || (!checkFailed && affectedNames.length === 0)) {
     return null
   }
 

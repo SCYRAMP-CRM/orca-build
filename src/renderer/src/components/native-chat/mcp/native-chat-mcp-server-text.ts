@@ -23,7 +23,7 @@ export function mcpSourceLabel(source: string, t: Translate): string {
     case 'claudeai':
       return 'claude.ai'
     case 'project':
-      return t('components.native-chat.mcp.source.project', 'Project')
+      return t('components.native-chat.mcp.source.project', 'Floor')
     case 'local':
       return t('components.native-chat.mcp.source.local', 'Local')
     case 'user':

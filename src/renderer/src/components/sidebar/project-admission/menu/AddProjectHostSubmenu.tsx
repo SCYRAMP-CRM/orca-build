@@ -30,11 +30,11 @@ import {
 } from '../host-selection/add-repo-host-availability'
 import { getAddRepoHostStatusDetail } from '../host-selection/add-repo-host-status-detail'
 import type { useAddRepoHostSelection } from '../host-selection/use-add-repo-host-selection'
-import { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddProjectMenu } from './add-project-menu-dom'
+import { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddFloorMenu } from './add-project-menu-dom'
 
-export { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddProjectMenu }
+export { ADD_PROJECT_MENU_ATTRIBUTE, isWithinAddFloorMenu as isWithinAddProjectMenu }
 
-type AddProjectHostSubmenuProps = {
+type AddFloorHostSubmenuProps = {
   hostSelection: ReturnType<typeof useAddRepoHostSelection>
   subOpen: boolean
   onSubOpenChange: (open: boolean) => void
@@ -43,14 +43,14 @@ type AddProjectHostSubmenuProps = {
   preserveWorkspaceBoardOpen?: boolean
 }
 
-export function AddProjectHostSubmenu({
+export function AddFloorHostSubmenu({
   hostSelection,
   subOpen,
   onSubOpenChange,
   onOpenRemoteHostDialog,
   onHostPicked,
   preserveWorkspaceBoardOpen = false
-}: AddProjectHostSubmenuProps): React.JSX.Element | null {
+}: AddFloorHostSubmenuProps): React.JSX.Element | null {
   const t = useTranslate()
   const closeParentMenu = useDropdownMenuClose()
   const [addRemoteSubOpen, setAddRemoteSubOpen] = useState(false)
@@ -91,7 +91,7 @@ export function AddProjectHostSubmenu({
     if (disabled) {
       return
     }
-    void hostSelection.handleSelectAddProjectHost(hostId).then((didSelect) => {
+    void hostSelection.handleSelectAddFloorHost(hostId).then((didSelect) => {
       if (didSelect) {
         onSubOpenChange(false)
         onHostPicked?.()
@@ -114,7 +114,7 @@ export function AddProjectHostSubmenu({
         hideChevron
         aria-label={t(
           'auto.components.sidebar.AddProjectMenu.changeProjectHost',
-          'Project host: {{host}}',
+          'Floor host: {{host}}',
           {
             host: triggerLabel
           }
@@ -132,7 +132,7 @@ export function AddProjectHostSubmenu({
         data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
       >
         <DropdownMenuLabel>
-          {t('auto.components.sidebar.AddProjectMenu.projectHost', 'Project host')}
+          {t('auto.components.sidebar.AddProjectMenu.projectHost', 'Floor host')}
         </DropdownMenuLabel>
         {rows.searchable ? (
           <HostListSearchField value={rows.query} onChange={rows.setQuery} inMenu />
@@ -179,7 +179,7 @@ export function AddProjectHostSubmenu({
                     onClick={(event) => {
                       event.preventDefault()
                       event.stopPropagation()
-                      void hostSelection.handleConnectAddProjectHost(row.id).then((connected) => {
+                      void hostSelection.handleConnectAddFloorHost(row.id).then((connected) => {
                         if (connected) {
                           onSubOpenChange(false)
                           onHostPicked?.()

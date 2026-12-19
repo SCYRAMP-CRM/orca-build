@@ -5,40 +5,40 @@ import type { LocalWindowsRuntimePreference } from '../execution-host/project-ru
 import type { RepoHookSettings } from '../workspace-setup/orca-yaml-hook-types'
 import type { RepoSourceControlAiOverrides } from '../source-control/ai/settings/source-control-ai-settings-types'
 import type { Repo, RepoKind } from '../repository/repo-types'
-import type { ProjectHostSetupTarget } from './host-setup/project-host-setup-target'
-import type { ProjectConfig, ProjectMember } from './project-config-types'
-import type { ProjectCloudTarget } from './cloud/project-cloud-target-types'
+import type { FloorHostSetupTarget } from './host-setup/project-host-setup-target'
+import type { FloorConfig, FloorMember } from './project-config-types'
+import type { FloorCloudTarget } from './cloud/project-cloud-target-types'
 
 export type {
-  ProjectCloudExternalVaultConfig,
-  ProjectCloudMachineSize,
-  ProjectCloudSecretProviderMode,
-  ProjectCloudTarget
+  FloorCloudExternalVaultConfig as ProjectCloudExternalVaultConfig,
+  FloorCloudMachineSize as ProjectCloudMachineSize,
+  FloorCloudSecretProviderMode as ProjectCloudSecretProviderMode,
+  FloorCloudTarget as ProjectCloudTarget
 } from './cloud/project-cloud-target-types'
 
 export type {
-  ProjectAgentDefaults,
-  ProjectAwsSecretsManagerConnector,
-  ProjectConfig,
-  ProjectConfigSource,
-  ProjectMcpServerEntry,
-  ProjectMcpServerOverride,
-  ProjectMember,
-  ProjectMemberKind,
-  ProjectOnePasswordConnector,
-  ProjectSecretConnectorsConfig,
-  ProjectSecretDeclaration,
-  ProjectSecretStage
+  FloorAgentDefaults as ProjectAgentDefaults,
+  FloorAwsSecretsManagerConnector as ProjectAwsSecretsManagerConnector,
+  FloorConfig as ProjectConfig,
+  FloorConfigSource as ProjectConfigSource,
+  FloorMcpServerEntry as ProjectMcpServerEntry,
+  FloorMcpServerOverride as ProjectMcpServerOverride,
+  FloorMember as ProjectMember,
+  FloorMemberKind as ProjectMemberKind,
+  FloorOnePasswordConnector as ProjectOnePasswordConnector,
+  FloorSecretConnectorsConfig as ProjectSecretConnectorsConfig,
+  FloorSecretDeclaration as ProjectSecretDeclaration,
+  FloorSecretStage as ProjectSecretStage
 } from './project-config-types'
 
-export type ProjectProviderIdentity = {
+export type FloorProviderIdentity = {
   provider: 'github'
   owner: string
   repo: string
   host?: string
 }
 
-export type Project = {
+export type Floor = {
   id: string
   displayName: string
   badgeColor: string
@@ -49,14 +49,14 @@ export type Project = {
   /** True for user-created standalone (repoless or multi-member) projects that survive repo projection sync. */
   isStandalone?: boolean
   /** Ordered catalog of 0..N git repos or non-git folders belonging to this project. */
-  members?: ProjectMember[]
+  members?: FloorMember[]
   /** Portable project-level configuration overrides (never holds raw secret values). */
-  config?: ProjectConfig
+  config?: FloorConfig
   /** Optional Orca Cloud execution target configuration (replaces standalone Cloud environments/projects). */
-  cloudTarget?: ProjectCloudTarget
+  cloudTarget?: FloorCloudTarget
   /** Monotonic timestamp of the latest portable config/member edit for field-wise cross-host merge. */
   configUpdatedAt?: number
-  providerIdentity?: ProjectProviderIdentity
+  providerIdentity?: FloorProviderIdentity
   gitRemoteIdentity?: GitRemoteIdentity
   /** Local Windows projects inherit the global runtime default unless this override is set. */
   localWindowsRuntimePreference?: LocalWindowsRuntimePreference
@@ -65,21 +65,21 @@ export type Project = {
   updatedAt: number
 }
 
-export type ProjectCreateArgs = {
+export type FloorCreateArgs = {
   id?: string
   displayName: string
   badgeColor?: string
   repoIcon?: RepoIcon | null
   shortCode?: string
-  members?: ProjectMember[]
-  config?: ProjectConfig
+  members?: FloorMember[]
+  config?: FloorConfig
 }
 
-export type ProjectUpdateArgs = {
+export type FloorUpdateArgs = {
   projectId: string
   updates: Partial<
     Pick<
-      Project,
+      Floor,
       | 'displayName'
       | 'badgeColor'
       | 'repoIcon'
@@ -91,18 +91,18 @@ export type ProjectUpdateArgs = {
   >
 }
 
-export type ProjectHostSetupState = 'ready' | 'not-set-up' | 'setting-up' | 'error' | 'unsupported'
-export type ProjectHostSetupMethod =
+export type FloorHostSetupState = 'ready' | 'not-set-up' | 'setting-up' | 'error' | 'unsupported'
+export type FloorHostSetupMethod =
   | 'legacy-repo'
   | 'imported-existing-folder'
   | 'cloned'
   | 'provisioned'
-export type RepoProjectHostSetupMethod = Extract<
-  ProjectHostSetupMethod,
+export type RepoFloorHostSetupMethod = Extract<
+  FloorHostSetupMethod,
   'imported-existing-folder' | 'cloned'
 >
 
-export type ProjectHostSetup = {
+export type FloorHostSetup = {
   id: string
   projectId: string
   /** Optional ProjectMember.id when a multi-member project has multiple setups on the same host. */
@@ -119,24 +119,24 @@ export type ProjectHostSetup = {
   worktreeBasePath?: string
   hookSettings?: RepoHookSettings
   gitUsername?: string
-  setupState: ProjectHostSetupState
-  setupMethod: ProjectHostSetupMethod
+  setupState: FloorHostSetupState
+  setupMethod: FloorHostSetupMethod
   sourceControlAi?: RepoSourceControlAiOverrides
   createdAt: number
   updatedAt: number
 }
 
-export type ProjectHostSetupExistingFolderArgs = {
+export type FloorHostSetupExistingFolderArgs = {
   projectId: string
-  projectProviderIdentity?: ProjectProviderIdentity
+  projectProviderIdentity?: FloorProviderIdentity
   hostId: ExecutionHostId
   path: string
   kind?: RepoKind
   displayName?: string
-  setupMethod?: RepoProjectHostSetupMethod
+  setupMethod?: RepoFloorHostSetupMethod
 }
 
-export type ProjectHostSetupCreateArgs = {
+export type FloorHostSetupCreateArgs = {
   projectId: string
   memberId?: string
   hostId: ExecutionHostId
@@ -146,13 +146,13 @@ export type ProjectHostSetupCreateArgs = {
   displayName?: string
   worktreeBasePath?: string
   gitUsername?: string
-  setupState?: ProjectHostSetupState
-  setupMethod?: Exclude<ProjectHostSetupMethod, 'legacy-repo'>
+  setupState?: FloorHostSetupState
+  setupMethod?: Exclude<FloorHostSetupMethod, 'legacy-repo'>
 }
 
-export type ProjectHostSetupCloneArgs = {
+export type FloorHostSetupCloneArgs = {
   projectId: string
-  projectProviderIdentity?: ProjectProviderIdentity
+  projectProviderIdentity?: FloorProviderIdentity
   hostId: ExecutionHostId
   url: string
   destination: string
@@ -161,10 +161,10 @@ export type ProjectHostSetupCloneArgs = {
   displayName?: string
 }
 
-export type ProjectHostSetupUpdateArgs = ProjectHostSetupTarget & {
+export type FloorHostSetupUpdateArgs = FloorHostSetupTarget & {
   updates: Partial<
     Pick<
-      ProjectHostSetup,
+      FloorHostSetup,
       | 'displayName'
       | 'path'
       | 'worktreeBasePath'
@@ -176,30 +176,30 @@ export type ProjectHostSetupUpdateArgs = ProjectHostSetupTarget & {
   >
 }
 
-export type ProjectHostSetupDeleteArgs = ProjectHostSetupTarget & {
+export type FloorHostSetupDeleteArgs = FloorHostSetupTarget & {
   /** `false` refuses while the project has live terminals or workspace metadata; absent skips the check. */
   force?: boolean
 }
 
-export type ProjectHostSetupResult = {
-  project: Project
-  setup: ProjectHostSetup
+export type FloorHostSetupResult = {
+  project: Floor
+  setup: FloorHostSetup
   repo: Repo
 }
 
-export type ProjectHostSetupCreateResult = {
-  project: Project
-  setup: ProjectHostSetup
+export type FloorHostSetupCreateResult = {
+  project: Floor
+  setup: FloorHostSetup
 }
 
-export type ProjectHostSetupUpdateResult = {
-  project: Project
-  setup: ProjectHostSetup
+export type FloorHostSetupUpdateResult = {
+  project: Floor
+  setup: FloorHostSetup
   repo?: Repo
 }
 
-export type ProjectHostSetupDeleteResult = {
-  project: Project
-  setup: ProjectHostSetup
+export type FloorHostSetupDeleteResult = {
+  project: Floor
+  setup: FloorHostSetup
   repo?: Repo
 }

@@ -51,11 +51,11 @@ export const NOT_HOST_TWINNED = new Map([
     'a retry trigger: the id only gates a store-wide reinstall; nothing is written under it'
   ],
   ['ProfilePreferences.recordFeatureInteraction', 'a feature id, not a row'],
-  ['ProjectCollectionOperations.deleteProjectGroup', UNIQUE_GROUP_ID],
-  ['ProjectCollectionOperations.removeFolderWorkspace', UNIQUE_FOLDER_ID],
-  ['ProjectCollectionOperations.updateFolderWorkspace', UNIQUE_FOLDER_ID],
-  ['ProjectCollectionOperations.updateProject', 'one Project row spans every host'],
-  ['ProjectCollectionOperations.updateProjectGroup', UNIQUE_GROUP_ID],
+  ['FloorCollectionOperations.deleteProjectGroup', UNIQUE_GROUP_ID],
+  ['FloorCollectionOperations.removeFolderWorkspace', UNIQUE_FOLDER_ID],
+  ['FloorCollectionOperations.updateFolderWorkspace', UNIQUE_FOLDER_ID],
+  ['FloorCollectionOperations.updateProject', 'one Floor row spans every host'],
+  ['FloorCollectionOperations.updateProjectGroup', UNIQUE_GROUP_ID],
   [
     'RepoLifecycleOperations.reorderRepos',
     'a whole-catalog permutation: a duplicated id fails its check, so it refuses instead of guessing'

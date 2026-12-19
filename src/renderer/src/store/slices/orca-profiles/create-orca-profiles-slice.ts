@@ -6,8 +6,8 @@ import type {
   OrcaProfileAuthStatus,
   OrcaProfileSummary,
   SwitchOrcaProfileResult,
-  TransferOrcaProfileProjectArgs,
-  TransferOrcaProfileProjectResult
+  TransferOrcaProfileFloorArgs,
+  TransferOrcaProfileFloorResult
 } from '../../../../../shared/orca-profiles/orca-profiles'
 import type { AppState } from '../../types'
 import {
@@ -28,9 +28,9 @@ export type OrcaProfilesSlice = OrcaProfilesAuthActions & {
   fetchOrcaProfileAuthStatus: () => Promise<OrcaProfileAuthStatus | null>
   createLocalOrcaProfile: (name?: string) => Promise<OrcaProfileSummary | null>
   switchOrcaProfile: (profileId: string) => Promise<SwitchOrcaProfileResult | null>
-  transferOrcaProfileProject: (
-    args: TransferOrcaProfileProjectArgs
-  ) => Promise<TransferOrcaProfileProjectResult | null>
+  transferOrcaProfileFloor: (
+    args: TransferOrcaProfileFloorArgs
+  ) => Promise<TransferOrcaProfileFloorResult | null>
 }
 
 function formatAuthStatusError(err: unknown): string {
@@ -142,14 +142,14 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
     }
   },
 
-  transferOrcaProfileProject: async (args) => {
+  transferOrcaProfileFloor: async (args) => {
     try {
       const result = await window.api.orcaProfiles.transferProject(args)
       if (result.status === 'duplicate-target') {
         toast.error(
           translate(
             'auto.store.slices.orca.profiles.f518e89aa5',
-            'Project already exists in that profile'
+            'Floor already exists in that profile'
           )
         )
       }
@@ -160,7 +160,7 @@ export const createOrcaProfilesSlice: StateCreator<AppState, [], [], OrcaProfile
     } catch (err) {
       console.error('Failed to transfer Orca profile project:', err)
       toast.error(
-        translate('auto.store.slices.orca.profiles.f03ae7f27b', 'Failed to transfer project'),
+        translate('auto.store.slices.orca.profiles.f03ae7f27b', 'Failed to transfer floor'),
         {
           description: err instanceof Error ? err.message : String(err)
         }

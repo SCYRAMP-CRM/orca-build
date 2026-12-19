@@ -200,7 +200,7 @@ export function FullDiskAccessSetupPrompt(): React.JSX.Element | null {
           <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'auto.components.feature.wall.FullDiskAccessSetupPrompt.0d6efe9cf4',
-              'Recommended on macOS when projects or worktrees live in protected folders.'
+              'Recommended on macOS when floors or worktrees live in protected folders.'
             )}
           </p>
         </div>

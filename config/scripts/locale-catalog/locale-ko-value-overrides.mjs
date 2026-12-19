@@ -50,8 +50,8 @@ export const KO_VALUE_OVERRIDES = {
   'Add Linear access to browse and link issues.':
     '이슈를 탐색하고 연결하려면 Linear 액세스를 추가하세요.',
   "Couldn't load issues from": '다음에서 이슈를 로드할 수 없습니다.',
-  'Select a team from the project workspace before filing this issue.':
-    '이 이슈를 제출하기 전에 프로젝트 워크스페이스에서 팀을 선택하세요.',
+  'Select a team from the floor workspace before filing this issue.':
+    '이 이슈를 제출하기 전에 플로어 워크스페이스에서 팀을 선택하세요.',
   'Issue has no repo slug.': '이슈에 저장소 슬러그가 없습니다.',
   'Install the GitLab CLI to enable merge requests, issues, and pipelines.':
     'MR, 이슈 및 파이프라인을 활성화하려면 GitLab CLI를 설치하세요.',
@@ -206,8 +206,8 @@ export const KO_VALUE_OVERRIDES = {
   'to submit.': '제출.',
   'Install the Orca skill so agents know to use the Orca CLI.':
     '에이전트가 Orca CLI를 사용하도록 Orca 스킬을 설치하세요.',
-  'Local project, Git repo, or folder with many repos':
-    '로컬 프로젝트, Git 저장소 또는 저장소가 많은 폴더',
+  'Local floor, Git repo, or folder with many repos':
+    '로컬 플로어, Git 저장소 또는 저장소가 많은 폴더',
   'Linear, GitLab, Bitbucket, Azure DevOps, Gitea, and Jira live in Settings > Integrations.':
     'Linear, GitLab, Bitbucket, Azure DevOps, Gitea 및 Jira는 설정 > 연동에 있습니다.',
   'changed since you last approved. Re-review before it runs':

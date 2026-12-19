@@ -94,12 +94,12 @@ export function SshHostDeltaMoveDialog({
       <DialogContent showCloseButton={!running}>
         <DialogHeader>
           <DialogTitle>
-            {t('auto.components.settings.deltaMove.title', 'Move the new projects')}
+            {t('auto.components.settings.deltaMove.title', 'Move the new floors')}
           </DialogTitle>
           <DialogDescription>
             {t(
               'auto.components.settings.deltaMove.description',
-              'An older version of Orca changed this host after its projects moved to Orca on the host. This adds what it created to the server; it never merges over what the server already has.'
+              'An older version of Orca changed this host after its floors moved to Orca on the host. This adds what it created to the server; it never merges over what the server already has.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -155,7 +155,7 @@ export function SshHostDeltaMoveDialog({
             disabled={running || !preview || preview.added.length === 0 || blocked}
           >
             {running ? <Loader2 className="animate-spin" /> : null}
-            {t('auto.components.settings.deltaMove.confirm', 'Move new projects')}
+            {t('auto.components.settings.deltaMove.confirm', 'Move new floors')}
           </Button>
         </DialogFooter>
       </DialogContent>

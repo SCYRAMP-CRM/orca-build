@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { PreflightProjectAgentDetection } from '../../../../../shared/rpc-contract/preflight/preflight-params'
+import { PreflightFloorAgentDetection } from '../../../../../shared/rpc-contract/preflight/preflight-params'
 import { resolveQualifiedAgentDetectionHost } from './preflight-workspace-target'
 
 const platform = process.platform
@@ -30,7 +30,7 @@ function windowsHost(localWindowsRuntimeDefault?: {
 }
 
 it('probes the configured Windows Agent runtime for a host-scoped list, as desktop does with nothing focused', async () => {
-  const params = PreflightProjectAgentDetection.parse({ configuredWindowsRuntime: true })
+  const params = PreflightFloorAgentDetection.parse({ configuredWindowsRuntime: true })
   await expect(
     resolveQualifiedAgentDetectionHost(windowsHost({ kind: 'wsl', distro: 'Ubuntu' }), params)
   ).resolves.toMatchObject({
@@ -44,7 +44,7 @@ it('probes the configured Windows Agent runtime for a host-scoped list, as deskt
   await expect(
     resolveQualifiedAgentDetectionHost(
       windowsHost({ kind: 'wsl', distro: 'Ubuntu' }),
-      PreflightProjectAgentDetection.parse({})
+      PreflightFloorAgentDetection.parse({})
     )
   ).resolves.toEqual({ kind: 'local' })
 })

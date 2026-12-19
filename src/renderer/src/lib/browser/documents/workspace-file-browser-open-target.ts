@@ -20,7 +20,7 @@ export function remoteFileBrowserUnsupportedMessage(): string {
 export function twinFileBrowserUnsupportedMessage(): string {
   return translate(
     'renderer.lib.filePreview.twinFileUnsupported',
-    'This project is on more than one host, so Orca cannot tell which copy to open.'
+    'This floor is on more than one host, so Orca cannot tell which copy to open.'
   )
 }
 

@@ -124,10 +124,10 @@ export function botsLinkSummary(bots: readonly Bot[], id: 'discord' | 'telegram'
   return bots.some((bot) => connectorAdded(bot, id))
     ? translate('settings.bots.slackConnected', 'Connected')
     : id === 'discord'
-      ? translate('settings.bots.noDiscordBots', 'No bots on Discord yet')
+      ? translate('settings.bots.noDiscordBots', 'No agents on Discord yet')
       : id === 'telegram'
-        ? translate('settings.bots.noTelegramBots', 'No bots on Telegram yet')
-        : translate('settings.bots.noLarkBots', 'No bots on Feishu / Lark yet')
+        ? translate('settings.bots.noTelegramBots', 'No agents on Telegram yet')
+        : translate('settings.bots.noLarkBots', 'No agents on Feishu / Lark yet')
 }
 
 /**

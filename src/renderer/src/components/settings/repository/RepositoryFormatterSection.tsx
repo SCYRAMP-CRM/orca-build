@@ -19,7 +19,7 @@ export function getRepositoryFormatterSearchEntry(t: Translate = translate) {
     title: t('settings.repositoryFormatter.710343e374', 'Formatter command'),
     description: t(
       'settings.repositoryFormatter.description',
-      'Use this project’s formatter for Format on Save.'
+      'Use this floor’s formatter for Format on Save.'
     ),
     keywords: translateSearchKeyword(
       'settings.editorFormatOnSave.keywords',
@@ -111,7 +111,7 @@ export function RepositoryFormatterSection({
             <p className="text-xs text-muted-foreground">
               {t(
                 'settings.repositoryFormatter.commandHelp',
-                'Runs on the file’s host in the workspace root. Reads the buffer from stdin and must print only formatted text to stdout. Use ${file} or ${relativeFile} for the path. Arguments are passed directly, without a shell. Do not use --write. Leave empty to disable for this project.'
+                'Runs on the file’s host in the workspace root. Reads the buffer from stdin and must print only formatted text to stdout. Use ${file} or ${relativeFile} for the path. Arguments are passed directly, without a shell. Do not use --write. Leave empty to disable for this floor.'
               )}
             </p>
           </div>

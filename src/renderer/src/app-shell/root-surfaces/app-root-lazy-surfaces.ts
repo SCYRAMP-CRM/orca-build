@@ -16,13 +16,13 @@ export const AddRepoDialog = lazy(
 export const NonGitFolderDialog = lazy(
   () => import('../../components/sidebar/project-admission/dialog/NonGitFolderDialog')
 )
-export const AddProjectFromFolderDialog = lazy(
+export const AddFloorFromFolderDialog = lazy(
   () => import('../../components/sidebar/project-admission/dialog/AddProjectFromFolderDialog')
 )
 export const DiagramViewerModal = lazy(
   () => import('../../components/editor/diagrams/DiagramViewerModal')
 )
-export const ProjectAddedDialog = lazy(
+export const FloorAddedDialog = lazy(
   () => import('../../components/sidebar/project-admission/completion/ProjectAddedDialog')
 )
 export const NodeDistMirrorDialog = lazy(

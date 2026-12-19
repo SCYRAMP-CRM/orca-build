@@ -49,7 +49,7 @@ function terminalReadiness(selectedAgent: TuiAgent) {
     selectedAgent,
     chat: false,
     waitingForChatCatalog: false,
-    projectTarget: { kind: 'local' }
+    floorTarget: { kind: 'local' }
   })
   const installed = hasInstalledAgentSkill(sharedOnly, 'orchestration', {
     agent: scope.agent,

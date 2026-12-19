@@ -36,7 +36,7 @@ export type LocalDetectedAgentState = {
     worktreeId?: string | null,
     options?: LocalAgentRefreshOptions
   ) => Promise<TuiAgent[]>
-  clearLocalDetectedAgentContextsForProjects: (projectIds: readonly string[]) => void
+  clearLocalDetectedAgentContextsForProjects: (floorIds: readonly string[]) => void
   clearLocalDetectedAgents: () => void
 }
 

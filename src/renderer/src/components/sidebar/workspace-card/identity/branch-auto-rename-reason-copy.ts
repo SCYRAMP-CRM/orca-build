@@ -28,7 +28,7 @@ export function branchAutoRenameReasonText(
         case 'project-moving':
           return t(
             'auto.components.sidebar.AutoRenameFailedDialog.reasonProjectMoving',
-            'A project move is in progress.'
+            'A floor move is in progress.'
           )
         case 'history-unreadable':
           return t(

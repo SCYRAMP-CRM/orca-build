@@ -130,10 +130,10 @@ export function createWebUiApi(): WebUiApi {
     },
     setPersistedUIWithAck: (updates, marks, baseline) => {
       let nextZoomLevel = zoomLevel
-      const persisted = readLocalWebUIState((project) =>
+      const persisted = readLocalWebUIState((floor) =>
         writeWebChatReadMarkEdits(marks, baseline, {
           mergeUI: (stored) => {
-            const next = mergeWebUIState(project(stored), updates)
+            const next = mergeWebUIState(floor(stored), updates)
             nextZoomLevel = next.uiZoomLevel
             return next
           }
@@ -242,7 +242,7 @@ export function createWebUiApi(): WebUiApi {
     onRequestTabClose: () => noopUnsubscribe,
     replyTabClose: () => {},
     onBrowserPageTabShortcut: () => noopUnsubscribe,
-    onToggleProjectsCollapse: () => noopUnsubscribe,
+    onToggleFloorsCollapse: () => noopUnsubscribe,
     onFocusBrowserAddressBar: () => noopUnsubscribe,
     onShowBrowserHistory: () => noopUnsubscribe,
     onFindInBrowserPage: () => noopUnsubscribe,

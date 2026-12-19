@@ -2,47 +2,47 @@ import {
   normalizeExecutionHostId,
   type ParsedExecutionHost
 } from '../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../shared/project/project-types'
+import type { FloorHostSetup } from '../../shared/project/project-types'
 import { hostFilterMatchesHostId, resolveHostFlagTarget } from '../hosts/execution-host-flag'
-import { findProjectSetups, setupHostId } from '../projects/project-selector'
+import { findFloorSetups, setupHostId } from '../projects/project-selector'
 import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getPresentStringFlag } from '../arguments/flags'
 import { getFolderWorkspaceMissingRepoError } from '../workspace-selection/caller-folder-workspace'
 
-export type ProjectCreateTarget = {
+export type FloorCreateTarget = {
   repoSelector: string
   /** Repo ids can be shared across hosts. */
   repoHostId: string
-  setup: ProjectHostSetup
+  setup: FloorHostSetup
 }
 
-export function hasWorkspaceProjectTarget(flags: Map<string, string | boolean>): boolean {
+export function hasWorkspaceFloorTarget(flags: Map<string, string | boolean>): boolean {
   return flags.has('project') || flags.has('host') || flags.has('project-host-setup')
 }
 
 export function assertWorkspaceTargetFlagsCompatible(flags: Map<string, string | boolean>): void {
-  const hasProjectTarget = hasWorkspaceProjectTarget(flags)
-  if (flags.has('repo') && hasProjectTarget) {
+  const hasFloorTarget = hasWorkspaceFloorTarget(flags)
+  if (flags.has('repo') && hasFloorTarget) {
     throw new RuntimeClientError(
       'invalid_argument',
-      'Choose either --repo or project target flags, not both.'
+      'Choose either --repo or floor target flags, not both.'
     )
   }
   if (flags.has('host') && !flags.has('project') && !flags.has('project-host-setup')) {
     throw new RuntimeClientError(
       'invalid_argument',
-      '--host requires --project unless --project-host-setup is provided.'
+      '--host requires --floor unless --floor-host-setup is provided.'
     )
   }
 }
 
 // Prefer the exact runtime stamp over its local alias when both setups exist.
 function selectSetupOnHost(
-  candidates: readonly ProjectHostSetup[],
+  candidates: readonly FloorHostSetup[],
   host: ParsedExecutionHost | undefined,
   selectorLabel: string
-): ProjectHostSetup | undefined {
+): FloorHostSetup | undefined {
   if (host) {
     return (
       candidates.find((candidate) => normalizeExecutionHostId(candidate.hostId) === host.id) ??
@@ -69,7 +69,7 @@ function selectSetupOnHost(
   )
 }
 
-function summarizeSetup(setup: ProjectHostSetup): {
+function summarizeSetup(setup: FloorHostSetup): {
   id: string
   hostId: string
   path: string
@@ -77,24 +77,24 @@ function summarizeSetup(setup: ProjectHostSetup): {
   return { id: setup.id, hostId: setupHostId(setup), path: setup.path }
 }
 
-export async function resolveProjectCreateTarget(
+export async function resolveFloorCreateTarget(
   flags: Map<string, string | boolean>,
   client: RuntimeClient
-): Promise<ProjectCreateTarget | undefined> {
-  const projectHostSetupId = getPresentStringFlag(flags, 'project-host-setup')
-  const projectId = getPresentStringFlag(flags, 'project')
+): Promise<FloorCreateTarget | undefined> {
+  const floorHostSetupId = getPresentStringFlag(flags, 'project-host-setup')
+  const floorId = getPresentStringFlag(flags, 'project')
   const host = await resolveHostFlagTarget(flags, client)
-  if (!projectHostSetupId && !projectId && !host) {
+  if (!floorHostSetupId && !floorId && !host) {
     return undefined
   }
-  let result: Awaited<ReturnType<typeof client.call<{ setups: ProjectHostSetup[] }>>>
+  let result: Awaited<ReturnType<typeof client.call<{ setups: FloorHostSetup[] }>>>
   try {
-    result = await client.call<{ setups: ProjectHostSetup[] }>('projectHostSetup.list')
+    result = await client.call<{ setups: FloorHostSetup[] }>('projectHostSetup.list')
   } catch (error) {
     if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
       throw new RuntimeClientError(
         'incompatible_runtime',
-        'This Orca server does not support project host setup yet. Update Orca on the server and try again.'
+        'This Orca server does not support floor host setup yet. Update Orca on the server and try again.'
       )
     }
     throw error
@@ -102,40 +102,40 @@ export async function resolveProjectCreateTarget(
   const ready = result.result.setups.filter((candidate) => candidate.setupState === 'ready')
   // Match against every setup so an exact id with no ready setup never falls through to a name.
   const candidates =
-    projectId === undefined || projectHostSetupId
+    floorId === undefined || floorHostSetupId
       ? []
-      : (await findProjectSetups(client, result.result.setups, projectId)).filter(
+      : (await findFloorSetups(client, result.result.setups, floorId)).filter(
           (candidate) => candidate.setupState === 'ready'
         )
   // Setup ids are scoped to a host, so --host must disambiguate them too.
-  const setup = projectHostSetupId
+  const setup = floorHostSetupId
     ? selectSetupOnHost(
-        ready.filter((candidate) => candidate.id === projectHostSetupId),
+        ready.filter((candidate) => candidate.id === floorHostSetupId),
         host,
-        `--project-host-setup ${projectHostSetupId}`
+        `--project-host-setup ${floorHostSetupId}`
       )
-    : selectSetupOnHost(candidates, host, `--project ${projectId}`)
+    : selectSetupOnHost(candidates, host, `--project ${floorId}`)
   if (!setup) {
-    if (projectHostSetupId) {
+    if (floorHostSetupId) {
       throw new RuntimeClientError(
         'invalid_argument',
-        `Project host setup is not ready or was not found: ${projectHostSetupId}${host ? ` on ${host.id}` : ''}`
+        `Floor host setup is not ready or was not found: ${floorHostSetupId}${host ? ` on ${host.id}` : ''}`
       )
     }
     if (candidates.length === 0) {
       throw new RuntimeClientError(
         'invalid_argument',
-        `No ready setup found for --project ${projectId} on any host.`,
+        `No ready setup found for --project ${floorId} on any host.`,
         {
           nextSteps: [
-            'Run `orca project list` for project ids and names, and `orca project setups` for where each is set up.'
+            'Run `orca floor list` for floor ids and names, and `orca floor setups` for where each is set up.'
           ]
         }
       )
     }
     throw new RuntimeClientError(
       'invalid_argument',
-      `Project is not set up on the selected host: ${projectId}${host ? ` on ${host.id}` : ''}`,
+      `Floor is not set up on the selected host: ${floorId}${host ? ` on ${host.id}` : ''}`,
       {
         knownProjectHostSetups: candidates.map(summarizeSetup),
         nextSteps: candidates.map(
@@ -169,9 +169,9 @@ export async function getCreateRepoTarget(
   client: RuntimeClient,
   resolvedParentWorkspace?: string
 ): Promise<CliRepoTarget> {
-  const projectTarget = await resolveProjectCreateTarget(flags, client)
-  if (projectTarget) {
-    return { repo: projectTarget.repoSelector, repoHostId: projectTarget.repoHostId }
+  const floorTarget = await resolveFloorCreateTarget(flags, client)
+  if (floorTarget) {
+    return { repo: floorTarget.repoSelector, repoHostId: floorTarget.repoHostId }
   }
   const explicitRepo = getPresentStringFlag(flags, 'repo')
   if (explicitRepo) {

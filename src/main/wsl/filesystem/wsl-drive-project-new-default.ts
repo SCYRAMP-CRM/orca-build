@@ -14,13 +14,13 @@ import {
   type LocalWindowsRuntimePreference
 } from '../../../shared/execution-host/project-runtime-preference'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isForeignLink } from '../../git/worktrees/removal/worktree-prune-guard'
 import { wslHostsOptedIn } from '../host-lifecycle/wsl-host-gate'
 
-export type NewWindowsDriveProjectDefaultArgs = {
+export type NewWindowsDriveFloorDefaultArgs = {
   platform: string
   repo: Pick<Repo, 'path' | 'kind' | 'executionHostId' | 'connectionId'>
   globalWindowsRuntimeDefault: unknown
@@ -39,8 +39,8 @@ export function isWindowsDriveLocalGitRepo(
   )
 }
 
-export function newWindowsDriveProjectRuntimePreference(
-  args: NewWindowsDriveProjectDefaultArgs
+export function newWindowsDriveFloorRuntimePreference(
+  args: NewWindowsDriveFloorDefaultArgs
 ): LocalWindowsRuntimePreference | null {
   const { repo } = args
   if (args.platform !== 'win32' || !isWindowsDriveLocalGitRepo(repo)) {
@@ -60,14 +60,14 @@ export function newWindowsDriveProjectRuntimePreference(
 }
 
 /** Sets the default on the project `addRepo` just made for `repo`; true when it wrote. */
-export function applyNewWindowsDriveProjectDefault(
+export function applyNewWindowsDriveFloorDefault(
   state: {
-    projects: Pick<Project, 'sourceRepoIds' | 'localWindowsRuntimePreference'>[]
+    projects: Pick<Floor, 'sourceRepoIds' | 'localWindowsRuntimePreference'>[]
     settings: Pick<GlobalSettings, 'localWindowsRuntimeDefault'> &
       Partial<Pick<GlobalSettings, 'experimentalWslHosts'>>
   },
-  repo: NewWindowsDriveProjectDefaultArgs['repo'] & Pick<Repo, 'id'>,
-  env: Pick<NewWindowsDriveProjectDefaultArgs, 'platform' | 'readWorktreeLinks'> = {
+  repo: NewWindowsDriveFloorDefaultArgs['repo'] & Pick<Repo, 'id'>,
+  env: Pick<NewWindowsDriveFloorDefaultArgs, 'platform' | 'readWorktreeLinks'> = {
     platform: process.platform,
     readWorktreeLinks: readMainCheckoutWorktreeLinks
   }
@@ -76,11 +76,11 @@ export function applyNewWindowsDriveProjectDefault(
   if (!wslHostsOptedIn(state.settings)) {
     return false
   }
-  const project = state.projects.find((entry) => entry.sourceRepoIds.includes(repo.id))
-  if (!project || project.localWindowsRuntimePreference) {
+  const floor = state.projects.find((entry) => entry.sourceRepoIds.includes(repo.id))
+  if (!floor || floor.localWindowsRuntimePreference) {
     return false
   }
-  const preference = newWindowsDriveProjectRuntimePreference({
+  const preference = newWindowsDriveFloorRuntimePreference({
     ...env,
     repo,
     globalWindowsRuntimeDefault: state.settings.localWindowsRuntimeDefault
@@ -88,7 +88,7 @@ export function applyNewWindowsDriveProjectDefault(
   if (!preference) {
     return false
   }
-  project.localWindowsRuntimePreference = preference
+  floor.localWindowsRuntimePreference = preference
   return true
 }
 

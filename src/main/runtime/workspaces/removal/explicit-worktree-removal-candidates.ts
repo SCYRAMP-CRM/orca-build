@@ -9,7 +9,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
 import { composeWorktreeId, worktreeIdentityKey } from '../../../../shared/worktree/id'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { adoptUnicodeVariantWorktreeMeta } from '../../../workspaces/catalog/unicode-variant-worktree-meta'
 import {
   projectRepoWorktreeRows,
@@ -58,7 +58,7 @@ export async function readExplicitRemovalCandidates(args: {
     return []
   }
   const deps = { ...args.rowDeps(), rowMemo: undefined, claimLineagePrune: () => null }
-  const runtimes = resolveLocalProjectRuntimesForRepos(store, repos)
+  const runtimes = resolveLocalFloorRuntimesForRepos(store, repos)
   const identityKey = exact && worktreeIdentityKey(exact.id)
   const pathKey = matchPath === undefined ? undefined : normalizeRuntimePathForComparison(matchPath)
   // A path can sit outside its repo root. Search raw observations and project only matching rows.

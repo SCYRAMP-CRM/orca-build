@@ -51,13 +51,13 @@ async function isGitLabAuthenticated(
     import('../gitlab/requests/glab-request-admission'),
     import('../gitlab/projects/gitlab-project-ref-resolution')
   ])
-  const projectRef = await getProjectSlug(repoPath, connectionId, options)
-  if (!projectRef) {
+  const floorRef = await getProjectSlug(repoPath, connectionId, options)
+  if (!floorRef) {
     return false
   }
   await acquireGlab()
   try {
-    await glabExecFileAsync(['auth', 'status', '--hostname', projectRef.host], {
+    await glabExecFileAsync(['auth', 'status', '--hostname', floorRef.host], {
       ...glabRepoExecOptions(repoPath, connectionId),
       ...(connectionId ? {} : getHostedReviewLocalGitOptions(options))
     })

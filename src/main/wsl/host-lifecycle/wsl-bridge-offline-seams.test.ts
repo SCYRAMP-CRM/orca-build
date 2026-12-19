@@ -43,7 +43,7 @@ vi.mock('../../../shared/file-content/node-bounded-file-reader', () => ({
   }
 }))
 
-const { getLocalProjectGhExecOptions } =
+const { getLocalFloorGhExecOptions } =
   await import('../../workspaces/execution-host/project-runtime-git-options')
 const { localGitOptionArgs } = await import('../../ipc/source-control/gitlab-repo-access')
 const { githubRepoContext } = await import('../../github/repositories/github-repository-identity')
@@ -92,9 +92,9 @@ describe('the offline bridge at its seams', () => {
   })
 
   it('refuses cwd-less gh and glab by the project path, not by its distro', () => {
-    expect(() => getLocalProjectGhExecOptions({}, repo)).toThrow(WslBridgeOfflineError)
+    expect(() => getLocalFloorGhExecOptions({}, repo)).toThrow(WslBridgeOfflineError)
     expect(() => localGitOptionArgs(store, repo)).toThrow(WslBridgeOfflineError)
-    expect(() => getLocalProjectGhExecOptions({}, moved)).not.toThrow()
+    expect(() => getLocalFloorGhExecOptions({}, moved)).not.toThrow()
     expect(() => localGitOptionArgs(store, moved)).not.toThrow()
   })
 
@@ -171,7 +171,7 @@ describe('the offline bridge at its seams', () => {
 
   it('leaves every seam as today with the gate off', async () => {
     noteWslBridgeOffline(false)
-    expect(() => getLocalProjectGhExecOptions({}, repo)).not.toThrow()
+    expect(() => getLocalFloorGhExecOptions({}, repo)).not.toThrow()
     await expect(loadHooksAsync(REPO)).resolves.toBeNull()
     expect(touched).toHaveBeenCalled()
   })

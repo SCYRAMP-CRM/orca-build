@@ -25,7 +25,7 @@ const FEATURE_TIP_COPY: Record<
         'featureTips.botsTeammate.description',
         'Ask it in a thread. It runs the work, gets it reviewed and brings back a pull request.'
       ),
-    ctaLabel: () => translate('featureTips.botsTeammate.cta', 'Create a bot')
+    ctaLabel: () => translate('featureTips.botsTeammate.cta', 'Create an agent')
   },
   'agent-session-search': {
     title: () =>

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { searchCmdJProjectResults } from './palette-project-results'
+import { searchCmdJFloorResults } from './palette-project-results'
 
 describe('Cmd+J project results', () => {
   it('lists a single Han character only at the start of a name, and no single Latin letter', () => {
     const search = (query: string) =>
-      searchCmdJProjectResults({
+      searchCmdJFloorResults({
         query,
         projectGroups: [],
         repos: [

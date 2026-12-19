@@ -4,7 +4,7 @@ import { cn } from '@/lib/class-names'
 import { useRepoMarkAppearance, type RepoMarkRepo } from './RepoMark'
 
 /** A project's mark and name on Activity surfaces, resolved like the project header's RepoMark. */
-export function ProjectChip({
+export function FloorChip({
   repo,
   className,
   ...props

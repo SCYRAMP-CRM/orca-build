@@ -5,11 +5,11 @@ import { useAppStore } from '@/store/index'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
-import type { ProjectUpdateArgs } from '../../../../shared/project/project-types'
-import type { WslDriveProjectPreview } from '../../../../shared/wsl-move/wsl-drive-project-types'
+import type { FloorExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
+import type { FloorUpdateArgs } from '../../../../shared/project/project-types'
+import type { WslDriveFloorPreview } from '../../../../shared/wsl-move/wsl-drive-project-types'
 import { SettingsRow } from '../settings/form-controls/SettingsFormControls'
-import { WslDriveProjectBlockers } from './WslDriveProjectBlockers'
+import { WslDriveFloorBlockers } from './WslDriveProjectBlockers'
 import {
   reportWslWorktreeRepair,
   reportWslWorktreeRepairThrew
@@ -19,14 +19,14 @@ import { isWslDriveLegacyGitRepo } from '../../../../shared/remote-runtime/wsl-h
 type Step =
   | { kind: 'idle' }
   | { kind: 'checking' }
-  | { kind: 'review'; preview: WslDriveProjectPreview }
-  | { kind: 'converting'; preview: WslDriveProjectPreview }
+  | { kind: 'review'; preview: WslDriveFloorPreview }
+  | { kind: 'converting'; preview: WslDriveFloorPreview }
 
 /**
  * Git row of a WSL-runtime project on a Windows drive: WSL Git there is ~300x slower and misses
  * Windows-side edits, so Orca offers Windows Git while terminals and agents stay in WSL.
  */
-export function WslDriveProjectGitRow({
+export function WslDriveFloorGitRow({
   projectId,
   repoIds,
   repoPath,
@@ -38,13 +38,10 @@ export function WslDriveProjectGitRow({
   /** The project's repos, for leaving the pre-rollout Git split. */
   repoIds: readonly string[]
   repoPath: string
-  resolution: ProjectExecutionRuntimeResolution
+  resolution: FloorExecutionRuntimeResolution
   /** False in serve-only, after a live block or with the setting off: no new conversion. */
   acceptsNewWork: boolean
-  updateProject: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [step, setStep] = useState<Step>({ kind: 'idle' })
@@ -57,7 +54,7 @@ export function WslDriveProjectGitRow({
     const ids = useAppStore.getState().settings?.wslDriveLegacyGitRepoIds ?? []
     void updateSettings({ wslDriveLegacyGitRepoIds: ids.filter((id) => !repoIds.includes(id)) })
   }
-  if (!isWslDriveProject(resolution, repoPath)) {
+  if (!isWslDriveFloor(resolution, repoPath)) {
     return null
   }
   if (resolution.runtime.git === 'windows-host') {
@@ -66,7 +63,7 @@ export function WslDriveProjectGitRow({
         label={t('wslDriveProject.label', 'Git')}
         description={t(
           'wslDriveProject.converted',
-          'Orca runs Git on Windows for this project. Terminals and agents still run in {{distro}}.',
+          'Orca runs Git on Windows for this floor. Terminals and agents still run in {{distro}}.',
           { distro: resolution.runtime.distro }
         )}
         control={null}
@@ -83,10 +80,10 @@ export function WslDriveProjectGitRow({
       setStep({ kind: 'review', preview: await window.api.wslDriveProject.preview(projectId) })
     } catch {
       setStep({ kind: 'idle' })
-      toast.error(t('wslDriveProject.checkFailed', 'Orca could not check this project.'))
+      toast.error(t('wslDriveProject.checkFailed', 'Orca could not check this floor.'))
     }
   }
-  const convert = async (preview: WslDriveProjectPreview): Promise<void> => {
+  const convert = async (preview: WslDriveFloorPreview): Promise<void> => {
     setStep({ kind: 'converting', preview })
     try {
       const result = await window.api.wslDriveProject.convert({ projectId, alignLineEndings })
@@ -128,12 +125,12 @@ export function WslDriveProjectGitRow({
           legacy
             ? t(
                 'wslDriveProject.legacyDescription',
-                'Orca runs Git for this project on Windows, except workspace commands, which run in {{distro}}. Pick one Git for all of it; terminals and agents stay in {{distro}}.',
+                'Orca runs Git for this floor on Windows, except workspace commands, which run in {{distro}}. Pick one Git for all of it; terminals and agents stay in {{distro}}.',
                 { distro: resolution.runtime.distro }
               )
             : t(
                 'wslDriveProject.description',
-                'This project is on a Windows drive, where Git in WSL is slow and misses changes made in Windows. Use Git for Windows instead; terminals and agents stay in {{distro}}.',
+                'This floor is on a Windows drive, where Git in WSL is slow and misses changes made in Windows. Use Git for Windows instead; terminals and agents stay in {{distro}}.',
                 { distro: resolution.runtime.distro }
               )
         }
@@ -159,14 +156,14 @@ export function WslDriveProjectGitRow({
         }
       />
       {preview && preview.blockers.length > 0 ? (
-        <WslDriveProjectBlockers blockers={preview.blockers} onRepair={repairWorktrees} />
+        <WslDriveFloorBlockers blockers={preview.blockers} onRepair={repairWorktrees} />
       ) : null}
       {preview && preview.blockers.length === 0 ? (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
             {t(
               'wslDriveProject.review',
-              'Nothing in Orca changes for this project: its tabs, terminals, chats and workspaces stay as they are. Running terminals keep going.'
+              'Nothing in Orca changes for this floor: its tabs, terminals, chats and workspaces stay as they are. Running terminals keep going.'
             )}
           </p>
           {offersLineEndings ? (
@@ -207,10 +204,10 @@ export function WslDriveProjectGitRow({
   )
 }
 
-export function isWslDriveProject(
-  resolution: ProjectExecutionRuntimeResolution,
+export function isWslDriveFloor(
+  resolution: FloorExecutionRuntimeResolution,
   repoPath: string
-): resolution is Extract<ProjectExecutionRuntimeResolution, { status: 'resolved' }> & {
+): resolution is Extract<FloorExecutionRuntimeResolution, { status: 'resolved' }> & {
   runtime: { kind: 'wsl' }
 } {
   return (

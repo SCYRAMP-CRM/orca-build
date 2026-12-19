@@ -107,7 +107,7 @@ export function useBotWhoCanAsk(bot: Bot, service: BotWhoCanAskService) {
     return full.scope === 'bot'
       ? t(
           'bots.whoCanAsk.fullBot',
-          'Nobody was added: {{names}} would go past the {{count}} people a bot can have.',
+          'Nobody was added: {{names}} would go past the {{count}} people an agent can have.',
           values
         )
       : t(

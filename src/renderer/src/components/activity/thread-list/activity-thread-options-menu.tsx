@@ -39,7 +39,7 @@ function getActivityGroupByLabel(groupBy: ActivityGroupBy, t: Translate = transl
     case 'status':
       return t('auto.components.activity.ActivityPrototypePage.4a3986b200', 'Status')
     case 'project':
-      return t('auto.components.activity.ActivityPrototypePage.8c3b621ddf', 'Project')
+      return t('auto.components.activity.ActivityPrototypePage.8c3b621ddf', 'Floor')
     case 'worktree':
       return t('auto.components.activity.ActivityPrototypePage.b29191b3e0', 'Worktree')
     case 'agent':

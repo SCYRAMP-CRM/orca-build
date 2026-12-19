@@ -1,7 +1,7 @@
 import type { Store } from '../../../persistence/loading-store/store'
 import { getRepoDialableSshTargetId } from '../../../../shared/execution-host/execution-host'
 import { isFolderRepo } from '../../../../shared/repository/repo-kind'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { runAsWslUserAct, wslDistrosForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import { refreshWslMappedDriveForUserAct } from '../../../wsl/filesystem/wsl-mapped-drive-share'
 import { listDetectedWorktreesForCapturedRepo } from './detected-provider-listing'
@@ -18,7 +18,7 @@ export async function scanWorktreesStartingWslDistro(store: Store, repoId: strin
   // Both the drive's distro and the one its Git runs in: the scan's gates check each.
   const distros = wslDistrosForPath(
     repo.path,
-    getLocalProjectWorktreeGitOptions(store, repo).wslDistro
+    getLocalFloorWorktreeGitOptions(store, repo).wslDistro
   )
   if (distros.length === 0) {
     return

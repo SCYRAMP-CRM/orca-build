@@ -6,7 +6,7 @@ import { wslMoveCutoverFixture } from '../../../persistence/__fixtures__/wsl-mov
 import { seedWslMoveCutover } from '../../../persistence/__fixtures__/wsl-mover/wsl-move-journal-seeding'
 import {
   loadWslMoveFence,
-  WslMoveProjectFencedError
+  WslMoveFloorFencedError
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
 vi.mock('../../../runtime/terminal/stop/terminal-update-admission', () => ({
@@ -40,7 +40,7 @@ describe("a terminal for a moved project's old copy", () => {
   it('never reattaches here through the bridge, even to a session the daemon still runs', async () => {
     await expect(
       Promise.resolve(assertWorkspaceAcceptsNewPty(undefined, MOVED_WORKTREE, 'session-live'))
-    ).rejects.toBeInstanceOf(WslMoveProjectFencedError)
+    ).rejects.toBeInstanceOf(WslMoveFloorFencedError)
   })
 
   // A same-id twin over SSH is another machine's project; only this machine's copy moved.

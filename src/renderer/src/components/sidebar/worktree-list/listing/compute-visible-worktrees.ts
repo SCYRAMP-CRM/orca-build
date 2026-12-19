@@ -1,5 +1,5 @@
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { HiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import type { HiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
@@ -38,7 +38,7 @@ export type VisibleWorktreeOptions = {
   pairedDeviceIdsByEnvironment: ReadonlyMap<string, string>
   alwaysShowDefaultBranchWorkspace?: boolean
   repoMap: Map<string, Repo>
-  hiddenProjects: HiddenProjects
+  hiddenProjects: HiddenFloors
   workspaceHostScope: ExecutionHostScope
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   defaultHostId: ExecutionHostId

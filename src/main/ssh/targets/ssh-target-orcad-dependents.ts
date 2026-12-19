@@ -119,14 +119,14 @@ export function collectUntransferredDependentBlockers(
 /** Legacy unstamped metadata projects to every host: count registered repos or cross-host projects, but exclude unmanageable orphan repos (#31498). */
 function hostWorktreeMetadataNames(store: DependentStateStore, hostId: ExecutionHostId): string[] {
   const repos = store.getRepos()
-  const projectIds = new Set(store.getProjects().map((project) => project.id))
+  const floorIds = new Set(store.getProjects().map((floor) => floor.id))
   return Object.entries(store.getAllWorktreeMetaForHost(hostId))
     .filter(([worktreeId, meta]) => {
       if (meta.hostId) {
         return meta.hostId === hostId
       }
       const ownerId = getRepoIdFromWorktreeId(worktreeId)
-      return getRepoRegistrationHostIds(repos, ownerId).has(hostId) || projectIds.has(ownerId)
+      return getRepoRegistrationHostIds(repos, ownerId).has(hostId) || floorIds.has(ownerId)
     })
     .map(([worktreeId]) => worktreeId)
 }

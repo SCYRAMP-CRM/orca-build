@@ -16,7 +16,7 @@ vi.mock('./wsl-move-driver-source-drives', () => ({
   readWslMoveSourceDrives: async () => ({ mappedDrives: [] }),
   journaledWslMoveDrives: () => [],
   wslMoveStartDriveRefusal: () => null,
-  wslMoveStartDroppedProjects: () => []
+  wslMoveStartDroppedFloors: () => []
 }))
 vi.mock('../manifest-scope/wsl-move-delta-plan', () => ({
   planWslMove: () => ({

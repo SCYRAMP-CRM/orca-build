@@ -138,7 +138,7 @@ export function BotShareUpdatedLine({
           </span>
           {upToDate
             ? t('bots.share.upToDate', 'Up to date')
-            : t('bots.share.changedSince', 'Bot changed since')}
+            : t('bots.share.changedSince', 'Agent changed since')}
         </>
       )}
     </>

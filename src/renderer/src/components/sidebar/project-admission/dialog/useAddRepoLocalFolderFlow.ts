@@ -113,7 +113,7 @@ export function useAddRepoLocalFolderFlow({
         toast.error(
           translate(
             'auto.components.sidebar.useAddRepoLocalFolderFlow.7ab10e4974',
-            'Use a host path to add projects from a remote host.'
+            'Use a host path to add floors from a remote host.'
           )
         )
         closeModal()
@@ -172,10 +172,10 @@ export function useAddRepoLocalFolderFlow({
           if (scan?.selectedPathKind === 'non_git_folder' && scan.repos.length > 0) {
             // Why: a single-folder decision point cannot queue competing batch review states.
             // Review actions stay disabled until this final show, so it is the one that reports.
-            const projectAdded = new Promise<PausedLocalPathAdd | null>((reportProject) =>
-              showReview({ scan, inProgress: false, reportProject })
+            const floorAdded = new Promise<PausedLocalPathAdd | null>((reportFloor) =>
+              showReview({ scan, inProgress: false, reportProject: reportFloor })
             )
-            return { status: 'paused', projectAdded }
+            return { status: 'paused', projectAdded: floorAdded }
           }
           if (scan?.selectedPathKind === 'non_git_folder') {
             closeModal()

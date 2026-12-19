@@ -12,7 +12,7 @@ import {
 } from '../../../ipc/worktrees/paths/worktree-logic'
 import { finishWorktreeNameSegment } from '../../../ipc/worktrees/paths/worktree-name-sanitization'
 import { foldLatinAccents } from '../../../../shared/text/latin-accent-folding'
-import { resolveProjectPrimaryMembersForWorktree } from './project-worktree-companion-members'
+import { resolveFloorPrimaryMembersForWorktree } from './project-worktree-companion-members'
 import { materializePlainFolderTaskFolder } from './plain-folder-task-folder'
 import { cleanupCompanionMembersForWorktree } from './project-worktree-companion-cleanup'
 
@@ -81,7 +81,7 @@ export async function resolvePlainFolderTaskRootPath(args: {
 
 /** Materializes a plain-folder multi-repo TaskFolder when the folder repo belongs to a local multi-repo Project; returns null otherwise. */
 export async function maybeMaterializePlainFolderTaskFolder(args: {
-  store: Parameters<typeof resolveProjectPrimaryMembersForWorktree>[0]
+  store: Parameters<typeof resolveFloorPrimaryMembersForWorktree>[0]
   repo: Repo
   settings: WorktreePathSettingsInput
   requestedName?: string
@@ -96,7 +96,7 @@ export async function maybeMaterializePlainFolderTaskFolder(args: {
   if (getRepoExecutionHostId(args.repo) !== LOCAL_EXECUTION_HOST_ID) {
     return null
   }
-  const plan = resolveProjectPrimaryMembersForWorktree(args.store, args.repo)
+  const plan = resolveFloorPrimaryMembersForWorktree(args.store, args.repo)
   if (!plan) {
     return null
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import { isHostedBotChatTab } from '../../../../../shared/bots/bot-home-tab'
 import { hostlessChatsAreLocal } from './recorded-workspace-owner'
@@ -11,7 +11,7 @@ const HOME = 'folder:home'
 const restoredHome = { contentType: 'agent-session', entityId: 'home', worktreeId: HOME } as const
 const bot = { folderWorkspaceId: 'home', chatSessionId: 'home' } as const
 
-function group(id: string, executionHostId?: string): ProjectGroup {
+function group(id: string, executionHostId?: string): FloorGroup {
   return {
     id,
     name: id,

@@ -5,9 +5,9 @@ import {
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { SettingsProjectRemovalScope } from '../navigation/settings-project-list'
+import type { SettingsFloorRemovalScope } from '../navigation/settings-project-list'
 import { getSettingsCheckoutFolderName } from '../navigation/settings-checkout-list'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
@@ -31,25 +31,25 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 
-type RemovedHostGroup = { hostId: ExecutionHostId; label: string; setups: ProjectHostSetup[] }
+type RemovedHostGroup = { hostId: ExecutionHostId; label: string; setups: FloorHostSetup[] }
 
-function getRemoveProjectDescription(
-  scope: SettingsProjectRemovalScope,
+function getRemoveFloorDescription(
+  scope: SettingsFloorRemovalScope,
   t: Translate = translate
 ): string {
   if (scope === 'checkout') {
     return t(
       'auto.components.settings.RepositoryPane.removeProjectCheckout',
-      'Remove this checkout from Orca. Other checkouts of this project stay.'
+      'Remove this checkout from Orca. Other checkouts of this floor stay.'
     )
   }
   return t(
     'auto.components.settings.RepositoryPane.removeProjectAllHosts',
-    'Remove this project from Orca on all configured hosts.'
+    'Remove this floor from Orca on all configured hosts.'
   )
 }
 
-function selectSetupHostLabel(state: AppState, setup: ProjectHostSetup, t: Translate): string {
+function selectSetupHostLabel(state: AppState, setup: FloorHostSetup, t: Translate): string {
   const label = selectExecutionHostDisplayLabel(state, setup.hostId, {
     sshEnvironmentId: setup.runtimeOwnerEnvironmentId ?? null,
     t
@@ -69,7 +69,7 @@ function selectSetupHostLabel(state: AppState, setup: ProjectHostSetup, t: Trans
 
 // Group by host, not label: two machines can share a display name.
 function groupSetupsByHost(
-  setups: readonly ProjectHostSetup[],
+  setups: readonly FloorHostSetup[],
   hostLabels: readonly string[]
 ): RemovedHostGroup[] {
   const groups = new Map<ExecutionHostId, RemovedHostGroup>()
@@ -105,14 +105,14 @@ function RemovedCheckoutList({ groups }: { groups: RemovedHostGroup[] }): React.
   )
 }
 
-function countSetupTerminalTabs(state: AppState, setups: readonly ProjectHostSetup[]): number {
+function countSetupTerminalTabs(state: AppState, setups: readonly FloorHostSetup[]): number {
   return setups.reduce(
     (count, setup) => count + countOpenRepoTerminalTabs(state, setup.repoId, setup.hostId),
     0
   )
 }
 
-export function RepositoryRemoveProjectSection({
+export function RepositoryRemoveFloorSection({
   repo,
   setups,
   removalScope,
@@ -122,8 +122,8 @@ export function RepositoryRemoveProjectSection({
   onClose
 }: {
   repo: Repo
-  setups: readonly ProjectHostSetup[]
-  removalScope: SettingsProjectRemovalScope
+  setups: readonly FloorHostSetup[]
+  removalScope: SettingsFloorRemovalScope
   searchEntry?: SettingsSearchEntry
   forceVisible: boolean
   removeProject: () => void
@@ -165,7 +165,7 @@ export function RepositoryRemoveProjectSection({
   )
   const groups = useMemo(() => groupSetupsByHost(setups, hostLabels), [setups, hostLabels])
   const hostCount = new Set(setups.map((setup) => setup.hostId)).size
-  const description = getRemoveProjectDescription(removalScope, t)
+  const description = getRemoveFloorDescription(removalScope, t)
 
   const filesNote = removesRecipeVm
     ? t(
@@ -273,10 +273,10 @@ export function RepositoryRemoveProjectSection({
             <p className="text-xs font-medium text-foreground">
               {t(
                 'auto.components.settings.RepositoryRemoveProjectSection.terminalWarning',
-                '{{count}} open terminals in this project will be closed.',
+                '{{count}} open terminals in this floor will be closed.',
                 {
                   count: openTerminalCount,
-                  defaultValue_one: '{{count}} open terminal in this project will be closed.'
+                  defaultValue_one: '{{count}} open terminal in this floor will be closed.'
                 }
               )}
             </p>

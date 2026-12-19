@@ -1,6 +1,6 @@
-import { getProjectGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { ProjectGroupHooksCheck } from '../../../shared/rpc-contract/projects/repo-params'
+import { FloorGroupHooksCheck } from '../../../shared/rpc-contract/projects/repo-params'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { type BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
@@ -8,25 +8,25 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../shared/repository/repo-host-identity'
 import type {
   NestedRepoScanResult,
-  ProjectGroup
+  FloorGroup
 } from '../../../shared/project/groups/project-group-types'
 import { notifyReposChanged } from './repos-changed-notification'
 import {
-  ProjectGroupCancelNestedScanArgs,
-  ProjectGroupCreateArgs,
-  ProjectGroupMoveProjectArgs,
-  ProjectGroupScanNestedArgs,
-  ProjectGroupSelectorArgs,
-  ProjectGroupUpdateArgs,
-  ProjectGroupUpdateManyArgs,
-  parseProjectGroupIpcArgs
+  FloorGroupCancelNestedScanArgs,
+  FloorGroupCreateArgs,
+  FloorGroupMoveFloorArgs,
+  FloorGroupScanNestedArgs,
+  FloorGroupSelectorArgs,
+  FloorGroupUpdateArgs,
+  FloorGroupUpdateManyArgs,
+  parseFloorGroupIpcArgs
 } from './repo-ipc-arg-schemas'
 import {
-  assertWslMoveProjectWritable,
+  assertWslMoveFloorWritable,
   assertWslMoveRepoWritable
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import type { activeNestedRepoScans, runNestedRepoScanForIpc } from './nested-repo-scan-ipc'
-import { runtimeVisibleProjectGroups } from '../../runtime/workspaces/catalog/runtime-visible-catalog'
+import { runtimeVisibleFloorGroups } from '../../runtime/workspaces/catalog/runtime-visible-catalog'
 
 type NestedRepoScanIpcModule = {
   activeNestedRepoScans: typeof activeNestedRepoScans
@@ -42,24 +42,24 @@ function loadNestedRepoScanModule(): Promise<NestedRepoScanIpcModule> {
   return nestedRepoScanModulePromise
 }
 
-export function registerProjectGroupHandlers(
+export function registerFloorGroupHandlers(
   mainWindow: BrowserWindow,
   store: Store,
   runtime: Pick<OrcaRuntimeService, 'checkProjectGroupHooks' | 'assertNoLiveChildWorker'>
 ): void {
   ipcMain.handle('projectGroups:checkHooks', (_event, rawArgs: unknown) => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupHooksCheck,
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupHooksCheck,
       rawArgs,
       'invalid_project_group_hooks_check_args'
     )
     return runtime.checkProjectGroupHooks(args.groupId, { background: args.background })
   })
-  ipcMain.handle('projectGroups:list', () => runtimeVisibleProjectGroups(store))
+  ipcMain.handle('projectGroups:list', () => runtimeVisibleFloorGroups(store))
 
-  ipcMain.handle('projectGroups:create', (_event, rawArgs: unknown): ProjectGroup => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupCreateArgs,
+  ipcMain.handle('projectGroups:create', (_event, rawArgs: unknown): FloorGroup => {
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupCreateArgs,
       rawArgs,
       'invalid_project_group_create_args'
     )
@@ -74,9 +74,9 @@ export function registerProjectGroupHandlers(
     return group
   })
 
-  ipcMain.handle('projectGroups:update', (_event, rawArgs: unknown): ProjectGroup | null => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupUpdateArgs,
+  ipcMain.handle('projectGroups:update', (_event, rawArgs: unknown): FloorGroup | null => {
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupUpdateArgs,
       rawArgs,
       'invalid_project_group_update_args'
     )
@@ -87,9 +87,9 @@ export function registerProjectGroupHandlers(
     return updated
   })
 
-  ipcMain.handle('projectGroups:updateMany', (_event, rawArgs: unknown): ProjectGroup[] | null => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupUpdateManyArgs,
+  ipcMain.handle('projectGroups:updateMany', (_event, rawArgs: unknown): FloorGroup[] | null => {
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupUpdateManyArgs,
       rawArgs,
       'invalid_project_group_update_many_args'
     )
@@ -101,12 +101,12 @@ export function registerProjectGroupHandlers(
   })
 
   ipcMain.handle('projectGroups:delete', (_event, rawArgs: unknown): boolean => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupSelectorArgs,
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupSelectorArgs,
       rawArgs,
       'invalid_project_group_delete_args'
     )
-    const deletedGroups = getProjectGroupSubtreeIds(store.getProjectGroups(), args.groupId)
+    const deletedGroups = getFloorGroupSubtreeIds(store.getProjectGroups(), args.groupId)
     const folderIds = store
       .getFolderWorkspaces()
       .filter((f) => deletedGroups.has(f.projectGroupId))
@@ -124,8 +124,8 @@ export function registerProjectGroupHandlers(
   ipcMain.handle(
     'projectGroups:upgradeToMultiRepoProject',
     (_event, rawArgs: unknown): { upgraded: boolean; projectId?: string; repoId?: string } => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectGroupSelectorArgs,
+      const args = parseFloorGroupIpcArgs(
+        FloorGroupSelectorArgs,
         rawArgs,
         'invalid_project_group_upgrade_args'
       )
@@ -138,8 +138,8 @@ export function registerProjectGroupHandlers(
   )
 
   ipcMain.handle('projectGroups:moveProject', (_event, rawArgs: unknown): Repo | null => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectGroupMoveProjectArgs,
+    const args = parseFloorGroupIpcArgs(
+      FloorGroupMoveFloorArgs,
       rawArgs,
       'invalid_project_group_move_repo_args'
     )
@@ -147,7 +147,7 @@ export function registerProjectGroupHandlers(
       ? { id: args.projectId, executionHostId: args.hostId }
       : store.getRepo(args.projectId)
     if (!target) {
-      assertWslMoveProjectWritable(store, { repoId: args.projectId })
+      assertWslMoveFloorWritable(store, { repoId: args.projectId })
       return null
     }
     // Fence the selected host only; a WSL move must not block its SSH sibling.
@@ -162,8 +162,8 @@ export function registerProjectGroupHandlers(
   ipcMain.handle(
     'projectGroups:scanNested',
     async (event, rawArgs: unknown): Promise<NestedRepoScanResult> => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectGroupScanNestedArgs,
+      const args = parseFloorGroupIpcArgs(
+        FloorGroupScanNestedArgs,
         rawArgs,
         'invalid_project_group_scan_nested_args'
       )
@@ -175,8 +175,8 @@ export function registerProjectGroupHandlers(
   ipcMain.handle(
     'projectGroups:cancelNestedScan',
     async (_event, rawArgs: unknown): Promise<boolean> => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectGroupCancelNestedScanArgs,
+      const args = parseFloorGroupIpcArgs(
+        FloorGroupCancelNestedScanArgs,
         rawArgs,
         'invalid_project_group_cancel_nested_scan_args'
       )

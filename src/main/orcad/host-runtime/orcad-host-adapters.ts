@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
 import { ORCAD_CLI_PACKAGE_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
@@ -8,7 +8,8 @@ import {
 } from '../../../shared/app-lifecycle/app-environment'
 import { createNodeServiceEnvironment } from '../../backend/node-service-environment'
 import { setSecretStore } from '../../../shared/secure-storage/secret-store'
-import { resolveOrcadInstallRoot, resolveOrcadPath } from './orcad-app-paths'
+import { bundledEngramPath } from './bundled-engram'
+import { resolveOrcadInstallRootAsync, resolveOrcadPath } from './orcad-app-paths'
 import { getOrcadCliLauncherPath } from '../serve-startup/orcad-cli-launcher'
 import { createOrcadSecretStore, type OrcadSecretStore } from '../credentials/orcad-secret-store'
 import { setSpeechServiceFactories } from '../../speech/speech-runtime-service'
@@ -20,10 +21,10 @@ export function runOrcadQuitHandlers(): void {
   quitRegisteredHandlers()
 }
 
-function createNodeAppEnvironment(): AppEnvironment {
+function createNodeAppEnvironment(installRoot: string): AppEnvironment {
   const host = createNodeServiceEnvironment({
     getPath: resolveOrcadPath,
-    getAppPath: () => resolveOrcadInstallRoot(),
+    getAppPath: () => installRoot,
     getVersion: () => process.env.ORCA_VERSION ?? '0.0.0-orcad',
     isPackaged: () => true,
     getCliLauncherPath: getOrcadCliLauncherPath
@@ -45,11 +46,13 @@ export async function prepareOrcadSecretStore(
 }
 
 /** Stamp the bundle’s own release so inherited desktop versions cannot misidentify this server. */
-export function stampOrcadAppVersion(installRoot: () => string = resolveOrcadInstallRoot): void {
+export async function stampOrcadAppVersion(
+  installRoot: () => string | Promise<string> = resolveOrcadInstallRootAsync
+): Promise<void> {
   let version: unknown
   try {
-    const path = join(installRoot(), ...ORCAD_CLI_PACKAGE_FILENAME.split('/'))
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
+    const path = join(await installRoot(), ...ORCAD_CLI_PACKAGE_FILENAME.split('/'))
+    const parsed: unknown = JSON.parse(await readFile(path, 'utf8'))
     version = parsed && typeof parsed === 'object' && 'version' in parsed ? parsed.version : null
   } catch {
     return
@@ -59,9 +62,20 @@ export function stampOrcadAppVersion(installRoot: () => string = resolveOrcadIns
   }
 }
 
-export function installOrcadHostAdapters(): void {
-  stampOrcadAppVersion()
-  setAppEnvironment(createNodeAppEnvironment())
+export async function installOrcadHostAdapters(): Promise<void> {
+  const root = await resolveOrcadInstallRootAsync()
+  if (
+    process.platform === 'win32' &&
+    process.arch === 'x64' &&
+    process.env.ORCA_ENGRAM_BIN === undefined
+  ) {
+    const path = await bundledEngramPath(root)
+    if (path) {
+      process.env.ORCA_ENGRAM_BIN = path
+    }
+  }
+  await stampOrcadAppVersion(() => root)
+  setAppEnvironment(createNodeAppEnvironment(root))
   orcadSecretStore = createOrcadSecretStore()
   setSecretStore(orcadSecretStore)
   setSpeechServiceFactories(orcadSpeechServiceFactories)

@@ -6,12 +6,12 @@ import {
 } from '../../../shared/orca-profiles/constants'
 import { projectHostSetupProjectionFromRepos } from '../../../shared/project/host-setup/project-host-setup-projection'
 import {
-  normalizeProjectHostSetupRows,
-  normalizeProjectRows
+  normalizeFloorHostSetupRows,
+  normalizeFloorRows
 } from '../../../shared/project/catalog/project-catalog-row-normalization'
-import { carryProjectStateThroughIdentityChange } from '../../../shared/project/catalog/project-identity-succession'
+import { carryFloorStateThroughIdentityChange } from '../../../shared/project/catalog/project-identity-succession'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import type { Project, ProjectHostSetup } from '../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import type { SparsePreset } from '../../../shared/worktree/create-types'
@@ -119,10 +119,10 @@ function parseProfileState(rawJson: string | undefined): PersistedState {
   if (rawJson === undefined) {
     return structuredClone(newProfileSeededState())
   }
-  return normalizeProfileProjectState(parseProfileStateRoot(rawJson))
+  return normalizeProfileFloorState(parseProfileStateRoot(rawJson))
 }
 
-export function normalizeProfileProjectState(parsed: Partial<PersistedState>): PersistedState {
+export function normalizeProfileFloorState(parsed: Partial<PersistedState>): PersistedState {
   const defaults = getDefaultPersistedState(homedir())
   const {
     uiLanguagePortugueseMigrationApplied: _migrationApplied,
@@ -145,14 +145,14 @@ export function normalizeProfileProjectState(parsed: Partial<PersistedState>): P
   // Whole-root provenance: only a never-loaded secondary profile is new.
   const telemetryOnly = isTelemetryOnlyProfile(parsed)
   const cohortSeeds = telemetryOnly ? TELEMETRY_ONLY_PROFILE_COHORT_SEEDS : {}
-  return rebuildRepoBackedProjectState({
+  return rebuildRepoBackedFloorState({
     ...defaults,
     ...parsed,
     repos: arrayOrEmpty<Repo>(parsed.repos),
     // Inactive-profile JSON is untrusted; normalize rows before importing them.
-    projects: normalizeProjectRows(arrayOrEmpty<Project>(parsed.projects)),
-    projectHostSetups: normalizeProjectHostSetupRows(
-      arrayOrEmpty<ProjectHostSetup>(parsed.projectHostSetups)
+    projects: normalizeFloorRows(arrayOrEmpty<Floor>(parsed.projects)),
+    projectHostSetups: normalizeFloorHostSetupRows(
+      arrayOrEmpty<FloorHostSetup>(parsed.projectHostSetups)
     ),
     projectGroups: arrayOrEmpty(parsed.projectGroups),
     folderWorkspaces: arrayOrEmpty(parsed.folderWorkspaces),
@@ -248,43 +248,41 @@ export function writeSerializedProfileState(
   }
 }
 
-function isRepoBackedProjectHostSetup(
-  setup: ProjectHostSetup,
+function isRepoBackedFloorHostSetup(
+  setup: FloorHostSetup,
   currentRepoIds: ReadonlySet<string>
 ): boolean {
   return Boolean(setup.repoId && currentRepoIds.has(setup.repoId))
 }
 
-export function rebuildRepoBackedProjectState(state: PersistedState): PersistedState {
+export function rebuildRepoBackedFloorState(state: PersistedState): PersistedState {
   const projection = projectHostSetupProjectionFromRepos(state.repos)
-  const succession = carryProjectStateThroughIdentityChange(projection.projects, state.projects)
+  const succession = carryFloorStateThroughIdentityChange(projection.projects, state.projects)
   const currentRepoIds = new Set(state.repos.map((repo) => repo.id))
-  const projectedProjectIds = new Set(projection.projects.map((project) => project.id))
+  const projectedProjectIds = new Set(projection.projects.map((floor) => floor.id))
   const projectedSetupIds = new Set(projection.setups.map((setup) => setup.id))
   const independentSetups = state.projectHostSetups
     .filter((setup) => {
       if (projectedSetupIds.has(setup.id)) {
         return false
       }
-      return !isRepoBackedProjectHostSetup(setup, currentRepoIds)
+      return !isRepoBackedFloorHostSetup(setup, currentRepoIds)
     })
     // Follow derived project-ID changes so no ghost setup row survives.
     .map((setup) => {
-      const remappedProjectId = succession.remappedProjectIds.get(setup.projectId)
-      return remappedProjectId ? { ...setup, projectId: remappedProjectId } : setup
+      const remappedFloorId = succession.remappedProjectIds.get(setup.projectId)
+      return remappedFloorId ? { ...setup, projectId: remappedFloorId } : setup
     })
-  const independentProjectIds = new Set(independentSetups.map((setup) => setup.projectId))
-  const independentProjects = state.projects
-    .filter(
-      (project) => independentProjectIds.has(project.id) && !projectedProjectIds.has(project.id)
-    )
-    .map((project) => ({
-      ...project,
-      sourceRepoIds: project.sourceRepoIds.filter((repoId) => currentRepoIds.has(repoId))
+  const independentFloorIds = new Set(independentSetups.map((setup) => setup.projectId))
+  const independentFloors = state.projects
+    .filter((floor) => independentFloorIds.has(floor.id) && !projectedProjectIds.has(floor.id))
+    .map((floor) => ({
+      ...floor,
+      sourceRepoIds: floor.sourceRepoIds.filter((repoId) => currentRepoIds.has(repoId))
     }))
   return {
     ...state,
-    projects: [...succession.projects, ...independentProjects],
+    projects: [...succession.projects, ...independentFloors],
     projectHostSetups: [...projection.setups, ...independentSetups]
   }
 }

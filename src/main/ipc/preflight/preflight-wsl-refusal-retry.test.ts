@@ -104,11 +104,11 @@ it('waits for nothing when the refusing distro is no longer registered', async (
 })
 
 it('drops the wait once the distro is unregistered or its last project removed', async () => {
-  const projects = { remaining: true }
+  const floors = { remaining: true }
   await refuse('orca-qa-f5')
-  await refuse('orca-qa-f6', () => new Set(projects.remaining ? ['orca-qa-f6'] : []))
+  await refuse('orca-qa-f6', () => new Set(floors.remaining ? ['orca-qa-f6'] : []))
   registry.unregistered.add('orca-qa-f5')
-  projects.remaining = false
+  floors.remaining = false
 
   await vi.advanceTimersByTimeAsync(WSL_DEFERRED_RECHECK_FIRST_MS)
   // Dropped, not drained: a later start sends nothing.

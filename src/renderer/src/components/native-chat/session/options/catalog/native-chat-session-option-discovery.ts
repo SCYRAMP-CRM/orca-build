@@ -9,7 +9,7 @@ import { runtimeTargetForWorkspaceOwner } from '@/lib/workspace/ownership/resolv
 import { hasExplicitTuiLaunchCommand } from '../../../../../../../shared/agent-launch/startup/tui-agent-launch-command-override'
 import { getConnectionIdFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
 import {
-  getLocalProjectExecutionRuntimeContext,
+  getLocalFloorExecutionRuntimeContext,
   getWslDistroFromPath
 } from '@/runtime/hosts/preflight/local-preflight-context'
 import { discoverRuntimeCommitMessageModels } from '@/runtime/source-control/git/runtime-git-generation-client'
@@ -29,7 +29,7 @@ export type NativeChatModelDiscoveryContext = {
 }
 
 export function resolveNativeChatModelDiscoveryHostKey(
-  state: Parameters<typeof getLocalProjectExecutionRuntimeContext>[0],
+  state: Parameters<typeof getLocalFloorExecutionRuntimeContext>[0],
   worktreeId: string | null,
   worktreePath: string,
   scope: string | null | undefined
@@ -37,10 +37,10 @@ export function resolveNativeChatModelDiscoveryHostKey(
   if (scope !== null) {
     return getCommitMessageModelDiscoveryHostKeyForScope(scope)
   }
-  const localProjectRuntime = getLocalProjectExecutionRuntimeContext(state, worktreeId)
+  const localFloorRuntime = getLocalFloorExecutionRuntimeContext(state, worktreeId)
   const wslDistro =
-    localProjectRuntime?.status === 'resolved' && localProjectRuntime.runtime.kind === 'wsl'
-      ? localProjectRuntime.runtime.distro
+    localFloorRuntime?.status === 'resolved' && localFloorRuntime.runtime.kind === 'wsl'
+      ? localFloorRuntime.runtime.distro
       : getWslDistroFromPath(worktreePath)
   return getCommitMessageModelDiscoveryHostKeyForLocalRuntime(wslDistro)
 }

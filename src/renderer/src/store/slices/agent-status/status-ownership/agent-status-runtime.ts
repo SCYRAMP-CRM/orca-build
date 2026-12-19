@@ -29,7 +29,7 @@ export type AgentStatusStateUpdate =
   | ((state: AppState, changedPaneKeys: Set<string>) => AppState | Partial<AppState>)
 
 export type AgentStatusRuntime = {
-  projectConversation: typeof projectAgentPaneConversation
+  floorConversation: typeof projectAgentPaneConversation
   storeOwner: { getState: () => AppState }
   get: () => AppState
   subscribeAgentStatusChanges: (listener: AgentStatusChangeListener) => () => void
@@ -145,12 +145,8 @@ export function createAgentStatusRuntime(
     conversationBuilt = conversationDraft.view()
     return conversationBuilt
   }
-  const projectConversation: typeof projectAgentPaneConversation = (
-    state,
-    entry,
-    _write,
-    ...args
-  ) => projectAgentPaneConversation(state, entry, writeConversationEntry, ...args)
+  const floorConversation: typeof projectAgentPaneConversation = (state, entry, _write, ...args) =>
+    projectAgentPaneConversation(state, entry, writeConversationEntry, ...args)
 
   const set = (update: AgentStatusStateUpdate): void => {
     const staged = batchedAgentStatusState
@@ -302,7 +298,7 @@ export function createAgentStatusRuntime(
   }
 
   return {
-    projectConversation,
+    floorConversation,
     subscribeAgentStatusChanges,
     storeOwner: { getState: storeGet },
     get,

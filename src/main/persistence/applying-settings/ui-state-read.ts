@@ -26,7 +26,7 @@ import { normalizeContextualTourIds } from '../../../shared/feature-education/co
 import { normalizeFeatureInteractions } from '../../../shared/feature-education/interactions/feature-interactions'
 import {
   normalizeGroupBy,
-  normalizeProjectOrderBy,
+  normalizeFloorOrderBy,
   normalizeNotificationsMutedByWorktree,
   normalizeRightSidebarExplorerView,
   normalizeRightSidebarTab,
@@ -45,7 +45,7 @@ export function getPersistedUI(
     ...uiState,
     groupBy: normalizeGroupBy(state.ui?.groupBy),
     sortBy: normalizeSortBy(state.ui?.sortBy),
-    projectOrderBy: normalizeProjectOrderBy(state.ui?.projectOrderBy),
+    projectOrderBy: normalizeFloorOrderBy(state.ui?.projectOrderBy),
     rightSidebarTab: normalizeRightSidebarTab(state.ui?.rightSidebarTab),
     rightSidebarExplorerView: normalizeRightSidebarExplorerView(
       state.ui?.rightSidebarExplorerView,

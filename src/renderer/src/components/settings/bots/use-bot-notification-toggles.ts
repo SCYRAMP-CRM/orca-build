@@ -18,7 +18,7 @@ export function useBotNotificationToggles(bot: Bot): BotNotificationToggle[] {
       label: t('settings.bots.notifyNeedsPermission', 'Needs permission'),
       description: t(
         'settings.bots.notifyNeedsPermissionDescription',
-        'When the bot or a worker needs your approval.',
+        'When the agent or a worker needs your approval.',
         { name: bot.name }
       )
     },

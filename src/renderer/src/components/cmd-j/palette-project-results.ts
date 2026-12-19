@@ -1,5 +1,5 @@
 import { isCmdJPaletteQueryTooLarge } from './palette-results'
-import type { ProjectGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
+import type { FloorGroupingSettings } from '../../../../shared/project/grouping/project-grouping-settings'
 import {
   cmdJPaletteTokenScore,
   isCmdJPaletteQueryLongEnough,
@@ -11,17 +11,17 @@ import {
   uniqueNormalizedCmdJPaletteKeywords
 } from './palette-query-tokens'
 import type { PaletteResultQualityClass } from '../../../../shared/palette-match/match-quality'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
-import type { Project, ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
+import type { Floor, FloorHostSetup } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
-import { getDistinctProjectGroups } from '../../../../shared/project/groups/project-groups'
+import { getFloorGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
+import { getDistinctFloorGroups } from '../../../../shared/project/groups/project-groups'
 import { getProjectHeaderRevealTarget } from '../../../../shared/sidebar-list/sections/project-section-grouping'
 import type { ProjectGroupingModel } from '../../../../shared/sidebar-list/sections/project-section-grouping'
 
-export type CmdJProjectGroupResult = {
+export type CmdJFloorGroupResult = {
   id: string
   kind: 'project-group'
   title: string
@@ -31,7 +31,7 @@ export type CmdJProjectGroupResult = {
   keywords: string[]
 }
 
-export type CmdJProjectResult = {
+export type CmdJFloorResult = {
   id: string
   kind: 'project'
   title: string
@@ -42,15 +42,15 @@ export type CmdJProjectResult = {
   keywords: string[]
 }
 
-export type CmdJProjectSearchResult = CmdJProjectGroupResult | CmdJProjectResult
+export type CmdJFloorSearchResult = CmdJFloorGroupResult | CmdJFloorResult
 
 /** Ranked row plus the cross-section class that decides which palette section leads. */
-export type CmdJRankedProjectSearchResult = CmdJProjectSearchResult & {
+export type CmdJRankedFloorSearchResult = CmdJFloorSearchResult & {
   qualityClass: PaletteResultQualityClass
 }
 
-type RankedProjectResult = {
-  result: CmdJProjectSearchResult
+type RankedFloorResult = {
+  result: CmdJFloorSearchResult
   rule: number
   score: number
 }
@@ -66,7 +66,7 @@ function projectRuleQualityClass(rule: number): PaletteResultQualityClass {
 const PROJECT_GROUP_ALIASES = ['group', 'repo group']
 const PROJECT_ALIASES = ['project', 'repo']
 
-function buildCmdJProjectSearchCandidates(
+function buildCmdJFloorSearchCandidates(
   {
     projectGroups,
     repos,
@@ -75,26 +75,26 @@ function buildCmdJProjectSearchCandidates(
     groupingSettings,
     renderableRepoIds
   }: {
-    projectGroups: readonly ProjectGroup[]
+    projectGroups: readonly FloorGroup[]
     repos: readonly Repo[]
-    projects: readonly Project[]
-    projectHostSetups: readonly ProjectHostSetup[]
-    groupingSettings?: ProjectGroupingSettings
+    projects: readonly Floor[]
+    projectHostSetups: readonly FloorHostSetup[]
+    groupingSettings?: FloorGroupingSettings
     renderableRepoIds?: ReadonlySet<string>
   },
   t: Translate = translate
-): CmdJProjectSearchResult[] {
-  const projectGrouping: ProjectGroupingModel = { projects, projectHostSetups, groupingSettings }
+): CmdJFloorSearchResult[] {
+  const floorGrouping: ProjectGroupingModel = { projects, projectHostSetups, groupingSettings }
   const repoMap = new Map(repos.map((repo) => [repo.id, repo]))
-  const candidates: CmdJProjectSearchResult[] = []
+  const candidates: CmdJFloorSearchResult[] = []
 
-  getDistinctProjectGroups(projectGroups).forEach((group, order) => {
+  getDistinctFloorGroups(projectGroups).forEach((group, order) => {
     candidates.push({
       id: `project-group:${group.id}`,
       kind: 'project-group',
       title: group.name,
       description: t('auto.components.cmd.j.palette.project.results.repoGroup', 'Repo group'),
-      rowKey: getProjectGroupHeaderKey(group.id),
+      rowKey: getFloorGroupHeaderKey(group.id),
       order,
       keywords: uniqueNormalizedCmdJPaletteKeywords([group.name, ...PROJECT_GROUP_ALIASES])
     })
@@ -105,7 +105,7 @@ function buildCmdJProjectSearchCandidates(
     if (renderableRepoIds && !renderableRepoIds.has(repo.id)) {
       return
     }
-    const target = getProjectHeaderRevealTarget(repo.id, repoMap, projectGrouping)
+    const target = getProjectHeaderRevealTarget(repo.id, repoMap, floorGrouping)
     if (!target.repo || seenRowKeys.has(target.key)) {
       return
     }
@@ -114,7 +114,7 @@ function buildCmdJProjectSearchCandidates(
       id: `project:${target.key}`,
       kind: 'project',
       title: target.label,
-      description: t('auto.components.cmd.j.palette.project.results.project', 'Project'),
+      description: t('auto.components.cmd.j.palette.project.results.project', 'Floor'),
       rowKey: target.key,
       repo: target.repo,
       order: projectGroups.length + repoIndex,
@@ -129,7 +129,7 @@ function buildCmdJProjectSearchCandidates(
   return candidates
 }
 
-export function hasCmdJProjectSearchCandidates(
+export function hasCmdJFloorSearchCandidates(
   {
     projectGroups,
     repos,
@@ -138,17 +138,17 @@ export function hasCmdJProjectSearchCandidates(
     groupingSettings,
     renderableRepoIds
   }: {
-    projectGroups: readonly ProjectGroup[]
+    projectGroups: readonly FloorGroup[]
     repos: readonly Repo[]
-    projects: readonly Project[]
-    projectHostSetups: readonly ProjectHostSetup[]
-    groupingSettings?: ProjectGroupingSettings
+    projects: readonly Floor[]
+    projectHostSetups: readonly FloorHostSetup[]
+    groupingSettings?: FloorGroupingSettings
     renderableRepoIds?: ReadonlySet<string>
   },
   t?: Translate
 ): boolean {
   return (
-    buildCmdJProjectSearchCandidates(
+    buildCmdJFloorSearchCandidates(
       {
         projectGroups,
         repos,
@@ -165,8 +165,8 @@ export function hasCmdJProjectSearchCandidates(
 function projectRankingForCandidate(
   query: string,
   queryTokens: readonly string[],
-  candidate: CmdJProjectSearchResult
-): RankedProjectResult | null {
+  candidate: CmdJFloorSearchResult
+): RankedFloorResult | null {
   const title = normalizeCmdJPaletteQuery(candidate.title)
   if (query === title) {
     return { result: candidate, rule: 1, score: 0 }
@@ -185,7 +185,7 @@ function projectRankingForCandidate(
   return score > 0 ? { result: candidate, rule: 5, score } : null
 }
 
-function compareProjectRanked(a: RankedProjectResult, b: RankedProjectResult): number {
+function compareFloorRanked(a: RankedFloorResult, b: RankedFloorResult): number {
   if (a.rule !== b.rule) {
     return a.rule - b.rule
   }
@@ -198,7 +198,7 @@ function compareProjectRanked(a: RankedProjectResult, b: RankedProjectResult): n
   return a.result.id.localeCompare(b.result.id)
 }
 
-export function searchCmdJProjectResults(
+export function searchCmdJFloorResults(
   {
     query,
     projectGroups,
@@ -209,15 +209,15 @@ export function searchCmdJProjectResults(
     renderableRepoIds
   }: {
     query: string
-    projectGroups: readonly ProjectGroup[]
+    projectGroups: readonly FloorGroup[]
     repos: readonly Repo[]
-    projects: readonly Project[]
-    projectHostSetups: readonly ProjectHostSetup[]
-    groupingSettings?: ProjectGroupingSettings
+    projects: readonly Floor[]
+    projectHostSetups: readonly FloorHostSetup[]
+    groupingSettings?: FloorGroupingSettings
     renderableRepoIds?: ReadonlySet<string>
   },
   t?: Translate
-): CmdJRankedProjectSearchResult[] {
+): CmdJRankedFloorSearchResult[] {
   // Bound pasted queries before scanning potentially private project, repo or group names.
   if (isCmdJPaletteQueryTooLarge(query)) {
     return []
@@ -232,7 +232,7 @@ export function searchCmdJProjectResults(
   }
   const queryTokens = uniqueCmdJPaletteQueryTokens(normalizedQuery)
   const isSingleCharacter = isCmdJPaletteSingleCharacterQuery(normalizedQuery)
-  const candidates = buildCmdJProjectSearchCandidates(
+  const candidates = buildCmdJFloorSearchCandidates(
     {
       projectGroups,
       repos,
@@ -245,8 +245,8 @@ export function searchCmdJProjectResults(
   )
   return keepCmdJPaletteTitleStartCandidates(normalizedQuery, candidates)
     .map((candidate) => projectRankingForCandidate(normalizedQuery, queryTokens, candidate))
-    .filter((entry): entry is RankedProjectResult => entry !== null)
-    .sort(compareProjectRanked)
+    .filter((entry): entry is RankedFloorResult => entry !== null)
+    .sort(compareFloorRanked)
     .map((entry) => ({
       ...entry.result,
       qualityClass: isSingleCharacter ? 'partial-evidence' : projectRuleQualityClass(entry.rule)

@@ -1,5 +1,5 @@
 import type { FolderWorkspace } from './folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 
 const repo = (id: string): Repo => ({
@@ -27,7 +27,7 @@ export const multiRepoFolder: FolderWorkspace = {
   updatedAt: 0
 }
 
-const group: ProjectGroup = {
+const group: FloorGroup = {
   id: 'g',
   name: 'g',
   parentPath: null,

@@ -1,6 +1,6 @@
 import { getFolderWorkspaceWorktree } from '../../folder-workspaces/folder-workspace-worktree'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
-import { NO_HIDDEN_PROJECTS, type HiddenProjects } from '../../project/catalog/hidden-projects'
+import { NO_HIDDEN_PROJECTS, type HiddenFloors } from '../../project/catalog/hidden-projects'
 import type { Worktree } from '../../worktree/types'
 import type { OccurrenceSectionPath } from '../lineage/worktree-occurrence-plan'
 import { getVisibleLineagePlacement } from '../lineage/worktree-lineage-placement'
@@ -17,8 +17,8 @@ const returnEmptyWorktrees = (): Worktree[] => EMPTY_WORKTREES
 const returnNull = (): null => null
 
 /** A project group's folder workspaces and the rows nested under them, under that group's header. */
-export function getFolderLaneSectionKey(projectGroupId: string): string {
-  return `${FOLDER_LANE_SECTION_PREFIX}${projectGroupId}`
+export function getFolderLaneSectionKey(floorGroupId: string): string {
+  return `${FOLDER_LANE_SECTION_PREFIX}${floorGroupId}`
 }
 
 export function isFolderLaneSectionKey(key: string): boolean {
@@ -81,7 +81,7 @@ export function keepHiddenRowsBelowFolders<Row>(args: {
  * follow it there. */
 export function getSidebarFolderOccurrences(
   renderable: readonly RenderableFolderWorkspace[],
-  hiddenProjects: HiddenProjects = NO_HIDDEN_PROJECTS
+  hiddenFloors: HiddenFloors = NO_HIDDEN_PROJECTS
 ) {
   if (renderable.length === 0) {
     return {
@@ -89,12 +89,10 @@ export function getSidebarFolderOccurrences(
       pairByIdentity: EMPTY_FOLDER_PAIR_MAP,
       isFolder: returnFalse,
       withPlacedRows: (worktrees: readonly Worktree[]): readonly Worktree[] =>
-        hiddenProjects.any
-          ? worktrees.filter((row) => !hiddenProjects.isRowHidden(row))
-          : worktrees,
-      projectRows: (rows: readonly Worktree[], projectGrouping: boolean): Worktree[] =>
-        projectGrouping && hiddenProjects.any
-          ? rows.filter((row) => !hiddenProjects.isRowHidden(row))
+        hiddenFloors.any ? worktrees.filter((row) => !hiddenFloors.isRowHidden(row)) : worktrees,
+      projectRows: (rows: readonly Worktree[], floorGrouping: boolean): Worktree[] =>
+        floorGrouping && hiddenFloors.any
+          ? rows.filter((row) => !hiddenFloors.isRowHidden(row))
           : [...rows],
       rowsOf: returnEmptyWorktrees,
       boundRowsByGroupId: returnNull
@@ -129,12 +127,12 @@ export function getSidebarFolderOccurrences(
         folderRows,
         childrenByParentIdentity,
         identityOf: getWorktreeHostIdentity,
-        isHidden: hiddenProjects.isRowHidden
+        isHidden: hiddenFloors.isRowHidden
       }),
     /** The rows that count in their own projects. Under project grouping a hidden project's rows
      * never do: they show only in their folder's lane (#43083). */
-    projectRows: (rows: readonly Worktree[], projectGrouping: boolean): Worktree[] =>
-      rows.filter((row) => !isFolder(row) && !(projectGrouping && hiddenProjects.isRowHidden(row))),
+    projectRows: (rows: readonly Worktree[], floorGrouping: boolean): Worktree[] =>
+      rows.filter((row) => !isFolder(row) && !(floorGrouping && hiddenFloors.isRowHidden(row))),
     /** A lane's folder rows, already in display order. */
     rowsOf: (pairs: readonly RenderableFolderWorkspace[] | undefined): Worktree[] =>
       pairs && pairs.length > 0 ? pairs.map(rowOf) : EMPTY_WORKTREES,
@@ -175,7 +173,7 @@ export function getSidebarFolderOccurrences(
       const listed = new Set<Worktree>()
       for (let i = 0; i < natural.length; i += 1) {
         const row = natural[i]
-        if (!hiddenProjects.isRowHidden(row)) {
+        if (!hiddenFloors.isRowHidden(row)) {
           listed.add(row)
         }
       }
@@ -202,7 +200,7 @@ export function getSidebarFolderOccurrences(
 /** Project grouping: one natural section per project group's folders and their nested rows. */
 export function getFolderLaneSections(
   folderBound: { sectionItemsByGroupId: ReadonlyMap<string, Worktree[]> } | null,
-  projectGroupPaths: ReadonlyMap<string, OccurrenceSectionPath>
+  floorGroupPaths: ReadonlyMap<string, OccurrenceSectionPath>
 ) {
   if (!folderBound || folderBound.sectionItemsByGroupId.size === 0) {
     return []
@@ -221,7 +219,7 @@ export function getFolderLaneSections(
       group: { label: '', items: [], repoIds: new Set<string>() },
       placement: 'natural' as const,
       items,
-      revealPath: { key, parent: projectGroupPaths.get(groupId) }
+      revealPath: { key, parent: floorGroupPaths.get(groupId) }
     })
   }
   return sections

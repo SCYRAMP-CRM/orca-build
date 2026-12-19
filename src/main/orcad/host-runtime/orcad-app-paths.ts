@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises'
 // Return real Node-host paths or throw: plausible catch-all directories can be forked as executables.
 import { realpathSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -46,6 +47,24 @@ export function resolveOrcadInstallRoot(scriptPath = process.argv[1]): string {
   let script = absolute
   try {
     script = realpathSync(absolute)
+  } catch {
+    // Missing scripts still establish a directory; sibling lookups diagnose missing resources.
+  }
+  return dirname(script)
+}
+
+export async function resolveOrcadInstallRootAsync(scriptPath = process.argv[1]): Promise<string> {
+  const target = isBunCompiledExecutable(scriptPath) ? process.execPath : scriptPath
+  if (!target) {
+    throw new Error(
+      'orcad_install_root_unavailable — process.argv[1] is unset, so this process has no ' +
+        'bundle root to resolve sibling entry points against'
+    )
+  }
+  const absolute = resolve(target)
+  let script = absolute
+  try {
+    script = await realpath(absolute)
   } catch {
     // Missing scripts still establish a directory; sibling lookups diagnose missing resources.
   }

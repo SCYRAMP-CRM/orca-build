@@ -212,7 +212,7 @@ export function StatusBarAttentionPopoverBody({
     sections.push(
       <div key="agents" className="flex flex-col p-1">
         <SectionHeading
-          label={t('statusBar.attention.agents', 'Agents')}
+          label={t('statusBar.attention.agents', 'Engine sessions')}
           action={
             resumable > 1 ? (
               <Button type="button" variant="outline" size="xs" onClick={actions.onResumeAll}>

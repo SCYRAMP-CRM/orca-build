@@ -2,21 +2,21 @@ import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { RepoSlice } from '../repos/repo-state'
 import type {
-  ProjectGroup,
-  ProjectGroupMutation
+  FloorGroup,
+  FloorGroupMutation
 } from '../../../../shared/project/groups/project-group-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   catalogOwnsHost,
-  resolveProjectGroupOwnerHostId,
-  runtimeTargetForProjectGroupOwner
+  resolveFloorGroupOwnerHostId,
+  runtimeTargetForFloorGroupOwner
 } from './project-group-owner-routing'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
-import { persistProjectGroupUpdates } from './project-group-update-persistence'
+import { persistFloorGroupUpdates } from './project-group-update-persistence'
 
-export function createProjectGroupBatchUpdateAction(
+export function createFloorGroupBatchUpdateAction(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): RepoSlice['updateProjectGroups'] {
@@ -26,15 +26,15 @@ export function createProjectGroupBatchUpdateAction(
       string,
       {
         target: RuntimeClientTarget
-        mutations: (ProjectGroupMutation & { ownerHostId: string | null })[]
+        mutations: (FloorGroupMutation & { ownerHostId: string | null })[]
       }
     >()
     for (const { groupId, updates, hostId } of mutations) {
-      const target = runtimeTargetForProjectGroupOwner(state, groupId, hostId)
+      const target = runtimeTargetForFloorGroupOwner(state, groupId, hostId)
       if (!target) {
         return false
       }
-      const ownerHostId = resolveProjectGroupOwnerHostId(state, groupId, hostId)
+      const ownerHostId = resolveFloorGroupOwnerHostId(state, groupId, hostId)
       const key = getRuntimeTargetHostId(target)
       let batch = batches.get(key)
       if (!batch) {
@@ -46,7 +46,7 @@ export function createProjectGroupBatchUpdateAction(
     const results = await Promise.all(
       [...batches.values()].map(async ({ target, mutations }) => {
         try {
-          const groups = await persistProjectGroupUpdates(target, mutations)
+          const groups = await persistFloorGroupUpdates(target, mutations)
           return groups.map((group, index) => ({
             group: group ? adoptFromEndpoint(target, { kind: 'projectGroup', row: group }) : null,
             ownerHostId: mutations[index].ownerHostId,
@@ -62,7 +62,7 @@ export function createProjectGroupBatchUpdateAction(
         }
       })
     )
-    const updatedById = new Map<string, Map<string | null, ProjectGroup>>()
+    const updatedById = new Map<string, Map<string | null, FloorGroup>>()
     let saved = true
     for (const { group, groupId, ownerHostId } of results.flat()) {
       if (!group) {

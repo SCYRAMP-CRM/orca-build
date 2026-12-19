@@ -7,7 +7,7 @@ import type { TerminalPaneController } from './use-terminal-pane-controller'
 import { useAppStore } from '@/store/index'
 import { useWorkspaceRuntimeEnvironmentId } from '@/lib/workspace/ownership/workspace-runtime-environment'
 import { selectWslHostAwaitingUserConnect } from '@/runtime/hosts/wsl/wsl-host-awaiting-user-connect'
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import { paneHostConnectTarget } from './pane-host-connect-target'
 import { findWorktreeById } from '@/store/github/refresh/worktree-refresh'
 import { parseWslUncPath } from '../../../../../shared/file-access/wsl-paths'
@@ -116,7 +116,7 @@ export function TerminalPaneLazyOverlays({
     connectTarget !== null
       ? async (): Promise<boolean> => {
           // A connected host's panes retry by themselves (useRetryPanesWhenWslHostReturns).
-          const connected = await startWslHostAndReloadProjects(connectTarget)
+          const connected = await startWslHostAndReloadFloors(connectTarget)
           if (connected) {
             dismissTerminalError()
           }

@@ -20,8 +20,8 @@ import { REPO_SEARCH_REFS_DEFAULT_LIMIT as DEFAULT_REPO_SEARCH_REFS_LIMIT } from
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { GitAdmissionTier } from '../../../../shared/rpc-contract/source-control/git-admission-tier-params'
 import {
-  getLocalProjectGhExecOptions,
-  type LocalProjectGhExecOptions
+  getLocalFloorGhExecOptions,
+  type LocalFloorGhExecOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   agentLaunchPlatformForScope,
@@ -292,8 +292,8 @@ export abstract class OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce exten
       : undefined
   }
 
-  protected getLocalGitExecutionOptionArgs(repo: Repo): [] | [LocalProjectGhExecOptions] {
-    const localGitOptions = getLocalProjectGhExecOptions(this.requireStore(), repo)
+  protected getLocalGitExecutionOptionArgs(repo: Repo): [] | [LocalFloorGhExecOptions] {
+    const localGitOptions = getLocalFloorGhExecOptions(this.requireStore(), repo)
     return Object.keys(localGitOptions).length > 0 ? [localGitOptions] : []
   }
 

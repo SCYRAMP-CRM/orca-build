@@ -70,10 +70,10 @@ async function withClaudeAccounts(
     env: {}
   })
   const systemHome = router.systemDefaultHome()
-  const projects = join(systemHome, 'projects')
-  const transcriptPath = join(projects, 'fixture.jsonl')
+  const floors = join(systemHome, 'projects')
+  const transcriptPath = join(floors, 'fixture.jsonl')
   try {
-    await mkdir(projects, { recursive: true })
+    await mkdir(floors, { recursive: true })
     await writeFile(transcriptPath, '{}\n')
     for (const id of ids) {
       const loginHome = id === 'covered' ? systemHome : router.accountHome(id)
@@ -87,7 +87,7 @@ async function withClaudeAccounts(
         JSON.stringify({ claudeAiOauth: { accessToken: 'fixture-only' } })
       )
       if (loginHome !== systemHome) {
-        await symlink(projects, join(loginHome, 'projects'), 'junction')
+        await symlink(floors, join(loginHome, 'projects'), 'junction')
       }
     }
     installClaudeProfileRouter(router)

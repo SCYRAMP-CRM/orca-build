@@ -5,7 +5,7 @@ import {
 } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { resolveHostPlatform } from '@/runtime/hosts/platform/execution-host-facts'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   hostAuthorityFromOperationRoute,
@@ -70,7 +70,7 @@ export function resolveEditorFileHostPlatform(
     nestedSshTargetId: null,
     sshOwnerEnvironmentId: null,
     workspacePath: file.filePath,
-    projectRuntime: () => getLocalProjectExecutionRuntimeContext(state, file.worktreeId)
+    projectRuntime: () => getLocalFloorExecutionRuntimeContext(state, file.worktreeId)
   })
   return local.kind === 'known' ? local.platform : null
 }

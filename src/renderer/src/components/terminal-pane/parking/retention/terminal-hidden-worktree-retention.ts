@@ -22,7 +22,7 @@ export function createTerminalWorktreeTopologyProjection(
   onInspectBucket?: (worktreeId: string) => void
 ) {
   return createWorktreeTabBucketProjection<TerminalTab, TerminalTab>({
-    projectTab: (tab) => tab,
+    floorTab: (tab) => tab,
     isSameProjectedTab: (previousTab, nextTab) =>
       previousTab.id === nextTab.id &&
       previousTab.ptyId === nextTab.ptyId &&

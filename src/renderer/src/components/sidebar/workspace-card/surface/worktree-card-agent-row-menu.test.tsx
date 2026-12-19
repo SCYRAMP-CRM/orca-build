@@ -91,7 +91,7 @@ it.each(['compact', 'full'] as const)(
     fireEvent.contextMenu(agentRowChild!)
     const rowMenu = within(await screen.findByRole('menu'))
     expect(
-      rowMenu.queryByRole('menuitem', { name: /^(Delet|Remove (Workspace|Project))/ })
+      rowMenu.queryByRole('menuitem', { name: /^(Delet|Remove (Workspace|Floor))/ })
     ).toBeNull()
     const rowSeparators = rowMenu.getAllByRole('separator').length
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })

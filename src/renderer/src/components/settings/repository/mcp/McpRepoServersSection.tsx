@@ -225,7 +225,7 @@ export function McpRepoServersSection({
             : isExcluded
               ? t('settings.mcpServers.repo.scopeOffHere', 'Off here')
               : isOn
-                ? t('settings.mcpServers.repo.scopeOnlyHere', 'Project override')
+                ? t('settings.mcpServers.repo.scopeOnlyHere', 'Floor override')
                 : null
           return (
             <ServerRow

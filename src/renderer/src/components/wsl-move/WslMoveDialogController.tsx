@@ -11,7 +11,7 @@ import { restoreWslMoveFocus } from './wsl-move-focus-restore'
 import { RecoverableRenderErrorBoundary } from '../error-boundaries/RecoverableRenderErrorBoundary'
 import { useConfirmationDialog } from '../dismiss/confirmation/confirmation-dialog-context'
 import { useWslMoveQuitGuard } from './use-wsl-move-quit-guard'
-import { noteWslBridgeProjectOpened } from './wsl-bridge-opened-distros'
+import { noteWslBridgeFloorOpened } from './wsl-bridge-opened-distros'
 
 const WslMoveDialogModal = lazy(() =>
   import('./WslMoveDialogModal').then((m) => ({ default: m.WslMoveDialogModal }))
@@ -41,12 +41,12 @@ export default function WslMoveDialogController(): React.JSX.Element | null {
   const activeWslDistro = activePath ? getWslDistroFromPath(activePath) : null
   useEffect(() => {
     if (activeWslDistro) {
-      void window.api.wslMove.orchestratorProjectOpened(activeWslDistro)
+      void window.api.wslMove.orchestratorFloorOpened(activeWslDistro)
     }
   }, [activeWslDistro])
   useEffect(() => {
     if (activePath) {
-      noteWslBridgeProjectOpened(activePath)
+      noteWslBridgeFloorOpened(activePath)
     }
   }, [activePath])
   // An automatic move (D3a) needs this window's slept-pane bindings, as the dialog's start does.

@@ -42,7 +42,7 @@ import { refuseCurrentForRemoval } from './worktree-removal-current-refusal'
 import { findCallerInRemovalTarget } from './worktree-removal-caller-in-target'
 import {
   assertWorkspaceTargetFlagsCompatible,
-  hasWorkspaceProjectTarget,
+  hasWorkspaceFloorTarget,
   getCreateRepoTarget,
   type CliRepoTarget
 } from './worktree-project-target'
@@ -128,7 +128,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     const inferParent = !explicitParentWorktree && !explicitParentWorkspace && !noParent
     const envParentWorkspace = inferParent ? getEnvParentWorkspace() : undefined
     let cwdContext: Awaited<ReturnType<typeof resolveWorktreeCreateCwdContext>> = {}
-    const needsCwdRepoInference = !flags.has('repo') && !hasWorkspaceProjectTarget(flags)
+    const needsCwdRepoInference = !flags.has('repo') && !hasWorkspaceFloorTarget(flags)
     if (inferParent || needsCwdRepoInference) {
       try {
         // Cwd preserves parent/repo inference when agent shells lose ORCA_TERMINAL_HANDLE.
@@ -271,7 +271,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     if (!hostId) {
       throw new RuntimeClientError(
         'worktree_host_unresolved',
-        'Orca cannot tell which host owns this workspace. Refresh projects and try again.'
+        'Orca cannot tell which host owns this workspace. Refresh floors and try again.'
       )
     }
     if (flags.get('allow-failed-archive-hook') === true && flags.get('run-hooks') !== true) {

@@ -269,7 +269,7 @@ export function projectNativeChatTranscript(
   order = (rows: readonly NativeChatMessage[]) =>
     orderNativeChatTranscriptEntries(rows, (row) => row, compare),
   /** Folds one scope: the conversation, or one subagent's rows within one parent turn. */
-  projectScope: (rows: readonly NativeChatMessage[]) => NativeChatMessage[] = projectRows
+  floorScope: (rows: readonly NativeChatMessage[]) => NativeChatMessage[] = projectRows
 ): NativeChatTranscriptProjection {
   const sorted = order(messages)
   const own: NativeChatMessage[] = []
@@ -287,7 +287,7 @@ export function projectNativeChatTranscript(
       }
     }
   }
-  const conversation = projectScope(foldAutomationRunCards(own))
+  const conversation = floorScope(foldAutomationRunCards(own))
   if (byAgent.size === 0) {
     return { conversation, subagentRows: NO_SUBAGENT_ROWS }
   }
@@ -306,7 +306,7 @@ export function projectNativeChatTranscript(
     let chunk: NativeChatMessage[] = []
     let chunkTurn: string | undefined
     const flush = (): void => {
-      for (const message of projectScope(chunk)) {
+      for (const message of floorScope(chunk)) {
         projected.push({ message, turnKey: chunkTurn })
       }
       chunk = []

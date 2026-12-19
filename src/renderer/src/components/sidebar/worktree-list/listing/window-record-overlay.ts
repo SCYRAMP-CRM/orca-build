@@ -44,7 +44,7 @@ export function indexWorktreesByIdentity(
 
 export function indexFoldersByKey(
   folders: readonly FolderWorkspace[],
-  projectGroups: SidebarListModelArgs['projectGroups']
+  floorGroups: SidebarListModelArgs['projectGroups']
 ): ReadonlyMap<string, FolderWorkspace> {
   if (folders.length === 0) {
     return EMPTY_FOLDER_BY_KEY
@@ -52,7 +52,7 @@ export function indexFoldersByKey(
   const map = new Map<string, FolderWorkspace>()
   for (let i = 0; i < folders.length; i += 1) {
     const folder = folders[i]
-    map.set(folderRecordKey(folder.id, getFolderWorkspaceHostId(folder, projectGroups)), folder)
+    map.set(folderRecordKey(folder.id, getFolderWorkspaceHostId(folder, floorGroups)), folder)
   }
   return map
 }

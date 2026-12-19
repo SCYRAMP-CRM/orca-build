@@ -3,8 +3,8 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { getDefaultBaseRefAsync as getBaseRefDefault } from '../../../git/refs/resolution/repo-default-base-ref'
 import { getRecentDriftSubjects, getRemoteDrift } from '../../../git/remotes/repo-remote-queries'
 import {
-  getLocalProjectGitExecOptions,
-  getLocalProjectWorktreeGitOptions
+  getLocalFloorGitExecOptions,
+  getLocalFloorWorktreeGitOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { RemoteTrackingBase } from '../../repositories/runtime-remote-fetch-controller'
@@ -31,8 +31,8 @@ export async function probeRuntimeWorktreeDrift(args: {
   if (!repo || getRepoRoutingConnectionId(repo)) {
     return null
   }
-  const gitExecOptions = getLocalProjectGitExecOptions(args.store, repo)
-  const worktreeGitOptions = getLocalProjectWorktreeGitOptions(args.store, repo)
+  const gitExecOptions = getLocalFloorGitExecOptions(args.store, repo)
+  const worktreeGitOptions = getLocalFloorWorktreeGitOptions(args.store, repo)
   const meta = args.store.getWorktreeMeta(worktree.id)
   const base =
     meta?.baseRef ||

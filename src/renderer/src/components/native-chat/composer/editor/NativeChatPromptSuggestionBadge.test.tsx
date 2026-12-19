@@ -47,7 +47,9 @@ describe('the suggestion accept button', () => {
   it('is the » button, 44 px, on a touch device', () => {
     setPointer(true)
     const onAccept = vi.fn()
-    act(() => root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={onAccept} />))
+    act(() =>
+      root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={onAccept} />)
+    )
     const button = firstButton()
     expect(container.querySelector('[data-native-chat-prompt-suggestion-touch]')).not.toBeNull()
     expect(button.className).toContain('size-11')
@@ -59,7 +61,9 @@ describe('the suggestion accept button', () => {
 
   it('keeps the message box focused when pressed', () => {
     setPointer(true)
-    act(() => root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={() => {}} />))
+    act(() =>
+      root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={() => {}} />)
+    )
     const button = firstButton()
     const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
     act(() => {
@@ -71,7 +75,9 @@ describe('the suggestion accept button', () => {
 
   it('stays the Tab key cap on a desktop', () => {
     setPointer(false)
-    act(() => root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={() => {}} />))
+    act(() =>
+      root.render(<NativeChatPromptSuggestionBadge suggestion="Fix it" onAccept={() => {}} />)
+    )
     expect(container.querySelector('[data-native-chat-prompt-suggestion-touch]')).toBeNull()
     expect(container.textContent).toContain('Tab')
   })

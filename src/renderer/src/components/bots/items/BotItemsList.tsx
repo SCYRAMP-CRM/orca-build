@@ -357,7 +357,7 @@ function BotItemGroup({
           <span className="text-muted-foreground">
             {t(
               'bots.items.stale.confirmWhy',
-              'Reason sent to the bot: “{{reason}}” Nothing is deleted.',
+              'Reason sent to the agent: “{{reason}}” Nothing is deleted.',
               {
                 reason: staleReason
               }

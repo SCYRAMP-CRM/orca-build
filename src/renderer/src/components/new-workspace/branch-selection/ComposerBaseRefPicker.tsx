@@ -53,7 +53,7 @@ export function ComposerBaseRefPicker({
                   toast.error(
                     t(
                       'auto.components.NewWorkspaceComposerCard.defaultBranchUpdateFailed',
-                      'Could not update the project default branch. Try again.'
+                      'Could not update the floor default branch. Try again.'
                     )
                   )
                 }

@@ -2,7 +2,6 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/workspace-layout/layo
 import { afterRequestWrites } from '../../persistence/request-write-scope'
 import {
   isStreamingMethod,
-  type RpcAnyMethodDeclaration,
   type RpcEnvelopeMeta,
   type RpcMethod,
   type RpcRequest,
@@ -10,10 +9,9 @@ import {
   type RpcStreamingMethod
 } from './core'
 import { guardedRpcCallContext, rpcCallContext } from './rpc-call-context'
-import { successResponse } from './responses/rpc-response'
+import { errorResponse, successResponse } from './responses/rpc-response'
 import { emulatorProbe, emulatorProbeError } from '../../emulator/emulator-probe'
 import type { OrcaRuntimeService } from '../orca-runtime'
-import type { OrchestrationEntryCaller } from '../orchestration/addressing/orchestration-caller-identity'
 import { OrchestrationDispatchRouting } from './orchestration/orchestration-dispatch-routing'
 import type { RpcDispatchStreamingOptions } from './dispatch/dispatcher-stream-options'
 import { mapDispatcherError } from './responses/dispatcher-error-response'
@@ -23,23 +21,11 @@ import type { RpcCallerScope } from './callers/rpc-caller-scope'
 import { runWithActiveRpcCaller } from './callers/active-call'
 import { admitRpcRequest } from './dispatch/rpc-request-admission-prologue'
 import { resolveOrcadFeatureRequirement, rpcMethodFeatureWait } from './startup/orcad-readiness'
-import { LazyRpcMethodLoader, type LazyRpcMethodGroup } from './lazy-rpc-method-group'
+import { floorSpelledResponse, resolveFloorRpcRequest } from './floor-method-alias'
+import { LazyRpcMethodLoader } from './lazy-rpc-method-group'
 
-export type DispatcherOptions = {
-  runtime: OrcaRuntimeService
-  methods: readonly RpcAnyMethodDeclaration[]
-  /** Optional lazy method groups loaded on first dispatch of a matching method name. */
-  lazyGroups?: readonly LazyRpcMethodGroup[]
-  /** Pins every call to this scope, for in-process bridges that relay a non-owner caller. */
-  callerScope?: RpcCallerScope
-}
-
-type AdmittedUnaryCall = {
-  request: RpcRequest
-  method: RpcMethod
-  params: unknown
-  caller: OrchestrationEntryCaller | undefined
-}
+import type { DispatcherOptions, AdmittedUnaryCall } from './dispatcher-call-types'
+export type { DispatcherOptions } from './dispatcher-call-types'
 
 export class RpcDispatcher {
   private readonly runtime: OrcaRuntimeService
@@ -59,7 +45,19 @@ export class RpcDispatcher {
     return await this.lazyLoader.loadMethod(methodName)
   }
 
-  async dispatch(request: RpcRequest, options?: RpcDispatchStreamingOptions): Promise<RpcResponse> {
+  async dispatch(input: RpcRequest, options?: RpcDispatchStreamingOptions): Promise<RpcResponse> {
+    const { request, floorMethod, conflict } = resolveFloorRpcRequest(input)
+    if (conflict) {
+      return errorResponse(request.id, this.meta(), 'invalid_argument', conflict)
+    }
+    const response = await this.dispatchRegistered(request, options)
+    return floorMethod ? floorSpelledResponse(floorMethod, response) : response
+  }
+
+  private async dispatchRegistered(
+    request: RpcRequest,
+    options?: RpcDispatchStreamingOptions
+  ): Promise<RpcResponse> {
     const meta = this.meta()
     const pendingAdmission = this.admit(
       request,
@@ -113,10 +111,18 @@ export class RpcDispatcher {
 
   // Transport callbacks must clone or encode synchronously before runtime-owned values change.
   async dispatchStreamingObjects(
-    rawRequest: RpcRequest,
-    reply: (response: RpcResponse) => void,
+    incomingRequest: RpcRequest,
+    rawReply: (response: RpcResponse) => void,
     options?: RpcDispatchStreamingOptions
   ): Promise<void> {
+    const { request: rawRequest, floorMethod, conflict } = resolveFloorRpcRequest(incomingRequest)
+    if (conflict) {
+      rawReply(errorResponse(rawRequest.id, this.meta(), 'invalid_argument', conflict))
+      return
+    }
+    const reply = floorMethod
+      ? (response: RpcResponse) => rawReply(floorSpelledResponse(floorMethod, response))
+      : rawReply
     const meta = this.meta()
     const pendingAdmission = this.admit(
       rawRequest,

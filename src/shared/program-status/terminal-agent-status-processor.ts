@@ -6,7 +6,7 @@ import {
   type ProgramActivityChange
 } from '../agent-status/transport/agent-status-osc'
 import { programStatusActivity } from './activity'
-import { createProgramStatusProjector, type ProgramStatusPayload } from './agent-status-projector'
+import { createProgramStatusFlooror, type ProgramStatusPayload } from './agent-status-projector'
 import type { ProgramStatusFacet } from './facet'
 
 type OffsetPayload = { payload: ParsedAgentStatusPayload; offset: number }
@@ -22,7 +22,7 @@ type ProgramStatusSideEffectScan = {
 export function createProgramStatusSideEffectScanner(): (
   data: string
 ) => ProgramStatusSideEffectScan {
-  const programStatus = createProgramStatusProjector()
+  const programStatus = createProgramStatusFlooror()
   let lastActivity: AgentStatus | null = null
   return (data) => {
     const { payloads, rootChanges, facet } = programStatus.process(data)

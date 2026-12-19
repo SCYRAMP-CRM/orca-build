@@ -108,7 +108,7 @@ const SidebarNav = React.memo(function SidebarNav() {
         onClick={() => openModal('worktree-palette')}
         aria-label={
           botsEnabled
-            ? t('bots.palette.sidebarSearchLabel', 'Search bots, workspaces, and browser tabs')
+            ? t('bots.palette.sidebarSearchLabel', 'Search agents, workspaces, and browser tabs')
             : t(
                 'auto.components.sidebar.SidebarNav.0c3395fd32',
                 'Search worktrees and browser tabs'

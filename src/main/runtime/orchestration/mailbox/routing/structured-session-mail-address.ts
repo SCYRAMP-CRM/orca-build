@@ -98,7 +98,13 @@ export function sessionTabPlaceCheck(
       ? (id: string) => visible.sessionIds.includes(id)
       : () => true
   return (id) =>
-    tabbed(id) ? 'tab' : store.isSessionInBackground?.(id) === true ? 'background' : 'closed'
+    store.isRetiredAgentChat?.(id)
+      ? 'closed'
+      : tabbed(id)
+        ? 'tab'
+        : store.isSessionInBackground?.(id) === true
+          ? 'background'
+          : 'closed'
 }
 
 function sessionTabVisibility(

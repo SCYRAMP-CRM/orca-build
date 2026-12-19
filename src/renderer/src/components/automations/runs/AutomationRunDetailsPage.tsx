@@ -115,7 +115,7 @@ export function AutomationRunDetailsPage({
     savedError === "The bot's turn ended without finishing (failure)."
       ? t(
           'automations.runFailures.botProviderErrorNotSaved',
-          "The bot's turn failed, but this run did not save the provider's error. The original Chat may contain more details."
+          "The agent's turn failed, but this run did not save the provider's error. The original Chat may contain more details."
         )
       : savedError
   // Why: a failed run's reason has its own banner; Output shows only what the agent printed.

@@ -71,9 +71,9 @@ export function buildBotScopeEntries({
       id: '__bot_scope_browse_templates__',
       type: 'bot-scope-action',
       action: 'browse-templates',
-      label: t('bots.templates.browse', 'Browse templates')
+      label: t('bots.templates.browse', 'Browse Agent Templates')
     })
-    return { entries, note: t('bots.palette.noBotsYet', 'No bots yet') }
+    return { entries, note: t('bots.palette.noBotsYet', 'No agents yet') }
   }
   const botSections = visibleExtraSections.filter(
     (section) => section.source.id === BOT_PALETTE_SOURCE_ID
@@ -88,7 +88,7 @@ export function buildBotScopeEntries({
     entries.push(...botEntries)
   } else if (text) {
     // No empty header: the note says why the list is empty, the row below is the way out.
-    note = t('bots.palette.noMatch', 'No bots match "{{text}}"', { text })
+    note = t('bots.palette.noMatch', 'No agents match "{{text}}"', { text })
   }
   if (text) {
     entries.push({

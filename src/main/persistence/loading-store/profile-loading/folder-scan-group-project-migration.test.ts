@@ -6,7 +6,7 @@ import { projectGroupHookTrustKey } from '../../../../shared/workspace-setup/hoo
 import type { FolderScanGroupMigrationState } from './folder-scan-group-project-migration'
 import {
   autoMigrateHookFreeFolderScanGroups,
-  upgradeFolderScanGroupToMultiRepoProject
+  upgradeFolderScanGroupToMultiRepoFloor
 } from './folder-scan-group-project-migration'
 
 const tempDirs: string[] = []
@@ -182,7 +182,7 @@ describe('folder-scan ProjectGroup migration to Multi-Repo Project', () => {
     expect(autoMigrateHookFreeFolderScanGroups(state)).toBe(false)
 
     // Explicit 1-click upgrade converts the hooked group too.
-    const manualUpgrade = upgradeFolderScanGroupToMultiRepoProject(state, 'grp-yaml-hook', {
+    const manualUpgrade = upgradeFolderScanGroupToMultiRepoFloor(state, 'grp-yaml-hook', {
       allowCustomHooks: true
     })
     expect(manualUpgrade.upgraded).toBe(true)

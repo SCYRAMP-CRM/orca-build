@@ -1,4 +1,4 @@
-import type { RepoProjectHostSetupMethod } from '../../../shared/project/project-types'
+import type { RepoFloorHostSetupMethod } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { editorFormatterSchema } from '../../../shared/editor/formatting/editor-formatter'
 import type { GitRemoteIdentity } from '../../../shared/git/remotes/git-remote-identity'
@@ -59,9 +59,9 @@ export function sanitizeGitRemoteIdentity(value: unknown): GitRemoteIdentity | n
     : undefined
 }
 
-export function sanitizeRepoProjectHostSetupMethod(
+export function sanitizeRepoFloorHostSetupMethod(
   value: unknown
-): RepoProjectHostSetupMethod | undefined {
+): RepoFloorHostSetupMethod | undefined {
   return value === 'imported-existing-folder' || value === 'cloned' ? value : undefined
 }
 
@@ -144,7 +144,7 @@ export function sanitizeRepoUpdatesForPersistence<
     }
   }
   if ('projectHostSetupMethod' in sanitized) {
-    const setupMethod = sanitizeRepoProjectHostSetupMethod(sanitized.projectHostSetupMethod)
+    const setupMethod = sanitizeRepoFloorHostSetupMethod(sanitized.projectHostSetupMethod)
     if (setupMethod === undefined) {
       delete sanitized.projectHostSetupMethod
     } else {

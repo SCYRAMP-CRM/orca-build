@@ -34,7 +34,7 @@ vi.mock('../../wsl/discovery/wsl-background-distro-gate', async (importOriginal)
   isWslDistroRunningForBackgroundWork: async () => true
 }))
 
-const { moveProjectsToWslHost } = await import('./wsl-move-driver')
+const { moveFloorsToWslHost } = await import('./wsl-move-driver')
 
 const FOCUS = {
   activeWorktreeId: 'repo-1::\\\\wsl.localhost\\Ubuntu\\home\\u\\p',
@@ -55,7 +55,7 @@ async function runRefusedMove(focus: typeof FOCUS): Promise<WslMoveProgressEvent
       return focus
     }
   } as unknown as WslMoveDriverDeps
-  await moveProjectsToWslHost(deps, { distro: 'Ubuntu' })
+  await moveFloorsToWslHost(deps, { distro: 'Ubuntu' })
   return events
 }
 

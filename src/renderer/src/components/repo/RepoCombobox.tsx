@@ -222,7 +222,7 @@ export default function RepoCombobox({
               ref={setInputNode}
               placeholder={t(
                 'auto.components.repo.RepoCombobox.a0c48f5f29',
-                'Search projects/folders...'
+                'Search floors/folders...'
               )}
               value={query}
               onValueChange={setQuery}
@@ -231,7 +231,7 @@ export default function RepoCombobox({
               <CommandEmpty>
                 {t(
                   'auto.components.repo.RepoCombobox.e7ed739236',
-                  'No projects/folders match your search.'
+                  'No floors/folders match your search.'
                 )}
               </CommandEmpty>
               {filteredRepos.map((repo) => (
@@ -281,8 +281,8 @@ export default function RepoCombobox({
                 <FolderPlus className="size-3.5 text-muted-foreground" />
                 <span>
                   {isAdding
-                    ? t('auto.components.repo.RepoCombobox.116812151a', 'Adding project…')
-                    : t('auto.components.repo.RepoCombobox.b3e15f4525', 'Add project')}
+                    ? t('auto.components.repo.RepoCombobox.116812151a', 'Adding floor…')
+                    : t('auto.components.repo.RepoCombobox.b3e15f4525', 'Add floor')}
                 </span>
               </Button>
             </div>
@@ -301,8 +301,8 @@ export default function RepoCombobox({
           className="size-9 shrink-0 p-0"
           aria-label={
             isAdding
-              ? t('auto.components.repo.RepoCombobox.b4a235e886', 'Adding project')
-              : t('auto.components.repo.RepoCombobox.b3e15f4525', 'Add project')
+              ? t('auto.components.repo.RepoCombobox.b4a235e886', 'Adding floor')
+              : t('auto.components.repo.RepoCombobox.b3e15f4525', 'Add floor')
           }
         >
           <FolderPlus className="size-3.5" />

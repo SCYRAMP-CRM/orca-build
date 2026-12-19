@@ -42,6 +42,6 @@ export function managedOrcadServerName(target: Pick<SshTarget, 'label' | 'owner'
 }
 
 /** Refusal for a new desktop automation on a host whose managed Orca server owns its automations. */
-export function moveProjectToManagedHostFirst(host: string): string {
+export function moveFloorToManagedHostFirst(host: string): string {
   return `Move this project to ${host} first.`
 }

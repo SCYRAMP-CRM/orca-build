@@ -130,14 +130,14 @@ export function createSkillInstallAuthority(
       if (worktree.id !== id) {
         return null
       }
-      const projectRuntime = host.resolveProjectRuntimeForWorktree?.(id)
+      const floorRuntime = host.resolveProjectRuntimeForWorktree?.(id)
       return {
         id,
         path: worktree.path,
-        ...(projectRuntime?.status === 'resolved' &&
-        projectRuntime.runtime?.kind === 'wsl' &&
-        projectRuntime.runtime.distro
-          ? { wslDistro: projectRuntime.runtime.distro }
+        ...(floorRuntime?.status === 'resolved' &&
+        floorRuntime.runtime?.kind === 'wsl' &&
+        floorRuntime.runtime.distro
+          ? { wslDistro: floorRuntime.runtime.distro }
           : {})
       }
     },

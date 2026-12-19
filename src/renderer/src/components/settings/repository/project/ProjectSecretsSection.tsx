@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { ExternalLink, KeyRound, Plus, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
-  Project,
+  Floor,
   ProjectConfig,
-  ProjectUpdateArgs
+  FloorUpdateArgs
 } from '../../../../../../shared/project/project-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { useAppStore } from '@/store/index'
@@ -19,22 +19,16 @@ import {
   SettingsGroupScrollRows
 } from '../../section-layout/SettingsGroup'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import {
-  ProjectSecretBindingDialog,
-  type SecretBindingSaveInput
-} from './ProjectSecretBindingDialog'
-import { ProjectSecretRow } from './ProjectSecretRow'
-import { useProjectSecretsState } from './use-project-secrets-state'
+import { FloorSecretBindingDialog, type SecretBindingSaveInput } from './ProjectSecretBindingDialog'
+import { FloorSecretRow } from './ProjectSecretRow'
+import { useFloorSecretsState } from './use-project-secrets-state'
 
 const SECRETS_DOCS_URL = 'https://orca.dev/docs/model/secrets-and-environment'
 
-type ProjectSecretsSectionProps = {
-  project: Project | null
+type FloorSecretsSectionProps = {
+  project: Floor | null
   yamlHooks: OrcaHooks | null
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   onRequestProviderSetup?: (provider: 'aws' | 'onepassword') => void
   forceVisible?: boolean
 }
@@ -44,18 +38,18 @@ type SecretDialogState =
   | { sessionId: number; mode: 'edit'; name: string }
   | null
 
-export function ProjectSecretsSection({
+export function FloorSecretsSection({
   project,
   yamlHooks,
   updateProject,
   onRequestProviderSetup,
   forceVisible = false
-}: ProjectSecretsSectionProps): React.JSX.Element | null {
+}: FloorSecretsSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const [dialogState, setDialogState] = useState<SecretDialogState>(null)
   const sessionSeqRef = useRef(0)
 
-  const state = useProjectSecretsState(project, yamlHooks)
+  const state = useFloorSecretsState(project, yamlHooks)
   const existingNames = useMemo(
     () => new Set(state.declarations.map((decl) => decl.name)),
     [state.declarations]
@@ -253,7 +247,7 @@ export function ProjectSecretsSection({
           <>
             <SettingsGroupScrollRows rowCount={state.declarations.length} label={sectionTitle}>
               {state.declarations.map((decl) => (
-                <ProjectSecretRow
+                <FloorSecretRow
                   key={decl.name}
                   name={decl.name}
                   summary={bindingByName.get(decl.name)}
@@ -291,7 +285,7 @@ export function ProjectSecretsSection({
       </SettingsGroup>
 
       {dialogState ? (
-        <ProjectSecretBindingDialog
+        <FloorSecretBindingDialog
           key={`${project.id}:${state.activeHostId}:${dialogState.sessionId}`}
           open
           mode={dialogState.mode}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
-import { terminalQuickCommandMatchesWorkspaceProject } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-project-scope'
+import { terminalQuickCommandMatchesWorkspaceFloor } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-project-scope'
 import {
   getTerminalQuickCommandScope,
   isTerminalQuickCommandComplete
@@ -30,7 +30,7 @@ export function useVisibleTerminalQuickCommandHosts(
           repoCommands: commands.filter(
             (command) =>
               getTerminalQuickCommandScope(command).type === 'repo' &&
-              terminalQuickCommandMatchesWorkspaceProject(command, {
+              terminalQuickCommandMatchesWorkspaceFloor(command, {
                 commandHostId: host.hostId,
                 projectHostSetups: projection.setups,
                 targetHostId: executionHostId,

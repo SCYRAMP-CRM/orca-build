@@ -23,7 +23,7 @@ export const getTerminalAdvancedSearchEntries = createLocalizedCatalog(() => [
     title: translate('settings.terminal.limit.label', 'Maximum running terminals'),
     description: translate(
       'settings.terminal.limit.description',
-      'Limits your running terminals across projects on this host.'
+      'Limits your running terminals across floors on this host.'
     ),
     keywords: getTerminalLimitSearchKeywords()
   },

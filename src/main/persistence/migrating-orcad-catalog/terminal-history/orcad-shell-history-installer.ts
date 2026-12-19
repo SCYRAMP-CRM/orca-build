@@ -251,8 +251,8 @@ function catalogOwnsWorktree(catalog: ShellHistoryCatalog, worktreeId: string): 
   if (!parsed?.repoId || !parsed.worktreePath) {
     return false
   }
-  const projectGroupId = projectGroupIdFromRepoId(parsed.repoId)
-  return projectGroupId
-    ? catalog.projectGroups.some((group) => group.id === projectGroupId)
+  const floorGroupId = projectGroupIdFromRepoId(parsed.repoId)
+  return floorGroupId
+    ? catalog.projectGroups.some((group) => group.id === floorGroupId)
     : catalog.repositories.some((repo) => repo.id === parsed.repoId)
 }

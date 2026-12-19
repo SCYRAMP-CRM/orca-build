@@ -6,7 +6,13 @@ export const AGENT_SESSION_PHONE_DELETE_RUNTIME_CAPABILITY =
 
 /** `workers`: the chat is a worker an orchestration still waits on; `group`: a group room member's
  *  chat, which the room still uses; `home`: a managed agent's live Home Chat. */
-export type OrcaChatDeleteRefusal = 'workers' | 'group' | 'home' | 'not-found' | 'unavailable'
+export type OrcaChatDeleteRefusal =
+  | 'workers'
+  | 'group'
+  | 'home'
+  | 'merged'
+  | 'not-found'
+  | 'unavailable'
 
 export type ChatDeleteSettings = {
   /** Why: a deleted chat never comes back; keep this skip separate from other deletions. */
@@ -33,6 +39,9 @@ export function orcaChatDeleteRefusalText(
   }
   if (reason === 'home') {
     return t('chats.delete.home', "A managed agent's Home Chat can't be deleted")
+  }
+  if (reason === 'merged') {
+    return t('chats.delete.merged', 'This chat is part of a merge. Its history is preserved.')
   }
   // A reason from a newer host falls back to the plain failure.
   return reason === 'workers'

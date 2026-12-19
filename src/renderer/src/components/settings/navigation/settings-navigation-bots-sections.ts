@@ -23,7 +23,7 @@ export function buildBotsPageSettingsSections({
   return [
     {
       id: BOTS_SETTINGS_SECTION_ID,
-      title: translate('settings.bots.title', 'Bots'),
+      title: translate('settings.bots.title', 'Agents'),
       description: translate(
         'settings.bots.description',
         'Your AI teammate with a name, memory and automations.'
@@ -31,7 +31,7 @@ export function buildBotsPageSettingsSections({
       icon: BotIcon,
       searchEntries: [
         {
-          title: translate('settings.bots.title', 'Bots'),
+          title: translate('settings.bots.title', 'Agents'),
           keywords: [translate('settings.bots.connectors', 'Connectors')]
         },
         getWorkspaceCleanupSettingsSearchParts().botWorkspaces

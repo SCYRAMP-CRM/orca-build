@@ -23,11 +23,11 @@ export function checksPanelHostedReviewAsyncResultKey(
   branch: string,
   provider: string,
   reviewNumber: number | null,
-  project?: GitLabProjectRef | null,
+  floor?: GitLabProjectRef | null,
   headSha?: string | null
 ): string {
-  const projectKey = project ? `${project.host}/${project.path}` : 'none'
-  return `${repoId}::${branch}::${provider}::${projectKey}::${reviewNumber ?? 'none'}::${
+  const floorKey = floor ? `${floor.host}/${floor.path}` : 'none'
+  return `${repoId}::${branch}::${provider}::${floorKey}::${reviewNumber ?? 'none'}::${
     headSha ?? 'none'
   }`
 }

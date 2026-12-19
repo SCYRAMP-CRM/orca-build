@@ -1,4 +1,4 @@
-import type { ProjectExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../../shared/execution-host/project-execution-runtime'
 import { terminalSpawnRepairRefusal } from '../../../../../../shared/execution-host/project-runtime-terminal-refusal'
 import {
   createWslDistroNotFoundDetector,
@@ -6,17 +6,17 @@ import {
 } from '../../../../../../shared/terminal/pty/lifecycle/wsl-distro-not-found-output'
 import { confirmUnregisteredWslDistro } from '@/runtime/hosts/wsl/wsl-distro-unregistered'
 
-function wslRuntimeOf(projectRuntime: ProjectExecutionRuntimeResolution | undefined) {
-  return projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl'
-    ? projectRuntime.runtime
+function wslRuntimeOf(floorRuntime: FloorExecutionRuntimeResolution | undefined) {
+  return floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl'
+    ? floorRuntime.runtime
     : null
 }
 
 /** Only a WSL-runtime pane can meet the refusal, so only it keeps its output's head. */
 export function createPaneWslDistroNotFoundDetector(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  floorRuntime: FloorExecutionRuntimeResolution | undefined
 ): WslDistroNotFoundDetector | undefined {
-  return wslRuntimeOf(projectRuntime) ? createWslDistroNotFoundDetector() : undefined
+  return wslRuntimeOf(floorRuntime) ? createWslDistroNotFoundDetector() : undefined
 }
 
 export type PaneWslDistroNotFoundExit = {
@@ -25,7 +25,7 @@ export type PaneWslDistroNotFoundExit = {
   freshLocalSpawn: boolean
   /** Typed input means the output may be a command the user ran, such as `wsl -d typo`. */
   inputAttempted: boolean
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  projectRuntime: FloorExecutionRuntimeResolution | undefined
   detector: WslDistroNotFoundDetector | undefined
   reportError: (message: string) => void
   confirmUnregistered?: (distro: string) => Promise<boolean>

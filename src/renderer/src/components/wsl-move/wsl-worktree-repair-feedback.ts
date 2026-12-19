@@ -91,12 +91,12 @@ export function wslWorktreeRepairBlockedMessage(
   return result.createdBy === 'git-for-windows'
     ? t(
         'wslMove.repair.blockedWindowsGit',
-        'Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the project with Git for Windows; for any other, check git worktree list there. Then choose Repair again.',
+        'Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the floor with Git for Windows; for any other, check git worktree list there. Then choose Repair again.',
         { list }
       )
     : t(
         'wslMove.repair.blockedWslGit',
-        'Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the project from WSL; for any other, check git worktree list there. Then choose Repair again.',
+        'Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the floor from WSL; for any other, check git worktree list there. Then choose Repair again.',
         { list }
       )
 }

@@ -41,20 +41,24 @@ export function botDefaultPermissionTooltip({
     return hostLabel
       ? t(
           'settings.bots.permissionDefaultTooltipFallbackOnHost',
-          'From Settings → Agents on {{host}}. {{agent}} has no {{configured}}, so it starts in {{mode}}.',
+          'From Settings → Provider engines on {{host}}. {{agent}} has no {{configured}}, so it starts in {{mode}}.',
           { host: hostLabel, agent: agentName, configured, mode: resolvedLabel }
         )
       : t(
           'settings.bots.permissionDefaultTooltipFallback',
-          'From Settings → Agents. {{agent}} has no {{configured}}, so it starts in {{mode}}.',
+          'From Settings → Provider engines. {{agent}} has no {{configured}}, so it starts in {{mode}}.',
           { agent: agentName, configured, mode: resolvedLabel }
         )
   }
   return hostLabel
-    ? t('settings.bots.permissionDefaultTooltipOnHost', 'From Settings → Agents on {{host}}', {
-        host: hostLabel
-      })
-    : t('settings.bots.permissionDefaultTooltip', 'From Settings → Agents')
+    ? t(
+        'settings.bots.permissionDefaultTooltipOnHost',
+        'From Settings → Provider engines on {{host}}',
+        {
+          host: hostLabel
+        }
+      )
+    : t('settings.bots.permissionDefaultTooltip', 'From Settings → Provider engines')
 }
 
 export function botDefaultPermissionOfflineLabel(hostName: string, t: Translate): string {

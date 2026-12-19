@@ -1,12 +1,12 @@
 import { useSupportedGroupHookSettings } from '@/components/settings/repository/hooks/use-supported-group-hook-settings'
-import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import type { GeneralSubPage } from '../general/general-sub-pages'
 import type { McpServerSubPage } from '../mcp-servers/mcp-server-sub-page'
-import type { ProjectSettingsSubpage } from '../repository/project/ProjectSettingsHub'
+import type { FloorSettingsSubpage } from '../repository/project/ProjectSettingsHub'
 import { useCallback, useMemo, useState } from 'react'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/app-lifecycle/appearance/app-font-family'
 import { useAppStore } from '../../../store/index'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
@@ -25,7 +25,7 @@ import {
   useInstalledAgentSkill,
   useInstalledAgentSkillNames
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { useLinearProviderConnected } from '@/lib/work-items/linear/useLinearProviderConnected'
 import { useSkillFreshness } from '@/hooks/skills/freshness/useSkillFreshness'
 import {
@@ -40,8 +40,8 @@ import { useOptInOnlyExperimentRows } from '../advanced/use-opt-in-only-experime
 import {
   buildRepoIdToHostSelection,
   buildRepoIdToRepresentative,
-  buildSettingsProjectList,
-  removeSettingsProjectFromAllHosts
+  buildSettingsFloorList,
+  removeSettingsFloorFromAllHosts
 } from '../navigation/settings-project-list'
 import { resolveSettingsHostScope } from '../host-scope/settings-host-scope'
 import { useSettingsHostNavigation } from '../host-scope/use-settings-host-navigation'
@@ -64,16 +64,16 @@ export function useSettingsStoreModel() {
   const fetchKeybindings = useAppStore((s) => s.fetchKeybindings)
   const closeSettingsPage = useAppStore((s) => s.closeSettingsPage)
   const repos = useUserManagedRepos()
-  const projects = useAppStore((s) => s.projects)
-  const projectHostSetups = useAppStore((s) => s.projectHostSetups)
-  const updateProject = useAppStore((s) => s.updateProject)
+  const floors = useAppStore((s) => s.projects)
+  const floorHostSetups = useAppStore((s) => s.projectHostSetups)
+  const updateFloor = useAppStore((s) => s.updateProject)
   const updateRepo = useAppStore((s) => s.updateRepo)
-  const removeProject = useAppStore((s) => s.removeProject)
+  const removeFloor = useAppStore((s) => s.removeProject)
   const settingsNavigationTarget = useAppStore((s) => s.settingsNavigationTarget)
   const clearSettingsTarget = useAppStore((s) => s.clearSettingsTarget)
-  const settingsProjectHostSelection = useAppStore((s) => s.settingsProjectHostSelection)
-  const settingsProjectSetupSelection = useAppStore((s) => s.settingsProjectSetupSelection)
-  const setSettingsProjectHostSelection = useAppStore((s) => s.setSettingsProjectHostSelection)
+  const settingsFloorHostSelection = useAppStore((s) => s.settingsProjectHostSelection)
+  const settingsFloorSetupSelection = useAppStore((s) => s.settingsProjectSetupSelection)
+  const setSettingsFloorHostSelection = useAppStore((s) => s.setSettingsProjectHostSelection)
   const settingsSearchQuery = useAppStore((s) => s.settingsSearchQuery)
   const setSettingsSearchQuery = useAppStore((s) => s.setSettingsSearchQuery)
   const modelStates = useAppStore((s) => s.modelStates)
@@ -82,11 +82,11 @@ export function useSettingsStoreModel() {
   const runtimeEnvironmentCatalogHydrated = useAppStore((s) => s.runtimeEnvironmentCatalogHydrated)
 
   const projectHostSetupProjection = useProjectHostSetupProjection()
-  const groupingSettings = getProjectGroupingSettings(settings)
+  const groupingSettings = getFloorGroupingSettings(settings)
   // Use navigation’s grouping inputs so pane and navigation lists agree.
-  const settingsProjectList = useMemo(
+  const settingsFloorList = useMemo(
     () =>
-      buildSettingsProjectList(repos, {
+      buildSettingsFloorList(repos, {
         projects: projectHostSetupProjection.projects,
         projectHostSetups: projectHostSetupProjection.setups,
         groupingSettings
@@ -94,17 +94,17 @@ export function useSettingsStoreModel() {
     [repos, projectHostSetupProjection, groupingSettings]
   )
   const repoIdToRepresentative = useMemo(
-    () => buildRepoIdToRepresentative(settingsProjectList),
-    [settingsProjectList]
+    () => buildRepoIdToRepresentative(settingsFloorList),
+    [settingsFloorList]
   )
   // Deep links must choose the repo’s host before host-specific anchors render.
   const repoIdToHostSelection = useMemo(
-    () => buildRepoIdToHostSelection(settingsProjectList),
-    [settingsProjectList]
+    () => buildRepoIdToHostSelection(settingsFloorList),
+    [settingsFloorList]
   )
   // Remove the entry’s setups on every host; split clones own separate entries.
-  const removeProjectAllHosts = useCallback(
-    async (setups: readonly ProjectHostSetup[]): Promise<void> => {
+  const removeFloorAllHosts = useCallback(
+    async (setups: readonly FloorHostSetup[]): Promise<void> => {
       // Block dirty removals because this confirmation cannot list files and leaves folders on disk.
       const targets = projectRemovalTargets(
         useAppStore.getState(),
@@ -112,10 +112,10 @@ export function useSettingsStoreModel() {
       )
       const name = setups[0]?.displayName ?? ''
       if (!blockRemovalForUnsavedFiles(useAppStore.getState, targets, name)) {
-        await removeSettingsProjectFromAllHosts(setups, removeProject)
+        await removeSettingsFloorFromAllHosts(setups, removeFloor)
       }
     },
-    [removeProject]
+    [removeFloor]
   )
 
   const [repoHooksMap, setRepoHooksMap] = useState<
@@ -128,7 +128,7 @@ export function useSettingsStoreModel() {
   const showDesktopOnlySettings = !isWebClient
   // Match navigation’s gate so the Linear entry and pane appear together.
   const linearConnected = useLinearProviderConnected()
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   const orchestrationSkill = useInstalledAgentSkill(ORCHESTRATION_SKILL_NAME, {
     discoveryTarget: activeSkillRuntime.discoveryTarget,
     sourceKinds: GLOBAL_AGENT_SKILL_SOURCE_KINDS
@@ -167,7 +167,7 @@ export function useSettingsStoreModel() {
   const [activeSectionId, setActiveSectionId] = useState('general')
   const [generalSubPage, setGeneralSubPage] = useState<GeneralSubPage | null>(null)
   const [mcpServerSubPage, setMcpServerSubPage] = useState<McpServerSubPage | null>(null)
-  const [projectSubPage, setProjectSubPage] = useState<ProjectSettingsSubpage | null>(null)
+  const [floorSubPage, setFloorSubPage] = useState<FloorSettingsSubpage | null>(null)
   const [mountedSectionIds, setMountedSectionIds] = useState<Set<string>>(
     getInitialMountedSectionIds
   )
@@ -222,8 +222,8 @@ export function useSettingsStoreModel() {
     setGeneralSubPage,
     mcpServerSubPage,
     setMcpServerSubPage,
-    projectSubPage,
-    setProjectSubPage,
+    projectSubPage: floorSubPage,
+    setProjectSubPage: setFloorSubPage,
     settings,
     keybindings,
     updateSettings,
@@ -233,23 +233,23 @@ export function useSettingsStoreModel() {
     fetchKeybindings,
     closeSettingsPage,
     repos,
-    projects,
-    projectHostSetups,
-    updateProject,
+    projects: floors,
+    projectHostSetups: floorHostSetups,
+    updateProject: updateFloor,
     updateRepo,
     settingsNavigationTarget,
     clearSettingsTarget,
-    settingsProjectHostSelection,
-    settingsProjectSetupSelection,
-    setSettingsProjectHostSelection,
+    settingsProjectHostSelection: settingsFloorHostSelection,
+    settingsProjectSetupSelection: settingsFloorSetupSelection,
+    setSettingsProjectHostSelection: setSettingsFloorHostSelection,
     settingsSearchQuery,
     setSettingsSearchQuery,
     modelStates,
     refreshModelStates,
-    settingsProjectList,
+    settingsProjectList: settingsFloorList,
     repoIdToRepresentative,
     repoIdToHostSelection,
-    removeProjectAllHosts,
+    removeProjectAllHosts: removeFloorAllHosts,
     repoHooksMap,
     setRepoHooksMap,
     systemPrefersDark,

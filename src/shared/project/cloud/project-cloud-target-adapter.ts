@@ -1,5 +1,5 @@
-import type { Project, ProjectMember, ProjectSecretDeclaration } from '../project-types'
-import type { ProjectCloudMachineSize, ProjectCloudTarget } from './project-cloud-target-types'
+import type { Floor, ProjectMember, ProjectSecretDeclaration } from '../project-types'
+import type { FloorCloudMachineSize, FloorCloudTarget } from './project-cloud-target-types'
 
 export type LegacyCloudEnvironmentInput = {
   id: string
@@ -11,17 +11,17 @@ export type LegacyCloudEnvironmentInput = {
   }[]
   installScript?: string
   envVarNames?: readonly string[]
-  machineSize?: ProjectCloudMachineSize
+  machineSize?: FloorCloudMachineSize
   activeBuildId?: string
   githubInstallationId?: string
 }
 
-export type LegacyCloudApiProjectInput = {
+export type LegacyCloudApiFloorInput = {
   id: string
   name: string
   repoUrl: string
   defaultRef?: string
-  machineSize?: ProjectCloudMachineSize
+  machineSize?: FloorCloudMachineSize
   region?: string
   buildId?: string
 }
@@ -33,11 +33,11 @@ function repoNameFromUrl(url: string): string {
 }
 
 /** Losslessly collapse a legacy Cloud environment and/or CloudApiProject into one unified Project. */
-export function unifyLegacyCloudProject(args: {
+export function unifyLegacyCloudFloor(args: {
   environment?: LegacyCloudEnvironmentInput
-  apiProject?: LegacyCloudApiProjectInput
+  apiProject?: LegacyCloudApiFloorInput
   now?: number
-}): Project {
+}): Floor {
   const now = args.now ?? Date.now()
   const env = args.environment
   const api = args.apiProject
@@ -84,7 +84,7 @@ export function unifyLegacyCloudProject(args: {
     ...new Set((env?.envVarNames ?? []).map((name) => name.trim()).filter(Boolean))
   ].map((name) => ({ name, required: true, stage: 'both' }))
 
-  const cloudTarget: ProjectCloudTarget = {
+  const cloudTarget: FloorCloudTarget = {
     machineSize: api?.machineSize ?? env?.machineSize ?? 'standard',
     ...(api?.region ? { region: api.region } : {}),
     ...(api?.buildId || env?.activeBuildId
@@ -112,14 +112,14 @@ export function unifyLegacyCloudProject(args: {
 
 /** Resolve the strict, fail-closed execution policy for a Cloud Bot bound to a Project.
  * Excludes ambient org/personal secrets; only explicitly granted declared secret names pass. */
-export function resolveCloudBotProjectPolicy(args: {
-  project: Project
+export function resolveCloudBotFloorPolicy(args: {
+  project: Floor
   botSecretGrants?: readonly string[]
 }): {
   primaryRepos: readonly ProjectMember[]
   allowedSecretNames: readonly string[]
   activeBuildId?: string
-  machineSize: ProjectCloudMachineSize
+  machineSize: FloorCloudMachineSize
 } {
   const members = args.project.members ?? []
   const declared = new Set((args.project.config?.secretDeclarations ?? []).map((decl) => decl.name))
@@ -137,7 +137,7 @@ export function resolveCloudBotProjectPolicy(args: {
 }
 
 /** Resolve snapshot build policy: only `build` and `both` stage secrets may enter image/snapshot builds. */
-export function resolveCloudSnapshotBuildPolicy(args: { project: Project }): {
+export function resolveCloudSnapshotBuildPolicy(args: { project: Floor }): {
   initializeScript: string | null
   allowedBuildSecretNames: readonly string[]
   primaryRepos: readonly ProjectMember[]

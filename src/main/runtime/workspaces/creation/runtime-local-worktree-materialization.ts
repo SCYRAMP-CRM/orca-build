@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import type { LocalGitExecOptions } from '../../../git/refs/resolution/repo-default-base-ref'
 import { randomUUID } from 'node:crypto'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { getProjectHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
+import { getFloorHostSetupWorktreeMeta } from '../../../../shared/project/host-setup/project-host-setup-lookup'
 import type { GitWorktreeInfo, GitPushTarget, Worktree } from '../../../../shared/worktree/types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { CreateWorktreeArgs } from '../../../../shared/worktree/create-types'
@@ -28,7 +28,7 @@ import { removeWorktree } from '../../../git/worktrees/removal/worktree-removal'
 import {
   cleanupCompanionMembersForWorktree,
   materializeCompanionMembersForWorktree,
-  type ProjectMultiMemberWorktreePlan
+  type FloorMultiMemberWorktreePlan
 } from '../task-folder/project-worktree-companion-members'
 
 export async function materializeRuntimeLocalWorktree<T>(args: {
@@ -49,7 +49,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
   effectiveSanitizedName: string
   effectiveCreatedWithAgent?: TuiAgent
   localWorktreeGitOptions: LocalGitExecOptions
-  multiMemberPlan?: ProjectMultiMemberWorktreePlan | null
+  multiMemberPlan?: FloorMultiMemberWorktreePlan | null
   taskFolderRootPath?: string
   onMetadataPersisted: (worktree: Worktree) => T
   timing: WorktreeCreateTimingRecorder
@@ -110,7 +110,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     meta = timing.timeSync('persist_metadata', () =>
       store.setWorktreeMeta(hostWorktreeTargetForRepo(worktreeId, repo), {
         instanceId: randomUUID(),
-        ...getProjectHostSetupWorktreeMeta(store.getProjectHostSetups?.() ?? [], repo),
+        ...getFloorHostSetupWorktreeMeta(store.getProjectHostSetups?.() ?? [], repo),
         ...(materializedTaskFolder
           ? {
               taskFolderId: materializedTaskFolder.taskFolderId,

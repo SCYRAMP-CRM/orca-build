@@ -197,7 +197,7 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
 
 export function settingsForActiveVisibilityOwner(settings: GlobalSettings): GlobalSettings {
   const environment = requireActiveEnvironmentOrNull()
-  const ownedSettings = chatSettings.project(settingsForZcodePlanSiteOwner(settings, environment))
+  const ownedSettings = chatSettings.floor(settingsForZcodePlanSiteOwner(settings, environment))
   if (!environment) {
     return ownedSettings
   }

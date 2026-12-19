@@ -4,17 +4,17 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../shared/execution-host/execution-host'
-import { resolveProjectExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { isWslDriveLegacyGitRepo } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { getRepoIdFromWorktreeId, splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 
-export type ProjectRuntimeGitRouterStore = {
+export type FloorRuntimeGitRouterStore = {
   getRepos: () => Repo[]
-  getProjects: () => Project[]
+  getProjects: () => Floor[]
   getSettings: () => Partial<
     Pick<
       GlobalSettings,
@@ -27,13 +27,13 @@ export type ProjectRuntimeGitRouterStore = {
 /** `legacy`: a pre-rollout repo left on its split, so host Git here is by design. */
 export type Route = { root: string; wslDistro: string | undefined; legacy?: boolean }
 
-export function buildProjectRuntimeGitRoutes(store: ProjectRuntimeGitRouterStore): Route[] {
-  const ownerByRepoId = new Map<string, Project>()
-  for (const project of store.getProjects()) {
-    for (const repoId of project.sourceRepoIds) {
+export function buildFloorRuntimeGitRoutes(store: FloorRuntimeGitRouterStore): Route[] {
+  const ownerByRepoId = new Map<string, Floor>()
+  for (const floor of store.getProjects()) {
+    for (const repoId of floor.sourceRepoIds) {
       // First owner wins.
       if (!ownerByRepoId.has(repoId)) {
-        ownerByRepoId.set(repoId, project)
+        ownerByRepoId.set(repoId, floor)
       }
     }
   }
@@ -82,17 +82,17 @@ export function buildProjectRuntimeGitRoutes(store: ProjectRuntimeGitRouterStore
  */
 function wslGitDistro(
   repo: Repo,
-  ownerByRepoId: ReadonlyMap<string, Project>,
+  ownerByRepoId: ReadonlyMap<string, Floor>,
   globalWindowsRuntimeDefault: unknown
 ): string | undefined {
   if (isFolderRepo(repo)) {
     return undefined
   }
-  const project = ownerByRepoId.get(repo.id)
-  const resolution = resolveProjectExecutionRuntime({
+  const floor = ownerByRepoId.get(repo.id)
+  const resolution = resolveFloorExecutionRuntime({
     appPlatform: 'win32',
-    projectId: project?.id ?? repo.id,
-    projectRuntimePreference: project?.localWindowsRuntimePreference,
+    projectId: floor?.id ?? repo.id,
+    projectRuntimePreference: floor?.localWindowsRuntimePreference,
     globalWindowsRuntimeDefault
   })
   return resolution.status === 'resolved' &&

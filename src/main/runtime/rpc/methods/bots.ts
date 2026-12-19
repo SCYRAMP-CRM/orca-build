@@ -9,7 +9,7 @@ import {
   BotDelete,
   BotRoster,
   BotSessionStart,
-  BotSkillProjectsScan,
+  BotSkillFloorsScan,
   BotUpdate,
   type BotChatResetParams
 } from '../../../../shared/rpc-contract/bots-params'
@@ -38,7 +38,7 @@ import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/
 import { namedOrCallerBot } from './bots-caller-bot'
 import { deleteBotHandler } from './bots-delete-cleanup'
 import { defineMethod, type RpcContext, notShared } from '../core'
-import { botSkillProjectViews } from '../../../bots/bot-skill-projects'
+import { botSkillFloorViews } from '../../../bots/bot-skill-projects'
 import { botOwnSkillsView } from '../../../bots/bot-own-skills'
 import { botHomeFolder } from '../../../bots/bot-home'
 import { itemsSeenForViewer, itemsViewerOf } from './bots-items-owner-person'
@@ -194,16 +194,16 @@ export const BOT_METHODS = [
   defineMethod({
     name: 'bots.skillProjects.scan',
     ...notShared('workspace'),
-    params: BotSkillProjectsScan,
+    params: BotSkillFloorsScan,
     handler: async (params, { runtime }) => {
       const bot = params.botId
         ? runtime.bots.list().find((entry) => entry.id === params.botId)
         : undefined
-      const [projects, own] = await Promise.all([
-        botSkillProjectViews(params.repoIds, runtime.listRepos()),
+      const [floors, own] = await Promise.all([
+        botSkillFloorViews(params.repoIds, runtime.listRepos()),
         bot ? botOwnSkillsView(botHomeFolder(bot)) : undefined
       ])
-      return own ? { projects, own } : { projects }
+      return own ? { projects: floors, own } : { projects: floors }
     }
   }),
   defineMethod({

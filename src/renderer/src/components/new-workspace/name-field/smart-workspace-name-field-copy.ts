@@ -57,7 +57,7 @@ export function getSmartWorkspaceNameFieldCopy(
         'auto.components.new.workspace.SmartWorkspaceNameField.switchTaskSourceTitle',
         'Switch task source?'
       )
-    : t('auto.components.new.workspace.SmartWorkspaceNameField.4bd98f1091', 'Switch project?')
+    : t('auto.components.new.workspace.SmartWorkspaceNameField.4bd98f1091', 'Switch floor?')
   const formatCrossRepoSwitchDescription = (repoSlug: string): string =>
     crossRepoSwitchIsTaskSource
       ? t(
@@ -67,7 +67,7 @@ export function getSmartWorkspaceNameFieldCopy(
         )
       : t(
           'auto.components.new.workspace.SmartWorkspaceNameField.crossRepoDifferentProject',
-          'The GitHub URL points to {{repo}}, which is different from the selected project.',
+          'The GitHub URL points to {{repo}}, which is different from the selected floor.',
           { repo: repoSlug }
         )
   const crossRepoSwitchFallbackLabel = crossRepoSwitchIsTaskSource
@@ -75,7 +75,7 @@ export function getSmartWorkspaceNameFieldCopy(
         'auto.components.new.workspace.SmartWorkspaceNameField.currentTaskSource',
         'current task source'
       )
-    : t('auto.components.new.workspace.SmartWorkspaceNameField.fda67f0b61', 'current project')
+    : t('auto.components.new.workspace.SmartWorkspaceNameField.fda67f0b61', 'current floor')
   const placeholder = disabled
     ? (disabledPlaceholder ??
       t('auto.components.new.workspace.SmartWorkspaceNameField.unavailable', 'Unavailable'))

@@ -33,7 +33,7 @@ function getRepoLabel(repo: Pick<Repo, 'displayName' | 'path'>): string {
   return repo.displayName || repo.path
 }
 
-export function getQuickCommandProjectScopeRepoId(
+export function getQuickCommandFloorScopeRepoId(
   repos: readonly Pick<Repo, 'id'>[],
   lastRepoScopeId: string | null
 ): string | null {
@@ -69,7 +69,7 @@ export function TerminalQuickCommandScopeField({
               setDraft((current) => ({ ...current, scope: { type: 'global' } }))
             }
             if (value === 'repo' && selectedScope.type !== 'repo') {
-              const repoId = getQuickCommandProjectScopeRepoId(repos, lastRepoScopeId)
+              const repoId = getQuickCommandFloorScopeRepoId(repos, lastRepoScopeId)
               if (!repoId) {
                 return
               }
@@ -97,7 +97,7 @@ export function TerminalQuickCommandScopeField({
           >
             {t(
               'auto.components.terminal.quick.commands.TerminalQuickCommandScopeField.3834d24243',
-              'Project'
+              'Floor'
             )}
           </ToggleGroupItem>
         </ToggleGroup>
@@ -117,11 +117,11 @@ export function TerminalQuickCommandScopeField({
                     selectedRepoMissing
                       ? t(
                           'auto.components.terminal.quick.commands.TerminalQuickCommandScopeField.2264edd5d3',
-                          'Project not in list'
+                          'Floor not in list'
                         )
                       : t(
                           'auto.components.terminal.quick.commands.TerminalQuickCommandScopeField.2496523a6f',
-                          'Choose project'
+                          'Choose floor'
                         )
                   }
                 />
@@ -143,7 +143,7 @@ export function TerminalQuickCommandScopeField({
               <p className="max-w-48 text-xs text-muted-foreground">
                 {t(
                   'auto.components.terminal.quick.commands.TerminalQuickCommandScopeField.2db6edede7',
-                  'Saving keeps the existing project scope unless you choose another.'
+                  'Saving keeps the existing floor scope unless you choose another.'
                 )}
               </p>
             ) : null}

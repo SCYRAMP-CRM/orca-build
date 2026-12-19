@@ -61,7 +61,7 @@ export function AgentDashboardToolbar({
 }: AgentDashboardToolbarProps): React.JSX.Element {
   const t = useTranslate()
   const isMac = navigator.userAgent.includes('Mac')
-  const projects = useMemo(
+  const floors = useMemo(
     () => projectOptions(cards, filterOptions?.projects),
     [cards, filterOptions?.projects]
   )
@@ -71,7 +71,7 @@ export function AgentDashboardToolbar({
   )
   const reviewCounts = useMemo(() => reviewCountsByState(cards), [cards])
   const activeCount = activeDashboardFilterCount(filters)
-  const toggleProject = (id: string): void =>
+  const toggleFloor = (id: string): void =>
     onFiltersChange({ ...filters, projects: toggleDashboardFilter(filters.projects, id) })
   const toggleStatus = (id: string): void =>
     onFiltersChange({
@@ -102,7 +102,7 @@ export function AgentDashboardToolbar({
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder={t(
               'dashboardPopout.search.placeholder',
-              'Search worktree, project, or agent…'
+              'Search worktree, floor, or agent…'
             )}
             aria-label={t('dashboardPopout.search.label', 'Search agents')}
             className="h-7 bg-muted/55 pr-16 pl-7 text-xs"
@@ -156,14 +156,12 @@ export function AgentDashboardToolbar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64" sideOffset={6}>
-              <DropdownMenuLabel>
-                {t('dashboardPopout.filters.project', 'Project')}
-              </DropdownMenuLabel>
-              {projects.map((option) => (
+              <DropdownMenuLabel>{t('dashboardPopout.filters.project', 'Floor')}</DropdownMenuLabel>
+              {floors.map((option) => (
                 <DropdownMenuCheckboxItem
                   key={option.id}
                   checked={filters.projects.includes(option.id)}
-                  onCheckedChange={() => toggleProject(option.id)}
+                  onCheckedChange={() => toggleFloor(option.id)}
                   onSelect={(event) => event.preventDefault()}
                 >
                   <span className="truncate">{option.label}</span>
@@ -227,10 +225,10 @@ export function AgentDashboardToolbar({
       {!filterControl && activeCount > 0 ? (
         <AgentDashboardFilterChips
           filters={filters}
-          projects={projects}
+          projects={floors}
           statuses={statuses}
           reviewLabel={reviewLabel}
-          onProjectToggle={toggleProject}
+          onProjectToggle={toggleFloor}
           onStatusToggle={toggleStatus}
           onReviewToggle={toggleReview}
           onClear={clearFilters}

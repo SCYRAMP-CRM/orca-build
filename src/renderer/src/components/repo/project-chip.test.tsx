@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { ProjectChip } from './project-chip'
+import { FloorChip } from './project-chip'
 import { RepoMark } from './RepoMark'
 
 afterEach(cleanup)
@@ -24,7 +24,7 @@ it('shows the same default mark as the project header for a project without an i
 
   for (const repo of repos) {
     const header = render(<RepoMark repo={repo} />).container
-    const chip = render(<ProjectChip repo={repo} />).container
+    const chip = render(<FloorChip repo={repo} />).container
     const headerLetters = header.querySelector('[style*="--mark-bg-light"]')
     const chipLetters = chip.querySelector('[style*="--mark-bg-light"]')
     expect(headerLetters).not.toBeNull()

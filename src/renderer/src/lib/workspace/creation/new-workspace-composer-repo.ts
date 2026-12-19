@@ -3,13 +3,13 @@ import {
   isRuntimeOwnedSshTargetId,
   parseExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
+import { getFloorIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   isEphemeralVmRuntimeEnvironment,
   type PublicKnownRuntimeEnvironment
 } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { isRepoHiddenFromProjects } from '../../../../../shared/project/catalog/hidden-projects'
+import { isRepoHiddenFromFloors } from '../../../../../shared/project/catalog/hidden-projects'
 
 type RuntimeEnvironmentSource = Pick<PublicKnownRuntimeEnvironment, 'id' | 'source'>
 
@@ -43,10 +43,10 @@ export function resolveComposerActiveRepoId(
   if (!activeRepo || !isPerWorkspaceRuntimeRepo(activeRepo, runtimeEnvironments)) {
     return activeRepoId
   }
-  const projectKey = getProjectIdentityKey(activeRepo)
+  const floorKey = getFloorIdentityKey(activeRepo)
   const sibling = eligibleRepos.find(
     (repo) =>
-      getProjectIdentityKey(repo) === projectKey &&
+      getFloorIdentityKey(repo) === floorKey &&
       !isPerWorkspaceRuntimeRepo(repo, runtimeEnvironments)
   )
   return sibling?.id ?? activeRepoId
@@ -61,7 +61,7 @@ export function resolveComposerSeedRepoId(
 ): string | null {
   const everyLoadedCopyHidden = (id: string | null | undefined): boolean => {
     const rows = repos.filter((repo) => repo.id === id)
-    return rows.length > 0 && rows.every(isRepoHiddenFromProjects)
+    return rows.length > 0 && rows.every(isRepoHiddenFromFloors)
   }
   if (everyLoadedCopyHidden(activeRepoId)) {
     return null
@@ -69,7 +69,7 @@ export function resolveComposerSeedRepoId(
   // A per-workspace runtime repo remaps to a sibling checkout; that sibling must be listed too.
   const seed = resolveComposerActiveRepoId(
     repos,
-    eligibleRepos.filter((repo) => !isRepoHiddenFromProjects(repo)),
+    eligibleRepos.filter((repo) => !isRepoHiddenFromFloors(repo)),
     activeRepoId,
     runtimeEnvironments
   )

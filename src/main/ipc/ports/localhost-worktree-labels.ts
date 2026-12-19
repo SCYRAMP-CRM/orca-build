@@ -75,11 +75,11 @@ function parseRegisterArgs(value: unknown): LocalhostWorktreeLabelRoute {
   }
   const candidate = value as Record<string, unknown>
   const targetUrl = readRequiredString(candidate.targetUrl, 'targetUrl')
-  const projectName = readRequiredString(candidate.projectName, 'projectName')
+  const floorName = readRequiredString(candidate.projectName, 'projectName')
   const worktreeName = readRequiredString(candidate.worktreeName, 'worktreeName')
   return {
     targetUrl,
-    projectName,
+    projectName: floorName,
     worktreeName,
     repoId: readOptionalString(candidate.repoId),
     worktreeId: readOptionalString(candidate.worktreeId)

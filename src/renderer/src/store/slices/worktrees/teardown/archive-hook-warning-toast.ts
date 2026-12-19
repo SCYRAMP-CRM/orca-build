@@ -17,7 +17,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { resolveHookCommandSourcePolicy } from '../../../../../../shared/workspace-setup/hooks/hook-command-source-policy'
 import {
-  isProjectGroupHookTrustKey,
+  isFloorGroupHookTrustKey,
   type WorkspaceHookOwner
 } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import type { RemoveWorktreeResult } from '../../../../../../shared/worktree/create-types'
@@ -55,13 +55,13 @@ export type ArchiveHookWarningCopy = { message: string; description: string }
 const manualHowToRun = (): string =>
   translate(
     'worktree.archiveWarning.manualHowToRun',
-    'Run the archive script manually from the repository, or check Project Settings › Hooks.'
+    'Run the archive script manually from the repository, or check Floor Settings › Hooks.'
   )
 
 const reviewHowToRun = (): string =>
   translate(
     'worktree.archiveWarning.reviewHowToRun',
-    'Review it in Project Settings › Hooks, or run the archive script manually from the repository.'
+    'Review it in Floor Settings › Hooks, or run the archive script manually from the repository.'
   )
 
 export function resolveArchiveHookWarningCopy(
@@ -81,7 +81,7 @@ export function resolveArchiveHookWarningCopy(
         ),
         description: translate(
           'worktree.archiveWarning.failedHowToRun',
-          'Deletion continued anyway. Run the archive script manually from the repository, or check Project Settings › Hooks.'
+          'Deletion continued anyway. Run the archive script manually from the repository, or check Floor Settings › Hooks.'
         )
       }
     }
@@ -169,7 +169,7 @@ export function resolveArchiveHookWarningCopy(
   }
 }
 
-export function buildOpenProjectHooksAction(
+export function buildOpenFloorHooksAction(
   getState: () => AppState,
   repoId: string,
   hostId: ExecutionHostId | undefined
@@ -202,7 +202,7 @@ function buildReviewAndApproveAction(
   hostId: ExecutionHostId | undefined,
   runtimeEnvironmentId?: string | null
 ): (() => void) | undefined {
-  if (!repoId || repoId.startsWith('group:') || isProjectGroupHookTrustKey(repoId)) {
+  if (!repoId || repoId.startsWith('group:') || isFloorGroupHookTrustKey(repoId)) {
     return undefined
   }
   return () => {
@@ -249,7 +249,7 @@ export async function prepareWorktreeArchiveHookRemoval(
         archiveApproval,
         removalResult,
         hasLocalArchiveScript: hasEffectiveLocalArchiveScript(repo?.hookSettings),
-        onOpenProjectHooks: buildOpenProjectHooksAction(get, repoId, hostId),
+        onOpenProjectHooks: buildOpenFloorHooksAction(get, repoId, hostId),
         onReviewAndApprove: buildReviewAndApproveAction(get, repoId, hostId, runtimeEnvironmentId)
       })
     }
@@ -273,7 +273,7 @@ export function warnIfArchiveHookDidNotRun(input: ArchiveHookWarningInput): bool
   }
   const openSettingsAction = input.onOpenProjectHooks
     ? {
-        label: translate('worktree.archiveWarning.openSettings', 'Project settings'),
+        label: translate('worktree.archiveWarning.openSettings', 'Floor settings'),
         onClick: input.onOpenProjectHooks
       }
     : undefined

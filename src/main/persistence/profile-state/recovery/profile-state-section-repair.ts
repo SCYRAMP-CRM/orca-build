@@ -7,7 +7,7 @@ import {
   type ProfileStateRecoveryRepairSection
 } from '../../../../shared/orca-profiles/profile-state-recovery-command'
 import type { ProfileStateMaintenance } from '../access/profile-state-access'
-import { profileHasPendingProjectMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
+import { profileHasPendingFloorMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
 import '../automation-runs/profile-state-automation-runs'
 import { readProfileStateAutomationRunsDocument } from '../automation-runs/profile-state-automation-runs-reader'
 import { profileStateDatabaseBackups } from '../backup/profile-state-backup-path'
@@ -140,7 +140,7 @@ export function planProfileStateSectionRepair(
 ): ProfileStateSectionRepairPlan | undefined {
   if (
     location.userDataPath === undefined ||
-    profileHasPendingProjectMove(location.profileId, location.userDataPath)
+    profileHasPendingFloorMove(location.profileId, location.userDataPath)
   ) {
     return undefined
   }

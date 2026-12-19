@@ -2,7 +2,7 @@ import type { GhAccountBinding } from '../../../../shared/github/accounts/accoun
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../../shared/github/repositories/repository-identity'
 import type { ListWorkItemsResult } from '../../../../shared/github/work-items/work-item-types'
 import type { IssueSourcePreference, Repo } from '../../../../shared/repository/repo-types'
-import type { LocalProjectGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { countWorkItems } from '../../../github/client/list/count-work-items'
 import { getWorkItem, getWorkItemByOwnerRepo } from '../../../github/client/fetch/get-work-item'
 import { listAssignableUsers, listLabels } from '../../../github/issues/issue-field-options'
@@ -21,7 +21,7 @@ import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/ex
 import type { RuntimeRepoSelector } from '../../workspaces/catalog/runtime-repo-selector'
 import { assertWslUncPathRunning } from '../../../wsl/filesystem/wsl-unc-access-gate'
 
-type LocalGitArgs = [] | [LocalProjectGhExecOptions]
+type LocalGitArgs = [] | [LocalFloorGhExecOptions]
 
 type RuntimeGitHubRepositoryQueryCommandsDeps = {
   resolveRepo: (selector: RuntimeRepoSelector) => Promise<Repo>

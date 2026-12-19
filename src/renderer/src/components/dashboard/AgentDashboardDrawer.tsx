@@ -250,7 +250,7 @@ export function AgentDashboardDrawer({
         onPointerDownOutside={guardSidebarInteraction}
         onInteractOutside={guardSidebarInteraction}
       >
-        <SheetTitle className="sr-only">{t('dashboardPopout.title', 'Agents')}</SheetTitle>
+        <SheetTitle className="sr-only">{t('dashboardPopout.title', 'Engine sessions')}</SheetTitle>
         {/* Closed SheetContent unmounts the live snapshot body, avoiding closed-path derivation. */}
         <div ref={boardRef} className="flex min-h-0 flex-1 flex-col">
           <AgentDashboardDrawerBody

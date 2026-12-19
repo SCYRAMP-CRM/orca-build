@@ -26,12 +26,12 @@ import { resolveAgentStartupPlanInputs } from '../../../../shared/agent-launch/s
 import { agentStartedTelemetry } from '../../../agent-launch/agent-started-telemetry'
 import { terminalShellOverrideRefusal } from './terminal-shell-override-host-support'
 import {
-  resolvePlainTerminalProjectRuntime,
+  resolvePlainTerminalFloorRuntime,
   resolvePlainTerminalPtyOptions
 } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import {
   agentLaunchPlatformForScope,
-  agentLaunchProjectRuntime,
+  agentLaunchFloorRuntime,
   resolveTerminalAgentLaunchRuntime
 } from './agent-launch-scope-runtime'
 import { resolveQoderTerminalCommand } from './qoder-terminal-command-resolution'
@@ -85,8 +85,8 @@ export async function resolveAgentTerminalCreateOptions(
     projectRuntime:
       opts.shellOverride && store
         ? plannedAgent || opts.launchRuntime
-          ? agentLaunchProjectRuntime(store, workspace, plannedAgent ?? opts.launchAgent)
-          : resolvePlainTerminalProjectRuntime(
+          ? agentLaunchFloorRuntime(store, workspace, plannedAgent ?? opts.launchAgent)
+          : resolvePlainTerminalFloorRuntime(
               store,
               workspace.id,
               workspace,

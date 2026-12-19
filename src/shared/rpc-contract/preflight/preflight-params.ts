@@ -7,7 +7,7 @@ import { RepoSelector } from '../github/github-repo-target-params'
 import { NATIVE_CHAT_AGENTS } from '../../agent-launch/permissions/agent-chat-permission-support'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import type { WorkspaceLaunchKind } from '../../agent-launch/contracts/workspace-launch-kind'
-import type { ProjectExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../execution-host/project-execution-runtime'
 
 export const PreflightCheck = lazyZodSchema(() =>
   z.object({
@@ -70,7 +70,7 @@ export const PreflightAgentModels = lazyZodSchema(() =>
   })
 )
 
-export const PreflightProjectAgentDetection = lazyZodSchema(() =>
+export const PreflightFloorAgentDetection = lazyZodSchema(() =>
   PreflightAgentDetection.safeExtend({
     project: RepoSelector.extend({ repo: RepoSelector.shape.repo.pipe(z.string().max(4096)) })
       .strict()
@@ -87,10 +87,10 @@ export const PreflightProjectAgentDetection = lazyZodSchema(() =>
 )
 
 /** Facts resolved by the same project owner that creates the workspace. */
-export type ProjectLaunchContext = {
+export type FloorLaunchContext = {
   agents: TuiAgent[]
   workspaceKind: WorkspaceLaunchKind
   executionContext:
-    | { kind: 'host'; projectRuntime: ProjectExecutionRuntimeResolution }
+    | { kind: 'host'; projectRuntime: FloorExecutionRuntimeResolution }
     | { kind: 'ssh' }
 }

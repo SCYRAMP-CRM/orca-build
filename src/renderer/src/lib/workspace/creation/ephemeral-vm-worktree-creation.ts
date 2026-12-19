@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { prepareEphemeralVmWorkspaceTarget } from '@/runtime/ephemeral-vm/ephemeral-vm-workspace-target'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
-import { getProjectIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
+import { getFloorIdentityKey } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { translate } from '@/i18n/i18n'
 import { cleanupFailedEphemeralVmWorkspace } from '@/runtime/ephemeral-vm/ephemeral-vm-failed-create-cleanup'
@@ -55,7 +55,7 @@ async function prepareEphemeralVmRecipeRequest(
     preparedTarget = await prepareEphemeralVmWorkspaceTarget({
       repoId: recipe.sourceRepoId,
       recipeId: recipe.recipeId,
-      projectId: resolvePortableEphemeralVmProjectId(sourceRepo) ?? recipe.projectId,
+      projectId: resolvePortableEphemeralVmFloorId(sourceRepo) ?? recipe.projectId,
       workspaceName: request.name,
       ...(recipe.checkoutMode === 'provisioned-root'
         ? {
@@ -186,12 +186,12 @@ export async function attachEphemeralVmRuntimeToWorkspace(
   }
 }
 
-function resolvePortableEphemeralVmProjectId(repo: Repo | undefined): string | null {
+function resolvePortableEphemeralVmFloorId(repo: Repo | undefined): string | null {
   if (!repo) {
     return null
   }
   // Reuse canonical github: identity but reject git:/repo: fallbacks to retain non-GitHub null behavior.
-  const key = getProjectIdentityKey(repo)
+  const key = getFloorIdentityKey(repo)
   return key.startsWith('github:') ? key : null
 }
 

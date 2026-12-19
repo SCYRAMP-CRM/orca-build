@@ -10,10 +10,7 @@ import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
-import {
-  wslMovedProjectKey,
-  type WslMovedProject
-} from '../../../../shared/wsl-move/wsl-moved-project'
+import { wslMovedFloorKey, type WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 
 import {
   type ExecutionHostId,
@@ -35,13 +32,13 @@ import {
   selectWorktreesByRepo
 } from '../workspaces/catalog/workspace-record-fields'
 import { ownWorkspaceEntries } from '../../lib/workspace/ownership/own-workspace-entries'
-import { wslMovedProjectHasIndexedHostRow } from './wsl-moved-project-host-row'
+import { wslMovedFloorHasIndexedHostRow } from './wsl-moved-project-host-row'
 
-export { wslMovedProjectOnHost } from './wsl-moved-project-host-row'
+export { wslMovedFloorOnHost as wslMovedProjectOnHost } from './wsl-moved-project-host-row'
 
 type MovedCatalog = Pick<AppState, 'wslMovedProjects' | 'worktreesByRepo' | 'folderWorkspaces'>
 
-export async function fetchWslMovedProjects(
+export async function fetchWslMovedFloors(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): Promise<void> {
@@ -50,13 +47,13 @@ export async function fetchWslMovedProjects(
     return
   }
   try {
-    const projects = await list()
+    const floors = await list()
     set((state) =>
-      sameMovedProjects(state.wslMovedProjects, projects) ? state : { wslMovedProjects: projects }
+      sameMovedProjects(state.wslMovedProjects, floors) ? state : { wslMovedProjects: floors }
     )
     // Desktop only: a web client's list is always empty, and its prune would drop the desktop's keys.
     if (!isWebClientLocation()) {
-      get().retainHiddenWslMovedProjects(projects)
+      get().retainHiddenWslMovedFloors(floors)
     }
   } catch (error) {
     // Without the list the moved chats stay hidden, as before this entry existed; nothing breaks.
@@ -65,75 +62,75 @@ export async function fetchWslMovedProjects(
 }
 
 function sameMovedProjects(
-  left: readonly WslMovedProject[],
-  right: readonly WslMovedProject[]
+  left: readonly WslMovedFloor[],
+  right: readonly WslMovedFloor[]
 ): boolean {
   return (
     left.length === right.length &&
-    left.every((project, index) => {
+    left.every((floor, index) => {
       const other = right[index]
       return (
-        project.kind === other.kind &&
-        project.id === other.id &&
-        project.displayName === other.displayName &&
-        project.path === other.path &&
-        project.distro === other.distro
+        floor.kind === other.kind &&
+        floor.id === other.id &&
+        floor.displayName === other.displayName &&
+        floor.path === other.path &&
+        floor.distro === other.distro
       )
     })
   )
 }
 
 /** The moved project a session key names by id alone, before the catalog says whose it is. */
-export function movedProjectForKey(
-  projects: readonly WslMovedProject[],
+export function movedFloorForKey(
+  floors: readonly WslMovedFloor[],
   workspaceKey: string
-): WslMovedProject | null {
-  if (projects.length === 0) {
+): WslMovedFloor | null {
+  if (floors.length === 0) {
     return null
   }
   const scope = parseWorkspaceKey(workspaceKey)
   if (scope?.type === 'folder') {
     const { folderWorkspaceId } = scope
-    return projects.find((p) => p.kind === 'folder' && p.id === folderWorkspaceId) ?? null
+    return floors.find((p) => p.kind === 'folder' && p.id === folderWorkspaceId) ?? null
   }
   const worktreeId = scope?.type === 'worktree' ? scope.worktreeId : workspaceKey
   const repoId = getRepoIdFromWorktreeId(worktreeId)
-  return projects.find((p) => p.kind === 'repo' && p.id === repoId) ?? null
+  return floors.find((p) => p.kind === 'repo' && p.id === repoId) ?? null
 }
 
 /** The moved project a workspace belongs to; null for every listed workspace, the host's included. */
-export function findWslMovedProjectForWorkspace(
+export function findWslMovedFloorForWorkspace(
   state: MovedCatalog,
   workspaceKey: string
-): WslMovedProject | null {
-  const project = movedProjectForKey(state.wslMovedProjects, workspaceKey)
-  if (!project) {
+): WslMovedFloor | null {
+  const floor = movedFloorForKey(state.wslMovedProjects, workspaceKey)
+  if (!floor) {
     return null
   }
-  if (project.kind === 'folder') {
-    return selectFolderWorkspaces(state).some((folder) => folder.id === project.id) ? null : project
+  if (floor.kind === 'folder') {
+    return selectFolderWorkspaces(state).some((folder) => folder.id === floor.id) ? null : floor
   }
   const scope = parseWorkspaceKey(workspaceKey)
   const worktreeId = scope?.type === 'worktree' ? scope.worktreeId : workspaceKey
-  return findFirstIndexedWorktree(selectWorktreesByRepo(state), worktreeId) ? null : project
+  return findFirstIndexedWorktree(selectWorktreesByRepo(state), worktreeId) ? null : floor
 }
 
 /**
  * The moved project a local automation belongs to: its copy here stays as it was (undo brings it
  * back), but the host runs it now and this computer never does. Null for any other automation.
  */
-export function wslMovedProjectForAutomation(
-  projects: readonly WslMovedProject[],
+export function wslMovedFloorForAutomation(
+  floors: readonly WslMovedFloor[],
   automation: { executionTargetType: string; projectId: string; workspaceId?: string | null }
-): WslMovedProject | null {
-  if (projects.length === 0 || automation.executionTargetType !== 'local') {
+): WslMovedFloor | null {
+  if (floors.length === 0 || automation.executionTargetType !== 'local') {
     return null
   }
   const folder = automation.workspaceId ? parseWorkspaceKey(automation.workspaceId) : null
   if (folder?.type === 'folder') {
-    return movedProjectForKey(projects, automation.workspaceId ?? '')
+    return movedFloorForKey(floors, automation.workspaceId ?? '')
   }
-  return projects.find((p) => p.kind === 'repo' && p.id === automation.projectId) ?? null
+  return floors.find((p) => p.kind === 'repo' && p.id === automation.projectId) ?? null
 }
 
 export function isWslMovedChatTab(tab: Pick<Tab, 'contentType'>): boolean {
@@ -146,12 +143,12 @@ export function isWslMovedChatTab(tab: Pick<Tab, 'contentType'>): boolean {
  */
 export function collectWslMovedWorkspaceKeysFromSession(
   session: Pick<WorkspaceSessionState, 'unifiedTabs'>,
-  projects: readonly WslMovedProject[],
+  floors: readonly WslMovedFloor[],
   runtimeHostIdByWorkspaceSessionKey?: Readonly<Record<string, ExecutionHostId>>
 ): string[] {
   return Object.keys(session.unifiedTabs ?? {}).filter(
     (key) =>
-      movedProjectForKey(projects, key) !== null &&
+      movedFloorForKey(floors, key) !== null &&
       parseExecutionHostId(runtimeHostIdByWorkspaceSessionKey?.[key])?.kind !== 'runtime'
   )
 }
@@ -164,21 +161,21 @@ export function selectWslMovedChatWorkspaces(
   state: MovedCatalog & Partial<Pick<AppState, 'unifiedTabsByWorktree'>>,
   // Narrower callers pass just the moved workspaces' tabs.
   tabsByWorkspace: Readonly<Record<string, Tab[]>> = state.unifiedTabsByWorktree ?? {}
-): { project: WslMovedProject; workspaces: { key: string; chats: Tab[] }[] }[] {
+): { project: WslMovedFloor; workspaces: { key: string; chats: Tab[] }[] }[] {
   if (state.wslMovedProjects.length === 0) {
     return []
   }
-  const byProject = new Map<WslMovedProject, { key: string; chats: Tab[] }[]>()
+  const byFloor = new Map<WslMovedFloor, { key: string; chats: Tab[] }[]>()
   for (const [key, tabs] of ownWorkspaceEntries(tabsByWorkspace)) {
     const chats = tabs.filter(isWslMovedChatTab)
-    const project = chats.length > 0 ? findWslMovedProjectForWorkspace(state, key) : null
-    if (project) {
-      byProject.set(project, [...(byProject.get(project) ?? []), { key, chats }])
+    const floor = chats.length > 0 ? findWslMovedFloorForWorkspace(state, key) : null
+    if (floor) {
+      byFloor.set(floor, [...(byFloor.get(floor) ?? []), { key, chats }])
     }
   }
-  return state.wslMovedProjects.map((project) => ({
-    project,
-    workspaces: byProject.get(project) ?? []
+  return state.wslMovedProjects.map((floor) => ({
+    project: floor,
+    workspaces: byFloor.get(floor) ?? []
   }))
 }
 
@@ -188,11 +185,8 @@ type HostRowCatalog = Pick<AppState, 'repos' | 'runtimeEnvironments' | 'projectG
 }
 
 /** Whether the project's host lists it, so hiding this entry never loses it. */
-export function wslMovedProjectHasHostRow(
-  catalog: HostRowCatalog,
-  project: WslMovedProject
-): boolean {
-  return wslMovedProjectHasIndexedHostRow(catalog, project)
+export function wslMovedFloorHasHostRow(catalog: HostRowCatalog, floor: WslMovedFloor): boolean {
+  return wslMovedFloorHasIndexedHostRow(catalog, floor)
 }
 
 /**
@@ -220,7 +214,7 @@ export function wslMovedRowOwnerHostId(
  * without that row, as after removing the host, the entry is the only place it shows.
  */
 export function canHideWslMovedEntry(catalog: HostRowCatalog, entry: WslMovedEntry): boolean {
-  return entry.workspaces.length === 0 && wslMovedProjectHasHostRow(catalog, entry.project)
+  return entry.workspaces.length === 0 && wslMovedFloorHasHostRow(catalog, entry.project)
 }
 
 export function selectListedWslMovedChatWorkspaces(
@@ -233,8 +227,7 @@ export function selectListedWslMovedChatWorkspaces(
   }
   const hidden = new Set(hiddenKeys)
   return groups.filter(
-    (entry) =>
-      !hidden.has(wslMovedProjectKey(entry.project)) || !canHideWslMovedEntry(catalog, entry)
+    (entry) => !hidden.has(wslMovedFloorKey(entry.project)) || !canHideWslMovedEntry(catalog, entry)
   )
 }
 
@@ -252,12 +245,12 @@ export function selectWslMovedSurfacesKey(
   }
   const surfaces: WslMovedWorkspaceSurface[] = []
   for (const key of Object.keys(state.unifiedTabsByWorktree)) {
-    const project = findWslMovedProjectForWorkspace(state, key)
-    if (project) {
+    const floor = findWslMovedFloorForWorkspace(state, key)
+    if (floor) {
       const path =
-        project.kind === 'folder'
-          ? project.path
-          : (splitWorktreeIdForFilesystem(key)?.worktreePath ?? project.path)
+        floor.kind === 'folder'
+          ? floor.path
+          : (splitWorktreeIdForFilesystem(key)?.worktreePath ?? floor.path)
       surfaces.push({ id: key, path })
     }
   }

@@ -101,18 +101,18 @@ export async function launchWorkItemDirect(
       return 'cancelled'
     }
 
-    const projectPreflight = await context.projectContextPromise
+    const floorPreflight = await context.projectContextPromise
     if (args.signal?.aborted) {
       return 'cancelled'
     }
-    if (!projectPreflight) {
+    if (!floorPreflight) {
       return reportFailure(unavailableAgentErrorMessage())
     }
-    const projectContext = projectPreflight.context
+    const floorContext = floorPreflight.context
     const { prospectiveAgent, unavailable } = await resolveDirectProspectiveAgent(
       store,
       repo,
-      projectContext,
+      floorContext,
       args
     )
     if (args.signal?.aborted) {
@@ -134,7 +134,7 @@ export async function launchWorkItemDirect(
     const preflightPlan = await planDirectWorkItemLaunch({
       requestId,
       prospectiveAgent,
-      projectContext,
+      floorContext,
       repoId,
       repoOwnerHostId: context.executionHostId,
       draftContent,
@@ -151,7 +151,7 @@ export async function launchWorkItemDirect(
     const agentArgsError = directWorkItemAgentArgsError(
       preflightInputs ? preflightInputs.agentArgs : args.agentArgs,
       context.shell,
-      Boolean(projectContext && preflightPlan?.route === 'structured-native-chat'),
+      Boolean(floorContext && preflightPlan?.route === 'structured-native-chat'),
       failureAgent
     )
     if (agentArgsError) {

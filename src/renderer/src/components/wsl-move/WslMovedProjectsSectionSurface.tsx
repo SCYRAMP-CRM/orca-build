@@ -15,7 +15,7 @@ import { activateWslMovedWorkspace } from '@/lib/workspace/activation/wsl-moved-
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import {
   selectFolderWorkspaces,
@@ -26,23 +26,23 @@ function chatLabel(tab: Tab): string {
   return tab.customLabel?.trim() || tab.generatedLabel?.trim() || tab.label
 }
 
-function hideMovedProject(project: WslMovedProject, t: ReturnType<typeof useTranslate>): void {
-  useAppStore.getState().hideWslMovedProject(project)
+function hideMovedFloor(floor: WslMovedFloor, t: ReturnType<typeof useTranslate>): void {
+  useAppStore.getState().hideWslMovedFloor(floor)
   toast.info(
     t('sidebar.wslMoved.hiddenToast', '{{name}} hidden from this list', {
-      name: project.displayName
+      name: floor.displayName
     }),
     {
       description: t(
         'sidebar.wslMoved.hiddenToastStillOnHost',
         'It stays listed under the {{distro}} host.',
-        { distro: project.distro }
+        { distro: floor.distro }
       )
     }
   )
 }
 
-const WslMovedProjectsSectionSurface = React.memo(function WslMovedProjectsSectionSurface() {
+const WslMovedFloorsSectionSurface = React.memo(function WslMovedFloorsSectionSurface() {
   const t = useTranslate()
   // Own language subscription: this memo boundary would otherwise keep the boot language.
   useTranslation()
@@ -134,7 +134,7 @@ const WslMovedProjectsSectionSurface = React.memo(function WslMovedProjectsSecti
                       size="icon-xs"
                       data-testid="wsl-moved-hide"
                       aria-label={t('sidebar.wslMoved.hide', 'Hide from this list')}
-                      onClick={() => hideMovedProject(project, t)}
+                      onClick={() => hideMovedFloor(project, t)}
                     >
                       <X />
                     </Button>
@@ -175,4 +175,4 @@ const WslMovedProjectsSectionSurface = React.memo(function WslMovedProjectsSecti
   )
 })
 
-export default WslMovedProjectsSectionSurface
+export default WslMovedFloorsSectionSurface

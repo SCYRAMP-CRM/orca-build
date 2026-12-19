@@ -4,14 +4,14 @@ import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.
 import { buildLineageRowProjection, getActiveFamilyRoots } from './lineage-row-projection'
 import type { RenderRow } from './render-row'
 import { lineageItemRow as item } from './lineage-row-projection.test-fixture'
-import { makeProjectGroup } from '../../workspace-creation/folder/folder-workspace-composer-submit-fixtures'
+import { makeFloorGroup } from '../../workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 
 function collapsedFolder(id: string): RenderRow {
   return {
     type: 'folder-workspace',
     key: `folder:${id}`,
     folderWorkspace: makeFolderWorkspace({ id }),
-    projectGroup: makeProjectGroup(),
+    projectGroup: makeFloorGroup(),
     depth: 0,
     groupDepth: 0,
     lineageCollapsed: true

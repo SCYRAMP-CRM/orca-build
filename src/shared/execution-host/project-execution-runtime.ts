@@ -1,18 +1,18 @@
-import type { ProjectGitRuntime } from './project-runtime-preference'
+import type { FloorGitRuntime } from './project-runtime-preference'
 import {
-  normalizeProjectRuntimePreference,
+  normalizeFloorRuntimePreference,
   normalizeGlobalWindowsRuntimeDefault,
   isKnownMissingDistro
 } from './project-runtime-preference'
 import type { LegacyWindowsRuntimeMigrationContext } from './project-runtime-legacy-migration'
 
-export type ProjectExecutionRuntimeReason =
+export type FloorExecutionRuntimeReason =
   | 'project-override'
   | 'global-default'
   | 'migration-fallback'
   | 'non-windows'
 
-export type ResolvedProjectExecutionRuntime =
+export type ResolvedFloorExecutionRuntime =
   | {
       kind: 'local-host'
       hostPlatform: string
@@ -24,7 +24,7 @@ export type ResolvedProjectExecutionRuntime =
       kind: 'windows-host'
       hostPlatform: 'win32'
       projectId: string
-      reason: Exclude<ProjectExecutionRuntimeReason, 'non-windows'>
+      reason: Exclude<FloorExecutionRuntimeReason, 'non-windows'>
       cacheKey: string
     }
   | {
@@ -33,28 +33,28 @@ export type ResolvedProjectExecutionRuntime =
       projectId: string
       distro: string
       reason: 'project-override' | 'global-default'
-      git?: ProjectGitRuntime
+      git?: FloorGitRuntime
       cacheKey: string
     }
 
-export type ProjectExecutionRuntimeRepairReason =
+export type FloorExecutionRuntimeRepairReason =
   | 'wsl-unavailable'
   | 'wsl-distro-required'
   | 'wsl-distro-missing'
 
-export type ProjectExecutionRuntimeRepair = {
+export type FloorExecutionRuntimeRepair = {
   projectId: string
   preferredRuntime: { kind: 'wsl'; distro: string | null }
-  reason: ProjectExecutionRuntimeRepairReason
+  reason: FloorExecutionRuntimeRepairReason
   source: 'project-override' | 'global-default'
   cacheKey: string
 }
 
-export type ProjectExecutionRuntimeResolution =
-  | { status: 'resolved'; runtime: ResolvedProjectExecutionRuntime }
-  | { status: 'repair-required'; repair: ProjectExecutionRuntimeRepair }
+export type FloorExecutionRuntimeResolution =
+  | { status: 'resolved'; runtime: ResolvedFloorExecutionRuntime }
+  | { status: 'repair-required'; repair: FloorExecutionRuntimeRepair }
 
-export type ResolveProjectExecutionRuntimeArgs = {
+export type ResolveFloorExecutionRuntimeArgs = {
   appPlatform: string
   projectId: string
   projectRuntimePreference?: unknown
@@ -65,9 +65,9 @@ export type ResolveProjectExecutionRuntimeArgs = {
 
 type RuntimeSource = 'project-override' | 'global-default'
 
-export function resolveProjectExecutionRuntime(
-  args: ResolveProjectExecutionRuntimeArgs
-): ProjectExecutionRuntimeResolution {
+export function resolveFloorExecutionRuntime(
+  args: ResolveFloorExecutionRuntimeArgs
+): FloorExecutionRuntimeResolution {
   if (args.appPlatform !== 'win32') {
     return {
       status: 'resolved',
@@ -81,18 +81,13 @@ export function resolveProjectExecutionRuntime(
     }
   }
 
-  const projectPreference = normalizeProjectRuntimePreference(args.projectRuntimePreference)
-  if (projectPreference.kind === 'windows-host') {
+  const floorPreference = normalizeFloorRuntimePreference(args.projectRuntimePreference)
+  if (floorPreference.kind === 'windows-host') {
     return resolvedWindowsHost(args.projectId, 'project-override')
   }
 
-  if (projectPreference.kind === 'wsl') {
-    return resolveWslRuntime(
-      args,
-      projectPreference.distro,
-      'project-override',
-      projectPreference.git
-    )
+  if (floorPreference.kind === 'wsl') {
+    return resolveWslRuntime(args, floorPreference.distro, 'project-override', floorPreference.git)
   }
 
   const globalDefault = normalizeGlobalWindowsRuntimeDefault(args.globalWindowsRuntimeDefault)
@@ -104,11 +99,11 @@ export function resolveProjectExecutionRuntime(
 }
 
 function resolveWslRuntime(
-  args: ResolveProjectExecutionRuntimeArgs,
+  args: ResolveFloorExecutionRuntimeArgs,
   distro: string | null,
   source: RuntimeSource,
-  git?: ProjectGitRuntime
-): ProjectExecutionRuntimeResolution {
+  git?: FloorGitRuntime
+): FloorExecutionRuntimeResolution {
   if (!distro) {
     return {
       status: 'repair-required',
@@ -155,17 +150,17 @@ function resolveWslRuntime(
 }
 
 function resolvedWindowsHost(
-  projectId: string,
+  floorId: string,
   reason: 'project-override' | 'global-default' | 'migration-fallback'
-): ProjectExecutionRuntimeResolution {
+): FloorExecutionRuntimeResolution {
   return {
     status: 'resolved',
     runtime: {
       kind: 'windows-host',
       hostPlatform: 'win32',
-      projectId,
+      projectId: floorId,
       reason,
-      cacheKey: `${projectId}:windows-host`
+      cacheKey: `${floorId}:windows-host`
     }
   }
 }
@@ -173,7 +168,7 @@ function resolvedWindowsHost(
 function getWslRepairReason(
   distro: string,
   context: LegacyWindowsRuntimeMigrationContext
-): ProjectExecutionRuntimeRepairReason | null {
+): FloorExecutionRuntimeRepairReason | null {
   if (context.wslAvailable === false) {
     return 'wsl-unavailable'
   }

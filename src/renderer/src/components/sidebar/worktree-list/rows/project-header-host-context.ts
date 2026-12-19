@@ -19,21 +19,21 @@ import { getHostContextLabel } from '../../../../../../shared/worktree/row-displ
 import type { ExecutionHostRegistryEntry } from '../../../../../../shared/execution-host/execution-host-registry-entry'
 import type { SshConnectionState } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
 
-export type ProjectHeaderHostContext = {
+export type FloorHeaderHostContext = {
   hostId: ExecutionHostId
   label: string
   detail: string
 }
 
-export function getProjectHeaderHostContexts(args: {
+export function getFloorHeaderHostContexts(args: {
   rows: readonly HostSectionRow[]
-  visibleProjectRepoIdsBySection?: ReadonlyMap<string, ReadonlySet<string>>
+  visibleFloorRepoIdsBySection?: ReadonlyMap<string, ReadonlySet<string>>
   hosts: readonly ExecutionHostRegistryEntry[]
   runtimeEnvironments?: readonly ManagedOrcadEnvironmentSummary[]
   sshConnectionStates?: ReadonlyMap<string, Pick<SshConnectionState, 'managedServer'>>
   repoMap: Map<string, Repo>
   projectGrouping?: ProjectGroupingModel
-}): ReadonlyMap<string, ProjectHeaderHostContext> {
+}): ReadonlyMap<string, FloorHeaderHostContext> {
   const hostRegistry = new Map(args.hosts.map((host) => [host.id, host]))
   annotateManagedOrcadExecutionHosts({
     hosts: hostRegistry,
@@ -47,20 +47,18 @@ export function getProjectHeaderHostContexts(args: {
   const hostsById = indexExecutionHostsById([...hostRegistry.values()])
   const canonicalHostId = (hostId: ExecutionHostId): ExecutionHostId =>
     hostsById.get(hostId)?.id ?? hostId
-  const projectIndex = buildProjectGroupingIndex(args.projectGrouping)
+  const floorIndex = buildProjectGroupingIndex(args.projectGrouping)
   const repoHostId = (repo: Repo): ExecutionHostId =>
-    canonicalHostId(
-      projectIndex?.setupByRepoId.get(repo.id)?.hostId ?? getRepoExecutionHostId(repo)
-    )
-  const hostsByProjectKey = new Map<string, Set<ExecutionHostId>>()
+    canonicalHostId(floorIndex?.setupByRepoId.get(repo.id)?.hostId ?? getRepoExecutionHostId(repo))
+  const hostsByFloorKey = new Map<string, Set<ExecutionHostId>>()
   for (const repo of args.repoMap.values()) {
-    const key = getProjectGroupingForRepo(repo.id, args.repoMap, projectIndex).key
+    const key = getProjectGroupingForRepo(repo.id, args.repoMap, floorIndex).key
     const hostId = repoHostId(repo)
-    const projectHosts = hostsByProjectKey.get(key) ?? new Set<ExecutionHostId>()
-    projectHosts.add(hostId)
-    hostsByProjectKey.set(key, projectHosts)
+    const floorHosts = hostsByFloorKey.get(key) ?? new Set<ExecutionHostId>()
+    floorHosts.add(hostId)
+    hostsByFloorKey.set(key, floorHosts)
   }
-  const candidates = new Map<string, ProjectHeaderHostContext>()
+  const candidates = new Map<string, FloorHeaderHostContext>()
   const sectionLabels = new Map<string, string>()
   const hostsByLabel = new Map<string, Set<ExecutionHostId>>()
   for (const row of args.rows) {
@@ -79,23 +77,23 @@ export function getProjectHeaderHostContexts(args: {
     hostsByLabel.set(label, labelHosts)
     let ownerHostId: ExecutionHostId
     if (row.repo) {
-      const projectHosts = hostsByProjectKey.get(row.key)
+      const floorHosts = hostsByFloorKey.get(row.key)
       // Row hosts also catch a repo id registered on two machines, which repoMap holds only once;
       // aliases of one machine (SSH and runtime ids) still count once.
       const rowHosts = row.hostRepos
         ? new Set([...row.hostRepos.keys()].map(canonicalHostId))
         : undefined
-      if ((rowHosts?.size ?? 0) > 1 || (projectHosts?.size ?? 0) > 1) {
-        const visibleRepoIds = args.visibleProjectRepoIdsBySection?.get(row.key)
-        const visibleProjectHosts = rowHosts
+      if ((rowHosts?.size ?? 0) > 1 || (floorHosts?.size ?? 0) > 1) {
+        const visibleRepoIds = args.visibleFloorRepoIdsBySection?.get(row.key)
+        const visibleFloorHosts = rowHosts
           ? rowHosts
           : visibleRepoIds
             ? [...visibleRepoIds].flatMap((repoId) => {
                 const repo = args.repoMap.get(repoId)
                 return repo ? [repoHostId(repo)] : []
               })
-            : (projectHosts ?? [])
-        for (const hostId of visibleProjectHosts) {
+            : (floorHosts ?? [])
+        for (const hostId of visibleFloorHosts) {
           labelHosts.add(hostId)
         }
         continue
@@ -104,7 +102,7 @@ export function getProjectHeaderHostContexts(args: {
       ownerHostId =
         row.hostId ??
         rowHosts?.values().next().value ??
-        projectHosts?.values().next().value ??
+        floorHosts?.values().next().value ??
         getRepoExecutionHostId(row.repo)
     } else if (
       row.projectGroup &&

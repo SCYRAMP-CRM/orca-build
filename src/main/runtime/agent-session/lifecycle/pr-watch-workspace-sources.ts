@@ -2,8 +2,8 @@ import type { ExecutionHostId } from '../../../../shared/execution-host/executio
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { PRWatchWorkspace } from '../../../github/pr-watch/pr-watch-types'
 import { hostedReviewSshConnectionId } from '../../../source-control/hosted-review-execution-host'
-import type { ProjectRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { FloorRuntimeResolutionStore } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { PRWatchRuntimeDeps } from './pr-watch-runtime'
 
 type WorkspaceSourcesRuntime = {
@@ -11,7 +11,7 @@ type WorkspaceSourcesRuntime = {
     worktree: { repoId: string; path: string; git: { branch: string } }
     executionHostId: ExecutionHostId
   }>
-  store: () => ProjectRuntimeResolutionStore & { getRepo(repoId: string): Repo | undefined }
+  store: () => FloorRuntimeResolutionStore & { getRepo(repoId: string): Repo | undefined }
 }
 
 function repoSource(
@@ -19,7 +19,7 @@ function repoSource(
   repo: Repo,
   executionHostId: ExecutionHostId
 ): Omit<PRWatchWorkspace, 'branch' | 'checkoutPath'> {
-  const { wslDistro } = getLocalProjectWorktreeGitOptions(runtime.store(), repo)
+  const { wslDistro } = getLocalFloorWorktreeGitOptions(runtime.store(), repo)
   return {
     repoId: repo.id,
     repoPath: repo.path,

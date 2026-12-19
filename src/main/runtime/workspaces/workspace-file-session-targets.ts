@@ -7,7 +7,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { resolveWorktreeHostRouting } from './catalog/worktree-launch-host-repo'
 import { isFloatingWorkspaceSelector } from '../../../shared/workspace/identity/floating-workspace-worktree'
 import { RuntimeMarkdownTabOperations } from '../files/paths/runtime-markdown-tab-operations'
@@ -63,7 +63,7 @@ export abstract class RuntimeWorkspaceFileTargets extends RuntimeMarkdownTabOper
       (routing.kind === 'resolved' ? routing.repo : null) ?? store.getRepo(worktree.repoId)
     const localGitOptions =
       repo && executionHostId === LOCAL_EXECUTION_HOST_ID
-        ? getLocalProjectWorktreeGitOptions(store, repo)
+        ? getLocalFloorWorktreeGitOptions(store, repo)
         : {}
     return { worktree, repo, executionHostId, localGitOptions }
   }

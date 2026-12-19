@@ -1,4 +1,4 @@
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { CLIENT_PLATFORM } from '@/lib/workspace/creation/new-workspace'
 import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import {
@@ -33,11 +33,11 @@ export function getAiVaultResumePlatform(
     return fact.kind === 'known' ? fact.platform : null
   }
 
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(state, worktreeId, CLIENT_PLATFORM)
-  if (projectRuntime?.status === 'repair-required') {
-    return projectRuntime.repair.preferredRuntime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(state, worktreeId, CLIENT_PLATFORM)
+  if (floorRuntime?.status === 'repair-required') {
+    return floorRuntime.repair.preferredRuntime.kind === 'wsl' ? 'linux' : CLIENT_PLATFORM
   }
-  if (projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl') {
+  if (floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl') {
     return 'linux'
   }
 
@@ -52,7 +52,7 @@ export function getAiVaultResumePlatform(
       resolveAiVaultResumeWindowsShell({
         state,
         worktreeId: targetWorktreeId,
-        projectRuntime,
+        projectRuntime: floorRuntime,
         workspacePath
       }) ?? undefined
     )

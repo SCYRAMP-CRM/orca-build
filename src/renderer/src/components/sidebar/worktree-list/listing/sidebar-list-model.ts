@@ -1,10 +1,10 @@
 import type { AppState } from '@/store/types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { ProjectGroupingModel } from '../../../../../../shared/sidebar-list/sections/project-section-grouping'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type {
   ImportedWorktreesCardCandidate,
   NewExternalWorktreesInboxCandidate,
@@ -23,7 +23,7 @@ export type SidebarListModelArgs = {
   filterState: SidebarWorktreeFilters['filterState']
   sortBy: SortBy
   groupBy: WorktreeGroupBy
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   defaultHostId: ExecutionHostId
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
@@ -34,7 +34,7 @@ export type SidebarListModelArgs = {
   allWorktrees: readonly Worktree[]
   worktreeMap: Map<string, Worktree>
   worktreeLineageById: Record<string, WorktreeLineage>
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   folderWorkspaces: readonly FolderWorkspace[]
   projectGrouping: ProjectGroupingModel
   detectedWorktreesByRepo: AppState['detectedWorktreesByRepo']
@@ -53,7 +53,7 @@ export type SectionRowsArgs = {
   agentSendTargetWorktreeId?: string | null
   groupBy: WorktreeGroupBy
   sortBy: SortBy
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   defaultHostId: ExecutionHostId
   worktrees: Worktree[]
@@ -67,7 +67,7 @@ export type SectionRowsArgs = {
   effectiveCollapsedGroups: Set<string>
   projectGrouping: ProjectGroupingModel
   visibleReposForRows: readonly Repo[]
-  visibleProjectGroupsForRows: readonly ProjectGroup[]
+  visibleProjectGroupsForRows: readonly FloorGroup[]
   visibleFolderWorkspacesForRows: readonly FolderWorkspace[]
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>

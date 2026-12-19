@@ -15,8 +15,8 @@ import { normalizeWorkspaceAttachment } from '../workspace-attachments/workspace
  * Keep prefix creation/recognition together to avoid drift. */
 const FOLDER_WORKSPACE_REPO_ID_PREFIX = 'folder-workspace:'
 
-export function folderWorkspaceRepoId(projectGroupId: string): string {
-  return `${FOLDER_WORKSPACE_REPO_ID_PREFIX}${projectGroupId}`
+export function folderWorkspaceRepoId(floorGroupId: string): string {
+  return `${FOLDER_WORKSPACE_REPO_ID_PREFIX}${floorGroupId}`
 }
 
 /** The project group a synthetic repoId stands for, or null when it names a real git repo. */
@@ -24,8 +24,8 @@ export function projectGroupIdFromRepoId(repoId: string | null | undefined): str
   if (typeof repoId !== 'string' || !repoId.startsWith(FOLDER_WORKSPACE_REPO_ID_PREFIX)) {
     return null
   }
-  const projectGroupId = repoId.slice(FOLDER_WORKSPACE_REPO_ID_PREFIX.length)
-  return projectGroupId === '' ? null : projectGroupId
+  const floorGroupId = repoId.slice(FOLDER_WORKSPACE_REPO_ID_PREFIX.length)
+  return floorGroupId === '' ? null : floorGroupId
 }
 
 export function getFolderWorkspaceWorktreeHostId(

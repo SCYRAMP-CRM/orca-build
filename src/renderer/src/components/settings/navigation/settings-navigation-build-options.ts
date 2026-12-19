@@ -1,4 +1,4 @@
-import type { ProjectGroupSettingsEntry } from '../repository/hooks/use-supported-group-hook-settings'
+import type { FloorGroupSettingsEntry } from '../repository/hooks/use-supported-group-hook-settings'
 import type { ProjectGroupingModel } from '../../../../../shared/sidebar-list/sections/project-section-grouping'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -34,7 +34,7 @@ export type SettingsNavigationBuildOptions = {
   mcpServersAvailable?: boolean
   /** At least one remote host is configured or a default worktree host is saved. */
   defaultWorktreeHostAvailable?: boolean
-  projectGroups?: readonly ProjectGroupSettingsEntry[]
+  projectGroups?: readonly FloorGroupSettingsEntry[]
   repos: readonly Repo[]
   bots: readonly Bot[]
   projectGrouping?: ProjectGroupingModel

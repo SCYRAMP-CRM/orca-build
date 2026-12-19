@@ -1,4 +1,4 @@
-import { startWslHostAndReloadProjects } from '@/runtime/hosts/wsl/wsl-host-user-start'
+import { startWslHostAndReloadFloors } from '@/runtime/hosts/wsl/wsl-host-user-start'
 import { WslDistroStoppedCard } from './WslDistroStoppedCard'
 
 /**
@@ -19,7 +19,7 @@ export function WslHostStoppedCard({
       distro={distro}
       data={{ 'data-terminal-wsl-host-stopped': environmentId }}
       onStart={() => {
-        void startWslHostAndReloadProjects(environmentId).then((started) => {
+        void startWslHostAndReloadFloors(environmentId).then((started) => {
           if (started) {
             onStarted()
           }

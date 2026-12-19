@@ -17,7 +17,7 @@ import {
 import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-projects'
 import { getRepoRowIdentity } from '@/store/repos/repo-host-identity'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { setProjectHidden } from './set-project-hidden'
+import { setFloorHidden } from './set-project-hidden'
 
 function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
   return repos
@@ -27,7 +27,7 @@ function selectHiddenRepos(repos: readonly Repo[]): Repo[] {
     )
 }
 
-const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSurface() {
+const HiddenFloorsSectionSurface = React.memo(function HiddenFloorsSectionSurface() {
   const t = useTranslate()
   // Own language subscription: this memo boundary would otherwise keep the boot language.
   useTranslation()
@@ -54,7 +54,7 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
 
   const show = async (repo: Repo, key: string): Promise<void> => {
     setPendingKeys((previous) => new Set(previous).add(key))
-    await setProjectHidden([repo], false, repo.displayName)
+    await setFloorHidden([repo], false, repo.displayName)
     setPendingKeys((previous) => {
       const next = new Set(previous)
       next.delete(key)
@@ -75,7 +75,7 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
         className="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-left text-[11px] leading-none text-muted-foreground transition-colors hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
       >
         <span className="min-w-0 truncate">
-          {t('sidebar.hiddenProjects.sectionTitle', 'Hidden projects ({{count}})', {
+          {t('sidebar.hiddenProjects.sectionTitle', 'Hidden floors ({{count}})', {
             count: hiddenRepos.length
           })}
         </span>
@@ -90,7 +90,7 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
       <Collapse open={expanded} keepMounted id={listId}>
         <ul
           className="flex flex-col pb-1"
-          aria-label={t('sidebar.hiddenProjects.listLabel', 'Hidden projects')}
+          aria-label={t('sidebar.hiddenProjects.listLabel', 'Hidden floors')}
         >
           {hiddenRepos.map((repo, index) => {
             // The full row identity: paired-server twins share id and host, differing by SSH target.
@@ -148,4 +148,4 @@ const HiddenProjectsSectionSurface = React.memo(function HiddenProjectsSectionSu
   )
 })
 
-export default HiddenProjectsSectionSurface
+export default HiddenFloorsSectionSurface

@@ -4,9 +4,9 @@
  * commands in WSL, every other Git call on Windows — to WSL Git for everything. Once per profile,
  * at load, their drive repos are recorded so the router leaves them as they were.
  */
-import { resolveProjectExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
+import { resolveFloorExecutionRuntime } from '../../../shared/execution-host/project-execution-runtime'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isWindowsDriveLocalGitRepo } from './wsl-drive-project-new-default'
 
@@ -22,9 +22,9 @@ type LegacyGitSettings = Pick<
  * Sets `state.settings.wslDriveLegacyGitRepoIds` from the profile as saved on disk (before the
  * default-on rollout stamps its guard); true when the saved value changes. Reads no files.
  */
-export function recordWslDriveLegacyGitProjects(
+export function recordWslDriveLegacyGitFloors(
   state: {
-    projects: Pick<Project, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>[]
+    projects: Pick<Floor, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>[]
     repos: Pick<Repo, 'id' | 'path' | 'kind' | 'executionHostId' | 'connectionId'>[]
     settings: Pick<LegacyGitSettings, 'localWindowsRuntimeDefault'> &
       Partial<Pick<LegacyGitSettings, 'wslDriveLegacyGitRepoIds'>>
@@ -45,18 +45,18 @@ export function recordWslDriveLegacyGitProjects(
   state.settings.wslDriveLegacyGitRepoIds =
     platform !== 'win32' || routedBeforeRollout
       ? []
-      : [...new Set(state.projects.flatMap((project) => repoIdsRouterWouldMove(project, state)))]
+      : [...new Set(state.projects.flatMap((floor) => repoIdsRouterWouldMove(floor, state)))]
   return true
 }
 
 function repoIdsRouterWouldMove(
-  project: Pick<Project, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>,
-  state: Parameters<typeof recordWslDriveLegacyGitProjects>[0]
+  floor: Pick<Floor, 'id' | 'sourceRepoIds' | 'localWindowsRuntimePreference'>,
+  state: Parameters<typeof recordWslDriveLegacyGitFloors>[0]
 ): string[] {
-  const resolution = resolveProjectExecutionRuntime({
+  const resolution = resolveFloorExecutionRuntime({
     appPlatform: 'win32',
-    projectId: project.id,
-    projectRuntimePreference: project.localWindowsRuntimePreference,
+    projectId: floor.id,
+    projectRuntimePreference: floor.localWindowsRuntimePreference,
     globalWindowsRuntimeDefault: state.settings.localWindowsRuntimeDefault
   })
   if (
@@ -68,6 +68,6 @@ function repoIdsRouterWouldMove(
   }
   // Judged per repo: one project can merge a `C:\` clone with an SSH or `\\wsl.localhost` one.
   return state.repos
-    .filter((repo) => project.sourceRepoIds.includes(repo.id) && isWindowsDriveLocalGitRepo(repo))
+    .filter((repo) => floor.sourceRepoIds.includes(repo.id) && isWindowsDriveLocalGitRepo(repo))
     .map((repo) => repo.id)
 }

@@ -2,9 +2,9 @@ import { Check, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
-import { ProjectKeyValueRow } from './ProjectKeyValueRow'
+import { FloorKeyValueRow } from './ProjectKeyValueRow'
 
-type ProjectEnvVarAddRowProps = {
+type FloorEnvVarAddRowProps = {
   newKey: string
   newValue: string
   isSaving: boolean
@@ -18,7 +18,7 @@ type ProjectEnvVarAddRowProps = {
   onCancel: () => void
 }
 
-export function ProjectEnvVarAddRow({
+export function FloorEnvVarAddRow({
   newKey,
   newValue,
   isSaving,
@@ -30,11 +30,11 @@ export function ProjectEnvVarAddRow({
   onPasteDotenv,
   onSubmit,
   onCancel
-}: ProjectEnvVarAddRowProps): React.JSX.Element {
+}: FloorEnvVarAddRowProps): React.JSX.Element {
   const t = useTranslate()
 
   return (
-    <ProjectKeyValueRow
+    <FloorKeyValueRow
       label={
         <Input
           ref={keyInputRef}

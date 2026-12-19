@@ -1,13 +1,13 @@
 import { getRepoExecutionHostId } from '../../execution-host/execution-host'
-import type { ProjectHostSetup } from '../project-types'
+import type { FloorHostSetup } from '../project-types'
 import type { Repo } from '../../repository/repo-types'
 import type { WorktreeMeta } from '../../worktree/meta-types'
 import { projectHostSetupProjectionFromRepos } from './project-host-setup-projection'
 
-export function getProjectHostSetupForRepo(
-  setups: readonly ProjectHostSetup[],
+export function getFloorHostSetupForRepo(
+  setups: readonly FloorHostSetup[],
   repo: Repo
-): ProjectHostSetup {
+): FloorHostSetup {
   // A repo id can exist on multiple hosts; the host-qualified setup is authoritative.
   const executionHostId = getRepoExecutionHostId(repo)
   return (
@@ -17,11 +17,11 @@ export function getProjectHostSetupForRepo(
   )
 }
 
-export function getProjectHostSetupWorktreeMeta(
-  setups: readonly ProjectHostSetup[],
+export function getFloorHostSetupWorktreeMeta(
+  setups: readonly FloorHostSetup[],
   repo: Repo
 ): Pick<WorktreeMeta, 'projectId' | 'hostId' | 'projectHostSetupId'> {
-  const setup = getProjectHostSetupForRepo(setups, repo)
+  const setup = getFloorHostSetupForRepo(setups, repo)
   return {
     projectId: setup.projectId,
     hostId: setup.hostId,

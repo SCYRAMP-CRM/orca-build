@@ -7,7 +7,7 @@ import { SERVER_FETCH_TIMEOUT_MS, withinFetchBound } from './server-worktree-fet
 
 export type { PairedServerCatalog } from '../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 
-export type ProjectCatalogRelayHosts = Pick<
+export type FloorCatalogRelayHosts = Pick<
   MobileDesktopRelayHosts,
   'list' | 'call' | 'onStatusChanged' | 'onEnvironmentRetired' | 'onCatalogChanged' | 'watchChanges'
 >
@@ -24,7 +24,7 @@ export type WatchOpeningHandle = { opening: Promise<void>; cancel: () => void }
 
 /** Bounded catalog RPC fetch for one paired server, reporting partial failures that withhold watch coverage. */
 export async function fetchPairedServerCatalog(
-  hosts: Pick<ProjectCatalogRelayHosts, 'call'>,
+  hosts: Pick<FloorCatalogRelayHosts, 'call'>,
   host: DescribedRelayHost,
   previous: PairedServerCatalog | null,
   abortController: AbortController

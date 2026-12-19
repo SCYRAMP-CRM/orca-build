@@ -277,7 +277,7 @@ export default function RunTargetCombobox({
                 {emptyMessage ??
                   t(
                     'auto.components.NewWorkspaceComposerCard.noRunTargets',
-                    'No run targets are ready for this project.'
+                    'No run targets are ready for this floor.'
                   )}
               </p>
             ) : null}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Layers } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { GroupHookCheckResult } from '../../../../../../shared/project/groups/project-group-hooks'
 import { projectGroupHookOwner } from '../../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import {
@@ -14,7 +14,7 @@ import {
   PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY
 } from '../../../../../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import { getFolderSourceRepos } from '../../../../../../shared/folder-workspaces/folder-workspace-source-repos'
-import { projectGroupSetupExample } from '../../../../../../shared/project/groups/project-group-setup-example'
+import { floorGroupSetupExample } from '../../../../../../shared/project/groups/project-group-setup-example'
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 import { checkRuntimeGroupHooks } from '@/runtime/repo-hooks/runtime-hooks-client'
 import { useAppStore } from '@/store'
@@ -25,14 +25,14 @@ import { getFolderWorkspaceAgentLaunchFact } from '@/components/sidebar/workspac
 import { RepositoryHooksSection } from './RepositoryHooksSection'
 import { groupHookYamlPresentation } from './repository-hook-settings-draft'
 import type {
-  ProjectGroupHookSupport,
-  ProjectGroupSettingsEntry
+  FloorGroupHookSupport,
+  FloorGroupSettingsEntry
 } from '@/components/settings/repository/hooks/use-supported-group-hook-settings'
 
-export function ProjectGroupHooksSection({
+export function FloorGroupHooksSection({
   group
 }: {
-  group: ProjectGroupSettingsEntry
+  group: FloorGroupSettingsEntry
 }): React.JSX.Element | null {
   return group.hookSupport ? (
     <GroupHooksEditor group={group} support={group.hookSupport} />
@@ -41,7 +41,7 @@ export function ProjectGroupHooksSection({
   )
 }
 
-function ObservedGroupHooksSection({ group }: { group: ProjectGroup }): React.JSX.Element | null {
+function ObservedGroupHooksSection({ group }: { group: FloorGroup }): React.JSX.Element | null {
   const owner = projectGroupHookOwner(group)
   const setup = useFolderSetupSupport(owner, PROJECT_GROUP_FOLDER_SETUP_RUNTIME_CAPABILITY)
   const archive = useFolderSetupSupport(owner, PROJECT_GROUP_FOLDER_ARCHIVE_RUNTIME_CAPABILITY)
@@ -61,8 +61,8 @@ function GroupHooksEditor({
   group,
   support
 }: {
-  group: ProjectGroup
-  support: ProjectGroupHookSupport
+  group: FloorGroup
+  support: FloorGroupHookSupport
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [inspection, setInspection] = useState<GroupHookCheckResult | null>(null)
@@ -105,9 +105,9 @@ function GroupHooksEditor({
     return null
   }
   const example = platform
-    ? projectGroupSetupExample(getFolderSourceRepos(repos, groups, group), platform)
+    ? floorGroupSetupExample(getFolderSourceRepos(repos, groups, group), platform)
     : undefined
-  const updateHookSettings = (hookSettings: NonNullable<ProjectGroup['hookSettings']>): void => {
+  const updateHookSettings = (hookSettings: NonNullable<FloorGroup['hookSettings']>): void => {
     if (!inspection || inspection.unavailable || inspection.status === 'error') {
       return
     }
@@ -168,14 +168,14 @@ function GroupHooksEditor({
   const yamlPresentation = groupHookYamlPresentation(support.archive)
   const inspectionReady =
     inspection !== null && !inspection.unavailable && inspection.status !== 'error'
-  const canUpgradeToMultiRepoProject =
+  const canUpgradeToMultiRepoFloor =
     group.createdFrom === 'folder-scan' &&
     Boolean(group.parentPath) &&
     !group.parentGroupId &&
     !group.connectionId &&
     hostId === LOCAL_EXECUTION_HOST_ID
 
-  const handleUpgradeToMultiRepoProject = async (): Promise<void> => {
+  const handleUpgradeToMultiRepoFloor = async (): Promise<void> => {
     if (upgrading) {
       return
     }
@@ -194,7 +194,7 @@ function GroupHooksEditor({
         toast.success(
           t(
             'settings.projectGroup.upgradedToMultiRepo',
-            'Upgraded "{{name}}" to a Multi-Repo Project',
+            'Upgraded "{{name}}" to a Multi-Repo Floor',
             { name: group.name }
           )
         )
@@ -215,19 +215,19 @@ function GroupHooksEditor({
 
   return (
     <div className="min-w-0 space-y-5">
-      {canUpgradeToMultiRepoProject ? (
+      {canUpgradeToMultiRepoFloor ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/50 px-4 py-3">
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
               <Layers className="size-3.5 text-muted-foreground" />
               <span>
-                {t('settings.projectGroup.upgradeBannerTitle', 'Upgrade to Multi-Repo Project')}
+                {t('settings.projectGroup.upgradeBannerTitle', 'Upgrade to Multi-Repo Floor')}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
               {t(
                 'settings.projectGroup.upgradeBannerDescription',
-                'Convert this folder group into a single Multi-Repo Project with coordinated worktrees and unified Source Control. Your custom hooks and workspaces are preserved.'
+                'Convert this folder group into a single Multi-Repo Floor with coordinated worktrees and unified Source Control. Your custom hooks and workspaces are preserved.'
               )}
             </p>
           </div>
@@ -236,9 +236,9 @@ function GroupHooksEditor({
             size="sm"
             variant="secondary"
             disabled={upgrading}
-            onClick={() => void handleUpgradeToMultiRepoProject()}
+            onClick={() => void handleUpgradeToMultiRepoFloor()}
           >
-            {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Project')}
+            {t('settings.projectGroup.upgradeButton', 'Upgrade to Multi-Repo Floor')}
           </Button>
         </div>
       ) : null}

@@ -14,7 +14,7 @@ import { parseAppSshPtyId } from '../../../../../shared/remote-runtime/ssh/ssh-p
 import { resolveTerminalStartupCwd } from '../../../../../shared/shell/launch/terminal-startup-cwd'
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { parseWslUncPath } from '../../../../../shared/file-access/wsl-paths'
-import { getLocalProjectExecutionRuntimeContext } from '../../../runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '../../../runtime/hosts/preflight/local-preflight-context'
 import { getRendererAppPlatform } from '../../../app-shell/platform/renderer-app-platform'
 import { wslHostDistroForTarget } from '../../../runtime/provider-accounts/ownership/wsl-host-account-owner'
 import {
@@ -202,7 +202,7 @@ function resolveLocalPaneTerminalRuntime(args: {
   const capabilities = hasCachedWindowsTerminalCapabilities()
     ? getCachedWindowsTerminalCapabilities()
     : null
-  const projectRuntime = getLocalProjectExecutionRuntimeContext(
+  const floorRuntime = getLocalFloorExecutionRuntimeContext(
     args.state,
     args.tab.worktreeId,
     undefined,
@@ -211,17 +211,17 @@ function resolveLocalPaneTerminalRuntime(args: {
       availableWslDistros: capabilities?.wslDistros ?? null
     }
   )
-  if (projectRuntime?.status === 'repair-required') {
+  if (floorRuntime?.status === 'repair-required') {
     // Handle repair-required before the throwing resolver; this call is outside per-pane guards and must not reject the batch.
     return {
       shellOverride: 'wsl.exe',
-      terminalWindowsWslDistro: projectRuntime.repair.preferredRuntime.distro
+      terminalWindowsWslDistro: floorRuntime.repair.preferredRuntime.distro
     }
   }
   return resolveLocalWindowsTerminalRuntimeOptions({
     requestedShellOverride: args.tab.shellOverride,
     settings: args.state.settings ?? undefined,
-    projectRuntime
+    projectRuntime: floorRuntime
   })
 }
 

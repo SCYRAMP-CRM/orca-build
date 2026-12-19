@@ -1,8 +1,8 @@
 import { realpathSync } from 'node:fs'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type {
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult
 } from '../../../shared/project/project-types'
 import {
   getRepoExecutionHostId,
@@ -17,7 +17,7 @@ import {
   inspectGitRepoAccessAsync
 } from '../../git/repositories/discovery/repo-detection'
 import { findExtraFolderWorkspaceIds } from './folder-workspace-meta-presence'
-import { findProjectHostSetup } from '../../../shared/project/host-setup/project-host-setup-target'
+import { findFloorHostSetup } from '../../../shared/project/host-setup/project-host-setup-target'
 import {
   findWslHostWindowsDrivePath,
   refuseWslHostWindowsDrivePath
@@ -112,21 +112,21 @@ export async function commitProvenRepoKindChange<T>(
   return commit(proven)
 }
 
-type ProjectHostSetupStore = Pick<Store, 'getRepos' | 'updateRepo'> & {
+type FloorHostSetupStore = Pick<Store, 'getRepos' | 'updateRepo'> & {
   getProjectHostSetups?: Store['getProjectHostSetups']
 }
 
 /** Stamp the proven root immediately after setup succeeds, with no intervening await. */
-export async function updateProjectHostSetupWithProvenKind(
-  store: ProjectHostSetupStore,
+export async function updateFloorHostSetupWithProvenKind(
+  store: FloorHostSetupStore,
   updateSetup: Store['updateProjectHostSetup'],
-  args: ProjectHostSetupUpdateArgs,
+  args: FloorHostSetupUpdateArgs,
   allowRuntimeHost = false
-): Promise<ProjectHostSetupUpdateResult | null> {
+): Promise<FloorHostSetupUpdateResult | null> {
   if (args.updates.kind !== 'git') {
     return updateSetup(args)
   }
-  const setup = findProjectHostSetup(store.getProjectHostSetups?.() ?? [], args)
+  const setup = findFloorHostSetup(store.getProjectHostSetups?.() ?? [], args)
   const repo = setup?.repoId
     ? store
         .getRepos()

@@ -5,7 +5,7 @@ import {
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { PersistedState } from '../../shared/orca-profiles/persisted-state-types'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import type {
   TerminalTab,
@@ -40,7 +40,7 @@ function fixtureRepo(overrides: Partial<Repo>): Repo {
   }
 }
 
-function fixtureProject(overrides: Partial<Project>): Project {
+function fixtureFloor(overrides: Partial<Floor>): Floor {
   return {
     id: 'project-fixture',
     displayName: 'Fixture project',
@@ -52,7 +52,7 @@ function fixtureProject(overrides: Partial<Project>): Project {
   }
 }
 
-function fixtureSetup(overrides: Partial<ProjectHostSetup>): ProjectHostSetup {
+function fixtureSetup(overrides: Partial<FloorHostSetup>): FloorHostSetup {
   return {
     id: 'setup-local',
     projectId: 'project-fixture',
@@ -230,7 +230,7 @@ export function buildProfileStateCutoverFixture(
       executionHostId: REMOTE_HOST_ID
     })
   ]
-  state.projects = [fixtureProject({})]
+  state.projects = [fixtureFloor({})]
   state.projectHostSetups = [
     fixtureSetup({}),
     fixtureSetup({

@@ -18,7 +18,7 @@ import {
   createSetupRunnerScript,
   resolveSetupRunnerShell
 } from '../../../workspace-hooks/worktree-runner-script'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { WorktreeTerminalProvisioningArgs } from '../startup/runtime-worktree-terminal-provisioning'
@@ -70,7 +70,7 @@ export async function runApprovedCreatedWorktreeSetup(
         repo,
         hooksRoot,
         setupScript,
-        storedRepo ? getLocalProjectWorktreeGitOptions(store, storedRepo) : undefined,
+        storedRepo ? getLocalFloorWorktreeGitOptions(store, storedRepo) : undefined,
         resolveSetupRunnerShell(store.getSettings()),
         yamlHooks?.setupAgentStartupPolicy,
         { worktreeId: worktree.id, displayName: worktree.displayName, workspacePath: worktree.path }

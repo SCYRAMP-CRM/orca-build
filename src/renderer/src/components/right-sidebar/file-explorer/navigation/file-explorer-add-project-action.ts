@@ -6,23 +6,23 @@ import {
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { TreeNode } from '../tree/file-explorer-types'
 
-export type AddProjectFromFolderModalData = {
+export type AddFloorFromFolderModalData = {
   folderPath: string
   runtimeEnvironmentId: string | null
 }
 
 // Only paired servers can add projects on SSH hosts; direct ssh: folders cannot.
-export function canShowAddAsProjectAction(node: TreeNode, activeRepo: Repo | null): boolean {
+export function canShowAddAsFloorAction(node: TreeNode, activeRepo: Repo | null): boolean {
   if (!node.isDirectory || !activeRepo || !isFolderRepo(activeRepo)) {
     return false
   }
   return parseExecutionHostId(getRepoExecutionHostId(activeRepo))?.kind !== 'ssh'
 }
 
-export function buildAddProjectFromFolderModalData(
+export function buildAddFloorFromFolderModalData(
   node: TreeNode,
   activeRepo: Repo
-): AddProjectFromFolderModalData {
+): AddFloorFromFolderModalData {
   // Keep subfolders on their repo's owner host rather than the mutable global selection.
   const host = parseExecutionHostId(getRepoExecutionHostId(activeRepo))
   return {

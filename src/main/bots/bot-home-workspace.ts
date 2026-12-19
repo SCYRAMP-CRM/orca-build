@@ -15,7 +15,7 @@ import type { BotAllocationCheckpoint } from './bot-controller-store'
 import {
   botHomeFolder,
   botsRootFolder,
-  isBotsProjectGroup,
+  isBotsFloorGroup,
   localBotHomeFilesystem,
   writeBotHome
 } from './bot-home'
@@ -58,7 +58,7 @@ export function botsHomeCreateInput(
   home: { name: string; folderPath: string; agent?: Bot['agent'] }
 ): BotsHomeCreateInput {
   return {
-    projectGroupId: botsProjectGroupId(store, botsRoot),
+    projectGroupId: botsFloorGroupId(store, botsRoot),
     name: home.name,
     folderPath: home.folderPath,
     agentLaunchMode: 'structured',
@@ -94,8 +94,8 @@ export async function makeBotsHome(
 }
 
 /** The hidden Bots group every bot home lives in, made the first time one is. */
-export function botsProjectGroupId(store: HomeStore, botsRoot: string): string {
-  const existing = store.getProjectGroups().find((group) => isBotsProjectGroup(group, botsRoot))
+export function botsFloorGroupId(store: HomeStore, botsRoot: string): string {
+  const existing = store.getProjectGroups().find((group) => isBotsFloorGroup(group, botsRoot))
   return (
     existing ??
     store.createProjectGroup({

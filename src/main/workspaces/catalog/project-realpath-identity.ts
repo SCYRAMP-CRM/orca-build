@@ -10,18 +10,18 @@ async function realpathKey(path: string): Promise<string | null> {
 }
 
 /** Resolve symlink aliases so the same checkout cannot be registered twice. */
-export async function findProjectAtSameRealPath<T extends { path: string }>(
-  projects: readonly T[],
+export async function findFloorAtSameRealPath<T extends { path: string }>(
+  floors: readonly T[],
   path: string
 ): Promise<T | null> {
-  if (projects.length === 0) {
+  if (floors.length === 0) {
     return null
   }
   const target = await realpathKey(path)
   if (!target) {
     return null
   }
-  const keys = await Promise.all(projects.map((project) => realpathKey(project.path)))
+  const keys = await Promise.all(floors.map((floor) => realpathKey(floor.path)))
   const index = keys.indexOf(target)
-  return index === -1 ? null : projects[index]
+  return index === -1 ? null : floors[index]
 }

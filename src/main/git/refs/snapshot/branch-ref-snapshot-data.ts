@@ -119,9 +119,9 @@ export function projectBranchRefs(
   remoteOnly = false
 ): BaseRefSearchResult[] {
   const results: BaseRefSearchResult[] = []
-  const project = createBranchRefProjection(remotes, query, remoteOnly)
+  const floor = createBranchRefProjection(remotes, query, remoteOnly)
   for (const ref of refs) {
-    const result = project(ref)
+    const result = floor(ref)
     if (result) {
       results.push(result)
     }

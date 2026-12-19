@@ -1,7 +1,7 @@
 import React from 'react'
 import { FolderMinus, House, Star, Trash2 } from 'lucide-react'
 
-import { ProjectPeekPopover } from '@/components/repo/project-peek/ProjectPeekPopover'
+import { FloorPeekPopover } from '@/components/repo/project-peek/ProjectPeekPopover'
 import { RepoMark } from '@/components/repo/RepoMark'
 import { DetachedHeadBadge } from '@/components/source-control/DetachedHeadBadge'
 import { Badge } from '@/components/ui/badge'
@@ -36,11 +36,11 @@ export function WorktreeCardRepoChip({
     }
   }
   return (
-    <ProjectPeekPopover repo={repo} onOpenChange={handleEditorOpenChange}>
+    <FloorPeekPopover repo={repo} onOpenChange={handleEditorOpenChange}>
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={t('auto.components.sidebar.WorktreeCard.35ccfe2475', 'Project {{value0}}', {
+        aria-label={t('auto.components.sidebar.WorktreeCard.35ccfe2475', 'Floor {{value0}}', {
           value0: repo.displayName
         })}
         data-worktree-card-identity-indicator=""
@@ -62,7 +62,7 @@ export function WorktreeCardRepoChip({
       >
         <RepoMark repo={repo} />
       </button>
-    </ProjectPeekPopover>
+    </FloorPeekPopover>
   )
 }
 

@@ -138,29 +138,29 @@ export function collectActiveDashboardWorkspaces(
     }
   }
 
-  const projectGroupsById = new Map(
-    (state.projectGroups ?? []).map((projectGroup) => [projectGroup.id, projectGroup])
+  const floorGroupsById = new Map(
+    (state.projectGroups ?? []).map((floorGroup) => [floorGroup.id, floorGroup])
   )
   for (const folderWorkspace of state.folderWorkspaces ?? []) {
     const worktree = folderWorkspaceToWorktree(folderWorkspace)
     if (folderWorkspace.isArchived || seenWorkspaceIds.has(worktree.id)) {
       continue
     }
-    const projectGroup = projectGroupsById.get(folderWorkspace.projectGroupId)
+    const floorGroup = floorGroupsById.get(folderWorkspace.projectGroupId)
     const workspaceHostLabel = includeMapMetadata
       ? resolveHostLabel(getWorktreeExecutionHostId(worktree, undefined))
       : undefined
     workspaces.push({
       projectId: `folder-workspace:${folderWorkspace.projectGroupId}`,
-      projectName: projectGroup?.name ?? folderWorkspace.name,
+      projectName: floorGroup?.name ?? folderWorkspace.name,
       repo: null,
       repoIcon: null,
       worktree,
       workspaceKind: 'folder',
       remoteHostKind: includeMapMetadata
         ? remoteHostKind(
-            folderWorkspace.connectionId ?? projectGroup?.connectionId,
-            worktree.hostId ?? projectGroup?.executionHostId
+            folderWorkspace.connectionId ?? floorGroup?.connectionId,
+            worktree.hostId ?? floorGroup?.executionHostId
           )
         : null,
       ...(workspaceHostLabel ? { hostLabel: workspaceHostLabel } : {})

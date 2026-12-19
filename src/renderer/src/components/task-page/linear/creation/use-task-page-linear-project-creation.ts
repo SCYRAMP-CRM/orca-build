@@ -72,7 +72,7 @@ export function useTaskPageLinearProjectCreation(model: TaskPageGitHubIssueCreat
       if (!result.ok) {
         toast.error(
           taskProviderErrorMessage(result) ||
-            translate('auto.components.TaskPage.3ca9b424a3', 'Failed to create project.')
+            translate('auto.components.TaskPage.3ca9b424a3', 'Failed to create floor.')
         )
         return
       }
@@ -114,7 +114,7 @@ export function useTaskPageLinearProjectCreation(model: TaskPageGitHubIssueCreat
       toast.error(
         error instanceof Error
           ? taskProviderErrorText(error.message)
-          : translate('auto.components.TaskPage.3ca9b424a3', 'Failed to create project.')
+          : translate('auto.components.TaskPage.3ca9b424a3', 'Failed to create floor.')
       )
     } finally {
       setNewLinearProjectSubmitting(false)

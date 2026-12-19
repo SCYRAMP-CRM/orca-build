@@ -98,10 +98,7 @@ export function VaultScopeSwitch({
     'auto.components.right.sidebar.AiVaultPanelControls.workspaceScope',
     'Workspace'
   )
-  const projectLabel = t(
-    'auto.components.right.sidebar.AiVaultPanelControls.projectScope',
-    'Project'
-  )
+  const projectLabel = t('auto.components.right.sidebar.AiVaultPanelControls.projectScope', 'Floor')
   const allLabel = t('auto.components.right.sidebar.AiVaultPanelControls.allScope', 'All')
 
   return (
@@ -128,7 +125,7 @@ export function VaultScopeSwitch({
               : scope === 'project'
                 ? t(
                     'auto.components.right.sidebar.AiVaultPanelControls.currentProjectLower',
-                    'current project'
+                    'current floor'
                   )
                 : t(
                     'auto.components.right.sidebar.AiVaultPanelControls.allSessionsLower',
@@ -283,7 +280,7 @@ export function VaultViewMenu({
       <DropdownMenuContent align="end" sideOffset={6} className="w-56">
         <div className="flex items-center justify-between px-2 py-1">
           <span className="text-[11px] font-semibold text-muted-foreground">
-            {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Agents')}
+            {t('auto.components.right.sidebar.AiVaultPanelControls.agents', 'Engines')}
           </span>
           {/* Use menu items so Radix arrow navigation can reach Select all/Clear. */}
           <div className="flex items-center gap-1">
@@ -336,7 +333,7 @@ export function VaultViewMenu({
             >
               <DropdownMenuRadioItem value="project">
                 <PanelsTopLeft className="size-3.5" />
-                {t('auto.components.right.sidebar.AiVaultPanelControls.project', 'Project')}
+                {t('auto.components.right.sidebar.AiVaultPanelControls.project', 'Floor')}
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="folder">
                 <FolderOpen className="size-3.5" />

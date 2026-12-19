@@ -49,7 +49,11 @@ export const deliver = async (
         : from
           ? { from }
           : {}
-  const body = { ...botMessageBody(text, run), ...sender }
+  const body = {
+    ...botMessageBody(text, run),
+    ...sender,
+    ...(run?.typedBy ? { typedBy: run.typedBy } : {})
+  }
   const operationId = run?.messageId ?? mintAgentSessionOperationId(Date.now())
   assertBotRunWanted(run)
   const outcome = await sendAgentTurn({

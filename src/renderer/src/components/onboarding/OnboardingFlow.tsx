@@ -55,7 +55,7 @@ export default function OnboardingFlow({
   const footerPrimaryLabel =
     busyLabel ??
     (currentStep.id === 'notifications' && !flow.hasSelectedWorkspace
-      ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first project')
+      ? t('components.onboarding.flow.actions.addFirstProject', 'Add your first floor')
       : t('components.onboarding.flow.actions.continue', 'Continue'))
   const languageOffer = useOnboardingLanguageOffer(onboarding.lastCompletedStep)
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false)

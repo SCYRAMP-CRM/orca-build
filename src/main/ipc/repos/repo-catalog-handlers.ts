@@ -1,6 +1,6 @@
 import { type BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import type { Project, ProjectUpdateArgs } from '../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../shared/project/project-types'
 import {
   getRepoExecutionHostId,
   normalizeExecutionHostId,
@@ -14,18 +14,18 @@ import {
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { notifyReposChanged } from './repos-changed-notification'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
-import { ProjectUpdateIpcArgs, parseProjectGroupIpcArgs } from './repo-ipc-arg-schemas'
+import { FloorUpdateIpcArgs, parseFloorGroupIpcArgs } from './repo-ipc-arg-schemas'
 import {
-  visibleProjectHostSetups,
+  visibleFloorHostSetups,
   visibleRepos
 } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
 import {
-  assertWslMoveProjectWritable,
+  assertWslMoveFloorWritable,
   assertWslMoveReposWritable,
   isWslMoveSourceHost
 } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
-import { listAndRecordWslMovedProjects } from '../../persistence/moving-wsl-projects/desktop-state/wsl-moved-projects'
-import { withoutRemovedWslMovedProjects } from '../wsl/wsl-move-new-host-wiring'
+import { listAndRecordWslMovedFloors } from '../../persistence/moving-wsl-projects/desktop-state/wsl-moved-projects'
+import { withoutRemovedWslMovedFloors } from '../wsl/wsl-move-new-host-wiring'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import {
   forgetHostRepoCatalogRepo,
@@ -54,11 +54,11 @@ export function registerRepoCatalogHandlers(
   // Startup hydration calls this first, so it also records them for when those rows are gone.
   ipcMain.handle('repos:listWslMoved', async () => {
     const userDataPath = getAppEnvironment().getPath('userData')
-    const moved = await listAndRecordWslMovedProjects(userDataPath, () => ({
+    const moved = await listAndRecordWslMovedFloors(userDataPath, () => ({
       repos: store.getRepos(),
       folderWorkspaces: store.getFolderWorkspaces()
     }))
-    return withoutRemovedWslMovedProjects(moved, userDataPath)
+    return withoutRemovedWslMovedFloors(moved, userDataPath)
   })
 
   // Desktop-only reads (environment registry and saved state): never wakes a stopped distro.
@@ -76,14 +76,10 @@ export function registerRepoCatalogHandlers(
     return store.getProjects()
   })
 
-  ipcMain.handle('projects:update', (_event, rawArgs: ProjectUpdateArgs): Project | null => {
-    const args = parseProjectGroupIpcArgs(
-      ProjectUpdateIpcArgs,
-      rawArgs,
-      'project_update_invalid_args'
-    )
-    const project = store.getProjects().find((entry) => entry.id === args.projectId)
-    assertWslMoveReposWritable(store, project?.sourceRepoIds ?? [])
+  ipcMain.handle('projects:update', (_event, rawArgs: FloorUpdateArgs): Floor | null => {
+    const args = parseFloorGroupIpcArgs(FloorUpdateIpcArgs, rawArgs, 'project_update_invalid_args')
+    const floor = store.getProjects().find((entry) => entry.id === args.projectId)
+    assertWslMoveReposWritable(store, floor?.sourceRepoIds ?? [])
     const updated = store.updateProject(args.projectId, args.updates)
     if (updated) {
       notifyReposChanged(mainWindow)
@@ -93,7 +89,7 @@ export function registerRepoCatalogHandlers(
 
   ipcMain.handle('projectHostSetups:list', () => {
     scheduleMissingRepoGitRemoteIdentityEnrichment(store, { onChanged: broadcastReposChanged })
-    return visibleProjectHostSetups(store)
+    return visibleFloorHostSetups(store)
   })
 
   ipcMain.handle(
@@ -139,7 +135,7 @@ export function registerRepoCatalogHandlers(
         throw new Error(`Invalid host ID: ${args.hostId}`)
       }
       if (isWslMoveSourceHost(hostId)) {
-        assertWslMoveProjectWritable(store, { repoId: args.repoId })
+        assertWslMoveFloorWritable(store, { repoId: args.repoId })
       }
       const row = store
         .getRepos()

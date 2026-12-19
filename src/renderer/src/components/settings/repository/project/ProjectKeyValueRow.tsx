@@ -1,7 +1,7 @@
 import type React from 'react'
 import { cn } from '@/lib/class-names'
 
-type ProjectKeyValueRowProps = {
+type FloorKeyValueRowProps = {
   label: React.ReactNode
   value: React.ReactNode
   actions?: React.ReactNode
@@ -10,13 +10,13 @@ type ProjectKeyValueRowProps = {
 }
 
 /** Flat settings row with a shared w-56 key column so Variables, Secrets, and Providers align. */
-export function ProjectKeyValueRow({
+export function FloorKeyValueRow({
   label,
   value,
   actions,
   below,
   className
-}: ProjectKeyValueRowProps): React.JSX.Element {
+}: FloorKeyValueRowProps): React.JSX.Element {
   return (
     <div data-settings-row="" className={cn('py-[9px]', className)}>
       <div className="flex min-h-[26px] items-center gap-4">

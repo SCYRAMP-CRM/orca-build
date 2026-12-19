@@ -1,7 +1,7 @@
 import { SettingsHeader } from '../navigation/SettingsHeader'
 import { PROJECT_SETTINGS_SECTION_ID } from '../navigation/settings-navigation-types'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
-import { getProjectSubPageTitle } from '../repository/project/ProjectSettingsHub'
+import { getFloorSubPageTitle } from '../repository/project/ProjectSettingsHub'
 import { ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
 import { SettingsContentScrollElementProvider } from './settings-content-scroll-element'
 import { SettingsSidebar } from '../navigation/SettingsSidebar'
@@ -70,7 +70,7 @@ export function renderSettingsPage(
         <SettingsHeader
           groupTitle={
             model.activeSectionId.startsWith('repo-') || model.activeSectionId.startsWith('group-')
-              ? t('settings.breadcrumb.projectSettings', 'Project Settings')
+              ? t('settings.breadcrumb.projectSettings', 'Floor Settings')
               : undefined
           }
           onGroup={
@@ -81,7 +81,7 @@ export function renderSettingsPage(
           title={
             // A bot's page is under Bots; its view draws its own crumb below.
             (botIdFromSettingsSectionId(model.activeSectionId) !== null
-              ? t('settings.bots.title', 'Bots')
+              ? t('settings.bots.title', 'Agents')
               : navigation.navSections.find((section) => section.id === model.activeSectionId)
                   ?.title) ?? t('settings.breadcrumb.settings', 'Settings')
           }
@@ -93,7 +93,7 @@ export function renderSettingsPage(
                 : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
                   ? model.mcpServerSubPage.title
                   : model.activeSectionId.startsWith('repo-') && model.projectSubPage
-                    ? getProjectSubPageTitle(model.projectSubPage, t)
+                    ? getFloorSubPageTitle(model.projectSubPage, t)
                     : undefined
           }
           onRoot={

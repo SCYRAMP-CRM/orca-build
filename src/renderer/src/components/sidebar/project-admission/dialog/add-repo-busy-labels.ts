@@ -7,7 +7,7 @@ export const addRepoBusyLabels = {
       'Scanning for repositories...'
     ),
   openingProject: (): string =>
-    translate('auto.components.sidebar.addRepoBusyLabels.openingProject', 'Opening project...'),
+    translate('auto.components.sidebar.addRepoBusyLabels.openingProject', 'Opening floor...'),
   openingFolder: (): string =>
     translate('auto.components.sidebar.addRepoBusyLabels.openingFolder', 'Opening folder...'),
   chooseFolder: (): string =>

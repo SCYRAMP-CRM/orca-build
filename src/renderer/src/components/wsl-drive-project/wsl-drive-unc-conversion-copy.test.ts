@@ -19,7 +19,7 @@ describe('UNC conversion refusal copy', () => {
       'C:\\src\\app'
     )
     expect(message).toContain('/mnt/c/src/app-wt, /mnt/c/src/app-wt2')
-    expect(message).toContain('keep opening this project through WSL')
+    expect(message).toContain('keep opening this floor through WSL')
     expect(message).not.toMatch(/repair/i)
   })
 })

@@ -10,11 +10,11 @@ import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import {
   getFocusedDropRuntimeId,
-  getSidebarProjectDropAffordance,
-  isSidebarProjectDropRefusedByFocus,
-  resolveSidebarProjectDropPath,
-  routeSidebarProjectDrop,
-  type SidebarProjectDropRoute
+  getSidebarFloorDropAffordance,
+  isSidebarFloorDropRefusedByFocus,
+  resolveSidebarFloorDropPath,
+  routeSidebarFloorDrop,
+  type SidebarFloorDropRoute
 } from './sidebar-project-drop'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -34,7 +34,7 @@ function getWslDropHosts(state: Pick<AppState, 'runtimeEnvironments' | 'settings
 }
 
 /** Routes a drop; a drive mapped to a host's distro share goes to that host, any other as before. */
-export async function routeDroppedPath(path: string): Promise<SidebarProjectDropRoute> {
+export async function routeDroppedPath(path: string): Promise<SidebarFloorDropRoute> {
   const sharePath =
     getWslDropHosts(useAppStore.getState()).length > 0
       ? await resolveWslMappedDrivePath(path)
@@ -45,13 +45,13 @@ export async function routeDroppedPath(path: string): Promise<SidebarProjectDrop
     focusedRuntimeId: getFocusedDropRuntimeId(state.settings),
     wslHosts: getWslDropHosts(state)
   }
-  const shareRoute = sharePath ? routeSidebarProjectDrop({ ...routeArgs, path: sharePath }) : null
+  const shareRoute = sharePath ? routeSidebarFloorDrop({ ...routeArgs, path: sharePath }) : null
   return shareRoute?.kind === 'wsl-host'
     ? shareRoute
-    : routeSidebarProjectDrop({ ...routeArgs, path })
+    : routeSidebarFloorDrop({ ...routeArgs, path })
 }
 
-function refuseSidebarProjectDrop(route: SidebarProjectDropRoute): boolean {
+function refuseSidebarFloorDrop(route: SidebarFloorDropRoute): boolean {
   if (route.kind === 'windows-drive-on-wsl-host') {
     toast.error(
       translate(
@@ -84,7 +84,7 @@ function refuseSidebarProjectDrop(route: SidebarProjectDropRoute): boolean {
       {
         description: translate(
           'auto.components.sidebar.useSidebarProjectDrop.5ccb56c7be',
-          'Use Add Project to enter a host path.'
+          'Use Add Floor to enter a host path.'
         )
       }
     )
@@ -93,16 +93,16 @@ function refuseSidebarProjectDrop(route: SidebarProjectDropRoute): boolean {
   return false
 }
 
-type SidebarProjectDropHandlers = {
+type SidebarFloorDropHandlers = {
   onDragEnter: (event: React.DragEvent<HTMLElement>) => void
   onDragLeave: (event: React.DragEvent<HTMLElement>) => void
 }
 
 /** The sidebar owns OS folder drops and offers to add the dropped folder as a project. */
-export function useSidebarProjectDrop(): {
+export function useSidebarFloorDrop(): {
   dropOwnerRef: (root: HTMLElement | null) => void
-  dropHandlers: SidebarProjectDropHandlers
-  affordance: ReturnType<typeof getSidebarProjectDropAffordance>
+  dropHandlers: SidebarFloorDropHandlers
+  affordance: ReturnType<typeof getSidebarFloorDropAffordance>
 } {
   const t = useTranslate()
   const openModal = useAppStore((s) => s.openModal)
@@ -117,7 +117,7 @@ export function useSidebarProjectDrop(): {
     [runtimeEnvironments, settings]
   )
   const focusedRuntimeId = getFocusedDropRuntimeId(settings)
-  const remoteRuntimeActive = isSidebarProjectDropRefusedByFocus(focusedRuntimeId, wslDropHosts)
+  const remoteRuntimeActive = isSidebarFloorDropRefusedByFocus(focusedRuntimeId, wslDropHosts)
   const mountedRef = useMountedRef()
 
   const clearDragState = useCallback(() => {
@@ -134,9 +134,9 @@ export function useSidebarProjectDrop(): {
     }
   }, [clearDragState])
 
-  const handleProjectDropPaths = useCallback(
+  const handleFloorDropPaths = useCallback(
     async (paths: readonly string[]) => {
-      const pathResolution = resolveSidebarProjectDropPath(paths)
+      const pathResolution = resolveSidebarFloorDropPath(paths)
       if (pathResolution.status === 'empty') {
         return
       }
@@ -159,7 +159,7 @@ export function useSidebarProjectDrop(): {
         async () => {
           try {
             const route = await routeDroppedPath(pathResolution.path)
-            if (!mountedRef.current || refuseSidebarProjectDrop(route)) {
+            if (!mountedRef.current || refuseSidebarFloorDrop(route)) {
               return
             }
             const stat = await window.api.fs.stat({
@@ -173,7 +173,7 @@ export function useSidebarProjectDrop(): {
               toast.error(
                 translate(
                   'auto.components.sidebar.useSidebarProjectDrop.451a4638db',
-                  'Drop a folder to add it as a project.'
+                  'Drop a folder to add it as a floor.'
                 )
               )
               return
@@ -221,11 +221,11 @@ export function useSidebarProjectDrop(): {
         const message = getNativeFileDropRejectionMessage(failure)
         toast.error(message.title, { description: message.description })
       }
-      await handleProjectDropPaths(prepared.paths)
+      await handleFloorDropPaths(prepared.paths)
     }
   })
 
-  const dropHandlers = useMemo<SidebarProjectDropHandlers>(
+  const dropHandlers = useMemo<SidebarFloorDropHandlers>(
     () => ({
       onDragEnter: (event) => {
         if (!hasNativeFileDragTypes(event.dataTransfer.types)) {
@@ -250,7 +250,7 @@ export function useSidebarProjectDrop(): {
   return {
     dropOwnerRef,
     dropHandlers,
-    affordance: getSidebarProjectDropAffordance(
+    affordance: getSidebarFloorDropAffordance(
       {
         isDragOver,
         isHandlingDrop,

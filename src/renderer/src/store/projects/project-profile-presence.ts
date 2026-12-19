@@ -3,7 +3,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
 
-export function formatProjectPresenceProfileNames(profileNames: readonly string[]): string {
+export function formatFloorPresenceProfileNames(profileNames: readonly string[]): string {
   const names = [...new Set(profileNames.map((name) => name.trim()).filter(Boolean))]
   if (names.length <= 3) {
     return names.join(', ')
@@ -15,30 +15,30 @@ export function formatProjectPresenceProfileNames(profileNames: readonly string[
   })
 }
 
-export async function warnIfProjectKnownInAnotherProfile(
+export async function warnIfFloorKnownInAnotherProfile(
   repo: Repo,
   activeOrcaProfileId: string | null
 ): Promise<void> {
-  const findProjectProfiles = window.api.orcaProfiles?.findProjectProfiles
+  const findFloorProfiles = window.api.orcaProfiles?.findProjectProfiles
   // Why: without an active profile ID the scan can't exclude the current profile and would false-positive on the just-added project.
-  if (!findProjectProfiles || !activeOrcaProfileId) {
+  if (!findFloorProfiles || !activeOrcaProfileId) {
     return
   }
   try {
-    const result = await findProjectProfiles({
+    const result = await findFloorProfiles({
       path: repo.path,
       connectionId: repo.connectionId ?? null,
       executionHostId: getRepoExecutionHostId(repo),
       excludeProfileId: activeOrcaProfileId
     })
-    const description = formatProjectPresenceProfileNames(
-      result.projects.map((project) => project.profileName)
+    const description = formatFloorPresenceProfileNames(
+      result.projects.map((floor) => floor.profileName)
     )
     if (!description) {
       return
     }
     toast.warning(
-      translate('auto.store.slices.repos.2dcd706774', 'Project also exists in another profile'),
+      translate('auto.store.slices.repos.2dcd706774', 'Floor also exists in another profile'),
       { description }
     )
   } catch (err) {

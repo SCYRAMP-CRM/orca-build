@@ -5,14 +5,14 @@ import type {
   CreateLocalOrcaProfileResult,
   CreateCloudLinkedOrcaProfileArgs,
   CreateCloudLinkedOrcaProfileResult,
-  FindOrcaProfileProjectsByPathArgs,
-  FindOrcaProfileProjectsByPathResult,
+  FindOrcaProfileFloorsByPathArgs,
+  FindOrcaProfileFloorsByPathResult,
   OrcaProfileAppExit,
   RefreshCurrentOrcaProfileAuthResult,
   SwitchOrcaProfileArgs,
   SwitchOrcaProfileResult,
-  TransferOrcaProfileProjectArgs,
-  TransferOrcaProfileProjectResult,
+  TransferOrcaProfileFloorArgs,
+  TransferOrcaProfileFloorResult,
   ConnectCurrentOrcaProfileResult,
   SelectOrcaProfileOrgArgs,
   SelectOrcaProfileOrgResult,
@@ -25,9 +25,9 @@ import {
 } from '../../orca-profiles/profile-index-store'
 import { initializeNewOrcaProfileState } from '../../orca-profiles/storage/new-profile-state'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
-import { transferOrcaProfileProject } from '../../orca-profiles/project-transfer/profile-project-transfer'
-import { transferActiveProfileProject } from '../../orca-profiles/project-transfer/profile-active-transfer'
-import { findOrcaProfileProjectsByPath } from '../../orca-profiles/catalog/profile-project-presence'
+import { transferOrcaProfileFloor } from '../../orca-profiles/project-transfer/profile-project-transfer'
+import { transferActiveProfileFloor } from '../../orca-profiles/project-transfer/profile-active-transfer'
+import { findOrcaProfileFloorsByPath } from '../../orca-profiles/catalog/profile-project-presence'
 import {
   flushActiveProfileBeforeFileMutation,
   flushActiveProfileBeforeRelaunch
@@ -42,7 +42,7 @@ import { cancelOrcaCloudSignIn } from '../../orca-profiles/cloud-auth/profile-cl
 import { isSignInRequiredByManagedPolicy } from '../../orca-profiles/managed-policy/managed-policy-state'
 import { profileIdFromArgs } from './orca-profile-id-arg'
 import { scheduleProfileRelaunch } from './orca-profile-relaunch'
-import { transferProjectArgsFromUnknown } from './orca-profile-project-transfer-args'
+import { transferFloorArgsFromUnknown } from './orca-profile-project-transfer-args'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 
 export type RegisterOrcaProfileHandlersOptions = {
@@ -50,16 +50,19 @@ export type RegisterOrcaProfileHandlersOptions = {
   onRelaunchCommitted?: () => void
 }
 
-function findProjectsByPathArgsFromUnknown(args: unknown): FindOrcaProfileProjectsByPathArgs {
-  if (!args || typeof args !== 'object') {
+function isProfileArgs(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function findFloorsByPathArgsFromUnknown(candidate: unknown): FindOrcaProfileFloorsByPathArgs {
+  if (!isProfileArgs(candidate)) {
     throw new Error('invalid_orca_profile_project_path')
   }
-  const candidate = args as FindOrcaProfileProjectsByPathArgs
   const path = typeof candidate.path === 'string' ? candidate.path.trim() : ''
   if (!path) {
     throw new Error('invalid_orca_profile_project_path')
   }
-  let executionHostId: FindOrcaProfileProjectsByPathArgs['executionHostId'] = null
+  let executionHostId: FindOrcaProfileFloorsByPathArgs['executionHostId'] = null
   if (candidate.executionHostId !== null && candidate.executionHostId !== undefined) {
     if (typeof candidate.executionHostId !== 'string') {
       throw new Error('invalid_orca_profile_project_path')
@@ -82,21 +85,22 @@ function findProjectsByPathArgsFromUnknown(args: unknown): FindOrcaProfileProjec
 }
 
 function orgIdFromUnknown(args: unknown): string {
-  if (!args || typeof args !== 'object') {
+  if (!isProfileArgs(args) || typeof args.orgId !== 'string') {
     throw new Error('invalid_orca_profile_org_selection')
   }
-  const orgId = (args as SelectOrcaProfileOrgArgs).orgId?.trim()
+  const orgId = args.orgId.trim()
   if (!orgId) {
     throw new Error('invalid_orca_profile_org_selection')
   }
   return orgId
 }
 
-function createCloudLinkedProfileArgsFromUnknown(args: unknown): CreateCloudLinkedOrcaProfileArgs {
-  if (!args || typeof args !== 'object') {
+function createCloudLinkedProfileArgsFromUnknown(
+  candidate: unknown
+): CreateCloudLinkedOrcaProfileArgs {
+  if (!isProfileArgs(candidate)) {
     return {}
   }
-  const candidate = args as CreateCloudLinkedOrcaProfileArgs
   const orgId = typeof candidate.orgId === 'string' ? candidate.orgId.trim() : undefined
   const name = typeof candidate.name === 'string' ? candidate.name.trim() : undefined
   return {
@@ -173,16 +177,16 @@ export function registerOrcaProfileActionHandlers(
     'orcaProfiles:transferProject',
     async (
       event,
-      rawArgs: TransferOrcaProfileProjectArgs
-    ): Promise<TransferOrcaProfileProjectResult> => {
-      const args = transferProjectArgsFromUnknown(rawArgs)
+      rawArgs: TransferOrcaProfileFloorArgs
+    ): Promise<TransferOrcaProfileFloorResult> => {
+      const args = transferFloorArgsFromUnknown(rawArgs)
       const current = getOrcaProfileListState()
       if (args.targetProfileId === current.activeProfileId) {
         throw new Error('active_target_orca_profile_transfer_requires_relaunch')
       }
       if (args.mode === 'move' && args.sourceProfileId === current.activeProfileId) {
         // Finish transfer before relaunch side effects so validation failure cannot strand the app quitting.
-        const result = await transferActiveProfileProject(
+        const result = await transferActiveProfileFloor(
           args,
           getProfileUserDataPath(),
           store,
@@ -206,11 +210,11 @@ export function registerOrcaProfileActionHandlers(
       }
       if (args.sourceProfileId !== current.activeProfileId) {
         await store.flushPendingOrThrowAsync({ drainToStableGeneration: false })
-        return transferOrcaProfileProject(args, getProfileUserDataPath())
+        return transferOrcaProfileFloor(args, getProfileUserDataPath())
       }
       const maintenance = await flushActiveProfileBeforeFileMutation(store)
       try {
-        return transferOrcaProfileProject(args, getProfileUserDataPath())
+        return transferOrcaProfileFloor(args, getProfileUserDataPath())
       } finally {
         await maintenance.resume()
       }
@@ -219,9 +223,9 @@ export function registerOrcaProfileActionHandlers(
 
   ipc.handle(
     'orcaProfiles:findProjectProfiles',
-    (_event, rawArgs: FindOrcaProfileProjectsByPathArgs): FindOrcaProfileProjectsByPathResult =>
-      findOrcaProfileProjectsByPath(
-        findProjectsByPathArgsFromUnknown(rawArgs),
+    (_event, rawArgs: FindOrcaProfileFloorsByPathArgs): FindOrcaProfileFloorsByPathResult =>
+      findOrcaProfileFloorsByPath(
+        findFloorsByPathArgsFromUnknown(rawArgs),
         getProfileUserDataPath()
       )
   )

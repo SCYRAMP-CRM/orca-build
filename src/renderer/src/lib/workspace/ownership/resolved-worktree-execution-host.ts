@@ -11,7 +11,7 @@ import {
 } from '../../../../../shared/workspace/identity/workspace-scope'
 import {
   findIndexedFolderWorkspaceOwner,
-  findIndexedProjectGroupOwner
+  findIndexedFloorGroupOwner
 } from './worktree-runtime-owner-index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { resolveQualifiedWorktreeExecutionOwner } from './qualified-worktree-execution-owner'
@@ -33,7 +33,7 @@ function getResolvedFolderHost(
     preferredHostId
   )
   const group = folder
-    ? findIndexedProjectGroupOwner(state.projectGroups, folder.projectGroupId, preferredHostId)
+    ? findIndexedFloorGroupOwner(state.projectGroups, folder.projectGroupId, preferredHostId)
     : null
   const explicitHost = parseExecutionHostId(folder?.executionHostId ?? group?.executionHostId)
   if (explicitHost) {

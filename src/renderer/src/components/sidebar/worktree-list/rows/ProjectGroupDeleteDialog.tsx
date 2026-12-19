@@ -19,20 +19,20 @@ import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
 
 const NO_UNSAVED_TARGETS: readonly WorktreePurgeTarget[] = []
 
-type ProjectGroupDeleteDialogProps = {
+type FloorGroupDeleteDialogProps = {
   open: boolean
   groupName: string
   projectCount: number
   projectNames: string[]
   removeContainedProjects: boolean
-  onRemoveContainedProjectsChange: (removeContainedProjects: boolean) => void
+  onRemoveContainedProjectsChange: (removeContainedFloors: boolean) => void
   onOpenChange: (open: boolean) => void
   onConfirm: () => Promise<void> | void
   /** Workspaces the contained-project removal closes. */
   unsavedTargets?: readonly WorktreePurgeTarget[]
 }
 
-export function ProjectGroupDeleteDialog({
+export function FloorGroupDeleteDialog({
   open,
   groupName,
   projectCount,
@@ -42,18 +42,18 @@ export function ProjectGroupDeleteDialog({
   onOpenChange,
   onConfirm,
   unsavedTargets = NO_UNSAVED_TARGETS
-}: ProjectGroupDeleteDialogProps): React.JSX.Element {
+}: FloorGroupDeleteDialogProps): React.JSX.Element {
   const t = useTranslate()
   const [deleting, setDeleting] = useState(false)
   const [wasOpen, setWasOpen] = useState(open)
   const mountedRef = useRef(true)
   const confirmButtonRef = useRef<HTMLButtonElement>(null)
-  const removeProjectsId = useId()
-  const listedProjects = visibleWithOverflow(projectNames, 4)
-  const removeContainedProjectCopy = t(
+  const removeFloorsId = useId()
+  const listedFloors = visibleWithOverflow(projectNames, 4)
+  const removeContainedFloorCopy = t(
     'auto.components.sidebar.ProjectGroupDeleteDialog.removeContainedProjects',
-    'Remove {{count}} contained projects',
-    { count: projectCount, defaultValue_one: 'Remove {{count}} contained project' }
+    'Remove {{count}} contained floors',
+    { count: projectCount, defaultValue_one: 'Remove {{count}} contained floor' }
   )
 
   const handleDialogContentRef = useCallback((node: HTMLDivElement | null): void => {
@@ -132,28 +132,28 @@ export function ProjectGroupDeleteDialog({
                 <div className="mb-1 text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground">
                   {t(
                     'auto.components.sidebar.ProjectGroupDeleteDialog.0e0e6764af',
-                    'Contained projects'
+                    'Contained floors'
                   )}
                 </div>
                 <ul
                   className="min-w-0 space-y-0.5 text-foreground"
                   aria-label={t(
                     'auto.components.sidebar.ProjectGroupDeleteDialog.0e0e6764af',
-                    'Contained projects'
+                    'Contained floors'
                   )}
                 >
-                  {listedProjects.visible.map((projectName, index) => (
-                    <li key={`${projectName}:${index}`} className="truncate" title={projectName}>
-                      {projectName}
+                  {listedFloors.visible.map((floorName, index) => (
+                    <li key={`${floorName}:${index}`} className="truncate" title={floorName}>
+                      {floorName}
                     </li>
                   ))}
-                  {listedProjects.hiddenCount > 0 ? (
+                  {listedFloors.hiddenCount > 0 ? (
                     <li className="text-muted-foreground">
                       {t(
                         'auto.components.sidebar.ProjectGroupDeleteDialog.moreProjects',
                         '+{{count}} more',
                         {
-                          count: listedProjects.hiddenCount,
+                          count: listedFloors.hiddenCount,
                           defaultValue_one: '+{{count}} more'
                         }
                       )}
@@ -164,27 +164,27 @@ export function ProjectGroupDeleteDialog({
             )}
             <div className="flex w-full items-start gap-2 rounded-sm px-1 py-1 text-foreground/85">
               <Checkbox
-                id={removeProjectsId}
+                id={removeFloorsId}
                 checked={removeContainedProjects}
                 disabled={deleting}
                 onCheckedChange={(checked) => onRemoveContainedProjectsChange(checked === true)}
-                aria-describedby={`${removeProjectsId}-description`}
+                aria-describedby={`${removeFloorsId}-description`}
                 className="mt-0.5"
               />
               <span className="min-w-0 flex-1">
                 <Label
-                  htmlFor={removeProjectsId}
+                  htmlFor={removeFloorsId}
                   className="block cursor-pointer text-xs leading-4 font-medium"
                 >
-                  {removeContainedProjectCopy}
+                  {removeContainedFloorCopy}
                 </Label>
                 <span
-                  id={`${removeProjectsId}-description`}
+                  id={`${removeFloorsId}-description`}
                   className="mt-0.5 block text-muted-foreground"
                 >
                   {t(
                     'auto.components.sidebar.ProjectGroupDeleteDialog.55f75628c0',
-                    'Project folders on disk are not deleted.'
+                    'Floor folders on disk are not deleted.'
                   )}
                 </span>
               </span>

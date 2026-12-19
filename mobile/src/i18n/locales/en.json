@@ -7484,11 +7484,11 @@
       "reading": "Getting to know your setup…",
       "read": "Getting to know your setup",
       "namesMore": "{{names}} and {{count}} more",
-      "projectsReading": "Projects: looking at what you have in Orca…",
-      "projectsDone": "Looked at your projects",
-      "projectsNone": "No projects in Orca yet",
-      "projectsOne": "Found 1 project: {{names}}",
-      "projectsMany": "Found {{count}} projects: {{names}}",
+      "projectsReading": "Floors: looking at what you have in Orca…",
+      "projectsDone": "Looked at your floors",
+      "projectsNone": "No floors in Orca yet",
+      "projectsOne": "Found 1 floor: {{names}}",
+      "projectsMany": "Found {{count}} floors: {{names}}",
       "githubReading": "GitHub: reading your open PRs…",
       "githubDone": "GitHub: looked at your work",
       "githubOne": "GitHub: 1 open PR of yours",
@@ -7652,7 +7652,7 @@
       "signInFailure": {
         "unsupported": "This app isn’t supported yet.",
         "unavailable": "Can’t reach this app. Check the address, then try again.",
-        "noTool": "This bot no longer has that tool.",
+        "noTool": "This agent no longer has that tool.",
         "desktopOnly": "Sign in from Orca on {{host}}.",
         "denied": "Access wasn’t allowed.",
         "expired": "The sign-in expired. Try again.",
@@ -9159,7 +9159,8 @@
       "failed": "Couldn't delete the chat",
       "groupRoom": "A group room's chat can't be deleted",
       "home": "A managed agent's Home Chat can't be deleted",
-      "workerOwed": "An orchestration still waits on this chat"
+      "workerOwed": "An orchestration still waits on this chat",
+      "merged": "This chat is part of a merge. Its history is preserved."
     }
   },
   "mcpServers": {

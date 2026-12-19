@@ -9,12 +9,12 @@ export function describeOversizedOrcadMigrationPayload(
   limitBytes = MAX_ORCAD_MIGRATION_MANIFEST_BYTES
 ): string {
   const dormant = payload.dormantState
-  const removeProjects = 'remove projects you no longer use from this host'
+  const removeFloors = 'remove projects you no longer use from this host'
   const closeTabs = 'close tabs you no longer need'
   const parts: [words: string, value: unknown, trim: string][] = [
-    ['projects', payload.repositories, removeProjects],
-    ['folder workspaces', payload.folderWorkspaces, removeProjects],
-    ['project groups', payload.projectGroups, removeProjects],
+    ['projects', payload.repositories, removeFloors],
+    ['folder workspaces', payload.folderWorkspaces, removeFloors],
+    ['project groups', payload.projectGroups, removeFloors],
     ['saved tabs and panes', dormant?.workspaceSession, closeTabs],
     ['saved terminal history', dormant?.terminalScrollbackSnapshots, closeTabs],
     ['saved workspace details', dormant?.worktreeMeta, 'delete workspaces you no longer need'],
@@ -31,7 +31,7 @@ export function describeOversizedOrcadMigrationPayload(
     [
       'retired workspace names',
       [dormant?.retiredWorktreeNames, dormant?.retiredWorktreeNamespaces],
-      removeProjects
+      removeFloors
     ],
     [
       'automations',

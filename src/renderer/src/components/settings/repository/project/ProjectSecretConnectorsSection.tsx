@@ -1,41 +1,38 @@
 import { useState } from 'react'
 import { Shield } from 'lucide-react'
 import type {
-  Project,
+  Floor,
   ProjectAwsSecretsManagerConnector,
   ProjectOnePasswordConnector,
-  ProjectUpdateArgs
+  FloorUpdateArgs
 } from '../../../../../../shared/project/project-types'
 import { extractAwsRoleName } from '../../../../../../shared/project/cloud/aws-secrets-permissions-policy'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { ProjectAwsProviderDialog } from './ProjectAwsProviderDialog'
-import { ProjectKeyValueRow } from './ProjectKeyValueRow'
-import { ProjectOnePasswordProviderDialog } from './ProjectOnePasswordProviderDialog'
+import { FloorAwsProviderDialog } from './ProjectAwsProviderDialog'
+import { FloorKeyValueRow } from './ProjectKeyValueRow'
+import { FloorOnePasswordProviderDialog } from './ProjectOnePasswordProviderDialog'
 import { AwsBrandIcon, OnePasswordBrandIcon } from './SecretProviderIcons'
 
 export type SecretProviderDialogKind = 'aws' | 'onepassword' | null
 
-type ProjectSecretConnectorsSectionProps = {
-  project: Project | null
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+type FloorSecretConnectorsSectionProps = {
+  project: Floor | null
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   openProvider?: SecretProviderDialogKind
   onOpenProviderChange?: (provider: SecretProviderDialogKind) => void
   forceVisible?: boolean
 }
 
-export function ProjectSecretConnectorsSection({
+export function FloorSecretConnectorsSection({
   project,
   updateProject,
   openProvider: controlledOpenProvider,
   onOpenProviderChange,
   forceVisible = false
-}: ProjectSecretConnectorsSectionProps): React.JSX.Element | null {
+}: FloorSecretConnectorsSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const [uncontrolledOpenProvider, setUncontrolledOpenProvider] =
     useState<SecretProviderDialogKind>(null)
@@ -137,7 +134,7 @@ export function ProjectSecretConnectorsSection({
         }
         description={sectionDescription}
       >
-        <ProjectKeyValueRow
+        <FloorKeyValueRow
           label={
             <span className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
               <span className="flex w-6 shrink-0 items-center justify-center">
@@ -193,7 +190,7 @@ export function ProjectSecretConnectorsSection({
           }
         />
 
-        <ProjectKeyValueRow
+        <FloorKeyValueRow
           label={
             <span className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
               <span className="flex w-6 shrink-0 items-center justify-center">
@@ -251,7 +248,7 @@ export function ProjectSecretConnectorsSection({
       </SettingsGroup>
 
       {openProvider === 'aws' ? (
-        <ProjectAwsProviderDialog
+        <FloorAwsProviderDialog
           key={`${project.id}:aws`}
           open
           initialConfig={aws}
@@ -266,7 +263,7 @@ export function ProjectSecretConnectorsSection({
       ) : null}
 
       {openProvider === 'onepassword' ? (
-        <ProjectOnePasswordProviderDialog
+        <FloorOnePasswordProviderDialog
           key={`${project.id}:onepassword`}
           open
           initialConfig={onepassword}

@@ -22,7 +22,7 @@ import { gitExecFileAsync } from '../../../git/command-runner/git-exec-file'
 import { runWorktreeChangeInvalidators } from '../../../ipc/worktrees/listing/worktree-change-invalidators'
 import { readWorktreeMetaForHost } from '../../../persistence/host-qualified-worktree-meta'
 import { hostWorktreeTarget } from '../../../../shared/worktree/host-qualified-identity'
-import { getLocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { resolveWorktreeRemovalRepoOwner } from '../../../workspaces/removal/worktree-removal-repo-owner'
 import { resolveWorktreeRemovalRoute } from '../../../workspaces/removal/worktree-removal-execution-host-route'
 import { readCheckoutMarkerState } from '../../../workspaces/removal/worktree-removal-gitdir-identity'
@@ -54,7 +54,7 @@ export async function resolveArchivableCheckout(
   if (findPendingWorktreeRemovalConflict(repo.path, { worktreePath: target.path })) {
     throw new Error('This workspace is already being deleted.')
   }
-  const gitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const gitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   const registered = (await listWorktreesStrict(repo.path, gitOptions)).find((worktree) =>
     areWorktreePathsEqual(worktree.path, target.path)
   )
@@ -136,7 +136,7 @@ export async function unmarkArchiveIfCheckoutRemains(
   }
   const registered = await listWorktreesStrict(
     owner.repo.path,
-    getLocalProjectWorktreeGitOptions(store, owner.repo)
+    getLocalFloorWorktreeGitOptions(store, owner.repo)
   ).catch(() => null)
   if (registered?.some((worktree) => areWorktreePathsEqual(worktree.path, target.path))) {
     store.setWorktreeMeta(hostWorktreeTarget({ id: target.id, hostId }), {
@@ -154,7 +154,7 @@ export async function recreateArchivedCheckout(
   path: string,
   branch: string
 ): Promise<{ includeCopyWarning?: string }> {
-  const gitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const gitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   let registered = await listWorktreesStrict(repo.path, gitOptions)
   let atPath = registered.find((worktree) => areWorktreePathsEqual(worktree.path, path))
   if (atPath) {

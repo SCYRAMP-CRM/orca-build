@@ -14,7 +14,7 @@ import {
   usesNativeWindowsRemoval
 } from '../../../git/worktrees/removal/windows-worktree-removal'
 import { assertWorktreeCleanForRemoval } from '../../../git/worktrees/removal/worktree-removal-preflight'
-import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import {
   captureAcceptedCheckoutGuard,
   isAcceptedMarkerStillPresent,
@@ -35,7 +35,7 @@ export async function prepareRegisteredLocalWorktreeRemoval(args: {
   repo: Repo
   registeredWorktree: GitWorktreeInfo
   force: boolean
-  localOptions: LocalProjectWorktreeGitOptions
+  localOptions: LocalFloorWorktreeGitOptions
   hasLocalOptions: boolean
   checkoutGuard?: Pick<AcceptedCheckoutGuard, 'gitdir'>
   linkedPaths: readonly string[]
@@ -128,7 +128,7 @@ export async function assertRegisteredLocalWorktreePreflight(
   canonicalWorktreePath: string,
   worktree: GitWorktreeInfo,
   force: boolean,
-  localOptions: LocalProjectWorktreeGitOptions,
+  localOptions: LocalFloorWorktreeGitOptions,
   hasLocalOptions: boolean,
   ignoredLinkedPaths: readonly string[],
   markerMissing: boolean,
@@ -188,7 +188,7 @@ export async function removeVerifiedWorktreeLinkedPaths(
   linkedPaths: readonly string[],
   guard: AcceptedCheckoutGuard,
   markerMissing: boolean,
-  localOptions: LocalProjectWorktreeGitOptions
+  localOptions: LocalFloorWorktreeGitOptions
 ): Promise<void> {
   if (
     !markerMissing &&

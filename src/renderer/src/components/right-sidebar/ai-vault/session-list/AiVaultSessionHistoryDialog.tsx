@@ -79,7 +79,7 @@ export default function AiVaultSessionHistoryDialog(): React.JSX.Element | null 
         }}
       >
         <DialogTitle className="sr-only">
-          {t('auto.components.right.sidebar.AiVaultPanel.sessionHistory', 'Agent Session History')}
+          {t('auto.components.right.sidebar.AiVaultPanel.sessionHistory', 'Engine Session History')}
         </DialogTitle>
         <div className="min-h-0 flex-1">
           <AiVaultPanel

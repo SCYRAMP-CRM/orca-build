@@ -12,7 +12,7 @@ export const PROJECT_HEADER_ACTIONS_CLASS_NAME = cn(
   'has-[button[aria-expanded=true]]:pointer-events-auto has-[button[aria-expanded=true]]:opacity-100'
 )
 
-export function ProjectHeaderActions({
+export function FloorHeaderActions({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>): React.JSX.Element {

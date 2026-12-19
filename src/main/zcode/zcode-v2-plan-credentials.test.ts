@@ -501,14 +501,17 @@ describe('ZCode enc:v2 credentials and Team Coding Plan quota', () => {
 
     // Multi-project cursor advances past the first 3 candidates on the next refresh.
     const multiCred = { apiKey: 'synthetic-team-plan-key-4proj', baseUrl: 'https://api.z.ai' }
-    const projects = ['p1', 'p2', 'p3', 'p4'].map((projectId) => ({ projectId, projectType: 2 }))
+    const floors = ['p1', 'p2', 'p3', 'p4'].map((floorId) => ({
+      projectId: floorId,
+      projectType: 2
+    }))
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.endsWith('/getCustomerInfo')) {
         return new Response(
           JSON.stringify({
             code: 200,
-            data: { organizations: [{ organizationId: 'o', projects }] }
+            data: { organizations: [{ organizationId: 'o', projects: floors }] }
           })
         )
       }

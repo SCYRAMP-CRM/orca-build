@@ -3,7 +3,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 
-export type RuntimeProjectRefreshSchedulerDeps = {
+export type RuntimeFloorRefreshSchedulerDeps = {
   refresh: (environmentId: string) => Promise<void>
   debounceMs?: number
   minIntervalMs?: number
@@ -11,7 +11,7 @@ export type RuntimeProjectRefreshSchedulerDeps = {
   onError?: (error: unknown) => void
 }
 
-export type RuntimeProjectRefreshScheduler = {
+export type RuntimeFloorRefreshScheduler = {
   request: (environmentId: string) => void
   stop: () => void
 }
@@ -29,7 +29,7 @@ const DEFAULT_REFRESH_CONCURRENCY = 5
 /** Connect is one-shot and the user is waiting, so it cannot storm the way the coalesced event lane can. */
 export const INTERACTIVE_CONNECT_REFRESH_CONCURRENCY = 15
 
-export async function refreshRuntimeProjectWorktrees(
+export async function refreshRuntimeFloorWorktrees(
   environmentId: string,
   repos: readonly { id: string }[],
   fetchWorktrees: (
@@ -76,17 +76,17 @@ export async function refreshRuntimeProjectWorktrees(
 }
 
 /** Interactive connect: probes the catalog, then applies one host-wide lineage snapshot. */
-export async function refreshRuntimeProjectWorktreesAndLineage(
+export async function refreshRuntimeFloorWorktreesAndLineage(
   environmentId: string,
   repos: readonly { id: string }[],
-  fetchWorktrees: Parameters<typeof refreshRuntimeProjectWorktrees>[2],
+  fetchWorktrees: Parameters<typeof refreshRuntimeFloorWorktrees>[2],
   fetchWorktreeLineage: (options: { executionHostId: ExecutionHostId }) => Promise<unknown>,
   concurrency = INTERACTIVE_CONNECT_REFRESH_CONCURRENCY
 ): Promise<void> {
   const executionHostId = toRuntimeExecutionHostId(environmentId)
   let worktreeFailure: { error: unknown } | null = null
   try {
-    await refreshRuntimeProjectWorktrees(environmentId, repos, fetchWorktrees, concurrency)
+    await refreshRuntimeFloorWorktrees(environmentId, repos, fetchWorktrees, concurrency)
   } catch (error) {
     worktreeFailure = { error }
   }
@@ -107,9 +107,9 @@ export async function refreshRuntimeProjectWorktreesAndLineage(
   }
 }
 
-export function createRuntimeProjectRefreshScheduler(
-  deps: RuntimeProjectRefreshSchedulerDeps
-): RuntimeProjectRefreshScheduler {
+export function createRuntimeFloorRefreshScheduler(
+  deps: RuntimeFloorRefreshSchedulerDeps
+): RuntimeFloorRefreshScheduler {
   const debounceMs = deps.debounceMs ?? DEFAULT_DEBOUNCE_MS
   const minIntervalMs = deps.minIntervalMs ?? DEFAULT_MIN_INTERVAL_MS
   const now = deps.now ?? Date.now

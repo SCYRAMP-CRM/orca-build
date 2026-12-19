@@ -296,7 +296,6 @@
 2 src/main/orcad/host-lifecycle/managed-stop/orcad-managed-stop-request.ts
 1 src/main/orcad/host-lifecycle/managed-stop/orcad-stop-request-listener.ts
 1 src/main/orcad/host-runtime/orcad-app-paths.ts
-1 src/main/orcad/host-runtime/orcad-host-adapters.ts
 2 src/main/orcad/instance-lock/orcad-data-root-locality.ts
 3 src/main/orcad/instance-lock/orcad-data-root-privacy.ts
 1 src/main/orcad/instance-lock/orcad-instance-lock-hold.ts
@@ -312,7 +311,6 @@
 1 src/main/orcad/profile-state/orcad-host-identity-reset.ts
 12 src/main/orcad/runtime-launch/orcad-bundled-runtime.ts
 8 src/main/orcad/runtime-launch/windows-breakaway-launcher.ts
-2 src/main/orcad/serve-startup/orcad-cli-launcher.ts
 1 src/main/orcad/serve-startup/orcad-command-arguments.ts
 6 src/main/persistence/atomic-snapshot-writer.ts
 5 src/main/persistence/loading-store/user-data-path.ts
@@ -422,7 +420,6 @@
 1 src/main/runtime/rpc/server/pairing/device-registry-file-read.ts
 3 src/main/runtime/rpc/server/pairing/e2ee-keypair.ts
 3 src/main/runtime/rpc/server/runtime-metadata.ts
-2 src/main/runtime/rpc/server/runtime-rpc-socket-metadata.ts
 5 src/main/runtime/rpc/transports/unix-socket-transport.ts
 3 src/main/runtime/rpc/transports/websocket/ws-fallback-port-store.ts
 2 src/main/runtime/terminal/launch/claude-agent-teams-shim-env.ts
@@ -547,5 +544,4 @@
 3 src/shared/source-scan/source-tree-scan.ts
 2 src/shared/speech/native-recognizer/speech-recognizer-package.ts
 1 src/shared/terminal/pty/native-process/pty-process-ceiling-state.ts
-2 src/shared/web-client/bundled-web-client-manifest.ts
 3 src/shared/web-client/bundled-web-client-root.ts

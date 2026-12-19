@@ -120,7 +120,7 @@ function AuthForm({
     }
   }, [])
   const [method, setMethod] = useState('oauth-personal')
-  const [project, setProject] = useState('')
+  const [floor, setFloor] = useState('')
   const [location, setLocation] = useState('')
   const [pending, setPending] = useState(false)
   const [keyStatus, setKeyStatus] = useState<AntigravityChatApiKeyStatus | null>(null)
@@ -145,7 +145,7 @@ function AuthForm({
         setLoaded(true)
         if (!edited.current) {
           setMethod(config?.method ?? '')
-          setProject(config?.gcpProject ?? '')
+          setFloor(config?.gcpProject ?? '')
           setLocation(config?.gcpLocation ?? '')
         }
         setError(
@@ -185,9 +185,9 @@ function AuthForm({
       current = false
     }
   }, [supported, load])
-  const draft = (nextMethod = method, nextProject = project, nextLocation = location) => ({
+  const draft = (nextMethod = method, nextFloor = floor, nextLocation = location) => ({
     method: nextMethod,
-    ...(nextProject ? { gcpProject: nextProject } : {}),
+    ...(nextFloor ? { gcpProject: nextFloor } : {}),
     ...(nextLocation ? { gcpLocation: nextLocation } : {})
   })
   const complete = (value: ReturnType<typeof draft>): boolean => {
@@ -230,7 +230,7 @@ function AuthForm({
         edited.current = false
         setError(null)
         setMethod(next.method)
-        setProject(next.gcpProject ?? '')
+        setFloor(next.gcpProject ?? '')
         setLocation(next.gcpLocation ?? '')
         onSaved?.()
         return true
@@ -333,13 +333,13 @@ function AuthForm({
             {usesGcp && (
               <AntigravityChatGcpFields
                 id={id}
-                project={project}
+                project={floor}
                 location={location}
                 optional={method === 'agent-platform'}
                 disabled={blocked}
                 onProject={(value) => {
                   edited.current = true
-                  setProject(value)
+                  setFloor(value)
                   setError(null)
                 }}
                 onLocation={(value) => {

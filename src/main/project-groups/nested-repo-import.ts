@@ -1,8 +1,8 @@
 import type {
   NestedRepoScanResult,
-  ProjectGroup,
-  ProjectGroupImportMode,
-  ProjectGroupParentMove
+  FloorGroup,
+  FloorGroupImportMode,
+  FloorGroupParentMove
 } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
@@ -20,13 +20,13 @@ type CreateGroupInput = {
   parentPath?: string | null
   connectionId?: string | null
   parentGroupId?: string | null
-  createdFrom: ProjectGroup['createdFrom']
+  createdFrom: FloorGroup['createdFrom']
 }
 
-type NestedProjectGroupResolver = {
-  getGroupForRepo: (repoPath: string) => ProjectGroup | undefined
-  getRootGroup: () => ProjectGroup | undefined
-  getCreatedGroups: () => ProjectGroup[]
+type NestedFloorGroupResolver = {
+  getGroupForRepo: (repoPath: string) => FloorGroup | undefined
+  getRootGroup: () => FloorGroup | undefined
+  getCreatedGroups: () => FloorGroup[]
   applyReusedGroupChanges: () => void
 }
 
@@ -144,19 +144,19 @@ function buildSparseFolderScopes(args: {
   })
 }
 
-export function createNestedProjectGroupResolver(args: {
+export function createNestedFloorGroupResolver(args: {
   parentPath: string
   groupName: string
-  mode: ProjectGroupImportMode
+  mode: FloorGroupImportMode
   connectionId?: string | null
   repoPaths?: readonly string[]
-  existingGroups?: readonly ProjectGroup[]
+  existingGroups?: readonly FloorGroup[]
   existingRepos?: readonly Pick<Repo, 'projectGroupId'>[]
-  createGroup: (input: CreateGroupInput) => ProjectGroup
-  renameGroup?: (groupId: string, name: string) => ProjectGroup | null | undefined
-  reparentGroups?: (moves: readonly ProjectGroupParentMove[]) => void
-}): NestedProjectGroupResolver {
-  const createdGroups: ProjectGroup[] = []
+  createGroup: (input: CreateGroupInput) => FloorGroup
+  renameGroup?: (groupId: string, name: string) => FloorGroup | null | undefined
+  reparentGroups?: (moves: readonly FloorGroupParentMove[]) => void
+}): NestedFloorGroupResolver {
+  const createdGroups: FloorGroup[] = []
   // Folder scopes are reachable only in group mode; use the same flag to skip their construction.
   const createsGroups = args.mode === 'group'
   const folderScopes = createsGroups
@@ -165,8 +165,8 @@ export function createNestedProjectGroupResolver(args: {
   const folderScopesByRelativePath = new Map(
     folderScopes.map((scope) => [scope.relativePath, scope])
   )
-  const folderScopeGroups = new Map<string, ProjectGroup>()
-  let rootGroup: ProjectGroup | undefined
+  const folderScopeGroups = new Map<string, FloorGroup>()
+  let rootGroup: FloorGroup | undefined
   const connectionId = args.connectionId ?? null
   // Rescanning a folder reuses its groups; reused groups stay out of createdGroups so rollback keeps them.
   const groupReuse = createFolderScanGroupReuse({
@@ -178,7 +178,7 @@ export function createNestedProjectGroupResolver(args: {
     reparentGroups: args.reparentGroups
   })
 
-  const ensureRootGroup = (): ProjectGroup | undefined => {
+  const ensureRootGroup = (): FloorGroup | undefined => {
     if (!createsGroups) {
       return undefined
     }
@@ -202,7 +202,7 @@ export function createNestedProjectGroupResolver(args: {
     return rootGroup
   }
 
-  const ensureFolderScopeGroup = (relativePath: string): ProjectGroup | undefined => {
+  const ensureFolderScopeGroup = (relativePath: string): FloorGroup | undefined => {
     const root = ensureRootGroup()
     if (!root) {
       return undefined

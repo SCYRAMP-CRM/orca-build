@@ -163,7 +163,7 @@ export function MergedReviewActions({
 }): React.JSX.Element {
   const t = useTranslate()
   const deleteLabel = isMainWorktree
-    ? t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Project')
+    ? t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Floor')
     : t('auto.components.right.sidebar.HostedReviewActions.e4aca40024', 'Delete Workspace')
   return (
     <Button

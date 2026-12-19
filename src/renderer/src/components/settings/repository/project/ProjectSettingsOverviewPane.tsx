@@ -4,7 +4,7 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../../../../shared/execution-host/execution-host'
-import type { Project } from '../../../../../../shared/project/project-types'
+import type { Floor } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -14,17 +14,17 @@ import { RepoIconGlyph } from '../../../repo/repo-icon'
 import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { groupSettingsCheckoutsByHost } from '../../navigation/settings-checkout-list'
-import { useSettingsProjectSuffixes } from '../../navigation/SettingsProjectGroupNav'
-import type { SettingsProjectNavSection } from '../../navigation/SettingsProjectNavRow'
+import { useSettingsFloorSuffixes } from '../../navigation/SettingsProjectGroupNav'
+import type { SettingsFloorNavSection } from '../../navigation/SettingsProjectNavRow'
 import type {
-  SettingsProjectGroupScriptsEntry,
-  SettingsProjectGroupTreeNode,
-  SettingsProjectRepoTreeNode,
-  SettingsProjectTreeNode
+  SettingsFloorGroupScriptsEntry,
+  SettingsFloorGroupTreeNode,
+  SettingsFloorRepoTreeNode,
+  SettingsFloorTreeNode
 } from '../../navigation/settings-project-tree'
 
-export function formatProjectHeaderSummary(project: Project, repo: Repo, t: Translate): string {
-  const members = project.members
+export function formatFloorHeaderSummary(floor: Floor, repo: Repo, t: Translate): string {
+  const members = floor.members
   if (members && members.length > 0) {
     const repoCount = members.filter((member) => member.kind === 'git').length
     const folderCount = members.length - repoCount
@@ -60,19 +60,19 @@ export function formatProjectHeaderSummary(project: Project, repo: Repo, t: Tran
 
 type OverviewGroupBucket = {
   key: string
-  groupNode?: SettingsProjectGroupTreeNode
+  groupNode?: SettingsFloorGroupTreeNode
   titlePrefix?: string
-  repoNodes: SettingsProjectRepoTreeNode[]
-  scriptsEntries: readonly SettingsProjectGroupScriptsEntry[]
+  repoNodes: SettingsFloorRepoTreeNode[]
+  scriptsEntries: readonly SettingsFloorGroupScriptsEntry[]
 }
 
 function collectOverviewBuckets(
-  nodes: readonly SettingsProjectTreeNode[],
+  nodes: readonly SettingsFloorTreeNode[],
   titlePrefix?: string
 ): OverviewGroupBucket[] {
   const buckets: OverviewGroupBucket[] = []
-  const directRepos: SettingsProjectRepoTreeNode[] = []
-  const groupNodes: SettingsProjectGroupTreeNode[] = []
+  const directRepos: SettingsFloorRepoTreeNode[] = []
+  const groupNodes: SettingsFloorGroupTreeNode[] = []
 
   for (const node of nodes) {
     if (node.kind === 'repo') {
@@ -91,8 +91,8 @@ function collectOverviewBuckets(
   }
 
   for (const groupNode of groupNodes) {
-    const childRepos: SettingsProjectRepoTreeNode[] = []
-    const nestedGroups: SettingsProjectGroupTreeNode[] = []
+    const childRepos: SettingsFloorRepoTreeNode[] = []
+    const nestedGroups: SettingsFloorGroupTreeNode[] = []
     for (const child of groupNode.children) {
       if (child.kind === 'repo') {
         childRepos.push(child)
@@ -120,28 +120,28 @@ function collectOverviewBuckets(
   return buckets
 }
 
-function ProjectOverviewRow({
+function FloorOverviewRow({
   section,
   suffix,
   reposById,
   projectByRepoId,
   onSelectSection
 }: {
-  section: SettingsProjectNavSection
+  section: SettingsFloorNavSection
   suffix?: string
   reposById: ReadonlyMap<string, Repo>
-  projectByRepoId: ReadonlyMap<string, Project>
+  projectByRepoId: ReadonlyMap<string, Floor>
   onSelectSection: (sectionId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const settingsProject = section.project
-  const setups = settingsProject?.setups ?? []
-  const representativeRepo = settingsProject
-    ? reposById.get(settingsProject.representativeRepoId)
+  const settingsFloor = section.project
+  const setups = settingsFloor?.setups ?? []
+  const representativeRepo = settingsFloor
+    ? reposById.get(settingsFloor.representativeRepoId)
     : undefined
-  const project =
+  const floor =
     (representativeRepo ? projectByRepoId.get(representativeRepo.id) : undefined) ??
-    settingsProject?.project
+    settingsFloor?.project
   const hostCount = groupSettingsCheckoutsByHost(setups).length
   const description =
     hostCount > 1
@@ -150,9 +150,7 @@ function ProjectOverviewRow({
         })
       : (setups[0]?.path ?? representativeRepo?.path)
   const value =
-    project && representativeRepo
-      ? formatProjectHeaderSummary(project, representativeRepo, t)
-      : undefined
+    floor && representativeRepo ? formatFloorHeaderSummary(floor, representativeRepo, t) : undefined
   const title = suffix ? `${section.title} (${suffix})` : section.title
 
   return (
@@ -173,7 +171,7 @@ function ProjectOverviewRow({
   )
 }
 
-function ProjectOverviewGroupCard({
+function FloorOverviewGroupCard({
   bucket,
   projectSuffixes,
   reposById,
@@ -183,7 +181,7 @@ function ProjectOverviewGroupCard({
   bucket: OverviewGroupBucket
   projectSuffixes: ReadonlyMap<string, string>
   reposById: ReadonlyMap<string, Repo>
-  projectByRepoId: ReadonlyMap<string, Project>
+  projectByRepoId: ReadonlyMap<string, Floor>
   onSelectSection: (sectionId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -212,7 +210,7 @@ function ProjectOverviewGroupCard({
         />
       ))}
       {bucket.repoNodes.map((node) => (
-        <ProjectOverviewRow
+        <FloorOverviewRow
           key={node.section.project?.selectionKey ?? node.section.id}
           section={node.section}
           suffix={projectSuffixes.get(node.section.id)}
@@ -225,28 +223,28 @@ function ProjectOverviewGroupCard({
   )
 }
 
-export function ProjectSettingsOverviewPane({
+export function FloorSettingsOverviewPane({
   projectTree,
   repoSections,
   repos,
   projectByRepoId,
   onSelectSection
 }: {
-  projectTree: readonly SettingsProjectTreeNode[]
-  repoSections: readonly SettingsProjectNavSection[]
+  projectTree: readonly SettingsFloorTreeNode[]
+  repoSections: readonly SettingsFloorNavSection[]
   repos: readonly Repo[]
-  projectByRepoId: ReadonlyMap<string, Project>
+  projectByRepoId: ReadonlyMap<string, Floor>
   onSelectSection: (sectionId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const projectSuffixes = useSettingsProjectSuffixes(repoSections)
+  const floorSuffixes = useSettingsFloorSuffixes(repoSections)
   const reposById = useMemo(() => new Map(repos.map((repo) => [repo.id, repo] as const)), [repos])
   const buckets = useMemo(() => collectOverviewBuckets(projectTree), [projectTree])
 
   if (buckets.length === 0) {
     return (
       <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-border/60 bg-card/30 px-6 py-10 text-center text-sm text-muted-foreground">
-        {t('auto.components.settings.SettingsSidebar.df38d612b7', 'No projects added yet.')}
+        {t('auto.components.settings.SettingsSidebar.df38d612b7', 'No floors added yet.')}
       </div>
     )
   }
@@ -254,10 +252,10 @@ export function ProjectSettingsOverviewPane({
   return (
     <div className="space-y-7">
       {buckets.map((bucket) => (
-        <ProjectOverviewGroupCard
+        <FloorOverviewGroupCard
           key={bucket.key}
           bucket={bucket}
-          projectSuffixes={projectSuffixes}
+          projectSuffixes={floorSuffixes}
           reposById={reposById}
           projectByRepoId={projectByRepoId}
           onSelectSection={onSelectSection}

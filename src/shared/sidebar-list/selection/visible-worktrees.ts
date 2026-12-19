@@ -39,7 +39,7 @@ export function selectVisibleSidebarWorktrees({
   ancestorByIdentity: everyAncestorByIdentity,
   rankOf,
   filters,
-  facts: projectFacts,
+  facts: floorFacts,
   worktreeLineageById,
   lineageParentIdentities,
   filterRepoIds,
@@ -47,7 +47,7 @@ export function selectVisibleSidebarWorktrees({
   preserveLineageParentOrder,
   forcedVisibleWorktreeIds
 }: VisibleSidebarWorktreeInputs): Worktree[] {
-  const facts = withFolderNestedRowsListed(projectFacts, lineageParentIdentities)
+  const facts = withFolderNestedRowsListed(floorFacts, lineageParentIdentities)
   // Keep valid nonarchived ancestors despite ordinary filters so children retain their hierarchy.
   const listedFilterIds =
     filterRepoIds.length > 0
@@ -56,7 +56,7 @@ export function selectVisibleSidebarWorktrees({
   const selectedRepoIds = listedFilterIds.length > 0 ? new Set(listedFilterIds) : null
   // Hidden projects are no filter: neither a reveal nor a child's lineage brings their rows back;
   // only a folder workspace above them lists them.
-  const ancestorByIdentity = withoutHiddenProjectRows(everyAncestorByIdentity, facts)
+  const ancestorByIdentity = withoutHiddenFloorRows(everyAncestorByIdentity, facts)
 
   let all = filterWorkspaceRows(rows, filters, {
     ...facts,
@@ -185,7 +185,7 @@ function withFolderNestedRowsListed(
     : facts
 }
 
-function withoutHiddenProjectRows(
+function withoutHiddenFloorRows(
   rows: ReadonlyMap<string, Worktree>,
   facts: WorkspaceRowFactReader<Worktree>
 ): ReadonlyMap<string, Worktree> {

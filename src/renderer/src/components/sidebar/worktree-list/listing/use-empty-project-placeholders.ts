@@ -1,9 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store/index'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
+import { getEmptyFloorPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
@@ -13,7 +13,7 @@ import {
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
 /** Repos that get an empty project header; hidden ones never do, and a filter naming only hidden ones is ignored. */
-export function useEmptyProjectPlaceholderRepoIds(args: {
+export function useEmptyFloorPlaceholderRepoIds(args: {
   groupBy: WorktreeGroupBy
   /** Every loaded repo row: decides which filter ids still name a listed project. */
   repos: readonly Repo[]
@@ -27,13 +27,13 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
   const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   return useMemo(
     () =>
-      getEmptyProjectPlaceholderRepoIds({
+      getEmptyFloorPlaceholderRepoIds({
         groupBy,
         repos: visibleRepos,
         worktreesByRepo,
         visibleWorktrees,
         filterRepoIds,
-        hiddenProjects: indexHiddenProjects(repos, defaultHostId),
+        hiddenProjects: indexHiddenFloors(repos, defaultHostId),
         pendingVmRepoIds: hiddenVmCheckouts.repoIds
       }),
     [

@@ -52,11 +52,11 @@ export function useWorktreeJumpPaletteListEntries({
     const entries: PaletteListEntry[] = []
     const {
       visibleWorktreeItems,
-      visibleProjectTargetItems,
+      visibleFloorTargetItems,
       visibleMiddleItems: middleItems,
       visibleOpenTabItems,
       worktreeOverflowCount,
-      projectTargetOverflowCount,
+      floorTargetOverflowCount,
       middleOverflowCount,
       openTabOverflowCount,
       multiPrimaryFirstScreen,
@@ -101,7 +101,7 @@ export function useWorktreeJumpPaletteListEntries({
     }
     const showWorktreeHeader = visibleWorktreeItems.length > 0
     const showOpenTabsHeader = visibleOpenTabItems.length > 0
-    const showProjectTargetHeader = visibleProjectTargetItems.length > 0
+    const showFloorTargetHeader = visibleFloorTargetItems.length > 0
     const showMiddleHeader = visibleMiddleItems.length > 0
     const pushOpenTabsHeader = (idSuffix = ''): void => {
       if (!showOpenTabsHeader) {
@@ -150,20 +150,17 @@ export function useWorktreeJumpPaletteListEntries({
         handleExpandSection('open-tabs')
       )
     }
-    const pushProjectAndMiddleSections = (): void => {
-      if (visibleProjectTargetItems.length > 0) {
-        if (showProjectTargetHeader) {
+    const pushFloorAndMiddleSections = (): void => {
+      if (visibleFloorTargetItems.length > 0) {
+        if (showFloorTargetHeader) {
           entries.push({
             id: '__header_projects_groups__',
             type: 'section-header',
-            label: t(
-              'auto.components.WorktreeJumpPalette.projectsGroupsHeader',
-              'Projects & Groups'
-            )
+            label: t('auto.components.WorktreeJumpPalette.projectsGroupsHeader', 'Floors & Groups')
           })
         }
-        appendPaletteListEntries(entries, visibleProjectTargetItems)
-        pushOverflowHint('__hint_project_overflow__', projectTargetOverflowCount, () =>
+        appendPaletteListEntries(entries, visibleFloorTargetItems)
+        pushOverflowHint('__hint_project_overflow__', floorTargetOverflowCount, () =>
           handleExpandSection('projects')
         )
       }
@@ -219,7 +216,7 @@ export function useWorktreeJumpPaletteListEntries({
         pushExtras
       })
       pushExtras('after-workspaces')
-      pushProjectAndMiddleSections()
+      pushFloorAndMiddleSections()
       pushTasks()
       if (showCreateAction) {
         entries.push({ id: CREATE_WORKTREE_ITEM_ID, type: 'create-worktree' })
@@ -227,7 +224,7 @@ export function useWorktreeJumpPaletteListEntries({
       return { listEntries: entries, defaultSelectionStart: 0 }
     }
     if (middleLeadsSections) {
-      pushProjectAndMiddleSections()
+      pushFloorAndMiddleSections()
     }
     pushExtras('leading')
     if (openTabsLeadSections) {
@@ -237,7 +234,7 @@ export function useWorktreeJumpPaletteListEntries({
     pushWorktreeSection()
     pushExtras('after-workspaces')
     if (!middleLeadsSections) {
-      pushProjectAndMiddleSections()
+      pushFloorAndMiddleSections()
     }
     if (!openTabsLeadSections) {
       pushOpenTabSection()

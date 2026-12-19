@@ -33,7 +33,7 @@ function MoveItem({
 }
 
 /** "Move to <distro> host…" for a local WSL project; nothing where no move is offered. */
-export function WslMoveProjectMenuItem({ repo }: { repo: Repo }): React.JSX.Element | null {
+export function WslMoveFloorMenuItem({ repo }: { repo: Repo }): React.JSX.Element | null {
   const target = useWslMoveTargetForRepo(repo)
   return <MoveItem target={target} project={{ kind: 'repo', id: repo.id }} />
 }

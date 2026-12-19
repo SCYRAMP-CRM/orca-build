@@ -42,7 +42,7 @@ export type WslWorktreeRepairResult =
 export type WslMoveWorktreeRepairRequest = { distro: string; repoId: string }
 
 /** A C:\ project's repair of the worktrees WSL Git recorded, so Git for Windows can use them. */
-export type WslDriveProjectWorktreeRepairRequest = {
+export type WslDriveFloorWorktreeRepairRequest = {
   projectId: string
   repoId: string
   /** `windows` is allowed without WSL hosts, as its conversion is; defaults to `windows-git`. */

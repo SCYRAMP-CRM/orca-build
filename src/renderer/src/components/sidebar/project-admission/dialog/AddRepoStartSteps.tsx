@@ -154,13 +154,13 @@ export function AddRepoLocalStartStep({
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('auto.components.sidebar.AddRepoStartSteps.d13757911c', 'Add a project')}
+          {t('auto.components.sidebar.AddRepoStartSteps.d13757911c', 'Add a floor')}
         </DialogTitle>
         {repoCount === 0 ? (
           <DialogDescription>
             {t(
               'auto.components.sidebar.AddRepoStartSteps.acf895cb42',
-              'Add a project to get started with Orca.'
+              'Add a floor to get started with Orca.'
             )}
           </DialogDescription>
         ) : null}

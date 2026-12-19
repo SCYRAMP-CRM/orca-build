@@ -4,7 +4,7 @@ import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-adm
 import type { AddRepoDialogHostedController } from '@/components/sidebar/project-admission/host-selection/use-add-repo-hosted-controller'
 
 /** Layer Add Project over the composer without unmounting its typed draft or clone/scan work. */
-export function useComposerHostedAddProject({
+export function useComposerHostedAddFloor({
   nameInputRef,
   defaultHostId,
   selectAddedProjectRepo,
@@ -13,19 +13,19 @@ export function useComposerHostedAddProject({
   nameInputRef?: RefObject<HTMLInputElement | null>
   defaultHostId?: ExecutionHostId | null
   selectAddedProjectRepo: (repoId: string) => void
-  selectAddedProjectGroup: (projectGroupId: string) => boolean | Promise<boolean>
+  selectAddedProjectGroup: (floorGroupId: string) => boolean | Promise<boolean>
 }): {
-  addProjectOpen: boolean
-  addProjectMounted: boolean
+  addFloorOpen: boolean
+  addFloorMounted: boolean
   nestedDialogCount: number
-  addProjectController: AddRepoDialogHostedController
+  addFloorController: AddRepoDialogHostedController
   handleNestedDialogOpenChange: (nextOpen: boolean) => void
-  handleOpenAddProject: () => void
-  handleOpenAddProjectEntryRequest: (request: AddRepoDialogEntryRequest) => void
+  handleOpenAddFloor: () => void
+  handleOpenAddFloorEntryRequest: (request: AddRepoDialogEntryRequest) => void
 } {
-  const [addProjectOpen, setAddProjectOpen] = useState(false)
-  const [addProjectMounted, setAddProjectMounted] = useState(false)
-  const [addProjectEntryRequest, setAddProjectEntryRequest] =
+  const [addFloorOpen, setAddFloorOpen] = useState(false)
+  const [addFloorMounted, setAddFloorMounted] = useState(false)
+  const [addFloorEntryRequest, setAddFloorEntryRequest] =
     useState<AddRepoDialogEntryRequest | null>(null)
   const [nestedDialogCount, setNestedDialogCount] = useState(0)
 
@@ -33,22 +33,19 @@ export function useComposerHostedAddProject({
     setNestedDialogCount((count) => Math.max(0, count + (nextOpen ? 1 : -1)))
   }, [])
 
-  const handleOpenAddProject = useCallback((): void => {
-    setAddProjectEntryRequest(null)
-    setAddProjectMounted(true)
-    setAddProjectOpen(true)
+  const handleOpenAddFloor = useCallback((): void => {
+    setAddFloorEntryRequest(null)
+    setAddFloorMounted(true)
+    setAddFloorOpen(true)
   }, [])
 
-  const handleOpenAddProjectEntryRequest = useCallback(
-    (request: AddRepoDialogEntryRequest): void => {
-      setAddProjectEntryRequest(request)
-      setAddProjectMounted(true)
-      setAddProjectOpen(true)
-    },
-    []
-  )
+  const handleOpenAddFloorEntryRequest = useCallback((request: AddRepoDialogEntryRequest): void => {
+    setAddFloorEntryRequest(request)
+    setAddFloorMounted(true)
+    setAddFloorOpen(true)
+  }, [])
 
-  const handleProjectAdded = useCallback(
+  const handleFloorAdded = useCallback(
     (repoId: string): void => {
       selectAddedProjectRepo(repoId)
       // Direct local folder picks never open a dialog surface, so focus the name field explicitly too.
@@ -57,7 +54,7 @@ export function useComposerHostedAddProject({
     [nameInputRef, selectAddedProjectRepo]
   )
 
-  const handleAddProjectCloseAutoFocus = useCallback(
+  const handleAddFloorCloseAutoFocus = useCallback(
     (event: Event): void => {
       // After Add Project, focus the name field; Radix's original combobox row may be unmounted.
       event.preventDefault()
@@ -66,33 +63,33 @@ export function useComposerHostedAddProject({
     [nameInputRef]
   )
 
-  const addProjectController = useMemo<AddRepoDialogHostedController>(
+  const addFloorController = useMemo<AddRepoDialogHostedController>(
     () => ({
-      open: addProjectOpen,
-      onOpenChange: setAddProjectOpen,
-      entryRequest: addProjectEntryRequest,
+      open: addFloorOpen,
+      onOpenChange: setAddFloorOpen,
+      entryRequest: addFloorEntryRequest,
       defaultHostId,
-      onProjectAdded: handleProjectAdded,
-      onProjectGroupImported: selectAddedProjectGroup,
-      onCloseAutoFocus: handleAddProjectCloseAutoFocus
+      onFloorAdded: handleFloorAdded,
+      onFloorGroupImported: selectAddedProjectGroup,
+      onCloseAutoFocus: handleAddFloorCloseAutoFocus
     }),
     [
-      addProjectEntryRequest,
-      addProjectOpen,
+      addFloorEntryRequest,
+      addFloorOpen,
       defaultHostId,
-      handleAddProjectCloseAutoFocus,
-      handleProjectAdded,
+      handleAddFloorCloseAutoFocus,
+      handleFloorAdded,
       selectAddedProjectGroup
     ]
   )
 
   return {
-    addProjectOpen,
-    addProjectMounted,
+    addFloorOpen,
+    addFloorMounted,
     nestedDialogCount,
-    addProjectController,
+    addFloorController,
     handleNestedDialogOpenChange,
-    handleOpenAddProject,
-    handleOpenAddProjectEntryRequest
+    handleOpenAddFloor,
+    handleOpenAddFloorEntryRequest
   }
 }

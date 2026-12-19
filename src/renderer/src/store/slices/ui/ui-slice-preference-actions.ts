@@ -64,7 +64,7 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
 
     // Why: bare set — persists only via the debounced window.api.ui.set writer in App.tsx, not on its own.
     projectOrderBy: 'manual',
-    setProjectOrderBy: (p) => set({ projectOrderBy: p }),
+    setFloorOrderBy: (p) => set({ projectOrderBy: p }),
 
     showActiveOnly: false,
     setShowActiveOnly: (v) => set({ showActiveOnly: v }),

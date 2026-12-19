@@ -15,7 +15,7 @@ import {
   GLOBAL_AGENT_SKILL_SOURCE_KINDS,
   useInstalledAgentSkill
 } from '@/hooks/skills/discovery/useInstalledAgentSkills'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import {
   launchEnvironmentSetupAgent,
   pickEnvironmentSetupRepo
@@ -36,7 +36,7 @@ export function EphemeralVmsPane(): React.JSX.Element {
   const activeRepoId = useAppStore((state) => state.activeRepoId)
   const setupRepo = pickEnvironmentSetupRepo(repos, activeRepoId)
   const [agentLaunching, setAgentLaunching] = useState(false)
-  const activeSkillRuntime = useActiveProjectSkillRuntime()
+  const activeSkillRuntime = useActiveFloorSkillRuntime()
   const [catalog, setCatalog] = useState<RecipeCatalogEntry[]>([])
   const [credentialEnvNames, setCredentialEnvNames] = useState<string[] | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -238,7 +238,7 @@ export function EphemeralVmsPane(): React.JSX.Element {
                 )
               : t(
                   'auto.components.settings.EphemeralVmsPane.setUpWithAgentNoRepo',
-                  'Add a project first.'
+                  'Add a floor first.'
                 )}
           </span>
         </div>

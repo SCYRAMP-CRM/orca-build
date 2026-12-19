@@ -5,10 +5,10 @@ import {
   type ExecutionHostScope
 } from '../../../../../shared/execution-host/execution-host'
 import {
-  getProjectIdentityKey,
+  getFloorIdentityKey,
   projectHostSetupProjectionFromRepos
 } from '../../../../../shared/project/host-setup/project-host-setup-projection'
-import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { findSoleHostCopy } from '../../../../../shared/worktree/host-qualified-identity'
 import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
@@ -23,7 +23,7 @@ export type WorkspaceCreationTarget = {
   projectHostSetupId: string
   repoId: string
   repo: Repo
-  setup: ProjectHostSetup
+  setup: FloorHostSetup
 }
 
 export type WorkspaceCreationTargetHint = Pick<WorkspaceCreationTarget, 'projectId' | 'hostId'> & {
@@ -32,14 +32,14 @@ export type WorkspaceCreationTargetHint = Pick<WorkspaceCreationTarget, 'project
 
 export function getRepoWorkspaceCreationTargetHint(
   repo: Repo,
-  projectHostSetups: readonly ProjectHostSetup[]
+  floorHostSetups: readonly FloorHostSetup[]
 ): WorkspaceCreationTargetHint {
   const hostId = getRepoExecutionHostId(repo)
-  const setup = projectHostSetups.find(
+  const setup = floorHostSetups.find(
     (candidate) => candidate.repoId === repo.id && sameExecutionHostId(candidate.hostId, hostId)
   )
   return {
-    projectId: setup?.projectId ?? getProjectIdentityKey(repo),
+    projectId: setup?.projectId ?? getFloorIdentityKey(repo),
     hostId,
     ...(setup ? { projectHostSetupId: setup.id } : {})
   }
@@ -58,17 +58,17 @@ export type WorkspaceCreationTargetResolution =
         | 'setup-not-ready'
     }
 
-type ProjectHostWorkspaceTargetInput = {
+type FloorHostWorkspaceTargetInput = {
   eligibleRepos: readonly Repo[]
-  projects?: readonly Project[]
-  projectHostSetups?: readonly ProjectHostSetup[]
+  projects?: readonly Floor[]
+  projectHostSetups?: readonly FloorHostSetup[]
   draftRepoId?: string | null
   initialRepoId?: string | null
   activeRepoId?: string | null
   projectId?: string | null
   hostId?: ExecutionHostId | null
   projectHostSetupId?: string | null
-  projectHostSetupHostId?: ExecutionHostId | null
+  floorHostSetupHostId?: ExecutionHostId | null
   focusedHostScope?: ExecutionHostScope | null
   /** Soft default host (e.g. defaultWorktreeHostId); falls back cleanly when unavailable for a project. */
   preferredHostId?: ExecutionHostId | null
@@ -77,19 +77,19 @@ type ProjectHostWorkspaceTargetInput = {
   actionableHostIds?: ReadonlySet<ExecutionHostId>
 }
 
-type ProjectSetupModel = {
-  projects: readonly Project[]
-  setups: readonly ProjectHostSetup[]
+type FloorSetupModel = {
+  projects: readonly Floor[]
+  setups: readonly FloorHostSetup[]
 }
 
-function getProjectSetupModel({
+function getFloorSetupModel({
   eligibleRepos,
   projects,
   projectHostSetups
 }: Pick<
-  ProjectHostWorkspaceTargetInput,
+  FloorHostWorkspaceTargetInput,
   'eligibleRepos' | 'projects' | 'projectHostSetups'
->): ProjectSetupModel | null {
+>): FloorSetupModel | null {
   if (projects?.length || projectHostSetups?.length) {
     return {
       projects: projects ?? [],
@@ -106,12 +106,12 @@ function getProjectSetupModel({
   }
 }
 
-function isReadySetup(setup: ProjectHostSetup): boolean {
+function isReadySetup(setup: FloorHostSetup): boolean {
   return setup.setupState === 'ready'
 }
 
 function createTarget(
-  setup: ProjectHostSetup,
+  setup: FloorHostSetup,
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): WorkspaceCreationTarget | null {
   const candidates = reposById.get(setup.repoId) ?? []
@@ -132,9 +132,9 @@ function createTarget(
 }
 
 function findReadySetupTarget(
-  setups: readonly ProjectHostSetup[],
+  setups: readonly FloorHostSetup[],
   reposById: ReadonlyMap<string, readonly Repo[]>,
-  predicate: (setup: ProjectHostSetup) => boolean
+  predicate: (setup: FloorHostSetup) => boolean
 ): WorkspaceCreationTarget | null {
   for (const setup of setups) {
     if (!isReadySetup(setup) || !predicate(setup)) {
@@ -149,7 +149,7 @@ function findReadySetupTarget(
 }
 
 export function resolveWorkspaceCreationTarget(
-  input: ProjectHostWorkspaceTargetInput
+  input: FloorHostWorkspaceTargetInput
 ): WorkspaceCreationTargetResolution {
   const {
     activeHostId,
@@ -164,7 +164,7 @@ export function resolveWorkspaceCreationTarget(
     return { status: 'unavailable', reason: 'no-eligible-repo' }
   }
 
-  const model = getProjectSetupModel(input)
+  const model = getFloorSetupModel(input)
   const reposById = new Map<string, Repo[]>()
   for (const repo of eligibleRepos) {
     const candidates = reposById.get(repo.id) ?? []
@@ -179,7 +179,7 @@ export function resolveWorkspaceCreationTarget(
 
   if (projectHostSetupId) {
     const matchingSetups = allSetups.filter((entry) => entry.id === projectHostSetupId)
-    const setupHostId = input.projectHostSetupHostId ?? (matchingSetups.length > 1 ? hostId : null)
+    const setupHostId = input.floorHostSetupHostId ?? (matchingSetups.length > 1 ? hostId : null)
     // Unnamed: only actionable copies compete, so a lone runnable host still resolves.
     const setup = findSoleHostCopy(
       setupHostId
@@ -216,7 +216,7 @@ export function resolveWorkspaceCreationTarget(
     return { status: 'unavailable', reason: 'setup-not-found' }
   }
 
-  if (projectId && !model?.projects.some((project) => project.id === projectId)) {
+  if (projectId && !model?.projects.some((floor) => floor.id === projectId)) {
     return { status: 'unavailable', reason: 'project-not-found' }
   }
 
@@ -288,7 +288,7 @@ export function resolveWorkspaceCreationTarget(
   })
 }
 
-export function resolveWorkspaceCreationRepoId(input: ProjectHostWorkspaceTargetInput): string {
+export function resolveWorkspaceCreationRepoId(input: FloorHostWorkspaceTargetInput): string {
   const resolution = resolveWorkspaceCreationTarget(input)
   return resolution.status === 'ready' ? resolution.target.repoId : ''
 }

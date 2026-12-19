@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { NestedRepoChecklist } from '@/components/repo/NestedRepoChecklist'
 import type {
   NestedRepoScanResult,
-  ProjectGroupImportMode
+  FloorGroupImportMode
 } from '../../../../../../shared/project/groups/project-group-types'
 import { NestedRepoScanLimitNotice } from '../../../repo/NestedRepoScanLimitNotice'
 import { getRuntimePathBasename } from '../../../../../../shared/file-access/cross-platform-path'
@@ -24,7 +24,7 @@ type AddRepoNestedImportStepProps = {
   isSsh?: boolean
   onGroupNameChange: (value: string) => void
   onSelectedPathsChange: Dispatch<SetStateAction<Set<string>>>
-  onImport: (mode: ProjectGroupImportMode) => void
+  onImport: (mode: FloorGroupImportMode) => void
   onOpenAsFolder: () => void
   onStopScan: () => void
 }
@@ -48,13 +48,13 @@ export function AddRepoNestedImportStep({
   const groupInSidebarId = useId()
   const [groupSeparatelyInSidebar, setGroupSeparatelyInSidebar] = useState(false)
   const [pendingImportMode, setPendingImportMode] = useState<
-    'folder' | ProjectGroupImportMode | null
+    'folder' | FloorGroupImportMode | null
   >(null)
   const noRepositoriesSelected = selectedPaths.size === 0
   const showOpenAsFolderSpinner = isAdding && pendingImportMode === 'folder'
   const showSeparateSpinner =
     isAdding && (pendingImportMode === 'separate' || pendingImportMode === 'group')
-  const showProjectSpinner = isAdding && pendingImportMode === 'project'
+  const showFloorSpinner = isAdding && pendingImportMode === 'project'
 
   const [prevIsAdding, setPrevIsAdding] = useState(isAdding)
   if (prevIsAdding !== isAdding) {
@@ -64,7 +64,7 @@ export function AddRepoNestedImportStep({
     }
   }
 
-  const handleImport = (mode: ProjectGroupImportMode): void => {
+  const handleImport = (mode: FloorGroupImportMode): void => {
     setPendingImportMode(mode)
     onImport(mode)
   }
@@ -120,30 +120,27 @@ export function AddRepoNestedImportStep({
           <p className="text-sm font-medium text-foreground">
             {t(
               'auto.components.sidebar.AddRepoNestedImportStep.multiRepoPromptTitle',
-              'Create a Multi-Repo Project?'
+              'Create a Multi-Repo Floor?'
             )}
           </p>
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.sidebar.AddRepoNestedImportStep.multiRepoPromptDescription',
-              'Recommended when these repositories belong together. Orca creates one project with coordinated multi-repo worktrees and unified Source Control.'
+              'Recommended when these repositories belong together. Orca creates one floor with coordinated multi-repo worktrees and unified Source Control.'
             )}
           </p>
         </div>
         <div className="min-w-0 shrink-0 space-y-1">
           <div className="flex shrink-0 items-center gap-1">
             <Label htmlFor={groupNameInputId} className="text-[11px] text-muted-foreground">
-              {t(
-                'auto.components.sidebar.AddRepoNestedImportStep.projectNameLabel',
-                'Project name'
-              )}
+              {t('auto.components.sidebar.AddRepoNestedImportStep.projectNameLabel', 'Floor name')}
             </Label>
           </div>
           <Input
             id={groupNameInputId}
             aria-label={t(
               'auto.components.sidebar.AddRepoNestedImportStep.projectNameLabel',
-              'Project name'
+              'Floor name'
             )}
             value={groupName}
             onChange={(event) => onGroupNameChange(event.target.value)}
@@ -201,10 +198,10 @@ export function AddRepoNestedImportStep({
                 onClick={() => handleImport('project')}
                 disabled={isAdding || scanInProgress || noRepositoriesSelected}
               >
-                {showProjectSpinner ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                {showFloorSpinner ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 {t(
                   'auto.components.sidebar.AddRepoNestedImportStep.createMultiRepoProject',
-                  'Create Multi-Repo Project'
+                  'Create Multi-Repo Floor'
                 )}
               </Button>
             ) : null}

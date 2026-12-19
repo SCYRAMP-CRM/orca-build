@@ -15,10 +15,10 @@ export function WslMoveRuntimeRow({
   const t = useTranslate()
   return (
     <SettingsRow
-      label={t('wslMove.runtime.label', 'Project runtime')}
+      label={t('wslMove.runtime.label', 'Floor runtime')}
       description={t(
         'wslMove.runtime.description',
-        'This project runs in {{distro}} through this computer. Move it to the {{distro}} host to run it there.',
+        'This floor runs in {{distro}} through this computer. Move it to the {{distro}} host to run it there.',
         { distro }
       )}
       control={
@@ -28,7 +28,7 @@ export function WslMoveRuntimeRow({
           size="sm"
           onClick={() => openWslMoveDialogFor(distro, { kind: 'repo', id: repoId })}
         >
-          {t('wslMove.runtime.move', 'Move project')}
+          {t('wslMove.runtime.move', 'Move floor')}
         </Button>
       }
     />

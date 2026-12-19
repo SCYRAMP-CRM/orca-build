@@ -5,8 +5,8 @@ import type {
 import type { AgentComboboxSurfaceRows } from '@/components/agent/agent-combobox-surface-items'
 import type { ComposerAgentRows } from '@/hooks/composer-state/card-projection/composer-agent-rows-target'
 import type RepoCombobox from '@/components/repo/RepoCombobox'
-import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
-import type { ProjectHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
+import type { NewWorkspaceFloorOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { FloorHostSetupOption } from '@/lib/workspace/creation/project-host-setup-options'
 import type { SetupConfig } from '../../../../../shared/workspace-setup/hooks/orca-hook-setup-config'
 import type { WorkspaceCreateErrorDisplay } from '@/lib/workspace/creation/workspace-create-error-format'
 import type { SmartNameMode } from '../../../../../shared/new-workspace/smart-workspace-source-results'
@@ -28,8 +28,8 @@ import type { EphemeralVmRecipeOption } from '../run-target/run-target-options'
 
 export type RepoOption = React.ComponentProps<typeof RepoCombobox>['repos'][number]
 
-export const EMPTY_PROJECT_OPTIONS: NewWorkspaceProjectOption[] = []
-export const EMPTY_PROJECT_HOST_SETUP_OPTIONS: ProjectHostSetupOption[] = []
+export const EMPTY_PROJECT_OPTIONS: NewWorkspaceFloorOption[] = []
+export const EMPTY_PROJECT_HOST_SETUP_OPTIONS: FloorHostSetupOption[] = []
 export const EMPTY_EPHEMERAL_VM_RECIPES: EphemeralVmRecipeOption[] = []
 
 export type ComposerSetupFailure = {
@@ -61,14 +61,14 @@ export type NewWorkspaceComposerCardProps = {
   eligibleRepos: readonly RepoOption[]
   selectedRepo?: RepoOption | null
   repoId: string
-  projectOptions?: NewWorkspaceProjectOption[]
+  projectOptions?: NewWorkspaceFloorOption[]
   selectedProjectId?: string | null
   selectedRepoIsGit: boolean
   onRepoChange: (value: string) => void
   onProjectChange: (value: string) => void
-  projectHostSetupOptions?: ProjectHostSetupOption[]
+  projectHostSetupOptions?: FloorHostSetupOption[]
   selectedProjectHostSetupId?: string | null
-  onProjectHostSetupChange?: (setupId: string) => void
+  onFloorHostSetupChange?: (setupId: string) => void
   ephemeralVmRecipes?: EphemeralVmRecipeOption[]
   selectedEphemeralVmRecipeId?: string | null
   onEphemeralVmRecipeChange?: (recipeId: string | null) => void

@@ -32,7 +32,7 @@ import {
   reconcileSupersededSshRepos
 } from './repo-catalog-merge'
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
-import { mergeFetchedHostProjectCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
+import { mergeFetchedHostFloorCatalog } from '../../../../shared/project/catalog/project-compatibility-host-merge'
 import { scheduleSafeAutoForkSync } from './safe-auto-fork-sync'
 import { noteLiveRepoCatalogApplied } from './saved-host-catalog-rows'
 import { dropReplacedDistroSessionBindings } from './live-catalog-stale-bindings'
@@ -73,7 +73,7 @@ export function createAllHostRepoCatalogActions(
           const result = mergeFetchedRepoCatalog(catalog, s.repos)
           const reconciliation = reconcileSupersededSshRepos(result.repos, s)
           const finalizedRepos = applyManualRepoOrder(reconciliation.repos, s.manualRepoOrder)
-          const mergedProjectCompatibility = mergeFetchedHostProjectCatalog({
+          const mergedFloorCompatibility = mergeFetchedHostFloorCatalog({
             previous: {
               projects: s.projects,
               projectHostSetups: filterSetupsForPrunedRepoRows(
@@ -104,7 +104,7 @@ export function createAllHostRepoCatalogActions(
               finalizedRepos,
               reconciliation.pendingReadoptions
             ),
-            ...mergedProjectCompatibility,
+            ...mergedFloorCompatibility,
             ...(arrayElementsUnchanged(finalizedRepos, s.repos)
               ? {}
               : { folderWorkspacePathStatuses: {} }),

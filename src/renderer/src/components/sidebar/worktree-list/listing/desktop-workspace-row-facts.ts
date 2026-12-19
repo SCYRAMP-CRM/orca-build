@@ -15,15 +15,15 @@ import {
 import { isWorkspaceOwnedBySomeoneElse } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
-  hiddenProjectRowFacts,
-  type HiddenProjects
+  hiddenFloorRowFacts,
+  type HiddenFloors
 } from '../../../../../../shared/project/catalog/hidden-projects'
 import { isInactiveWorkspace } from '@/lib/workspace/activity/worktree-activity-state'
 
 export type DesktopWorkspaceRowFactInputs = {
   repoMap: ReadonlyMap<string, Repo>
   /** indexHiddenProjects over every repo row; repoMap keeps one row per id. */
-  hiddenProjects: HiddenProjects
+  hiddenProjects: HiddenFloors
   defaultHostId: ExecutionHostId
   pairedDeviceIdsByEnvironment: ReadonlyMap<string, string>
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
@@ -44,7 +44,7 @@ export function buildDesktopWorkspaceRowFactReader(
   }
   return {
     isArchived: (worktree) => worktree.isArchived || isWorktreeRetiredByRemoval(worktree),
-    ...hiddenProjectRowFacts(inputs.hiddenProjects),
+    ...hiddenFloorRowFacts(inputs.hiddenProjects),
     isFolderWorkspace: (worktree) => worktree.id.length > 7 && worktree.id.startsWith('folder:'),
     repoId: (worktree) => worktree.repoId,
     hostId,

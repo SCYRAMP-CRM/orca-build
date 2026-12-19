@@ -26,8 +26,8 @@ import { RuntimeLegacyWorkerTerminalRecoveryController } from '../orchestration/
 
 import { RuntimeAccountController } from '../agent-session/environment/runtime-account-controller'
 import { createLazyMobileSpeechOwners } from '../speech/lazy-mobile-speech-owners'
-import { RuntimeProjectHostSetupController } from '../repositories/runtime-project-host-setup-controller'
-import { RuntimeProjectGroupController } from '../repositories/runtime-project-group-controller'
+import { RuntimeFloorHostSetupController } from '../repositories/runtime-project-host-setup-controller'
+import { RuntimeFloorGroupController } from '../repositories/runtime-project-group-controller'
 import { RuntimeWorkspaceSessionController } from '../workspaces/session-hosts/runtime-workspace-session-controller'
 import { ClaudeAgentTeamsService } from '../terminal/agent-teams/claude-agent-teams-service'
 import * as Lazy from './lazy-runtime-host-controllers'
@@ -253,7 +253,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
 
   protected readonly mobileSpeechOwners = createLazyMobileSpeechOwners(() => this.store)
 
-  protected readonly projectHostSetups = new RuntimeProjectHostSetupController({
+  protected readonly projectHostSetups = new RuntimeFloorHostSetupController({
     getStore: () => this.store,
     listRepos: () => this.listRepos(),
     addRepo: (path, kind, hostId) =>
@@ -273,7 +273,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
       )
   })
 
-  protected readonly projectGroups = new RuntimeProjectGroupController({
+  protected readonly projectGroups = new RuntimeFloorGroupController({
     finishFolderCreation: (...args) => this.finishGroupFolderCreation(...args),
     getStore: () => this.store,
     resolveRepo: (...args) => this.managedWorktreeQueries.resolveRepoForConnection(...args),
@@ -319,7 +319,7 @@ export abstract class OrcaRuntimeWithPreservedBranchCleanup extends RuntimeAgent
     ...this.repositoryCatalogDeps,
     resolveRepo: (selector) => this.resolveRepoSelector(selector),
     forgetTerminalTopology: (repoId) => this.terminalTopologyRevisionByRepoId.delete(repoId),
-    stopProjectTerminals: (repo, options) => this.stopTerminalsForProject(repo, options),
+    stopFloorTerminals: (repo, options) => this.stopTerminalsForProject(repo, options),
     notifyWorktreesChanged: (repoId, options) => this.notifyWorktreesChanged(repoId, options)
   })
 

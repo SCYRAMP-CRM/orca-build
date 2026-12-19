@@ -4,7 +4,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { isWslHostRuntimeEnvironment } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { getProjectRuntimeSessionSummary } from '../settings/repository/runtime/repository-runtime-session-summary'
+import { getFloorRuntimeSessionSummary } from '../settings/repository/runtime/repository-runtime-session-summary'
 
 /** The distro's WSL host, whose clone flow is the WSL choice for a Windows-drive project. */
 export function useWslHostIdForDistro(distro: string | null): ExecutionHostId | null {
@@ -27,6 +27,6 @@ export function useSessionCount(
   field: 'liveTerminalCount' | 'activeTaskCount'
 ): number {
   return useAppStore((s) =>
-    repoIds.reduce((sum, id) => sum + getProjectRuntimeSessionSummary(s, id)[field], 0)
+    repoIds.reduce((sum, id) => sum + getFloorRuntimeSessionSummary(s, id)[field], 0)
   )
 }

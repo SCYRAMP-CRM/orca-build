@@ -1,7 +1,7 @@
 import type { RuntimePtyWorktreeRecord } from '../../../terminal/records/runtime-terminal-state-records'
 import { isStructuredWorkerHandle } from '../../../../../shared/orchestration/workers/structured-worker-handle'
 import { parseOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import { isWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 import { splitWorktreeIdForFilesystem } from '../../../../../shared/worktree/id'
 import {
@@ -33,7 +33,7 @@ export function resolveTerminalOrchestrationCliCommand(args: {
   isWsl: boolean | null | undefined
   worktreeId: string
   /** Read only when nothing cheaper decides: it searches the project catalog. */
-  getProjectRuntime?: () => ProjectExecutionRuntimeResolution | undefined
+  getProjectRuntime?: () => FloorExecutionRuntimeResolution | undefined
   runtimeCliCommand?: OrchestrationCliCommand
 }): OrchestrationCliCommand {
   if (args.connectionId) {
@@ -45,8 +45,8 @@ export function resolveTerminalOrchestrationCliCommand(args: {
   if (args.isWsl !== null && args.isWsl !== undefined) {
     return args.isWsl ? 'orca-ide' : 'orca'
   }
-  const projectRuntime = args.getProjectRuntime?.()
-  if (projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl') {
+  const floorRuntime = args.getProjectRuntime?.()
+  if (floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl') {
     return 'orca-ide'
   }
 
@@ -138,7 +138,7 @@ export function resolveRuntimeTerminalOrchestrationCliTarget(
     getPty: (ptyId: string) => RuntimePtyWorktreeRecord | undefined
     getProjectRuntime: (
       pty: RuntimePtyWorktreeRecord
-    ) => ProjectExecutionRuntimeResolution | undefined
+    ) => FloorExecutionRuntimeResolution | undefined
     orchestrationDb?: OrchestrationDb | null
     getStructuredAgent?: (handle: string) => string | null | undefined
   }

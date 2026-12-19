@@ -60,12 +60,12 @@ export function ComposioKeyForm({
         {host
           ? t(
               'bots.composio.key.purposeOnHost',
-              'Your Composio project key lets the bots on {{host}} use the apps you connect there. It stays on {{host}}; bots never see it.',
+              'Your Composio project key lets the agents on {{host}} use the apps you connect there. It stays on {{host}}; agents never see it.',
               { host }
             )
           : t(
               'bots.composio.key.purpose',
-              'Your Composio project key lets your bots use the apps you connect there. It stays on this computer; bots never see it.'
+              'Your Composio project key lets your agents use the apps you connect there. It stays on this computer; agents never see it.'
             )}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">

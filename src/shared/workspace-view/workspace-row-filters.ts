@@ -196,7 +196,7 @@ export function formatActiveFilterLabel(count: number): string {
 export function summarizeActiveWorkspaceFilters(
   filters: WorkspaceRowFilters,
   knownRepoIds: readonly string[],
-  isProjectHidden: (repoId: string) => boolean
+  isFloorHidden: (repoId: string) => boolean
 ): {
   activeFilterCount: number
   projectFilterCount: number
@@ -211,13 +211,13 @@ export function summarizeActiveWorkspaceFilters(
       (key !== 'alwaysShowDefaultBranchWorkspace' || filters.hideSleepingWorkspaces)
   )
   const selectedRepoCount = knownRepoIds.filter((id) => filters.filterRepoIds.includes(id)).length
-  const projectFilterCount =
-    selectedRepoCount || Number(filters.filterRepoIds.some((id) => !isProjectHidden(id)))
+  const floorFilterCount =
+    selectedRepoCount || Number(filters.filterRepoIds.some((id) => !isFloorHidden(id)))
   return {
-    activeFilterCount: counted.length + projectFilterCount,
-    projectFilterCount,
+    activeFilterCount: counted.length + floorFilterCount,
+    projectFilterCount: floorFilterCount,
     selectedRepoCount,
     showClearProjectFilter:
-      projectFilterCount > 0 && (knownRepoIds.length <= 1 || selectedRepoCount === 0)
+      floorFilterCount > 0 && (knownRepoIds.length <= 1 || selectedRepoCount === 0)
   }
 }

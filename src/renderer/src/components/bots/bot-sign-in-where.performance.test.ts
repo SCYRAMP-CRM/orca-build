@@ -74,7 +74,7 @@ it('scans the host catalog once per catalog, not on every store write', () => {
   const stored = setCatalog(first)
   const { result } = renderHook(() => useBotSignInWhere(LOCAL_EXECUTION_HOST_ID, 'Claude', true))
   expect(result.current).toBe(
-    'Claude isn’t signed in on Windows. Signed in inside WSL? Make the bot on your WSL host instead.'
+    'Claude isn’t signed in on Windows. Signed in inside WSL? Make the agent on your WSL host instead.'
   )
   const afterMount = first.visits()
   expect(afterMount - stored).toBeLessThanOrEqual(HOSTS)
@@ -89,7 +89,7 @@ it('scans the host catalog once per catalog, not on every store write', () => {
   expect(next.visits()).toBe(afterChange)
 })
 
-it('names a server bot from a large catalog without rescanning it per store write', () => {
+it('names a server agent from a large catalog without rescanning it per store write', () => {
   const counted = countedCatalog(false)
   const { visits } = counted
   setCatalog(counted)

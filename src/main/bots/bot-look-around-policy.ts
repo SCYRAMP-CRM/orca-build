@@ -1,6 +1,7 @@
 // What a look-around run may do: read. Enforced where tools are called and where Orca's own
 // commands are answered, never by asking the model. Anything not listed is refused.
 import type { ConnectorActionArgs } from '../../shared/connector-action-contract'
+
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import {
   BOT_CLI_PREFIX,
@@ -24,6 +25,19 @@ export const LOOK_AROUND_REFUSAL =
 /** How a read-only session is held: a look reads through the allow-list below; a reply-only run
  *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Orca commands at all. */
 export type ReadOnlySessionMode = 'look-around' | 'reply-only'
+
+export function readOnlySessionMode(
+  store: {
+    botOfLook(sessionId: string): string | null
+    botOfTidyUp(sessionId: string): string | null
+  },
+  sessionId: string
+): ReadOnlySessionMode | null {
+  if (store.botOfLook(sessionId) !== null) {
+    return 'look-around'
+  }
+  return store.botOfTidyUp(sessionId) !== null ? 'reply-only' : null
+}
 
 /** A reply-only run needs no tools at all, so every agent runs it tool-free: launches that can't
  *  turn tools off refuse every request and are stopped at their first tool call. */

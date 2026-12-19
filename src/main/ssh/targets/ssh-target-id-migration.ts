@@ -1,6 +1,6 @@
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
 import { parseAppSshPtyId, toAppSshPtyId } from '../../../shared/remote-runtime/ssh/ssh-pty-id'
 import { toSshExecutionHostId } from '../../../shared/execution-host/execution-host'
@@ -133,7 +133,7 @@ export function migrateWorkspaceSessionSshTargetId(
 
 /** Folder workspace and group host stamps are outside the repo sweep; leaving either stale strands workspaces and pinned automations. */
 export function migrateFolderWorkspaceHostSshTargetId(
-  scope: { folderWorkspaces?: FolderWorkspace[]; projectGroups?: ProjectGroup[] },
+  scope: { folderWorkspaces?: FolderWorkspace[]; projectGroups?: FloorGroup[] },
   oldTargetId: string,
   newTargetId: string
 ): boolean {

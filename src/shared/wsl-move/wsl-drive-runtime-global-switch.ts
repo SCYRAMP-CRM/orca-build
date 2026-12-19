@@ -9,8 +9,8 @@ import type { GlobalSettings } from '../settings/global-settings-types'
 import {
   blockingGlobalConflicts,
   wslDistroOf,
-  type WslDriveRuntimeAskProject,
-  type AskProject,
+  type WslDriveRuntimeAskFloor,
+  type AskFloor,
   type AskRepo,
   type WslDriveRuntimeAskState
 } from './wsl-drive-runtime-ask'
@@ -34,7 +34,7 @@ export type GlobalSwitchPlan = {
 }
 
 type SwitchInput = {
-  projects: readonly AskProject[]
+  projects: readonly AskFloor[]
   repos: readonly AskRepo[]
   /** Paths of each repo's workspaces, which a project with no saved runtime may run by their own distro. */
   worktreePathsByRepo: Readonly<Record<string, readonly string[]>>
@@ -43,8 +43,8 @@ type SwitchInput = {
   pinConflicts?: readonly string[]
 }
 
-function localRepos(project: AskProject, reposById: ReadonlyMap<string, AskRepo>): AskRepo[] {
-  return project.sourceRepoIds
+function localRepos(floor: AskFloor, reposById: ReadonlyMap<string, AskRepo>): AskRepo[] {
+  return floor.sourceRepoIds
     .map((id) => reposById.get(id))
     .filter(
       (repo): repo is AskRepo => !!repo && getRepoExecutionHostId(repo) === LOCAL_EXECUTION_HOST_ID
@@ -65,9 +65,9 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
   const conflicts: string[] = []
   const movedWorkspaces: GlobalSwitchPlan['movedWorkspaces'] = []
   let explicitWsl = false
-  for (const project of input.projects) {
-    const local = localRepos(project, reposById)
-    const kind = project.localWindowsRuntimePreference?.kind
+  for (const floor of input.projects) {
+    const local = localRepos(floor, reposById)
+    const kind = floor.localWindowsRuntimePreference?.kind
     if (local.length === 0) {
       continue
     }
@@ -83,21 +83,21 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
     if (other) {
       // A pin would override paths that infer another distro; with a C:\ checkout too, it is asked first.
       if (local.some((repo) => !parseWslUncPath(repo.path))) {
-        if (input.pinConflicts?.includes(project.id)) {
-          pins.push({ projectId: project.id, preference: { kind: 'wsl', distro } })
+        if (input.pinConflicts?.includes(floor.id)) {
+          pins.push({ projectId: floor.id, preference: { kind: 'wsl', distro } })
           movedWorkspaces.push({
-            projectId: project.id,
-            name: project.displayName,
+            projectId: floor.id,
+            name: floor.displayName,
             from: other,
             to: distro
           })
         } else {
-          conflicts.push(project.id)
+          conflicts.push(floor.id)
         }
       }
       continue
     }
-    pins.push({ projectId: project.id, preference: { kind: 'wsl', distro } })
+    pins.push({ projectId: floor.id, preference: { kind: 'wsl', distro } })
   }
   const auto = (input.settings?.localAccountRuntime ?? 'auto') === 'auto'
   const hold = auto && (pins.length > 0 || explicitWsl)
@@ -127,7 +127,7 @@ export function planGlobalSwitchToWindows(input: SwitchInput): GlobalSwitchPlan 
 /** Whether the lists the release reads are complete: startup loads settings before projects, and workspaces last. */
 export function accountHoldReleaseReady(input: {
   sessionReady: boolean
-  projects: readonly AskProject[]
+  projects: readonly AskFloor[]
   repos: readonly AskRepo[]
   worktreePathsByRepo: Readonly<Record<string, readonly string[]>>
 }): boolean {
@@ -135,15 +135,15 @@ export function accountHoldReleaseReady(input: {
     return false
   }
   const reposById = new Map(input.repos.map((repo) => [repo.id, repo]))
-  return input.projects.every((project) =>
-    project.sourceRepoIds.every((id) => {
+  return input.projects.every((floor) =>
+    floor.sourceRepoIds.every((id) => {
       const repo = reposById.get(id)
       // A repo not loaded yet, or (with no saved runtime) its unlisted workspaces, may still run in WSL.
       if (!repo) {
         return false
       }
       return (
-        project.localWindowsRuntimePreference !== undefined ||
+        floor.localWindowsRuntimePreference !== undefined ||
         getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
         input.worktreePathsByRepo[id] !== undefined
       )
@@ -164,20 +164,18 @@ export function releaseAccountHold(
   }
   const reposById = new Map(input.repos.map((repo) => [repo.id, repo]))
   const worktrees = input.worktreePathsByRepo ?? {}
-  const stillWsl = input.projects.some((project) => {
-    const local = localRepos(project, reposById)
-    if (project.id === input.windowsProjectId || local.length === 0) {
+  const stillWsl = input.projects.some((floor) => {
+    const local = localRepos(floor, reposById)
+    if (floor.id === input.windowsProjectId || local.length === 0) {
       return false
     }
     // With no saved runtime, a `\\wsl.localhost` path still runs in its own distro.
     const infersWsl =
-      project.localWindowsRuntimePreference === undefined &&
+      floor.localWindowsRuntimePreference === undefined &&
       local.some((repo) =>
         [repo.path, ...(worktrees[repo.id] ?? [])].some((path) => parseWslUncPath(path) !== null)
       )
-    return (
-      infersWsl || wslDistroOf(project, input.settings?.localWindowsRuntimeDefault) !== undefined
-    )
+    return infersWsl || wslDistroOf(floor, input.settings?.localWindowsRuntimeDefault) !== undefined
   })
   if (stillWsl) {
     return null
@@ -214,7 +212,7 @@ function otherDistroOf(
 /** The plan once asks are settled: a conflict answered on its card, or with none, is pinned like the rest. */
 export function planGlobalSwitchAfterAsks(
   input: SwitchInput,
-  askable: readonly WslDriveRuntimeAskProject[]
+  askable: readonly WslDriveRuntimeAskFloor[]
 ): GlobalSwitchPlan | null {
   const conflicts = planGlobalSwitchToWindows(input)?.conflicts ?? []
   const blocking = blockingGlobalConflicts(conflicts, askable, input.settings)

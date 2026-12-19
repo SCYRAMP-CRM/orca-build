@@ -1,16 +1,16 @@
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import type { ProjectGroup } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { isPathInsideOrEqual } from '../../../shared/file-access/cross-platform-path'
-import { getProjectGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../../shared/project/groups/project-groups'
 
 export function inferFolderScopeConnectionIdForMigration(args: {
   folderPath: string
   projectGroupId: string
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   repos: readonly Repo[]
 }): string | null {
-  const groupIds = getProjectGroupSubtreeIds(args.projectGroups, args.projectGroupId)
+  const groupIds = getFloorGroupSubtreeIds(args.projectGroups, args.projectGroupId)
   const groupRepos = args.repos.filter(
     (repo) => typeof repo.projectGroupId === 'string' && groupIds.has(repo.projectGroupId)
   )
@@ -43,7 +43,7 @@ export function backfillFolderScopeConnectionIds(state: PersistedState): {
   const groups = state.projectGroups ?? []
   const repos = state.repos ?? []
   let changed = false
-  const projectGroups = groups.map((group) => {
+  const floorGroups = groups.map((group) => {
     if (group.connectionId || !group.parentPath) {
       return group
     }
@@ -59,7 +59,7 @@ export function backfillFolderScopeConnectionIds(state: PersistedState): {
     changed = true
     return { ...group, connectionId }
   })
-  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const groupsById = new Map(floorGroups.map((group) => [group.id, group]))
   const folderWorkspaces = (state.folderWorkspaces ?? []).map((workspace) => {
     if (workspace.connectionId) {
       return workspace
@@ -70,7 +70,7 @@ export function backfillFolderScopeConnectionIds(state: PersistedState): {
       inferFolderScopeConnectionIdForMigration({
         folderPath: workspace.folderPath,
         projectGroupId: workspace.projectGroupId,
-        projectGroups,
+        projectGroups: floorGroups,
         repos
       })
     if (!connectionId) {
@@ -81,6 +81,6 @@ export function backfillFolderScopeConnectionIds(state: PersistedState): {
   })
   return {
     changed,
-    state: changed ? { ...state, projectGroups, folderWorkspaces } : state
+    state: changed ? { ...state, projectGroups: floorGroups, folderWorkspaces } : state
   }
 }

@@ -9,24 +9,24 @@ import type { SshRepoReadoption } from '../../../../shared/remote-runtime/ssh/ss
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type {
   NestedRepoScanResult,
-  ProjectGroup,
-  ProjectGroupUpdate,
-  ProjectGroupMutation,
-  ProjectGroupImportResult
+  FloorGroup,
+  FloorGroupUpdate,
+  FloorGroupMutation,
+  FloorGroupImportResult
 } from '../../../../shared/project/groups/project-group-types'
 import type {
-  Project,
-  ProjectHostSetup,
-  ProjectHostSetupCloneArgs,
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteArgs,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupExistingFolderArgs,
-  ProjectHostSetupResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult,
-  ProjectUpdateArgs
+  Floor,
+  FloorHostSetup,
+  FloorHostSetupCloneArgs,
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteArgs,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupExistingFolderArgs,
+  FloorHostSetupResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult,
+  FloorUpdateArgs
 } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../../shared/repository/repo-host-identity'
@@ -35,7 +35,7 @@ import type {
   FolderWorkspacePathStatusRequest
 } from '../../../../shared/folder-workspaces/folder-workspace-path-status'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { WslMovedProject } from '../../../../shared/wsl-move/wsl-moved-project'
+import type { WslMovedFloor } from '../../../../shared/wsl-move/wsl-moved-project'
 import type { ConfirmedUnsavedDiscards } from '../slices/worktrees/teardown/removed-workspace-unsaved-files'
 import type { HostCatalogIdentity } from '../host-catalog/host-catalog-fence'
 
@@ -85,7 +85,7 @@ export type RepoUpdate = Partial<
   browserProfileId?: string | null
 }
 
-export type ProjectUpdate = ProjectUpdateArgs['updates']
+export type FloorUpdate = FloorUpdateArgs['updates']
 
 export type FolderWorkspaceUpdates = Partial<
   Pick<
@@ -128,7 +128,7 @@ export type FolderWorkspacePathStatusCacheEntry = {
   requestSnapshot: string
 }
 
-export type DeleteProjectGroupWithContainedProjectsOptions = {
+export type DeleteFloorGroupWithContainedFloorsOptions = {
   removeContainedProjects: boolean
   // hostId disambiguates which host's group row to delete when the id exists on multiple hosts.
   hostId?: ExecutionHostId
@@ -144,25 +144,25 @@ export type AllHostRepoCatalogFetchOptions = AllHostCatalogFetchOptions & {
   onHostLoaded?: (hostId: ExecutionHostId) => Promise<void>
 }
 
-export type ProjectRemovalFailure = {
+export type FloorRemovalFailure = {
   projectId: string
   reason: string
 }
 
-export type DeleteProjectGroupWithContainedProjectsResult =
+export type DeleteFloorGroupWithContainedFloorsResult =
   | {
       status: 'deleted-group'
       groupId: string
-      requestedProjectIds: string[]
-      removedProjectIds: string[]
-      failedProjectRemovals: ProjectRemovalFailure[]
+      requestedFloorIds: string[]
+      removedFloorIds: string[]
+      failedFloorRemovals: FloorRemovalFailure[]
     }
   | {
       status: 'missing-group' | 'group-delete-failed'
       groupId: string
-      requestedProjectIds: string[]
-      removedProjectIds: []
-      failedProjectRemovals: []
+      requestedFloorIds: string[]
+      removedFloorIds: []
+      failedFloorRemovals: []
     }
 
 /** The owner of the folder being probed: its server's environment id, or `null` for this app. */
@@ -179,14 +179,14 @@ export type RuntimeCatalogFetchOptions = {
 
 export type RepoSlice = {
   repos: readonly Repo[]
-  projects: readonly Project[]
-  projectHostSetups: readonly ProjectHostSetup[]
-  projectGroups: readonly ProjectGroup[]
+  projects: readonly Floor[]
+  projectHostSetups: readonly FloorHostSetup[]
+  projectGroups: readonly FloorGroup[]
   folderWorkspaces: readonly FolderWorkspace[]
   repoCatalogByHost: Partial<Record<ExecutionHostId, HostCatalogIdentity>>
   folderWorkspaceCatalogByHost: Partial<Record<ExecutionHostId, HostCatalogIdentity>>
   /** Local projects a WSL host now owns: never in `repos`/`folderWorkspaces`, read-only, chats only. */
-  wslMovedProjects: readonly WslMovedProject[]
+  wslMovedProjects: readonly WslMovedFloor[]
   fetchWslMovedProjects: () => Promise<void>
   /** Startup only: a stopped WSL host's saved project list, before its live catalog is asked for. */
   seedReposFromHostCatalogSnapshots: () => Promise<void>
@@ -214,18 +214,18 @@ export type RepoSlice = {
     options?: AddRepoPathOptions
   ) => Promise<Repo | null>
   setupProjectExistingFolder: (
-    args: ProjectHostSetupExistingFolderArgs
-  ) => Promise<ProjectHostSetupResult | null>
+    args: FloorHostSetupExistingFolderArgs
+  ) => Promise<FloorHostSetupResult | null>
   createProjectHostSetup: (
-    args: ProjectHostSetupCreateArgs
-  ) => Promise<ProjectHostSetupCreateResult | null>
+    args: FloorHostSetupCreateArgs
+  ) => Promise<FloorHostSetupCreateResult | null>
   updateProjectHostSetup: (
-    args: ProjectHostSetupUpdateArgs
-  ) => Promise<ProjectHostSetupUpdateResult | null>
+    args: FloorHostSetupUpdateArgs
+  ) => Promise<FloorHostSetupUpdateResult | null>
   deleteProjectHostSetup: (
-    args: ProjectHostSetupDeleteArgs
-  ) => Promise<ProjectHostSetupDeleteResult | null>
-  setupProjectClone: (args: ProjectHostSetupCloneArgs) => Promise<ProjectHostSetupResult | null>
+    args: FloorHostSetupDeleteArgs
+  ) => Promise<FloorHostSetupDeleteResult | null>
+  setupProjectClone: (args: FloorHostSetupCloneArgs) => Promise<FloorHostSetupResult | null>
   addNonGitFolder: (path: string, options?: AddRepoPathOptions) => Promise<Repo | null>
   scanNestedRepos: (
     path: string,
@@ -241,9 +241,9 @@ export type RepoSlice = {
     scanId?: string
     runtimeEnvironmentId: string | null
     mode: 'project' | 'group' | 'separate'
-  }) => Promise<ProjectGroupImportResult | null>
+  }) => Promise<FloorGroupImportResult | null>
   /** `hostId` is the host of the project that seeds the group. */
-  createProjectGroup: (name: string, hostId: ExecutionHostId) => Promise<ProjectGroup | null>
+  createProjectGroup: (name: string, hostId: ExecutionHostId) => Promise<FloorGroup | null>
   createFolderWorkspace: (
     args: FolderWorkspaceCreateInput,
     options: FolderWorkspacePathStatusRouteOptions & { signal?: AbortSignal }
@@ -272,20 +272,20 @@ export type RepoSlice = {
   // options.hostId targets a specific host's row + RPC target when the id exists on multiple hosts; else the group's own host owns the call.
   updateProjectGroup: (
     groupId: string,
-    updates: ProjectGroupUpdate,
+    updates: FloorGroupUpdate,
     options?: { hostId?: ExecutionHostId }
   ) => Promise<boolean>
   updateProjectGroups: (
-    mutations: readonly (ProjectGroupMutation & { hostId?: ExecutionHostId })[]
+    mutations: readonly (FloorGroupMutation & { hostId?: ExecutionHostId })[]
   ) => Promise<boolean>
   deleteProjectGroup: (groupId: string, options?: { hostId?: ExecutionHostId }) => Promise<boolean>
   deleteProjectGroupWithContainedProjects: (
     groupId: string,
-    options: DeleteProjectGroupWithContainedProjectsOptions
-  ) => Promise<DeleteProjectGroupWithContainedProjectsResult>
+    options: DeleteFloorGroupWithContainedFloorsOptions
+  ) => Promise<DeleteFloorGroupWithContainedFloorsResult>
   // The row itself, not its id: twins share an id, and a paired server's twins share a host too.
   moveProjectToGroup: (
-    project: RepoHostTarget,
+    floor: RepoHostTarget,
     groupId: string | null,
     order?: number,
     // options.errorFeedback defaults to 'toast'; 'silent' is for bulk callers that report their own summary.
@@ -294,7 +294,7 @@ export type RepoSlice = {
   // options.hostId is required: a bare id can resolve to another host's row (#13071). Removes nothing when that host has no row.
   // options.errorFeedback defaults to 'silent' so bulk/background callers keep their own aggregate reporting.
   removeProject: (
-    projectId: string,
+    floorId: string,
     options: {
       hostId: ExecutionHostId
       errorFeedback?: 'toast' | 'silent'
@@ -305,16 +305,16 @@ export type RepoSlice = {
     }
   ) => Promise<void>
   updateProject: (
-    projectId: string,
-    updates: ProjectUpdate,
+    floorId: string,
+    updates: FloorUpdate,
     hostId: ExecutionHostId
   ) => Promise<boolean>
   // options.hostId targets a specific host's row + RPC target when the id exists on multiple hosts; else the focused host is assumed.
   updateRepo: (
-    projectId: string,
+    floorId: string,
     updates: RepoUpdate,
     options?: { hostId?: ExecutionHostId }
   ) => Promise<boolean>
-  setActiveRepo: (projectId: string | null) => void
+  setActiveRepo: (floorId: string | null) => void
   reorderRepos: (orderedIds: string[]) => Promise<void>
 }

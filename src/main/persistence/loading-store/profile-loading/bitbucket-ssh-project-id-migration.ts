@@ -1,7 +1,7 @@
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import type { Project } from '../../../../shared/project/project-types'
+import type { Floor } from '../../../../shared/project/project-types'
 import {
-  foldBitbucketSshProjectId,
+  foldBitbucketSshFloorId,
   foldBitbucketSshRemoteKey
 } from '../../../../shared/project/host-setup/bitbucket-host-fold'
 
@@ -15,7 +15,7 @@ const PROJECT_USER_STATE_KEYS = [
 ] as const
 
 /** Give `target` the settings only `source` has; fields `target` already sets win. */
-function fillMissingSettings(target: Project, source: Project): boolean {
+function fillMissingSettings(target: Floor, source: Floor): boolean {
   let changed = false
   for (const key of PROJECT_USER_STATE_KEYS) {
     if (target[key] === undefined && source[key] !== undefined) {
@@ -35,15 +35,15 @@ function fillMissingSettings(target: Project, source: Project): boolean {
 /** Rows that fold to one bitbucket.org id become one project and succession keeps only one of them.
  * The bitbucket.org row takes what the SSH rows alone set. Without one, each SSH row takes what the
  * others set, so the row succession keeps loses nothing. Where rows conflict, the kept row wins. */
-function fillFoldedProjectRows(projects: Project[]): boolean {
-  const rowsByFoldedId = new Map<string, Project[]>()
-  for (const project of projects) {
-    const foldedId = foldBitbucketSshProjectId(project.id)
+function fillFoldedFloorRows(floors: Floor[]): boolean {
+  const rowsByFoldedId = new Map<string, Floor[]>()
+  for (const floor of floors) {
+    const foldedId = foldBitbucketSshFloorId(floor.id)
     const rows = rowsByFoldedId.get(foldedId)
     if (rows) {
-      rows.push(project)
+      rows.push(floor)
     } else {
-      rowsByFoldedId.set(foldedId, [project])
+      rowsByFoldedId.set(foldedId, [floor])
     }
   }
   let changed = false
@@ -65,7 +65,7 @@ function fillFoldedProjectRows(projects: Project[]): boolean {
 export function migrateBitbucketSshProjectIds(
   state: Pick<PersistedState, 'repos' | 'projects' | 'bots' | 'botsNewerAgents'>
 ): boolean {
-  let changed = fillFoldedProjectRows(state.projects)
+  let changed = fillFoldedFloorRows(state.projects)
   for (const repo of state.repos) {
     const identity = repo.gitRemoteIdentity
     if (!identity) {
@@ -78,9 +78,9 @@ export function migrateBitbucketSshProjectIds(
     }
   }
   for (const bot of [...(state.bots ?? []), ...(state.botsNewerAgents ?? [])]) {
-    const projectId = bot.projectId ? foldBitbucketSshProjectId(bot.projectId) : bot.projectId
-    if (projectId !== bot.projectId) {
-      bot.projectId = projectId
+    const floorId = bot.projectId ? foldBitbucketSshFloorId(bot.projectId) : bot.projectId
+    if (floorId !== bot.projectId) {
+      bot.projectId = floorId
       changed = true
     }
   }

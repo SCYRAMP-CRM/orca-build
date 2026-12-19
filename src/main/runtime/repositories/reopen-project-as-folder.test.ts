@@ -43,11 +43,11 @@ it.each(['desktop', 'runtime'])(
     if (entryPoint === 'runtime') {
       await gitExecFileAsync(['init'], { cwd: sandbox })
     }
-    const project = join(sandbox, 'project')
-    const child = join(project, 'tool')
+    const floor = join(sandbox, 'project')
+    const child = join(floor, 'tool')
     await mkdir(child, { recursive: true })
-    await gitExecFileAsync(['init'], { cwd: project })
-    await writeFile(join(project, 'project-notes.txt'), 'Outer folder notes')
+    await gitExecFileAsync(['init'], { cwd: floor })
+    await writeFile(join(floor, 'project-notes.txt'), 'Outer folder notes')
 
     const dataFile = join(sandbox, 'profile', 'data.json')
     const store = createSqliteTestStore(Store, { dataFile })
@@ -60,12 +60,12 @@ it.each(['desktop', 'runtime'])(
       dispatcher.dispatch({ id: 'request', authToken: 'test', method, params })
     const open = async (kind: 'git' | 'folder') => {
       if (entryPoint === 'desktop') {
-        const result = await addLocalRepoFromPath(store, project, kind)
+        const result = await addLocalRepoFromPath(store, floor, kind)
         if ('error' in result) {
           throw new Error(result.error)
         }
       } else {
-        expect(await call('repo.add', { path: project, kind })).toMatchObject({ ok: true })
+        expect(await call('repo.add', { path: floor, kind })).toMatchObject({ ok: true })
       }
       expect(store.getRepos()).toHaveLength(1)
       const [repo] = store.getRepos()
@@ -83,12 +83,12 @@ it.each(['desktop', 'runtime'])(
       instanceId: 'linked-workspace'
     })
 
-    const headPath = join(project, '.git', 'HEAD')
+    const headPath = join(floor, '.git', 'HEAD')
     const savedHeadPath = join(sandbox, 'head')
     await rename(headPath, savedHeadPath)
     expect(await open('folder')).toMatchObject({ id: repo.id, kind: 'git' })
     await rename(savedHeadPath, headPath)
-    await rename(join(project, '.git'), join(child, '.git'))
+    await rename(join(floor, '.git'), join(child, '.git'))
 
     const folder = await open('folder')
     expect(folder).toMatchObject({ id: repo.id, path: repo.path, kind: 'folder' })

@@ -40,9 +40,9 @@ export function gcStaleWorktreeMeta(state: PersistedState): number {
   for (const repo of state.repos) {
     repoById.set(repo.id, repo)
   }
-  const projectIds = new Set<string>()
-  for (const project of state.projects ?? []) {
-    projectIds.add(project.id)
+  const floorIds = new Set<string>()
+  for (const floor of state.projects ?? []) {
+    floorIds.add(floor.id)
   }
   const now = Date.now()
   let removed = 0
@@ -66,7 +66,7 @@ export function gcStaleWorktreeMeta(state: PersistedState): number {
       if (repo.connectionId || getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID) {
         continue
       }
-    } else if (projectIds.has(ownerId)) {
+    } else if (floorIds.has(ownerId)) {
       continue
     }
     // An archived workspace's checkout is missing on purpose; its row is the workspace.

@@ -29,14 +29,14 @@ it.each([100, 1_000])(
     testState.dir = dir
     vi.useFakeTimers({ toFake: ['Date'] })
     const store = createStore()
-    const project = store.createProjectGroup({
+    const floor = store.createProjectGroup({
       name: 'Bots',
       parentPath: dir,
       connectionId: null,
       parentGroupId: null,
       createdFrom: 'manual'
     })
-    const folder = store.createFolderWorkspace({ projectGroupId: project.id, folderPath: dir })
+    const folder = store.createFolderWorkspace({ projectGroupId: floor.id, folderPath: dir })
     const workspace = { worktreeId: folderWorkspaceKey(folder.id), sshHostId: null }
     const thread = { source: 'slack', externalId: 'T1:C1:1800000000.000100:U0BOT' } as const
     writeLink(store, workspace, {

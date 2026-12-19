@@ -26,7 +26,7 @@ export function WorktreeHandToBotMenuItem({
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => openHandToBot(worktree)} disabled={disabled}>
         <BotIcon className="size-3.5" />
-        {t('bots.handToBot.menu', 'Hand to bot…')}
+        {t('bots.handToBot.menu', 'Hand to agent…')}
       </DropdownMenuItem>
     </>
   )

@@ -1,7 +1,7 @@
-import type { Project, ProjectHostSetup } from '../project-types'
+import type { Floor, FloorHostSetup } from '../project-types'
 import type { Repo } from '../../repository/repo-types'
 import {
-  getProjectIdentityKey,
+  getFloorIdentityKey,
   projectHostSetupProjectionFromRepos,
   type ProjectHostSetupProjection
 } from './project-host-setup-projection'
@@ -12,41 +12,41 @@ type NormalizedProjectHostSetupProjection = ProjectHostSetupProjection & {
 
 function normalizeHydratedProjectHostSetupProjection(
   repos: readonly Repo[],
-  projects: readonly Project[],
-  setups: readonly ProjectHostSetup[],
+  floors: readonly Floor[],
+  setups: readonly FloorHostSetup[],
   derived: ProjectHostSetupProjection
 ): NormalizedProjectHostSetupProjection {
   const repoById = new Map(repos.map((repo) => [repo.id, repo]))
-  const derivedProjectIds = new Set(derived.projects.map((project) => project.id))
-  const projectIdByHydratedProjectId = new Map<string, string>()
+  const derivedFloorIds = new Set(derived.projects.map((floor) => floor.id))
+  const floorIdByHydratedFloorId = new Map<string, string>()
   let changed = false
   const normalizedSetups = setups.map((setup) => {
     const repo = repoById.get(setup.repoId) ?? repoById.get(setup.id)
     if (!repo) {
       return setup
     }
-    const projectId = getProjectIdentityKey(repo)
-    if (projectId === setup.projectId || projectId === `repo:${repo.id}`) {
+    const floorId = getFloorIdentityKey(repo)
+    if (floorId === setup.projectId || floorId === `repo:${repo.id}`) {
       return setup
     }
     changed = true
-    projectIdByHydratedProjectId.set(setup.projectId, projectId)
-    return { ...setup, projectId }
+    floorIdByHydratedFloorId.set(setup.projectId, floorId)
+    return { ...setup, projectId: floorId }
   })
-  const normalizedProjects = projects.flatMap((project) => {
-    const projectId = projectIdByHydratedProjectId.get(project.id)
-    if (!projectId || projectId === project.id) {
-      return [project]
+  const normalizedFloors = floors.flatMap((floor) => {
+    const floorId = floorIdByHydratedFloorId.get(floor.id)
+    if (!floorId || floorId === floor.id) {
+      return [floor]
     }
     // Runtime copies may use path-scoped IDs; retain repo-derived canonical projects so VM copies share the user’s bucket.
-    if (derivedProjectIds.has(projectId)) {
+    if (derivedFloorIds.has(floorId)) {
       changed = true
       return []
     }
     changed = true
-    return [{ ...project, id: projectId }]
+    return [{ ...floor, id: floorId }]
   })
-  return { projects: normalizedProjects, setups: normalizedSetups, changed }
+  return { projects: normalizedFloors, setups: normalizedSetups, changed }
 }
 
 /** `overlay` rows replace `base` rows of the same id; new ids append in overlay order. */
@@ -69,9 +69,9 @@ function mergeProjectionRowsById<T extends { id: string }>(
 }
 
 /** Whether some repo has no host setup naming it, by setup repo id or setup id. */
-function hasReposWithoutProjectHostSetup(
+function hasReposWithoutFloorHostSetup(
   repos: readonly Pick<Repo, 'id'>[],
-  setups: readonly ProjectHostSetup[]
+  setups: readonly FloorHostSetup[]
 ): boolean {
   const repoIds = new Set(repos.map((repo) => repo.id))
   const coveredRepoIds = new Set<string>()
@@ -101,13 +101,13 @@ function mergeDerivedProjectHostSetupProjection(
 /** Normalize hydrated IDs onto repos and fill missing setups with repo-derived rows; the renderer selector memoizes this projection. */
 export function resolveProjectHostSetupProjection(
   repos: readonly Repo[],
-  projects: readonly Project[],
-  setups: readonly ProjectHostSetup[],
+  floors: readonly Floor[],
+  setups: readonly FloorHostSetup[],
   derived: ProjectHostSetupProjection = projectHostSetupProjectionFromRepos(repos)
 ): ProjectHostSetupProjection {
-  const normalized = normalizeHydratedProjectHostSetupProjection(repos, projects, setups, derived)
+  const normalized = normalizeHydratedProjectHostSetupProjection(repos, floors, setups, derived)
   // Older runtimes/profiles may provide partial/empty project rows beside repos; keep repo-backed fallbacks visible.
-  return hasReposWithoutProjectHostSetup(repos, setups) || normalized.changed
+  return hasReposWithoutFloorHostSetup(repos, setups) || normalized.changed
     ? mergeDerivedProjectHostSetupProjection(derived, normalized)
-    : { projects, setups }
+    : { projects: floors, setups }
 }

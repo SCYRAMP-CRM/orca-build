@@ -28,19 +28,18 @@ export const answerWithoutWebClient: RequestListener = (_request, response) => {
 
 export function createStaticWebClientHandler(staticRoot: string): RequestListener {
   const resolvedRoot = resolve(staticRoot)
-  let files: ReadonlySet<string> | undefined
-  try {
-    files = readBundledWebClientFiles(resolvedRoot)
-  } catch (error) {
-    // Damaged web installs must not disable the runtime server.
-    console.warn(`[ws-transport] browser client disabled: ${String(error)}`)
-    return answerWithoutWebClient
-  }
-  if (basename(resolvedRoot) === 'renderer' && !files) {
-    return answerWithoutWebClient
-  }
+  const manifest = readBundledWebClientFiles(resolvedRoot).catch((error: unknown) => {
+    console.warn('[ws-transport] browser client disabled:', String(error))
+    return null
+  })
   return (request, response) => {
-    void handleStaticRequest(resolvedRoot, files, request, response)
+    void manifest.then((files) => {
+      if (files === null || (basename(resolvedRoot) === 'renderer' && !files)) {
+        answerWithoutWebClient(request, response)
+        return
+      }
+      return handleStaticRequest(resolvedRoot, files, request, response)
+    })
   }
 }
 

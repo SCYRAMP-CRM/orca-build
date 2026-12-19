@@ -31,7 +31,7 @@ export function agentLaunchRecoveryMessage(recovery: Recovery): string {
     case 'refreshProjects':
       return translate(
         'auto.store.slices.workspace.cleanup.hostUnresolved',
-        'Orca cannot tell which host owns this workspace. Refresh projects and review it again.'
+        'Orca cannot tell which host owns this workspace. Refresh floors and review it again.'
       )
   }
 }

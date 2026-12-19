@@ -27,8 +27,8 @@ type ComposerInitialTargetStateInput = Pick<
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isWorkspaceStatusId } from '../../../../../shared/workspace/status/workspace-statuses'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
-import { findActionableFolderProjectGroup } from '@/lib/workspace/creation/new-workspace-project-options'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import { findActionableFolderFloorGroup } from '@/lib/workspace/creation/new-workspace-project-options'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 
 export function useComposerInitialTargetState(input: ComposerInitialTargetStateInput) {
   const {
@@ -56,20 +56,20 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
 
   const draftRepoId = persistDraft ? (newWorkspaceDraft?.repoId ?? null) : null
 
-  const draftProjectId = persistDraft ? (newWorkspaceDraft?.projectId ?? null) : null
+  const draftFloorId = persistDraft ? (newWorkspaceDraft?.projectId ?? null) : null
 
-  const draftProjectGroupId = persistDraft ? (newWorkspaceDraft?.projectGroupId ?? null) : null
+  const draftFloorGroupId = persistDraft ? (newWorkspaceDraft?.projectGroupId ?? null) : null
 
   const draftHostId = persistDraft ? (newWorkspaceDraft?.hostId ?? null) : null
 
-  const draftProjectHostSetupId = persistDraft
+  const draftFloorHostSetupId = persistDraft
     ? (newWorkspaceDraft?.projectHostSetupId ?? null)
     : null
 
   const initialRunSeed = resolveInitialWorkspaceRunSeed({
-    draftProjectId,
+    draftProjectId: draftFloorId,
     draftHostId,
-    draftProjectHostSetupId,
+    draftProjectHostSetupId: draftFloorHostSetupId,
     initialWorkspaceTarget,
     initialTaskSourceContext
   })
@@ -92,7 +92,7 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
     projectId: initialRunSeed.projectId,
     hostId: initialRunSeed.hostId,
     projectHostSetupId: initialRunSeed.projectHostSetupId,
-    projectHostSetupHostId: initialWorkspaceTarget ? initialRunSeed.hostId : null,
+    floorHostSetupHostId: initialWorkspaceTarget ? initialRunSeed.hostId : null,
     focusedHostScope: workspaceHostScope,
     preferredHostId: defaultWorktreeHostId,
     activeHostId: activeWorkspaceExecutionHostId,
@@ -116,7 +116,7 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
 
   const [internalRepoId, setInternalRepoId] = useState<string>(resolvedInitialRepoId)
 
-  const [selectedProjectHostSetupOverrideId, setSelectedProjectHostSetupOverrideId] = useState<
+  const [selectedFloorHostSetupOverrideId, setSelectedFloorHostSetupOverrideId] = useState<
     string | null
   >(
     resolvedInitialWorkspaceTarget.status === 'ready'
@@ -124,74 +124,69 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
       : null
   )
 
-  const [selectedProjectHostSetupOverrideHostId, setSelectedProjectHostSetupOverrideHostId] =
-    useState(
-      resolvedInitialWorkspaceTarget.status === 'ready'
-        ? resolvedInitialWorkspaceTarget.target.hostId
-        : null
-    )
+  const [selectedFloorHostSetupOverrideHostId, setSelectedFloorHostSetupOverrideHostId] = useState(
+    resolvedInitialWorkspaceTarget.status === 'ready'
+      ? resolvedInitialWorkspaceTarget.target.hostId
+      : null
+  )
 
-  const initialFolderProjectGroupId = initialProjectGroupId ?? draftProjectGroupId
+  const initialFolderFloorGroupId = initialProjectGroupId ?? draftFloorGroupId
 
-  const initialFolderProjectGroup = findActionableFolderProjectGroup({
+  const initialFolderFloorGroup = findActionableFolderFloorGroup({
     projectGroups,
-    groupId: initialFolderProjectGroupId,
+    groupId: initialFolderFloorGroupId,
     actionableHostIds
   })
 
-  const [selectedProjectGroupId, setSelectedProjectGroupId] = useState<string | null>(
-    initialFolderProjectGroup?.id ?? null
+  const [selectedFloorGroupId, setSelectedFloorGroupId] = useState<string | null>(
+    initialFolderFloorGroup?.id ?? null
   )
 
-  const initialProjectGroupAppliedRef = useRef(Boolean(initialFolderProjectGroup))
+  const initialFloorGroupAppliedRef = useRef(Boolean(initialFolderFloorGroup))
 
   const userSelectedHostRef = useRef(
     Boolean(initialWorkspaceTarget?.hostId || initialWorkspaceTarget?.projectHostSetupId)
   )
 
-  const [projectError, setProjectError] = useState<string | null>(null)
+  const [floorError, setFloorError] = useState<string | null>(null)
 
   const repoId = repoIdOverride ?? internalRepoId
 
-  const selectedProjectGroup = useMemo<ProjectGroup | null>(
+  const selectedFloorGroup = useMemo<FloorGroup | null>(
     () =>
-      findActionableFolderProjectGroup({
+      findActionableFolderFloorGroup({
         projectGroups,
-        groupId: selectedProjectGroupId,
+        groupId: selectedFloorGroupId,
         actionableHostIds
       }),
-    [actionableHostIds, projectGroups, selectedProjectGroupId]
+    [actionableHostIds, projectGroups, selectedFloorGroupId]
   )
 
-  if (selectedProjectGroupId && !selectedProjectGroup) {
-    setSelectedProjectGroupId(null)
+  if (selectedFloorGroupId && !selectedFloorGroup) {
+    setSelectedFloorGroupId(null)
   }
 
   useEffect(() => {
-    if (
-      selectedProjectGroupId ||
-      !initialFolderProjectGroupId ||
-      initialProjectGroupAppliedRef.current
-    ) {
+    if (selectedFloorGroupId || !initialFolderFloorGroupId || initialFloorGroupAppliedRef.current) {
       return
     }
-    const nextGroup = findActionableFolderProjectGroup({
+    const nextGroup = findActionableFolderFloorGroup({
       projectGroups,
-      groupId: initialFolderProjectGroupId,
+      groupId: initialFolderFloorGroupId,
       actionableHostIds
     })
     if (nextGroup) {
-      initialProjectGroupAppliedRef.current = true
-      setSelectedProjectGroupId(nextGroup.id)
+      initialFloorGroupAppliedRef.current = true
+      setSelectedFloorGroupId(nextGroup.id)
     }
-  }, [actionableHostIds, initialFolderProjectGroupId, projectGroups, selectedProjectGroupId])
+  }, [actionableHostIds, initialFolderFloorGroupId, projectGroups, selectedFloorGroupId])
 
   return {
     draftRepoId,
-    draftProjectId,
-    draftProjectGroupId,
+    draftProjectId: draftFloorId,
+    draftProjectGroupId: draftFloorGroupId,
     draftHostId,
-    draftProjectHostSetupId,
+    draftProjectHostSetupId: draftFloorHostSetupId,
     initialRunSeed,
     pendingInitialWorkspaceTarget,
     setPendingInitialWorkspaceTarget,
@@ -200,19 +195,19 @@ export function useComposerInitialTargetState(input: ComposerInitialTargetStateI
     resolvedInitialRepoId,
     internalRepoId,
     setInternalRepoId,
-    selectedProjectHostSetupOverrideId,
-    setSelectedProjectHostSetupOverrideId,
-    selectedProjectHostSetupOverrideHostId,
-    setSelectedProjectHostSetupOverrideHostId,
-    initialFolderProjectGroupId,
-    initialFolderProjectGroup,
-    selectedProjectGroupId,
-    setSelectedProjectGroupId,
-    initialProjectGroupAppliedRef,
+    selectedProjectHostSetupOverrideId: selectedFloorHostSetupOverrideId,
+    setSelectedProjectHostSetupOverrideId: setSelectedFloorHostSetupOverrideId,
+    selectedProjectHostSetupOverrideHostId: selectedFloorHostSetupOverrideHostId,
+    setSelectedProjectHostSetupOverrideHostId: setSelectedFloorHostSetupOverrideHostId,
+    initialFolderProjectGroupId: initialFolderFloorGroupId,
+    initialFolderProjectGroup: initialFolderFloorGroup,
+    selectedProjectGroupId: selectedFloorGroupId,
+    setSelectedProjectGroupId: setSelectedFloorGroupId,
+    initialProjectGroupAppliedRef: initialFloorGroupAppliedRef,
     userSelectedHostRef,
-    projectError,
-    setProjectError,
+    projectError: floorError,
+    setProjectError: setFloorError,
     repoId,
-    selectedProjectGroup
+    selectedProjectGroup: selectedFloorGroup
   }
 }

@@ -21,7 +21,7 @@ import {
   applyMetadataFallbackVisibility
 } from '../../../../shared/worktree/visibility/ownership'
 import { projectWorktreeLineageWithHostPeers } from '../../../workspaces/catalog/worktree-lineage-host-peers'
-import { getProjectHostSetupMetaUpdates } from './worktree-discovery-metadata'
+import { getFloorHostSetupMetaUpdates } from './worktree-discovery-metadata'
 import { FOLDER_WORKSPACE_INSTANCE_SEPARATOR } from '../../../../shared/worktree/id'
 import { getIndexedFolderWorkspaceInstanceIds } from '../../../persistence/loading-store/worktree-metadata/worktree-meta-structure-index'
 import {
@@ -73,7 +73,7 @@ export function listFolderWorkspaces(store: Store, repo: Repo): Worktree[] {
   return ids
     .map((worktreeId) => {
       const existing = allMeta[worktreeId]
-      const ownershipUpdates = getProjectHostSetupMetaUpdates(store, repo, existing)
+      const ownershipUpdates = getFloorHostSetupMetaUpdates(store, repo, existing)
       const meta =
         existing?.instanceId && Object.keys(ownershipUpdates).length === 0
           ? existing

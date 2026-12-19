@@ -40,7 +40,7 @@ async function raceDeadline<T>(value: Promise<T>, deadline: number | undefined):
 }
 
 /** Distinct worktree ids of a project that still hold a pane or PTY on this host. */
-export function listProjectTerminalWorktreeIds(
+export function listFloorTerminalWorktreeIds(
   repoId: string,
   leaves: ReadonlyMap<string, { worktreeId: string; ptyId: string | null }>,
   ptys: ReadonlyMap<string, { worktreeId: string }>
@@ -59,9 +59,9 @@ export function listProjectTerminalWorktreeIds(
   return [...worktreeIds]
 }
 
-export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntimeWithStopExactTerminalsForWorktree {
+export abstract class OrcaRuntimeWithStopTerminalsForFloor extends OrcaRuntimeWithStopExactTerminalsForWorktree {
   /** Removed projects' spawn hosts by id; ids are UUIDs, so a remaining row means a same-id sibling. */
-  private readonly removedProjectHosts = new Map<string, Set<ExecutionHostId>>()
+  private readonly removedFloorHosts = new Map<string, Set<ExecutionHostId>>()
   /** Closed by an update's last census until the stop; every spawn lease passes it. */
   readonly terminalUpdateAdmission = new TerminalUpdateAdmission()
 
@@ -77,24 +77,24 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     // Admission first: the whole lease, lock wait included, is a spawn an update's census awaits.
     return await this.terminalUpdateAdmission.hold(
       opts.reattachSessionId,
-      () => this.acquireProjectTerminalSpawn(target, opts),
+      () => this.acquireFloorTerminalSpawn(target, opts),
       opts.requireAttachOnly
     )
   }
 
-  private async acquireProjectTerminalSpawn(
+  private async acquireFloorTerminalSpawn(
     target: HostWorktreeTarget | undefined,
     opts: WorktreeTerminalSpawnLeaseOptions
   ): Promise<() => void> {
     const release = await super.acquireWorktreeTerminalSpawn(target, opts)
     const repoId = target ? getRepoIdFromWorktreeId(target.id) : null
-    const removedHosts = repoId ? this.removedProjectHosts.get(repoId) : undefined
+    const removedHosts = repoId ? this.removedFloorHosts.get(repoId) : undefined
     // Recheck removal under the lease after queued spawns; another host's same-id repo cannot admit this host's spawn.
     if (
       target &&
       repoId &&
       removedHosts &&
-      !this.removedProjectAdmitsSpawn(repoId, removedHosts, target.hostId)
+      !this.removedFloorAdmitsSpawn(repoId, removedHosts, target.hostId)
     ) {
       release()
       throw new Error('repo_not_found')
@@ -111,7 +111,7 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     // Why alongside, with its own floor: a failed or budget-spent terminal stop must not skip the
     // chat closes, since their tabs are retired either way.
     const chats = closeStructuredSessions
-      ? this.closeStructuredSessionsForProject(
+      ? this.closeStructuredSessionsForFloor(
           repo,
           options.deadline === undefined
             ? undefined
@@ -122,19 +122,19 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
       : null
     let worktreeIds: readonly string[] = []
     try {
-      const result = await this.stopProjectPtys(repo, stopOptions)
+      const result = await this.stopFloorPtys(repo, stopOptions)
       worktreeIds = result.worktreeIds
       return { stopped: result.stopped }
     } finally {
       await chats
       if (closeStructuredSessions) {
-        this.releaseProjectHostSessions(repo.id, worktreeIds)
+        this.releaseFloorHostSessions(repo.id, worktreeIds)
       }
     }
   }
 
   /** Browser pages and failed-launch records of a removed project's workspaces on this host. */
-  private releaseProjectHostSessions(repoId: string, knownWorktreeIds: readonly string[]): void {
+  private releaseFloorHostSessions(repoId: string, knownWorktreeIds: readonly string[]): void {
     // Why: page records carry no host, so a surviving same-id row's pages are indistinguishable.
     if (this.rowsRunHere().some((row) => row.id === repoId)) {
       return
@@ -155,7 +155,7 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     deleteRemovedOwnerBrowserProfile({ kind: 'repo', id: repoId })
   }
 
-  private async stopProjectPtys(
+  private async stopFloorPtys(
     repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
     options: { deadline?: number }
   ): Promise<{ stopped: number; worktreeIds: readonly string[] }> {
@@ -164,12 +164,12 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
       options.deadline ?? Infinity,
       Date.now() + PROJECT_INVENTORY_REFRESH_BUDGET_MS
     )
-    const projectWorktreeIds = new Set<string>()
+    const floorWorktreeIds = new Set<string>()
     const refresh = (async () => {
       const resolvedWorktrees = [...(await this.getResolvedWorktreeMap()).values()]
       for (const worktree of resolvedWorktrees) {
         if (worktree.repoId === repo.id) {
-          projectWorktreeIds.add(worktree.id)
+          floorWorktreeIds.add(worktree.id)
         }
       }
       await this.refreshPtyWorktreeRecordsFromController(resolvedWorktrees, null, refreshDeadline)
@@ -180,14 +180,14 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     // Why not the row's stamp: a `runtime:` stamp is how paired clients address a project that runs
     // here, natively or over its nested SSH connection.
     const fence = { resolvedConnectionId: getRepoSshConnectionId(repo) }
-    const removedHosts = this.removedProjectHosts.get(repo.id) ?? new Set<ExecutionHostId>()
+    const removedHosts = this.removedFloorHosts.get(repo.id) ?? new Set<ExecutionHostId>()
     removedHosts.add(getConnectionExecutionHostId(fence.resolvedConnectionId))
-    this.removedProjectHosts.set(repo.id, removedHosts)
+    this.removedFloorHosts.set(repo.id, removedHosts)
     if (this.projectSiblingSharesFence(repo)) {
       return { stopped: 0, worktreeIds: [] }
     }
-    for (const id of listProjectTerminalWorktreeIds(repo.id, this.leaves, this.ptysById)) {
-      projectWorktreeIds.add(id)
+    for (const id of listFloorTerminalWorktreeIds(repo.id, this.leaves, this.ptysById)) {
+      floorWorktreeIds.add(id)
     }
     // Stop worktrees concurrently under one project deadline so slow siblings cannot starve each other.
     const stopWorktree = async (id: string): Promise<number> => {
@@ -219,7 +219,7 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     const started = new Set<string>()
     const stops: PromiseSettledResult<number>[] = []
     for (;;) {
-      const added = [...projectWorktreeIds].filter((id) => !started.has(id))
+      const added = [...floorWorktreeIds].filter((id) => !started.has(id))
       if (added.length === 0) {
         break
       }
@@ -236,14 +236,14 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
       (total, stop) => total + (stop.status === 'fulfilled' ? stop.value : 0),
       0
     )
-    return { stopped, worktreeIds: [...projectWorktreeIds] }
+    return { stopped, worktreeIds: [...floorWorktreeIds] }
   }
 
   /**
    * Closes a removed project's native chats on this host and retires their chat tabs. They have
    * no PTY or pane, so the terminal sweep never reaches them. Best-effort: the project is gone.
    */
-  private async closeStructuredSessionsForProject(
+  private async closeStructuredSessionsForFloor(
     repo: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
     deadline: number | undefined
   ): Promise<void> {
@@ -253,11 +253,11 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
     const {
       closeStructuredSessionsForWorktree,
       createStructuredSweepProgress,
-      listStructuredSessionsForProject,
+      listStructuredSessionsForFloor,
       retireStructuredSessionTabsForWorktree,
       unclosedStructuredSessions
     } = await import('../../workspaces/removal/structured-session-worktree-teardown')
-    const { members, live } = listStructuredSessionsForProject(repo.id, {
+    const { members, live } = listStructuredSessionsForFloor(repo.id, {
       resolvedConnectionId: getRepoSshConnectionId(repo)
     })
     const progress = createStructuredSweepProgress(live)
@@ -276,7 +276,7 @@ export abstract class OrcaRuntimeWithStopTerminalsForProject extends OrcaRuntime
   }
 
   /** Only a surviving row on the spawn's own host, or any row when no removal touched it. */
-  private removedProjectAdmitsSpawn(
+  private removedFloorAdmitsSpawn(
     repoId: string,
     removedHosts: ReadonlySet<ExecutionHostId>,
     spawnHostId: ExecutionHostId

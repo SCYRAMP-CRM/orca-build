@@ -31,7 +31,7 @@ export function getRepositoryBrowserProfileSearchEntry(
     title: t('components.RepositoryBrowserProfileSection.title', 'Browser profile'),
     description: t(
       'components.RepositoryBrowserProfileSection.description',
-      'New browser tabs in this project, including ones agents open, use this profile. Point several projects at one profile to share a sign-in.'
+      'New browser tabs in this floor, including ones agents open, use this profile. Point several floors at one profile to share a sign-in.'
     ),
     keywords: [
       ...keyword('components.RepositoryBrowserProfileSection.keywordProfile', 'browser profile'),
@@ -147,7 +147,7 @@ export function RepositoryBrowserProfileSection({
         <p className="text-xs text-muted-foreground">
           {t(
             'components.RepositoryBrowserProfileSection.deleted',
-            'The profile picked for this project was deleted, so new tabs follow the Browser setting.'
+            'The profile picked for this floor was deleted, so new tabs follow the Browser setting.'
           )}
         </p>
       ) : null}
@@ -155,7 +155,7 @@ export function RepositoryBrowserProfileSection({
         <p className="text-xs text-destructive">
           {t(
             'components.RepositoryBrowserProfileSection.saveFailed',
-            "Couldn't save the browser profile. The Orca on this project's host may need an update."
+            "Couldn't save the browser profile. The Orca on this floor's host may need an update."
           )}
         </p>
       ) : null}

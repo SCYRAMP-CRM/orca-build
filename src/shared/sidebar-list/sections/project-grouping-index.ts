@@ -1,57 +1,57 @@
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import type { Project, ProjectHostSetup } from '../../project/project-types'
+import type { Floor, FloorHostSetup } from '../../project/project-types'
 import type { Repo } from '../../repository/repo-types'
 import { parseWslUncPath } from '../../file-access/wsl-paths'
 import {
   isWindowsAbsolutePathLike,
   normalizeRuntimePathForComparison
 } from '../../file-access/cross-platform-path'
-import { isHostLocalProjectId } from '../../project/host-setup/project-host-setup-projection'
+import { isHostLocalFloorId } from '../../project/host-setup/project-host-setup-projection'
 import {
-  getProjectSetupExecutionSurface,
-  isProjectGroupingMode,
-  normalizeProjectGroupingSettings,
-  resolveProjectGroupingMode,
-  type ProjectGroupingSettings
+  getFloorSetupExecutionSurface,
+  isFloorGroupingMode,
+  normalizeFloorGroupingSettings,
+  resolveFloorGroupingMode,
+  type FloorGroupingSettings
 } from '../../project/grouping/project-grouping-settings'
 
 /** The project fields grouping reads. */
-export type ProjectSectionProject = Pick<Project, 'id' | 'displayName'>
+export type FloorSectionFloor = Pick<Floor, 'id' | 'displayName'>
 
 /** The host-setup fields grouping and host labels read. */
-export type ProjectSectionSetup = Pick<
-  ProjectHostSetup,
+export type FloorSectionSetup = Pick<
+  FloorHostSetup,
   'id' | 'projectId' | 'hostId' | 'repoId' | 'path' | 'displayName' | 'setupMethod'
 > &
-  Partial<Pick<ProjectHostSetup, 'kind' | 'connectionId' | 'executionHostId'>>
+  Partial<Pick<FloorHostSetup, 'kind' | 'connectionId' | 'executionHostId'>>
 
-export type ProjectGroupingModel = {
-  projects: readonly Project[]
-  projectHostSetups: readonly ProjectHostSetup[]
+export type FloorGroupingModel = {
+  projects: readonly Floor[]
+  projectHostSetups: readonly FloorHostSetup[]
   /** The viewer's own grouping choices; each viewer passes its own. */
-  groupingSettings?: ProjectGroupingSettings
+  groupingSettings?: FloorGroupingSettings
 }
 
 /** What grouping reads of a model; a paired phone receives only this much. */
-export type ProjectSectionModel = {
-  projects: readonly ProjectSectionProject[]
-  projectHostSetups: readonly ProjectSectionSetup[]
-  groupingSettings?: ProjectGroupingSettings
+export type FloorSectionModel = {
+  projects: readonly FloorSectionFloor[]
+  projectHostSetups: readonly FloorSectionSetup[]
+  groupingSettings?: FloorGroupingSettings
 }
 
-export type ProjectGroupingIndex = {
-  projectById: Map<string, ProjectSectionProject>
-  setupByRepoId: Map<string, ProjectSectionSetup>
-  setups: readonly ProjectSectionSetup[]
+export type FloorGroupingIndex = {
+  projectById: Map<string, FloorSectionFloor>
+  setupByRepoId: Map<string, FloorSectionSetup>
+  setups: readonly FloorSectionSetup[]
   /** Every setup per repo id (one id can sit on several hosts); built on first configured lookup. */
-  setupsByRepoId?: Map<string, ProjectSectionSetup[]>
-  groupingSettings: ProjectGroupingSettings | undefined
+  setupsByRepoId?: Map<string, FloorSectionSetup[]>
+  groupingSettings: FloorGroupingSettings | undefined
   /** Surfaces holding 2+ clones; only read for checkouts with no resolved mode. */
   legacySplitSurfaceKeys: Set<string>
 }
 
 /** The repo fields section grouping, labelling and ordering read. */
-export type ProjectSectionRepo = {
+export type FloorSectionRepo = {
   id: string
   displayName: string
   path: string
@@ -61,7 +61,7 @@ export type ProjectSectionRepo = {
 }
 
 /** One project section: its rows, the repo that anchors its header, and every repo it holds. */
-export type ProjectSectionEntry<Item, R extends ProjectSectionRepo = Repo> = {
+export type FloorSectionEntry<Item, R extends FloorSectionRepo = Repo> = {
   label: string
   items: Item[]
   /** Owning-project activity, when display placement files rows under another project. */
@@ -70,24 +70,24 @@ export type ProjectSectionEntry<Item, R extends ProjectSectionRepo = Repo> = {
   repoIds: Set<string>
 }
 
-const projectGroupingIndexCache = new WeakMap<ProjectSectionModel, ProjectGroupingIndex | null>()
+const floorGroupingIndexCache = new WeakMap<FloorSectionModel, FloorGroupingIndex | null>()
 
 // Why: provisioned and folder setups are not independent Git checkouts.
-function isDistinctUserCheckout(setup: ProjectSectionSetup): boolean {
+function isDistinctUserCheckout(setup: FloorSectionSetup): boolean {
   return setup.setupMethod !== 'provisioned' && setup.kind !== 'folder'
 }
 
 // Why: execution target and filesystem namespace independently identify a surface.
-function getProjectSetupSurfaceKey(setup: ProjectSectionSetup): string {
-  return `${setup.projectId}::${setup.hostId}::${getProjectSetupExecutionSurface(setup)}::${getPathSurface(setup)}`
+function getFloorSetupSurfaceKey(setup: FloorSectionSetup): string {
+  return `${setup.projectId}::${setup.hostId}::${getFloorSetupExecutionSurface(setup)}::${getPathSurface(setup)}`
 }
 
 // Why: projection twins differ by row identity, not checkout directory.
-function getCheckoutIdentity(setup: ProjectSectionSetup): string {
+function getCheckoutIdentity(setup: FloorSectionSetup): string {
   return normalizeRuntimePathForComparison(setup.path.trim()) || setup.repoId || setup.id
 }
 
-function getPathSurface(setup: ProjectSectionSetup): string {
+function getPathSurface(setup: FloorSectionSetup): string {
   const wslPath = parseWslUncPath(setup.path)
   if (wslPath) {
     return `wsl:${wslPath.distro.toLowerCase()}`
@@ -98,88 +98,86 @@ function getPathSurface(setup: ProjectSectionSetup): string {
   return 'default'
 }
 
-export function buildProjectGroupingIndex(
-  model?: ProjectSectionModel
-): ProjectGroupingIndex | null {
+export function buildFloorGroupingIndex(model?: FloorSectionModel): FloorGroupingIndex | null {
   if (!model) {
     return null
   }
-  const cached = projectGroupingIndexCache.get(model)
+  const cached = floorGroupingIndexCache.get(model)
   if (cached !== undefined) {
     return cached
   }
-  const projects = model.projects ?? []
-  const projectHostSetups = model.projectHostSetups ?? []
-  if (projects.length === 0 || projectHostSetups.length === 0) {
-    projectGroupingIndexCache.set(model, null)
+  const floors = model.projects ?? []
+  const floorHostSetups = model.projectHostSetups ?? []
+  if (floors.length === 0 || floorHostSetups.length === 0) {
+    floorGroupingIndexCache.set(model, null)
     return null
   }
-  const groupingSettings = normalizeProjectGroupingSettings(model.groupingSettings)
-  const checkoutsByProjectSurface = new Map<string, Set<string>>()
+  const groupingSettings = normalizeFloorGroupingSettings(model.groupingSettings)
+  const checkoutsByFloorSurface = new Map<string, Set<string>>()
   // Why: an override moves only its own checkout, so the legacy clone count still includes it.
-  const legacyCheckouts = isProjectGroupingMode(groupingSettings?.mode) ? [] : projectHostSetups
+  const legacyCheckouts = isFloorGroupingMode(groupingSettings?.mode) ? [] : floorHostSetups
   for (const setup of legacyCheckouts) {
     if (!isDistinctUserCheckout(setup)) {
       continue
     }
-    const key = getProjectSetupSurfaceKey(setup)
-    const existing = checkoutsByProjectSurface.get(key)
+    const key = getFloorSetupSurfaceKey(setup)
+    const existing = checkoutsByFloorSurface.get(key)
     if (existing) {
       existing.add(getCheckoutIdentity(setup))
     } else {
-      checkoutsByProjectSurface.set(key, new Set([getCheckoutIdentity(setup)]))
+      checkoutsByFloorSurface.set(key, new Set([getCheckoutIdentity(setup)]))
     }
   }
   const legacySplitSurfaceKeys = new Set<string>()
-  for (const [surfaceKey, checkouts] of checkoutsByProjectSurface) {
+  for (const [surfaceKey, checkouts] of checkoutsByFloorSurface) {
     if (checkouts.size > 1) {
       legacySplitSurfaceKeys.add(surfaceKey)
     }
   }
-  const projectById = new Map<string, ProjectSectionProject>()
-  for (let i = 0; i < projects.length; i += 1) {
-    projectById.set(projects[i].id, projects[i])
+  const floorById = new Map<string, FloorSectionFloor>()
+  for (let i = 0; i < floors.length; i += 1) {
+    floorById.set(floors[i].id, floors[i])
   }
-  const setupByRepoId = new Map<string, ProjectSectionSetup>()
-  for (let i = 0; i < projectHostSetups.length; i += 1) {
-    setupByRepoId.set(projectHostSetups[i].repoId, projectHostSetups[i])
+  const setupByRepoId = new Map<string, FloorSectionSetup>()
+  for (let i = 0; i < floorHostSetups.length; i += 1) {
+    setupByRepoId.set(floorHostSetups[i].repoId, floorHostSetups[i])
   }
-  const index: ProjectGroupingIndex = {
-    projectById,
+  const index: FloorGroupingIndex = {
+    projectById: floorById,
     setupByRepoId,
-    setups: projectHostSetups,
+    setups: floorHostSetups,
     groupingSettings,
     legacySplitSurfaceKeys
   }
-  projectGroupingIndexCache.set(model, index)
+  floorGroupingIndexCache.set(model, index)
   return index
 }
 
 /** Whether the checkout heads its own group; every grouping caller, including Settings, follows this rule. */
-export function isCheckoutScopedProjectSetup(
-  setup: ProjectSectionSetup,
-  projectIndex: ProjectGroupingIndex
+export function isCheckoutScopedFloorSetup(
+  setup: FloorSectionSetup,
+  floorIndex: FloorGroupingIndex
 ): boolean {
   // Folder projects are already one group per checkout.
-  if (setup.kind === 'folder' || isHostLocalProjectId(setup.projectId)) {
+  if (setup.kind === 'folder' || isHostLocalFloorId(setup.projectId)) {
     return false
   }
-  const mode = resolveProjectGroupingMode(setup, projectIndex.groupingSettings)
+  const mode = resolveFloorGroupingMode(setup, floorIndex.groupingSettings)
   if (mode !== undefined) {
     return mode === 'separate'
   }
   return (
     isDistinctUserCheckout(setup) &&
-    projectIndex.legacySplitSurfaceKeys.has(getProjectSetupSurfaceKey(setup))
+    floorIndex.legacySplitSurfaceKeys.has(getFloorSetupSurfaceKey(setup))
   )
 }
 
-function getSetupsByRepoId(projectIndex: ProjectGroupingIndex): Map<string, ProjectSectionSetup[]> {
-  if (projectIndex.setupsByRepoId) {
-    return projectIndex.setupsByRepoId
+function getSetupsByRepoId(floorIndex: FloorGroupingIndex): Map<string, FloorSectionSetup[]> {
+  if (floorIndex.setupsByRepoId) {
+    return floorIndex.setupsByRepoId
   }
-  const setupsByRepoId = new Map<string, ProjectSectionSetup[]>()
-  for (const setup of projectIndex.setups) {
+  const setupsByRepoId = new Map<string, FloorSectionSetup[]>()
+  for (const setup of floorIndex.setups) {
     const sameRepo = setupsByRepoId.get(setup.repoId)
     if (sameRepo) {
       sameRepo.push(setup)
@@ -187,25 +185,25 @@ function getSetupsByRepoId(projectIndex: ProjectGroupingIndex): Map<string, Proj
       setupsByRepoId.set(setup.repoId, [setup])
     }
   }
-  projectIndex.setupsByRepoId = setupsByRepoId
+  floorIndex.setupsByRepoId = setupsByRepoId
   return setupsByRepoId
 }
 
 // Why: with settings, split a repo id when any of its setups is (as Settings does); unset keeps main's per-registration answer.
 function isCheckoutScopedRepo(
   repoId: string,
-  setup: ProjectSectionSetup,
-  projectIndex: ProjectGroupingIndex
+  setup: FloorSectionSetup,
+  floorIndex: FloorGroupingIndex
 ): boolean {
-  if (!projectIndex.groupingSettings) {
-    return isCheckoutScopedProjectSetup(setup, projectIndex)
+  if (!floorIndex.groupingSettings) {
+    return isCheckoutScopedFloorSetup(setup, floorIndex)
   }
-  return (getSetupsByRepoId(projectIndex).get(repoId) ?? [setup]).some((candidate) =>
-    isCheckoutScopedProjectSetup(candidate, projectIndex)
+  return (getSetupsByRepoId(floorIndex).get(repoId) ?? [setup]).some((candidate) =>
+    isCheckoutScopedFloorSetup(candidate, floorIndex)
   )
 }
 
-export type ProjectHeaderRevealTarget<R extends Pick<ProjectSectionRepo, 'displayName'> = Repo> = {
+export type FloorHeaderRevealTarget<R extends Pick<FloorSectionRepo, 'displayName'> = Repo> = {
   key: string
   label: string
   repo?: R
@@ -213,52 +211,52 @@ export type ProjectHeaderRevealTarget<R extends Pick<ProjectSectionRepo, 'displa
 }
 
 const NULL_PROJECT_GROUPING_INDEX_KEY: object = {}
-const projectGroupingForRepoCache = new WeakMap<
+const floorGroupingForRepoCache = new WeakMap<
   ReadonlyMap<string, unknown>,
-  WeakMap<object, Map<string, ProjectHeaderRevealTarget<Pick<ProjectSectionRepo, 'displayName'>>>>
+  WeakMap<object, Map<string, FloorHeaderRevealTarget<Pick<FloorSectionRepo, 'displayName'>>>>
 >()
 
-export function getProjectGroupingForRepo<R extends Pick<ProjectSectionRepo, 'displayName'>>(
+export function getFloorGroupingForRepo<R extends Pick<FloorSectionRepo, 'displayName'>>(
   repoId: string,
   repoMap: ReadonlyMap<string, R>,
-  projectIndex: ProjectGroupingIndex | null
-): ProjectHeaderRevealTarget<R> {
+  floorIndex: FloorGroupingIndex | null
+): FloorHeaderRevealTarget<R> {
   const repo = repoMap.get(repoId)
-  const indexKey: object = projectIndex ?? NULL_PROJECT_GROUPING_INDEX_KEY
-  let byIndex = projectGroupingForRepoCache.get(repoMap)
+  const indexKey: object = floorIndex ?? NULL_PROJECT_GROUPING_INDEX_KEY
+  let byIndex = floorGroupingForRepoCache.get(repoMap)
   let byRepoId = byIndex?.get(indexKey)
   const cached = byRepoId?.get(repoId)
   if (cached && cached.repo === repo) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: cached under this exact repoMap whose values are R, and cached.repo === repo.
-    return cached as ProjectHeaderRevealTarget<R>
+    return cached as FloorHeaderRevealTarget<R>
   }
-  const setup = projectIndex?.setupByRepoId.get(repoId)
-  const project = setup ? projectIndex?.projectById.get(setup.projectId) : undefined
-  let result: ProjectHeaderRevealTarget<R>
-  if (!setup || !project) {
+  const setup = floorIndex?.setupByRepoId.get(repoId)
+  const floor = setup ? floorIndex?.projectById.get(setup.projectId) : undefined
+  let result: FloorHeaderRevealTarget<R>
+  if (!setup || !floor) {
     result = {
       key: `repo:${repoId}`,
       label: repo?.displayName ?? 'Unknown',
       repo
     }
-  } else if (projectIndex && isCheckoutScopedRepo(repoId, setup, projectIndex)) {
+  } else if (floorIndex && isCheckoutScopedRepo(repoId, setup, floorIndex)) {
     result = {
-      key: `project:${project.id}::setup:${repoId}`,
+      key: `project:${floor.id}::setup:${repoId}`,
       label: repo?.displayName ?? setup.displayName,
       repo,
-      projectId: project.id
+      projectId: floor.id
     }
   } else {
     result = {
-      key: `project:${project.id}`,
-      label: project.displayName,
+      key: `project:${floor.id}`,
+      label: floor.displayName,
       repo,
-      projectId: project.id
+      projectId: floor.id
     }
   }
   if (!byIndex) {
     byIndex = new WeakMap()
-    projectGroupingForRepoCache.set(repoMap, byIndex)
+    floorGroupingForRepoCache.set(repoMap, byIndex)
   }
   if (!byRepoId) {
     byRepoId = new Map()
@@ -268,10 +266,10 @@ export function getProjectGroupingForRepo<R extends Pick<ProjectSectionRepo, 'di
   return result
 }
 
-export function getProjectHeaderRevealTarget(
+export function getFloorHeaderRevealTarget(
   repoId: string,
   repoMap: Map<string, Repo>,
-  projectGrouping?: ProjectGroupingModel
-): ProjectHeaderRevealTarget {
-  return getProjectGroupingForRepo(repoId, repoMap, buildProjectGroupingIndex(projectGrouping))
+  floorGrouping?: FloorGroupingModel
+): FloorHeaderRevealTarget {
+  return getFloorGroupingForRepo(repoId, repoMap, buildFloorGroupingIndex(floorGrouping))
 }

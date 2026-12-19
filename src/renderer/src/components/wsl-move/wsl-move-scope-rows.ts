@@ -29,7 +29,7 @@ export type WslMoveCatalog = {
   unifiedTabsByWorktree: Record<string, readonly Pick<Tab, 'id' | 'entityId' | 'contentType'>[]>
 }
 
-export type WslMoveProjectRow = WslMoveRowRef & { name: string }
+export type WslMoveFloorRow = WslMoveRowRef & { name: string }
 
 export type WslMoveCounts = WslMoveScopeCounts & { projects: number }
 
@@ -59,11 +59,11 @@ function localRepo(catalog: WslMoveCatalog, id: string): Repo | undefined {
   )
 }
 
-export function wslMoveProjectRows(
+export function wslMoveFloorRows(
   catalog: WslMoveCatalog,
   repoIds: readonly string[],
   folderWorkspaceIds: readonly string[]
-): WslMoveProjectRow[] {
+): WslMoveFloorRow[] {
   return [
     ...repoIds.map((id) => ({
       kind: 'repo' as const,
@@ -93,7 +93,7 @@ function projectOfWorkspaceKey(key: string): WslMoveRowRef {
  * The projects a blocker names, for "Skip project". Pane keys resolve through the tab that holds
  * them; automation runs and dispatches name no tab, so they resolve to nothing here.
  */
-export function wslMoveBlockerProjects(
+export function wslMoveBlockerFloors(
   catalog: WslMoveCatalog,
   blocker: WslMoveBlocker,
   candidates: readonly WslMoveRowRef[]
@@ -143,7 +143,7 @@ export function wslMoveCatalogCandidates(
 }
 
 /** The folder of every local project, in either catalog: what a move from Windows could take. */
-export function wslMoveLocalProjectPaths(catalog: {
+export function wslMoveLocalFloorPaths(catalog: {
   repos: readonly Pick<Repo, 'path' | 'connectionId' | 'executionHostId'>[]
   folders: readonly Pick<FolderWorkspace, 'folderPath' | 'connectionId' | 'executionHostId'>[]
 }): string[] {
@@ -154,7 +154,7 @@ export function wslMoveLocalProjectPaths(catalog: {
 }
 
 /** The local project holding a workspace, and the distro whose host it could move to. */
-export function wslMoveProjectOfWorkspace(
+export function wslMoveFloorOfWorkspace(
   catalog: {
     repos: readonly Pick<Repo, 'id' | 'path' | 'connectionId' | 'executionHostId'>[]
     folders: readonly Pick<

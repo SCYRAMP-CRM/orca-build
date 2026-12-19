@@ -12,14 +12,14 @@ import { Button } from '@/components/ui/button'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useAppStore } from '@/store/index'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
-import { finishProjectAddWithDefaultCheckout } from '../completion/project-added-default-checkout'
+import { finishFloorAddWithDefaultCheckout } from '../completion/project-added-default-checkout'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 
 const NON_GIT_REPO_ERROR = 'Not a valid git repository'
 
-const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialog() {
+const AddFloorFromFolderDialog = React.memo(function AddFloorFromFolderDialog() {
   const t = useTranslate()
   useUiLanguageRevision()
   const activeModal = useAppStore((s) => s.activeModal)
@@ -87,7 +87,7 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
       if (!mountedRef.current || gen !== addGenRef.current) {
         return
       }
-      await finishProjectAddWithDefaultCheckout({
+      await finishFloorAddWithDefaultCheckout({
         repoId: repo.id,
         source: runtimeEnvironmentId ? 'runtime_server_path' : 'local_folder_picker',
         selectedPath: folderPath,
@@ -136,12 +136,12 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {t('auto.components.sidebar.AddProjectFromFolderDialog.7d1f51678c', 'Add Project')}
+            {t('auto.components.sidebar.AddProjectFromFolderDialog.7d1f51678c', 'Add Floor')}
           </DialogTitle>
           <DialogDescription>
             {t(
               'auto.components.sidebar.AddProjectFromFolderDialog.046751dbfb',
-              'Add this folder as a separate Orca project.'
+              'Add this folder as a separate Orca floor.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -164,7 +164,7 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
             ) : (
               <FolderPlus className="size-4" />
             )}
-            {t('auto.components.sidebar.AddProjectFromFolderDialog.7d1f51678c', 'Add Project')}
+            {t('auto.components.sidebar.AddProjectFromFolderDialog.7d1f51678c', 'Add Floor')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -172,4 +172,4 @@ const AddProjectFromFolderDialog = React.memo(function AddProjectFromFolderDialo
   )
 })
 
-export default AddProjectFromFolderDialog
+export default AddFloorFromFolderDialog

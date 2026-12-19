@@ -74,22 +74,22 @@ function normalizeSkillDiscoveryTarget(
     ...(effectiveNames?.length ? { names: [...effectiveNames] } : {}),
     ...(effectiveSourceKinds?.length ? { sourceKinds: [...effectiveSourceKinds] } : {})
   }
-  const projectRuntime = target?.projectRuntime
-  if (projectRuntime) {
-    if (projectRuntime.status === 'repair-required') {
-      return { projectRuntime, ...filters }
+  const floorRuntime = target?.projectRuntime
+  if (floorRuntime) {
+    if (floorRuntime.status === 'repair-required') {
+      return { projectRuntime: floorRuntime, ...filters }
     }
-    if (projectRuntime.runtime.kind === 'wsl') {
+    if (floorRuntime.runtime.kind === 'wsl') {
       return {
         runtime: 'wsl',
-        wslDistro: projectRuntime.runtime.distro,
-        projectRuntime,
+        wslDistro: floorRuntime.runtime.distro,
+        projectRuntime: floorRuntime,
         ...filters
       }
     }
     return {
       runtime: 'host',
-      projectRuntime,
+      projectRuntime: floorRuntime,
       ...filters
     }
   }

@@ -1,4 +1,4 @@
-import type { Project, ProjectConfig } from '../project-types'
+import type { Floor, ProjectConfig } from '../project-types'
 import { mergeCatalogUpdatedAt } from '../host-setup/project-host-setup-projection'
 
 function pickNewerPortableField<T>(
@@ -16,7 +16,7 @@ function pickNewerPortableField<T>(
   return overlayConfigUpdatedAt >= baseConfigUpdatedAt ? overlayValue : baseValue
 }
 
-function mergeProjectConfigFieldWise(
+function mergeFloorConfigFieldWise(
   base: ProjectConfig | undefined,
   overlay: ProjectConfig | undefined,
   baseAt: number,
@@ -85,12 +85,12 @@ function mergeProjectConfigFieldWise(
   return Object.keys(merged).length > 0 ? merged : undefined
 }
 
-function mergeProjectMembersPreservingHostBindings(
-  baseMembers: Project['members'],
-  overlayMembers: Project['members'],
+function mergeFloorMembersPreservingHostBindings(
+  baseMembers: Floor['members'],
+  overlayMembers: Floor['members'],
   baseAt: number,
   overlayAt: number
-): Project['members'] {
+): Floor['members'] {
   const winning = pickNewerPortableField(baseMembers, overlayMembers, baseAt, overlayAt)
   if (!winning) {
     return winning
@@ -119,21 +119,17 @@ function mergeProjectMembersPreservingHostBindings(
 }
 
 /** Merge user-authored portable fields by `configUpdatedAt` so stale hosts never clobber newer edits. */
-export function applyPortableProjectFieldMerge(
-  target: Project,
-  base: Project,
-  overlay: Project
-): void {
+export function applyPortableFloorFieldMerge(target: Floor, base: Floor, overlay: Floor): void {
   const baseAt = base.configUpdatedAt ?? 0
   const overlayAt = overlay.configUpdatedAt ?? 0
   const configUpdatedAt = mergeCatalogUpdatedAt(baseAt, overlayAt)
-  const members = mergeProjectMembersPreservingHostBindings(
+  const members = mergeFloorMembersPreservingHostBindings(
     base.members,
     overlay.members,
     baseAt,
     overlayAt
   )
-  const config = mergeProjectConfigFieldWise(base.config, overlay.config, baseAt, overlayAt)
+  const config = mergeFloorConfigFieldWise(base.config, overlay.config, baseAt, overlayAt)
   const cloudTarget = pickNewerPortableField(
     base.cloudTarget,
     overlay.cloudTarget,

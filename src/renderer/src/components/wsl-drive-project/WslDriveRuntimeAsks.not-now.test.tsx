@@ -21,7 +21,7 @@ it('hides every ask in the same session once Not now is saved', async () => {
     const settings = useAppStore.getState().settings
     useAppStore.setState({ settings: settings ? { ...settings, ...updates } : settings })
   })
-  const project = {
+  const floor = {
     id: 'p',
     displayName: 'app',
     sourceRepoIds: ['r'],
@@ -33,7 +33,7 @@ it('hides every ask in the same session once Not now is saved', async () => {
       localWindowsRuntimeDefault: { kind: 'wsl', distro: 'Ubuntu' }
     },
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the asks read only id, displayName, sourceRepoIds and the runtime preference
-    projects: [project] as never,
+    projects: [floor] as never,
     repos: [{ id: 'r', path: 'C:\\src\\app', displayName: 'app', badgeColor: '#000', addedAt: 1 }],
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Not now only awaits the save; the stub applies it to the store
     updateSettingsOrThrow: updateSettingsOrThrow as never

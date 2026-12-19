@@ -4,18 +4,18 @@ import {
   type OrcadMigrationImportReceipt,
   type OrcadMigrationManifest
 } from '../../../../shared/orcad-migration/orcad-migration-manifest'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { normalizeRuntimePathForComparison } from '../../../../shared/file-access/cross-platform-path'
 import { isRepoOnCatalogHost } from '../../../../shared/execution-host/execution-host'
 import { assertOrcadMigrationStagedCatalogClaims } from './orcad-staged-catalog-claims'
 import {
   toOrcadDestinationFolderWorkspace,
-  toOrcadDestinationProjectGroup,
+  toOrcadDestinationFloorGroup,
   toOrcadDestinationRepository
 } from '../destination/orcad-destination-catalog-projection'
 import {
-  syncProjectHostSetupCompatibilityState,
+  syncFloorHostSetupCompatibilityState,
   type RepoLifecycleOperations
 } from '../../loading-store/project-catalog/repo-lifecycle-operations'
 import type { StoreRuntimeState } from '../../loading-store/store-runtime-state'
@@ -28,10 +28,10 @@ import { sameOrcadRepositoryConfiguration, selectNewRows } from './orcad-catalog
 
 export type PreparedOrcadMigrationCatalog = {
   repositories: Repo[]
-  projectGroups: ProjectGroup[]
+  projectGroups: FloorGroup[]
   folderWorkspaces: FolderWorkspace[]
   newRepositories: Repo[]
-  newProjectGroups: ProjectGroup[]
+  newProjectGroups: FloorGroup[]
   newFolderWorkspaces: FolderWorkspace[]
   dormantState: PreparedOrcadMigrationDormantState
 }
@@ -52,7 +52,7 @@ export function prepareOrcadMigrationCatalog(
 ): PreparedOrcadMigrationCatalog {
   assertOrcadMigrationStagedCatalogClaims(manifest, state.orcadMigrationStagedCatalogs ?? [])
   const repositories = manifest.payload.repositories.map(toOrcadDestinationRepository)
-  const projectGroups = manifest.payload.projectGroups.map(toOrcadDestinationProjectGroup)
+  const floorGroups = manifest.payload.projectGroups.map(toOrcadDestinationFloorGroup)
   const folderWorkspaces = manifest.payload.folderWorkspaces.map(toOrcadDestinationFolderWorkspace)
   const newRepositories = selectNewRows(
     repositories,
@@ -60,8 +60,8 @@ export function prepareOrcadMigrationCatalog(
     catalogConflict('repository'),
     sameOrcadRepositoryConfiguration
   )
-  const newProjectGroups = selectNewRows(
-    projectGroups,
+  const newFloorGroups = selectNewRows(
+    floorGroups,
     state.projectGroups,
     catalogConflict('project_group')
   )
@@ -73,17 +73,17 @@ export function prepareOrcadMigrationCatalog(
   assertNoRepositoryPathConflicts(repositories, state.repos)
   assertCatalogReferences({
     repositories,
-    projectGroups,
+    projectGroups: floorGroups,
     folderWorkspaces,
     existingProjectGroups: state.projectGroups
   })
   const dormantState = prepareOrcadMigrationDormantState(manifest, state)
   return {
     repositories,
-    projectGroups,
+    projectGroups: floorGroups,
     folderWorkspaces,
     newRepositories,
-    newProjectGroups,
+    newProjectGroups: newFloorGroups,
     newFolderWorkspaces,
     dormantState
   }
@@ -99,7 +99,7 @@ export function applyPreparedOrcadMigrationCatalog(
   state.folderWorkspaces.push(...prepared.newFolderWorkspaces)
   applyPreparedOrcadMigrationDormantState(prepared.dormantState, state)
   if (prepared.newRepositories.length > 0) {
-    syncProjectHostSetupCompatibilityState(repos)
+    syncFloorHostSetupCompatibilityState(repos)
   }
 }
 
@@ -152,9 +152,9 @@ function assertNoRepositoryPathConflicts(incoming: Repo[], existing: Repo[]): vo
 
 function assertCatalogReferences(args: {
   repositories: Repo[]
-  projectGroups: ProjectGroup[]
+  projectGroups: FloorGroup[]
   folderWorkspaces: FolderWorkspace[]
-  existingProjectGroups: ProjectGroup[]
+  existingProjectGroups: FloorGroup[]
 }): void {
   const groupIds = new Set([
     ...args.existingProjectGroups.map((group) => group.id),

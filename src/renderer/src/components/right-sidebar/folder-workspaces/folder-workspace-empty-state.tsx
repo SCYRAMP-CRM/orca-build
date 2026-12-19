@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { recomputeOn } from '@/lib/recompute-on'
-import { findIndexedProjectGroupOwner } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
+import { findIndexedFloorGroupOwner } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import {
   getRepoExecutionHostId,
   getSshTargetIdForExecutionHost
@@ -35,25 +35,25 @@ export const FolderWorkspaceEmptyState = memo(function FolderWorkspaceEmptyState
 }: FolderWorkspaceEmptyStateProps): React.JSX.Element {
   const t = useTranslate()
   const repos = useAppStore((s) => s.repos)
-  const projectGroups = useAppStore((s) => s.projectGroups)
+  const floorGroups = useAppStore((s) => s.projectGroups)
   const createsVersion = useSyncExternalStore(
     subscribeFolderRepoCreates,
     getFolderRepoCreatesVersion
   )
 
   const folder = showRepoActions ? folderWorkspace : null
-  const projectGroupId = folder?.projectGroupId
+  const floorGroupId = folder?.projectGroupId
   const folderHostId = folder?.executionHostId ?? undefined
   // The panels re-render on every worktree catalog write; rescan only when the repo catalog moves.
   const folderRepos = useMemo(() => {
-    const projectGroup = projectGroupId
-      ? findIndexedProjectGroupOwner(projectGroups, projectGroupId, folderHostId)
+    const floorGroup = floorGroupId
+      ? findIndexedFloorGroupOwner(floorGroups, floorGroupId, folderHostId)
       : null
     // Direct SSH hosts can't create worktrees from this app (managed hosts route as runtimes).
-    return getFolderSourceRepos(repos, projectGroups, projectGroup).filter(
+    return getFolderSourceRepos(repos, floorGroups, floorGroup).filter(
       (repo) => !getSshTargetIdForExecutionHost(getRepoExecutionHostId(repo))
     )
-  }, [projectGroupId, folderHostId, projectGroups, repos])
+  }, [floorGroupId, folderHostId, floorGroups, repos])
 
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-4 text-center">

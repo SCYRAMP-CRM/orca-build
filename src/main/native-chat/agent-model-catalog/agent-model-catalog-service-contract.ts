@@ -26,7 +26,7 @@ export type AgentModelCatalogServiceDeps = AgentModelCatalogWorkspaceDeps & {
   listsOnDemand?: ReadonlySet<string>
   listingNamesConfiguredModel?: ReadonlySet<string>
   /** False means project configuration cannot override the account default. */
-  agentReadsProjectModelConfig?: (agent: string) => boolean
+  agentReadsFloorModelConfig?: (agent: string) => boolean
   hasChatRecords?: (agent: string) => boolean
 }
 

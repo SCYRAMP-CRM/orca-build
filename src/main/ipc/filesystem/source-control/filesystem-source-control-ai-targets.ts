@@ -1,8 +1,8 @@
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Store } from '../../../persistence/loading-store/store'
 import {
-  getLocalProjectWorktreeGitOptions,
-  type LocalProjectWorktreeGitOptions
+  getLocalFloorWorktreeGitOptions,
+  type LocalFloorWorktreeGitOptions
 } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { CommitMessageAgentRuntimeTarget } from '../../../text-generation/execution/commit-message-agent-environment'
 import type { CommitMessageGenerationTarget } from '../../../text-generation/source-control-text-generation-types'
@@ -92,7 +92,7 @@ async function localRepoOwnsWorktree(
     // WSL Git names drive-backed worktrees differently from host Git.
     const worktrees = await listRepoWorktreeGraph(
       repo,
-      getLocalProjectWorktreeGitOptions(store, repo)
+      getLocalFloorWorktreeGitOptions(store, repo)
     )
     return worktrees.some((worktree) => candidatePaths.has(comparableLocalPath(worktree.path)))
   } catch {
@@ -133,7 +133,7 @@ export async function getRepoForSourceControlAi(
 }
 
 export function getLocalAgentRuntimeTarget(
-  gitOptions: LocalProjectWorktreeGitOptions
+  gitOptions: LocalFloorWorktreeGitOptions
 ): CommitMessageAgentRuntimeTarget {
   return gitOptions.wslDistro
     ? { runtime: 'wsl', wslDistro: gitOptions.wslDistro }
@@ -162,7 +162,7 @@ export async function resolveModelDiscoveryLocalPath(
 
 export function getLocalTextGenerationTarget(
   worktreePath: string,
-  gitOptions: LocalProjectWorktreeGitOptions,
+  gitOptions: LocalFloorWorktreeGitOptions,
   env?: NodeJS.ProcessEnv
 ): Extract<CommitMessageGenerationTarget, { kind: 'local' }> {
   return {

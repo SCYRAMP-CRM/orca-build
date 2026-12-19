@@ -32,7 +32,7 @@ function computerErrorLabel(blocked: BotCreateHostBlock, updatable: boolean, t: 
     case 'no-bots':
       return updatable
         ? t('bots.new.validation.updateOrca', 'Update Orca')
-        : t('bots.new.validation.botsUnavailable', 'Bots unavailable')
+        : t('bots.new.validation.botsUnavailable', 'Agents unavailable')
     case 'needs-server':
       return t('bots.new.hostNeedsServer', 'Needs Orca server')
   }
@@ -89,9 +89,13 @@ export function BotRunsOnPicker({
       ? botCreateDefaultUnavailableHint(hostChoice.defaultUnavailable, t)
       : null) ??
     (otherAccount
-      ? t('bots.new.computerAccountHint', 'Where the bot runs, signed in to Orca as {{account}}.', {
-          account: otherAccount
-        })
+      ? t(
+          'bots.new.computerAccountHint',
+          'Where the agent runs, signed in to Orca as {{account}}.',
+          {
+            account: otherAccount
+          }
+        )
       : null)
   const noAgents = model.state === 'settled' && choices.length === 0
   const computerRef = useRef<HTMLDivElement>(null)
@@ -114,7 +118,7 @@ export function BotRunsOnPicker({
   const wslNoAgent = noAgents && !settingUp && !hostWaking && !host.blocked && wslDistro !== null
   const agentInvalid = showSubmitFeedback && !host.blocked && noAgents && !settingUp
   const findingAgents = showSubmitFeedback && !host.blocked && model.state === 'loading'
-  const agentLabel = t('bots.new.agent', 'Agent')
+  const agentLabel = t('bots.new.agent', 'Engine')
   const controls = (
     <>
       <div className="min-w-0 space-y-1">

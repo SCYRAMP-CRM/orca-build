@@ -15,7 +15,7 @@ export function useRemoveComposioKey(hostId: ExecutionHostId): () => Promise<voi
       title: translate('bots.composio.removeKey.title', 'Remove your Composio key?'),
       description: translate(
         'bots.composio.removeKey.description',
-        'Your bots lose their Composio apps. Your app sign-ins stay at Composio.'
+        'Your agents lose their Composio apps. Your app sign-ins stay at Composio.'
       ),
       confirmLabel: translate('bots.composio.remove', 'Remove'),
       confirmVariant: 'destructive',
@@ -23,7 +23,7 @@ export function useRemoveComposioKey(hostId: ExecutionHostId): () => Promise<voi
       dontAskAgain: {
         label: translate(
           'bots.composio.removeKey.alsoEvents',
-          'Also turn off Composio events (every bot’s triggers and the project’s events address)'
+          'Also turn off Composio events (every agent’s triggers and the project’s events address)'
         ),
         onConfirmed: () => {
           alsoEvents = true

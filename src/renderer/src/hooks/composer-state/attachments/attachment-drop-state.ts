@@ -139,7 +139,7 @@ export function useAttachmentDropState(input: AttachmentDropStateInput) {
           toast.error(
             translate(
               'auto.hooks.useComposerState.3db83fc58a',
-              'No project path is available on this host for attachments.'
+              'No floor path is available on this host for attachments.'
             )
           )
         }

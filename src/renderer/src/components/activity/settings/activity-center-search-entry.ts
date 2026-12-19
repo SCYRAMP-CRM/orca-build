@@ -10,7 +10,7 @@ export function getActivityCenterSearchEntry(): SettingsSearchEntry {
     ),
     description: translate(
       'auto.components.settings.experimental.search.activityCenter.description',
-      'Unified inbox on the app rail for agents and bots that need your attention.'
+      'Unified inbox on the app rail for sessions and agents that need your attention.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -43,7 +43,7 @@ export function getActivityCenterSearchEntry(): SettingsSearchEntry {
       ),
       ...translateSearchKeyword(
         'auto.components.settings.experimental.search.activityCenter.bots',
-        'bots'
+        'agents'
       )
     ]
   }

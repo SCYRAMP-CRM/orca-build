@@ -159,7 +159,7 @@ export async function initializeReadyFoundation(): Promise<void> {
   // Why before the store loads: its pane normalization tells a moved project's retained rows from
   // a rival host's, and no handler or runtime may give a moving project a new terminal.
   // Saved drive answers first: the fence and the move prune read them and never a drive.
-  const classifyProjectDrives = await loadWslMappedDriveStartup(
+  const classifyFloorDrives = await loadWslMappedDriveStartup(
     getAppEnvironment().getPath('userData')
   )
   await loadWslMoveFenceAndMovedChats(getAppEnvironment().getPath('userData'))
@@ -186,7 +186,7 @@ export async function initializeReadyFoundation(): Promise<void> {
   const nativeSettings = createStoreNativeSettingsProjection(store)
   state.nativeSettings = nativeSettings
   // Before any scan reads a project's drive: only a known WSL-mapped letter can be gated.
-  await classifyProjectDrives(store)
+  await classifyFloorDrives(store)
   hangWatchdog?.setMenuBarIconSetting(nativeSettings.getSettings().showMenuBarIcon !== false)
   // SSH users keep ssh2 loaded before interactive use, as before #35731; others load it on first connect.
   if (store.getSshTargets().length > 0) {

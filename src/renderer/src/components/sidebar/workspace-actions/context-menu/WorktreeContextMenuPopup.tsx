@@ -20,13 +20,13 @@ import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
 import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
 import {
   WslMoveFolderWorkspaceMenuItem,
-  WslMoveProjectMenuItem
+  WslMoveFloorMenuItem
 } from '@/components/wsl-move/WslMoveProjectMenuItem'
 import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
 import {
   WorktreeCopySubMenu,
   WorktreeLineageSubMenu,
-  WorktreeProjectGroupSubMenu
+  WorktreeFloorGroupSubMenu
 } from './WorktreeContextMenuSubMenus'
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
@@ -206,12 +206,12 @@ export function WorktreeContextMenuPopup({
               />
               <WorktreeCopySubMenu model={model} />
               <WorktreeLineageSubMenu model={model} />
-              <WorktreeProjectGroupSubMenu model={model} />
+              <WorktreeFloorGroupSubMenu model={model} />
               {folderWorkspaceId ? (
                 <WslMoveFolderWorkspaceMenuItem folderWorkspaceId={folderWorkspaceId} />
               ) : repo ? (
                 // Why: the repo header's menu shows only when grouped by project (#53572).
-                <WslMoveProjectMenuItem repo={repo} />
+                <WslMoveFloorMenuItem repo={repo} />
               ) : null}
             </>
           )}

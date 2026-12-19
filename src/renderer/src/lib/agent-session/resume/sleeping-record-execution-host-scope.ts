@@ -18,7 +18,7 @@ import {
 import { findIndexedRepoOwner } from '../../workspace/ownership/repo-owner-index'
 import {
   findIndexedWorktreeOwner,
-  findIndexedProjectGroupOwner,
+  findIndexedFloorGroupOwner,
   hasIndexedDetectedWorktree
 } from '../../workspace/ownership/worktree-runtime-owner-index'
 import { resolveExplicitWorktreeOperationRouteResult } from '../../workspace/ownership/worktree-operation-catalog-route'
@@ -92,7 +92,7 @@ function currentExecutionHostIdForRecord(
       !folder.executionHostId &&
       !folder.connectionId &&
       state.projectGroups?.some((group) => group.id === folder.projectGroupId) &&
-      !findIndexedProjectGroupOwner(state.projectGroups, folder.projectGroupId)
+      !findIndexedFloorGroupOwner(state.projectGroups, folder.projectGroupId)
     ) {
       return null
     }
@@ -130,7 +130,7 @@ function ownerExecutionHostIdForRecord(
   if (workspaceScope?.type === 'folder') {
     const folder = findFolderWorkspaceOwner(state, workspaceScope.folderWorkspaceId)
     const group = folder?.projectGroupId
-      ? findIndexedProjectGroupOwner(state.projectGroups, folder.projectGroupId)
+      ? findIndexedFloorGroupOwner(state.projectGroups, folder.projectGroupId)
       : undefined
     const explicit = parseExecutionHostId(folder?.executionHostId ?? group?.executionHostId)?.id
     const connectionId = folder?.connectionId?.trim() || group?.connectionId?.trim()

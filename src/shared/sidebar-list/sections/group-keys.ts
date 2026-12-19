@@ -6,11 +6,11 @@ import '../../workspace-view/workspace-pr-groups'
 
 const PROJECT_GROUP_KEY_PREFIX = 'project-group:'
 
-export function getProjectGroupHeaderKey(groupId: string | null): string {
+export function getFloorGroupHeaderKey(groupId: string | null): string {
   return groupId ? `${PROJECT_GROUP_KEY_PREFIX}${groupId}` : UNGROUPED_PROJECT_GROUP_KEY
 }
 
-export function isProjectGroupHeaderKey(key: string): boolean {
+export function isFloorGroupHeaderKey(key: string): boolean {
   return key.startsWith(PROJECT_GROUP_KEY_PREFIX)
 }
 
@@ -22,12 +22,12 @@ export const BOTS_GROUP_KEY = 'bots'
 export const PROJECTS_SECTION_GROUP_KEY = 'projects-section'
 
 /** Repo, project, and project-group headers; never status, PR, pinned, lineage, or host sections. */
-export function isProjectSectionGroupKey(key: string): boolean {
-  return key.startsWith('repo:') || key.startsWith('project:') || isProjectGroupHeaderKey(key)
+export function isFloorSectionGroupKey(key: string): boolean {
+  return key.startsWith('repo:') || key.startsWith('project:') || isFloorGroupHeaderKey(key)
 }
 
-export function isProjectOrPinnedSectionGroupKey(key: string): boolean {
-  return key === PINNED_GROUP_KEY || isProjectSectionGroupKey(key)
+export function isFloorOrPinnedSectionGroupKey(key: string): boolean {
+  return key === PINNED_GROUP_KEY || isFloorSectionGroupKey(key)
 }
 
 export const ALL_GROUP_KEY = 'all'

@@ -17,8 +17,8 @@ export function BotsCollapseAllButton({
       <SectionCollapseAllButton
         allCollapsed={collapseAll.allCollapsed}
         onToggle={collapseAll.toggle}
-        collapseLabel={t('bots.section.collapseAll', 'Collapse all bots')}
-        expandLabel={t('bots.section.expandAll', 'Expand all bots')}
+        collapseLabel={t('bots.section.collapseAll', 'Collapse all agents')}
+        expandLabel={t('bots.section.expandAll', 'Expand all agents')}
         toggleAttributes={TOGGLE_ATTRIBUTES}
       />
     </span>

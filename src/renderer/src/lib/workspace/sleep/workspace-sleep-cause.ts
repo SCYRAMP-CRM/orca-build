@@ -5,8 +5,8 @@
  */
 const sleptByUser = new Map<string, boolean>()
 
-export function noteWorkspaceSleepStarted(workspaceId: string, byProjectMove: boolean): void {
-  sleptByUser.set(workspaceId, !byProjectMove)
+export function noteWorkspaceSleepStarted(workspaceId: string, byFloorMove: boolean): void {
+  sleptByUser.set(workspaceId, !byFloorMove)
 }
 
 export function wasLastSleptByUser(workspaceId: string): boolean {

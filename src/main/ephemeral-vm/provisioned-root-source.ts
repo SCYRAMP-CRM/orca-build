@@ -2,7 +2,7 @@ import type { Store } from '../persistence/loading-store/store'
 import type { Repo } from '../../shared/repository/repo-types'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import { resolveDefaultBaseRefWithLocalGit } from '../git/refs/resolution/repo-default-base-ref'
-import { getLocalProjectGitExecOptions } from '../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorGitExecOptions } from '../workspaces/execution-host/project-runtime-git-options'
 import { resolveWorktreeCreateBase } from '../workspaces/creation/worktree-create-base'
 import { resolveWorktreeAddBaseRef } from '../../shared/worktree/base-refs/base-ref'
 
@@ -15,7 +15,7 @@ export async function resolveProvisionedRootSource(
   signal?: AbortSignal
 ): Promise<{ ref: string; head: string; remoteUrl?: string } | null> {
   const gitOptions = {
-    ...getLocalProjectGitExecOptions(store, repo),
+    ...getLocalFloorGitExecOptions(store, repo),
     ...(signal ? { signal } : {})
   }
   const resolveHead = async (ref: string): Promise<string | null> => {

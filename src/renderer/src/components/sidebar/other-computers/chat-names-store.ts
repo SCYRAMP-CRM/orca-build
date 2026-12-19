@@ -1,17 +1,19 @@
 import { useSyncExternalStore } from 'react'
 import type { ChatNamesStatus } from '../../../../../shared/chat-names/chat-names-contract'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { readChatNames } from '@/web/routes/web-chat-names-client'
 
 const REFRESH_MS = 15_000
 
-let snapshot: ChatNamesStatus | null = null
-let timer: ReturnType<typeof setInterval> | null = null
+type ChatNamesSnapshot = ChatNamesStatus & { observedAt: number }
+let snapshot: ChatNamesSnapshot | null = null
+let stopRefresh: (() => void) | null = null
 let inflight: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
 function publish(next: ChatNamesStatus): void {
-  snapshot = next
+  snapshot = { ...next, observedAt: Date.now() }
   for (const listener of listeners) {
     listener()
   }
@@ -37,24 +39,22 @@ export function applyChatNamesStatus(next: ChatNamesStatus): void {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1 && isWebClientLocation()) {
-    void refreshChatNames()
-    timer = setInterval(() => {
-      if (document.visibilityState !== 'hidden') {
-        void refreshChatNames()
-      }
-    }, REFRESH_MS)
+    stopRefresh = installWindowVisibilityInterval({
+      run: () => void refreshChatNames(),
+      intervalMs: REFRESH_MS
+    })
   }
   return () => {
     listeners.delete(listener)
-    if (listeners.size === 0 && timer) {
-      clearInterval(timer)
-      timer = null
+    if (listeners.size === 0) {
+      stopRefresh?.()
+      stopRefresh = null
     }
   }
 }
 
 /** The chat names this server holds, polled once for the whole page however many rows ask. Null until it answers. */
-export function useChatNamesStatus(): ChatNamesStatus | null {
+export function useChatNamesStatus(): ChatNamesSnapshot | null {
   return useSyncExternalStore(subscribe, () => snapshot)
 }
 

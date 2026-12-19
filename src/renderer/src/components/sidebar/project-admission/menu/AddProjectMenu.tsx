@@ -9,15 +9,15 @@ import {
 } from '../../host-admission/ssh/AddRemoteHostDialog'
 import type { AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 
-const LazyAddProjectMenuOpenContent = lazyWithRetry(
+const LazyAddFloorMenuOpenContent = lazyWithRetry(
   () =>
     import('./AddProjectMenuOpenContent').then((module) => ({
-      default: module.AddProjectMenuOpenContent
+      default: module.AddFloorMenuOpenContent
     })),
   { reloadKey: 'add-project-menu-open-content' }
 )
 
-type AddProjectMenuProps = {
+type AddFloorMenuProps = {
   children: React.ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -38,7 +38,7 @@ type AddProjectMenuProps = {
   rowVariant?: 'default' | 'combobox'
 }
 
-export function AddProjectMenu({
+export function AddFloorMenu({
   children,
   open: controlledOpen,
   onOpenChange,
@@ -57,7 +57,7 @@ export function AddProjectMenu({
   tooltipSide = 'bottom',
   preserveWorkspaceBoardOpen = false,
   rowVariant = 'default'
-}: AddProjectMenuProps): React.JSX.Element {
+}: AddFloorMenuProps): React.JSX.Element {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const [addRemoteHostMode, setAddRemoteHostMode] = useState<AddRemoteHostMode | null>(null)
@@ -97,7 +97,7 @@ export function AddProjectMenu({
         )}
         {open ? (
           <React.Suspense fallback={null}>
-            <LazyAddProjectMenuOpenContent
+            <LazyAddFloorMenuOpenContent
               defaultHostId={defaultHostId}
               onOpenEntryRequest={onOpenEntryRequest}
               onBeforeLaunchAction={onBeforeLaunchAction}

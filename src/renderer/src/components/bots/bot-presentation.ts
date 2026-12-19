@@ -125,7 +125,7 @@ export function botErrorMessage(error: unknown): string {
   }
   // Runtime errors carry the controller's code as their message.
   if (error instanceof Error && error.message === 'bot_name_taken') {
-    return translate('bots.errors.nameTaken', 'Another bot already has that name.')
+    return translate('bots.errors.nameTaken', 'Another agent already has that name.')
   }
   if (error instanceof Error && error.message === 'bot_avatar_home_unreadable') {
     return translate(
@@ -137,7 +137,7 @@ export function botErrorMessage(error: unknown): string {
     return translate('settings.bots.memoryNoFact', 'Add some words first.')
   }
   if (error instanceof Error && error.message === 'bot_folder_not_owned') {
-    return translate('bots.errors.folderNotOwned', "Couldn't verify this bot's folder.")
+    return translate('bots.errors.folderNotOwned', "Couldn't verify this agent's folder.")
   }
   if (error instanceof Error && error.message === 'bot_avatar_invalid') {
     return translate(

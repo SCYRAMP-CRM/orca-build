@@ -6,7 +6,7 @@ export type WorktreeCardIdentityScope = 'branch' | 'folder' | 'both'
 
 /** Whether the sidebar currently holds only git repos, only standalone folders, or a mix / project groups. */
 export function selectWorktreeCardIdentityScope(state: AppState): WorktreeCardIdentityScope {
-  const hasProjectGroups = state.projectGroups.length > 0
+  const hasFloorGroups = state.projectGroups.length > 0
   let hasGitRepo = false
   let hasFolderRepo = false
   for (const repo of state.repos) {
@@ -17,7 +17,7 @@ export function selectWorktreeCardIdentityScope(state: AppState): WorktreeCardId
     }
   }
   const hasFolder = hasFolderRepo || selectFolderWorkspaces(state).length > 0
-  if (hasProjectGroups || (hasFolder && hasGitRepo)) {
+  if (hasFloorGroups || (hasFolder && hasGitRepo)) {
     return 'both'
   }
   if (hasFolder) {

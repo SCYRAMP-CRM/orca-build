@@ -4,29 +4,29 @@ import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-c
 import { NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX } from '@/lib/workspace/creation/new-workspace-project-options'
 
 /** Use each project’s newest workspace creation as recency; it matches this picker’s action without separate persisted state. */
-export function orderProjectIdsByRecency(worktrees: readonly Worktree[]): string[] {
-  const newestByProject = new Map<string, number>()
+export function orderFloorIdsByRecency(worktrees: readonly Worktree[]): string[] {
+  const newestByFloor = new Map<string, number>()
   for (const worktree of worktrees) {
-    const projectId = worktree.projectId
-    if (projectId === undefined || projectId === '') {
+    const floorId = worktree.projectId
+    if (floorId === undefined || floorId === '') {
       continue
     }
     const createdAt = worktree.createdAt ?? 0
-    const seen = newestByProject.get(projectId)
+    const seen = newestByFloor.get(floorId)
     if (seen === undefined || createdAt > seen) {
-      newestByProject.set(projectId, createdAt)
+      newestByFloor.set(floorId, createdAt)
     }
   }
-  return [...newestByProject.entries()]
+  return [...newestByFloor.entries()]
     .sort((a, b) => b[1] - a[1])
-    .flatMap(([projectId]) => [
-      projectId,
+    .flatMap(([floorId]) => [
+      floorId,
       // Folder-group options carry a prefixed id, so both forms resolve.
-      `${NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX}${projectId}`
+      `${NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX}${floorId}`
     ])
 }
 
-export function useRecentProjectIds(): string[] {
+export function useRecentFloorIds(): string[] {
   const worktrees = useAllWorktrees()
-  return useMemo(() => orderProjectIdsByRecency(worktrees), [worktrees])
+  return useMemo(() => orderFloorIdsByRecency(worktrees), [worktrees])
 }

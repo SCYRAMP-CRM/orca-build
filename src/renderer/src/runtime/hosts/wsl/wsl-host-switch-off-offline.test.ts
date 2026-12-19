@@ -39,7 +39,7 @@ afterEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true)
 })
 
-function focusMovedProject(bridgeOffline: boolean): ReturnType<typeof vi.fn> {
+function focusMovedFloor(bridgeOffline: boolean): ReturnType<typeof vi.fn> {
   const focusHost = vi.fn(async () => {})
   vi.stubGlobal('api', {
     ...window.api,
@@ -67,12 +67,12 @@ function focusMovedProject(bridgeOffline: boolean): ReturnType<typeof vi.fn> {
 
 describe('the WSL hosts switch off', () => {
   it('today (gate off): a saved host still serves, so focusing its project connects it', () => {
-    expect(focusMovedProject(false)).toHaveBeenCalledWith({ environmentId: 'wsl-1' })
+    expect(focusMovedFloor(false)).toHaveBeenCalledWith({ environmentId: 'wsl-1' })
     expect(selectWslHostEnvironmentUnavailableReason(useAppStore.getState())).toBeNull()
   })
 
   it('with the bridge offline: no host connects, and its projects read as turned off', () => {
-    expect(focusMovedProject(true)).not.toHaveBeenCalled()
+    expect(focusMovedFloor(true)).not.toHaveBeenCalled()
     expect(selectWslHostEnvironmentUnavailableReason(useAppStore.getState())).toBe('turned-off')
   })
 })

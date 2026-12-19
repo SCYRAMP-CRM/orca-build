@@ -13,7 +13,7 @@ import {
   buildAgentStartupPlan,
   type AgentStartupPlan
 } from '../../../../../../shared/agent-launch/startup/tui-agent-startup'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
 import type { SessionOptionValue } from '../../../../../../shared/native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentStartupShell } from '../../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
@@ -22,15 +22,15 @@ import type { AgentStartupShell } from '../../../../../../shared/agent-launch/st
 export function getFolderWorkspaceAgentLaunchFact(
   state: Pick<AppState, 'sshConnectionStates' | 'sshStateByEnvironment'>,
   statuses: RuntimeStatuses,
-  projectGroup: Pick<ProjectGroup, 'connectionId' | 'executionHostId' | 'parentPath'>
+  floorGroup: Pick<FloorGroup, 'connectionId' | 'executionHostId' | 'parentPath'>
 ): ExecutionHostPlatformFact {
   return resolveRepoExecutionHostPlatform(
     state,
     statuses,
     {
-      connectionId: projectGroup.connectionId,
-      executionHostId: projectGroup.executionHostId,
-      path: projectGroup.parentPath?.trim() ?? ''
+      connectionId: floorGroup.connectionId,
+      executionHostId: floorGroup.executionHostId,
+      path: floorGroup.parentPath?.trim() ?? ''
     },
     () => undefined
   )

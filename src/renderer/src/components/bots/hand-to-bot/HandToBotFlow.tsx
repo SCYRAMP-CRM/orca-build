@@ -228,15 +228,17 @@ export function HandToBotFlow({
     >
       <DialogContent className="max-w-md sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('bots.handToBot.title', 'Hand {{name}} to a bot', { name })}</DialogTitle>
+          <DialogTitle>
+            {t('bots.handToBot.title', 'Hand {{name}} to an agent', { name })}
+          </DialogTitle>
           <DialogDescription>
             {count === 0
               ? t('bots.handToBot.noAgents', 'It has no agents running.')
               : count === 1
-                ? t('bots.handToBot.oneAgent', 'Its agent keeps running and works for the bot.')
+                ? t('bots.handToBot.oneAgent', 'Its session keeps running and works for the agent.')
                 : t(
                     'bots.handToBot.agents',
-                    'Its {{n}} agents keep running and work for the bot.',
+                    'Its {{n}} sessions keep running and work for the agent.',
                     {
                       n: count
                     }
@@ -267,13 +269,13 @@ export function HandToBotFlow({
                     <Plus className="size-3.5" />
                   </span>
                 }
-                name={t('bots.handToBot.newBot', 'New bot…')}
+                name={t('bots.handToBot.newBot', 'New agent…')}
                 detail={t('bots.handToBot.newBotNote', 'Set one up for this workspace')}
                 on={false}
                 trailing={<ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
               />
               <RadioGroup
-                aria-label={t('bots.handToBot.pick', 'Bots')}
+                aria-label={t('bots.handToBot.pick', 'Agents')}
                 value={pickedKey ?? ''}
                 onValueChange={(key) => {
                   setPopped(key)
@@ -328,7 +330,7 @@ export function HandToBotFlow({
               <span>
                 {t(
                   'bots.handToBot.moveNote',
-                  '{{owner}} has this workspace now. Handing it over moves it, and its agents, to {{bot}}.',
+                  '{{owner}} has this workspace now. Handing it over moves it, and its sessions, to {{bot}}.',
                   { owner: owner.name, bot: picked.name }
                 )}
               </span>
@@ -354,9 +356,7 @@ export function HandToBotFlow({
 
 /** What Orca tells the bot about the workspace: where it is and who works there. */
 function useTakeOver(worktree: Worktree, agentTypes: readonly string[]): BotTakeOver {
-  const project = useAppStore(
-    (s) => s.repos.find((repo) => repo.id === worktree.repoId)?.displayName
-  )
+  const floor = useAppStore((s) => s.repos.find((repo) => repo.id === worktree.repoId)?.displayName)
   const parsed = parseExecutionHostId(worktree.hostId)
   const environment = parsed?.kind === 'runtime' ? parsed.environmentId : undefined
   // A paired computer, by the name the owner gave it.
@@ -369,12 +369,12 @@ function useTakeOver(worktree: Worktree, agentTypes: readonly string[]): BotTake
       workspace: {
         id: worktree.id,
         name: worktree.displayName,
-        ...(project ? { project } : {}),
+        ...(floor ? { project: floor } : {}),
         ...(computer ? { computer } : {}),
         ...(environment ? { environment } : {})
       },
       agents: agents ? agents.split('\n').map((type) => formatAgentTypeLabel(type)) : []
     }),
-    [agents, computer, environment, project, worktree.displayName, worktree.id]
+    [agents, computer, environment, floor, worktree.displayName, worktree.id]
   )
 }

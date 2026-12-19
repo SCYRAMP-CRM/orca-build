@@ -108,10 +108,10 @@ describe('the offline bridge around its chokepoint', () => {
   })
 
   it('Remove finishes with no wsl.exe and no 9P touch', async () => {
-    const removeProjectForHost = vi.fn()
+    const removeFloorForHost = vi.fn()
     const settings = new RuntimeRepositorySettingsController({
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: remove reads only removeProjectForHost.
-      getStore: () => ({ removeProjectForHost }) as never,
+      getStore: () => ({ removeProjectForHost: removeFloorForHost }) as never,
       resolveRepo: async () => repo,
       forgetTerminalTopology: () => undefined,
       invalidateResolvedWorktrees: () => undefined,
@@ -120,7 +120,7 @@ describe('the offline bridge around its chokepoint', () => {
       notifyWorktreesChanged: () => undefined
     })
     await expect(settings.remove(repo)).resolves.toEqual({ removed: true })
-    expect(removeProjectForHost).toHaveBeenCalledWith(repo)
+    expect(removeFloorForHost).toHaveBeenCalledWith(repo)
     expect(spawned).not.toHaveBeenCalled()
     expect(touched).not.toHaveBeenCalled()
   })

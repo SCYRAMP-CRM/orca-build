@@ -9,8 +9,8 @@ import type {
 } from '../hosts/automation-host-catalog-types'
 import type { AutomationAuthorityRepoTables } from '../hosts/automation-authority-identity'
 import {
-  automationCreateEligibleProjects,
-  automationCreateProjectMismatch,
+  automationCreateEligibleFloors,
+  automationCreateFloorMismatch,
   preselectAutomationCreateHost,
   resolveAutomationCreateDestination,
   revalidateAutomationCreateDestination,
@@ -29,7 +29,7 @@ export type AutomationCreateDestinationControl = {
   projects: readonly Repo[]
   /** Set when saving would move the record to another host; replaces the plain line. */
   moveWarning?: string | null
-  recordedProject?: { id: string; label: string }
+  recordedFloor?: { id: string; label: string }
 }
 
 export type AutomationCreateDestinationCheck =
@@ -50,7 +50,7 @@ export type AutomationCreateDestinationInput = {
 
 export type AutomationCreateDestinationState = {
   control: AutomationCreateDestinationControl
-  check: (projectId: string) => AutomationCreateDestinationCheck
+  check: (floorId: string) => AutomationCreateDestinationCheck
 }
 
 function choiceMessage(reason: AutomationCreateDestinationChoiceReason): string {
@@ -135,7 +135,7 @@ export function useAutomationCreateDestination(
   repoTablesRef.current = repoTables
 
   const check = useCallback(
-    (projectId: string): AutomationCreateDestinationCheck => {
+    (floorId: string): AutomationCreateDestinationCheck => {
       if (!captured) {
         return { ok: false, notice: ownerNotice(choiceMessage(reason)) }
       }
@@ -156,13 +156,13 @@ export function useAutomationCreateDestination(
       if (revalidated.status !== 'ready') {
         return { ok: false, notice: ownerNotice(choiceMessage(revalidated.reason)) }
       }
-      if (automationCreateProjectMismatch(repoTablesRef.current, revalidated, projectId)) {
+      if (automationCreateFloorMismatch(repoTablesRef.current, revalidated, floorId)) {
         return {
           ok: false,
           notice: ownerNotice(
             translate(
               'auto.components.automations.createDestination.projectMismatch',
-              'That project is not on {host}. Choose a project on that host, or another host.'
+              'That floor is not on {host}. Choose a floor on that host, or another host.'
             ).replace('{host}', revalidated.entry.label)
           )
         }
@@ -172,18 +172,18 @@ export function useAutomationCreateDestination(
     [captured, reason]
   )
 
-  const eligibleProjects = useMemo(
+  const eligibleFloors = useMemo(
     () =>
       resolution.status === 'ready'
-        ? automationCreateEligibleProjects(repoTables, resolution, projects)
+        ? automationCreateEligibleFloors(repoTables, resolution, projects)
         : projects,
     [projects, repoTables, resolution]
   )
 
   return {
     control: useMemo(
-      () => ({ entries, resolution, onSelect, projects: eligibleProjects }),
-      [eligibleProjects, entries, onSelect, resolution]
+      () => ({ entries, resolution, onSelect, projects: eligibleFloors }),
+      [eligibleFloors, entries, onSelect, resolution]
     ),
     check
   }

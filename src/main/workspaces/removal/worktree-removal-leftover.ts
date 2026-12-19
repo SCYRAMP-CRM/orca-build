@@ -3,7 +3,7 @@ import {
   differentCheckoutAtPathError,
   unregisteredFolderRefusal
 } from '../../../shared/worktree/removal/removal'
-import type { LocalProjectWorktreeGitOptions } from '../execution-host/project-runtime-git-options'
+import type { LocalFloorWorktreeGitOptions } from '../execution-host/project-runtime-git-options'
 import { lstat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { describeNonEmptyLeftoverFailure } from '../../filesystem/host-tree-removal-failure'
@@ -221,7 +221,7 @@ export async function assertUnregisteredLeftoverRemovable(
 export async function isLeftoverStillRemovable(
   repoPath: string,
   record: WorktreeRemovalRecord,
-  localOptions: LocalProjectWorktreeGitOptions,
+  localOptions: LocalFloorWorktreeGitOptions,
   signal: AbortSignal
 ): Promise<boolean> {
   // Worktrees still being created count too: they hold files deletion must not touch.
@@ -249,7 +249,7 @@ export async function retryFailedRemovalUnlessRegistered(
   worktreeId: string,
   worktreePath: string,
   registeredWorktrees: readonly Pick<GitWorktreeInfo, 'path'>[],
-  localOptions: LocalProjectWorktreeGitOptions,
+  localOptions: LocalFloorWorktreeGitOptions,
   retry: () => Promise<RemoveWorktreeResult> | undefined,
   force?: boolean
 ): Promise<boolean> {

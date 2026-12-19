@@ -1,5 +1,5 @@
 import { findAutomationRepo } from '../../../shared/automations/ownership/automation-repo-target'
-import { findProjectHostSetup } from '../../../shared/project/host-setup/project-host-setup-target'
+import { findFloorHostSetup } from '../../../shared/project/host-setup/project-host-setup-target'
 import type { Store } from '../../persistence/loading-store/store'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import { getAutomationLegacyRepoId } from '../../../shared/automations/history/automation-run-identity'
@@ -12,7 +12,7 @@ import {
   getRepoExecutionHostId,
   parseExecutionHostId
 } from '../../../shared/execution-host/execution-host'
-import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import {
@@ -35,7 +35,7 @@ export type AutomationRepoRunTarget = {
   ok: true
   cwd: string
   repo: Repo
-  setup?: ProjectHostSetup
+  setup?: FloorHostSetup
 }
 
 export type AutomationRunTargetResult =
@@ -195,7 +195,7 @@ export function resolveAutomationRunTarget(
     return { ok: false, ...CAPTURED_HOST_REFUSALS[hostIssue]() }
   }
 
-  const setup = findProjectHostSetup(store.getProjectHostSetups(), {
+  const setup = findFloorHostSetup(store.getProjectHostSetups(), {
     setupId: context.projectHostSetupId,
     hostId: context.hostId
   })

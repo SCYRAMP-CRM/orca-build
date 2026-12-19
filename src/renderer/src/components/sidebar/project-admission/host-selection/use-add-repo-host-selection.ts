@@ -21,7 +21,7 @@ import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
-import { defaultWslHostForAddProject } from './add-repo-default-wsl-host'
+import { defaultWslHostForAddFloor } from './add-repo-default-wsl-host'
 import { addRepoOpenTargetHostId } from './add-repo-open-target-host'
 
 export function useAddRepoHostSelection({
@@ -51,9 +51,9 @@ export function useAddRepoHostSelection({
   hostSelectorOpen: boolean
   setHostSelectorOpen: (open: boolean) => void
   /** False when the host cannot be selected, so the selection did not change. */
-  handleSelectAddProjectHost: (hostId: ExecutionHostId) => Promise<boolean>
+  handleSelectAddFloorHost: (hostId: ExecutionHostId) => Promise<boolean>
   /** False when the host did not connect (the failure is already toasted). */
-  handleConnectAddProjectHost: (hostId: ExecutionHostId) => Promise<boolean>
+  handleConnectAddFloorHost: (hostId: ExecutionHostId) => Promise<boolean>
 } {
   const settings = useAppStore((s) => s.settings)
   const setSshConnectionState = useAppStore((s) => s.setSshConnectionState)
@@ -90,7 +90,7 @@ export function useAddRepoHostSelection({
   const focusedHost = isOpen
     ? hostsById.get(getSettingsFocusedExecutionHostId(settings))
     : undefined
-  const defaultWslHost = defaultWslHostForAddProject(
+  const defaultWslHost = defaultWslHostForAddFloor(
     settings,
     selectableHostOptions,
     focusedHost,
@@ -108,7 +108,7 @@ export function useAddRepoHostSelection({
   // Seeded once per open: a WSL host that comes up later does not move a selection the user may be using.
   const activeOpenToken = isOpen ? (openKey ?? 'open') : null
   const [lastOpenToken, setLastOpenToken] = useState<number | string | null>(activeOpenToken)
-  const [selectedAddProjectHostId, setSelectedAddProjectHostId] = useState<ExecutionHostId>(
+  const [selectedAddFloorHostId, setSelectedAddFloorHostId] = useState<ExecutionHostId>(
     (isOpen ? openTargetHostId : null) ?? LOCAL_EXECUTION_HOST_ID
   )
   const [hostSelectorOpen, setHostSelectorOpen] = useState(false)
@@ -116,7 +116,7 @@ export function useAddRepoHostSelection({
     setLastOpenToken(activeOpenToken)
     if (isOpen) {
       if (openTargetHostId) {
-        setSelectedAddProjectHostId(openTargetHostId)
+        setSelectedAddFloorHostId(openTargetHostId)
       }
     } else {
       setHostSelectorOpen(false)
@@ -124,7 +124,7 @@ export function useAddRepoHostSelection({
   }
 
   // Why through the index: a connect saves the SSH id, which may now stand under its server's row.
-  const resolvedHost = hostsById.get(selectedAddProjectHostId)
+  const resolvedHost = hostsById.get(selectedAddFloorHostId)
   const requestedHost =
     resolvedHost && selectableHostOptions.includes(resolvedHost) ? resolvedHost : undefined
   const requestedHostSelectable = requestedHost ? canSelectAddRepoHost(requestedHost) : false
@@ -147,20 +147,20 @@ export function useAddRepoHostSelection({
   const displayedHostId = requestedHostPending ? (requestedHost?.id ?? null) : selectedHostId
   const selectedParsedHost = parseExecutionHostId(selectedHostId)
 
-  const handleSelectAddProjectHost = useCallback(
+  const handleSelectAddFloorHost = useCallback(
     async (hostId: ExecutionHostId): Promise<boolean> => {
       const host = selectableHostOptions.find((candidate) => candidate.id === hostId)
       if (!host || !canSelectAddRepoHost(host)) {
         return false
       }
-      setSelectedAddProjectHostId(hostId)
+      setSelectedAddFloorHostId(hostId)
       setStep('add')
       return true
     },
-    [selectableHostOptions, setSelectedAddProjectHostId, setStep]
+    [selectableHostOptions, setSelectedAddFloorHostId, setStep]
   )
 
-  const handleConnectAddProjectHost = useCallback(
+  const handleConnectAddFloorHost = useCallback(
     async (hostId: ExecutionHostId): Promise<boolean> => {
       const host = selectableHostOptions.find((candidate) => candidate.id === hostId)
       const parsed = parseExecutionHostId(hostId)
@@ -168,7 +168,7 @@ export function useAddRepoHostSelection({
         // Main publishes the WSL host's progress; the row turns selectable once its server answers.
         try {
           await window.api.runtimeEnvironments.connect({ selector: parsed.environmentId })
-          setSelectedAddProjectHostId(hostId)
+          setSelectedAddFloorHostId(hostId)
           return true
         } catch (err) {
           toast.error(
@@ -211,7 +211,7 @@ export function useAddRepoHostSelection({
         if (state?.status !== 'connected') {
           return false
         }
-        setSelectedAddProjectHostId(hostId)
+        setSelectedAddFloorHostId(hostId)
         setStep('add')
         setHostSelectorOpen(false)
         return true
@@ -239,7 +239,7 @@ export function useAddRepoHostSelection({
     [
       selectableHostOptions,
       setHostSelectorOpen,
-      setSelectedAddProjectHostId,
+      setSelectedAddFloorHostId,
       setSshConnectionState,
       setStep,
       sshConnectionStates
@@ -249,14 +249,14 @@ export function useAddRepoHostSelection({
   return {
     hostOptions: selectableHostOptions,
     selectedHostId,
-    requestedHostId: selectedAddProjectHostId,
+    requestedHostId: selectedAddFloorHostId,
     displayedHostId,
     selectedParsedHost,
     selectedHostLabel:
       selectableHostOptions.find((host) => host.id === selectedHostId)?.label ?? null,
     hostSelectorOpen,
     setHostSelectorOpen,
-    handleSelectAddProjectHost,
-    handleConnectAddProjectHost
+    handleSelectAddFloorHost,
+    handleConnectAddFloorHost
   }
 }

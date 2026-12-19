@@ -1,7 +1,7 @@
 import type { WorktreeLineageSource } from './worktree-lineage-range'
 import type { WorktreeOccurrence } from './lineage/worktree-occurrence-plan'
 import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../project/groups/project-group-types'
+import type { FloorGroup } from '../project/groups/project-group-types'
 import type { Repo } from '../repository/repo-types'
 import type { DetectedWorktree, WorkspaceStatus, Worktree } from '../worktree/types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
@@ -42,7 +42,7 @@ export type GroupHeaderRow = {
   count: number
   icon: SidebarHeaderIcon
   repo?: Repo
-  projectGroup?: ProjectGroup | { id: null; name: 'Ungrouped'; tabOrder: number }
+  projectGroup?: FloorGroup | { id: null; name: 'Ungrouped'; tabOrder: number }
   projectGroupDepth?: number
   hostId?: ExecutionHostId
   /** A project checked out on several hosts: each host's own registration, one header per host section. */
@@ -124,7 +124,7 @@ export type FolderWorkspaceRow = {
   type: 'folder-workspace'
   key: string
   folderWorkspace: FolderWorkspace
-  projectGroup: ProjectGroup
+  projectGroup: FloorGroup
   depth: number
   groupDepth: number
   hostContextLabel?: string
@@ -149,7 +149,7 @@ export type RemoteComputerChatRow = {
 /** Item 48, web only: the header of a project that exists only on other computers, above its threads. Folds like a
  *  project header (its key starts with `project:`, so collapse all and expand all reach it); it has no project of
  *  this computer behind it, so it carries no project menu and cannot be dragged. */
-export type RemoteProjectHeaderRow = {
+export type RemoteFloorHeaderRow = {
   type: 'remote-project-header'
   key: string
   collapseKey: string
@@ -168,7 +168,7 @@ export type Row =
   | PendingCreationRow
   | FolderWorkspaceRow
   | RemoteComputerChatRow
-  | RemoteProjectHeaderRow
+  | RemoteFloorHeaderRow
 
 /** The registration a project header reorders by, or none for a repeated copy. */
 export function getHeaderDragRepo(row: GroupHeaderRow): Repo | undefined {
@@ -177,7 +177,7 @@ export function getHeaderDragRepo(row: GroupHeaderRow): Repo | undefined {
 
 /** A project header whose rows all sit on its own repo's host; one spanning hosts still lists them in hostRepos.
  * A header with no rows is not one: its repo is whichever registration repoMap kept, not proof of a host. */
-export function isSingleHostProjectHeader(row: GroupHeaderRow): boolean {
+export function isSingleHostFloorHeader(row: GroupHeaderRow): boolean {
   return (
     row.repo !== undefined &&
     row.hostRepos === undefined &&

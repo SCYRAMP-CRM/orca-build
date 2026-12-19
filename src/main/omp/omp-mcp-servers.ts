@@ -135,7 +135,7 @@ export const readOmpMcpServers: AcpOwnMcpServersLoader = async ({ cwd, env, vers
   ) {
     return []
   }
-  const [settings, user, userDot, ...project] = await Promise.all([
+  const [settings, user, userDot, ...floor] = await Promise.all([
     readOmpSettings(agentDir),
     readJsonObject(join(agentDir, 'mcp.json')),
     readJsonObject(join(agentDir, '.mcp.json')),
@@ -147,7 +147,7 @@ export const readOmpMcpServers: AcpOwnMcpServersLoader = async ({ cwd, env, vers
     return []
   }
   const disabledExtensions = new Set(strings(settings.disabledExtensions))
-  const projectEnabled =
+  const floorEnabled =
     (record(settings.mcp).enableProjectConfig ?? settings['mcp.enableProjectConfig']) !== false
   const disabled = new Set(strings(user.disabledServers))
   const forced = new Set(strings(user.enabledServers))
@@ -156,7 +156,7 @@ export const readOmpMcpServers: AcpOwnMcpServersLoader = async ({ cwd, env, vers
   const claimed = new Set<string>()
   const servers: McpServer[] = []
   // OMP's order: project files before user files, and the first entry of a name owns it.
-  for (const file of [...(projectEnabled ? project : []), user, userDot]) {
+  for (const file of [...(floorEnabled ? floor : []), user, userDot]) {
     for (const [name, raw] of Object.entries(record(file.mcpServers))) {
       if (claimed.has(name) || disabledExtensions.has(`mcp:${name}`)) {
         continue

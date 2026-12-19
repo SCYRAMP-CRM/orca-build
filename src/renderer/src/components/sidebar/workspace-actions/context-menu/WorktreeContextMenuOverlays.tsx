@@ -4,10 +4,10 @@ import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 
-const LazyProjectGroupNameDialog = lazyWithRetry(
+const LazyFloorGroupNameDialog = lazyWithRetry(
   () =>
     import('../../worktree-list/rows/ProjectGroupNameDialog').then((module) => ({
-      default: module.ProjectGroupNameDialog
+      default: module.FloorGroupNameDialog
     })),
   { reloadKey: 'worktree-context-menu-project-group-name-dialog' }
 )
@@ -27,12 +27,12 @@ export function WorktreeContextMenuOverlays({ model }: { model: WorktreeContextM
     <>
       {hasOpenedCreateGroupDialog ? (
         <React.Suspense fallback={null}>
-          <LazyProjectGroupNameDialog
+          <LazyFloorGroupNameDialog
             open={model.createGroupDialogOpen}
-            title={t('auto.components.sidebar.WorktreeContextMenu.6664418e98', 'New Project Group')}
+            title={t('auto.components.sidebar.WorktreeContextMenu.6664418e98', 'New Floor Group')}
             description={t(
               'auto.components.sidebar.WorktreeContextMenu.c39c37676a',
-              'Create a group and move this project into it.'
+              'Create a group and move this floor into it.'
             )}
             initialName={
               model.repo

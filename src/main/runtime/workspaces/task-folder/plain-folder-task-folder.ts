@@ -13,7 +13,7 @@ import {
   taskFolderBranchExists
 } from './task-folder-git'
 import type {
-  ProjectMultiMemberWorktreePlan,
+  FloorMultiMemberWorktreePlan,
   ResolvedWorktreeMember
 } from './project-worktree-companion-members'
 import { removeSymlinkOrJunction } from './task-folder-symlink'
@@ -103,7 +103,7 @@ async function rollbackMaterialized(
  * - Symlinks/junctions loose top-level files & non-Git directories from the plain anchor folder
  */
 export async function materializePlainFolderTaskFolder(args: {
-  plan: ProjectMultiMemberWorktreePlan
+  plan: FloorMultiMemberWorktreePlan
   taskRootPath: string
   branchName: string
   baseBranch?: string

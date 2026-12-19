@@ -26,13 +26,13 @@ export function chatNameSnapshot(args: {
   const workspaces = new Map(
     args.ps.worktrees.map((worktree) => [worktree.worktreeId, worktree.displayName])
   )
-  const projects = new Map(args.ps.worktrees.map((worktree) => [worktree.worktreeId, worktree.repo]))
+  const floors = new Map(args.ps.worktrees.map((worktree) => [worktree.worktreeId, worktree.repo]))
   const entries = new Map<string, ChatNameEntry>()
   const add = (
     chatId: string,
     chatName: string | null | undefined,
     workspaceName: string,
-    projectName: string | undefined,
+    floorName: string | undefined,
     updatedAt: number
   ): void => {
     const lastActiveAt = Number.isFinite(updatedAt) ? new Date(updatedAt).toISOString() : null
@@ -44,7 +44,7 @@ export function chatNameSnapshot(args: {
       chatId,
       chatName: chatName || workspaceName,
       workspaceName,
-      projectName: projectName?.trim() ? projectName : null,
+      projectName: floorName?.trim() ? floorName : null,
       lastActiveAt
     })
   }
@@ -57,7 +57,7 @@ export function chatNameSnapshot(args: {
       chat.orcaSessionId,
       chat.conversationName,
       workspace,
-      projects.get(chat.workspaceId) ?? args.projectName?.(chat.workspaceId),
+      floors.get(chat.workspaceId) ?? args.projectName?.(chat.workspaceId),
       chat.updatedAt
     )
   }

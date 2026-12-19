@@ -1,9 +1,9 @@
 import { useAppStore } from '@/store/index'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { ComposerModel } from '../composer-model'
 
-type ProjectTargetActionsInput = Pick<
+type FloorTargetActionsInput = Pick<
   ComposerModel,
   | 'actionableHostIds'
   | 'defaultWorktreeHostId'
@@ -48,17 +48,17 @@ type ProjectTargetActionsInput = Pick<
 import { useCallback } from 'react'
 import { shouldPreserveWorkspaceSourceOnRepoChange } from '../../../../../shared/new-workspace/workspace-source'
 import {
-  getProjectGroupIdFromNewWorkspaceOptionId,
-  getProjectRowHostSetups,
-  findActionableFolderProjectGroup
+  getFloorGroupIdFromNewWorkspaceOptionId,
+  getFloorRowHostSetups,
+  findActionableFolderFloorGroup
 } from '@/lib/workspace/creation/new-workspace-project-options'
 import { translate } from '@/i18n/i18n'
 import '@/components/sidebar/workspace-creation/folder/folder-workspace-source-repos'
 import { getFolderSourceRepos } from '../../../../../shared/folder-workspaces/folder-workspace-source-repos'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
-import { canPinProjectHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
+import { canPinFloorHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
 
-export function useProjectTargetActions(input: ProjectTargetActionsInput) {
+export function useFloorTargetActions(input: FloorTargetActionsInput) {
   const {
     actionableHostIds,
     defaultWorktreeHostId,
@@ -100,11 +100,11 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
     workspaceHostScope
   } = input
 
-  const applyProjectGroupSelection = useCallback(
+  const applyFloorGroupSelection = useCallback(
     (
-      group: ProjectGroup,
+      group: FloorGroup,
       sourceRepos: readonly Repo[],
-      sourceGroups: readonly ProjectGroup[]
+      sourceGroups: readonly FloorGroup[]
     ): void => {
       const nextSourceRepo = getFolderSourceRepos(sourceRepos, sourceGroups, group)[0]
       smartSourceSelectionRef.current = null
@@ -158,10 +158,10 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
     ]
   )
 
-  const selectAddedProjectGroup = useCallback(
+  const selectAddedFloorGroup = useCallback(
     (groupId: string): boolean => {
       const state = useAppStore.getState()
-      const group = findActionableFolderProjectGroup({
+      const group = findActionableFolderFloorGroup({
         projectGroups: state.projectGroups,
         groupId,
         actionableHostIds
@@ -170,38 +170,38 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
         return false
       }
       initialProjectGroupAppliedRef.current = true
-      applyProjectGroupSelection(group, state.repos, state.projectGroups)
+      applyFloorGroupSelection(group, state.repos, state.projectGroups)
       return true
     },
-    [actionableHostIds, initialProjectGroupAppliedRef, applyProjectGroupSelection]
+    [actionableHostIds, initialProjectGroupAppliedRef, applyFloorGroupSelection]
   )
 
-  const handleProjectChange = useCallback(
-    (projectId: string): void => {
+  const handleFloorChange = useCallback(
+    (floorId: string): void => {
       initialProjectGroupAppliedRef.current = true
-      const projectGroupId = getProjectGroupIdFromNewWorkspaceOptionId(projectId)
-      if (projectGroupId) {
-        const nextProjectGroup = findActionableFolderProjectGroup({
+      const floorGroupId = getFloorGroupIdFromNewWorkspaceOptionId(floorId)
+      if (floorGroupId) {
+        const nextFloorGroup = findActionableFolderFloorGroup({
           projectGroups,
-          groupId: projectGroupId,
+          groupId: floorGroupId,
           actionableHostIds
         })
-        if (!nextProjectGroup) {
+        if (!nextFloorGroup) {
           setSelectedProjectGroupId(null)
           setProjectError(
             translate(
               'auto.hooks.useComposerState.chooseOrAddProjectBeforeWorkspace',
-              'Choose or add a project before creating a workspace.'
+              'Choose or add a floor before creating a workspace.'
             )
           )
           return
         }
-        applyProjectGroupSelection(nextProjectGroup, repos, projectGroups)
+        applyFloorGroupSelection(nextFloorGroup, repos, projectGroups)
         return
       }
 
       setSelectedProjectGroupId(null)
-      const option = projectOptions.find((candidate) => candidate.id === projectId)
+      const option = projectOptions.find((candidate) => candidate.id === floorId)
       const checkout = option?.kind === 'project' ? option.checkout : undefined
       if (checkout) {
         userSelectedHostRef.current = true
@@ -221,8 +221,8 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
       const nextResolution = resolveWorkspaceCreationTarget({
         eligibleRepos,
         projects,
-        projectHostSetups: getProjectRowHostSetups(projectOptions, projectHostSetups),
-        projectId: option?.kind === 'project' ? option.projectId : projectId,
+        projectHostSetups: getFloorRowHostSetups(projectOptions, projectHostSetups),
+        projectId: option?.kind === 'project' ? option.projectId : floorId,
         preferredHostId,
         focusedHostScope: workspaceHostScope,
         activeHostId: fallbackHostId,
@@ -233,7 +233,7 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
       }
       handleRepoChange(nextResolution.target.repoId, { forceResetStartFrom: isProjectGroupTarget })
       if (
-        canPinProjectHostSetup(
+        canPinFloorHostSetup(
           projectHostSetups,
           nextResolution.target.projectHostSetupId,
           nextResolution.target.hostId
@@ -244,7 +244,7 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
       }
     },
     [
-      applyProjectGroupSelection,
+      applyFloorGroupSelection,
       defaultWorktreeHostId,
       eligibleRepos,
       actionableHostIds,
@@ -267,7 +267,7 @@ export function useProjectTargetActions(input: ProjectTargetActionsInput) {
   )
 
   return {
-    handleProjectChange,
-    selectAddedProjectGroup
+    handleProjectChange: handleFloorChange,
+    selectAddedProjectGroup: selectAddedFloorGroup
   }
 }

@@ -1,7 +1,7 @@
 // Stamp endpoint ownership once: paired server rows use runtime:E, local-app rows retain their named hosts; per-kind arms select owner fields.
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
-import type { ProjectHostSetup } from '../../../../shared/project/project-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorHostSetup } from '../../../../shared/project/project-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   LOCAL_EXECUTION_HOST_ID,
@@ -9,7 +9,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import {
-  adoptEndpointProjectHostSetup,
+  adoptEndpointFloorHostSetup,
   adoptEndpointRepo
 } from '../../../../shared/project/catalog/endpoint-catalog-adoption'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -17,8 +17,8 @@ import type { WorktreeSortOrderUpdate } from '../../../../shared/worktree/metada
 import { getRuntimeTargetHostId } from '../../runtime/rpc/targets/runtime-client-target'
 
 export type FetchedRepo = { kind: 'repo'; row: Repo }
-export type FetchedProjectGroup = { kind: 'projectGroup'; row: ProjectGroup }
-export type FetchedProjectHostSetup = { kind: 'projectHostSetup'; row: ProjectHostSetup }
+export type FetchedFloorGroup = { kind: 'projectGroup'; row: FloorGroup }
+export type FetchedFloorHostSetup = { kind: 'projectHostSetup'; row: FloorHostSetup }
 export type FetchedFolderWorkspace = {
   kind: 'folderWorkspace'
   row: FolderWorkspace
@@ -48,8 +48,8 @@ export type CreatedWorktree = {
 }
 export type FetchedRow =
   | FetchedRepo
-  | FetchedProjectGroup
-  | FetchedProjectHostSetup
+  | FetchedFloorGroup
+  | FetchedFloorHostSetup
   | FetchedFolderWorkspace
   | EndpointWorktreeEvent
   | CreatedWorktree
@@ -57,12 +57,12 @@ export type FetchedRow =
 export function adoptFromEndpoint(target: RuntimeClientTarget, fetched: FetchedRepo): Repo
 export function adoptFromEndpoint(
   target: RuntimeClientTarget,
-  fetched: FetchedProjectGroup
-): ProjectGroup
+  fetched: FetchedFloorGroup
+): FloorGroup
 export function adoptFromEndpoint(
   target: RuntimeClientTarget,
-  fetched: FetchedProjectHostSetup
-): ProjectHostSetup
+  fetched: FetchedFloorHostSetup
+): FloorHostSetup
 export function adoptFromEndpoint(
   target: RuntimeClientTarget,
   fetched: FetchedFolderWorkspace
@@ -78,14 +78,14 @@ export function adoptFromEndpoint(
 export function adoptFromEndpoint(
   target: RuntimeClientTarget,
   fetched: FetchedRow
-): Repo | ProjectGroup | ProjectHostSetup | FolderWorkspace | OwnedWorktreeEvent | ExecutionHostId {
+): Repo | FloorGroup | FloorHostSetup | FolderWorkspace | OwnedWorktreeEvent | ExecutionHostId {
   switch (fetched.kind) {
     case 'repo':
       return adoptEndpointRepo(target, fetched.row)
     case 'projectGroup':
-      return adoptProjectGroup(target, fetched.row)
+      return adoptFloorGroup(target, fetched.row)
     case 'projectHostSetup':
-      return adoptEndpointProjectHostSetup(target, fetched.row)
+      return adoptEndpointFloorHostSetup(target, fetched.row)
     case 'folderWorkspace':
       return {
         ...fetched.row,
@@ -109,12 +109,12 @@ export function adoptFromEndpoint(
   }
 }
 
-function adoptProjectGroup(target: RuntimeClientTarget, projectGroup: ProjectGroup): ProjectGroup {
+function adoptFloorGroup(target: RuntimeClientTarget, floorGroup: FloorGroup): FloorGroup {
   if (target.kind === 'environment') {
-    return { ...projectGroup, executionHostId: getRuntimeTargetHostId(target) }
+    return { ...floorGroup, executionHostId: getRuntimeTargetHostId(target) }
   }
-  if (projectGroup.connectionId) {
-    return { ...projectGroup, executionHostId: toSshExecutionHostId(projectGroup.connectionId) }
+  if (floorGroup.connectionId) {
+    return { ...floorGroup, executionHostId: toSshExecutionHostId(floorGroup.connectionId) }
   }
-  return { ...projectGroup, executionHostId: LOCAL_EXECUTION_HOST_ID }
+  return { ...floorGroup, executionHostId: LOCAL_EXECUTION_HOST_ID }
 }

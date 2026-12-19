@@ -1,5 +1,5 @@
 import { replaceWorkspaceSessionPartitions } from '../restoring-sessions/workspace-session-partition-replacement'
-import type { ProjectHostSetup } from '../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../shared/project/project-types'
 import { toSshExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
@@ -162,7 +162,7 @@ export function reassignSshTargetId(
     carrierChanged = true
   }
   let setupsChanged = false
-  const keptSetups: ProjectHostSetup[] = []
+  const keptSetups: FloorHostSetup[] = []
   for (const setup of operations.state.projectHostSetups) {
     if (setup.hostId !== oldHostId) {
       keptSetups.push(setup)

@@ -1,7 +1,7 @@
 // Window callers translate project-setting keys; hosts use English refusals.
 import type {
-  ProjectExecutionRuntimeRepair,
-  ProjectExecutionRuntimeRepairReason
+  FloorExecutionRuntimeRepair,
+  FloorExecutionRuntimeRepairReason
 } from './project-execution-runtime'
 
 /** A launch refused, before any spawn, because its project's runtime needs repair. */
@@ -9,28 +9,28 @@ export const PROJECT_RUNTIME_REPAIR_REQUIRED_CODE = 'project_runtime_repair_requ
 
 export type RepairTranslate = (key: string, fallback: string, values: { value0: string }) => string
 
-const REPAIR_WORDS: Record<ProjectExecutionRuntimeRepairReason, [key: string, english: string]> = {
+const REPAIR_WORDS: Record<FloorExecutionRuntimeRepairReason, [key: string, english: string]> = {
   'wsl-unavailable': [
     'auto.components.settings.ProjectWindowsRuntimeSetting.wslUnavailable',
-    'WSL is not available. Switch this project to Windows or repair WSL.'
+    'WSL is not available. Switch this floor to Windows or repair WSL.'
   ],
   'wsl-distro-missing': [
     'auto.components.settings.ProjectWindowsRuntimeSetting.distroMissing',
-    '{{value0}} is not installed in WSL. Choose an installed distro or switch this project to Windows.'
+    '{{value0}} is not installed in WSL. Choose an installed distro or switch this floor to Windows.'
   ],
   'wsl-distro-required': [
     'auto.components.settings.ProjectWindowsRuntimeSetting.distroRequired',
-    'Choose a WSL distro or switch this project to Windows.'
+    'Choose a WSL distro or switch this floor to Windows.'
   ]
 }
 
 const FOLLOWS_DEFAULT: [key: string, english: string] = [
   'auto.components.settings.ProjectWindowsRuntimeSetting.followsGlobalDefault',
-  'This project follows the default in Settings > Project Runtime.'
+  'This floor follows the default in Settings > Floor Runtime.'
 ]
 
 export function projectRuntimeRepairSentence(
-  repair: Pick<ProjectExecutionRuntimeRepair, 'reason' | 'preferredRuntime'>,
+  repair: Pick<FloorExecutionRuntimeRepair, 'reason' | 'preferredRuntime'>,
   t: RepairTranslate
 ): string {
   const [key, english] = REPAIR_WORDS[repair.reason]
@@ -45,7 +45,7 @@ export function projectRuntimeRepairSourceSentence(t: RepairTranslate): string {
 const english: RepairTranslate = (_key, fallback, { value0 }) =>
   fallback.replace('{{value0}}', value0)
 
-export function agentLaunchRepairRefusal(repair: ProjectExecutionRuntimeRepair): string {
+export function agentLaunchRepairRefusal(repair: FloorExecutionRuntimeRepair): string {
   const byDefault =
     repair.source === 'global-default' ? ` ${projectRuntimeRepairSourceSentence(english)}` : ''
   return `No agent was started. ${projectRuntimeRepairSentence(repair, english)}${byDefault}`

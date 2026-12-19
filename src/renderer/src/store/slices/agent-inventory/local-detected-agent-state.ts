@@ -219,9 +219,9 @@ export const createLocalDetectedAgentState: LocalDetectedAgentStateCreator = (se
     refreshDetectedAgents: (worktreeId?: string | null, options?: LocalAgentRefreshOptions) =>
       refreshLocalAgentInventory(set, get, lifecycle, worktreeId, false, options),
 
-    clearLocalDetectedAgentContextsForProjects: (projectIds: readonly string[]) => {
+    clearLocalDetectedAgentContextsForProjects: (floorIds: readonly string[]) => {
       const eviction = contextEviction.getLocalAgentContextEviction({
-        projectIds,
+        floorIds,
         state: get(),
         internalContextKeys: [
           ...lifecycle.detectPromises.keys(),

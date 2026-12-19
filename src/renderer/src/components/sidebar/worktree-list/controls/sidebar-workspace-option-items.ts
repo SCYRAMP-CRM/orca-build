@@ -38,8 +38,8 @@ function localizeChoices<Id extends string>(
 
 type ChoiceId<T extends readonly WorkspaceViewChoice<string>[]> = T[number]['id']
 
-const projectLabel = (): string =>
-  translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.2170d553cf', 'Project')
+const floorLabel = (): string =>
+  translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.2170d553cf', 'Floor')
 const manualLabel = (): string =>
   translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.7b316bdd51', 'Manual')
 const recentLabel = (): string =>
@@ -55,7 +55,7 @@ export const GROUP_BY_OPTIONS = localizeChoices<ChoiceId<typeof WORKSPACE_GROUP_
       translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.e029a2d775', 'Status'),
     'pr-status': () =>
       translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.0f9b959b31', 'PR'),
-    repo: projectLabel
+    repo: floorLabel
   }
 )
 
@@ -66,7 +66,7 @@ export const SORT_OPTIONS = localizeChoices<ChoiceId<typeof WORKSPACE_SORT_BY_CH
     smart: () =>
       translate('auto.components.sidebar.SidebarWorkspaceOptionsMenu.503462f2b4', 'Agent Activity'),
     recent: recentLabel,
-    repo: projectLabel,
+    repo: floorLabel,
     manual: manualLabel
   },
   {
@@ -92,7 +92,7 @@ export const PROJECT_ORDER_OPTIONS = localizeChoices<
     manual: () =>
       translate(
         'auto.components.sidebar.SidebarWorkspaceOptionsMenu.6664282a7b',
-        'Drag projects to arrange them'
+        'Drag floors to arrange them'
       ),
     recent: () =>
       translate(

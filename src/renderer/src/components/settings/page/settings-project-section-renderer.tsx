@@ -1,26 +1,26 @@
-import { ProjectGroupHooksSection } from '../repository/hooks/ProjectGroupHooksSection'
+import { FloorGroupHooksSection } from '../repository/hooks/ProjectGroupHooksSection'
 import { RepoIconGlyph } from '../../repo/repo-icon'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { showsProjectRuntimeSetting } from '../repository/runtime/project-runtime-setting-visibility'
+import { showsFloorRuntimeSetting } from '../repository/runtime/project-runtime-setting-visibility'
 import { getRepoHostIdentity } from '../../../../../shared/repository/repo-host-identity'
 import { RepositoryPane } from '../repository/RepositoryPane'
 import {
-  formatProjectHeaderSummary,
-  ProjectSettingsOverviewPane
+  formatFloorHeaderSummary,
+  FloorSettingsOverviewPane
 } from '../repository/project/ProjectSettingsOverviewPane'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { PROJECT_SETTINGS_SECTION_ID } from '../navigation/settings-navigation-types'
 import {
   getSettingsEntryHostSelection,
-  getSettingsProjectHostRepo
+  getSettingsFloorHostRepo
 } from '../navigation/settings-project-list'
 import { getSettingsGroupSectionId } from '../navigation/settings-project-tree'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
 
-export function renderProjectSettingsSections(
+export function renderFloorSettingsSections(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.ReactNode {
@@ -29,15 +29,15 @@ export function renderProjectSettingsSections(
     <>
       <SettingsSection
         id={PROJECT_SETTINGS_SECTION_ID}
-        title={t('settings.breadcrumb.projectSettings', 'Project Settings')}
+        title={t('settings.breadcrumb.projectSettings', 'Floor Settings')}
         description={t(
           'settings.projects.overviewDescription',
-          'Choose a project to configure its repositories, secrets, hooks, and workspace defaults.'
+          'Choose a floor to configure its repositories, secrets, hooks, and workspace defaults.'
         )}
         searchEntries={navigation.getSectionSearchEntries(PROJECT_SETTINGS_SECTION_ID)}
       >
         {view.isSectionMounted(PROJECT_SETTINGS_SECTION_ID) ? (
-          <ProjectSettingsOverviewPane
+          <FloorSettingsOverviewPane
             projectTree={view.projectTree}
             repoSections={view.repoNavSections}
             repos={model.repos}
@@ -61,20 +61,20 @@ export function renderProjectSettingsSections(
             searchEntries={navigation.getSectionSearchEntries(id)}
           >
             {view.isSectionMounted(id) ? (
-              <ProjectGroupHooksSection key={owner.id} group={group} />
+              <FloorGroupHooksSection key={owner.id} group={group} />
             ) : null}
           </SettingsSection>
         )
       })}
-      {model.settingsProjectList.map((settingsProject) => {
-        const repoSectionId = `repo-${settingsProject.representativeRepoId}`
+      {model.settingsProjectList.map((settingsFloor) => {
+        const repoSectionId = `repo-${settingsFloor.representativeRepoId}`
         const hostSelection = getSettingsEntryHostSelection(
-          settingsProject,
+          settingsFloor,
           model.settingsProjectHostSelection,
           model.settingsProjectSetupSelection
         )
-        const repo = getSettingsProjectHostRepo(
-          settingsProject,
+        const repo = getSettingsFloorHostRepo(
+          settingsFloor,
           model.repos,
           hostSelection.hostId,
           hostSelection.setupId
@@ -84,9 +84,9 @@ export function renderProjectSettingsSections(
         }
         const repoHostIdentity = getRepoHostIdentity(repo)
         const repoHooksState = model.repoHooksMap[repoHostIdentity]
-        const project = navigation.projectByRepoId.get(repo.id) ?? settingsProject.project
+        const floor = navigation.projectByRepoId.get(repo.id) ?? settingsFloor.project
 
-        const projectTitle = project.displayName
+        const floorTitle = floor.displayName
 
         return (
           <SettingsSection
@@ -100,10 +100,10 @@ export function renderProjectSettingsSections(
                   className="size-6 shrink-0 text-muted-foreground"
                   iconClassName="size-5"
                 />
-                <span>{projectTitle}</span>
+                <span>{floorTitle}</span>
               </>
             }
-            description={formatProjectHeaderSummary(project, repo, t)}
+            description={formatFloorHeaderSummary(floor, repo, t)}
             searchEntries={navigation.getSectionSearchEntries(repoSectionId)}
           >
             {view.isSectionMounted(repoSectionId) ? (
@@ -116,19 +116,19 @@ export function renderProjectSettingsSections(
                 hooksInspectionReady={Boolean(repoHooksState)}
                 mayNeedUpdate={repoHooksState?.mayNeedUpdate ?? false}
                 updateRepo={model.updateRepo}
-                removeProject={() => void model.removeProjectAllHosts(settingsProject.setups)}
-                project={project}
-                removalSetups={settingsProject.setups}
+                removeProject={() => void model.removeProjectAllHosts(settingsFloor.setups)}
+                project={floor}
+                removalSetups={settingsFloor.setups}
                 // Local projects live on this desktop, whichever host the Settings scope shows.
-                isLocalWindowsProject={showsProjectRuntimeSetting(
+                isLocalWindowsProject={showsFloorRuntimeSetting(
                   repo,
                   terminal.localWslSupportedPlatform
                 )}
                 wslAvailable={terminal.localWindowsRuntimeCapabilities.wslAvailable}
                 wslDistros={terminal.localWindowsRuntimeCapabilities.wslDistros}
                 wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
-                updateProject={(projectId, updates) =>
-                  model.updateProject(projectId, updates, getRepoExecutionHostId(repo))
+                updateProject={(floorId, updates) =>
+                  model.updateProject(floorId, updates, getRepoExecutionHostId(repo))
                 }
                 writeSourceControlAiSettings={interactions.writeSourceControlAiSettings}
                 subPage={model.projectSubPage}

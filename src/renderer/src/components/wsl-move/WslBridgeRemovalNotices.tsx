@@ -42,7 +42,7 @@ export function WslBridgeRemovalNoticeCard({
     cohort === 'wsl1'
       ? t(
           'wslMove.removalNotice.wsl1',
-          '{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move the projects to its host, or remove them from Orca.',
+          '{{distro}} uses WSL 1, which can’t run an Orca host. Convert it with {{command}}, then move the floors to its host, or remove them from Orca.',
           { distro, command: wslSetVersion2Command(distro) }
         )
       : cohort === 'switch-off'
@@ -72,13 +72,9 @@ export function WslBridgeRemovalNoticeCard({
   }
   return (
     <section
-      aria-label={t(
-        'wslMove.removalNotice.label',
-        'WSL projects opened from Windows in {{distro}}',
-        {
-          distro
-        }
-      )}
+      aria-label={t('wslMove.removalNotice.label', 'WSL floors opened from Windows in {{distro}}', {
+        distro
+      })}
       data-testid="wsl-bridge-removal-notice"
       className="mx-2 mb-2 shrink-0 rounded-md border border-border bg-worktree-sidebar-accent/40 p-2.5 text-worktree-sidebar-foreground"
     >
@@ -89,19 +85,19 @@ export function WslBridgeRemovalNoticeCard({
             {projects === 1
               ? t(
                   'wslMove.removalNotice.titleOne',
-                  '1 project in {{distro}} is opened from Windows',
+                  '1 floor in {{distro}} is opened from Windows',
                   { distro }
                 )
               : t(
                   'wslMove.removalNotice.titleMany',
-                  '{{n}} projects in {{distro}} are opened from Windows',
+                  '{{n}} floors in {{distro}} are opened from Windows',
                   { n: projects, distro }
                 )}
           </p>
           <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'wslMove.removalNotice.why',
-              'A future update stops opening WSL projects from Windows. Your files stay where they are.'
+              'A future update stops opening WSL floors from Windows. Your files stay where they are.'
             )}{' '}
             {nextStep}
           </p>

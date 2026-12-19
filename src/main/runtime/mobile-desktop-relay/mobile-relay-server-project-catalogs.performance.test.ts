@@ -8,10 +8,10 @@ import type { MobileDesktopRelayHosts } from './mobile-desktop-relay-hosts'
 import { MobileRelayHostCatalog } from './mobile-relay-host-catalog'
 import { OnDemandServerWorktreeRows } from './on-demand-server-worktree-rows'
 import { MOBILE_PROJECT_SECTIONS_METHODS } from '../rpc/methods/mobile-delivery/mobile-project-sections'
-import { publishMobileProjectSections } from '../sidebar-inputs/catalog/mobile-project-sections-snapshot'
+import { publishMobileFloorSections } from '../sidebar-inputs/catalog/mobile-project-sections-snapshot'
 import type { RpcContext } from '../rpc/core'
 import {
-  createProjectCatalogTestHosts,
+  createFloorCatalogTestHosts,
   makeTestGroup,
   makeTestRepo
 } from './mobile-relay-server-project-catalogs.test-fixture'
@@ -19,7 +19,7 @@ import {
 function makeHarness(serverIds: readonly string[] = ['remote-1', 'remote-2']) {
   let liveWindowId: number | null = null
   let reposChangedCalls = 0
-  const fake = createProjectCatalogTestHosts(serverIds)
+  const fake = createFloorCatalogTestHosts(serverIds)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the relay catalog surface is exercised.
   const hosts = fake.hosts as unknown as MobileDesktopRelayHosts
   const relayCatalog = new MobileRelayHostCatalog({
@@ -68,7 +68,7 @@ describe('windowless mobileRelay.projectSections performance contract (STA-25461
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(1_000_000)
-    publishMobileProjectSections(
+    publishMobileFloorSections(
       { repos: [], projects: [], setups: [], projectOrderBy: 'manual', projectGroups: [] },
       999
     )
@@ -143,7 +143,7 @@ describe('windowless mobileRelay.projectSections performance contract (STA-25461
 
     // Once a desktop window opens and publishes, windowless watches close and no more RPCs run.
     harness.setLiveWindowId(42)
-    publishMobileProjectSections(
+    publishMobileFloorSections(
       {
         repos: [makeTestRepo('window-repo', 'window-group')],
         projects: [],
@@ -158,7 +158,7 @@ describe('windowless mobileRelay.projectSections performance contract (STA-25461
     expect(harness.fake.watches.get('remote-2')?.closed).toBe(true)
     expect(harness.counts()).toEqual({ listCalls: 2, rpcCalls: 20, reposChangedCalls: 2 })
 
-    harness.relayCatalog.disposeProjectCatalogs()
+    harness.relayCatalog.disposeFloorCatalogs()
   })
 
   it('bounds cold watch setup inside the four-worker catalog queue across many paired servers (STA-25510)', async () => {
@@ -213,6 +213,6 @@ describe('windowless mobileRelay.projectSections performance contract (STA-25461
     const warmed = await harness.readSections()
     expect(warmed.catalog?.repos.map((r) => r.id)).toHaveLength(11)
 
-    harness.relayCatalog.disposeProjectCatalogs()
+    harness.relayCatalog.disposeFloorCatalogs()
   })
 })

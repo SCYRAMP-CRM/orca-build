@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { writeSecureJsonFile } from '../../shared/secure-storage/secure-file'
+import type { ChatNamesWrite } from './chat-names-state-file'
 import { normalizeComputerAddress } from '../../shared/chat-names/computer-address'
 
 const addressesPath = (userDataPath: string): string =>
@@ -8,9 +8,9 @@ const addressesPath = (userDataPath: string): string =>
 
 /** Where each other computer's Orca can be opened, by that computer's id. Kept apart from the
  *  CRM copy, which a new connection replaces. Never sent to the CRM. */
-export function readComputerAddresses(userDataPath: string): Record<string, string> {
+export async function readComputerAddresses(userDataPath: string): Promise<Record<string, string>> {
   try {
-    const parsed = JSON.parse(readFileSync(addressesPath(userDataPath), 'utf8')) as unknown
+    const parsed: unknown = JSON.parse(await readFile(addressesPath(userDataPath), 'utf8'))
     if (typeof parsed !== 'object' || parsed === null) {
       return {}
     }
@@ -28,12 +28,13 @@ export function readComputerAddresses(userDataPath: string): Record<string, stri
 }
 
 /** Saves one computer's address; `null` removes it. Returns false for an address that is not a web address. */
-export function writeComputerAddress(
+export async function writeComputerAddress(
+  persist: ChatNamesWrite,
   userDataPath: string,
   deviceId: string,
   address: string | null
-): boolean {
-  const next = { ...readComputerAddresses(userDataPath) }
+): Promise<boolean> {
+  const next = { ...(await readComputerAddresses(userDataPath)) }
   if (address === null) {
     delete next[deviceId]
   } else {
@@ -43,6 +44,6 @@ export function writeComputerAddress(
     }
     next[deviceId] = normalized
   }
-  writeSecureJsonFile(addressesPath(userDataPath), next)
+  await persist(userDataPath, 'addresses', next)
   return true
 }

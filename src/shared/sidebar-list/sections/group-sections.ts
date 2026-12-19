@@ -9,7 +9,7 @@ import {
   getHostWorktreeIds,
   getLaneHostWorktreeScope,
   getMixedHostContextLabels,
-  getProjectHeaderHostRepos
+  getFloorHeaderHostRepos
 } from '../hosts/host-labels'
 import type { OrderedGroupEntry, WorktreeGroupEntry } from './worktree-group-entry'
 import type { RenderableFolderWorkspace } from '../folders/folder-workspace-lanes'
@@ -52,13 +52,13 @@ export type SectionAppendContext = {
 
 const EMPTY_REPOS: readonly Repo[] = []
 
-function getProjectHeaderHostScope(
+function getFloorHeaderHostScope(
   ctx: SectionAppendContext,
   group: WorktreeGroupEntry
 ): Pick<GroupHeaderRow, 'hostRepos' | 'hostWorktreeCounts' | 'hostWorktreeIds'> | undefined {
   const hasNoticeRepos =
     ctx.importedWorktreesByRepo.size > 0 || ctx.newExternalWorktreesInboxByRepo.size > 0
-  const hostRepos = getProjectHeaderHostRepos({
+  const hostRepos = getFloorHeaderHostRepos({
     group,
     repoMap: ctx.repoMap,
     repoOf: ctx.repoOf,
@@ -100,7 +100,7 @@ function getProjectHeaderHostScope(
 export function appendOrderedGroups(
   ctx: SectionAppendContext,
   groupsToAppend: OrderedGroupEntry[],
-  projectGroupDepth = 0
+  floorGroupDepth = 0
 ): void {
   const {
     result,
@@ -128,7 +128,7 @@ export function appendOrderedGroups(
     const folderPairs = group.folderWorkspaces ?? []
     let header: GroupHeaderRow
     if (groupBy === 'repo') {
-      const hostScope = getProjectHeaderHostScope(ctx, group)
+      const hostScope = getFloorHeaderHostScope(ctx, group)
       header = {
         type: 'header',
         key,
@@ -136,7 +136,7 @@ export function appendOrderedGroups(
         count: group.items.length,
         icon: { kind: 'project' },
         repo,
-        projectGroupDepth
+        projectGroupDepth: floorGroupDepth
       }
       if (hostScope) {
         header.hostRepos = hostScope.hostRepos
@@ -216,7 +216,7 @@ export function appendOrderedGroups(
           : undefined
       appendWorktreeRows(result, repoOf, occurrencePlan, {
         collapsedGroups,
-        groupDepth: projectGroupDepth,
+        groupDepth: floorGroupDepth,
         sectionKey: key,
         hostContextLabelByRepoId,
         hostContextLabelByWorktreeIdentity: mixedWorktreeHostContextLabels,

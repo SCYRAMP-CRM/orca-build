@@ -19,7 +19,7 @@ import type {
   TerminalLeafMoveRequest,
   TerminalLeafMoveResult
 } from '../../../shared/workspace-layout/terminal-topology/terminal-leaf-move'
-import type { ProjectExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../shared/execution-host/project-execution-runtime'
 import type {
   PtyListedSession,
   PtySessionListScope,
@@ -70,7 +70,7 @@ export type PtyApi = PtyPaneAttachApi & {
     worktreeId?: string
     sessionId?: string
     shellOverride?: string
-    projectRuntime?: ProjectExecutionRuntimeResolution
+    projectRuntime?: FloorExecutionRuntimeResolution
     terminalKittyKeyboardProtocol?: boolean
     terminalColorQueryReplies?: { foreground?: string; background?: string }
     // Set before the first byte so the delivery gate owns spawn-time queries.

@@ -60,7 +60,7 @@ export function TaskPageLinearProjectDialog({
         <div className="flex items-center justify-between border-b border-border/60 bg-muted/10 px-5 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t('auto.components.TaskPage.02f67c0d09', 'New Project')}
+              {t('auto.components.TaskPage.02f67c0d09', 'New Floor')}
             </span>
             <span className="text-xs text-muted-foreground/40">/</span>
             {availableTeams.length > 1 ? (
@@ -150,7 +150,7 @@ export function TaskPageLinearProjectDialog({
                 {t('auto.components.TaskPage.1b59a07674', 'Creating...')}
               </>
             ) : (
-              t('auto.components.TaskPage.5301ca0f20', 'Create project')
+              t('auto.components.TaskPage.5301ca0f20', 'Create floor')
             )}
           </Button>
         </DialogFooter>

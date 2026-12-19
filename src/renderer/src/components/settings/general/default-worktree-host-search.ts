@@ -47,7 +47,7 @@ export const getDefaultWorktreeHostSearchEntry = createLocalizedCatalog(
     ),
     description: translate(
       'settings.general.defaultWorktreeHost.description',
-      'Pre-selected in Run on when creating a worktree, if the project is set up there.'
+      'Pre-selected in Run on when creating a worktree, if the floor is set up there.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.general.defaultWorktreeHost.keywordHost', 'default host'),

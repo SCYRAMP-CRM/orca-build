@@ -23,11 +23,11 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
     const handle = ref.current
     const bots = handle?.parentElement
     const parent = bots?.parentElement
-    const projects = parent?.querySelector<HTMLElement>(':scope > [data-sidebar-projects-list]')
-    if (!handle || !bots || !parent || !projects) {
+    const floors = parent?.querySelector<HTMLElement>(':scope > [data-sidebar-projects-list]')
+    if (!handle || !bots || !parent || !floors) {
       return
     }
-    projects.dataset.webViewSlot = ''
+    floors.dataset.webViewSlot = ''
     const direction = first ? 1 : -1
     let preferred = read()
     let drag: { id: number; y: number; height: number; moved: boolean } | undefined
@@ -41,7 +41,7 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
     // In a short window the outer viewport scrolls. Leave a row of travel either way.
     const available = () =>
       bots.offsetHeight +
-      projects.offsetHeight -
+      floors.offsetHeight -
       Math.max(0, parent.scrollHeight - parent.clientHeight)
     const total = () =>
       Math.max(
@@ -54,13 +54,13 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
       const maximum = budget - SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
       const height = Math.round(Math.max(minimum, Math.min(maximum, requested)))
       bots.style.setProperty('--orca-bots-height', `${height}px`)
-      projects.style.setProperty('--orca-projects-floor', `${Math.round(budget - height)}px`)
+      floors.style.setProperty('--orca-projects-floor', `${Math.round(budget - height)}px`)
       handle.setAttribute('aria-valuemin', String(minimum))
       handle.setAttribute('aria-valuemax', String(maximum))
       handle.setAttribute('aria-valuenow', String(height))
     }
     const fit = () => {
-      if (drag || !parent.clientHeight || !projects.clientHeight) {
+      if (drag || !parent.clientHeight || !floors.clientHeight) {
         return
       }
       const initial =
@@ -147,7 +147,7 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
     if (header) {
       observer.observe(header)
     }
-    observer.observe(projects)
+    observer.observe(floors)
     fit()
     handle.addEventListener('pointerdown', down)
     handle.addEventListener('pointermove', move)
@@ -162,8 +162,8 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
       observer.disconnect()
       cancel()
       bots.style.removeProperty('--orca-bots-height')
-      projects.style.removeProperty('--orca-projects-floor')
-      delete projects.dataset.webViewSlot
+      floors.style.removeProperty('--orca-projects-floor')
+      delete floors.dataset.webViewSlot
       handle.removeEventListener('pointerdown', down)
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)
@@ -181,7 +181,7 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
       role="separator"
       tabIndex={0}
       aria-orientation="horizontal"
-      aria-label={t('sidebar.botsSplit.resize', 'Resize bots and projects')}
+      aria-label={t('sidebar.botsSplit.resize', 'Resize agents and floors')}
       data-sidebar-bots-resize-handle=""
       data-web-view-height={first ? 'below' : 'above'}
       className="absolute z-10 flex cursor-row-resize items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"

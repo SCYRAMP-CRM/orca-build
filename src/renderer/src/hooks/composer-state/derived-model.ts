@@ -1,4 +1,4 @@
-import type { useProjectGroupSetup } from './workspace-setup/use-project-group-setup'
+import type { useFloorGroupSetup } from './workspace-setup/use-project-group-setup'
 import type { FolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 import type { GitHubWorkItem } from '../../../../shared/github/work-items/work-item-types'
 import type {
@@ -11,7 +11,7 @@ import type { GitHubLinkQuery } from '../../../../shared/new-workspace/github-li
 import type { SetupConfig } from '../../../../shared/workspace-setup/hooks/orca-hook-setup-config'
 
 export type ComposerDerivedModel = {
-  groupSetup: ReturnType<typeof useProjectGroupSetup>
+  groupSetup: ReturnType<typeof useFloorGroupSetup>
   sparsePresetsForRepo: SparsePreset[]
   sparsePresets: SparsePreset[]
   normalizedSparseDirectories: string[]

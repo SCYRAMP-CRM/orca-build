@@ -8,7 +8,7 @@ import type { Bot } from '../../shared/bot-types'
 import { starterSoul } from '../../shared/bot-soul'
 import { normalizeRuntimePathForComparison } from '../../shared/file-access/cross-platform-path'
 import { errnoCodeOrUnknown } from '../../shared/errors/errno-code'
-import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../shared/project/groups/project-group-types'
 import { getDiskBaselineSignature } from '../../shared/file-write/disk-baseline-signature'
 import { writeLocalTextFileWithDiskPrecondition } from '../filesystem/local-file-io/local-disk-write-precondition'
 import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
@@ -103,8 +103,8 @@ function currentBotsRootPaths(): BotsRootPaths {
 }
 
 /** Bots are listed as bots, never as a project. */
-export function isBotsProjectGroup(
-  group: Pick<ProjectGroup, 'parentPath' | 'connectionId'>,
+export function isBotsFloorGroup(
+  group: Pick<FloorGroup, 'parentPath' | 'connectionId'>,
   botsRoot: string = botsRootFolder()
 ): boolean {
   return (

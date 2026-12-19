@@ -4,8 +4,8 @@ import {
 } from '../../restoring-sessions/saved-local-terminal-ids'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import {
-  normalizeProjectHostSetupRows,
-  normalizeProjectRows
+  normalizeFloorHostSetupRows,
+  normalizeFloorRows
 } from '../../../../shared/project/catalog/project-catalog-row-normalization'
 import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
 import { parseWorkspaceSessionSalvaging } from '../../../../shared/workspace-session/workspace-session-salvage'
@@ -116,14 +116,14 @@ export function normalizeLoadedAutomationRuns(
 }
 
 /** Repair untrusted catalog fields and persist them before republishing to paired clients. */
-export function normalizeLoadedProjectCatalog(
+export function normalizeLoadedFloorCatalog(
   parsed: Partial<Pick<PersistedState, 'projects' | 'projectHostSetups'>>,
   markNeedsSave: () => void
 ): Pick<PersistedState, 'projects' | 'projectHostSetups'> {
-  const projects = normalizeProjectRows(parsed.projects ?? [])
-  const projectHostSetups = normalizeProjectHostSetupRows(parsed.projectHostSetups ?? [])
-  if (projects !== parsed.projects || projectHostSetups !== parsed.projectHostSetups) {
+  const floors = normalizeFloorRows(parsed.projects ?? [])
+  const floorHostSetups = normalizeFloorHostSetupRows(parsed.projectHostSetups ?? [])
+  if (floors !== parsed.projects || floorHostSetups !== parsed.projectHostSetups) {
     markNeedsSave()
   }
-  return { projects, projectHostSetups }
+  return { projects: floors, projectHostSetups: floorHostSetups }
 }

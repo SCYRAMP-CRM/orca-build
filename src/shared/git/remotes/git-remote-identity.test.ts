@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deriveGitRemoteIdentity, normalizeGitRemoteUrl } from './git-remote-identity'
-import { getProjectIdentityKey } from '../../project/host-setup/project-host-setup-projection'
-import { resolveImportedFolderProjectLink } from '../../project/host-setup/imported-folder-project-identity'
+import { getFloorIdentityKey } from '../../project/host-setup/project-host-setup-projection'
+import { resolveImportedFolderFloorLink } from '../../project/host-setup/imported-folder-project-identity'
 
 function repoWithOrigin(id: string, url: string) {
   return {
@@ -25,13 +25,13 @@ describe('normalizeGitRemoteUrl', () => {
   })
 
   it('links an HTTPS Bitbucket clone into the project an SSH clone created', () => {
-    const projectId = getProjectIdentityKey(
+    const floorId = getFloorIdentityKey(
       repoWithOrigin('ssh-clone', 'git@ssh.bitbucket.org:ws/repo.git')
     )
     const httpsFolder = repoWithOrigin('https-clone', 'https://bitbucket.org/ws/repo.git')
 
-    expect(projectId).toBe('git:bitbucket.org/ws/repo')
-    expect(resolveImportedFolderProjectLink(httpsFolder, projectId, undefined)).toEqual({
+    expect(floorId).toBe('git:bitbucket.org/ws/repo')
+    expect(resolveImportedFolderFloorLink(httpsFolder, floorId, undefined)).toEqual({
       gitRemoteIdentity: httpsFolder.gitRemoteIdentity
     })
   })

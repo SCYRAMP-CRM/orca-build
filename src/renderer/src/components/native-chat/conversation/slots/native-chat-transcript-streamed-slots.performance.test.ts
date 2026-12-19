@@ -83,11 +83,11 @@ it('swaps only the streaming row into slots built from the saved rows', () => {
 it('patches from a full build its streamed rows needed, instead of building every window', () => {
   const saved = withReply(history(), ' ')
   const input = inputFor(saved)
-  const project = createNativeChatStreamedTranscript()
-  project(input, saved, saved)
+  const floor = createNativeChatStreamedTranscript()
+  floor(input, saved, saved)
   // First words: built in full once.
-  const first = project(input, saved, withReply(saved, 'The reply'))
-  const later = project(input, saved, withReply(saved, 'The reply, and more of it'))
+  const first = floor(input, saved, withReply(saved, 'The reply'))
+  const later = floor(input, saved, withReply(saved, 'The reply, and more of it'))
   expect(later.slots.filter((slot, index) => slot !== first.slots[index])).toHaveLength(1)
 })
 
@@ -130,8 +130,8 @@ it('patches only the run slot while a thought streams inside a work run', () => 
     liveTurnKey: 'turn-live'
   }
   const builds = vi.spyOn(slotsModule, 'buildNativeChatTranscript')
-  const project = createNativeChatStreamedTranscript()
-  const first = project(input, saved, saved)
+  const floor = createNativeChatStreamedTranscript()
+  const first = floor(input, saved, saved)
   const run = first.slots.at(-1)
   expect(run).toMatchObject({ kind: 'message' })
   expect(run?.kind === 'message' ? run.workRun?.map((row) => row.id) : []).toEqual([
@@ -144,7 +144,7 @@ it('patches only the run slot while a thought streams inside a work run', () => 
   let text = 'Thinking'
   for (let window = 0; window < 20; window++) {
     text += ` step ${window}`
-    const next = project(input, saved, withThought(saved, text))
+    const next = floor(input, saved, withThought(saved, text))
     expect(next.slots.filter((slot, index) => slot !== previous.slots[index])).toHaveLength(1)
     previous = next
   }
@@ -159,7 +159,7 @@ it('patches only the run slot while a thought streams inside a work run', () => 
   expect(positionsRevisedFrom(members, stageBesideStreamedText(members))).toEqual([3])
   // The thought ending regroups the run, so it builds again.
   const ended = withThought(saved, text)
-  project(input, saved, [...ended.slice(0, -1), { ...ended.at(-1)!, state: 'completed' }])
+  floor(input, saved, [...ended.slice(0, -1), { ...ended.at(-1)!, state: 'completed' }])
   expect(builds).toHaveBeenCalledTimes(2)
   builds.mockRestore()
 })
@@ -258,8 +258,8 @@ function rowReadsStreaming(
     turnKeys: saved.map((_, index) => `turn-${index >> 1}`),
     liveTurnKey: `turn-${(saved.length - 1) >> 1}`
   }
-  const project = createNativeChatStreamedTranscript()
-  const built = project(input, saved, saved).slots
+  const floor = createNativeChatStreamedTranscript()
+  const built = floor(input, saved, saved).slots
   let previous: readonly NativeChatMessage[] = loaded
   let raw = loaded
   let reads = 0
@@ -281,7 +281,7 @@ function rowReadsStreaming(
       })
     })
     noteRevisedInPlace(countedRows, previous, [next.length - 1])
-    const { slots } = project(input, saved, show(countedRows))
+    const { slots } = floor(input, saved, show(countedRows))
     const split = splitNativeChatSlotsWaitingBehindLiveTurn(slots, undefined)
     keysHeld &&= stageBesideStreamedText(split.slots) === laidOut.slots
     keysHeld &&= split.waitingSlots === laidOut.waitingSlots

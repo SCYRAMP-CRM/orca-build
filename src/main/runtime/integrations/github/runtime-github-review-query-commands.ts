@@ -1,7 +1,7 @@
 import type { GitHubRepositoryIdentity as GitHubOwnerRepo } from '../../../../shared/github/repositories/repository-identity'
 import type { GitHubPRFile } from '../../../../shared/github/pull-requests/pull-request-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import type { LocalProjectGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
+import type { LocalFloorGhExecOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { getIssue } from '../../../github/issues/issues'
 import { getPRCheckDetails } from '../../../github/client/check/get-pr-check-details'
 import { getPRChecks } from '../../../github/client/check/get-pr-checks'
@@ -10,7 +10,7 @@ import { getPRFileContents } from '../../../github/pull-requests/files/pull-requ
 import { getRepoRoutingConnectionId } from '../../../../shared/execution-host/execution-host'
 import type { GitHubPRRefreshReason } from '../../../../shared/github/pull-requests/refresh/pull-request-refresh-types'
 
-type LocalGitArgs = [] | [LocalProjectGhExecOptions]
+type LocalGitArgs = [] | [LocalFloorGhExecOptions]
 
 type RuntimeGitHubReviewQueryCommandsDeps = {
   resolveRepo: (selector: string) => Promise<Repo>

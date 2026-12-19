@@ -30,7 +30,7 @@ vi.mock('../../../../../bots/bot-group-runtime', async (original) => {
 // Every item's chat still takes mail.
 vi.mock('../../bots-chats', async (original) => ({
   ...(await original<typeof BotsChats>()),
-  botChatTakingMail: async (_runtime: unknown, _bot: unknown, id: string) => ({
+  botChatTakingMailNow: (_runtime: unknown, _bot: unknown, id: string) => ({
     title: null,
     sessionId: id
   })

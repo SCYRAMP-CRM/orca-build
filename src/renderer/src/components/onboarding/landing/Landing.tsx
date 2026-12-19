@@ -225,7 +225,7 @@ export default function Landing(): React.JSX.Element {
       : t('auto.components.NewWorkspaceComposerModal.createWorkspace', 'Create workspace')
   const moveUpLabel = t('auto.components.Landing.moveUpWorkspace', 'Move up workspace')
   const moveDownLabel = t('auto.components.Landing.moveDownWorkspace', 'Move down workspace')
-  const hasProjects = repos.length > 0
+  const hasFloors = repos.length > 0
   const hasGitHubProject = useMemo(() => hasGitHubBackedProject(repos), [repos])
   const showGitHubSupportFooter = repos.length === 0 || hasGitHubProject
 
@@ -260,18 +260,18 @@ export default function Landing(): React.JSX.Element {
           {preflightIssues.length > 0 && <PreflightBanner issues={preflightIssues} repos={repos} />}
 
           <p className="text-sm text-muted-foreground text-center">
-            {hasProjects
+            {hasFloors
               ? t(
                   'auto.components.Landing.9c00bd4adf',
                   'Select a workspace from the sidebar to begin.'
                 )
-              : t('auto.components.Landing.cd21242762', 'Add a project to get started.')}
+              : t('auto.components.Landing.cd21242762', 'Add a floor to get started.')}
           </p>
 
           <div className="flex items-center justify-center gap-2.5 flex-wrap">
             <button className={LANDING_ACTION_BUTTON_CLASS} onClick={() => openModal('add-repo')}>
               <FolderPlus className="size-3.5" />
-              {t('auto.components.Landing.f9eaa9e12d', 'Add project')}
+              {t('auto.components.Landing.f9eaa9e12d', 'Add floor')}
             </button>
 
             <button
@@ -283,7 +283,7 @@ export default function Landing(): React.JSX.Element {
             </button>
           </div>
 
-          <LandingAgentChoices hasProjects={hasProjects} />
+          <LandingAgentChoices hasProjects={hasFloors} />
 
           <LandingShortcutList shortcuts={shortcuts} />
         </div>

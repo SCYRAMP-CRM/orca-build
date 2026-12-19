@@ -151,18 +151,18 @@ export function mcpAgentsSummary(
   if (on === null || total === null) {
     // Until the host lists its agents, only the ones turned off are known.
     return server.agentsOff.length === 0
-      ? t('settings.mcpServers.agents.all', 'All agents')
-      : t('settings.mcpServers.agents.someOff', '{{count}} agents off', {
+      ? t('settings.mcpServers.agents.all', 'All engines')
+      : t('settings.mcpServers.agents.someOff', '{{count}} engines off', {
           count: server.agentsOff.length,
-          defaultValue_one: '{{count}} agent off'
+          defaultValue_one: '{{count}} engine off'
         })
   }
   if (on === total) {
-    return t('settings.mcpServers.agents.all', 'All agents')
+    return t('settings.mcpServers.agents.all', 'All engines')
   }
   return on === 0
-    ? t('settings.mcpServers.agents.none', 'No agents')
-    : t('settings.mcpServers.agents.some', '{{on}} of {{total}} agents', { on, total })
+    ? t('settings.mcpServers.agents.none', 'No engines')
+    : t('settings.mcpServers.agents.some', '{{on}} of {{total}} engines', { on, total })
 }
 
 export function mcpWorkspacesSummaryText(summary: McpWorkspacesSummary, t: Translate): string {

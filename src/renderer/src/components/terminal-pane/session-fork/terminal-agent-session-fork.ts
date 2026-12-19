@@ -14,7 +14,7 @@ import { TUI_AGENT_CONFIG } from '../../../../../shared/agent-launch/catalog/tui
 import { getForkAgentLaunchPlatform } from './terminal-agent-session-fork-launch-platform'
 import { slugifyForWorkspaceName } from '../../../../../shared/workspace/naming/workspace-name'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
-import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
+import { getLocalFloorExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { translate } from '@/i18n/i18n'
 import { planAgentSessionLaunch } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
 import { confirmWorkspaceSetupDecision } from '@/lib/workspace/creation/setup/workspace-setup-trust'
@@ -164,7 +164,7 @@ export async function startAgentSessionFork(fork: PreparedAgentSessionFork): Pro
     return false
   }
   const sourceRepo = store.repos.find((repo) => repo.id === sourceWorktree.repoId)
-  const sourceProjectRuntime = getLocalProjectExecutionRuntimeContext(store, fork.worktreeId)
+  const sourceFloorRuntime = getLocalFloorExecutionRuntimeContext(store, fork.worktreeId)
   const sourceBranch = getUsableForkBase(sourceWorktree, sourceRepo, fork.worktreeId)
   if (!sourceBranch) {
     toast.error(
@@ -247,7 +247,7 @@ export async function startAgentSessionFork(fork: PreparedAgentSessionFork): Pro
   const launchPlatform = getForkAgentLaunchPlatform({
     repo: sourceRepo,
     worktreePath: created.worktree.path,
-    projectRuntime: sourceProjectRuntime
+    projectRuntime: sourceFloorRuntime
   })
   const result = launchAgentInNewTabWithOutcome({
     agent: fork.agent,

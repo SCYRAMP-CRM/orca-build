@@ -2,15 +2,15 @@ import {
   buildWorkspaceRunContext,
   type WorkspaceRunContext
 } from '../../shared/work-items/task-source-context'
-import type { ProjectHostSetup } from '../../shared/project/project-types'
+import type { FloorHostSetup } from '../../shared/project/project-types'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { getPresentStringFlag } from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getOptionalWorktreeSelector } from '../workspace-selection/workspace-selector'
 import {
   assertWorkspaceTargetFlagsCompatible,
-  hasWorkspaceProjectTarget,
-  resolveProjectCreateTarget
+  hasWorkspaceFloorTarget,
+  resolveFloorCreateTarget
 } from '../workspaces/worktree-project-target'
 
 /** The target an automation's flags name; empty when none does. */
@@ -26,24 +26,24 @@ export async function getExplicitTarget(
   if (repo && workspaceFlag) {
     throw new RuntimeClientError('invalid_argument', 'Use either --repo or --workspace, not both.')
   }
-  if (hasWorkspaceProjectTarget(flags) && workspaceFlag) {
+  if (hasWorkspaceFloorTarget(flags) && workspaceFlag) {
     throw new RuntimeClientError(
       'invalid_argument',
-      'Use either --workspace or project target flags, not both.'
+      'Use either --workspace or floor target flags, not both.'
     )
   }
-  const projectTarget = await resolveProjectCreateTarget(flags, client)
-  if (projectTarget) {
+  const floorTarget = await resolveFloorCreateTarget(flags, client)
+  if (floorTarget) {
     return {
-      repo: projectTarget.repoSelector,
-      runContext: buildAutomationRunContextFromSetup(projectTarget.setup)
+      repo: floorTarget.repoSelector,
+      runContext: buildAutomationRunContextFromSetup(floorTarget.setup)
     }
   }
   const workspace = await getOptionalWorktreeSelector(flags, 'workspace', cwd, client)
   return { repo, workspace }
 }
 
-function buildAutomationRunContextFromSetup(setup: ProjectHostSetup): WorkspaceRunContext {
+function buildAutomationRunContextFromSetup(setup: FloorHostSetup): WorkspaceRunContext {
   const runContext = buildWorkspaceRunContext({
     projectId: setup.projectId,
     hostId: setup.hostId,
@@ -54,7 +54,7 @@ function buildAutomationRunContextFromSetup(setup: ProjectHostSetup): WorkspaceR
   if (!runContext) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `Project host setup is missing automation run context fields: ${setup.id}`
+      `Floor host setup is missing automation run context fields: ${setup.id}`
     )
   }
   return runContext

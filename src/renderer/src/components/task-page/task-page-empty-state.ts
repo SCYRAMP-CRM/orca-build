@@ -20,11 +20,11 @@ export function getRepoBackedTaskEmptyState(
     return {
       title: t(
         'auto.components.taskPageEmptyState.noProjectSourcesTitle',
-        'No project sources selected'
+        'No floor sources selected'
       ),
       description: t(
         'auto.components.taskPageEmptyState.noProjectSourcesDescription',
-        'Select at least one project source so Orca knows which host/account to fetch tasks from.'
+        'Select at least one floor source so Orca knows which host/account to fetch tasks from.'
       )
     }
   }

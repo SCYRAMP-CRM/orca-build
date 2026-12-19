@@ -139,11 +139,11 @@ export function TaskPageGitHubList({
           <div className="border-b border-border/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
             {t(
               'auto.components.TaskPage.projectsFailedToLoad',
-              '{{failed}} of {{count}} projects failed to load',
+              '{{failed}} of {{count}} floors failed to load',
               {
                 failed: failedCount,
                 count: selectedRepos.length,
-                defaultValue_one: '{{failed}} of {{count}} project failed to load'
+                defaultValue_one: '{{failed}} of {{count}} floor failed to load'
               }
             )}
           </div>

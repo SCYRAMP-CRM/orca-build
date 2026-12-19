@@ -34,7 +34,7 @@ export function getRecipeVmRemovalTargets(
 }
 
 /** Destroy backing recipe VM before project removal to prevent leaks. Return false synchronously without a VM; resolve true if VM destruction also removed the owning managed server/catalog. */
-export function destroyRecipeVmBeforeProjectRemoval(
+export function destroyRecipeVmBeforeFloorRemoval(
   state: Pick<AppState, 'runtimeEnvironments' | 'worktreesByRepo'>,
   ownerRepo: Pick<Repo, 'id' | 'connectionId'>,
   ownerHostId: ExecutionHostId,

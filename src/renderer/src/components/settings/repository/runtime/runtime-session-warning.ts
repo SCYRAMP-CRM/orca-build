@@ -1,9 +1,9 @@
 // The live-terminal and active-task warning shown before a project's runtime changes.
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
-import type { ProjectRuntimeSessionSummary } from './repository-runtime-session-summary'
+import type { FloorRuntimeSessionSummary } from './repository-runtime-session-summary'
 
-export function hasActiveRuntimeSessions(summary?: ProjectRuntimeSessionSummary): boolean {
+export function hasActiveRuntimeSessions(summary?: FloorRuntimeSessionSummary): boolean {
   return (summary?.liveTerminalCount ?? 0) > 0 || (summary?.activeTaskCount ?? 0) > 0
 }
 
@@ -39,7 +39,7 @@ function getActiveTaskCountLabel(count: number, t: Translate = translate): strin
 }
 
 export function getRuntimeSessionWarning(
-  summary?: ProjectRuntimeSessionSummary,
+  summary?: FloorRuntimeSessionSummary,
   t: Translate = translate
 ): string | null {
   const liveTerminalCount = summary?.liveTerminalCount ?? 0

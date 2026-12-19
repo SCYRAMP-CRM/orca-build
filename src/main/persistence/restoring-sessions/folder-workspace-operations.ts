@@ -6,7 +6,7 @@ import type { Repo } from '../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../shared/repository/repo-host-identity'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { normalizeFolderWorkspaceName } from '../../../shared/folder-workspaces/folder-workspaces'
-import { getNextProjectGroupOrder } from '../../../shared/project/groups/project-groups'
+import { getNextFloorGroupOrder } from '../../../shared/project/groups/project-groups'
 import { normalizeStoredTaskSourceContext } from '../../../shared/work-items/task-source-context'
 import { normalizeWorkspaceLinkedItem } from '../../../shared/workspace-attachments/workspace-linked-item'
 import { isWorkspaceLinkedItemSourceContextMatch } from '../../../shared/workspace-attachments/workspace-linked-item-source-context'
@@ -305,7 +305,7 @@ export class FolderWorkspacePersistenceOperations {
     repo.projectGroupOrder =
       typeof order === 'number' && Number.isFinite(order)
         ? order
-        : getNextProjectGroupOrder(siblingRepos, normalizedGroupId)
+        : getNextFloorGroupOrder(siblingRepos, normalizedGroupId)
     this.operations.scheduleSave(['repos'])
     return this.operations.hydrateRepo(repo)
   }

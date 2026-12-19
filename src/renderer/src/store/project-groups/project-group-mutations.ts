@@ -1,14 +1,14 @@
-import { initializeNewRootProjectGroupOrder } from './project-group-update-persistence'
+import { initializeNewRootFloorGroupOrder } from './project-group-update-persistence'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { selectProjectGroupRemovalTargets } from './project-group-removal-targets'
+import { selectFloorGroupRemovalTargets } from './project-group-removal-targets'
 import {
-  isProjectGroupJoinableFromCatalog,
+  isFloorGroupJoinableFromCatalog,
   projectGroupMatchesOwnerHost,
-  resolveProjectGroupOwnerHostId,
-  runtimeTargetForProjectGroupOwner
+  resolveFloorGroupOwnerHostId,
+  runtimeTargetForFloorGroupOwner
 } from './project-group-owner-routing'
 import {
   findRepoForHost,
@@ -18,33 +18,33 @@ import {
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import { ipcOrRuntimeTargetForHostId } from '../../runtime/rpc/targets/runtime-client-target'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import type { ProjectRemovalFailure, RepoSlice } from '../repos/repo-state'
-import { mergeProjectCompatibilityForHostRepoChange } from '../repos/repo-catalog-identity'
-import { applyProjectGroupDeleteCascade } from './project-group-removal-state'
+import type { FloorRemovalFailure, RepoSlice } from '../repos/repo-state'
+import { mergeFloorCompatibilityForHostRepoChange } from '../repos/repo-catalog-identity'
+import { applyFloorGroupDeleteCascade } from './project-group-removal-state'
 import { adoptFromEndpoint } from '../host-catalog/endpoint-catalog-adoption'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 
-function notifyProjectGroupOnOtherHost(): void {
+function notifyFloorGroupOnOtherHost(): void {
   toast.error(
-    translate('auto.store.slices.repos.moveToGroupOtherHost', 'Could not move project to group'),
+    translate('auto.store.slices.repos.moveToGroupOtherHost', 'Could not move floor to group'),
     {
       description: translate(
         'auto.store.slices.repos.moveToGroupOtherHostDesc',
-        'The computer this project runs on does not have this group. A project can only join groups saved on its own computer.'
+        'The computer this floor runs on does not have this group. A floor can only join groups saved on its own computer.'
       )
     }
   )
 }
 
-function notifyProjectMoveFailed(error?: unknown): void {
-  toast.error(translate('auto.store.slices.repos.moveProjectFailed', 'Could not move project'), {
+function notifyFloorMoveFailed(error?: unknown): void {
+  toast.error(translate('auto.store.slices.repos.moveProjectFailed', 'Could not move floor'), {
     description: readIpcErrorMessage(error)
   })
 }
 
-export function createProjectGroupMutationActions(
+export function createFloorGroupMutationActions(
   set: Parameters<StateCreator<AppState>>[0],
   get: Parameters<StateCreator<AppState>>[1]
 ): Pick<
@@ -70,14 +70,14 @@ export function createProjectGroupMutationActions(
                 createdFrom: 'manual'
               })
             : (
-                await callRuntimeRpc<{ group: ProjectGroup }>(
+                await callRuntimeRpc<{ group: FloorGroup }>(
                   target,
                   'projectGroup.create',
                   { name, createdFrom: 'manual' },
                   { timeoutMs: 15_000 }
                 )
               ).group
-        const orderedGroup = await initializeNewRootProjectGroupOrder(target, group, get())
+        const orderedGroup = await initializeNewRootFloorGroupOrder(target, group, get())
         const ownedGroup = adoptFromEndpoint(target, { kind: 'projectGroup', row: orderedGroup })
         const ownerHostId = getRepoExecutionHostId(ownedGroup)
         set((s) => {
@@ -109,8 +109,8 @@ export function createProjectGroupMutationActions(
 
     deleteProjectGroup: async (groupId, options) => {
       try {
-        const ownerHostId = resolveProjectGroupOwnerHostId(get(), groupId, options?.hostId)
-        const target = runtimeTargetForProjectGroupOwner(get(), groupId, options?.hostId)
+        const ownerHostId = resolveFloorGroupOwnerHostId(get(), groupId, options?.hostId)
+        const target = runtimeTargetForFloorGroupOwner(get(), groupId, options?.hostId)
         if (!target) {
           return false
         }
@@ -128,7 +128,7 @@ export function createProjectGroupMutationActions(
         if (!deleted) {
           return false
         }
-        set((s) => applyProjectGroupDeleteCascade(s, groupId, ownerHostId))
+        set((s) => applyFloorGroupDeleteCascade(s, groupId, ownerHostId))
         return true
       } catch (err) {
         console.error('Failed to delete project group:', err)
@@ -137,21 +137,21 @@ export function createProjectGroupMutationActions(
     },
 
     deleteProjectGroupWithContainedProjects: async (groupId, options) => {
-      const ownerHostId = resolveProjectGroupOwnerHostId(get(), groupId, options.hostId)
-      const targets = selectProjectGroupRemovalTargets(
+      const ownerHostId = resolveFloorGroupOwnerHostId(get(), groupId, options.hostId)
+      const targets = selectFloorGroupRemovalTargets(
         get().projectGroups,
         get().repos,
         groupId,
         ownerHostId
       )
-      const requestedProjectIds = options.removeContainedProjects ? targets.projectIds : []
+      const requestedFloorIds = options.removeContainedProjects ? targets.floorIds : []
       if (!targets.groupExists) {
         return {
           status: 'missing-group',
           groupId,
-          requestedProjectIds,
-          removedProjectIds: [],
-          failedProjectRemovals: []
+          requestedFloorIds,
+          removedFloorIds: [],
+          failedFloorRemovals: []
         }
       }
 
@@ -162,9 +162,9 @@ export function createProjectGroupMutationActions(
         return {
           status: 'group-delete-failed',
           groupId,
-          requestedProjectIds,
-          removedProjectIds: [],
-          failedProjectRemovals: []
+          requestedFloorIds,
+          removedFloorIds: [],
+          failedFloorRemovals: []
         }
       }
 
@@ -172,14 +172,14 @@ export function createProjectGroupMutationActions(
         return {
           status: 'deleted-group',
           groupId,
-          requestedProjectIds,
-          removedProjectIds: [],
-          failedProjectRemovals: []
+          requestedFloorIds,
+          removedFloorIds: [],
+          failedFloorRemovals: []
         }
       }
 
-      const removedProjectIds: string[] = []
-      const failedProjectRemovals: ProjectRemovalFailure[] = []
+      const removedFloorIds: string[] = []
+      const failedFloorRemovals: FloorRemovalFailure[] = []
       // Cascade captured members by host; same-ID rows outside this group on other hosts must survive.
       const membersById = new Map<string, Repo[]>()
       for (const member of targets.projects) {
@@ -188,17 +188,17 @@ export function createProjectGroupMutationActions(
           membersById.set(member.id, [...(membersById.get(member.id) ?? []), row])
         }
       }
-      for (const projectId of new Set(targets.projectIds)) {
-        const members = membersById.get(projectId) ?? []
+      for (const floorId of new Set(targets.floorIds)) {
+        const members = membersById.get(floorId) ?? []
         // Why: an unstamped group already routes to the focused host, so only that host's member is removed.
         const focusedMember = ownerHostId
           ? null
-          : findRepoForHost(members, projectId, { settings: get().settings })
+          : findRepoForHost(members, floorId, { settings: get().settings })
         const removable = ownerHostId ? members : focusedMember ? [focusedMember] : []
         const removableHostIds = removable.map((row) => getRepoExecutionHostId(row))
         for (const hostId of removableHostIds) {
           try {
-            await get().removeProject(projectId, {
+            await get().removeProject(floorId, {
               hostId,
               confirmedDiscards: options.confirmedDiscards
             })
@@ -210,28 +210,28 @@ export function createProjectGroupMutationActions(
         const stillExists =
           (members.length > 0 && removableHostIds.length === 0) ||
           removableHostIds.some((hostId) =>
-            get().repos.some((repo) => repoMatchesHostIdentity(repo, projectId, hostId))
+            get().repos.some((repo) => repoMatchesHostIdentity(repo, floorId, hostId))
           )
         if (stillExists) {
-          failedProjectRemovals.push({
-            projectId,
+          failedFloorRemovals.push({
+            projectId: floorId,
             reason: 'Project remained in Orca after removeProject completed.'
           })
         } else {
-          removedProjectIds.push(projectId)
+          removedFloorIds.push(floorId)
         }
       }
 
       return {
         status: 'deleted-group',
         groupId,
-        requestedProjectIds,
-        removedProjectIds,
-        failedProjectRemovals
+        requestedFloorIds,
+        removedFloorIds,
+        failedFloorRemovals
       }
     },
 
-    moveProjectToGroup: async (project, groupId, order, options) => {
+    moveProjectToGroup: async (floor, groupId, order, options) => {
       const fail = (notify: () => void): false => {
         if (options?.errorFeedback !== 'silent') {
           notify()
@@ -239,14 +239,14 @@ export function createProjectGroupMutationActions(
         return false
       }
       try {
-        const repo = get().repos.find((candidate) => isSameRepoRow(candidate, project))
+        const repo = get().repos.find((candidate) => isSameRepoRow(candidate, floor))
         const repoHostId = repo ? getRepoExecutionHostId(repo) : null
         const target = repoHostId ? ipcOrRuntimeTargetForHostId(repoHostId) : null
         if (!repo || !repoHostId || !target) {
-          return fail(notifyProjectMoveFailed)
+          return fail(notifyFloorMoveFailed)
         }
-        if (groupId && !isProjectGroupJoinableFromCatalog(get().projectGroups, groupId, target)) {
-          return fail(notifyProjectGroupOnOtherHost)
+        if (groupId && !isFloorGroupJoinableFromCatalog(get().projectGroups, groupId, target)) {
+          return fail(notifyFloorGroupOnOtherHost)
         }
         const moved =
           target.kind === 'local'
@@ -266,7 +266,7 @@ export function createProjectGroupMutationActions(
                 )
               ).repo
         if (!moved) {
-          return fail(notifyProjectMoveFailed)
+          return fail(notifyFloorMoveFailed)
         }
         const ownedMoved = adoptFromEndpoint(target, { kind: 'repo', row: moved })
         const movedHostId = getRepoExecutionHostId(ownedMoved)
@@ -276,7 +276,7 @@ export function createProjectGroupMutationActions(
           )
           return {
             repos: nextRepos,
-            ...mergeProjectCompatibilityForHostRepoChange({
+            ...mergeFloorCompatibilityForHostRepoChange({
               previous: { projects: s.projects, projectHostSetups: s.projectHostSetups },
               nextRepos,
               hostId: movedHostId
@@ -286,12 +286,12 @@ export function createProjectGroupMutationActions(
         })
         // Why: hosts store an unknown group id as "no group" and still return the row (#13699).
         if (groupId && (moved.projectGroupId ?? null) !== groupId) {
-          return fail(notifyProjectGroupOnOtherHost)
+          return fail(notifyFloorGroupOnOtherHost)
         }
         return true
       } catch (err) {
         console.error('Failed to move repo to group:', err)
-        return fail(() => notifyProjectMoveFailed(err))
+        return fail(() => notifyFloorMoveFailed(err))
       }
     }
   }

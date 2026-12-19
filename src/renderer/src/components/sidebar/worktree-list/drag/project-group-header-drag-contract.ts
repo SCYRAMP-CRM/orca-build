@@ -1,14 +1,14 @@
-import type { RootProjectHeaderDrag } from './root-project-header-drop'
+import type { RootFloorHeaderDrag } from './root-project-header-drop'
 import type { PointerEvent } from 'react'
 
 import type {
-  ProjectGroupHeaderDragBucketKey,
-  ProjectGroupHeaderDragItem,
-  ProjectGroupHeaderDragRect
+  FloorGroupHeaderDragBucketKey,
+  FloorGroupHeaderDragItem,
+  FloorGroupHeaderDragRect
 } from './project-group-header-drop'
 import { REPO_HEADER_ACTION_SELECTOR } from './project-header-drag-contract'
 
-export type ProjectGroupDragState = {
+export type FloorGroupDragState = {
   draggingGroupId: string | null
   dropIndex: number | null
   dropIndicatorY: number | null
@@ -16,37 +16,37 @@ export type ProjectGroupDragState = {
   previewOffsetsById?: ReadonlyMap<string, number>
 }
 
-export const INITIAL_PROJECT_GROUP_DRAG_STATE: ProjectGroupDragState = {
+export const INITIAL_PROJECT_GROUP_DRAG_STATE: FloorGroupDragState = {
   draggingGroupId: null,
   dropIndex: null,
   dropIndicatorY: null
 }
 
-export type UseProjectGroupHeaderDragArgs = RootProjectHeaderDrag & {
+export type UseFloorGroupHeaderDragArgs = RootFloorHeaderDrag & {
   sidebarProjectGroupHeaderIdsByBucket: ReadonlyMap<
-    ProjectGroupHeaderDragBucketKey,
+    FloorGroupHeaderDragBucketKey,
     readonly string[]
   >
-  projectGroupById: ReadonlyMap<string, ProjectGroupHeaderDragItem>
-  onCommitProjectGroupTabOrder: (groupId: string, tabOrder: number) => void
+  floorGroupById: ReadonlyMap<string, FloorGroupHeaderDragItem>
+  onCommitFloorGroupTabOrder: (groupId: string, tabOrder: number) => void
   getScrollContainer: () => HTMLElement | null
   /** Drag a floating copy of the row, as workspace rows do, rather than lifting it in place. */
   floatingPreview?: boolean
 }
 
-export type ProjectGroupHeaderDragController = {
-  state: ProjectGroupDragState
+export type FloorGroupHeaderDragController = {
+  state: FloorGroupDragState
   onHandlePointerDown: (event: PointerEvent<HTMLElement>, groupId: string) => void
 }
 
-export type ProjectGroupHeaderDragSession = {
+export type FloorGroupHeaderDragSession = {
   groupId: string
-  bucketKey: ProjectGroupHeaderDragBucketKey
-  sidebarProjectGroupHeaderIds: readonly string[]
+  bucketKey: FloorGroupHeaderDragBucketKey
+  sidebarFloorGroupHeaderIds: readonly string[]
   rootProjectHeaderKeys?: readonly string[]
-  rootProjectHeaderHostId?: string
+  rootFloorHeaderHostId?: string
   pointerId: number
-  headerRects: ProjectGroupHeaderDragRect[]
+  headerRects: FloorGroupHeaderDragRect[]
   handleEl: HTMLElement
   startX: number
   startY: number
@@ -58,7 +58,7 @@ export const PROJECT_GROUP_HEADER_DRAG_THRESHOLD_PX = 4
 
 const PROJECT_GROUP_HEADER_DRAG_HANDLE_SELECTOR = '[data-project-group-header-drag-handle]'
 
-export function isProjectGroupHeaderDragHandleTarget(
+export function isFloorGroupHeaderDragHandleTarget(
   target: EventTarget | null,
   currentTarget: HTMLElement
 ): boolean {
@@ -70,7 +70,7 @@ export function isProjectGroupHeaderDragHandleTarget(
   return dragHandle !== null && currentTarget.contains(dragHandle)
 }
 
-export function isProjectGroupHeaderActionTarget(
+export function isFloorGroupHeaderActionTarget(
   target: EventTarget | null,
   currentTarget: HTMLElement
 ): boolean {

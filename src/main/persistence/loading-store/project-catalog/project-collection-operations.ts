@@ -1,31 +1,31 @@
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type {
-  Project,
-  ProjectCreateArgs,
-  ProjectHostSetup,
-  ProjectHostSetupCreateArgs,
-  ProjectHostSetupCreateResult,
-  ProjectHostSetupDeleteArgs,
-  ProjectHostSetupDeleteResult,
-  ProjectHostSetupUpdateArgs,
-  ProjectHostSetupUpdateResult,
-  ProjectUpdateArgs
+  Floor,
+  FloorCreateArgs,
+  FloorHostSetup,
+  FloorHostSetupCreateArgs,
+  FloorHostSetupCreateResult,
+  FloorHostSetupDeleteArgs,
+  FloorHostSetupDeleteResult,
+  FloorHostSetupUpdateArgs,
+  FloorHostSetupUpdateResult,
+  FloorUpdateArgs
 } from '../../../../shared/project/project-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { RepoHostTarget } from '../../../../shared/repository/repo-host-identity'
-import { ProjectGroupPersistenceOperations } from '../../tracking-repos/project-group-operations'
+import { FloorGroupPersistenceOperations } from '../../tracking-repos/project-group-operations'
 import { FolderWorkspacePersistenceOperations } from '../../restoring-sessions/folder-workspace-operations'
-import { ProjectHostPersistenceOperations } from '../../tracking-repos/project-host-operations'
+import { FloorHostPersistenceOperations } from '../../tracking-repos/project-host-operations'
 
 import type { StoreRuntimeState } from '../store-runtime-state'
 
 import {
   type RepoLifecycleOperations,
   hydrateRepo,
-  updateRepoBackedProjectHostSetup,
-  updateIndependentProjectHostSetup,
+  updateRepoBackedFloorHostSetup,
+  updateIndependentFloorHostSetup,
   pruneMobileClientTabSelections
 } from './repo-lifecycle-operations'
 import { type WriteSchedulingOperations, scheduleSave } from '../profile-writing/write-scheduling'
@@ -42,11 +42,11 @@ import {
 } from '../../moving-wsl-projects/cutover-recovery/wsl-move-retained-marks'
 import {
   FOLDER_SCAN_UPGRADE_SAVE_DOMAINS,
-  upgradeFolderScanGroupToMultiRepoProject,
+  upgradeFolderScanGroupToMultiRepoFloor,
   type FolderScanGroupUpgradeResult
 } from '../profile-loading/folder-scan-group-project-migration'
 
-type ProjectCollectionOperationsRuntime = Pick<
+type FloorCollectionOperationsRuntime = Pick<
   StoreRuntimeState,
   | 'folderWorkspaceOperations'
   | 'gitUsernameCache'
@@ -57,24 +57,24 @@ type ProjectCollectionOperationsRuntime = Pick<
   | 'orcadTerminalRestoreHints'
 >
 
-const projectCollectionOperationsContext = Symbol('ProjectCollectionOperations')
-type ProjectCollectionOperationsContext = {
-  runtime: ProjectCollectionOperationsRuntime
+const floorCollectionOperationsContext = Symbol('ProjectCollectionOperations')
+type FloorCollectionOperationsContext = {
+  runtime: FloorCollectionOperationsRuntime
   repos: RepoLifecycleOperations
   scheduling: WriteSchedulingOperations
   metadata: MetadataLineageOperations
 }
 
-export class ProjectCollectionOperations {
-  readonly [projectCollectionOperationsContext]: ProjectCollectionOperationsContext
+export class FloorCollectionOperations {
+  readonly [floorCollectionOperationsContext]: FloorCollectionOperationsContext
 
   constructor(
-    runtime: ProjectCollectionOperationsRuntime,
+    runtime: FloorCollectionOperationsRuntime,
     repos: RepoLifecycleOperations,
     scheduling: WriteSchedulingOperations,
     metadata: MetadataLineageOperations
   ) {
-    this[projectCollectionOperationsContext] = {
+    this[floorCollectionOperationsContext] = {
       runtime,
       repos,
       scheduling,
@@ -83,28 +83,28 @@ export class ProjectCollectionOperations {
   }
 
   getRepos(): Repo[] {
-    return getProjectHostOperations(this).getRepos()
+    return getFloorHostOperations(this).getRepos()
   }
 
-  getProjects(): Project[] {
-    return getProjectHostOperations(this).getProjects()
+  getProjects(): Floor[] {
+    return getFloorHostOperations(this).getProjects()
   }
 
-  createProject(args: ProjectCreateArgs): Project {
-    return getProjectHostOperations(this).createProject(args)
+  createProject(args: FloorCreateArgs): Floor {
+    return getFloorHostOperations(this).createProject(args)
   }
 
-  deleteStandaloneProject(target: { projectId: string }): Project | null {
-    return getProjectHostOperations(this).deleteStandaloneProject(target)
+  deleteStandaloneProject(target: { projectId: string }): Floor | null {
+    return getFloorHostOperations(this).deleteStandaloneProject(target)
   }
 
-  updateProject(id: string, updates: ProjectUpdateArgs['updates']): Project | null {
-    return getProjectHostOperations(this).updateProject(id, updates)
+  updateProject(id: string, updates: FloorUpdateArgs['updates']): Floor | null {
+    return getFloorHostOperations(this).updateProject(id, updates)
   }
 
   upgradeProjectGroupToMultiRepoProject(target: { groupId: string }): FolderScanGroupUpgradeResult {
-    const context = this[projectCollectionOperationsContext]
-    const result = upgradeFolderScanGroupToMultiRepoProject(context.runtime.state, target.groupId, {
+    const context = this[floorCollectionOperationsContext]
+    const result = upgradeFolderScanGroupToMultiRepoFloor(context.runtime.state, target.groupId, {
       allowCustomHooks: true
     })
     if (result.upgraded) {
@@ -113,80 +113,80 @@ export class ProjectCollectionOperations {
     return result
   }
 
-  getProjectHostSetups(): ProjectHostSetup[] {
-    return getProjectHostOperations(this).getProjectHostSetups()
+  getProjectHostSetups(): FloorHostSetup[] {
+    return getFloorHostOperations(this).getProjectHostSetups()
   }
 
-  createProjectHostSetup(args: ProjectHostSetupCreateArgs): ProjectHostSetupCreateResult | null {
-    return getProjectHostOperations(this).createProjectHostSetup(args)
+  createProjectHostSetup(args: FloorHostSetupCreateArgs): FloorHostSetupCreateResult | null {
+    return getFloorHostOperations(this).createProjectHostSetup(args)
   }
 
-  updateProjectHostSetup(args: ProjectHostSetupUpdateArgs): ProjectHostSetupUpdateResult | null {
-    return getProjectHostOperations(this).updateProjectHostSetup(args)
+  updateProjectHostSetup(args: FloorHostSetupUpdateArgs): FloorHostSetupUpdateResult | null {
+    return getFloorHostOperations(this).updateProjectHostSetup(args)
   }
 
-  deleteProjectHostSetup(args: ProjectHostSetupDeleteArgs): ProjectHostSetupDeleteResult | null {
-    return getProjectHostOperations(this).deleteProjectHostSetup(args)
+  deleteProjectHostSetup(args: FloorHostSetupDeleteArgs): FloorHostSetupDeleteResult | null {
+    return getFloorHostOperations(this).deleteProjectHostSetup(args)
   }
 
   getRepoCount(): number {
-    return getProjectHostOperations(this).getRepoCount()
+    return getFloorHostOperations(this).getRepoCount()
   }
 
   getRepo(id: string): Repo | undefined {
-    return getProjectHostOperations(this).getRepo(id)
+    return getFloorHostOperations(this).getRepo(id)
   }
 
   getRepoForHost(id: string, hostId: ExecutionHostId): Repo | undefined {
-    return getProjectHostOperations(this).getRepoForHost(id, hostId)
+    return getFloorHostOperations(this).getRepoForHost(id, hostId)
   }
 
   getRepoRegistrations(id: string): readonly RepoHostTarget[] {
-    return getProjectHostOperations(this).getRepoRegistrations(id)
+    return getFloorHostOperations(this).getRepoRegistrations(id)
   }
 
   setResolvedRepoGitUsername(
     target: Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>,
     username: string
   ): boolean {
-    return getProjectHostOperations(this).setResolvedRepoGitUsername(target, username)
+    return getFloorHostOperations(this).setResolvedRepoGitUsername(target, username)
   }
 
-  getProjectGroup(id: string): ProjectGroup | undefined {
-    return getProjectGroupOperations(this).getProjectGroup(id)
+  getProjectGroup(id: string): FloorGroup | undefined {
+    return getFloorGroupOperations(this).getProjectGroup(id)
   }
 
-  getProjectGroups(): ProjectGroup[] {
-    return getProjectGroupOperations(this).getProjectGroups()
+  getProjectGroups(): FloorGroup[] {
+    return getFloorGroupOperations(this).getProjectGroups()
   }
 
   createProjectGroup(
-    input: Parameters<ProjectGroupPersistenceOperations['createProjectGroup']>[0]
-  ): ProjectGroup {
-    return getProjectGroupOperations(this).createProjectGroup(input)
+    input: Parameters<FloorGroupPersistenceOperations['createProjectGroup']>[0]
+  ): FloorGroup {
+    return getFloorGroupOperations(this).createProjectGroup(input)
   }
 
   updateProjectGroup(
     groupId: string,
-    updates: Parameters<ProjectGroupPersistenceOperations['updateProjectGroup']>[1]
-  ): ProjectGroup | null {
-    return getProjectGroupOperations(this).updateProjectGroup(groupId, updates)
+    updates: Parameters<FloorGroupPersistenceOperations['updateProjectGroup']>[1]
+  ): FloorGroup | null {
+    return getFloorGroupOperations(this).updateProjectGroup(groupId, updates)
   }
 
   setProjectGroupParents(
-    moves: Parameters<ProjectGroupPersistenceOperations['setProjectGroupParents']>[0]
-  ): ProjectGroup[] {
-    return getProjectGroupOperations(this).setProjectGroupParents(moves)
+    moves: Parameters<FloorGroupPersistenceOperations['setProjectGroupParents']>[0]
+  ): FloorGroup[] {
+    return getFloorGroupOperations(this).setProjectGroupParents(moves)
   }
 
   deleteProjectGroup(groupId: string): boolean {
-    return getProjectGroupOperations(this).deleteProjectGroup(groupId)
+    return getFloorGroupOperations(this).deleteProjectGroup(groupId)
   }
 
   updateProjectGroups(
-    mutations: Parameters<ProjectGroupPersistenceOperations['updateProjectGroups']>[0]
-  ): ProjectGroup[] | null {
-    return getProjectGroupOperations(this).updateProjectGroups(mutations)
+    mutations: Parameters<FloorGroupPersistenceOperations['updateProjectGroups']>[0]
+  ): FloorGroup[] | null {
+    return getFloorGroupOperations(this).updateProjectGroups(mutations)
   }
 
   getFolderWorkspaces(): FolderWorkspace[] {
@@ -215,7 +215,7 @@ export class ProjectCollectionOperations {
     if (removed) {
       const workspaceKey = folderWorkspaceKey(id)
       dropOrcadTerminalRestoreHintsForWorktrees(
-        this[projectCollectionOperationsContext].runtime.orcadTerminalRestoreHints,
+        this[floorCollectionOperationsContext].runtime.orcadTerminalRestoreHints,
         (worktreeId) => worktreeId === workspaceKey
       )
     }
@@ -228,7 +228,7 @@ export class ProjectCollectionOperations {
 
   /** The WSL mover's retention pass only; returns how many rows changed. */
   setWslMoveRetainedMarks(marks: readonly WslMoveRetainedMark[]): number {
-    const { runtime, scheduling } = this[projectCollectionOperationsContext]
+    const { runtime, scheduling } = this[floorCollectionOperationsContext]
     const changed = applyWslMoveRetainedMarks(runtime.state, marks)
     if (changed > 0) {
       scheduleSave(scheduling, ['repos', 'folderWorkspaces'])
@@ -237,12 +237,12 @@ export class ProjectCollectionOperations {
   }
 }
 
-export function getProjectHostOperations(
-  owner: ProjectCollectionOperations
-): ProjectHostPersistenceOperations {
-  const { runtime } = owner[projectCollectionOperationsContext]
+export function getFloorHostOperations(
+  owner: FloorCollectionOperations
+): FloorHostPersistenceOperations {
+  const { runtime } = owner[floorCollectionOperationsContext]
   if (!runtime.projectHostOperations) {
-    const operations = createProjectHostOperations(owner)
+    const operations = createFloorHostOperations(owner)
     // Repo writes save the `repos` domain; load and migration save everything.
     runtime.stateWriteListeners.add((domains) => {
       if (!domains || domains.includes('repos')) {
@@ -254,65 +254,65 @@ export function getProjectHostOperations(
   return runtime.projectHostOperations
 }
 
-function createProjectHostOperations(
-  owner: ProjectCollectionOperations
-): ProjectHostPersistenceOperations {
-  return new ProjectHostPersistenceOperations({
-    state: owner[projectCollectionOperationsContext].runtime.state,
-    gitUsernameCache: owner[projectCollectionOperationsContext].runtime.gitUsernameCache,
+function createFloorHostOperations(
+  owner: FloorCollectionOperations
+): FloorHostPersistenceOperations {
+  return new FloorHostPersistenceOperations({
+    state: owner[floorCollectionOperationsContext].runtime.state,
+    gitUsernameCache: owner[floorCollectionOperationsContext].runtime.gitUsernameCache,
     bumpLocalWorktreeScanGeneration,
-    hydrateRepo: (repo) => hydrateRepo(owner[projectCollectionOperationsContext].repos, repo),
+    hydrateRepo: (repo) => hydrateRepo(owner[floorCollectionOperationsContext].repos, repo),
     updateRepoBackedProjectHostSetup: (setup, repo, updates) =>
-      updateRepoBackedProjectHostSetup(
-        owner[projectCollectionOperationsContext].repos,
+      updateRepoBackedFloorHostSetup(
+        owner[floorCollectionOperationsContext].repos,
         setup,
         repo,
         updates
       ),
     updateIndependentProjectHostSetup: (setup, updates) =>
-      updateIndependentProjectHostSetup(
-        owner[projectCollectionOperationsContext].repos,
+      updateIndependentFloorHostSetup(
+        owner[floorCollectionOperationsContext].repos,
         setup,
         updates
       ),
     removeProjectForHost: (target) =>
-      owner[projectCollectionOperationsContext].repos.removeProjectForHost(target),
+      owner[floorCollectionOperationsContext].repos.removeProjectForHost(target),
     scheduleSave: (domains) =>
-      scheduleSave(owner[projectCollectionOperationsContext].scheduling, domains)
+      scheduleSave(owner[floorCollectionOperationsContext].scheduling, domains)
   })
 }
 
-export function getProjectGroupOperations(
-  owner: ProjectCollectionOperations
-): ProjectGroupPersistenceOperations {
-  owner[projectCollectionOperationsContext].runtime.projectGroupOperations ??=
-    new ProjectGroupPersistenceOperations({
-      state: owner[projectCollectionOperationsContext].runtime.state,
+export function getFloorGroupOperations(
+  owner: FloorCollectionOperations
+): FloorGroupPersistenceOperations {
+  owner[floorCollectionOperationsContext].runtime.projectGroupOperations ??=
+    new FloorGroupPersistenceOperations({
+      state: owner[floorCollectionOperationsContext].runtime.state,
       scheduleSave: (domains) =>
-        scheduleSave(owner[projectCollectionOperationsContext].scheduling, domains),
+        scheduleSave(owner[floorCollectionOperationsContext].scheduling, domains),
       removeWorkspaceLineageForRemovedFolder: (folderWorkspaceId) =>
         removeWorkspaceLineageForRemovedFolder(
-          owner[projectCollectionOperationsContext].metadata,
+          owner[floorCollectionOperationsContext].metadata,
           folderWorkspaceId
         ),
       pruneMobileClientTabSelections: (matchesWorktreeId) =>
         pruneMobileClientTabSelections(
-          owner[projectCollectionOperationsContext].repos,
+          owner[floorCollectionOperationsContext].repos,
           matchesWorktreeId
         )
     })
-  return owner[projectCollectionOperationsContext].runtime.projectGroupOperations
+  return owner[floorCollectionOperationsContext].runtime.projectGroupOperations
 }
 
 export function getFolderWorkspaceOperations(
-  owner: ProjectCollectionOperations
+  owner: FloorCollectionOperations
 ): FolderWorkspacePersistenceOperations {
-  owner[projectCollectionOperationsContext].runtime.folderWorkspaceOperations ??=
+  owner[floorCollectionOperationsContext].runtime.folderWorkspaceOperations ??=
     new FolderWorkspacePersistenceOperations({
-      state: owner[projectCollectionOperationsContext].runtime.state,
+      state: owner[floorCollectionOperationsContext].runtime.state,
       scheduleSave: (domains, options) =>
         scheduleSave(
-          owner[projectCollectionOperationsContext].scheduling,
+          owner[floorCollectionOperationsContext].scheduling,
           domains,
           undefined,
           undefined,
@@ -320,15 +320,15 @@ export function getFolderWorkspaceOperations(
         ),
       removeWorkspaceLineageForRemovedFolder: (folderWorkspaceId) =>
         removeWorkspaceLineageForRemovedFolder(
-          owner[projectCollectionOperationsContext].metadata,
+          owner[floorCollectionOperationsContext].metadata,
           folderWorkspaceId
         ),
       pruneMobileClientTabSelections: (matchesWorktreeId) =>
         pruneMobileClientTabSelections(
-          owner[projectCollectionOperationsContext].repos,
+          owner[floorCollectionOperationsContext].repos,
           matchesWorktreeId
         ),
-      hydrateRepo: (repo) => hydrateRepo(owner[projectCollectionOperationsContext].repos, repo)
+      hydrateRepo: (repo) => hydrateRepo(owner[floorCollectionOperationsContext].repos, repo)
     })
-  return owner[projectCollectionOperationsContext].runtime.folderWorkspaceOperations
+  return owner[floorCollectionOperationsContext].runtime.folderWorkspaceOperations
 }

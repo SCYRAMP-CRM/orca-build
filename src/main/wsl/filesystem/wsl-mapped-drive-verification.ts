@@ -98,7 +98,7 @@ export function recheckWslMappedDriveInBackground(
  * Only a host whose registry shows WSL, or can't be read, waits: elsewhere no drive can map into
  * a distro, so readiness never waits on the service queries that would prove it.
  */
-export async function classifyProjectDriveLetters(
+export async function classifyFloorDriveLetters(
   projectPaths: readonly string[],
   otherPaths: readonly string[] = []
 ): Promise<void> {

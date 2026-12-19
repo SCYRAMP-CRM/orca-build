@@ -19,7 +19,7 @@ export type LocalhostLinkRepo = {
   displayName: string
 }
 
-export type LocalhostLinkProject = LocalhostLinkRepo
+export type LocalhostLinkFloor = LocalhostLinkRepo
 
 export type LocalhostLinkWorktree = {
   id: string
@@ -123,14 +123,14 @@ function localhostLabelRouteForTerminalLink(
     return null
   }
   const worktree = findWorktreeById(state, port.owner.worktreeId)
-  const project =
+  const floor =
     worktree?.projectId && state.projects
       ? (state.projects.find((entry) => entry.id === worktree.projectId) ?? null)
       : null
-  const projectSource = project ?? repo
+  const floorSource = floor ?? repo
   return {
     targetUrl: parsed.toString(),
-    projectName: projectSource.displayName,
+    projectName: floorSource.displayName,
     worktreeName: port.owner.displayName,
     worktreePath: port.owner.path,
     repoId: repo.id,

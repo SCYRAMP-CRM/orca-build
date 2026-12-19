@@ -156,7 +156,7 @@ async function listWorkspaceTerminals(
 export function createPluginAgentStatusForwarder(
   delegate: PluginRuntimeDelegate,
   events: PluginEvents
-): (project: () => PluginAgentStatusChangedPayload | null, terminalHandle?: string) => void {
+): (floor: () => PluginAgentStatusChangedPayload | null, terminalHandle?: string) => void {
   type Pending = { payload: PluginAgentStatusChangedPayload; terminalHandle?: string }
   const pending: Pending[] = []
   let draining = false
@@ -198,11 +198,11 @@ export function createPluginAgentStatusForwarder(
       draining = false
     }
   }
-  return (project, terminalHandle) => {
+  return (floor, terminalHandle) => {
     if (!events.wantsEvent('agent.status.changed')) {
       return
     }
-    const payload = project()
+    const payload = floor()
     if (!payload) {
       return
     }

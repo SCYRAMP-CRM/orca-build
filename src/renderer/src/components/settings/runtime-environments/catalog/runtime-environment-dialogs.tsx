@@ -45,7 +45,7 @@ export function RuntimeEnvironmentSwitchDialog({
           <DialogDescription>
             {t(
               'auto.components.settings.RuntimeEnvironmentsPane.b2290ed203',
-              'Orca will focus this host and load its projects. Existing terminals and browser tabs on other hosts stay alive.'
+              'Orca will focus this host and load its floors. Existing terminals and browser tabs on other hosts stay alive.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -103,11 +103,11 @@ export function RuntimeEnvironmentRemoveDialog({
             {removingActiveServer
               ? t(
                   'auto.components.settings.RuntimeEnvironmentsPane.removeDefaultServerRowMenuDescription',
-                  'This server is the default host for new projects. Change the default from a server’s ⋯ menu before removing it. Existing host sessions are left alone.'
+                  'This server is the default host for new floors. Change the default from a server’s ⋯ menu before removing it. Existing host sessions are left alone.'
                 )
               : t(
                   'auto.components.settings.RuntimeEnvironmentsPane.ed3e3f069d',
-                  'This removes the saved server from Orca. It does not change the default host for new projects.'
+                  'This removes the saved server from Orca. It does not change the default host for new floors.'
                 )}
           </DialogDescription>
         </DialogHeader>

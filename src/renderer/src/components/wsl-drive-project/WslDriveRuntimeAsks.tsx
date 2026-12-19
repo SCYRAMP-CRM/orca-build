@@ -5,9 +5,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import {
   wslDriveRuntimeAskDriveLetters,
-  wslDriveRuntimeAskProjects,
+  wslDriveRuntimeAskFloors,
   wslDriveRuntimeAsksGlobalDefault,
-  type WslDriveRuntimeAskProject
+  type WslDriveRuntimeAskFloor
 } from '../../../../shared/wsl-move/wsl-drive-runtime-ask'
 import {
   planGlobalSwitchAfterAsks,
@@ -20,7 +20,7 @@ import {
   useWorktreePathsByRepo
 } from './use-wsl-drive-runtime-ask-inputs'
 import { useWslSidebarAskTurn } from '../wsl-move/wsl-sidebar-ask-order'
-import { WslDriveRuntimeProjectAsk } from './WslDriveRuntimeProjectAsk'
+import { WslDriveRuntimeFloorAsk } from './WslDriveRuntimeProjectAsk'
 import {
   askSaveFailedToast,
   declineWslDriveRuntimeGlobalDefaultAsk,
@@ -34,7 +34,7 @@ function GlobalDefaultAsk({
   askable,
   moved
 }: {
-  askable: readonly WslDriveRuntimeAskProject[]
+  askable: readonly WslDriveRuntimeAskFloor[]
   moved: GlobalSwitchPlan['movedWorkspaces']
 }): React.JSX.Element {
   const t = useTranslate()
@@ -50,7 +50,7 @@ function GlobalDefaultAsk({
   }
   return (
     <section
-      aria-label={t('wslDriveRuntimeAsk.global.title', 'Run new Windows-drive projects on Windows')}
+      aria-label={t('wslDriveRuntimeAsk.global.title', 'Run new Windows-drive floors on Windows')}
       data-testid="wsl-drive-runtime-ask-global"
       className={WSL_DRIVE_ASK_CARD_CLASS}
     >
@@ -58,18 +58,18 @@ function GlobalDefaultAsk({
         <MonitorCog className="mt-px size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="text-xs font-semibold leading-snug">
-            {t('wslDriveRuntimeAsk.global.title', 'Run new Windows-drive projects on Windows')}
+            {t('wslDriveRuntimeAsk.global.title', 'Run new Windows-drive floors on Windows')}
           </p>
           <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'wslDriveRuntimeAsk.global.why',
-              'New projects you add on a Windows drive (like C:\\) run in WSL by default. Orca is ending support for that, so Use Windows makes new Windows-drive projects run on Windows, where agents may need you to sign in again.'
+              'New floors you add on a Windows drive (like C:\\) run in WSL by default. Orca is ending support for that, so Use Windows makes new Windows-drive floors run on Windows, where agents may need you to sign in again.'
             )}
           </p>
           <p className="text-xs leading-snug text-muted-foreground">
             {t(
               'wslDriveRuntimeAsk.global.unaffected',
-              'Existing projects keep the runtime they use now. Projects inside WSL (\\\\wsl.localhost) are not affected.'
+              'Existing floors keep the runtime they use now. Floors inside WSL (\\\\wsl.localhost) are not affected.'
             )}
           </p>
           {moved.map(({ projectId, name, from, to }) => (
@@ -85,7 +85,7 @@ function GlobalDefaultAsk({
             <p className="text-xs leading-snug text-muted-foreground">
               {t(
                 'wslDriveRuntimeAsk.global.movedWorkspaceFix',
-                'If that’s not what you want, set the project to Windows or to its own distro in Settings first.'
+                'If that’s not what you want, set the floor to Windows or to its own distro in Settings first.'
               )}
             </p>
           ) : null}
@@ -122,7 +122,7 @@ function GlobalDefaultAsk({
 
 /** One card at a time: an open review first, then the global WSL default, then each Windows-drive WSL project. */
 export default function WslDriveRuntimeAsks(): React.JSX.Element | null {
-  const projects = useAppStore((s) => s.projects)
+  const floors = useAppStore((s) => s.projects)
   const repos = useAppStore((s) => s.repos)
   const settings = useAppStore((s) => s.settings)
   const worktreePathsByRepo = useWorktreePathsByRepo()
@@ -130,18 +130,24 @@ export default function WslDriveRuntimeAsks(): React.JSX.Element | null {
   const now = useFocusClock()
   const letters = useMemo(
     () =>
-      wslDriveRuntimeAskDriveLetters({ isWindows: true, projects, repos, settings, now }).join(','),
-    [projects, repos, settings, now]
+      wslDriveRuntimeAskDriveLetters({
+        isWindows: true,
+        projects: floors,
+        repos,
+        settings,
+        now
+      }).join(','),
+    [floors, repos, settings, now]
   )
   const driveShares = useDriveShares(letters, now)
   // The card under review stays put, so a focus refresh or the global ask can't swap it out.
-  const [reviewing, setReviewing] = useState<WslDriveRuntimeAskProject | null>(null)
+  const [reviewing, setReviewing] = useState<WslDriveRuntimeAskFloor | null>(null)
   const asks = useMemo(
     () =>
       driveShares
-        ? wslDriveRuntimeAskProjects({
+        ? wslDriveRuntimeAskFloors({
             isWindows: true,
-            projects,
+            projects: floors,
             repos,
             driveShares,
             settings,
@@ -149,7 +155,7 @@ export default function WslDriveRuntimeAsks(): React.JSX.Element | null {
             worktreePathsByRepo
           })
         : null,
-    [projects, repos, driveShares, settings, now, worktreePathsByRepo]
+    [floors, repos, driveShares, settings, now, worktreePathsByRepo]
   )
   const globalPlan = useMemo(() => {
     // Wait for the drive answers, so a project card that must come first isn't overtaken.
@@ -159,26 +165,29 @@ export default function WslDriveRuntimeAsks(): React.JSX.Element | null {
     ) {
       return null
     }
-    const plan = planGlobalSwitchAfterAsks({ projects, repos, settings, worktreePathsByRepo }, asks)
+    const plan = planGlobalSwitchAfterAsks(
+      { projects: floors, repos, settings, worktreePathsByRepo },
+      asks
+    )
     return plan && plan.conflicts.length === 0 ? plan : null
-  }, [asks, projects, repos, settings, now, worktreePathsByRepo])
+  }, [asks, floors, repos, settings, now, worktreePathsByRepo])
   const askGlobal = globalPlan !== null
   const pinned =
-    reviewing && projects.some((project) => project.id === reviewing.projectId) ? reviewing : null
-  const project = pinned ?? (askGlobal ? undefined : asks?.[0])
+    reviewing && floors.some((floor) => floor.id === reviewing.projectId) ? reviewing : null
+  const floor = pinned ?? (askGlobal ? undefined : asks?.[0])
   const myTurn = useWslSidebarAskTurn(
     'wsl-drive-runtime',
-    pinned !== null || askGlobal || project !== undefined
+    pinned !== null || askGlobal || floor !== undefined
   )
   if (!myTurn) {
     return null
   }
-  if (project) {
+  if (floor) {
     return (
-      <WslDriveRuntimeProjectAsk
-        key={project.projectId}
-        ask={project}
-        onReviewing={(open) => setReviewing(open ? project : null)}
+      <WslDriveRuntimeFloorAsk
+        key={floor.projectId}
+        ask={floor}
+        onReviewing={(open) => setReviewing(open ? floor : null)}
       />
     )
   }

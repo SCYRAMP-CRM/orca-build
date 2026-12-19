@@ -119,10 +119,12 @@ export function IdleChildAgentGroupRow({
       aria-label={
         expanded
           ? t('sidebar.agentSummary.hideIdleChildren', 'Hide {{count}} idle child agents', {
-              count
+              count,
+              defaultValue_one: 'Hide {{count}} idle child agent'
             })
           : t('sidebar.agentSummary.showIdleChildren', 'Show {{count}} idle child agents', {
-              count
+              count,
+              defaultValue_one: 'Show {{count}} idle child agent'
             })
       }
       onClick={handleClick}

@@ -1,7 +1,7 @@
 import {
   closeTestStores,
   createStore,
-  makeProject,
+  makeFloor,
   makeRepo,
   readPersistedState,
   testState,
@@ -13,13 +13,13 @@ import { rmSync, mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type * as NewDefaultModule from '../../wsl/filesystem/wsl-drive-project-new-default'
-import { createProjectRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
+import { createFloorRuntimeGitRouter } from '../../workspaces/execution-host/project-runtime-git-router'
 import {
-  getLocalProjectWorktreeGitOptions,
-  getProjectRuntimeReadGitOptions
+  getLocalFloorWorktreeGitOptions,
+  getFloorRuntimeReadGitOptions
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import {
   admitWslGit,
@@ -43,10 +43,10 @@ vi.mock('../../wsl/filesystem/wsl-drive-project-new-default', async (importOrigi
   const actual = await importOriginal<typeof NewDefaultModule>()
   return {
     ...actual,
-    applyNewWindowsDriveProjectDefault: (
-      ...[state, repo]: Parameters<typeof actual.applyNewWindowsDriveProjectDefault>
+    applyNewWindowsDriveFloorDefault: (
+      ...[state, repo]: Parameters<typeof actual.applyNewWindowsDriveFloorDefault>
     ) =>
-      actual.applyNewWindowsDriveProjectDefault(state, repo, {
+      actual.applyNewWindowsDriveFloorDefault(state, repo, {
         platform: process.platform,
         readWorktreeLinks: () => []
       })
@@ -61,7 +61,7 @@ const REPO = makeRepo({ id: 'drive', path: 'C:\\code\\app' })
 const WSL_WORKTREE = 'C:\\code\\app-wt'
 
 // Every saved profile predates the fresh-profile keys, as a stable profile does.
-function writeStableProfile(settings: Record<string, unknown>, repos: Repo[], projects: Project[]) {
+function writeStableProfile(settings: Record<string, unknown>, repos: Repo[], floors: Floor[]) {
   const defaults = getDefaultPersistedState(testState.dir)
   const {
     experimentalWslHostsDefaultedOn: _rolloutGuard,
@@ -73,7 +73,7 @@ function writeStableProfile(settings: Record<string, unknown>, repos: Repo[], pr
     ...defaults,
     settings: { ...rest, localWindowsRuntimeDefault: UBUNTU, ...settings },
     repos,
-    projects
+    projects: floors
   })
 }
 
@@ -84,7 +84,7 @@ function gitDistroFor(store: TestStore, cwd: string): string | undefined {
 }
 
 function testRouter(store: TestStore) {
-  return createProjectRuntimeGitRouter(store, {
+  return createFloorRuntimeGitRouter(store, {
     readDotGit: (folder) =>
       folder === WSL_WORKTREE
         ? { root: folder, gitdir: '/mnt/c/code/app/.git/worktrees/wt' }
@@ -115,13 +115,13 @@ describe('pre-rollout WSL-drive projects keep their Git split', () => {
 
   it("keeps stable's split: runtime-option Git in WSL, option-less Git and base-ref reads on Windows", async () => {
     const uncRepo = makeRepo({ id: 'unc', path: '\\\\wsl.localhost\\Ubuntu\\home\\me\\app' })
-    const projects = [
-      makeProject({ id: 'p', sourceRepoIds: ['drive', 'unc'] }),
-      makeProject({ id: 'p-unc', sourceRepoIds: ['unc'] }),
-      makeProject({ id: 'p-folder', sourceRepoIds: ['folder'] })
+    const floors = [
+      makeFloor({ id: 'p', sourceRepoIds: ['drive', 'unc'] }),
+      makeFloor({ id: 'p-unc', sourceRepoIds: ['unc'] }),
+      makeFloor({ id: 'p-folder', sourceRepoIds: ['folder'] })
     ]
     const folder = makeRepo({ id: 'folder', path: 'C:\\notes', kind: 'folder' })
-    writeStableProfile({ experimentalWslHosts: false }, [REPO, uncRepo, folder], projects)
+    writeStableProfile({ experimentalWslHosts: false }, [REPO, uncRepo, folder], floors)
     const store = await loadOnWindows()
     expect(store.getSettings().wslDriveLegacyGitRepoIds).toEqual(['drive'])
 
@@ -129,8 +129,8 @@ describe('pre-rollout WSL-drive projects keep their Git split', () => {
     expect(gitDistroFor(store, REPO.path)).toBeUndefined()
     expect(gitDistroFor(store, WSL_WORKTREE)).toBeUndefined()
     const [reads, runtimeOptionGit] = await withPlatform('win32', async () => [
-      getProjectRuntimeReadGitOptions(store, REPO),
-      getLocalProjectWorktreeGitOptions(store, REPO)
+      getFloorRuntimeReadGitOptions(store, REPO),
+      getLocalFloorWorktreeGitOptions(store, REPO)
     ])
     expect(reads).toEqual({})
     // Status, diff, worktree commands and other runtime-option callers name the distro, as on stable.
@@ -146,7 +146,7 @@ describe('pre-rollout WSL-drive projects keep their Git split', () => {
     writeStableProfile(
       { experimentalWslHosts: true, experimentalWslHostsDefaultedOn: true },
       [REPO],
-      [makeProject({ id: 'p', sourceRepoIds: ['drive'] })]
+      [makeFloor({ id: 'p', sourceRepoIds: ['drive'] })]
     )
     const first = await loadOnWindows()
     first.updateSettings({ wslDriveLegacyGitRepoIds: [] })
@@ -166,7 +166,7 @@ describe('pre-rollout WSL-drive projects keep their Git split', () => {
     writeStableProfile(
       { experimentalWslHosts: true },
       [REPO],
-      [makeProject({ id: 'p', sourceRepoIds: ['drive'] })]
+      [makeFloor({ id: 'p', sourceRepoIds: ['drive'] })]
     )
     const store = await loadOnWindows()
     expect(store.getSettings().wslDriveLegacyGitRepoIds).toEqual([])
@@ -187,7 +187,7 @@ describe('pre-rollout WSL-drive projects keep their Git split', () => {
     expect(second.getSettings().wslDriveLegacyGitRepoIds).toEqual([])
     const pinnedProject = second
       .getProjects()
-      .find((project) => project.sourceRepoIds.includes('pinned'))
+      .find((floor) => floor.sourceRepoIds.includes('pinned'))
     expect(pinnedProject?.localWindowsRuntimePreference).toEqual({ ...UBUNTU, git: 'windows-host' })
     expect(gitDistroFor(second, pinned.path)).toBeUndefined()
     expect(gitDistroFor(second, REPO.path)).toBe('Ubuntu')

@@ -7,6 +7,7 @@ import { botHomeRoots, type BotHomeOf } from '../../../../shared/bots/bot-home-o
 import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { BotRosterEntry } from '../../../../shared/bot-roster'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
+import { botStoreRecords } from '../../../bots/bot-satellite-records'
 import { BotChatOpen, BotChats, BotChatsSeen } from '../../../../shared/rpc-contract/bots-params'
 import { BOT_CHAT_ID_PREFIX } from '../../../../shared/bots/bot-chat-row'
 import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
@@ -152,7 +153,7 @@ export const BOT_CHATS_METHODS = [
 /** A bot's chats on this host once the chat host is open; with `all`, its closed ones too. */
 export function readBotChatsNow(
   runtime: Pick<OrcaRuntimeService, 'getOrchestrationDb' | 'lookAround'>,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'id' | 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
   callerSessionId: string | null,
   all = false
 ): BotChatRow[] {
@@ -172,7 +173,7 @@ export async function readBotChats(
     OrcaRuntimeService,
     'ensureStructuredAgentSessionHost' | 'getOrchestrationDb' | 'lookAround'
   >,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'id' | 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
   callerSessionId: string | null,
   all = false
 ): Promise<BotChatRow[]> {
@@ -260,7 +261,7 @@ export function botChatRecordRow(
 export function listBotChats(
   store: AgentSessionRecordReader | null,
   db: OrchestrationDb,
-  bot: Pick<Bot, 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
+  bot: Pick<Bot, 'id' | 'folderWorkspaceId' | 'chatSessionId' | 'shares'>,
   callerSessionId: string | null,
   /** Look around and Tidy-up run as conversations in the bot's home, but are never chats. */
   backgroundRuns: BotBackgroundRuns
@@ -274,16 +275,17 @@ export function listBotChats(
   const self = rootOf(callerSessionId)
   const rootOfChat = (id: string) => rootOf(id) ?? id
   const homes = botHomeRoots(bot, rootOfChat)
-  const home = folderWorkspaceKey(bot.folderWorkspaceId)
   const running = createLineageRunningSessionResolver(store)
-  const rows = (store.listRecordsInWorkspace?.(home) ?? store.listRecords()).flatMap((record) => {
+  const rows = botStoreRecords(store, bot).flatMap((record) => {
     const row =
       botOfHomeWorkspace([bot], record.location.workspaceId) &&
       !isBotBackgroundRun(backgroundRuns, record)
         ? botChatRecordRow(record, rootOfChat, homes)
         : null
     const sessionId = record.sessionId
-    return row && isOrcaSessionId(sessionId) ? [{ record, row, sessionId }] : []
+    return row && isOrcaSessionId(sessionId) && !store.isRetiredAgentChat?.(sessionId)
+      ? [{ record, row, sessionId }]
+      : []
   })
   // One party read for the chats running here, keyed by the /clear root the party resolver asks for;
   // another host's chat, or one that can't be verified, is judged without this host's rows.

@@ -11,11 +11,11 @@ import {
   revealMountedSidebarRowElement,
   revealMountedWorktreeElement
 } from './mounted-row-reveal'
-import { unfoldProjectsSectionForReveal } from './reveal-ancestors'
+import { unfoldFloorsSectionForReveal } from './reveal-ancestors'
 import {
   expandGroupsForWorktreeReveal,
   handPendingRevealToBots,
-  isPendingRevealOwnedOutsideProjects,
+  isPendingRevealOwnedOutsideFloors,
   MAX_REVEAL_RETRIES,
   preparePendingSidebarRowReveal,
   resolvePendingWorktreeRevealTarget,
@@ -82,7 +82,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
     if (
       !pendingRevealWorktree.rowKey &&
       current.agentSendTargetWorktreeId !== pendingRevealWorktree.worktreeId &&
-      !isPendingRevealOwnedOutsideProjects(pendingRevealWorktree)
+      !isPendingRevealOwnedOutsideFloors(pendingRevealWorktree)
     ) {
       expandGroupsForWorktreeReveal(
         current,
@@ -110,7 +110,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
         }
         return
       }
-      if (outcome !== 'scroll-and-clear' || unfoldProjectsSectionForReveal(argsRef.current)) {
+      if (outcome !== 'scroll-and-clear' || unfoldFloorsSectionForReveal(argsRef.current)) {
         return
       }
       const targetRow = currentRows[targetIndex]
@@ -249,7 +249,7 @@ export function usePendingSidebarReveal(args: PendingSidebarRevealArgs): void {
         toastSidebarRowRevealMissing()
         return
       }
-      if (unfoldProjectsSectionForReveal(argsRef.current)) {
+      if (unfoldFloorsSectionForReveal(argsRef.current)) {
         return
       }
 

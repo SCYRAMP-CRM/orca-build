@@ -179,15 +179,15 @@ export function getCmdJTaskUrlCreatePreview(
   }
   if (intent.provider === 'gitlab') {
     const { slug, number, type } = intent.link
-    const project = `${slug.host}/${slug.path}`
+    const floor = `${slug.host}/${slug.path}`
     const kindLabel = type === 'mr' ? 'GitLab merge request' : 'GitLab issue'
     const identifier = type === 'mr' ? `!${number}` : `#${number}`
     return {
       provider: 'gitlab',
       identifier,
-      subtitle: project,
+      subtitle: floor,
       kindLabel,
-      createLabel: `Create worktree from ${kindLabel} ${project}${identifier}`
+      createLabel: `Create worktree from ${kindLabel} ${floor}${identifier}`
     }
   }
   return {

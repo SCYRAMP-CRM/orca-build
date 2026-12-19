@@ -54,7 +54,7 @@ async function undoHide(
  * Hides or shows the given host copies of one project in the sidebar; terminals and agents keep
  * running. A header spanning hosts passes every copy it shows, so one action and one Undo cover all.
  */
-export async function setProjectHidden(
+export async function setFloorHidden(
   targets: readonly HiddenTarget[],
   hidden: boolean,
   name: string
@@ -81,7 +81,7 @@ export async function setProjectHidden(
     toast.success(translate('sidebar.hiddenProjects.hidden', '{{name}} hidden', { name }), {
       description: translate(
         'sidebar.hiddenProjects.hiddenDescription',
-        'Its terminals and agents keep running. Show it again from Hidden projects below the list.'
+        'Its terminals and agents keep running. Show it again from Hidden floors below the list.'
       ),
       action: {
         label: translate('sidebar.hiddenProjects.undo', 'Undo'),

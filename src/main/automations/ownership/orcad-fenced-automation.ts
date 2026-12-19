@@ -3,7 +3,7 @@ import type { Automation } from '../../../shared/automations/automation-definiti
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { Store } from '../../persistence/loading-store/store'
 import { isManagedOrcadSshTarget } from '../../ssh/targets/ssh-target-runtime-ownership'
-import { moveProjectToManagedHostFirst } from '../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
+import { moveFloorToManagedHostFirst } from '../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import { listOrcadMigrationCutoverChainForTarget } from '../../persistence/migrating-orcad-catalog/cutover-journals/orcad-migration-cutover-journal'
 
 export const ORCAD_FENCED_AUTOMATION = "This automation now runs on its SSH host's Orca server."
@@ -76,6 +76,6 @@ export function refuseManagedOrcadHost(
   }
   const target = state.sshTargets?.find((entry) => entry.id === targetId)
   if (target && isManagedOrcadSshTarget(target)) {
-    throw new Error(moveProjectToManagedHostFirst(target.label))
+    throw new Error(moveFloorToManagedHostFirst(target.label))
   }
 }

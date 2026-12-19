@@ -280,7 +280,7 @@ function ReadyCard({
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {gone
-          ? t('bots.composio.card.goneDetail', 'Set it up again from the bot’s Tools.')
+          ? t('bots.composio.card.goneDetail', 'Set it up again from the agent’s Tools.')
           : connection?.label
             ? t(
                 'bots.composio.card.readyAs',

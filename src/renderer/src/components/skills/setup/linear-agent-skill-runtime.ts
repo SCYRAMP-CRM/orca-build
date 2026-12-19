@@ -1,5 +1,5 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import type { ProjectExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
+import type { FloorExecutionRuntimeResolution } from '../../../../../shared/execution-host/project-execution-runtime'
 import type { SkillDiscoveryTarget } from '../../../../../shared/skills/discovery/skills'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -26,7 +26,7 @@ export function getLinearPromptAgentRuntime(
   settings: LinearAgentSkillPromptSettings | null | undefined,
   currentPlatform: NodeJS.Platform,
   remote: boolean,
-  projectRuntime?: ProjectExecutionRuntimeResolution,
+  projectRuntime?: FloorExecutionRuntimeResolution,
   t: Translate = translate
 ): LocalAgentRuntime {
   if (remote) {
@@ -58,7 +58,7 @@ export function getLinearPromptAgentRuntime(
 }
 
 function getProjectAgentRuntime(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined,
+  projectRuntime: FloorExecutionRuntimeResolution | undefined,
   currentPlatform: NodeJS.Platform,
   t?: Translate
 ): LocalAgentRuntime | null {
@@ -91,7 +91,7 @@ function getWslAgentRuntime(distro: string | null, t: Translate = translate): Lo
 export function getLinearPromptSetupCheckIdentity(args: {
   remote: boolean
   runtime: LocalAgentRuntime
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
   activeRuntimeEnvironmentId?: string | null
 }): string {
   return JSON.stringify({
@@ -105,7 +105,7 @@ export function getLinearPromptSetupCheckIdentity(args: {
 
 export function getLinearPromptSkillDiscoveryTarget(
   runtime: LocalAgentRuntime,
-  projectRuntime?: ProjectExecutionRuntimeResolution
+  projectRuntime?: FloorExecutionRuntimeResolution
 ): SkillDiscoveryTarget | undefined {
   if (projectRuntime) {
     return { projectRuntime }
@@ -128,7 +128,7 @@ export function readLocalDismissed(storageKey: string): boolean {
 }
 
 function getProjectRuntimeIdentity(
-  projectRuntime: ProjectExecutionRuntimeResolution | undefined
+  projectRuntime: FloorExecutionRuntimeResolution | undefined
 ): string | null {
   if (!projectRuntime) {
     return null

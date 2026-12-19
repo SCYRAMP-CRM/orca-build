@@ -8,7 +8,7 @@ const PROJECTS_TOGGLE_ATTRIBUTES = {
   'data-projects-collapse-toggle': ''
 } as const
 
-export function ProjectsCollapseAllButton({
+export function FloorsCollapseAllButton({
   allCollapsed,
   onToggle
 }: {
@@ -24,11 +24,11 @@ export function ProjectsCollapseAllButton({
       onToggle={onToggle}
       collapseLabel={t(
         'auto.components.sidebar.SidebarHeader.collapseAllProjects',
-        'Collapse all projects'
+        'Collapse all floors'
       )}
       expandLabel={t(
         'auto.components.sidebar.SidebarHeader.expandAllProjects',
-        'Expand all projects'
+        'Expand all floors'
       )}
       shortcut={shortcut}
       announcing={announcing}

@@ -109,7 +109,7 @@ export function ImportBotDialog({
     exporting && hostId !== LOCAL_EXECUTION_HOST_ID
       ? t(
           'bots.import.exportNotOnServer',
-          'Export folders on this computer can’t go to {{host}} yet. Copy the folder to {{host}}, or create the bot here.',
+          'Export folders on this computer can’t go to {{host}} yet. Copy the folder to {{host}}, or create the agent here.',
           { host: hostChoice.host.label }
         )
       : null
@@ -246,12 +246,12 @@ export function ImportBotDialog({
             <DialogDescription>
               {t(
                 'bots.import.exportDescription',
-                'Ask your old bot for a copy of itself, then give the copy to your new bot.'
+                'Ask your old bot for a copy of itself, then give the copy to your new agent.'
               )}
             </DialogDescription>
           ) : (
             <DialogDescription className="sr-only">
-              {t('bots.import.description', 'Your new bot reads the old one and sets itself up.')}
+              {t('bots.import.description', 'Your new agent reads the old bot and sets itself up.')}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -278,8 +278,8 @@ export function ImportBotDialog({
             maxLength={BOT_NAME_MAX_LENGTH}
             placeholder={
               again
-                ? t('bots.import.nameAnother', 'Name a new bot')
-                : t('bots.new.namePlaceholder', 'Name your bot')
+                ? t('bots.import.nameAnother', 'Name a new agent')
+                : t('bots.new.namePlaceholder', 'Name your agent')
             }
             onChange={(event) => setTypedName(event.target.value)}
             onKeyDown={(event) => {

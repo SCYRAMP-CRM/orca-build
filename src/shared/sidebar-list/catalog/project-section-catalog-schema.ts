@@ -1,25 +1,22 @@
 import * as z from 'zod'
 import { normalizedExecutionHostIdSchema as hostIdSchema } from '../../execution-host/execution-host-id-schema'
-import type { ProjectHostSetupMethod } from '../../project/project-types'
-import type {
-  ProjectGroup,
-  ProjectGroupCreatedFrom
-} from '../../project/groups/project-group-types'
+import type { FloorHostSetupMethod } from '../../project/project-types'
+import type { FloorGroup, FloorGroupCreatedFrom } from '../../project/groups/project-group-types'
 import type { RepoKind } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 import { hostUnionArms, salvagedOptional, salvagingArray } from '../../validation/zod-salvage'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 // Read sidebar-feed/mobileRelay.projectSections catalogs; MobileProjectSectionCatalog is the sender shape.
 
-const SETUP_METHOD_ARMS = hostUnionArms<ProjectHostSetupMethod>({
+const SETUP_METHOD_ARMS = hostUnionArms<FloorHostSetupMethod>({
   'legacy-repo': true,
   'imported-existing-folder': true,
   cloned: true,
   provisioned: true
 })
 const REPO_KIND_ARMS = hostUnionArms<RepoKind>({ git: true, folder: true })
-const PROJECT_ORDER_BY_ARMS = hostUnionArms<ProjectOrderBy>({ manual: true, recent: true })
+const PROJECT_ORDER_BY_ARMS = hostUnionArms<FloorOrderBy>({ manual: true, recent: true })
 
 const repoSchema = lazyZodSchema(() =>
   z.object({
@@ -56,13 +53,13 @@ const setupSchema = lazyZodSchema(() =>
   })
 )
 
-const PROJECT_GROUP_CREATED_FROM_ARMS = hostUnionArms<ProjectGroupCreatedFrom>({
+const PROJECT_GROUP_CREATED_FROM_ARMS = hostUnionArms<FloorGroupCreatedFrom>({
   manual: true,
   'folder-scan': true,
   migration: true
 })
 
-export const ProjectGroupSchema = z.object({
+export const FloorGroupSchema = z.object({
   id: z.string(),
   name: z.string(),
   parentPath: z.string().nullable(),
@@ -76,9 +73,9 @@ export const ProjectGroupSchema = z.object({
   color: z.string().nullable(),
   createdAt: z.number(),
   updatedAt: z.number()
-}) satisfies z.ZodType<ProjectGroup, unknown>
+}) satisfies z.ZodType<FloorGroup, unknown>
 
-export const ProjectSectionCatalogSchema = lazyZodSchema(() =>
+export const FloorSectionCatalogSchema = lazyZodSchema(() =>
   z.object({
     repos: salvagingArray(repoSchema),
     projects: salvagingArray(z.object({ id: z.string(), displayName: z.string() })),
@@ -86,9 +83,9 @@ export const ProjectSectionCatalogSchema = lazyZodSchema(() =>
     // Until the phone has read the shared UI value (projectOrderBy, ui.get), it orders by this.
     projectOrderBy: z.enum(PROJECT_ORDER_BY_ARMS).catch('manual'),
     // Every host's project groups, which the phone's list nests under; older desktops omit it.
-    projectGroups: salvagedOptional('projectGroups', salvagingArray(ProjectGroupSchema))
+    projectGroups: salvagedOptional('projectGroups', salvagingArray(FloorGroupSchema))
   })
 )
 
 /** The desktop sidebar's Project grouping inputs, as a reader holds them. */
-export type ServedProjectSections = z.output<typeof ProjectSectionCatalogSchema>
+export type ServedFloorSections = z.output<typeof FloorSectionCatalogSchema>

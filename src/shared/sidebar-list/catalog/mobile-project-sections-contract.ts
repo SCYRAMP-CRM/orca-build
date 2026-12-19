@@ -1,4 +1,4 @@
-import type { ProjectGroup } from '../../project/groups/project-group-types'
+import type { FloorGroup } from '../../project/groups/project-group-types'
 import type { ProjectHostSetupProjection } from '../../project/host-setup/project-host-setup-projection'
 import type {
   ProjectSectionProject,
@@ -6,13 +6,13 @@ import type {
 } from '../sections/project-section-grouping'
 import type { RepoIcon } from '../../repository/appearance/repo-icon'
 import type { Repo } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+import type { FloorOrderBy } from '../../ui-chrome/ui-chrome-types'
 
 // Desktop owns the sidebar grouping inputs the phone must match.
 export const MOBILE_PROJECT_SECTIONS_METHOD = 'mobileRelay.projectSections'
 
 /** A sidebar repo as Project sections read it; never its hooks, credentials or AI settings. */
-export type MobileProjectSectionRepo = Pick<Repo, 'id' | 'displayName' | 'path' | 'badgeColor'> &
+export type MobileFloorSectionRepo = Pick<Repo, 'id' | 'displayName' | 'path' | 'badgeColor'> &
   Partial<
     Pick<
       Repo,
@@ -25,20 +25,20 @@ export type MobileProjectSectionRepo = Pick<Repo, 'id' | 'displayName' | 'path' 
     >
   > & { repoIcon?: RepoIcon }
 
-export type MobileProjectSectionCatalog = {
+export type MobileFloorSectionCatalog = {
   /** Every repo the sidebar holds, across hosts, in its header order. */
-  repos: MobileProjectSectionRepo[]
+  repos: MobileFloorSectionRepo[]
   projects: ProjectSectionProject[]
   setups: ProjectSectionSetup[]
-  projectOrderBy: ProjectOrderBy
+  projectOrderBy: FloorOrderBy
   /** Every host's project groups, which the phone nests projects and folder workspaces under; older desktops omit it. */
-  projectGroups?: ProjectGroup[]
+  projectGroups?: FloorGroup[]
 }
 
 /** Null until a desktop window has published its sidebar catalog. */
-export type MobileProjectSectionsResult = { catalog: MobileProjectSectionCatalog | null }
+export type MobileFloorSectionsResult = { catalog: MobileFloorSectionCatalog | null }
 
-function sectionRepo(repo: Repo): MobileProjectSectionRepo {
+function sectionRepo(repo: Repo): MobileFloorSectionRepo {
   return {
     id: repo.id,
     displayName: repo.displayName,
@@ -62,12 +62,12 @@ function sectionRepo(repo: Repo): MobileProjectSectionRepo {
 }
 
 /** The sidebar's repos, in its order, and the projection its project-header selector produced. */
-export function buildMobileProjectSectionCatalog(
+export function buildMobileFloorSectionCatalog(
   repos: readonly Repo[],
   projection: ProjectHostSetupProjection,
-  projectOrderBy: ProjectOrderBy,
-  projectGroups?: readonly ProjectGroup[]
-): MobileProjectSectionCatalog {
+  floorOrderBy: FloorOrderBy,
+  floorGroups?: readonly FloorGroup[]
+): MobileFloorSectionCatalog {
   return {
     repos: repos.map(sectionRepo),
     projects: projection.projects.map(({ id, displayName }) => ({ id, displayName })),
@@ -83,10 +83,10 @@ export function buildMobileProjectSectionCatalog(
       ...(setup.connectionId !== undefined ? { connectionId: setup.connectionId } : {}),
       ...(setup.executionHostId ? { executionHostId: setup.executionHostId } : {})
     })),
-    projectOrderBy,
+    projectOrderBy: floorOrderBy,
     // Why: like repos, groups reach phones without their hook commands.
-    ...(projectGroups
-      ? { projectGroups: projectGroups.map(({ hookSettings: _hooks, ...group }) => group) }
+    ...(floorGroups
+      ? { projectGroups: floorGroups.map(({ hookSettings: _hooks, ...group }) => group) }
       : {})
   }
 }

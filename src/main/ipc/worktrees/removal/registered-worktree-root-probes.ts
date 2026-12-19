@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { getErrorCode } from '../../../git/worktrees/worktree-operation-options'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import type { RegisteredWorktreeRootStore as RootStore } from './registered-worktree-root-store'
 import { getWorktreeMirrorDistroForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { listRepoWorktreeGraph } from '../../../workspaces/catalog/repo-worktrees'
@@ -34,7 +34,7 @@ export async function listWorktreeRootsWithConcurrency(
   store: RootStore,
   repos: readonly Repo[]
 ): Promise<ListedRoots[]> {
-  const runtimes = resolveLocalProjectRuntimesForRepos(store, repos)
+  const runtimes = resolveLocalFloorRuntimesForRepos(store, repos)
   const results: ListedRoots[] = []
   let nextIndex = 0
   await Promise.all(

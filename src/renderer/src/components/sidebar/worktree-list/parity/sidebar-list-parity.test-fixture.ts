@@ -98,8 +98,13 @@ export function parityWorldOverrides(base: Partial<AppState>): Partial<AppState>
   }
   const pending = Object.values(base.pendingWorktreeCreations ?? {})[0]
   const [serverMain, serverChild] = worktreesByRepo.api ?? []
-  const projectGroups = [...(base.projectGroups ?? []), ...GROUPS_OF_GROUPED_REPOS]
-  const catalog = windowCatalogFromServerAnswers({ ...base, repos, worktreesByRepo, projectGroups })
+  const floorGroups = [...(base.projectGroups ?? []), ...GROUPS_OF_GROUPED_REPOS]
+  const catalog = windowCatalogFromServerAnswers({
+    ...base,
+    repos,
+    worktreesByRepo,
+    projectGroups: floorGroups
+  })
   return {
     ...catalog,
     worktreeLineageById: {
@@ -132,50 +137,10 @@ export function parityActiveState(
   return { activeWorktreeId: worktreeId, activeWorkspaceExecutionHostId: hostId }
 }
 
-const SERVER_WORKTREE_ID = 'api::/w/api-y'
-
-/** A desktop terminal in a server workspace: the PTY is the server's, which reports it. */
-export function parityServerTerminalState(): Partial<AppState> {
-  return {
-    tabsByWorktree: {
-      [SERVER_WORKTREE_ID]: [
-        {
-          id: 'tab-server',
-          ptyId: 'pty-server',
-          worktreeId: SERVER_WORKTREE_ID,
-          title: 'Terminal 1',
-          customTitle: null,
-          color: null,
-          sortOrder: 0,
-          createdAt: GOLDEN_NOW
-        }
-      ]
-    },
-    ptyIdsByTabId: { 'tab-server': ['pty-server'] }
-  }
-}
-
-/** A desktop browser tab in a server workspace: the server never sees it. */
-export function parityServerBrowserTabState(): Partial<AppState> {
-  return {
-    browserTabsByWorktree: {
-      [SERVER_WORKTREE_ID]: [
-        {
-          id: 'browser-server',
-          worktreeId: SERVER_WORKTREE_ID,
-          url: 'about:blank',
-          title: '',
-          loading: false,
-          faviconUrl: null,
-          canGoBack: false,
-          canGoForward: false,
-          loadError: null,
-          createdAt: GOLDEN_NOW
-        }
-      ]
-    }
-  }
-}
+export {
+  parityServerTerminalState,
+  parityServerBrowserTabState
+} from './parity-server-tabs.test-fixture'
 
 /** Project this store into main’s feed domains using the window projections checked against its producers. */
 export function feedDomainsFromWindowState(

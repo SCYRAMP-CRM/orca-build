@@ -7,7 +7,7 @@ import {
   loadWslMovedChatRecord,
   WSL_MOVED_CHAT_RECORD_FILE
 } from '../desktop-state/wsl-moved-chat-record'
-import { listAndRecordWslMovedProjects } from '../desktop-state/wsl-moved-projects'
+import { listAndRecordWslMovedFloors } from '../desktop-state/wsl-moved-projects'
 import { loadWslMoveFence } from '../quiescence/wsl-move-scope-guard'
 import { stateOf } from './wsl-move-orchestrator.test-support'
 import { WSL_MOVE_ORCHESTRATOR_UNCOUNTED_RETRY_MS } from './wsl-move-orchestrator-transitions'
@@ -148,7 +148,7 @@ describe('R38 Move to a replaced distro’s host, through the real plan and regi
     const { orchestrator } = start({ host: nothingHeld, rows: [] })
     await moveToHost(orchestrator)
     expect(chain()).toEqual(['m0'])
-    const listed = await listAndRecordWslMovedProjects(rig.userDataPath, () => ({
+    const listed = await listAndRecordWslMovedFloors(rig.userDataPath, () => ({
       repos: [],
       folderWorkspaces: []
     }))

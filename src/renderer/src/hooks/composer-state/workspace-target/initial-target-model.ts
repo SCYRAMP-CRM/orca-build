@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import type { RefObject } from 'react'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { WorkspaceStatus } from '../../../../../shared/worktree/types'
 import type { WorkspaceCreationTargetResolution } from '@/lib/workspace/creation/project-host-workspace-target'
 
@@ -32,7 +32,7 @@ export type ComposerInitialTargetModel = {
     React.SetStateAction<ExecutionHostId | null>
   >
   initialFolderProjectGroupId: string | null
-  initialFolderProjectGroup: ProjectGroup | null
+  initialFolderProjectGroup: FloorGroup | null
   selectedProjectGroupId: string | null
   setSelectedProjectGroupId: React.Dispatch<React.SetStateAction<string | null>>
   initialProjectGroupAppliedRef: RefObject<boolean>
@@ -40,5 +40,5 @@ export type ComposerInitialTargetModel = {
   projectError: string | null
   setProjectError: React.Dispatch<React.SetStateAction<string | null>>
   repoId: string
-  selectedProjectGroup: ProjectGroup | null
+  selectedProjectGroup: FloorGroup | null
 }

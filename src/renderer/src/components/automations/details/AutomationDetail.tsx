@@ -157,7 +157,7 @@ export function AutomationDetail({
     automation.workspaceMode === 'new_per_run'
       ? (automation.baseBranch ??
         projectDefaultBaseRef ??
-        t('auto.components.automations.AutomationDetail.projectDefault', 'Project default'))
+        t('auto.components.automations.AutomationDetail.projectDefault', 'Floor default'))
       : ((automation.bot && botRunsInChatLabel(automation.bot, botName)) ?? workspaceName)
   const sessionLabel = onChatAgent
     ? t('automations.botTarget.sessionInChat', 'Continues the chat')

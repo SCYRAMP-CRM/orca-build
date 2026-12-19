@@ -14,8 +14,8 @@ import { cancelPendingSettingsTargetFocus } from '../navigation/settings-target-
 import type { SettingsSearchResult } from '../navigation/settings-search-results'
 import {
   getSettingsEntryHostSelection,
-  getSettingsProjectSelectedSetup,
-  type SettingsProjectHostSelection
+  getSettingsFloorSelectedSetup,
+  type SettingsFloorHostSelection
 } from '../navigation/settings-project-list'
 
 export function useSettingsNavigationActions(
@@ -63,17 +63,17 @@ export function useSettingsNavigationActions(
     pendingFocusWatchRef
   } = interactions
 
-  const activeProjectRef = useRef<{ sectionId: string; selectionKey: string } | null>(null)
+  const activeFloorRef = useRef<{ sectionId: string; selectionKey: string } | null>(null)
   useEffect(() => {
-    const project = settingsProjectList.find(
+    const floor = settingsProjectList.find(
       (entry) => `repo-${entry.representativeRepoId}` === activeSectionId
     )
-    if (project) {
-      activeProjectRef.current = { sectionId: activeSectionId, selectionKey: project.selectionKey }
+    if (floor) {
+      activeFloorRef.current = { sectionId: activeSectionId, selectionKey: floor.selectionKey }
       return
     }
     // If the representative was removed, keep the page on its surviving checkouts.
-    const previous = activeProjectRef.current
+    const previous = activeFloorRef.current
     if (previous?.sectionId === activeSectionId && !settingsNavigationTarget) {
       const surviving = settingsProjectList.find(
         (entry) => entry.selectionKey === previous.selectionKey
@@ -85,7 +85,7 @@ export function useSettingsNavigationActions(
   }, [activeSectionId, setActiveSectionId, settingsNavigationTarget, settingsProjectList])
 
   const scrollToSection = useCallback(
-    async (sectionId: string, checkout?: SettingsProjectHostSelection): Promise<void> => {
+    async (sectionId: string, checkout?: SettingsFloorHostSelection): Promise<void> => {
       if (sectionId !== activeSectionId && !(await confirmDiscardSourceControlAiPromptChanges())) {
         return
       }
@@ -222,18 +222,18 @@ export function buildSettingsViewModel(
       sections: generalNavSections.filter((section) => section.group === group.id)
     }))
     .filter((group) => group.sections.length > 0 || group.id === 'setup')
-  const activeProject = model.settingsProjectList.find(
-    (project) => `repo-${project.representativeRepoId}` === model.activeSectionId
+  const activeFloor = model.settingsProjectList.find(
+    (floor) => `repo-${floor.representativeRepoId}` === model.activeSectionId
   )
-  const selection = activeProject
+  const selection = activeFloor
     ? getSettingsEntryHostSelection(
-        activeProject,
+        activeFloor,
         model.settingsProjectHostSelection,
         model.settingsProjectSetupSelection
       )
     : undefined
-  const activeCheckout = activeProject
-    ? getSettingsProjectSelectedSetup(activeProject.setups, selection?.hostId, selection?.setupId)
+  const activeCheckout = activeFloor
+    ? getSettingsFloorSelectedSetup(activeFloor.setups, selection?.hostId, selection?.setupId)
     : undefined
   const isSectionMounted = (sectionId: string): boolean =>
     navigation.neededSectionIds.has(sectionId)

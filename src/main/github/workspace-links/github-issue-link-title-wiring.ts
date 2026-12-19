@@ -8,7 +8,7 @@ import {
 import type { WorkspaceAttachment } from '../../../shared/worktree/types'
 import { getRepoRoutingConnectionId } from '../../../shared/execution-host/execution-host'
 import type { Store } from '../../persistence/loading-store/store'
-import { getLocalProjectGhExecOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorGhExecOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import { getGitHubIssueLinkMetadata } from './github-issue-link-metadata'
 import { installGitHubIssueLinkTitleFill } from './github-issue-link-title-fill'
 import { readGitHubRepoUnlessWslStopped } from '../../ipc/source-control/github-repo-routing'
@@ -35,7 +35,7 @@ async function readGitHubIssueLinkTitle(
   link: WorkspaceAttachment
 ): Promise<string | null> {
   const connectionId = getRepoRoutingConnectionId(repo)
-  const options = getLocalProjectGhExecOptions(store, repo)
+  const options = getLocalFloorGhExecOptions(store, repo)
   if (link.url) {
     const url = new URL(link.url)
     const route = GITHUB_ISSUE_PATH.exec(url.pathname)

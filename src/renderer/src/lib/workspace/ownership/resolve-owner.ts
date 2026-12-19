@@ -21,7 +21,7 @@ import {
   findIndexedWorktreeOwnerForHost,
   findIndexedDetectedWorktrees,
   resolveIndexedFolderWorkspaceOwner,
-  resolveIndexedProjectGroupOwner
+  resolveIndexedFloorGroupOwner
 } from './worktree-runtime-owner-index'
 import { resolveQualifiedIndexedRepoOwnerForHost } from './repo-owner-index'
 import {
@@ -81,7 +81,7 @@ function isFolderTwin(state: WorktreeOperationRouteState, folderWorkspaceId: str
   return (
     !folder.owner.executionHostId?.trim() &&
     !folder.owner.connectionId?.trim() &&
-    resolveIndexedProjectGroupOwner(state.projectGroups, folder.owner.projectGroupId).kind ===
+    resolveIndexedFloorGroupOwner(state.projectGroups, folder.owner.projectGroupId).kind ===
       'ambiguous'
   )
 }

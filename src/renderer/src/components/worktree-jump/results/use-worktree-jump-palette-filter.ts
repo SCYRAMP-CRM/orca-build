@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import { getFloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { buildSidebarHostOptions } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
-import { getProjectGroupExecutionHostIdForRows } from '../../../../../shared/sidebar-list/hosts/host-filtering'
+import { getFloorGroupExecutionHostIdForRows } from '../../../../../shared/sidebar-list/hosts/host-filtering'
 import { buildPaletteFilterModel } from '@/components/cmd-j/palette-filter-options'
 import {
   buildPaletteFilterPredicate,
@@ -77,7 +77,7 @@ export function useWorktreeJumpPaletteFilter({
   )
   const canCreateWorktree = repos.length > 0
   const defaultHostId = useMemo(() => getSettingsFocusedExecutionHostId(settings), [settings])
-  const groupingSettings = getProjectGroupingSettings(settings)
+  const groupingSettings = getFloorGroupingSettings(settings)
   const filterModel = useMemo(
     () =>
       buildPaletteFilterModel({
@@ -102,7 +102,7 @@ export function useWorktreeJumpPaletteFilter({
       new Map(
         projectGroups.map((group) => [
           group.id,
-          getProjectGroupExecutionHostIdForRows(group, defaultHostId)
+          getFloorGroupExecutionHostIdForRows(group, defaultHostId)
         ])
       ),
     [defaultHostId, projectGroups]

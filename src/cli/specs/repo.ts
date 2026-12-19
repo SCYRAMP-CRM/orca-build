@@ -10,7 +10,7 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['repo', 'add'],
-    summary: 'Add a project to Orca by filesystem path',
+    summary: 'Add a floor to Orca by filesystem path',
     usage: 'orca repo add --path <path> [--kind git|folder] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'path', 'kind'],
     notes: [
@@ -43,19 +43,19 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['repo', 'hide'],
-    summary: "Hide a project from Orca's sidebar",
+    summary: "Hide a floor from Orca's sidebar",
     usage: 'orca repo hide --repo <selector> [--host <host>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'repo', 'host'],
     notes: [
       'Only the view changes: open terminals, agents, automations and scripts keep running, and repo list still lists the repo with hiddenAt set.',
       "Hiding applies to one host's copy; with --host, it picks which copy of a repo set up on several hosts.",
-      'On a paired Orca server the flag lives on that server, so it hides the project for everyone connected to it.'
+      'On a paired Orca server the flag lives on that server, so it hides the floor for everyone connected to it.'
     ],
     examples: ['orca repo hide --repo name:orca --json']
   },
   {
     path: ['repo', 'unhide'],
-    summary: "Show a hidden project in Orca's sidebar again",
+    summary: "Show a hidden floor in Orca's sidebar again",
     usage: 'orca repo unhide --repo <selector> [--host <host>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'repo', 'host'],
     notes: ["Shows one host's copy again; on a paired Orca server, for everyone connected to it."]

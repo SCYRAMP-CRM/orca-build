@@ -4,36 +4,36 @@ import type { RepoSlice } from './repo-state'
 import { createRepoCatalogActions } from './repo-catalog-actions'
 import { createRuntimeRepoCatalogActions } from './runtime-repo-catalog-actions'
 import { createAllHostRepoCatalogActions } from './all-host-repo-catalog-actions'
-import { createProjectGroupCatalogActions } from '../project-groups/project-group-catalog-actions'
+import { createFloorGroupCatalogActions } from '../project-groups/project-group-catalog-actions'
 import { createFolderWorkspaceCatalogActions } from '../folder-workspaces/folder-workspace-catalog-actions'
 import { createFolderPathStatusActions } from '../folder-workspaces/folder-path-status-actions'
 import { createNestedRepositoryActions } from '../project-groups/nested-repository-operations'
-import { createProjectGroupMutationActions } from '../project-groups/project-group-mutations'
-import { createProjectGroupBatchUpdateAction } from '../project-groups/project-group-batch-update'
+import { createFloorGroupMutationActions } from '../project-groups/project-group-mutations'
+import { createFloorGroupBatchUpdateAction } from '../project-groups/project-group-batch-update'
 import { createFolderWorkspaceMutationActions } from '../folder-workspaces/folder-workspace-mutations'
 import { createRepoAddActions } from './repo-add-actions'
-import { createProjectHostSetupActions } from '../projects/project-host-setup-actions'
+import { createFloorHostSetupActions } from '../projects/project-host-setup-actions'
 import { createRepoRemovalActions } from './repo-removal'
-import { createProjectUpdateActions } from '../projects/project-update'
+import { createFloorUpdateActions } from '../projects/project-update'
 import { createRepoUpdateActions } from './repo-update'
 import { createRepoOrderingActions } from './repo-ordering'
-import { fetchWslMovedProjects } from './wsl-moved-projects'
+import { fetchWslMovedFloors } from './wsl-moved-projects'
 import { seedReposFromHostCatalogSnapshots } from './host-repo-catalog-seed'
 
 export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, get) => {
   const repoCatalogActions = createRepoCatalogActions(set, get)
   const runtimeRepoCatalogActions = createRuntimeRepoCatalogActions(set, get)
   const allHostRepoCatalogActions = createAllHostRepoCatalogActions(set, get)
-  const projectGroupCatalogActions = createProjectGroupCatalogActions(set, get)
+  const floorGroupCatalogActions = createFloorGroupCatalogActions(set, get)
   const folderWorkspaceCatalogActions = createFolderWorkspaceCatalogActions(set, get)
   const folderPathStatusActions = createFolderPathStatusActions(set, get)
   const nestedRepositoryOperations = createNestedRepositoryActions(set, get)
-  const projectGroupMutations = createProjectGroupMutationActions(set, get)
+  const floorGroupMutations = createFloorGroupMutationActions(set, get)
   const folderWorkspaceMutations = createFolderWorkspaceMutationActions(set, get)
   const repoAddActions = createRepoAddActions(set, get)
-  const projectHostSetupActions = createProjectHostSetupActions(set, get)
+  const floorHostSetupActions = createFloorHostSetupActions(set, get)
   const repoRemoval = createRepoRemovalActions(set, get)
-  const projectUpdate = createProjectUpdateActions(set, get)
+  const floorUpdate = createFloorUpdateActions(set, get)
   const repoUpdate = createRepoUpdateActions(set, get)
   const repoOrdering = createRepoOrderingActions(set, get)
   return {
@@ -45,7 +45,7 @@ export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, 
     repoCatalogByHost: {},
     folderWorkspaceCatalogByHost: {},
     wslMovedProjects: [],
-    fetchWslMovedProjects: () => fetchWslMovedProjects(set, get),
+    fetchWslMovedProjects: () => fetchWslMovedFloors(set, get),
     seedReposFromHostCatalogSnapshots: () => seedReposFromHostCatalogSnapshots(set, get),
     folderWorkspacePathStatuses: {},
     floatingWorkspacePath: null,
@@ -59,8 +59,8 @@ export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, 
     fetchRuntimeEnvironmentRepos: runtimeRepoCatalogActions.fetchRuntimeEnvironmentRepos,
     fetchReposForAllHosts: allHostRepoCatalogActions.fetchReposForAllHosts,
     awaitLocalRepoCatalogSettlement: repoCatalogActions.awaitLocalRepoCatalogSettlement,
-    fetchProjectGroups: projectGroupCatalogActions.fetchProjectGroups,
-    fetchProjectGroupsForAllHosts: projectGroupCatalogActions.fetchProjectGroupsForAllHosts,
+    fetchProjectGroups: floorGroupCatalogActions.fetchProjectGroups,
+    fetchProjectGroupsForAllHosts: floorGroupCatalogActions.fetchProjectGroupsForAllHosts,
     fetchFolderWorkspaces: folderWorkspaceCatalogActions.fetchFolderWorkspaces,
     fetchFolderWorkspacesForAllHosts:
       folderWorkspaceCatalogActions.fetchFolderWorkspacesForAllHosts,
@@ -71,26 +71,26 @@ export const createRepoSlice: StateCreator<AppState, [], [], RepoSlice> = (set, 
     scanNestedRepos: nestedRepositoryOperations.scanNestedRepos,
     cancelNestedRepoScan: nestedRepositoryOperations.cancelNestedRepoScan,
     importNestedRepos: nestedRepositoryOperations.importNestedRepos,
-    createProjectGroup: projectGroupMutations.createProjectGroup,
+    createProjectGroup: floorGroupMutations.createProjectGroup,
     createFolderWorkspace: folderWorkspaceMutations.createFolderWorkspace,
     updateFolderWorkspace: folderWorkspaceMutations.updateFolderWorkspace,
     deleteFolderWorkspace: folderWorkspaceMutations.deleteFolderWorkspace,
-    updateProjectGroup: projectGroupMutations.updateProjectGroup,
-    updateProjectGroups: createProjectGroupBatchUpdateAction(set, get),
-    deleteProjectGroup: projectGroupMutations.deleteProjectGroup,
+    updateProjectGroup: floorGroupMutations.updateProjectGroup,
+    updateProjectGroups: createFloorGroupBatchUpdateAction(set, get),
+    deleteProjectGroup: floorGroupMutations.deleteProjectGroup,
     deleteProjectGroupWithContainedProjects:
-      projectGroupMutations.deleteProjectGroupWithContainedProjects,
-    moveProjectToGroup: projectGroupMutations.moveProjectToGroup,
+      floorGroupMutations.deleteProjectGroupWithContainedProjects,
+    moveProjectToGroup: floorGroupMutations.moveProjectToGroup,
     addRepoPath: repoAddActions.addRepoPath,
-    setupProjectExistingFolder: projectHostSetupActions.setupProjectExistingFolder,
-    createProjectHostSetup: projectHostSetupActions.createProjectHostSetup,
-    updateProjectHostSetup: projectHostSetupActions.updateProjectHostSetup,
-    deleteProjectHostSetup: projectHostSetupActions.deleteProjectHostSetup,
-    setupProjectClone: projectHostSetupActions.setupProjectClone,
+    setupProjectExistingFolder: floorHostSetupActions.setupProjectExistingFolder,
+    createProjectHostSetup: floorHostSetupActions.createProjectHostSetup,
+    updateProjectHostSetup: floorHostSetupActions.updateProjectHostSetup,
+    deleteProjectHostSetup: floorHostSetupActions.deleteProjectHostSetup,
+    setupProjectClone: floorHostSetupActions.setupProjectClone,
     addRepo: repoAddActions.addRepo,
     addNonGitFolder: repoAddActions.addNonGitFolder,
     removeProject: repoRemoval.removeProject,
-    updateProject: projectUpdate.updateProject,
+    updateProject: floorUpdate.updateProject,
     updateRepo: repoUpdate.updateRepo,
     setActiveRepo: repoOrdering.setActiveRepo,
     reorderRepos: repoOrdering.reorderRepos

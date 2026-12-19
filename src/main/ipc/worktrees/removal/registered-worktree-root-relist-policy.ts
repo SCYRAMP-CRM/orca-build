@@ -1,5 +1,5 @@
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import type { RegisteredWorktreeRootStore as RootStore } from './registered-worktree-root-store'
 import { getWorktreeMirrorDistroForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
 import type { RegisteredOwner } from './registered-worktree-root-owner'
@@ -23,7 +23,7 @@ export function findOwnersListedThroughAnotherGit(
   repos: ReadonlyMap<string, Repo>,
   owners: ReadonlyMap<string, RegisteredOwner>
 ): RegisteredOwner[] {
-  const runtimes = resolveLocalProjectRuntimesForRepos(store, [...repos.values()])
+  const runtimes = resolveLocalFloorRuntimesForRepos(store, [...repos.values()])
   return [...repos].flatMap(([key, repo]) => {
     const owner = owners.get(key)
     const runtime = runtimes.get(repo.id)

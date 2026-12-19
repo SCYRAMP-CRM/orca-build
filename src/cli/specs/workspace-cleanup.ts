@@ -12,7 +12,7 @@ export const WORKSPACE_CLEANUP_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
       HOST_NOTE,
-      'Removes nothing. Text output hides workspaces no rule watches (main workspaces, folder projects, projects with cleanup off); --json prints every row the host returned.'
+      'Removes nothing. Text output hides workspaces no rule watches (main workspaces, folder floors, floors with cleanup off); --json prints every row the host returned.'
     ],
     examples: ['orca workspace cleanup preview', 'orca workspace cleanup preview --json']
   },

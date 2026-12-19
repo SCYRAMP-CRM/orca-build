@@ -78,7 +78,7 @@ export function googleSetupBlockerText(blocker: GoogleSetupBlocker): string {
     case 'key-other-project':
       return translate(
         'bots.googleSetup.blocker.keyOtherProject',
-        'The saved key is for project {{keyProject}}, not {{project}}.',
+        'The saved key is for floor {{keyProject}}, not {{project}}.',
         { keyProject: blocker.keyProjectId, project: blocker.projectId }
       )
     case 'other-account':

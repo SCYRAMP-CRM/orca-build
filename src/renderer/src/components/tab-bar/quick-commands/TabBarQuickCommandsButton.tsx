@@ -36,7 +36,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
-import { terminalQuickCommandMatchesWorkspaceProject } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-project-scope'
+import { terminalQuickCommandMatchesWorkspaceFloor } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-project-scope'
 
 type TabBarQuickCommandsButtonProps = {
   worktreeId: string
@@ -85,7 +85,7 @@ export function TabBarQuickCommandsButton({
         globalList.push(entry)
       } else if (
         scope.type === 'repo' &&
-        terminalQuickCommandMatchesWorkspaceProject(command, {
+        terminalQuickCommandMatchesWorkspaceFloor(command, {
           commandHostId: entry.hostId,
           projectHostSetups: projectHostSetupProjection.setups,
           targetHostId: executionHostId,

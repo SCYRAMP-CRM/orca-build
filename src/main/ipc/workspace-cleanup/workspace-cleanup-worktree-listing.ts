@@ -32,8 +32,8 @@ import {
   type WorkspaceCleanupGitRoute
 } from './workspace-cleanup-git-route'
 import {
-  getLocalProjectWorktreeGitOptions,
-  type LocalProjectWorktreeGitOptions
+  getLocalFloorWorktreeGitOptions,
+  type LocalFloorWorktreeGitOptions
 } from '../../workspaces/execution-host/project-runtime-git-options'
 import type { Store } from '../../persistence/loading-store/store'
 import {
@@ -52,7 +52,7 @@ export async function listCleanupGitWorktrees(
 ): Promise<{
   route: WorkspaceCleanupGitRoute
   gitWorktrees: GitWorktreeInfo[]
-  localGitOptions?: LocalProjectWorktreeGitOptions
+  localGitOptions?: LocalFloorWorktreeGitOptions
 }> {
   const route = resolveWorkspaceCleanupRepoGitRoute(repo)
   if (repoIsFolder) {
@@ -61,7 +61,7 @@ export async function listCleanupGitWorktrees(
   if (route.kind === 'ssh') {
     return { route, gitWorktrees: [] }
   }
-  const localGitOptions = getLocalProjectWorktreeGitOptions(store, repo)
+  const localGitOptions = getLocalFloorWorktreeGitOptions(store, repo)
   return {
     route,
     localGitOptions,
@@ -132,7 +132,7 @@ export type DiscoveredLocalCleanupRepo = {
   route: Extract<WorkspaceCleanupGitRoute, { kind: 'local' }>
   mergedWorktrees: Worktree[]
   candidateWorktrees: Worktree[]
-  localGitOptions?: LocalProjectWorktreeGitOptions
+  localGitOptions?: LocalFloorWorktreeGitOptions
   targetWorktreeIds?: ReadonlySet<string>
 }
 

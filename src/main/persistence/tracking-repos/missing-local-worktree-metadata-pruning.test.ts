@@ -4,7 +4,7 @@ import {
   getDefaultWorkspaceSession
 } from '../../../shared/orca-profiles/constants'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
-import type { Project } from '../../../shared/project/project-types'
+import type { Floor } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { SshRemotePtyLease } from '../../../shared/remote-runtime/ssh/ssh-types'
 import '../../../shared/workspace/identity/workspace-scope'
@@ -178,7 +178,7 @@ describe('pruneSessionlessMissingLocalWorktreeMetadataForRepo', () => {
   it('fails closed when project runtime routing changes away and back during the scan', () => {
     const state = makeState()
     const worktreeId = `${REPO_ID}::/workspace/project-routing-race`
-    const project: Project = {
+    const floor: Floor = {
       id: 'project-1',
       displayName: 'project',
       badgeColor: '#000',
@@ -187,13 +187,13 @@ describe('pruneSessionlessMissingLocalWorktreeMetadataForRepo', () => {
       createdAt: 1,
       updatedAt: 1
     }
-    state.projects = [project]
+    state.projects = [floor]
     state.worktreeMeta[worktreeId] = makeMeta(worktreeId)
     const scan = capture(state)
-    project.localWindowsRuntimePreference = { kind: 'wsl', distro: 'Ubuntu' }
-    project.updatedAt += 1
-    project.localWindowsRuntimePreference = { kind: 'windows-host' }
-    project.updatedAt += 1
+    floor.localWindowsRuntimePreference = { kind: 'wsl', distro: 'Ubuntu' }
+    floor.updatedAt += 1
+    floor.localWindowsRuntimePreference = { kind: 'windows-host' }
+    floor.updatedAt += 1
 
     expect(pruneCaptured(state, scan, [worktreeId])).toEqual([])
     expect(state.worktreeMeta[worktreeId]).toBeDefined()

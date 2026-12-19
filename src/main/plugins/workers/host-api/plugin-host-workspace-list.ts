@@ -44,7 +44,7 @@ const repoRow = lazyZodSchema(() =>
   })
 )
 const repoListAnswer = lazyZodSchema(() => z.object({ repos: z.array(repoRow) }))
-const projectListAnswer = lazyZodSchema(() =>
+const floorListAnswer = lazyZodSchema(() =>
   z.object({
     repos: z.array(
       // A malformed `hiddenAt` reads as shown, as Orca's sidebar reads it, not as a failed list.
@@ -213,7 +213,7 @@ export async function listPluginWorkspaces(
     })
   })
   // Project-group folders have no repo row; their key is what selectors take.
-  const projectFolders = folderListAnswer.parse(folderList).folderWorkspaces.map((folder) =>
+  const floorFolders = folderListAnswer.parse(folderList).folderWorkspaces.map((folder) =>
     withStatus({
       id: folderWorkspaceKey(folder.id),
       kind: 'folder' as const,
@@ -226,14 +226,14 @@ export async function listPluginWorkspaces(
     })
   )
   const room = PLUGIN_WORKSPACE_LIST_LIMIT - worktreeRows.length
-  const candidates = [...worktreeRows, ...projectFolders.slice(0, room)]
+  const candidates = [...worktreeRows, ...floorFolders.slice(0, room)]
   const workspaces = candidates.filter(fitsBounds)
   return {
     workspaces,
     truncated:
       truncated === true ||
       (totalCount ?? worktrees.length) > worktreeRows.length ||
-      projectFolders.length > room ||
+      floorFolders.length > room ||
       workspaces.length < candidates.length,
     ...(statuses
       ? { statusTruncated: statuses.truncated && workspaces.some((row) => !('status' in row)) }
@@ -242,10 +242,10 @@ export async function listPluginWorkspaces(
 }
 
 /** `project.list`: the repositories and folders `repo.list` shows, which hides retired rows. */
-export async function listPluginProjects(
+export async function listPluginFloors(
   call: PluginRuntimeRpc
 ): Promise<PluginHostResult<'project.list'>> {
-  const { repos } = projectListAnswer.parse(await call('repo.list', {}))
+  const { repos } = floorListAnswer.parse(await call('repo.list', {}))
   const candidates = repos.slice(0, PLUGIN_PROJECT_LIST_LIMIT).map((repo) => ({
     id: repo.id,
     name: (repo.displayName ?? '').slice(0, LABEL_MAX),
@@ -254,9 +254,9 @@ export async function listPluginProjects(
     path: repo.path,
     hidden: isRepoHidden(repo)
   }))
-  const projects = candidates.filter((project) => project.id.length > 0 && fitsBounds(project))
+  const floors = candidates.filter((floor) => floor.id.length > 0 && fitsBounds(floor))
   return {
-    projects,
-    truncated: repos.length > PLUGIN_PROJECT_LIST_LIMIT || projects.length < candidates.length
+    projects: floors,
+    truncated: repos.length > PLUGIN_PROJECT_LIST_LIMIT || floors.length < candidates.length
   }
 }

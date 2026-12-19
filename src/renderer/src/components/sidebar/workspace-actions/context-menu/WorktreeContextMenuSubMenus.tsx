@@ -102,7 +102,7 @@ export function WorktreeLineageSubMenu({ model }: { model: WorktreeContextMenuMo
 }
 
 // Kept here as well as the project header: that header menu only renders when grouping by project.
-export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextMenuModel }) {
+export function WorktreeFloorGroupSubMenu({ model }: { model: WorktreeContextMenuModel }) {
   const t = useTranslate()
   const { repo, projectGroups, isDeleting } = model
   if (!repo) {
@@ -112,12 +112,12 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isDeleting}>
         <Folders className="size-3.5" />
-        {t('auto.components.sidebar.WorktreeContextMenu.projectGroupSubmenu', 'Project Group')}
+        {t('auto.components.sidebar.WorktreeContextMenu.projectGroupSubmenu', 'Floor Group')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <DropdownMenuItem onSelect={model.handleCreateGroupFromRepo} disabled={isDeleting}>
           <FolderPlus className="size-3.5" />
-          {t('auto.components.sidebar.WorktreeContextMenu.503ec0f8e6', 'New group from project')}
+          {t('auto.components.sidebar.WorktreeContextMenu.503ec0f8e6', 'New group from floor')}
         </DropdownMenuItem>
         {repo.projectGroupId ? (
           <DropdownMenuItem onSelect={model.handleRemoveProjectFromGroup} disabled={isDeleting}>

@@ -4,7 +4,7 @@ import type {
   WslDriveUncConversionBlocker,
   WslDriveUncConversionResult
 } from '../../../../shared/wsl-move/wsl-drive-unc-conversion-types'
-import { wslDriveProjectBlockerMessage } from './wsl-drive-project-copy'
+import { wslDriveFloorBlockerMessage } from './wsl-drive-project-copy'
 
 export function wslDriveUncConversionMessages(
   result: Exclude<WslDriveUncConversionResult, { outcome: 'restarting' }>,
@@ -17,14 +17,14 @@ export function wslDriveUncConversionMessages(
       return [
         translate(
           'wslDriveUnc.terminalsBusy',
-          'Some terminals in this project are busy. Let them finish or close them, then try again.'
+          'Some terminals in this floor are busy. Let them finish or close them, then try again.'
         )
       ]
     case 'pause-failed':
       return [
         translate(
           'wslDriveUnc.pauseFailed',
-          'Orca could not pause this project’s terminals, so nothing changed.'
+          'Orca could not pause this floor’s terminals, so nothing changed.'
         )
       ]
   }
@@ -35,15 +35,15 @@ function blockerMessage(blocker: WslDriveUncConversionBlocker, drivePath: string
     case 'conversion-pending':
       return translate(
         'wslDriveUnc.blocker.pending',
-        'Orca is already converting a project. It finishes when Orca restarts.'
+        'Orca is already converting a floor. It finishes when Orca restarts.'
       )
     case 'windows-git-missing':
-      return wslDriveProjectBlockerMessage(blocker)
+      return wslDriveFloorBlockerMessage(blocker)
     case 'wsl-authored-worktrees':
       // No Repair here: worktree repair only takes a repo opened at its drive path, not a UNC one.
       return translate(
         'wslDriveUnc.blocker.wslWorktrees',
-        'WSL Git created these workspaces, and Git for Windows cannot read them: {{paths}}. Remove them, or keep opening this project through WSL.',
+        'WSL Git created these workspaces, and Git for Windows cannot read them: {{paths}}. Remove them, or keep opening this floor through WSL.',
         { paths: blocker.paths.join(', ') }
       )
     case 'state-conflict':
@@ -57,25 +57,25 @@ function blockerMessage(blocker: WslDriveUncConversionBlocker, drivePath: string
       if (blocker.cause === 'project-split') {
         return translate(
           'wslDriveUnc.blocker.projectSplit',
-          'This project also holds a repository that isn’t converting, so nothing changed.'
+          'This floor also holds a repository that isn’t converting, so nothing changed.'
         )
       }
       return translate(
         'wslDriveUnc.blocker.state',
-        'Orca found saved state for this project it can’t convert safely, so nothing changed.'
+        'Orca found saved state for this floor it can’t convert safely, so nothing changed.'
       )
     case 'not-convertible':
       switch (blocker.reason) {
         case 'duplicate-windows-project':
           return translate(
             'wslDriveUnc.blocker.duplicate',
-            '{{drivePath}} is already a project in Orca.',
+            '{{drivePath}} is already a floor in Orca.',
             { drivePath }
           )
         case 'mixed-locations':
           return translate(
             'wslDriveUnc.blocker.mixed',
-            'Some of this project’s folders are inside WSL, not on a Windows drive.'
+            'Some of this floor’s folders are inside WSL, not on a Windows drive.'
           )
         case 'not-windows-drive-mount':
           return translate(
@@ -86,13 +86,13 @@ function blockerMessage(blocker: WslDriveUncConversionBlocker, drivePath: string
         case 'overlaps-refused-project':
           return translate(
             'wslDriveUnc.blocker.overlap',
-            'This project shares folders with a project Orca can’t convert, so they would split.'
+            'This floor shares folders with a floor Orca can’t convert, so they would split.'
           )
         case 'not-local':
         case 'not-in-scope':
           return translate(
             'wslDriveUnc.blocker.notConvertible',
-            'This project isn’t on a Windows drive on this computer.'
+            'This floor isn’t on a Windows drive on this computer.'
           )
       }
   }

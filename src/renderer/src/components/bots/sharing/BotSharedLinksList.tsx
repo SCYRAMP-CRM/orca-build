@@ -129,7 +129,7 @@ export function BotSharedLinksList(): React.JSX.Element {
   if (shares.length === 0) {
     return (
       <p className="rounded-md border border-border p-3 text-xs text-muted-foreground">
-        {t('bots.share.noLinks', 'No bot links. Share a bot from its settings.')}
+        {t('bots.share.noLinks', 'No agent links. Share an agent from its settings.')}
       </p>
     )
   }

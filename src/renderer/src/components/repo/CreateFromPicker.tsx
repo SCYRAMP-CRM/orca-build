@@ -100,21 +100,21 @@ export function CreateFromPicker({
   const effectiveDefault =
     repo?.worktreeBaseRef ?? probedDefaultBranchRef(defaultBaseRef, searchResults)
   const selectedValue = value || DEFAULT_VALUE
-  const projectDefaultLabel = t(
+  const floorDefaultLabel = t(
     'auto.components.automations.CreateFromPicker.ef6d762538',
-    'Project default'
+    'Floor default'
   )
   const defaultBranchLabel = effectiveDefault
     ? t('auto.components.automations.CreateFromPicker.e53d306056', '{{value0}} (default)', {
         value0: branchRefLabel(effectiveDefault)
       })
-    : projectDefaultLabel
+    : floorDefaultLabel
   const selectedLabel = (value ? branchRefLabel(value) : null) || defaultBranchLabel
   const compactLabel = value
     ? branchRefLabel(value)
     : effectiveDefault
       ? branchRefLabel(effectiveDefault)
-      : projectDefaultLabel
+      : floorDefaultLabel
   const { options: branchOptions, labels } = React.useMemo(
     () => createBranchOptions(effectiveDefault, searchResults, worktrees),
     [effectiveDefault, searchResults, worktrees]
@@ -343,7 +343,7 @@ export function CreateFromPicker({
                         selectedValue === DEFAULT_VALUE ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <FilePathCursorTooltip path={effectiveDefault ?? projectDefaultLabel}>
+                    <FilePathCursorTooltip path={effectiveDefault ?? floorDefaultLabel}>
                       <span className="min-w-0 truncate">{defaultBranchLabel}</span>
                     </FilePathCursorTooltip>
                   </CommandItem>

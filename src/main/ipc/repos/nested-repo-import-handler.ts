@@ -4,19 +4,19 @@ import { realpath } from 'node:fs/promises'
 import type { Store } from '../../persistence/loading-store/store'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RepositoryMetadataOwner } from '../../workspaces/catalog/imported-folder-project-link'
-import type { ProjectGroupImportResult } from '../../../shared/project/groups/project-group-types'
+import type { FloorGroupImportResult } from '../../../shared/project/groups/project-group-types'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../shared/repository/appearance/repo-badge-color'
-import { getNextProjectGroupOrder } from '../../../shared/project/groups/project-groups'
+import { getNextFloorGroupOrder } from '../../../shared/project/groups/project-groups'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { awaitWindowsHostGitEnvironmentReady } from '../../git/command-runner/host-routing/windows-host-git-environment'
 import { inspectGitRepoAccessAsync } from '../../git/repositories/discovery/repo-detection'
 import { getRepoName } from '../../git/repositories/repository-name'
 import {
-  createNestedProjectGroupResolver,
+  createNestedFloorGroupResolver,
   resolveNestedRepoSelection
 } from '../../project-groups/nested-repo-import'
 import { createNestedRepoImportTargetResolver } from '../../project-groups/nested-repo-import-target'
-import { importNestedAsMultiRepoProject } from '../../project-groups/nested-multi-repo-project-import'
+import { importNestedAsMultiRepoFloor } from '../../project-groups/nested-multi-repo-project-import'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
@@ -26,7 +26,7 @@ import { prepareLocalWorktreeRootForRepo } from '../../workspaces/creation/workt
 import { invalidateAuthorizedRootsCache } from '../worktrees/removal/registered-worktree-roots-cache'
 import { emitRepoAdded } from './repo-added-telemetry'
 import { notifyReposChanged } from './repos-changed-notification'
-import { ProjectGroupImportNestedArgs, parseProjectGroupIpcArgs } from './repo-ipc-arg-schemas'
+import { FloorGroupImportNestedArgs, parseFloorGroupIpcArgs } from './repo-ipc-arg-schemas'
 import { getCompletedNestedRepoScan, scanNestedReposForIpc } from './nested-repo-scan-ipc'
 
 function sanitizeNestedRepoImportError(context: string, error: unknown): string {
@@ -42,9 +42,9 @@ export function registerNestedRepoImportHandler(
 ): void {
   ipc.handle(
     'projectGroups:importNested',
-    async (_event, rawArgs: unknown): Promise<ProjectGroupImportResult> => {
-      const args = parseProjectGroupIpcArgs(
-        ProjectGroupImportNestedArgs,
+    async (_event, rawArgs: unknown): Promise<FloorGroupImportResult> => {
+      const args = parseFloorGroupIpcArgs(
+        FloorGroupImportNestedArgs,
         rawArgs,
         'invalid_project_group_import_nested_args'
       )
@@ -59,7 +59,7 @@ export function registerNestedRepoImportHandler(
         }))
       const selection = resolveNestedRepoSelection({ scan, projectPaths: requestedPaths })
       if (args.mode === 'project') {
-        const { result, addedRepos } = await importNestedAsMultiRepoProject({
+        const { result, addedRepos } = await importNestedAsMultiRepoFloor({
           store,
           parentPath: scan.selectedPath,
           projectName: args.groupName ?? '',
@@ -75,7 +75,7 @@ export function registerNestedRepoImportHandler(
         notifyReposChanged(mainWindow)
         return result
       }
-      const groupResolver = createNestedProjectGroupResolver({
+      const groupResolver = createNestedFloorGroupResolver({
         parentPath: scan.selectedPath,
         groupName: args.groupName ?? '',
         mode: args.mode,
@@ -87,7 +87,7 @@ export function registerNestedRepoImportHandler(
         renameGroup: (groupId, name) => store.updateProjectGroup(groupId, { name }),
         reparentGroups: (moves) => store.setProjectGroupParents(moves)
       })
-      const results: ProjectGroupImportResult['projects'] = selection.rejectedPaths.map(
+      const results: FloorGroupImportResult['projects'] = selection.rejectedPaths.map(
         (repoPath) => ({
           path: repoPath,
           status: 'failed',
@@ -95,7 +95,7 @@ export function registerNestedRepoImportHandler(
           error: 'Repository was not found in the nested repo scan result'
         })
       )
-      const importedProjectIdsByRepoPath = new Map<string, string>()
+      const importedFloorIdsByRepoPath = new Map<string, string>()
       const importTargetResolver = createNestedRepoImportTargetResolver()
 
       const acceptedRepos: Repo[] = []
@@ -134,12 +134,11 @@ export function registerNestedRepoImportHandler(
             : await realpath(importRepoPath)
                 .then(normalizeRuntimePathForComparison)
                 .catch(() => null)
-          const alreadyImportedProjectId =
-            importedProjectIdsByRepoPath.get(normalizedImportRepoPath)
-          if (alreadyImportedProjectId) {
+          const alreadyImportedFloorId = importedFloorIdsByRepoPath.get(normalizedImportRepoPath)
+          if (alreadyImportedFloorId) {
             results.push({
               path: repoPath,
-              projectId: alreadyImportedProjectId,
+              projectId: alreadyImportedFloorId,
               status: 'already-known'
             })
             continue
@@ -159,7 +158,7 @@ export function registerNestedRepoImportHandler(
             if (group && existing.projectGroupId !== group.id) {
               store.moveProjectToGroup(existing, group.id)
             }
-            importedProjectIdsByRepoPath.set(normalizedImportRepoPath, existing.id)
+            importedFloorIdsByRepoPath.set(normalizedImportRepoPath, existing.id)
             results.push({ path: repoPath, projectId: existing.id, status: 'already-known' })
             continue
           }
@@ -181,14 +180,14 @@ export function registerNestedRepoImportHandler(
             ...(group
               ? {
                   projectGroupId: group.id,
-                  projectGroupOrder: getNextProjectGroupOrder(store.getRepos(), group.id)
+                  projectGroupOrder: getNextFloorGroupOrder(store.getRepos(), group.id)
                 }
               : {})
           }
           store.addRepo(repo)
           acceptedRepos.push(repo)
           await prepareLocalWorktreeRootForRepo(store, repo)
-          importedProjectIdsByRepoPath.set(normalizedImportRepoPath, repo.id)
+          importedFloorIdsByRepoPath.set(normalizedImportRepoPath, repo.id)
           results.push({ path: repoPath, projectId: repo.id, status: 'imported' })
           emitRepoAdded('folder_picker', false, true)
         } catch (error) {

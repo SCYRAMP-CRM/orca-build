@@ -12,7 +12,7 @@ export function getUnresolvedSmartGitHubSubmitMessage(
     const repository = isDefaultGitHubHost(intent.host) ? slug : `${intent.host}/${slug}`
     return translate(
       'auto.hooks.useComposerState.githubLinkUnresolvedForProject',
-      'Could not load {{repository}}#{{number}}. Check that it exists, that you can access it, and that it belongs to the origin or upstream repository of the selected project.',
+      'Could not load {{repository}}#{{number}}. Check that it exists, that you can access it, and that it belongs to the origin or upstream repository of the selected floor.',
       { repository, number: intent.number }
     )
   }

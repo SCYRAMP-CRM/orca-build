@@ -12,9 +12,9 @@ import { openDirectory } from '../../../../shared/open-directory'
 import { withRepositoryGitCause } from '../../repository-git-cause'
 import { isRegenerableEntry, isRegenerablePath } from './regenerable-local-paths'
 import {
-  dropProjectOutputPaths,
-  isProjectFileEntry,
-  isProjectOutputDirectoryName
+  dropFloorOutputPaths,
+  isFloorFileEntry,
+  isFloorOutputDirectoryName
 } from './msbuild-project-output'
 
 // --directory collapses wholly ignored directories (node_modules/) into one row.
@@ -76,7 +76,7 @@ export async function readWorktreeAtRiskLocalFiles(args: {
     signal.addEventListener('abort', () => resolve('unknown'), { once: true })
   })
   const listedPaths = await Promise.race([
-    dropProjectOutputPaths(args.worktreePath, listing.paths, signal),
+    dropFloorOutputPaths(args.worktreePath, listing.paths, signal),
     deadline
   ])
   if (listedPaths === 'unknown') {
@@ -198,9 +198,9 @@ async function readDirectoryVerdict(
   budget: ComparisonBudget
 ): Promise<EntryVerdict> {
   try {
-    let hasProjectFile = false
+    let hasFloorFile = false
     // Held until the listing ends, since the project file may come after them.
-    const projectOutputNames: string[] = []
+    const floorOutputNames: string[] = []
     // Streamed so a huge directory costs at most the entry budget (Windows lists it in full).
     for await (const child of await openDirectory(worktreeDirectory)) {
       if (isRegenerableEntry(child.name, child.isDirectory())) {
@@ -209,11 +209,11 @@ async function readDirectoryVerdict(
         }
         continue
       }
-      if (child.isDirectory() && isProjectOutputDirectoryName(child.name)) {
-        projectOutputNames.push(child.name)
+      if (child.isDirectory() && isFloorOutputDirectoryName(child.name)) {
+        floorOutputNames.push(child.name)
         continue
       }
-      hasProjectFile ||= await isProjectFileEntry(worktreeDirectory, child)
+      hasFloorFile ||= await isFloorFileEntry(worktreeDirectory, child)
       const verdict = await readEntryVerdict(
         join(worktreeDirectory, child.name),
         join(mainDirectory, child.name),
@@ -224,8 +224,8 @@ async function readDirectoryVerdict(
       }
     }
     // Build output beside a project file is regenerable; without one it is compared like any entry.
-    for (const name of projectOutputNames) {
-      if (hasProjectFile) {
+    for (const name of floorOutputNames) {
+      if (hasFloorFile) {
         if (!spendBudgetEntry(budget)) {
           return 'unknown'
         }

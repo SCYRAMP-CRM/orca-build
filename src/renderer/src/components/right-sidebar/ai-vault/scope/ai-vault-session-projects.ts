@@ -9,7 +9,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import type { ProjectHostSetupProjection } from '../../../../../../shared/project/host-setup/project-host-setup-projection'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
-import type { ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
@@ -124,9 +124,9 @@ export function buildAiVaultSessionProjectById(
 }
 
 function buildSetupByRepoId(
-  setups: readonly ProjectHostSetup[]
-): ReadonlyMap<string, ProjectHostSetup> {
-  const setupByRepoId = new Map<string, ProjectHostSetup>()
+  setups: readonly FloorHostSetup[]
+): ReadonlyMap<string, FloorHostSetup> {
+  const setupByRepoId = new Map<string, FloorHostSetup>()
   for (const setup of setups) {
     if (setup.repoId && !setupByRepoId.has(setup.repoId)) {
       setupByRepoId.set(setup.repoId, setup)
@@ -169,7 +169,7 @@ function buildProjectCandidates(
   worktrees: readonly Worktree[],
   projection: ProjectHostSetupProjection,
   repoById: ReadonlyMap<string, Repo>,
-  setupByRepoId: ReadonlyMap<string, ProjectHostSetup>
+  setupByRepoId: ReadonlyMap<string, FloorHostSetup>
 ): SessionProjectCandidate[] {
   const candidates: SessionProjectCandidate[] = []
   const setupRepoIds = new Set<string>()

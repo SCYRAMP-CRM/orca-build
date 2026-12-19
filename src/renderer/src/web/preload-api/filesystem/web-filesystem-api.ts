@@ -30,7 +30,7 @@ import {
 } from '../workspaces/web-runtime-worktree-catalog'
 import { noopUnsubscribe } from '../web-storage'
 import { IS_LOCAL_WEB_PREVIEW } from '../../web-local-preview'
-import { listWebPreviewProjectDirectory } from '../workspaces/web-preview-projects'
+import { listWebPreviewFloorDirectory } from '../workspaces/web-preview-projects'
 import {
   abortWebAgentSessionAttachmentUpload,
   onWebAgentSessionAttachmentUploadProgress,
@@ -60,7 +60,7 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     },
     readDir: async ({ dirPath }) => {
       if (IS_LOCAL_WEB_PREVIEW) {
-        return listWebPreviewProjectDirectory(dirPath)
+        return listWebPreviewFloorDirectory(dirPath)
       }
       const file = await resolveRuntimeFilePath(dirPath)
       return callRuntimeResult<DirEntry[]>('files.readDir', {

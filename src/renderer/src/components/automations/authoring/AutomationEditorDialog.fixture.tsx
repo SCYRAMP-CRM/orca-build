@@ -120,7 +120,7 @@ export const narrowLongName = editorFixture(360, {
 export const wide = editorFixture(1112)
 
 /** Its project was removed: Edit opens with empty project and workspace pickers to choose new ones. */
-export const projectRemoved = editorFixture(1112, {
+export const floorRemoved = editorFixture(1112, {
   ...DRAFT,
   projectId: 'removed-repo',
   workspaceMode: 'existing',
@@ -128,7 +128,7 @@ export const projectRemoved = editorFixture(1112, {
 })
 
 /** The same automation after choosing another project and workspace. */
-export const projectRetargeted = editorFixture(
+export const floorRetargeted = editorFixture(
   1112,
   { ...DRAFT, workspaceMode: 'existing', workspaceId: WORKTREE.id },
   [WORKTREE]

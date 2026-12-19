@@ -145,7 +145,7 @@ function getHostModelCapabilityLabel(capability: string): string {
     case PROJECT_HOST_SETUP_RUNTIME_CAPABILITY:
       return translate(
         'auto.components.settings.RuntimeEnvironmentsPane.hostModelCapabilityProjectSetup',
-        'project setup'
+        'floor setup'
       )
     case TASK_SOURCE_CONTEXT_RUNTIME_CAPABILITY:
       return translate(

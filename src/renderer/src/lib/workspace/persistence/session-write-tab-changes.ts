@@ -89,7 +89,7 @@ function changedOutsideTitle(
 
 export function createTerminalSessionTabsProjection() {
   return createWorktreeTabBucketProjection<TerminalTab, TerminalTab>({
-    projectTab: (tab) => tab,
+    floorTab: (tab) => tab,
     isSameProjectedTab: (prev, next) =>
       prev === next ||
       (!changedOutsideTitle(prev, next, ['title', 'pendingActivationSpawn', 'recovery']) &&
@@ -99,7 +99,7 @@ export function createTerminalSessionTabsProjection() {
 
 export function createUnifiedSessionTabsProjection() {
   return createWorktreeTabBucketProjection<UnifiedTab, UnifiedTab>({
-    projectTab: (tab) => tab,
+    floorTab: (tab) => tab,
     isSameProjectedTab: (prev, next) =>
       prev === next ||
       (!changedOutsideTitle(prev, next, ['label']) &&

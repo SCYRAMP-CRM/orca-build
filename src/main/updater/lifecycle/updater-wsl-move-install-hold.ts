@@ -14,7 +14,7 @@ export function wslMoveInstallHold(): { lifecycleEvent: string; message: string 
       lifecycleEvent: 'quit_and_install_held_for_wsl_move',
       message: translateMain(
         'updates.wslMoveInstallHeld',
-        'A project is moving to its WSL host. Install the update once the move finishes.'
+        'A floor is moving to its WSL host. Install the update once the move finishes.'
       )
     }
   }
@@ -23,7 +23,7 @@ export function wslMoveInstallHold(): { lifecycleEvent: string; message: string 
       lifecycleEvent: 'quit_and_install_held_for_wsl_move_undo',
       message: translateMain(
         'updates.wslMoveUndoInstallHeld',
-        'A project is coming back from its WSL host. Install the update once that finishes.'
+        'A floor is coming back from its WSL host. Install the update once that finishes.'
       )
     }
   }

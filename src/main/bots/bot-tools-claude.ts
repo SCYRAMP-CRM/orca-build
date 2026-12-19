@@ -66,14 +66,14 @@ export async function claudeOwnServerNames(
   cwd: string
 ): Promise<string[]> {
   // The account file holds both the user servers and the folder's local ones: one read serves both.
-  const [config, project] = await Promise.all([
+  const [config, floor] = await Promise.all([
     claudeAccountConfigFile(configDir).then(readJson),
     readJson(join(cwd, '.mcp.json'))
   ])
   return [
     ...Object.keys(record(config.mcpServers)),
     ...Object.keys(claudeMirrorIn(config, cwd)),
-    ...Object.keys(record(project.mcpServers))
+    ...Object.keys(record(floor.mcpServers))
   ]
 }
 

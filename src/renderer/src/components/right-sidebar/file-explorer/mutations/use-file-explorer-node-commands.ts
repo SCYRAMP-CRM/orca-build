@@ -5,8 +5,8 @@ import { useAppStore } from '@/store/index'
 import { createNewTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-create'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import {
-  buildAddProjectFromFolderModalData,
-  canShowAddAsProjectAction
+  buildAddFloorFromFolderModalData,
+  canShowAddAsFloorAction
 } from '../navigation/file-explorer-add-project-action'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
 import type { FileExplorerSelectionMode } from '../selection/file-explorer-selection'
@@ -52,7 +52,7 @@ type UseFileExplorerNodeCommandsResult = {
   handleRowClick: (node: TreeNode, event: React.MouseEvent<HTMLButtonElement>) => void
   handleCollapseFolderSubtree: (node: TreeNode) => void
   handleFindInFolder: (node: TreeNode) => void
-  handleAddFolderAsProject: (node: TreeNode) => void
+  handleAddFolderAsFloor: (node: TreeNode) => void
   handleOpenInTerminal: (node: TreeNode) => void
 }
 
@@ -154,14 +154,14 @@ export function useFileExplorerNodeCommands({
     [activeWorktreeId, showRightSidebarSearch, worktreePath]
   )
 
-  const handleAddFolderAsProject = useCallback(
+  const handleAddFolderAsFloor = useCallback(
     (node: TreeNode) => {
-      if (!activeRepo || !canShowAddAsProjectAction(node, activeRepo)) {
+      if (!activeRepo || !canShowAddAsFloorAction(node, activeRepo)) {
         return
       }
       openModal(
         'confirm-add-project-from-folder',
-        buildAddProjectFromFolderModalData(node, activeRepo)
+        buildAddFloorFromFolderModalData(node, activeRepo)
       )
     },
     [activeRepo, openModal]
@@ -183,7 +183,7 @@ export function useFileExplorerNodeCommands({
     handleRowClick,
     handleCollapseFolderSubtree,
     handleFindInFolder,
-    handleAddFolderAsProject,
+    handleAddFolderAsFloor,
     handleOpenInTerminal
   }
 }

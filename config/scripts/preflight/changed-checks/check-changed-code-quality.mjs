@@ -540,6 +540,16 @@ function isSuppressedDiagnostic(diagnostic, root) {
 }
 
 function runOxlintScan(root, scan, files) {
+  // Windows counts UTF-16 units for the complete command line. Reserve room
+  // for the executable, flags, and quoting. Preserve every file and diagnostic.
+  const units = files.reduce((n, file) => n + 2 * file.length + 3, 0)
+  if (process.platform === 'win32' && files.length > 1 && units > 24_000) {
+    const split = Math.floor(files.length / 2)
+    return [
+      ...runOxlintScan(root, scan, files.slice(0, split)),
+      ...runOxlintScan(root, scan, files.slice(split))
+    ]
+  }
   const { command, prefixArgs } = resolveOxlintInvocation(root)
   const result = spawnSync(command, [...prefixArgs, ...scan.args, '--format', 'json', ...files], {
     cwd: root,

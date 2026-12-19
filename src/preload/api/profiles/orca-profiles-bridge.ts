@@ -6,7 +6,7 @@ import {
   type OrcaCloudSignInProgress,
   type OrcaProfileListResult,
   type SwitchOrcaProfileResult,
-  type TransferOrcaProfileProjectResult
+  type TransferOrcaProfileFloorResult
 } from '../../../shared/orca-profiles/orca-profiles'
 import { prepareAndInvokeAppRestart } from '../../renderer/restart/renderer-restart-wiring'
 import { awaitBeforeUnloadCheckpoint } from '../../renderer/renderer-runtime'
@@ -38,7 +38,7 @@ export const orcaProfilesApi = {
       (result) => result.status !== 'already-active'
     ),
   transferProject: async (args) => {
-    const invoke = (): Promise<TransferOrcaProfileProjectResult> =>
+    const invoke = (): Promise<TransferOrcaProfileFloorResult> =>
       ipcRenderer.invoke('orcaProfiles:transferProject', args)
     if (args.mode !== 'move') {
       return invoke()

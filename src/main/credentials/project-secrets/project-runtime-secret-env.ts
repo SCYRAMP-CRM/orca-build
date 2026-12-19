@@ -1,4 +1,4 @@
-import type { ProjectSecretDeclaration } from '../../../shared/project/project-config-types'
+import type { FloorSecretDeclaration } from '../../../shared/project/project-config-types'
 
 const RESERVED_SECRET_ENV_EXACT = new Set([
   'PATH',
@@ -32,7 +32,7 @@ const RESERVED_SECRET_ENV_EXACT = new Set([
 
 const RESERVED_SECRET_ENV_PREFIXES = ['ORCA_', 'LD_', 'DYLD_', 'ELECTRON_', 'NPM_CONFIG_']
 
-export function isAllowedProjectSecretEnvName(name: string): boolean {
+export function isAllowedFloorSecretEnvName(name: string): boolean {
   const upper = name.trim().toUpperCase()
   if (!upper || RESERVED_SECRET_ENV_EXACT.has(upper)) {
     return false
@@ -41,18 +41,18 @@ export function isAllowedProjectSecretEnvName(name: string): boolean {
 }
 
 export function mergeSecretDeclarations(
-  projectDeclarations: readonly ProjectSecretDeclaration[] | undefined,
-  yamlDeclarations: readonly ProjectSecretDeclaration[] | undefined
-): ProjectSecretDeclaration[] {
-  const byName = new Map<string, ProjectSecretDeclaration>()
+  floorDeclarations: readonly FloorSecretDeclaration[] | undefined,
+  yamlDeclarations: readonly FloorSecretDeclaration[] | undefined
+): FloorSecretDeclaration[] {
+  const byName = new Map<string, FloorSecretDeclaration>()
   for (const decl of yamlDeclarations ?? []) {
-    if (!isAllowedProjectSecretEnvName(decl.name)) {
+    if (!isAllowedFloorSecretEnvName(decl.name)) {
       continue
     }
     byName.set(decl.name, decl)
   }
-  for (const decl of projectDeclarations ?? []) {
-    if (!isAllowedProjectSecretEnvName(decl.name)) {
+  for (const decl of floorDeclarations ?? []) {
+    if (!isAllowedFloorSecretEnvName(decl.name)) {
       continue
     }
     const existing = byName.get(decl.name)

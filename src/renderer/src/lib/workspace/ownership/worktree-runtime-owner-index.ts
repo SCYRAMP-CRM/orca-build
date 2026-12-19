@@ -5,7 +5,7 @@ import {
 
 import './repo-owner-index'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import {
   parseExecutionHostId,
@@ -18,7 +18,7 @@ type FolderWorkspaceOwnerRecord = Pick<
   FolderWorkspace,
   'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments'
 >
-type ProjectGroupOwnerRecord = Pick<ProjectGroup, 'id' | 'connectionId' | 'executionHostId'>
+type FloorGroupOwnerRecord = Pick<FloorGroup, 'id' | 'connectionId' | 'executionHostId'>
 
 type WorktreeOwnerIndex = {
   locationsById: ReadonlyMap<string, ResolvedWorktreeOwnerEntry | ResolvedWorktreeOwnerEntry[]>
@@ -40,9 +40,9 @@ const folderWorkspaceOwnerIndexCache = new WeakMap<
   readonly FolderWorkspaceOwnerRecord[],
   ReadonlyMap<string, IndexedFolderWorkspaceOwnerResolution>
 >()
-const projectGroupOwnerIndexCache = new WeakMap<
-  readonly ProjectGroupOwnerRecord[],
-  ReadonlyMap<string, IndexedProjectGroupOwnerResolution>
+const floorGroupOwnerIndexCache = new WeakMap<
+  readonly FloorGroupOwnerRecord[],
+  ReadonlyMap<string, IndexedFloorGroupOwnerResolution>
 >()
 const detectedWorktreeIndexCache = new WeakMap<
   Record<string, DetectedWorktreeListing>,
@@ -56,8 +56,8 @@ type IndexedFolderWorkspaceOwnerResolution =
   | { kind: 'missing' }
   | { kind: 'ambiguous' }
 
-type IndexedProjectGroupOwnerResolution =
-  | { kind: 'resolved'; owner: ProjectGroupOwnerRecord }
+type IndexedFloorGroupOwnerResolution =
+  | { kind: 'resolved'; owner: FloorGroupOwnerRecord }
   | { kind: 'missing' }
   | { kind: 'ambiguous' }
 
@@ -271,20 +271,20 @@ export function resolveIndexedFolderWorkspaceOwner(
 }
 
 /** An unqualified lookup keeps a twin (same id on two hosts) distinct from a missing row. */
-export function resolveIndexedProjectGroupOwner(
-  projectGroups: readonly ProjectGroupOwnerRecord[] | undefined,
-  projectGroupId: string,
+export function resolveIndexedFloorGroupOwner(
+  floorGroups: readonly FloorGroupOwnerRecord[] | undefined,
+  floorGroupId: string,
   executionHostId?: ExecutionHostId
-): IndexedProjectGroupOwnerResolution {
-  if (!projectGroups) {
+): IndexedFloorGroupOwnerResolution {
+  if (!floorGroups) {
     return { kind: 'missing' }
   }
-  let index = projectGroupOwnerIndexCache.get(projectGroups)
+  let index = floorGroupOwnerIndexCache.get(floorGroups)
   if (!index) {
-    index = buildCatalogOwnerIndex(projectGroups)
-    projectGroupOwnerIndexCache.set(projectGroups, index)
+    index = buildCatalogOwnerIndex(floorGroups)
+    floorGroupOwnerIndexCache.set(floorGroups, index)
   }
-  return index.get(catalogOwnerKey(projectGroupId, executionHostId)) ?? { kind: 'missing' }
+  return index.get(catalogOwnerKey(floorGroupId, executionHostId)) ?? { kind: 'missing' }
 }
 
 export function findIndexedFolderWorkspaceOwner<T extends FolderWorkspaceOwnerRecord>(
@@ -301,12 +301,12 @@ export function findIndexedFolderWorkspaceOwner<T extends FolderWorkspaceOwnerRe
   return resolution.kind === 'resolved' ? (resolution.owner as T) : null
 }
 
-export function findIndexedProjectGroupOwner<T extends ProjectGroupOwnerRecord>(
-  projectGroups: readonly T[] | undefined,
-  projectGroupId: string,
+export function findIndexedFloorGroupOwner<T extends FloorGroupOwnerRecord>(
+  floorGroups: readonly T[] | undefined,
+  floorGroupId: string,
   executionHostId?: ExecutionHostId
 ): T | null {
-  const resolution = resolveIndexedProjectGroupOwner(projectGroups, projectGroupId, executionHostId)
+  const resolution = resolveIndexedFloorGroupOwner(floorGroups, floorGroupId, executionHostId)
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the index is built from and cached on this exact array, so its owner is one of the caller's T rows.
   return resolution.kind === 'resolved' ? (resolution.owner as T) : null
 }

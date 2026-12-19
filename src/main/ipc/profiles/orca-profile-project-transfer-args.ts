@@ -1,6 +1,6 @@
-import type { TransferOrcaProfileProjectArgs } from '../../../shared/orca-profiles/orca-profiles'
+import type { TransferOrcaProfileFloorArgs } from '../../../shared/orca-profiles/orca-profiles'
 
-export function transferProjectArgsFromUnknown(args: unknown): TransferOrcaProfileProjectArgs {
+export function transferFloorArgsFromUnknown(args: unknown): TransferOrcaProfileFloorArgs {
   if (
     typeof args !== 'object' ||
     args === null ||

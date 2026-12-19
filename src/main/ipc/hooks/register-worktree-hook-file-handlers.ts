@@ -1,4 +1,4 @@
-import { getLocalProjectWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
+import { getLocalFloorWorktreeGitOptions } from '../../workspaces/execution-host/project-runtime-git-options'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import {
   getRepoDialableSshTargetId,
@@ -50,7 +50,7 @@ export function registerWorktreeHookFileHandlers(
       // Settings renders read this; only a launch (`wakeWslDistro`) may start a stopped distro.
       const result = await readIssueCommandUnlessWslStopped(repo.path, {
         wakeWslDistro: args.wakeWslDistro,
-        gitOptions: () => getLocalProjectWorktreeGitOptions(store, repo)
+        gitOptions: () => getLocalFloorWorktreeGitOptions(store, repo)
       })
       if (result.refusedWslDistro) {
         // The Settings editor re-reads on this signal instead of staying read-only (#35778's pattern).
@@ -77,7 +77,7 @@ export function registerWorktreeHookFileHandlers(
       await writeIssueCommandUnlessWslStopped(
         repo.path,
         args.content,
-        () => getLocalProjectWorktreeGitOptions(store, repo),
+        () => getLocalFloorWorktreeGitOptions(store, repo),
         { wakeWslDistro: args.wakeWslDistro }
       )
     }

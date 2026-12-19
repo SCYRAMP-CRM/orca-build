@@ -131,7 +131,7 @@ describe('Windows reserved device names in automatic image loads', () => {
 })
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: authorization reads only these Store members.
-const shareProjectStore = {
+const shareFloorStore = {
   getRepos: () => [
     {
       id: 'repo',
@@ -177,7 +177,7 @@ describe('automatic image loads on a network share', () => {
         resolveLocalFileRequestPath(
           target,
           { kind: 'document-resource', documentPath: '\\\\backup\\notes\\todo.md' },
-          shareProjectStore
+          shareFloorStore
         )
       ).rejects.toThrow('Access denied')
       expect(fsCalls).toEqual([])
@@ -267,7 +267,7 @@ describe('user-named files on network shares vs WSL and registered shares', () =
       resolveLocalFileRequestPath(
         '\\\\server\\share\\repo\\src\\index.ts',
         { kind: 'user-file' },
-        shareProjectStore
+        shareFloorStore
       )
     ).resolves.toBe('\\\\server\\share\\repo\\src\\index.ts')
   })

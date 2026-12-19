@@ -161,15 +161,15 @@ export function automationCreateHostStableKey(hostId: string | null | undefined)
 }
 
 /** Validate new projects against the destination authority’s repo table and fail closed on misses (repo_not_found). Stored rows use the more permissive automationAuthorityPartitionContext because their mirrors may lag. */
-export function automationCreateProjectMismatch(
+export function automationCreateFloorMismatch(
   tables: AutomationAuthorityRepoTables,
   destination: AutomationCreateDestination,
-  projectId: string
+  floorId: string
 ): boolean {
   const table = tables.get(automationAuthorityCatalogKey(destination.authority))
   const selector = destination.destination.selector
   const connectionId = table
-    ? repoConnectionIdIn(table, selector.kind === 'ssh' ? selector.targetId : null)(projectId)
+    ? repoConnectionIdIn(table, selector.kind === 'ssh' ? selector.targetId : null)(floorId)
     : undefined
   if (connectionId === undefined) {
     return true
@@ -181,19 +181,19 @@ export function automationCreateProjectMismatch(
  * The projects a destination can hold, filtered by the rule submit already
  * enforces, so the form cannot offer a pairing its own check will refuse.
  */
-export function automationCreateEligibleProjects<
-  TProject extends Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
+export function automationCreateEligibleFloors<
+  TFloor extends Pick<Repo, 'id' | 'connectionId' | 'executionHostId'>
 >(
   tables: AutomationAuthorityRepoTables,
   destination: AutomationCreateDestination,
-  projects: readonly TProject[]
-): TProject[] {
+  floors: readonly TFloor[]
+): TFloor[] {
   const selector = destination.destination.selector
   const connectionId = selector.kind === 'ssh' ? selector.targetId : null
-  return projects.filter(
-    (project) =>
-      getRepoSshConnectionId(project) === connectionId &&
-      !automationCreateProjectMismatch(tables, destination, project.id)
+  return floors.filter(
+    (floor) =>
+      getRepoSshConnectionId(floor) === connectionId &&
+      !automationCreateFloorMismatch(tables, destination, floor.id)
   )
 }
 

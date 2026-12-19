@@ -43,7 +43,7 @@ function DefaultBotPicker({
     <ConnectorDefaultBotPicker
       bots={onLinear}
       defaultBotId={workspace.defaultBotId}
-      ariaLabel={t('bots.linear.account.defaultBot', 'Default bot for my requests')}
+      ariaLabel={t('bots.linear.account.defaultBot', 'Default agent for my requests')}
       onChoose={choose}
     />
   )
@@ -89,7 +89,7 @@ export function LinearAccountSettings({
         hostName
           ? t(
               'bots.linear.account.descriptionOnHost',
-              'The Linear user {{host}}’s bots act as and are owned by. {{host}} keeps its sign-in.',
+              'The Linear user {{host}}’s agents act as and are owned by. {{host}} keeps its sign-in.',
               { host: hostName }
             )
           : t(
@@ -164,7 +164,7 @@ export function LinearAccountSettings({
             )
           : t(
               'bots.linear.account.linkHelp',
-              'To link your Linear account, or move it here from another Orca account, connect Linear from a bot’s Connectors.'
+              'To link your Linear account, or move it here from another Orca account, connect Linear from an agent’s Connectors.'
             )}
       </p>
     </section>

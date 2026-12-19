@@ -77,7 +77,7 @@ function parseInstall(value: unknown): ClaudePluginInstall | null {
   }
 }
 
-function isProjectInstallApplicable(
+function isFloorInstallApplicable(
   install: ClaudePluginInstall,
   cwd: string,
   pathApi: SkillDiscoveryPathApi
@@ -117,8 +117,7 @@ function selectActiveInstall(
       .filter((install): install is ClaudePluginInstall => install !== null)
       .filter(
         (install) =>
-          pathApi.isAbsolute(install.installPath) &&
-          isProjectInstallApplicable(install, cwd, pathApi)
+          pathApi.isAbsolute(install.installPath) && isFloorInstallApplicable(install, cwd, pathApi)
       )
       .sort(
         (a, b) =>

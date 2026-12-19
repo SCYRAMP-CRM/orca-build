@@ -7,10 +7,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { WslHostWindowsDriveRefusal } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
-import type {
-  AddProjectMenuAction,
-  AddRepoDialogEntryRequest
-} from '../dialog/add-repo-dialog-types'
+import type { AddFloorMenuAction, AddRepoDialogEntryRequest } from '../dialog/add-repo-dialog-types'
 import { pickWslHostFolder } from '../host-selection/add-repo-wsl-host-folder-picker'
 
 let nextEntryRequestId = 1
@@ -19,12 +16,12 @@ export function allocateEntryRequestId(): number {
   return nextEntryRequestId++
 }
 
-export async function launchAddProjectMenuAction({
+export async function launchAddFloorMenuAction({
   action,
   hostId,
   onOpenEntryRequest
 }: {
-  action: AddProjectMenuAction
+  action: AddFloorMenuAction
   hostId: ExecutionHostId | null
   onOpenEntryRequest: (request: AddRepoDialogEntryRequest) => void
 }): Promise<void> {

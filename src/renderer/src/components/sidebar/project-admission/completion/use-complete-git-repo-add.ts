@@ -7,11 +7,11 @@ import {
   shouldTrackAddRepoExistingWorkspacesDetected
 } from '../dialog/add-repo-existing-workspaces-telemetry'
 import { compareWorktreeDisplayName } from '../../../../../../shared/worktree/display-name-order'
-import { finishProjectAddWithDefaultCheckout } from './project-added-default-checkout'
+import { finishFloorAddWithDefaultCheckout } from './project-added-default-checkout'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
-export type GitRepoAddOutcome = { importedProjectGroupId?: string }
+export type GitRepoAddOutcome = { importedFloorGroupId?: string }
 
 export type CompleteGitRepoAdd = (
   repoId: string,
@@ -23,12 +23,12 @@ export type CompleteGitRepoAdd = (
 type CompleteGitRepoAddOptions = {
   closeModal: () => void
   /** Hosted Add Project keeps the composer open and selects the project after normal telemetry. */
-  finishProjectAdd?: CompleteGitRepoAdd
+  finishFloorAdd?: CompleteGitRepoAdd
 }
 
 export function useCompleteGitRepoAdd({
   closeModal,
-  finishProjectAdd
+  finishFloorAdd
 }: CompleteGitRepoAddOptions): CompleteGitRepoAdd {
   const detectedTelemetryTrackedRef = useRef<Set<string>>(new Set())
 
@@ -63,17 +63,17 @@ export function useCompleteGitRepoAdd({
         detectedTelemetryTrackedRef.current.add(repoId)
         track('add_repo_existing_workspaces_detected', existingWorkspaceTelemetry)
       }
-      if (finishProjectAdd) {
-        await finishProjectAdd(repoId, source, executionHostId, outcome)
+      if (finishFloorAdd) {
+        await finishFloorAdd(repoId, source, executionHostId, outcome)
         return
       }
-      await finishProjectAddWithDefaultCheckout({
+      await finishFloorAddWithDefaultCheckout({
         repoId,
         source,
         executionHostId,
         closeModal
       })
     },
-    [closeModal, finishProjectAdd]
+    [closeModal, finishFloorAdd]
   )
 }

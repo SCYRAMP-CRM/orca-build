@@ -17,12 +17,12 @@ import {
 } from './wsl-move-copy'
 import { wslMoveRefusalRepairable, wslMoveScopeRefusalReason } from './wsl-move-scope-refusal-copy'
 import { WslMoveNotMovingList, type WslMoveNotMovingLine } from './WslMoveNotMovingList'
-import type { WslMoveCounts, WslMoveProjectRow } from './wsl-move-scope-rows'
+import type { WslMoveCounts, WslMoveFloorRow } from './wsl-move-scope-rows'
 import { WslMoveBlockerList, type WslMoveBlockerView } from './WslMoveBlockerList'
 
 export type WslMovePreviewBodyProps = {
   distro: string
-  rows: WslMoveProjectRow[]
+  rows: WslMoveFloorRow[]
   selected: readonly WslMoveRowRef[]
   /** From the selection's preview; null until it is ready. */
   counts: WslMoveCounts | null
@@ -46,7 +46,7 @@ const isSelected = (selected: readonly WslMoveRowRef[], row: WslMoveRowRef): boo
 function countsLine(counts: WslMoveCounts, t: Translate = translate): string {
   return t(
     'wslMove.preview.counts',
-    'Projects: {{projects}} · Workspaces: {{workspaces}} · Terminals: {{terminals}} · Chats: {{chats}}',
+    'Floors: {{projects}} · Workspaces: {{workspaces}} · Terminals: {{terminals}} · Chats: {{chats}}',
     { ...counts }
   )
 }
@@ -61,7 +61,7 @@ export function WslMovePreviewBody(props: WslMovePreviewBodyProps): React.JSX.El
         <p data-testid="wsl-move-why">
           {t(
             'wslMove.preview.whyHost',
-            'Work then runs inside Linux, next to your files, so terminals, Git and file changes are faster and more reliable. Your projects don’t change.'
+            'Work then runs inside Linux, next to your files, so terminals, Git and file changes are faster and more reliable. Your floors don’t change.'
           )}
         </p>
         <p className="text-muted-foreground">
@@ -79,7 +79,7 @@ export function WslMovePreviewBody(props: WslMovePreviewBodyProps): React.JSX.El
         {rows.length > 0 ? (
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-muted-foreground">
-              {t('wslMove.preview.projects', 'Projects in {{distro}}', { distro })}
+              {t('wslMove.preview.projects', 'Floors in {{distro}}', { distro })}
             </div>
             <ul className="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border scrollbar-sleek">
               {rows.map((row) => {
@@ -112,7 +112,7 @@ export function WslMovePreviewBody(props: WslMovePreviewBodyProps): React.JSX.El
         {preview === null && selected.length > 0 ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <LoadingSpinner className="size-3.5" />
-            {t('wslMove.preview.checking', 'Checking the selected projects…')}
+            {t('wslMove.preview.checking', 'Checking the selected floors…')}
           </div>
         ) : null}
         {preview?.outcome === 'refused' ? (
@@ -148,8 +148,8 @@ export function WslMovePreviewBody(props: WslMovePreviewBodyProps): React.JSX.El
         </Button>
         <Button type="button" disabled={!ready} onClick={props.onStart}>
           {selected.length === 1
-            ? t('wslMove.preview.moveOne', 'Move 1 project')
-            : t('wslMove.preview.moveMany', 'Move {{n}} projects', {
+            ? t('wslMove.preview.moveOne', 'Move 1 floor')
+            : t('wslMove.preview.moveMany', 'Move {{n}} floors', {
                 n: selected.length
               })}
         </Button>

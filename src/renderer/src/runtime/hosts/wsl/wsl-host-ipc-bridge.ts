@@ -63,7 +63,7 @@ export function registerWslHostIpcBridge(unsubs: (() => void)[]): void {
     const state = useAppStore.getState()
     state.setWslHostServerFiles(serverFiles)
     state.setWslHostsAcceptNewWork(acceptsNewWork !== false)
-    state.setWslMoveAutoMovesBridgeProjects(autoMovesBridgeProjects === true)
+    state.setWslMoveAutoMovesBridgeFloors(autoMovesBridgeProjects === true)
     state.setWslBridgeOffline(bridgeOffline === true)
   }
   // A preload from before the capability call leaves it unknown, which the UI treats as present.

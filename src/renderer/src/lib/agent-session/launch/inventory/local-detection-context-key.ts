@@ -5,7 +5,7 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { getLocalAgentPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
-import { getCachedLocalProjectRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
+import { getCachedLocalFloorRuntimeWslContext } from '@/runtime/hosts/preflight/local-preflight-context-cache'
 import {
   isCompleteAgentInventoryKey,
   localAgentInventoryContextKey
@@ -21,7 +21,7 @@ const contextKeyMemo = new Map<string, MemoEntry>()
 const nonHostContextMemo = new WeakMap<AppState['localDetectedAgentIdsByContext'], boolean>()
 
 function contextInputs(state: AppState): readonly unknown[] {
-  const wsl = getCachedLocalProjectRuntimeWslContext()
+  const wsl = getCachedLocalFloorRuntimeWslContext()
   return [
     state.activeRepoId,
     state.activeWorktreeId,

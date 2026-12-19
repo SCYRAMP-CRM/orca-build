@@ -1,5 +1,5 @@
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { indexHiddenFloors } from '../../../../../../shared/project/catalog/hidden-projects'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
@@ -133,8 +133,8 @@ export function useVisibleSidebarWorktrees(args: {
     worktreeIdsWithStructuredChat
   })
 
-  const hiddenProjects = useMemo(
-    () => indexHiddenProjects(repos, defaultHostId),
+  const hiddenFloors = useMemo(
+    () => indexHiddenFloors(repos, defaultHostId),
     [repos, defaultHostId]
   )
   const preserveLineageParentOrder = sortBy === 'manual'
@@ -163,7 +163,7 @@ export function useVisibleSidebarWorktrees(args: {
           pairedDeviceIdsByEnvironment,
           alwaysShowDefaultBranchWorkspace,
           repoMap,
-          hiddenProjects,
+          hiddenProjects: hiddenFloors,
           workspaceHostScope,
           visibleWorkspaceHostIds,
           defaultHostId,
@@ -197,7 +197,7 @@ export function useVisibleSidebarWorktrees(args: {
       visibleWorkspaceHostIds,
       defaultHostId,
       repoMap,
-      hiddenProjects,
+      hiddenFloors,
       tabsByWorktree,
       ptyIdsByTabId,
       browserTabsByWorktree,

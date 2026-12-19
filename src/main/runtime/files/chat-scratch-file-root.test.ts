@@ -9,7 +9,7 @@ import { resolveRuntimeAuthorizedPath } from './chat-scratch-file-root'
 
 let base: string
 let home: string
-let project: string
+let floor: string
 
 function storeWithFloatingCwd(cwd: string, trusted: string[]): RuntimeStore {
   const settings = {
@@ -31,11 +31,11 @@ beforeEach(async () => {
   invalidateAuthorizedRootsCache()
   base = await realpath(await mkdtemp(join(tmpdir(), 'orca-runtime-floating-root-')))
   home = join(base, 'home')
-  project = join(base, 'project')
+  floor = join(base, 'project')
   await mkdir(home)
-  await mkdir(project)
+  await mkdir(floor)
   await writeFile(join(home, 'secret.txt'), 'x')
-  await writeFile(join(project, 'index.html'), 'x')
+  await writeFile(join(floor, 'index.html'), 'x')
   installFakeAppEnvironment({
     getPath: (name) => (name === 'home' ? home : join(base, 'user-data'))
   })
@@ -47,9 +47,9 @@ afterEach(async () => {
 
 describe('runtime file authorization for the floating workspace', () => {
   it('authorizes files in a trusted floating cwd', async () => {
-    const store = storeWithFloatingCwd(project, [project])
-    await expect(resolveRuntimeAuthorizedPath(join(project, 'index.html'), store)).resolves.toBe(
-      join(project, 'index.html')
+    const store = storeWithFloatingCwd(floor, [floor])
+    await expect(resolveRuntimeAuthorizedPath(join(floor, 'index.html'), store)).resolves.toBe(
+      join(floor, 'index.html')
     )
   })
 
@@ -66,7 +66,7 @@ describe('runtime file authorization for the floating workspace', () => {
 
   it('does not authorize an untrusted floating cwd or the home default', async () => {
     await expect(
-      resolveRuntimeAuthorizedPath(join(project, 'index.html'), storeWithFloatingCwd(project, []))
+      resolveRuntimeAuthorizedPath(join(floor, 'index.html'), storeWithFloatingCwd(floor, []))
     ).rejects.toThrow(/outside allowed directories/)
     for (const cwd of ['', '~']) {
       await expect(
@@ -118,10 +118,10 @@ describe('runtime file authorization for the floating workspace', () => {
 
   it('does not follow a trusted cwd that was replaced by a link elsewhere', async () => {
     const elsewhere = join(base, 'elsewhere')
-    await rename(project, elsewhere)
-    await symlink(elsewhere, project, process.platform === 'win32' ? 'junction' : 'dir')
-    const store = storeWithFloatingCwd(project, [project])
-    await expect(resolveRuntimeAuthorizedPath(join(project, 'index.html'), store)).rejects.toThrow(
+    await rename(floor, elsewhere)
+    await symlink(elsewhere, floor, process.platform === 'win32' ? 'junction' : 'dir')
+    const store = storeWithFloatingCwd(floor, [floor])
+    await expect(resolveRuntimeAuthorizedPath(join(floor, 'index.html'), store)).rejects.toThrow(
       /outside allowed directories/
     )
   })

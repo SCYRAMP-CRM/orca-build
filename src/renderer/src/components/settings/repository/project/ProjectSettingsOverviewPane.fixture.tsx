@@ -1,11 +1,11 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
-import type { Project, ProjectHostSetup } from '../../../../../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { SettingsHeader } from '../../navigation/SettingsHeader'
 import { SettingsSection } from '../../section-layout/SettingsSection'
-import type { SettingsProjectTreeNode } from '../../navigation/settings-project-tree'
-import type { SettingsProjectNavSection } from '../../navigation/SettingsProjectNavRow'
-import { ProjectSettingsOverviewPane } from './ProjectSettingsOverviewPane'
+import type { SettingsFloorTreeNode } from '../../navigation/settings-project-tree'
+import type { SettingsFloorNavSection } from '../../navigation/SettingsProjectNavRow'
+import { FloorSettingsOverviewPane } from './ProjectSettingsOverviewPane'
 
 const repos: Repo[] = [
   {
@@ -60,7 +60,7 @@ const repos: Repo[] = [
   }
 ]
 
-function makeSetup(repo: Repo): ProjectHostSetup {
+function makeSetup(repo: Repo): FloorHostSetup {
   return {
     id: `setup-${repo.id}`,
     projectId: `proj-${repo.id}`,
@@ -76,7 +76,7 @@ function makeSetup(repo: Repo): ProjectHostSetup {
   }
 }
 
-function makeProject(repo: Repo, members?: Project['members']): Project {
+function makeFloor(repo: Repo, members?: Floor['members']): Floor {
   return {
     id: `proj-${repo.id}`,
     displayName: repo.displayName,
@@ -90,27 +90,27 @@ function makeProject(repo: Repo, members?: Project['members']): Project {
   }
 }
 
-const projects: Project[] = [
-  makeProject(repos[0]),
-  makeProject(repos[1]),
-  makeProject(repos[2]),
-  makeProject(repos[3], [
+const floors: Floor[] = [
+  makeFloor(repos[0]),
+  makeFloor(repos[1]),
+  makeFloor(repos[2]),
+  makeFloor(repos[3], [
     { id: 'm1', displayName: 'acme-api', kind: 'git', repoId: 'api-local' },
     { id: 'm2', displayName: 'acme-shared', kind: 'git', repoId: 'api-local' },
     { id: 'm3', displayName: 'docs', kind: 'folder', repoId: 'api-local' }
   ]),
-  makeProject(repos[5])
+  makeFloor(repos[5])
 ]
 
-const projectByRepoId = new Map<string, Project>([
-  ['orca', projects[0]],
-  ['design-system', projects[1]],
-  ['notes', projects[2]],
-  ['api-local', projects[3]],
-  ['web-app', projects[4]]
+const floorByRepoId = new Map<string, Floor>([
+  ['orca', floors[0]],
+  ['design-system', floors[1]],
+  ['notes', floors[2]],
+  ['api-local', floors[3]],
+  ['web-app', floors[4]]
 ])
 
-const repoSections: SettingsProjectNavSection[] = [
+const repoSections: SettingsFloorNavSection[] = [
   {
     id: 'repo-orca',
     title: 'Orca',
@@ -118,7 +118,7 @@ const repoSections: SettingsProjectNavSection[] = [
     badgeColor: repos[0].badgeColor,
     project: {
       selectionKey: 'proj-orca',
-      project: projects[0],
+      project: floors[0],
       representativeRepoId: 'orca',
       setups: [makeSetup(repos[0])]
     }
@@ -130,7 +130,7 @@ const repoSections: SettingsProjectNavSection[] = [
     badgeColor: repos[1].badgeColor,
     project: {
       selectionKey: 'proj-design-system',
-      project: projects[1],
+      project: floors[1],
       representativeRepoId: 'design-system',
       setups: [makeSetup(repos[1])]
     }
@@ -142,7 +142,7 @@ const repoSections: SettingsProjectNavSection[] = [
     badgeColor: repos[2].badgeColor,
     project: {
       selectionKey: 'proj-notes',
-      project: projects[2],
+      project: floors[2],
       representativeRepoId: 'notes',
       setups: [makeSetup(repos[2])]
     }
@@ -154,7 +154,7 @@ const repoSections: SettingsProjectNavSection[] = [
     badgeColor: repos[3].badgeColor,
     project: {
       selectionKey: 'proj-api-local',
-      project: projects[3],
+      project: floors[3],
       representativeRepoId: 'api-local',
       setups: [makeSetup(repos[3]), makeSetup(repos[4])]
     }
@@ -166,14 +166,14 @@ const repoSections: SettingsProjectNavSection[] = [
     badgeColor: repos[5].badgeColor,
     project: {
       selectionKey: 'proj-web-app',
-      project: projects[4],
+      project: floors[4],
       representativeRepoId: 'web-app',
       setups: [makeSetup(repos[5])]
     }
   }
 ]
 
-const projectTree: SettingsProjectTreeNode[] = [
+const floorTree: SettingsFloorTreeNode[] = [
   { kind: 'repo', section: repoSections[0], depth: 0 },
   { kind: 'repo', section: repoSections[1], depth: 0 },
   { kind: 'repo', section: repoSections[2], depth: 0 },
@@ -217,11 +217,11 @@ export const populated = defineFixture({
           description="Choose a project to configure its repositories, secrets, hooks, and workspace defaults."
           forceVisible
         >
-          <ProjectSettingsOverviewPane
-            projectTree={projectTree}
+          <FloorSettingsOverviewPane
+            projectTree={floorTree}
             repoSections={repoSections}
             repos={repos}
-            projectByRepoId={projectByRepoId}
+            projectByRepoId={floorByRepoId}
             onSelectSection={() => {}}
           />
         </SettingsSection>
@@ -230,7 +230,7 @@ export const populated = defineFixture({
   )
 })
 
-export const projectBreadcrumb = defineFixture({
+export const floorBreadcrumb = defineFixture({
   width: 820,
   render: () => (
     <div className="settings-view-shell bg-background">

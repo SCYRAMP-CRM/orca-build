@@ -22,7 +22,7 @@ vi.mock('./wsl-drive-unc-conversion-handlers', () => ({
   registerWslDriveUncConversionHandlers: () => undefined
 }))
 vi.mock('../../wsl/filesystem/wsl-drive-project-worktree-repair', () => ({
-  repairWslDriveProjectWorktrees: state.repair
+  repairWslDriveFloorWorktrees: state.repair
 }))
 // This session's classifier named N: another machine's share, which the saved answers keep as null.
 vi.mock('../../wsl/filesystem/drive-letter-kinds', () => ({
@@ -34,7 +34,7 @@ vi.mock('../../wsl/filesystem/wsl-mapped-drive-verification', () => ({
   noWslForMappedDrives: () => state.noWsl
 }))
 
-import { registerWslDriveProjectHandlers } from './wsl-drive-project-handlers'
+import { registerWslDriveFloorHandlers } from './wsl-drive-project-handlers'
 import { seedWslMappedDriveAnswers } from '../../wsl/filesystem/wsl-mapped-drive-last-known'
 
 const store = { getSettings: () => ({}), getProjects: () => [], getRepos: () => [] }
@@ -51,7 +51,7 @@ describe('the Windows-drive Repair IPC gate', () => {
     state.repair.mockClear()
     Object.defineProperty(process, 'platform', { value: 'win32' })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration reads only these store methods
-    registerWslDriveProjectHandlers(store as never, {} as never)
+    registerWslDriveFloorHandlers(store as never, {} as never)
   })
   afterAll(() => Object.defineProperty(process, 'platform', { value: platform }))
 
@@ -78,7 +78,7 @@ describe('the mapped-drives IPC', () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
     seedWslMappedDriveAnswers([{ letter: 'N', share: null, at: 1, lookup: 'read' }])
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration reads only these store methods
-    registerWslDriveProjectHandlers(store as never, {} as never)
+    registerWslDriveFloorHandlers(store as never, {} as never)
     const answers = await state.handlers.get('wslDriveProject:mappedDrives')!({}, ['N'])
     expect(answers).toEqual([{ letter: 'N', share: '\\\\nas\\projects' }])
   })
@@ -87,7 +87,7 @@ describe('the mapped-drives IPC', () => {
   it('runs no classifier for an unanswered letter on a machine without WSL', async () => {
     Object.defineProperty(process, 'platform', { value: 'win32' })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registration reads only these store methods
-    registerWslDriveProjectHandlers(store as never, {} as never)
+    registerWslDriveFloorHandlers(store as never, {} as never)
     const ask = () => state.handlers.get('wslDriveProject:mappedDrives')!({}, ['D'])
     state.classify.mockClear()
     state.noWsl = true

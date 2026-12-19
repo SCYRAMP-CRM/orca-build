@@ -2,14 +2,14 @@ import {
   buildWorkspaceRunContext,
   type WorkspaceRunContext
 } from '../../../../../shared/work-items/task-source-context'
-import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
 export function buildAutomationRunContextForRepo(args: {
   repoId: string
   repos: readonly Repo[]
-  projectHostSetups: readonly ProjectHostSetup[]
+  projectHostSetups: readonly FloorHostSetup[]
 }): WorkspaceRunContext | null {
   const matchingRepos = args.repos.filter((candidate) => candidate.id === args.repoId)
   if (matchingRepos.length !== 1) {

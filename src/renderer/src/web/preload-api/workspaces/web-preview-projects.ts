@@ -14,12 +14,12 @@ import { translate } from '@/i18n/i18n'
 const PROJECTS_DIRECTORY = 'orca-preview-projects'
 const PROJECTS_KEY = 'orca.web.previewProjects.v1'
 
-function listProjects(): Repo[] {
+function listFloors(): Repo[] {
   const { repos } = readJson<{ repos: Repo[] }>(PROJECTS_KEY, { repos: [] })
   return Array.isArray(repos) ? repos : []
 }
 
-function saveProjects(repos: Repo[]): void {
+function saveFloors(repos: Repo[]): void {
   writeJson(PROJECTS_KEY, { repos })
 }
 
@@ -28,15 +28,15 @@ async function projectsDirectory(): Promise<FileSystemDirectoryHandle> {
   return storage.getDirectoryHandle(PROJECTS_DIRECTORY, { create: true })
 }
 
-function withProjectCatalogLock<T>(action: () => Promise<T>): Promise<T> {
+function withFloorCatalogLock<T>(action: () => Promise<T>): Promise<T> {
   return navigator.locks.request(PROJECTS_KEY, action)
 }
 
-export const webPreviewProjectsApi: Pick<
+export const webPreviewFloorsApi: Pick<
   RepositoryApi,
   'list' | 'create' | 'getDefaultCreateProjectParent' | 'removeForHost' | 'onChanged'
 > = {
-  list: async () => listProjects(),
+  list: async () => listFloors(),
   getDefaultCreateProjectParent: async () => WEB_PREVIEW_PROJECTS_PATH,
   create: async ({ name, kind, parentPath }) => {
     const displayName = name.trim()
@@ -55,12 +55,12 @@ export const webPreviewProjectsApi: Pick<
       return {
         error: translate(
           'auto.web.previewProject.folderOnly',
-          'The browser preview creates folder projects in this browser.'
+          'The browser preview creates folder floors in this browser.'
         )
       }
     }
-    return withProjectCatalogLock(async () => {
-      const repos = listProjects()
+    return withFloorCatalogLock(async () => {
+      const repos = listFloors()
       const existing = repos.find((repo) => repo.displayName === displayName)
       if (existing) {
         return { repo: existing }
@@ -79,7 +79,7 @@ export const webPreviewProjectsApi: Pick<
       const directory = await projectsDirectory()
       await directory.getDirectoryHandle(id, { create: true })
       try {
-        saveProjects([...repos, repo])
+        saveFloors([...repos, repo])
       } catch (error) {
         await directory.removeEntry(id).catch(() => {})
         throw error
@@ -91,8 +91,8 @@ export const webPreviewProjectsApi: Pick<
     if (hostId !== LOCAL_EXECUTION_HOST_ID) {
       throw new Error('The browser preview can only remove its own projects.')
     }
-    await withProjectCatalogLock(async () => {
-      saveProjects(listProjects().filter((repo) => repo.id !== repoId))
+    await withFloorCatalogLock(async () => {
+      saveFloors(listFloors().filter((repo) => repo.id !== repoId))
     })
   },
   onChanged: (callback) => {
@@ -106,8 +106,8 @@ export const webPreviewProjectsApi: Pick<
   }
 }
 
-export function listWebPreviewProjectWorktrees(repoId: string): DetectedWorktreeListResult {
-  const repo = listProjects().find((entry) => entry.id === repoId)
+export function listWebPreviewFloorWorktrees(repoId: string): DetectedWorktreeListResult {
+  const repo = listFloors().find((entry) => entry.id === repoId)
   return {
     repoId,
     repoKind: 'folder',
@@ -145,8 +145,8 @@ export function listWebPreviewProjectWorktrees(repoId: string): DetectedWorktree
   }
 }
 
-export async function listWebPreviewProjectDirectory(path: string): Promise<DirEntry[]> {
-  const repo = listProjects().find((entry) => entry.path === path)
+export async function listWebPreviewFloorDirectory(path: string): Promise<DirEntry[]> {
+  const repo = listFloors().find((entry) => entry.path === path)
   if (!repo) {
     throw new Error('Browser project folder not found.')
   }

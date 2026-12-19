@@ -1,7 +1,7 @@
 import { projectHostSetupProjectionFromRepos } from '../../../../../shared/project/host-setup/project-host-setup-projection'
-import type { ProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
-import type { Project, ProjectHostSetup } from '../../../../../shared/project/project-types'
+import type { FloorGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { Floor, FloorHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { isClipboardTextByteLengthOverLimit } from '../../../../../shared/clipboard/clipboard-text'
 import type { ExecutionHostRegistryEntry } from '../../../../../shared/execution-host/execution-host-registry-entry'
@@ -16,21 +16,21 @@ import {
   isCheckoutScopedProjectSetup
 } from '../../../../../shared/sidebar-list/sections/project-section-grouping'
 import {
-  getDuplicateProjectDetailsById,
-  type ProjectSetupDirectory
+  getDuplicateFloorDetailsById,
+  type FloorSetupDirectory
 } from './new-workspace-duplicate-project-details'
 
 export const NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX = 'project-group:'
 const NEW_WORKSPACE_PROJECT_CHECKOUT_OPTION_PREFIX = 'project-checkout:'
 
 /** One of several same-host checkouts of a project; the sidebar shows each as its own section. */
-export type NewWorkspaceProjectCheckout = {
+export type NewWorkspaceFloorCheckout = {
   projectHostSetupId: string
   hostId: ExecutionHostId
   repoId: string
 }
 
-export type NewWorkspaceProjectOption =
+export type NewWorkspaceFloorOption =
   | {
       kind: 'project'
       id: string
@@ -39,7 +39,7 @@ export type NewWorkspaceProjectOption =
       badgeColor: string
       repo?: Repo
       detail: string
-      checkout?: NewWorkspaceProjectCheckout
+      checkout?: NewWorkspaceFloorCheckout
     }
   | {
       kind: 'project-group'
@@ -54,32 +54,32 @@ export type NewWorkspaceProjectOption =
 
 export const NEW_WORKSPACE_PROJECT_OPTION_QUERY_MAX_BYTES = 2 * 1024
 
-export function isNewWorkspaceProjectOptionQueryTooLarge(
+export function isNewWorkspaceFloorOptionQueryTooLarge(
   query: string,
   maxBytes = NEW_WORKSPACE_PROJECT_OPTION_QUERY_MAX_BYTES
 ): boolean {
   return isClipboardTextByteLengthOverLimit(query, maxBytes)
 }
 
-type BuildNewWorkspaceProjectOptionsInput = {
-  projects: readonly Project[]
-  projectHostSetups: readonly ProjectHostSetup[]
+type BuildNewWorkspaceFloorOptionsInput = {
+  projects: readonly Floor[]
+  projectHostSetups: readonly FloorHostSetup[]
   eligibleRepos: readonly Repo[]
   hosts?: readonly Pick<ExecutionHostRegistryEntry, 'id' | 'label'>[]
-  groupingSettings?: ProjectGroupingSettings
+  groupingSettings?: FloorGroupingSettings
 }
 
-export type BuildNewWorkspaceCreateTargetOptionsInput = BuildNewWorkspaceProjectOptionsInput & {
-  projectGroups: readonly ProjectGroup[]
+export type BuildNewWorkspaceCreateTargetOptionsInput = BuildNewWorkspaceFloorOptionsInput & {
+  projectGroups: readonly FloorGroup[]
 }
 
-function getProjectModel({
+function getFloorModel({
   projects,
   projectHostSetups,
   eligibleRepos
-}: BuildNewWorkspaceProjectOptionsInput): {
-  projects: readonly Project[]
-  projectHostSetups: readonly ProjectHostSetup[]
+}: BuildNewWorkspaceFloorOptionsInput): {
+  projects: readonly Floor[]
+  projectHostSetups: readonly FloorHostSetup[]
 } {
   if (projects.length > 0 || projectHostSetups.length > 0) {
     return { projects, projectHostSetups }
@@ -91,21 +91,21 @@ function getProjectModel({
   }
 }
 
-function getProjectDetail(project: Project, readySetupCount: number): string {
-  if (project.providerIdentity) {
-    return `${project.providerIdentity.owner}/${project.providerIdentity.repo}`
+function getFloorDetail(floor: Floor, readySetupCount: number): string {
+  if (floor.providerIdentity) {
+    return `${floor.providerIdentity.owner}/${floor.providerIdentity.repo}`
   }
   if (readySetupCount > 1) {
     return `${readySetupCount} hosts configured`
   }
-  return 'Project'
+  return 'Floor'
 }
 
-export function buildNewWorkspaceProjectOptions(
-  input: BuildNewWorkspaceProjectOptionsInput
-): NewWorkspaceProjectOption[] {
+export function buildNewWorkspaceFloorOptions(
+  input: BuildNewWorkspaceFloorOptionsInput
+): NewWorkspaceFloorOption[] {
   const { eligibleRepos } = input
-  const { projects, projectHostSetups } = getProjectModel(input)
+  const { projects, projectHostSetups } = getFloorModel(input)
   const eligibleRepoById = new Map(eligibleRepos.map((repo) => [repo.id, repo]))
   const hostLabelById = new Map((input.hosts ?? []).map((host) => [host.id, host.label]))
   const liveHostIds = input.hosts ? new Set(input.hosts.map((host) => host.id)) : null
@@ -114,10 +114,10 @@ export function buildNewWorkspaceProjectOptions(
     projectHostSetups,
     groupingSettings: input.groupingSettings
   })
-  const readySetupCountsByProjectId = new Map<string, number>()
-  const representativeRepoByProjectId = new Map<string, Repo>()
-  const setupDirectoriesByProjectId = new Map<string, ProjectSetupDirectory[]>()
-  const checkoutSetups: ProjectHostSetup[] = []
+  const readySetupCountsByFloorId = new Map<string, number>()
+  const representativeRepoByFloorId = new Map<string, Repo>()
+  const setupDirectoriesByFloorId = new Map<string, FloorSetupDirectory[]>()
+  const checkoutSetups: FloorHostSetup[] = []
 
   for (const setup of projectHostSetups) {
     const eligibleRepo = eligibleRepoById.get(setup.repoId)
@@ -133,50 +133,50 @@ export function buildNewWorkspaceProjectOptions(
       checkoutSetups.push(setup)
       continue
     }
-    readySetupCountsByProjectId.set(
+    readySetupCountsByFloorId.set(
       setup.projectId,
-      (readySetupCountsByProjectId.get(setup.projectId) ?? 0) + 1
+      (readySetupCountsByFloorId.get(setup.projectId) ?? 0) + 1
     )
-    const existingRepresentative = representativeRepoByProjectId.get(setup.projectId)
+    const existingRepresentative = representativeRepoByFloorId.get(setup.projectId)
     if (!existingRepresentative || setup.hostId === LOCAL_EXECUTION_HOST_ID) {
-      representativeRepoByProjectId.set(setup.projectId, eligibleRepo)
+      representativeRepoByFloorId.set(setup.projectId, eligibleRepo)
     }
-    const directories = setupDirectoriesByProjectId.get(setup.projectId) ?? []
+    const directories = setupDirectoriesByFloorId.get(setup.projectId) ?? []
     directories.push({ path: setup.path, hostId: setup.hostId })
-    setupDirectoriesByProjectId.set(setup.projectId, directories)
+    setupDirectoriesByFloorId.set(setup.projectId, directories)
   }
 
   const options = projects
-    .filter((project) => (readySetupCountsByProjectId.get(project.id) ?? 0) > 0)
-    .map((project) => ({
+    .filter((floor) => (readySetupCountsByFloorId.get(floor.id) ?? 0) > 0)
+    .map((floor) => ({
       kind: 'project' as const,
-      id: project.id,
-      projectId: project.id,
-      displayName: project.displayName,
-      badgeColor: project.badgeColor,
-      repo: representativeRepoByProjectId.get(project.id),
-      detail: getProjectDetail(project, readySetupCountsByProjectId.get(project.id) ?? 0),
-      detailSource: project.providerIdentity ? ('provider' as const) : ('generic' as const)
+      id: floor.id,
+      projectId: floor.id,
+      displayName: floor.displayName,
+      badgeColor: floor.badgeColor,
+      repo: representativeRepoByFloorId.get(floor.id),
+      detail: getFloorDetail(floor, readySetupCountsByFloorId.get(floor.id) ?? 0),
+      detailSource: floor.providerIdentity ? ('provider' as const) : ('generic' as const)
     }))
 
-  const duplicateProjectDetailsById = getDuplicateProjectDetailsById(
+  const duplicateFloorDetailsById = getDuplicateFloorDetailsById(
     options,
-    setupDirectoriesByProjectId,
+    setupDirectoriesByFloorId,
     hostLabelById
   )
 
-  const projectById = new Map(projects.map((project) => [project.id, project]))
+  const floorById = new Map(projects.map((floor) => [floor.id, floor]))
   const checkoutOptions = checkoutSetups.flatMap((setup) => {
-    const project = projectById.get(setup.projectId)
+    const floor = floorById.get(setup.projectId)
     const checkoutRepo = eligibleRepoById.get(setup.repoId)
-    return project
+    return floor
       ? [
           {
             kind: 'project' as const,
-            id: getProjectCheckoutOptionId(setup),
-            projectId: project.id,
+            id: getFloorCheckoutOptionId(setup),
+            projectId: floor.id,
             displayName: checkoutRepo?.displayName || setup.displayName,
-            badgeColor: project.badgeColor,
+            badgeColor: floor.badgeColor,
             repo: checkoutRepo,
             detail: getCheckoutDetail(setup, hostLabelById),
             checkout: { projectHostSetupId: setup.id, hostId: setup.hostId, repoId: setup.repoId }
@@ -187,7 +187,7 @@ export function buildNewWorkspaceProjectOptions(
 
   return [
     ...options.map(({ detailSource: _detailSource, ...option }) => {
-      const directoryDetail = duplicateProjectDetailsById.get(option.id)
+      const directoryDetail = duplicateFloorDetailsById.get(option.id)
       return directoryDetail ? { ...option, detail: directoryDetail } : option
     }),
     ...checkoutOptions
@@ -196,7 +196,7 @@ export function buildNewWorkspaceProjectOptions(
 
 // Why: a remote host's checkouts can share a name and path with this Mac's, so name the host.
 function getCheckoutDetail(
-  setup: Pick<ProjectHostSetup, 'hostId' | 'path'>,
+  setup: Pick<FloorHostSetup, 'hostId' | 'path'>,
   hostLabelById: ReadonlyMap<ExecutionHostId, string>
 ): string {
   if (setup.hostId === LOCAL_EXECUTION_HOST_ID) {
@@ -207,36 +207,36 @@ function getCheckoutDetail(
 }
 
 // Setup ids can repeat across hosts, so a checkout is keyed by both.
-function getCheckoutKey(projectHostSetupId: string, hostId: ExecutionHostId): string {
-  return JSON.stringify([hostId, projectHostSetupId])
+function getCheckoutKey(floorHostSetupId: string, hostId: ExecutionHostId): string {
+  return JSON.stringify([hostId, floorHostSetupId])
 }
 
-function getProjectCheckoutOptionId(setup: Pick<ProjectHostSetup, 'id' | 'hostId'>): string {
+function getFloorCheckoutOptionId(setup: Pick<FloorHostSetup, 'id' | 'hostId'>): string {
   return `${NEW_WORKSPACE_PROJECT_CHECKOUT_OPTION_PREFIX}${getCheckoutKey(setup.id, setup.hostId)}`
 }
 
 /** The picker row for the composer's resolved setup: its checkout row when it has one, else its project row. */
-export function getSelectedNewWorkspaceProjectOptionId(
-  options: readonly NewWorkspaceProjectOption[],
-  selectedProjectId: string | null,
-  projectHostSetupId: string | null | undefined,
+export function getSelectedNewWorkspaceFloorOptionId(
+  options: readonly NewWorkspaceFloorOption[],
+  selectedFloorId: string | null,
+  floorHostSetupId: string | null | undefined,
   hostId: ExecutionHostId | null | undefined
 ): string | null {
   const checkoutOption = options.find(
     (option) =>
       option.kind === 'project' &&
       option.checkout !== undefined &&
-      option.checkout.projectHostSetupId === projectHostSetupId &&
+      option.checkout.projectHostSetupId === floorHostSetupId &&
       option.checkout.hostId === hostId
   )
-  return checkoutOption?.id ?? selectedProjectId
+  return checkoutOption?.id ?? selectedFloorId
 }
 
 /** Setups a project row stands for; its checkout rows own the rest. */
-export function getProjectRowHostSetups(
-  options: readonly NewWorkspaceProjectOption[],
-  projectHostSetups: readonly ProjectHostSetup[]
-): readonly ProjectHostSetup[] {
+export function getFloorRowHostSetups(
+  options: readonly NewWorkspaceFloorOption[],
+  floorHostSetups: readonly FloorHostSetup[]
+): readonly FloorHostSetup[] {
   const checkoutKeys = new Set(
     options.flatMap((option) =>
       option.kind === 'project' && option.checkout
@@ -245,34 +245,34 @@ export function getProjectRowHostSetups(
     )
   )
   return checkoutKeys.size === 0
-    ? projectHostSetups
-    : projectHostSetups.filter((setup) => !checkoutKeys.has(getCheckoutKey(setup.id, setup.hostId)))
+    ? floorHostSetups
+    : floorHostSetups.filter((setup) => !checkoutKeys.has(getCheckoutKey(setup.id, setup.hostId)))
 }
 
-function getProjectGroupOptionId(projectGroupId: string): string {
-  return `${NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX}${projectGroupId}`
+function getFloorGroupOptionId(floorGroupId: string): string {
+  return `${NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX}${floorGroupId}`
 }
 
-export function getProjectGroupIdFromNewWorkspaceOptionId(optionId: string): string | null {
+export function getFloorGroupIdFromNewWorkspaceOptionId(optionId: string): string | null {
   return optionId.startsWith(NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX)
     ? optionId.slice(NEW_WORKSPACE_PROJECT_GROUP_OPTION_PREFIX.length)
     : null
 }
 
-function getProjectGroupDetail(group: ProjectGroup): string {
+function getFloorGroupDetail(group: FloorGroup): string {
   return group.parentPath?.trim() || 'Repo group'
 }
 
 /** Require actionable hosts for folder selection, draft restore and retention of an existing pick. */
-export function findActionableFolderProjectGroup({
+export function findActionableFolderFloorGroup({
   projectGroups,
   groupId,
   actionableHostIds
 }: {
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
   groupId: string | null | undefined
   actionableHostIds: ReadonlySet<ExecutionHostId>
-}): ProjectGroup | null {
+}): FloorGroup | null {
   if (!groupId) {
     return null
   }
@@ -288,10 +288,10 @@ export function findActionableFolderProjectGroup({
 
 export function buildNewWorkspaceCreateTargetOptions({
   projectGroups,
-  ...projectInput
-}: BuildNewWorkspaceCreateTargetOptionsInput): NewWorkspaceProjectOption[] {
-  const projectOptions = buildNewWorkspaceProjectOptions(projectInput)
-  const liveHostIds = projectInput.hosts ? new Set(projectInput.hosts.map((host) => host.id)) : null
+  ...floorInput
+}: BuildNewWorkspaceCreateTargetOptionsInput): NewWorkspaceFloorOption[] {
+  const floorOptions = buildNewWorkspaceFloorOptions(floorInput)
+  const liveHostIds = floorInput.hosts ? new Set(floorInput.hosts.map((host) => host.id)) : null
   const groupOptions = projectGroups
     .filter(
       (group) =>
@@ -300,16 +300,16 @@ export function buildNewWorkspaceCreateTargetOptions({
     )
     .map((group) => ({
       kind: 'project-group' as const,
-      id: getProjectGroupOptionId(group.id),
+      id: getFloorGroupOptionId(group.id),
       projectGroupId: group.id,
       displayName: group.name,
       badgeColor: group.color ?? 'var(--muted-foreground)',
-      detail: getProjectGroupDetail(group),
+      detail: getFloorGroupDetail(group),
       parentPath: group.parentPath?.trim() ?? '',
       connectionId: group.connectionId ?? null
     }))
 
-  return [...projectOptions, ...groupOptions].sort(
+  return [...floorOptions, ...groupOptions].sort(
     (a, b) =>
       a.displayName.localeCompare(b.displayName) ||
       a.detail.localeCompare(b.detail) ||

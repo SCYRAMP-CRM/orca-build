@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { canPinProjectHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
+import { canPinFloorHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
 import type { ComposerModel } from '../composer-model'
 import { pickerRepos } from '../../../../../shared/project/catalog/hidden-projects'
 
@@ -145,7 +145,7 @@ export function useDraftTargetSync(state: DraftTargetSyncInput): void {
       listed.some((repo) => repo.id === selectedWorkspaceTarget.target.repoId)
     ) {
       if (
-        canPinProjectHostSetup(
+        canPinFloorHostSetup(
           projectHostSetups,
           selectedWorkspaceTarget.target.projectHostSetupId,
           selectedWorkspaceTarget.target.hostId

@@ -13,7 +13,7 @@ import {
   declineWslHostOffer,
   type WslHostOffer
 } from './wsl-host-offer-actions'
-import { moveWslHostOfferProject } from '../../../wsl-move/wsl-host-offer-move'
+import { moveWslHostOfferFloor } from '../../../wsl-move/wsl-host-offer-move'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { isWslHostsSettingOn } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-hosts-setting'
 
@@ -46,7 +46,7 @@ export function AddRepoWslHostOffer({
               onSettled()
               return addLocalPath(path, source)
             },
-            moveAddedProject: moveWslHostOfferProject
+            moveAddedFloor: moveWslHostOfferFloor
           })
           if (refusal) {
             setError(wslHostAddRefusalMessage(refusal))

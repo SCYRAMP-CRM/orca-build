@@ -7,15 +7,15 @@ import {
 } from '../../worktrees/paths/worktree-logic'
 import { wslHomeUnlessStopped } from '../../../wsl/discovery/wsl-home-unless-stopped'
 import { getWorktreeMirrorDistroForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
-import { resolveLocalProjectRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
+import { resolveLocalFloorRuntimesForRepos } from '../../../workspaces/execution-host/local-project-runtime-resolution'
 import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platform-path'
 import {
-  buildProjectGroupChildIndex,
-  collectProjectGroupSubtreeIds,
-  type ProjectGroupChildIndex
+  buildFloorGroupChildIndex,
+  collectFloorGroupSubtreeIds,
+  type FloorGroupChildIndex
 } from '../../../../shared/project/groups/project-groups'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { hasRemoteFilesystemOwner } from './remote-filesystem-owner'
 import { getLocalTaskFolderRoots } from './local-task-folder-roots'
@@ -33,15 +33,15 @@ export function getLocalRepos(store: RuntimeStore) {
 
 function isRemoteOnlyFolderScope(
   folderPath: string,
-  projectGroupId: string,
+  floorGroupId: string,
   hasRemoteOwner: boolean,
-  childGroupIndex: ProjectGroupChildIndex,
+  childGroupIndex: FloorGroupChildIndex,
   repos: readonly Repo[]
 ): boolean {
   if (hasRemoteOwner) {
     return true
   }
-  const groupIds = collectProjectGroupSubtreeIds(childGroupIndex, projectGroupId)
+  const groupIds = collectFloorGroupSubtreeIds(childGroupIndex, floorGroupId)
   let hasRemoteCandidate = false
   for (const repo of repos) {
     if (
@@ -61,9 +61,9 @@ function isRemoteOnlyFolderScope(
 /** Authorization rejects either remote ownership field, even where dispatch lets a workspace-local pin override legacy group ownership. */
 function hasRemoteFolderWorkspaceOwner(
   workspace: FolderWorkspace,
-  projectGroups: readonly ProjectGroup[]
+  floorGroups: readonly FloorGroup[]
 ): boolean {
-  const group = projectGroups.find((group) => group.id === workspace.projectGroupId)
+  const group = floorGroups.find((group) => group.id === workspace.projectGroupId)
   return hasRemoteFilesystemOwner({
     connectionId: workspace.connectionId ?? group?.connectionId,
     executionHostId: workspace.executionHostId ?? group?.executionHostId
@@ -73,10 +73,10 @@ function hasRemoteFolderWorkspaceOwner(
 function getLocalFolderScopeRoots(store: RuntimeStore, repos: readonly Repo[]): string[] {
   const scopeStore = store as FolderScopeStore
   // Narrow RuntimeStore doubles may omit additive folder-scope methods.
-  const projectGroups = scopeStore.getProjectGroups?.() ?? []
-  const childGroupIndex = buildProjectGroupChildIndex(projectGroups)
+  const floorGroups = scopeStore.getProjectGroups?.() ?? []
+  const childGroupIndex = buildFloorGroupChildIndex(floorGroups)
   const roots: string[] = []
-  for (const group of projectGroups) {
+  for (const group of floorGroups) {
     if (
       group.parentPath &&
       !isRemoteOnlyFolderScope(
@@ -95,7 +95,7 @@ function getLocalFolderScopeRoots(store: RuntimeStore, repos: readonly Repo[]): 
       !isRemoteOnlyFolderScope(
         workspace.folderPath,
         workspace.projectGroupId,
-        hasRemoteFolderWorkspaceOwner(workspace, projectGroups),
+        hasRemoteFolderWorkspaceOwner(workspace, floorGroups),
         childGroupIndex,
         repos
       )
@@ -130,8 +130,8 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<string[]> {
   const localRepos = filterLocalRepos(repos)
   const settings = store.getSettings()
   const localRepoIds = new Set(localRepos.map((repo) => repo.id))
-  const localProjectMemberRoots = (store.getProjects?.() ?? []).flatMap((project) =>
-    (project.members ?? [])
+  const localFloorMemberRoots = (store.getProjects?.() ?? []).flatMap((floor) =>
+    (floor.members ?? [])
       .filter((member) => {
         if (!member.sourcePath || !isAbsolute(member.sourcePath)) {
           return false
@@ -149,7 +149,7 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<string[]> {
   const roots = [
     ...localRepos.map((repo) => resolve(repo.path)),
     ...getLocalFolderScopeRoots(store, repos),
-    ...localProjectMemberRoots,
+    ...localFloorMemberRoots,
     ...getLocalTaskFolderRoots(store)
   ]
   if (settings.workspaceDir) {
@@ -159,7 +159,7 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<string[]> {
         roots.push(unanchoredRoot)
       }
     } else {
-      const projectRuntimeByRepoId = resolveLocalProjectRuntimesForRepos(store, localRepos)
+      const floorRuntimeByRepoId = resolveLocalFloorRuntimesForRepos(store, localRepos)
       const workspaceRoots = await Promise.all(
         localRepos.map((repo) =>
           computeWorkspaceRootWithin(
@@ -168,7 +168,7 @@ export async function getAllowedRoots(store: RuntimeStore): Promise<string[]> {
             getWorktreePathSettings(
               repo,
               settings,
-              getWorktreeMirrorDistroForRuntime(projectRuntimeByRepoId.get(repo.id))
+              getWorktreeMirrorDistroForRuntime(floorRuntimeByRepoId.get(repo.id))
             ),
             ALLOWED_ROOT_WSL_HOME_DEADLINE_MS,
             // An uncached home is only probed while its distro runs (E9).

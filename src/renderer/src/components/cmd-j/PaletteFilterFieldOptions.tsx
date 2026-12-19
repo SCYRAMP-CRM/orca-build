@@ -191,16 +191,16 @@ export function PaletteFilterFieldOptions({
   const searchPlaceholder =
     group.field === 'host'
       ? t('worktreeJumpPalette.filter.searchHosts', 'Filter hosts...')
-      : t('worktreeJumpPalette.filter.searchProjects', 'Filter projects...')
+      : t('worktreeJumpPalette.filter.searchProjects', 'Filter floors...')
   const emptyLabel =
     group.field === 'host'
       ? t('worktreeJumpPalette.filter.noHosts', 'No matching hosts')
-      : t('worktreeJumpPalette.filter.noProjects', 'No matching projects')
+      : t('worktreeJumpPalette.filter.noProjects', 'No matching floors')
   // Translate complete field-specific labels; lowercasing nouns breaks languages such as German.
   const clearLabel =
     group.field === 'host'
       ? t('worktreeJumpPalette.filter.clearHosts', 'Clear hosts')
-      : t('worktreeJumpPalette.filter.clearProjects', 'Clear projects')
+      : t('worktreeJumpPalette.filter.clearProjects', 'Clear floors')
 
   const canSelectAll = ranked.unselectedCount > 0
   const canClear = ranked.selectedCount > 0

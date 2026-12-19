@@ -1,19 +1,17 @@
 import { SlidersHorizontal, Terminal } from 'lucide-react'
-import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { useAppStore } from '@/store'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { SettingsSidebar } from './SettingsSidebar'
-import { buildSettingsProjectList } from './settings-project-list'
+import { buildSettingsFloorList } from './settings-project-list'
 import { buildSettingsSearchResults } from './settings-search-results'
 import type { SettingsNavSection } from './settings-navigation-types'
-import { buildSettingsProjectTree, getSettingsGroupSectionId } from './settings-project-tree'
-import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
+import { buildSettingsFloorTree, getSettingsGroupSectionId } from './settings-project-tree'
+import type { SettingsFloorNavSection } from './SettingsProjectNavRow'
 
-const group = (
-  overrides: Partial<ProjectGroup> & Pick<ProjectGroup, 'id' | 'name'>
-): ProjectGroup => ({
+const group = (overrides: Partial<FloorGroup> & Pick<FloorGroup, 'id' | 'name'>): FloorGroup => ({
   parentPath: null,
   parentGroupId: null,
   createdFrom: 'manual',
@@ -31,7 +29,7 @@ const repo = (overrides: Partial<Repo> & Pick<Repo, 'id' | 'path' | 'displayName
   ...overrides
 })
 
-const seededGroups: ProjectGroup[] = [
+const seededGroups: FloorGroup[] = [
   group({
     id: 'acme',
     name: 'Acme',
@@ -100,7 +98,7 @@ const seededRepos: Repo[] = [
 ]
 
 const acmeScriptsId = getSettingsGroupSectionId(projectGroupHookOwner(seededGroups[0])!.id)
-const projects = buildSettingsProjectList(seededRepos)
+const floors = buildSettingsFloorList(seededRepos)
 const repoById = new Map(seededRepos.map((item) => [item.id, item]))
 
 function SeededSettingsSidebar({
@@ -108,20 +106,20 @@ function SeededSettingsSidebar({
 }: {
   activeSectionId?: string
 }): React.JSX.Element {
-  const repoSections: SettingsProjectNavSection[] = projects.map((project) => {
-    const item = repoById.get(project.representativeRepoId)
+  const repoSections: SettingsFloorNavSection[] = floors.map((floor) => {
+    const item = repoById.get(floor.representativeRepoId)
     return {
-      id: `repo-${project.representativeRepoId}`,
-      title: project.project.displayName,
-      project,
+      id: `repo-${floor.representativeRepoId}`,
+      title: floor.project.displayName,
+      project: floor,
       badgeColor: item?.badgeColor,
       repoIcon: item?.repoIcon,
       upstream: item?.upstream,
       activeCheckout:
-        activeSectionId === `repo-${project.representativeRepoId}` ? project.setups[1] : undefined
+        activeSectionId === `repo-${floor.representativeRepoId}` ? floor.setups[1] : undefined
     }
   })
-  const projectTree = buildSettingsProjectTree({
+  const floorTree = buildSettingsFloorTree({
     repoSections,
     repos: seededRepos,
     projectGroups: seededGroups,
@@ -166,7 +164,7 @@ function SeededSettingsSidebar({
           }
         ]}
         repoSections={repoSections}
-        projectTree={projectTree}
+        projectTree={floorTree}
         searchCandidates={buildSettingsSearchResults(navSections, () => undefined)}
         onBack={() => {}}
         onSelectSection={() => {}}

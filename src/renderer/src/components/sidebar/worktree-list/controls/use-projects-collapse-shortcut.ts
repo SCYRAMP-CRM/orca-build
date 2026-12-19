@@ -14,7 +14,7 @@ import {
 
 const ACTION_ID = 'sidebar.projects.toggleCollapse'
 
-function canToggleProjects(): boolean {
+function canToggleFloors(): boolean {
   const state = useAppStore.getState()
   return (
     state.activeModal === 'none' &&
@@ -25,7 +25,7 @@ function canToggleProjects(): boolean {
   )
 }
 
-export function useProjectsCollapseShortcut(enabled: boolean, onToggle: () => void): void {
+export function useFloorsCollapseShortcut(enabled: boolean, onToggle: () => void): void {
   useEffect(() => {
     if (!enabled) {
       return
@@ -71,7 +71,7 @@ export function useProjectsCollapseShortcut(enabled: boolean, onToggle: () => vo
           terminalShortcutPolicy
         }) ||
         textFieldClaimsActionKey(event, ACTION_ID) ||
-        !canToggleProjects()
+        !canToggleFloors()
       ) {
         return
       }
@@ -89,8 +89,8 @@ export function useProjectsCollapseShortcut(enabled: boolean, onToggle: () => vo
     addAppKeyListener('keydown', onKeyDown)
     addAppKeyListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
-    const unsubscribeGuestShortcut = window.api.ui.onToggleProjectsCollapse?.(() => {
-      if (canToggleProjects()) {
+    const unsubscribeGuestShortcut = window.api.ui.onToggleFloorsCollapse?.(() => {
+      if (canToggleFloors()) {
         onToggle()
       }
     })

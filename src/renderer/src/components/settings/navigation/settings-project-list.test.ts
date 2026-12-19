@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { projectHostSetupProjectionFromRepos } from '../../../../../shared/project/host-setup/project-host-setup-projection'
 import {
-  buildSettingsProjectList,
+  buildSettingsFloorList,
   getSettingsEntryHostSelection,
-  getSettingsProjectHostRepo
+  getSettingsFloorHostRepo
 } from './settings-project-list'
 import {
   getSettingsCheckoutHostGroupKey,
-  getSettingsProjectNameSuffixes,
+  getSettingsFloorNameSuffixes,
   groupSettingsCheckoutsByHost
 } from './settings-checkout-list'
 
@@ -47,38 +47,34 @@ const repos = [folder, local, clone, ssh, server, other]
 describe('Settings project grouping', () => {
   it('keeps every registered checkout in its host and reuses a previous split selection', () => {
     const projection = projectHostSetupProjectionFromRepos(repos)
-    const [notes, project, unrelated] = buildSettingsProjectList(repos, {
+    const [notes, floor, unrelated] = buildSettingsFloorList(repos, {
       projects: projection.projects,
       projectHostSetups: projection.setups.map((setup) =>
         setup.repoId === clone.id ? { ...setup, id: 'catalog-orca-2' } : setup
       )
     })
-    expect(project.selectionKey).toBe('github:example/orca')
+    expect(floor.selectionKey).toBe('github:example/orca')
     expect(
-      groupSettingsCheckoutsByHost(project.setups).map((group) =>
-        group.map((setup) => setup.repoId)
-      )
+      groupSettingsCheckoutsByHost(floor.setups).map((group) => group.map((setup) => setup.repoId))
     ).toEqual([['orca', 'orca-2'], ['remote'], ['server']])
-    expect(project.project.displayName).toBe('orca')
+    expect(floor.project.displayName).toBe('orca')
     expect(notes.setups.map((setup) => setup.repoId)).toEqual(['notes'])
     expect(unrelated.setups.map((setup) => setup.repoId)).toEqual(['other'])
     const previousKey = 'github:example/orca::setup:orca-2'
     const selected = getSettingsEntryHostSelection(
-      project,
+      floor,
       { [previousKey]: 'local' },
       { [previousKey]: 'orca-2' }
     )
     expect(selected).toEqual({ hostId: 'local', setupId: 'catalog-orca-2' })
-    expect(getSettingsProjectHostRepo(project, repos, selected.hostId, selected.setupId)).toBe(
-      clone
-    )
+    expect(getSettingsFloorHostRepo(floor, repos, selected.hostId, selected.setupId)).toBe(clone)
   })
 
   it('disambiguates repeated project names by host and folder', () => {
     const { setups } = projectHostSetupProjectionFromRepos([local, clone, ssh, folder])
     expect(
       Object.fromEntries(
-        getSettingsProjectNameSuffixes(
+        getSettingsFloorNameSuffixes(
           setups.map((setup) => ({
             id: setup.repoId,
             title: 'orca',
@@ -102,7 +98,7 @@ describe('Settings project grouping', () => {
         host
       }))
     )
-    expect(new Set(getSettingsProjectNameSuffixes(repeatedFolders).values()).size).toBe(4)
+    expect(new Set(getSettingsFloorNameSuffixes(repeatedFolders).values()).size).toBe(4)
   })
 
   it('keys checkout groups by host identity', () => {

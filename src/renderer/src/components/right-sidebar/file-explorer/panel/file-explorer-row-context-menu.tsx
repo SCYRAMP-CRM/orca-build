@@ -197,7 +197,7 @@ export function FileExplorerRowContextMenu({
       {canAddAsProject && (
         <ContextMenuItem onSelect={onAddFolderAsProject}>
           <FolderPlus />
-          {t('auto.components.right.sidebar.FileExplorerRow.1bb9be455c', 'Add as Project...')}
+          {t('auto.components.right.sidebar.FileExplorerRow.1bb9be455c', 'Add as Floor...')}
         </ContextMenuItem>
       )}
       {shouldShowOpenInTerminalAction(node) && (

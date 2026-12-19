@@ -1,4 +1,4 @@
-import type { Project, ProjectHostSetup } from '../project-types'
+import type { Floor, FloorHostSetup } from '../project-types'
 import type { Repo } from '../../repository/repo-types'
 import { reconcileCatalogRows } from '../../collections/catalog-row-reconcile'
 import {
@@ -7,41 +7,41 @@ import {
   parseExecutionHostId
 } from '../../execution-host/execution-host'
 import {
-  type ProjectCatalogRows,
-  getProjectHostSetupOwnerKey,
+  type FloorCatalogRows,
+  getFloorHostSetupOwnerKey,
   getReposById,
   getSourceRepoIdsOutsideHost,
-  mergePreviousProjectMetadata,
-  mergeProjectCompatibilityProjects,
-  mergeProjectHostSetupCompatibility,
-  mergeProjectHostSetupsByOwner,
-  projectCompatibilityFromRepos,
-  projectWithCurrentSourceRepoIds,
-  projectWithLocalHostRepoDisplayName
+  mergePreviousFloorMetadata,
+  mergeFloorCompatibilityFloors,
+  mergeFloorHostSetupCompatibility,
+  mergeFloorHostSetupsByOwner,
+  floorCompatibilityFromRepos,
+  floorWithCurrentSourceRepoIds,
+  floorWithLocalHostRepoDisplayName
 } from './project-compatibility-merge'
 import type { ProjectHostSetupProjection } from '../host-setup/project-host-setup-projection'
 
-export function getProjectHostIds(
-  project: Project,
-  setups: readonly ProjectHostSetup[],
+export function getFloorHostIds(
+  floor: Floor,
+  setups: readonly FloorHostSetup[],
   repos: readonly Repo[]
 ): Set<string> {
-  const hostIds = getExplicitProjectHostIds(project, setups, repos)
+  const hostIds = getExplicitFloorHostIds(floor, setups, repos)
   if (hostIds.size === 0) {
     hostIds.add(LOCAL_EXECUTION_HOST_ID)
   }
   return hostIds
 }
 
-export function getExplicitProjectHostIds(
-  project: Project,
-  setups: readonly ProjectHostSetup[],
+export function getExplicitFloorHostIds(
+  floor: Floor,
+  setups: readonly FloorHostSetup[],
   repos: readonly Repo[]
 ): Set<string> {
   const hostIds = new Set<string>()
-  const sourceRepoIds = new Set(project.sourceRepoIds)
+  const sourceRepoIds = new Set(floor.sourceRepoIds)
   for (const setup of setups) {
-    if (setup.projectId === project.id) {
+    if (setup.projectId === floor.id) {
       hostIds.add(setup.hostId)
     }
   }
@@ -53,27 +53,27 @@ export function getExplicitProjectHostIds(
   return hostIds
 }
 
-export function indexProjectHostSetupsByProjectId(
-  setups: readonly ProjectHostSetup[]
-): Map<string, ProjectHostSetup[]> {
-  const setupsByProjectId = new Map<string, ProjectHostSetup[]>()
+export function indexFloorHostSetupsByFloorId(
+  setups: readonly FloorHostSetup[]
+): Map<string, FloorHostSetup[]> {
+  const setupsByFloorId = new Map<string, FloorHostSetup[]>()
   for (const setup of setups) {
-    const existing = setupsByProjectId.get(setup.projectId)
+    const existing = setupsByFloorId.get(setup.projectId)
     if (existing) {
       existing.push(setup)
     } else {
-      setupsByProjectId.set(setup.projectId, [setup])
+      setupsByFloorId.set(setup.projectId, [setup])
     }
   }
-  return setupsByProjectId
+  return setupsByFloorId
 }
 
-export function getProjectSourceRepos(
-  project: Project,
+export function getFloorSourceRepos(
+  floor: Floor,
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): Repo[] {
   const sourceRepos: Repo[] = []
-  for (const repoId of project.sourceRepoIds) {
+  for (const repoId of floor.sourceRepoIds) {
     for (const repo of reposById.get(repoId) ?? []) {
       sourceRepos.push(repo)
     }
@@ -82,43 +82,43 @@ export function getProjectSourceRepos(
 }
 
 // Why: the host-id resolvers rescan every setup and repo per project; feeding them the project's own slices keeps a catalog refresh linear.
-export function createProjectHostIdIndex(
-  setups: readonly ProjectHostSetup[],
+export function createFloorHostIdIndex(
+  setups: readonly FloorHostSetup[],
   reposById: ReadonlyMap<string, readonly Repo[]>,
   resolveHostIds: (
-    project: Project,
-    setups: readonly ProjectHostSetup[],
+    floor: Floor,
+    setups: readonly FloorHostSetup[],
     repos: readonly Repo[]
   ) => Set<string>
-): (project: Project) => ReadonlySet<string> {
-  const noSetups: readonly ProjectHostSetup[] = []
-  const hostIdsByProject = new Map<Project, ReadonlySet<string>>()
-  let setupsByProjectId: Map<string, ProjectHostSetup[]> | null = null
-  return (project) => {
-    const cached = hostIdsByProject.get(project)
+): (floor: Floor) => ReadonlySet<string> {
+  const noSetups: readonly FloorHostSetup[] = []
+  const hostIdsByFloor = new Map<Floor, ReadonlySet<string>>()
+  let setupsByFloorId: Map<string, FloorHostSetup[]> | null = null
+  return (floor) => {
+    const cached = hostIdsByFloor.get(floor)
     if (cached) {
       return cached
     }
-    setupsByProjectId ??= indexProjectHostSetupsByProjectId(setups)
+    setupsByFloorId ??= indexFloorHostSetupsByFloorId(setups)
     const hostIds = resolveHostIds(
-      project,
-      setupsByProjectId.get(project.id) ?? noSetups,
-      getProjectSourceRepos(project, reposById)
+      floor,
+      setupsByFloorId.get(floor.id) ?? noSetups,
+      getFloorSourceRepos(floor, reposById)
     )
-    hostIdsByProject.set(project, hostIds)
+    hostIdsByFloor.set(floor, hostIds)
     return hostIds
   }
 }
 
 // Why: mergePreviousProjectMetadata scans the whole catalog's repo key set; a view holding only this pair's repos keeps that scan per-project.
-export function restrictReposToProjectPair(
-  previous: Project,
-  current: Project,
+export function restrictReposToFloorPair(
+  previous: Floor,
+  current: Floor,
   reposById: ReadonlyMap<string, readonly Repo[]>
 ): Map<string, readonly Repo[]> {
   const restricted = new Map<string, readonly Repo[]>()
-  for (const project of [previous, current]) {
-    for (const repoId of project.sourceRepoIds) {
+  for (const floor of [previous, current]) {
+    for (const repoId of floor.sourceRepoIds) {
       const matches = reposById.get(repoId)
       if (matches) {
         restricted.set(repoId, matches)
@@ -128,18 +128,18 @@ export function restrictReposToProjectPair(
   return restricted
 }
 
-export function mergeFetchedProjectCompatibilityForHost({
+export function mergeFetchedFloorCompatibilityForHost({
   previous,
   fetched,
   repos,
   hostId
 }: {
-  previous: ProjectCatalogRows
-  fetched: ProjectCatalogRows
+  previous: FloorCatalogRows
+  fetched: FloorCatalogRows
   repos: readonly Repo[]
   hostId: string
-}): ProjectCatalogRows {
-  const setupBelongsToFetchedCatalog = (setup: ProjectHostSetup): boolean => {
+}): FloorCatalogRows {
+  const setupBelongsToFetchedCatalog = (setup: FloorHostSetup): boolean => {
     if (hostId !== LOCAL_EXECUTION_HOST_ID) {
       return setup.hostId === hostId
     }
@@ -151,100 +151,100 @@ export function mergeFetchedProjectCompatibilityForHost({
   const preservedSetups = previous.projectHostSetups.filter(
     (setup) => !setupBelongsToFetchedCatalog(setup)
   )
-  const projectHostSetups = mergeProjectHostSetupsByOwner(preservedSetups, fetchedSetupsForHost)
-  const previousProjectById = new Map(previous.projects.map((project) => [project.id, project]))
+  const floorHostSetups = mergeFloorHostSetupsByOwner(preservedSetups, fetchedSetupsForHost)
+  const previousFloorById = new Map(previous.projects.map((floor) => [floor.id, floor]))
   const reposById = getReposById(repos)
   const currentRepoIds = new Set(repos.map((repo) => repo.id))
-  const fetchedProjectHostIds = createProjectHostIdIndex(
+  const fetchedFloorHostIds = createFloorHostIdIndex(
     fetched.projectHostSetups,
     reposById,
-    getProjectHostIds
+    getFloorHostIds
   )
-  const previousProjectHostIds = createProjectHostIdIndex(
+  const previousFloorHostIds = createFloorHostIdIndex(
     previous.projectHostSetups,
     reposById,
-    getProjectHostIds
+    getFloorHostIds
   )
-  const currentProjectOwnerHostIds = createProjectHostIdIndex(
-    projectHostSetups,
+  const currentFloorOwnerHostIds = createFloorHostIdIndex(
+    floorHostSetups,
     reposById,
-    getExplicitProjectHostIds
+    getExplicitFloorHostIds
   )
-  const projectHasCurrentOwnerOutsideHost = (project: Project): boolean => {
-    for (const ownerHostId of currentProjectOwnerHostIds(project)) {
+  const floorHasCurrentOwnerOutsideHost = (floor: Floor): boolean => {
+    for (const ownerHostId of currentFloorOwnerHostIds(floor)) {
       if (ownerHostId !== hostId) {
         return true
       }
     }
     return false
   }
-  const fetchedProjects = fetched.projects
-    .filter((project) => {
-      const previousProject = previousProjectById.get(project.id)
+  const fetchedFloors = fetched.projects
+    .filter((floor) => {
+      const previousFloor = previousFloorById.get(floor.id)
       // Why: repo-derived compatibility projects include every host; a one-host refresh should only reconcile or prune that host's ownership.
       return (
-        fetchedProjectHostIds(project).has(hostId) ||
-        (previousProject ? previousProjectHostIds(previousProject).has(hostId) : false)
+        fetchedFloorHostIds(floor).has(hostId) ||
+        (previousFloor ? previousFloorHostIds(previousFloor).has(hostId) : false)
       )
     })
-    .map((project) => {
-      const previousProject = previousProjectById.get(project.id)
-      return previousProject
-        ? mergePreviousProjectMetadata(
-            previousProject,
-            project,
-            restrictReposToProjectPair(previousProject, project, reposById),
+    .map((floor) => {
+      const previousFloor = previousFloorById.get(floor.id)
+      return previousFloor
+        ? mergePreviousFloorMetadata(
+            previousFloor,
+            floor,
+            restrictReposToFloorPair(previousFloor, floor, reposById),
             hostId
           )
-        : projectWithLocalHostRepoDisplayName(
-            projectWithCurrentSourceRepoIds(project, currentRepoIds),
+        : floorWithLocalHostRepoDisplayName(
+            floorWithCurrentSourceRepoIds(floor, currentRepoIds),
             reposById
           )
     })
-  const fetchedProjectIds = new Set(fetchedProjects.map((project) => project.id))
-  const preservedProjects = previous.projects.filter(
-    (project) =>
-      !fetchedProjectIds.has(project.id) &&
-      (!previousProjectHostIds(project).has(hostId) || projectHasCurrentOwnerOutsideHost(project))
+  const fetchedFloorIds = new Set(fetchedFloors.map((floor) => floor.id))
+  const preservedFloors = previous.projects.filter(
+    (floor) =>
+      !fetchedFloorIds.has(floor.id) &&
+      (!previousFloorHostIds(floor).has(hostId) || floorHasCurrentOwnerOutsideHost(floor))
   )
   // Both merges allocate even when unchanged; reconcile by producer dedupe keys to recover previous row identity.
   return {
     projects: reconcileCatalogRows(
       previous.projects,
-      mergeProjectCompatibilityProjects(
-        preservedProjects.map((project) => {
-          const sourceRepoIds = getSourceRepoIdsOutsideHost(project, reposById, hostId)
-          return sourceRepoIds.length === project.sourceRepoIds.length
-            ? project
-            : { ...project, sourceRepoIds }
+      mergeFloorCompatibilityFloors(
+        preservedFloors.map((floor) => {
+          const sourceRepoIds = getSourceRepoIdsOutsideHost(floor, reposById, hostId)
+          return sourceRepoIds.length === floor.sourceRepoIds.length
+            ? floor
+            : { ...floor, sourceRepoIds }
         }),
-        fetchedProjects
+        fetchedFloors
       ),
-      (project) => project.id
+      (floor) => floor.id
     ),
     projectHostSetups: reconcileCatalogRows(
       previous.projectHostSetups,
-      projectHostSetups,
-      getProjectHostSetupOwnerKey
+      floorHostSetups,
+      getFloorHostSetupOwnerKey
     )
   }
 }
 
 /** One host's fetched catalog folded into the all-host project rows, as each host refresh does. */
-export function mergeFetchedHostProjectCatalog({
+export function mergeFetchedHostFloorCatalog({
   previous,
   fetched,
   repos,
   hostId
 }: {
-  previous: ProjectCatalogRows
+  previous: FloorCatalogRows
   fetched: ProjectHostSetupProjection
   repos: readonly Repo[]
   hostId: string
-}): ProjectCatalogRows {
-  return mergeFetchedProjectCompatibilityForHost({
+}): FloorCatalogRows {
+  return mergeFetchedFloorCompatibilityForHost({
     previous,
-    fetched: mergeProjectHostSetupCompatibility(projectCompatibilityFromRepos(repos), fetched),
+    fetched: mergeFloorHostSetupCompatibility(floorCompatibilityFromRepos(repos), fetched),
     repos,
     hostId
   })

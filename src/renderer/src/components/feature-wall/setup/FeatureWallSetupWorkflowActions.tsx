@@ -18,16 +18,16 @@ import {
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 
-export function setupGuideProjectPrompt(): string {
+export function setupGuideFloorPrompt(): string {
   return translate(
     'auto.components.feature.wall.FeatureWallSetupWorkflowActions.addProjectFirst',
-    "First add a project you'd like to work on."
+    "First add a floor you'd like to work on."
   )
 }
 
-export function promptForSetupGuideProject(openModal: (modal: 'add-repo') => void): void {
+export function promptForSetupGuideFloor(openModal: (modal: 'add-repo') => void): void {
   openModal('add-repo')
-  toast.message(setupGuideProjectPrompt())
+  toast.message(setupGuideFloorPrompt())
 }
 
 export function getSetupGuideGitRepo(
@@ -46,7 +46,7 @@ export function AddReposAction(): React.JSX.Element {
   return (
     <Button type="button" size="sm" className="w-fit gap-2" onClick={() => openModal('add-repo')}>
       <Plus className="size-3.5" />
-      {t('auto.components.feature.wall.FeatureWallSetupWorkflowActions.522cce9e33', 'Add project')}
+      {t('auto.components.feature.wall.FeatureWallSetupWorkflowActions.522cce9e33', 'Add floor')}
     </Button>
   )
 }
@@ -69,7 +69,7 @@ export function WorkspacesAction(props: { done: boolean }): React.JSX.Element | 
       onClick={() => {
         cancelPendingSetupGuideTourRequest()
         if (!repo) {
-          promptForSetupGuideProject(openModal)
+          promptForSetupGuideFloor(openModal)
           return
         }
         const tourRequestId = createSetupGuideTourRequestId()
@@ -169,7 +169,7 @@ export function SetupScriptAction(): React.JSX.Element {
         <p className="text-sm text-muted-foreground">
           {t(
             'auto.components.feature.wall.FeatureWallSetupWorkflowActions.486c2f4d8d',
-            'Add a git project first, then configure the setup script for that repository.'
+            'Add a git floor first, then configure the setup script for that repository.'
           )}
         </p>
         <AddReposAction />

@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto'
 import type { WslHostsAutoMove } from '../../../shared/remote-runtime/wsl-hosts/wsl-hosts-policy'
-import { wslMoveAutoMovesBridgeProjects } from '../../../shared/wsl-move/wsl-move-rollout-stage'
+import { wslMoveAutoMovesBridgeFloors } from '../../../shared/wsl-move/wsl-move-rollout-stage'
 import type { Store } from '../../persistence/loading-store/store'
 import { readInstallId } from '../../telemetry/install-id'
 
@@ -76,12 +76,12 @@ export function wslMoveAutoMoveBucket(installId: string | undefined): number | n
   )
 }
 
-export function wslMoveAutoMovesBridgeProjectsForInstall(installId: string | undefined): boolean {
+export function wslMoveAutoMovesBridgeFloorsForInstall(installId: string | undefined): boolean {
   const bucket = wslMoveAutoMoveBucket(installId)
   return (
     confirmed &&
-    wslMoveAutoMovesBridgeProjects(atLaunch, bucket) &&
-    (liveCap === null || wslMoveAutoMovesBridgeProjects(liveCap, bucket))
+    wslMoveAutoMovesBridgeFloors(atLaunch, bucket) &&
+    (liveCap === null || wslMoveAutoMovesBridgeFloors(liveCap, bucket))
   )
 }
 
@@ -91,6 +91,6 @@ export function wslMoveAutoMoveEffectivePercent(): number {
 }
 
 /** This install's answer; a percent rollout buckets by the anonymous telemetry install id. */
-export function wslMoveAutoMovesBridgeProjectsFor(store: Store): boolean {
-  return wslMoveAutoMovesBridgeProjectsForInstall(readInstallId(store))
+export function wslMoveAutoMovesBridgeFloorsFor(store: Store): boolean {
+  return wslMoveAutoMovesBridgeFloorsForInstall(readInstallId(store))
 }

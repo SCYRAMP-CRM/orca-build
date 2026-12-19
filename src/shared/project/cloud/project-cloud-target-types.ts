@@ -1,8 +1,8 @@
-export type ProjectCloudMachineSize = 'standard' | 'large'
+export type FloorCloudMachineSize = 'standard' | 'large'
 
-export type ProjectCloudSecretProviderMode = 'cloud-vault' | 'external-vault' | 'hybrid'
+export type FloorCloudSecretProviderMode = 'cloud-vault' | 'external-vault' | 'hybrid'
 
-export type ProjectCloudExternalVaultConfig =
+export type FloorCloudExternalVaultConfig =
   | {
       provider: 'aws-secrets-manager'
       /** IAM role ARN assumed via OIDC in Orca Cloud (no static AWS keys stored). */
@@ -17,13 +17,13 @@ export type ProjectCloudExternalVaultConfig =
 
 /** Cloud execution target metadata attached to a unified Project.
  * Replaces standalone Cloud `environments` and `CloudApiProject` wrappers. */
-export type ProjectCloudTarget = {
-  machineSize: ProjectCloudMachineSize
+export type FloorCloudTarget = {
+  machineSize: FloorCloudMachineSize
   region?: string
   activeBuildId?: string
   githubInstallationId?: string
-  secretProviderMode: ProjectCloudSecretProviderMode
-  externalVault?: ProjectCloudExternalVaultConfig
+  secretProviderMode: FloorCloudSecretProviderMode
+  externalVault?: FloorCloudExternalVaultConfig
   /** Optional cloud-specific build script override when not authored in orca.yaml `scripts.initialize`. */
   installScriptOverride?: string
 }

@@ -12,7 +12,7 @@ const getFeatureTipCopyById = createLocalizedCatalog(
         'featureTips.botsTeammate.description',
         'Ask it in a thread. It runs the work, gets it reviewed and brings back a pull request.'
       ),
-      ctaLabel: translate('featureTips.botsTeammate.cta', 'Create a bot')
+      ctaLabel: translate('featureTips.botsTeammate.cta', 'Create an agent')
     },
     // The Chat UI tip's dialog renders its own translated copy for each variant.
     'agent-session-search': {

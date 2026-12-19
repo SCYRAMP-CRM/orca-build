@@ -3,7 +3,7 @@ import { posix } from 'node:path'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { resolveFolderWorkspaceHost } from '../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   isDrvfsLinuxPath,
@@ -47,7 +47,7 @@ export type WslMoveScope = {
 type WslMoveScopeState = {
   repos: readonly Repo[]
   folderWorkspaces: readonly FolderWorkspace[]
-  projectGroups: readonly ProjectGroup[]
+  projectGroups: readonly FloorGroup[]
 }
 
 export function collectWslMoveScope(

@@ -1,4 +1,4 @@
-import type { Project, ProjectUpdateArgs } from '../../../../../shared/project/project-types'
+import type { Floor, FloorUpdateArgs } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
@@ -18,11 +18,11 @@ import { RepositoryWindowsRuntimeSection } from './runtime/RepositoryWindowsRunt
 import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
 import { RepositoryGitHubAccountSection } from './source-control/RepositoryGitHubAccountSection'
 import { RepositoryWorktreeDefaultsSection } from './worktrees/RepositoryWorktreeDefaultsSection'
-import type { ProjectRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
+import type { FloorRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
 
 type RepositoryIdentitySearchRowsProps = {
   repo: Repo
-  project: Project | null
+  project: Floor | null
   selectedHostId: ExecutionHostId
   searchQuery: string
   forceVisible: boolean
@@ -32,13 +32,10 @@ type RepositoryIdentitySearchRowsProps = {
   wslAvailable: boolean
   wslDistros: string[]
   wslCapabilitiesLoading: boolean
-  runtimeSessionSummary: ProjectRuntimeSessionSummary
+  runtimeSessionSummary: FloorRuntimeSessionSummary
   projectRuntimeEntries: SettingsSearchEntry[]
   updateSelectedRepo: (repoId: string, updates: RepositoryPaneRepoUpdate) => void | Promise<boolean>
-  updateProject?: (
-    projectId: string,
-    updates: ProjectUpdateArgs['updates']
-  ) => void | Promise<unknown>
+  updateProject?: (floorId: string, updates: FloorUpdateArgs['updates']) => void | Promise<unknown>
   refreshRepoWorktrees: (repoId: string) => void | Promise<unknown>
 }
 
@@ -54,7 +51,7 @@ export function RepositoryIdentitySearchRows(
         title={t('auto.components.settings.RepositoryPane.07deadaa00', 'Display name')}
         description={t(
           'auto.components.settings.RepositoryPane.b0a0c14a1c',
-          'Project-specific display details for the sidebar and tabs.'
+          'Floor-specific display details for the sidebar and tabs.'
         )}
         keywords={[repo.displayName, repo.path, 'project name', 'repository name']}
         className="space-y-2 py-3"
@@ -73,10 +70,10 @@ export function RepositoryIdentitySearchRows(
       </SearchableSetting>
 
       <SearchableSetting
-        title={t('auto.components.settings.RepositoryPane.e856e61455', 'Project icon')}
+        title={t('auto.components.settings.RepositoryPane.e856e61455', 'Floor icon')}
         description={t(
           'auto.components.settings.RepositoryPane.e641c359de',
-          'Project icon and color used in the sidebar and tabs.'
+          'Floor icon and color used in the sidebar and tabs.'
         )}
         keywords={[
           repo.displayName,

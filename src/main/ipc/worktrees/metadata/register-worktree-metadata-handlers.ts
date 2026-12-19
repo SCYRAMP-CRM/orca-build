@@ -26,8 +26,8 @@ import type { WorktreeIpcContext } from '../worktree-ipc-context'
 import {
   isWslMoveSourceHost,
   isWslMoveWorkspaceBlocked,
-  shouldDropWslMoveProjectUpdate,
-  wslMoveProjectRefForWorkspace
+  shouldDropWslMoveFloorUpdate,
+  wslMoveFloorRefForWorkspace
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { OWNER_RPC_CALLER_SCOPE } from '../../../runtime/rpc/callers/rpc-caller-scope'
 
@@ -55,9 +55,9 @@ export function registerWorktreeMetadataHandlers(
       }
       if (
         isWslMoveSourceHost(executionHostId) &&
-        shouldDropWslMoveProjectUpdate(
+        shouldDropWslMoveFloorUpdate(
           store,
-          wslMoveProjectRefForWorkspace(args.worktreeId),
+          wslMoveFloorRefForWorkspace(args.worktreeId),
           args.updates
         )
       ) {

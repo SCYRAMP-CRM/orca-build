@@ -12,15 +12,15 @@ export function useStructuredAgentSessionMessages(
   optimistic: readonly StructuredAgentSessionOptimisticMessage[],
   submissions: readonly AgentJournalSubmission[]
 ) {
-  const project = useMemo(() => createDesktopStructuredAgentSessionMessageProjection(), [])
+  const floor = useMemo(() => createDesktopStructuredAgentSessionMessageProjection(), [])
   return useMemo(
     // Linked to the last messages when only a reply's text moved, so turn structure holds.
     () =>
       noteStreamedTextProjection(
         items,
         [optimistic, submissions],
-        project(items, optimistic, submissions)
+        floor(items, optimistic, submissions)
       ),
-    [items, optimistic, submissions, project]
+    [items, optimistic, submissions, floor]
   )
 }

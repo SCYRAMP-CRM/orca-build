@@ -2,7 +2,7 @@ import type { BundledSkillPlan } from '../../../../../shared/skills/bundled/bund
 import type { BundledSkillTarget } from '@/lib/skills/runtime/bundled-skill-target'
 import type { BundledSkillUnsupportedReason } from '@/runtime/skills/bundled/runtime-bundled-skills-client'
 import { useSkillFreshness } from '@/hooks/skills/freshness/useSkillFreshness'
-import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
+import { useActiveFloorSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -59,7 +59,7 @@ export function SkillFreshnessStatusPill({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { plan, unsupported, loading, error } = useSkillFreshness(
-    useActiveProjectSkillRuntime().bundledSkillTarget
+    useActiveFloorSkillRuntime().bundledSkillTarget
   )
   if (unsupported) {
     return <SkillUnsupportedStatusPill reason={unsupported} />

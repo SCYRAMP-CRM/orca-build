@@ -294,7 +294,7 @@ export const searchNoMatch = defineFixture({
   render: () => <SidebarShell height={380} />
 })
 
-export const emptyProjects = defineFixture({
+export const emptyFloors = defineFixture({
   width: 520,
   render: () => <SidebarShell emptyProjects />
 })

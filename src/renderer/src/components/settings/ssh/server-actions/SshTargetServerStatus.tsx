@@ -112,7 +112,7 @@ export function SshTargetServerMenuItems({
       {sourceChanged ? (
         <>
           <DropdownMenuItem onSelect={() => onOpenDialog('delta-move')}>
-            {t('auto.components.settings.deltaMove.action', 'Move the new projects…')}
+            {t('auto.components.settings.deltaMove.action', 'Move the new floors…')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onOpenDialog('keep-server')}>
             {t('auto.components.settings.keepServer.action', 'Keep the server’s version…')}

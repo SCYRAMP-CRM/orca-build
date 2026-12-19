@@ -44,7 +44,7 @@ function getScopeSummaryLabel(
   }
   return t(
     'auto.components.terminal.quick.commands.TerminalQuickCommandScopeField.3834d24243',
-    'Project'
+    'Floor'
   )
 }
 

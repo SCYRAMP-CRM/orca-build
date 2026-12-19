@@ -18,7 +18,7 @@ import {
 } from './wsl-host-offer'
 import type { WslHostOffer } from './wsl-host-offer-actions'
 import { resolveWslMappedDrivePath } from './wsl-mapped-drive-path'
-import { wslHostOfferProjectRef } from '../../../wsl-move/wsl-host-offer-move'
+import { wslHostOfferFloorRef } from '../../../wsl-move/wsl-host-offer-move'
 
 type PendingOffer =
   | ({ kind: 'run-host' } & WslHostOffer)
@@ -34,14 +34,14 @@ export function useAddRepoWslHostOffer(
   {
     selectedHostId,
     requestedHostId,
-    handleSelectAddProjectHost: selectHost,
+    handleSelectAddFloorHost: selectHost,
     // Starts a host that is not selectable yet; the user's click is what may start its distro.
-    handleConnectAddProjectHost: connectHost
+    handleConnectAddFloorHost: connectHost
   }: {
     selectedHostId: ExecutionHostId | null
     requestedHostId: ExecutionHostId
-    handleSelectAddProjectHost: (hostId: ExecutionHostId) => Promise<boolean>
-    handleConnectAddProjectHost: (hostId: ExecutionHostId) => Promise<boolean>
+    handleSelectAddFloorHost: (hostId: ExecutionHostId) => Promise<boolean>
+    handleConnectAddFloorHost: (hostId: ExecutionHostId) => Promise<boolean>
   },
   droppedHostPath: DroppedHostPath | null
 ): {
@@ -106,7 +106,7 @@ export function useAddRepoWslHostOffer(
         return true
       }
       // Already saved at its drive spelling: the add finds that project, never a second copy.
-      if (sharePath && wslHostOfferProjectRef(path)) {
+      if (sharePath && wslHostOfferFloorRef(path)) {
         return false
       }
       const offerPath = sharePath ?? path

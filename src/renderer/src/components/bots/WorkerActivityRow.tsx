@@ -280,7 +280,7 @@ export function WorkerActivityDetails({
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
       {title ? <dd className="col-span-2 break-words font-medium">{title}</dd> : null}
-      {agent ? <Detail label={t('bots.activity.agent', 'Agent')} value={agent} /> : null}
+      {agent ? <Detail label={t('bots.activity.agent', 'Engine')} value={agent} /> : null}
       {progressNote ? (
         <Detail label={t('bots.activity.progress', 'Progress')} value={progressNote} wrap />
       ) : null}

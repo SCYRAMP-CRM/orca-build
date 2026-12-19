@@ -4,7 +4,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { Toaster } from '../../ui/sonner'
 import { RepoMark } from '../RepoMark'
-import { ProjectPeekPopover } from './ProjectPeekPopover'
+import { FloorPeekPopover } from './ProjectPeekPopover'
 
 const avatar = {
   type: 'image',
@@ -162,11 +162,11 @@ function Peek({ repo: seeded }: { repo: Repo }): React.JSX.Element {
   const repo = useAppStore((state) => state.repos.find((item) => item.id === seeded.id)) ?? seeded
   return (
     <div className="h-[640px] p-3">
-      <ProjectPeekPopover repo={repo}>
+      <FloorPeekPopover repo={repo}>
         <button type="button" data-testid="mark" className="inline-flex">
           <RepoMark repo={repo} />
         </button>
-      </ProjectPeekPopover>
+      </FloorPeekPopover>
       <Toaster />
     </div>
   )

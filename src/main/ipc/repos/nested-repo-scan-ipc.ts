@@ -5,7 +5,7 @@ import type { NestedRepoScanResult } from '../../../shared/project/groups/projec
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
 import { awaitWindowsHostGitEnvironmentReady } from '../../git/command-runner/host-routing/windows-host-git-environment'
 import { scanNestedRepos } from '../../project-groups/nested-repo-discovery'
-import type { ProjectGroupScanNestedArgs } from './repo-ipc-arg-schemas'
+import type { FloorGroupScanNestedArgs } from './repo-ipc-arg-schemas'
 
 export const activeNestedRepoScans = new Map<string, AbortController>()
 type CompletedNestedRepoScan = {
@@ -95,7 +95,7 @@ export async function scanNestedReposForIpc(args: {
 
 export async function runNestedRepoScanForIpc(
   event: IpcMainInvokeEvent,
-  args: z.infer<typeof ProjectGroupScanNestedArgs>
+  args: z.infer<typeof FloorGroupScanNestedArgs>
 ): Promise<NestedRepoScanResult> {
   const controller = args.scanId ? new AbortController() : undefined
   if (args.scanId && controller) {

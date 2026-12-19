@@ -6,7 +6,7 @@ import type {
   UsageRateLimitFailureKind
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import {
-  loadProjectId,
+  loadFloorId,
   readAuthJson,
   readGeminiCredentials,
   saveGeminiCredentials,
@@ -163,7 +163,7 @@ async function fetchViaAuthJson(
   }
   const fallbackProjectId =
     (auth.refresh || '').split('|')[1] || (auth.refresh || '').split('|')[2] || ''
-  const projectId = await loadProjectId(accessToken, signal).catch(() => fallbackProjectId)
+  const projectId = await loadFloorId(accessToken, signal).catch(() => fallbackProjectId)
   if (!projectId) {
     return projectIdNotFound()
   }
@@ -175,7 +175,7 @@ async function fetchViaAuthJson(
   if (!retried) {
     return result
   }
-  const retryProjectId = await loadProjectId(retried, signal).catch(() => projectId)
+  const retryProjectId = await loadFloorId(retried, signal).catch(() => projectId)
   return fetchQuota(retried, retryProjectId, signal)
 }
 
@@ -210,7 +210,7 @@ async function fetchViaOauthCreds(
       return tokenRefreshFailed()
     }
   }
-  const projectId = await loadProjectId(accessToken, signal).catch(() => '')
+  const projectId = await loadFloorId(accessToken, signal).catch(() => '')
   if (!projectId) {
     return projectIdNotFound()
   }
@@ -222,7 +222,7 @@ async function fetchViaOauthCreds(
   if (!retried) {
     return result
   }
-  const retryProjectId = await loadProjectId(retried, signal).catch(() => '')
+  const retryProjectId = await loadFloorId(retried, signal).catch(() => '')
   return retryProjectId ? fetchQuota(retried, retryProjectId, signal) : result
 }
 

@@ -12,7 +12,7 @@ import type { BotLookAroundStore } from '../bots/bot-look-around-store'
 import { botOfCaller, botOfToken } from '../bots/bot-of-caller'
 import { resolveBotMcpWorkspaceKey } from '../bots/bot-project-session-context'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
-import type { Project, ProjectHostSetup } from '../../shared/project/project-types'
+import type { Floor, FloorHostSetup } from '../../shared/project/project-types'
 import type { Repo } from '../../shared/repository/repo-types'
 import {
   botToolRelay,
@@ -44,8 +44,8 @@ type CallerRuntime = {
   bots: Pick<BotController, 'enabled' | 'list'>
   lookAround: Pick<BotLookAroundStore, 'botOfLook' | 'botOfTidyUp'>
   listRepos?: () => readonly Repo[]
-  listProjects?: () => readonly Project[]
-  listVisibleProjectHostSetups?: () => readonly ProjectHostSetup[]
+  listProjects?: () => readonly Floor[]
+  listVisibleProjectHostSetups?: () => readonly FloorHostSetup[]
 }
 
 const notForCaller = (message: string): McpServersError =>

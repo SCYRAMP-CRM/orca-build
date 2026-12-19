@@ -3,6 +3,7 @@ import type { ChatNamesStatus } from '../../../../shared/chat-names/chat-names-c
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
   connectChatNames,
   disconnectChatNames,
@@ -34,15 +35,16 @@ export default function WebChatNames(): React.JSX.Element {
         setFailure((current) => (current === 'host' ? null : current))
       }
     } catch {
-      setFailure('host')
+      if (mine === turn.current) {
+        setFailure('host')
+      }
     }
   }, [])
 
-  useEffect(() => {
-    void refresh()
-    const timer = setInterval(() => void refresh(), REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [refresh])
+  useEffect(
+    () => installWindowVisibilityInterval({ run: () => void refresh(), intervalMs: REFRESH_MS }),
+    [refresh]
+  )
 
   const act = async (kind: 'connect' | 'code', run: () => Promise<void>): Promise<void> => {
     turn.current += 1
@@ -52,9 +54,8 @@ export default function WebChatNames(): React.JSX.Element {
       await run()
     } catch {
       setFailure(kind)
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   const connect = (value: () => Promise<string> | string): Promise<void> =>
     act('connect', async () => {

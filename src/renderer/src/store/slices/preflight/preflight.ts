@@ -43,18 +43,18 @@ function buildPreflightArgs(
 ): (PreflightRuntimeContext & { force?: boolean; wakeWslDistro?: boolean }) | undefined {
   const wslDistro = context?.wslDistro
   const wslDefault = context?.wslDefault === true
-  const projectRuntime = context?.projectRuntime
-  if (!force && !wslDistro && !wslDefault && !projectRuntime) {
+  const floorRuntime = context?.projectRuntime
+  if (!force && !wslDistro && !wslDefault && !floorRuntime) {
     return undefined
   }
   // Only a focused WSL workspace's own distro may wake; a native workspace wakes nothing.
   const wslWorkspace =
     Boolean(wslDistro) ||
-    (projectRuntime?.status === 'resolved' && projectRuntime.runtime.kind === 'wsl')
+    (floorRuntime?.status === 'resolved' && floorRuntime.runtime.kind === 'wsl')
   return {
     ...(force ? { force: true } : {}),
     ...(wake && wslWorkspace ? { wakeWslDistro: true } : {}),
-    ...(projectRuntime ? { projectRuntime } : {}),
+    ...(floorRuntime ? { projectRuntime: floorRuntime } : {}),
     ...(wslDistro ? { wslDistro } : {}),
     ...(wslDefault ? { wslDefault: true } : {})
   }

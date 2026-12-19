@@ -54,7 +54,7 @@ function ActivityHeader() {
 }
 
 /** The Projects header: with no bell in v1; `todayBadge` draws today's bell for comparison. */
-function ProjectsHeader({ todayBadge }: { todayBadge?: React.ReactNode }) {
+function FloorsHeader({ todayBadge }: { todayBadge?: React.ReactNode }) {
   return (
     <DndContext>
       <SidebarSectionHeader
@@ -292,7 +292,7 @@ export const closed = defineFixture({
   render: () => (
     <RailFrame height={360}>
       <BotsHeader />
-      <ProjectsHeader />
+      <FloorsHeader />
     </RailFrame>
   )
 })
@@ -304,7 +304,7 @@ export const quiet = defineFixture({
   render: () => (
     <RailFrame height={360}>
       <BotsHeader />
-      <ProjectsHeader />
+      <FloorsHeader />
     </RailFrame>
   )
 })
@@ -314,7 +314,7 @@ export const bellToday = defineFixture({
   width: 300,
   render: () => (
     <SidebarFrame>
-      <ProjectsHeader todayBadge={<TodayBadge counts={{ attention: 0, working: 40 }} />} />
+      <FloorsHeader todayBadge={<TodayBadge counts={{ attention: 0, working: 40 }} />} />
     </SidebarFrame>
   )
 })
@@ -324,7 +324,7 @@ export const bellNeedsYou = defineFixture({
   width: 300,
   render: () => (
     <SidebarFrame>
-      <ProjectsHeader todayBadge={<TodayBadge counts={{ attention: 12, working: 3 }} />} />
+      <FloorsHeader todayBadge={<TodayBadge counts={{ attention: 12, working: 3 }} />} />
     </SidebarFrame>
   )
 })
@@ -334,7 +334,7 @@ export const bellIdle = defineFixture({
   width: 300,
   render: () => (
     <SidebarFrame>
-      <ProjectsHeader todayBadge={<TodayBadge counts={{ attention: 0, working: 0 }} />} />
+      <FloorsHeader todayBadge={<TodayBadge counts={{ attention: 0, working: 0 }} />} />
     </SidebarFrame>
   )
 })

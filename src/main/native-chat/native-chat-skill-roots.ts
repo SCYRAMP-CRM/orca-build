@@ -10,7 +10,7 @@ export type NativeChatSkillRoot = {
   linksOut?: true
 }
 
-export type LinkedProjectSkill = {
+export type LinkedFloorSkill = {
   name: string
   description: string
   /** The SKILL.md with links resolved, so an agent that reads it from the index finds it. */
@@ -18,10 +18,10 @@ export type LinkedProjectSkill = {
 }
 
 /** A project a bot links for skills, as a chat about to start loads it. */
-export type LinkedSkillProject = {
+export type LinkedSkillFloor = {
   name: string
   repoPath: string
-  skills: readonly LinkedProjectSkill[]
+  skills: readonly LinkedFloorSkill[]
 }
 
 /** A bot chat's linked skills: the bot's one folder of links to every linked project's admitted
@@ -30,33 +30,33 @@ export type LinkedSkillProject = {
  *  chat that isn't a bot's. */
 export type LinkedSkills = {
   root: (NativeChatSkillRoot & { linksOut: true }) | null
-  projects: readonly LinkedSkillProject[]
+  projects: readonly LinkedSkillFloor[]
 }
 
 export const NO_LINKED_SKILLS: LinkedSkills = { root: null, projects: [] }
 
 /** A linked project's skills as a list names them. */
-export type LinkedSkillListing = Pick<LinkedSkillProject, 'name' | 'skills'>
+export type LinkedSkillListing = Pick<LinkedSkillFloor, 'name' | 'skills'>
 
 // Codex budgets its skill list at 2% of context; the whole index stays well under that.
 const INDEX_MAX_CHARS = 12_000
 
-function skillIndex(projects: readonly LinkedSkillListing[]): string[] {
+function skillIndex(floors: readonly LinkedSkillListing[]): string[] {
   const lines = ['These are not loaded as your skills. When one fits, read its SKILL.md first:']
   let size = lines[0]!.length
   const fits = (line: string): boolean => size + line.length + 1 <= INDEX_MAX_CHARS
-  for (const [projectIndex, project] of projects.entries()) {
-    const header = `- ${project.name}:`
+  for (const [floorIndex, floor] of floors.entries()) {
+    const header = `- ${floor.name}:`
     if (!fits(header)) {
-      lines.push(`- ${projects.length - projectIndex} more projects not listed`)
+      lines.push(`- ${floors.length - floorIndex} more projects not listed`)
       break
     }
     lines.push(header)
     size += header.length + 1
-    for (const [index, skill] of project.skills.entries()) {
+    for (const [index, skill] of floor.skills.entries()) {
       const line = `  - ${skill.name}: ${skill.description} → ${skill.skillFile}`
       if (!fits(line)) {
-        lines.push(`  - ${project.skills.length - index} more not listed`)
+        lines.push(`  - ${floor.skills.length - index} more not listed`)
         size += 30
         break
       }
@@ -70,14 +70,14 @@ function skillIndex(projects: readonly LinkedSkillListing[]): string[] {
 /** How the bot uses linked skills, with an index of those its agent didn't load (or, `named`, the
  *  names of those it did, which a running agent's own list may not show yet); null without any. */
 export function linkedSkillsSection(
-  projects: readonly LinkedSkillListing[],
+  floors: readonly LinkedSkillListing[],
   unloaded: readonly LinkedSkillListing[],
   named = false
 ): string | null {
-  if (projects.length === 0) {
+  if (floors.length === 0) {
     return null
   }
-  const names = projects.map((project) => project.name).join(', ')
+  const names = floors.map((floor) => floor.name).join(', ')
   return [
     '## Skills from linked projects',
     '',
@@ -85,11 +85,10 @@ export function linkedSkillsSection(
     ...(named
       ? [
           '',
-          ...projects
-            .filter((project) => !unloaded.includes(project))
+          ...floors
+            .filter((floor) => !unloaded.includes(floor))
             .map(
-              (project) =>
-                `- ${project.name}: ${project.skills.map((skill) => skill.name).join(', ')}`
+              (floor) => `- ${floor.name}: ${floor.skills.map((skill) => skill.name).join(', ')}`
             )
         ]
       : []),

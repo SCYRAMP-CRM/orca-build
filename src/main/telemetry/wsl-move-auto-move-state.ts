@@ -4,7 +4,7 @@
  */
 import {
   wslMoveAutoMoveEffectivePercent,
-  wslMoveAutoMovesBridgeProjectsForInstall
+  wslMoveAutoMovesBridgeFloorsForInstall
 } from '../wsl/host-lifecycle/wsl-move-auto-move-policy'
 
 /** `rollout_in` / `rollout_out`: a percent rollout that does or doesn't reach this install. */
@@ -27,6 +27,6 @@ export function wslMoveAutoMoveStateOf(
 export function wslMoveAutoMoveState(installId: string | undefined): WslMoveAutoMoveState {
   return wslMoveAutoMoveStateOf(
     wslMoveAutoMoveEffectivePercent(),
-    wslMoveAutoMovesBridgeProjectsForInstall(installId)
+    wslMoveAutoMovesBridgeFloorsForInstall(installId)
   )
 }

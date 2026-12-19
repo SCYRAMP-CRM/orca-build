@@ -37,7 +37,7 @@ export function ActivityCenterExperimentalSetting({
         title={title}
         description={t(
           'auto.components.settings.ExperimentalPane.activityCenter.description',
-          'Unified inbox on the app rail for agents and bots that need your attention.'
+          'Unified inbox on the app rail for sessions and agents that need your attention.'
         )}
         keywords={getExperimentalSearchEntry().activityCenter.keywords}
         className="space-y-3 py-3"
@@ -49,7 +49,7 @@ export function ActivityCenterExperimentalSetting({
             <p className="text-xs text-muted-foreground">
               {t(
                 'auto.components.settings.ExperimentalPane.activityCenter.copy',
-                'Adds an Activity inbox to the app rail for agents waiting on you, unread completions, and bot requests. Requires App rail.'
+                'Adds an Activity inbox to the app rail for sessions waiting on you, unread completions, and agent requests. Requires App rail.'
               )}
             </p>
           </div>

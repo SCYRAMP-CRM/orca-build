@@ -3,7 +3,7 @@ import { translate } from '@/i18n/i18n'
 
 export const agentWorkspaceTrustDecisionCopy = {
   trustRepository: () =>
-    translate('auto.components.agent-workspace-trust-decision.trust-repository', 'Trust project'),
+    translate('auto.components.agent-workspace-trust-decision.trust-repository', 'Trust floor'),
   letAgentsAsk: () =>
     translate('auto.components.agent-workspace-trust-decision.let-agents-ask', 'Let agents ask'),
   settingTitle: () =>
@@ -11,7 +11,7 @@ export const agentWorkspaceTrustDecisionCopy = {
   settingDescription: () =>
     translate(
       'auto.components.agent-workspace-trust-decision.setting-description',
-      'Whether agents Orca starts in this project\'s workspaces skip their "Do you trust this folder?" prompt and load the project\'s agent settings and hooks right away.'
+      'Whether agents Orca starts in this floor\'s workspaces skip their "Do you trust this folder?" prompt and load the floor\'s agent settings and hooks right away.'
     ),
   settingGlobalOff: () =>
     translate(

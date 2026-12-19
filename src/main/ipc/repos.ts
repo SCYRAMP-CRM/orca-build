@@ -3,8 +3,8 @@ import { ipcMain } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
 import { registerLazyIpcHandleGroup } from './lazy-ipc-handle-group'
 import { registerRepoCatalogHandlers } from './repos/repo-catalog-handlers'
-import { registerProjectWorkspaceHandlers } from './repos/project-workspace-handlers'
-import { registerProjectGroupHandlers } from './repos/project-group-handlers'
+import { registerFloorWorkspaceHandlers } from './repos/project-workspace-handlers'
+import { registerFloorGroupHandlers } from './repos/project-group-handlers'
 import { registerFolderWorkspaceHandlers } from './repos/folder-workspace-handlers'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
@@ -105,7 +105,7 @@ export function registerRepoHandlers(
   ipcMain.removeHandler('sparsePresets:remove')
 
   registerRepoCatalogHandlers(mainWindow, store, runtime)
-  registerProjectWorkspaceHandlers(mainWindow, store)
+  registerFloorWorkspaceHandlers(mainWindow, store)
   const metadata = {
     enqueueRepositoryMetadata: (
       repos: Parameters<typeof runtime.repositoryForkBackfill.enqueue>[0]
@@ -114,11 +114,11 @@ export function registerRepoHandlers(
       repo: Parameters<typeof runtime.repositoryForkBackfill.resolve>[0]
     ) => runtime.repositoryForkBackfill.resolve(repo)
   }
-  registerProjectGroupHandlers(mainWindow, store, runtime)
+  registerFloorGroupHandlers(mainWindow, store, runtime)
   registerFolderWorkspaceHandlers(mainWindow, store, runtime)
   registerLazyIpcHandleGroup(PROJECT_HOST_SETUP_CHANNELS, async (ipc) => {
-    const { registerProjectHostSetupHandlers } = await import('./repos/project-host-setup-handlers')
-    registerProjectHostSetupHandlers(mainWindow, store, metadata, ipc)
+    const { registerFloorHostSetupHandlers } = await import('./repos/project-host-setup-handlers')
+    registerFloorHostSetupHandlers(mainWindow, store, metadata, ipc)
   })
   registerLazyIpcHandleGroup(REPO_CREATION_CHANNELS, async (ipc) => {
     const { registerRepoCreationHandlers } = await import('./repos/repo-creation-handlers')

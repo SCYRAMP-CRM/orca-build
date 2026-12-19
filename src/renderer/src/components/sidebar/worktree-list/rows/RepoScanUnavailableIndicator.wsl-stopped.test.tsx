@@ -11,7 +11,7 @@ import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
 
 const start = vi.hoisted(() => vi.fn(async (_environmentId: string) => true))
 vi.mock('@/runtime/hosts/wsl/wsl-host-user-start', () => ({
-  startWslHostAndReloadProjects: start
+  startWslHostAndReloadFloors: start
 }))
 
 const STOPPED = /WSL distro Ubuntu is stopped/

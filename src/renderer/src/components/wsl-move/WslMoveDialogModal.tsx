@@ -16,11 +16,11 @@ import {
   recheckWslMove,
   reviewWslMoveAgain,
   setWslMoveSelection,
-  skipWslMoveProjects,
+  skipWslMoveFloors,
   startWslMove,
   useWslMoveDialogStore
 } from './wsl-move-dialog-store'
-import { wslMoveBlockerProjects, wslMoveProjectRows } from './wsl-move-scope-rows'
+import { wslMoveBlockerFloors, wslMoveFloorRows } from './wsl-move-scope-rows'
 import type { WslMoveCatalog } from './wsl-move-scope-rows'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { closeWslMoveDialog, reloadAfterWslMove } from './wsl-move-dialog-close'
@@ -51,10 +51,10 @@ function blockerViews(
   selected: readonly WslMoveRowRef[]
 ): WslMoveBlockerView[] {
   return blockers.map((blocker) => {
-    const refs = wslMoveBlockerProjects(catalog, blocker, selected)
+    const refs = wslMoveBlockerFloors(catalog, blocker, selected)
     return {
       blocker,
-      projects: wslMoveProjectRows(
+      projects: wslMoveFloorRows(
         catalog,
         refs.filter((ref) => ref.kind === 'repo').map((ref) => ref.id),
         refs.filter((ref) => ref.kind === 'folder').map((ref) => ref.id)
@@ -78,24 +78,24 @@ export function WslMoveDialogModal(): React.JSX.Element | null {
   let body: React.JSX.Element
   switch (dialog.stage) {
     case 'loading':
-      title = t('wslMove.title', 'Move projects to the {{distro}} host', { distro })
+      title = t('wslMove.title', 'Move floors to the {{distro}} host', { distro })
       body = (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <LoadingSpinner className="size-4" />
-          {t('wslMove.loading', 'Checking the projects in {{distro}}…', { distro })}
+          {t('wslMove.loading', 'Checking the floors in {{distro}}…', { distro })}
         </div>
       )
       break
     case 'preview': {
       const { candidates, selected, preview } = dialog
-      const rows = wslMoveProjectRows(catalog, candidates.repoIds, candidates.folderWorkspaceIds)
+      const rows = wslMoveFloorRows(catalog, candidates.repoIds, candidates.folderWorkspaceIds)
       const nameOf = (ref: WslMoveRowRef): string =>
-        wslMoveProjectRows(
+        wslMoveFloorRows(
           catalog,
           ref.kind === 'repo' ? [ref.id] : [],
           ref.kind === 'folder' ? [ref.id] : []
         )[0].name
-      title = t('wslMove.title', 'Move projects to the {{distro}} host', { distro })
+      title = t('wslMove.title', 'Move floors to the {{distro}} host', { distro })
       body = (
         <WslMovePreviewBody
           distro={distro}
@@ -120,7 +120,7 @@ export function WslMoveDialogModal(): React.JSX.Element | null {
                 : selected.filter((s) => s.kind !== ref.kind || s.id !== ref.id)
             )
           }
-          onSkip={skipWslMoveProjects}
+          onSkip={skipWslMoveFloors}
           onRecheck={() => void recheckWslMove()}
           onStart={() => void startWslMove()}
           onClose={closeWslMoveDialog}

@@ -1,47 +1,47 @@
-import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { FloorGroup } from '../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { getProjectGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
+import { getFloorGroupSubtreeIds } from '../../../../shared/project/groups/project-groups'
 import {
   getRepoExecutionHostId,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import { catalogOwnsHost } from './project-group-owner-routing'
 
-export type ProjectGroupRemovalProject = { id: string; hostId: ExecutionHostId }
+export type FloorGroupRemovalFloor = { id: string; hostId: ExecutionHostId }
 
-export type ProjectGroupRemovalTargets = {
+export type FloorGroupRemovalTargets = {
   groupExists: boolean
   deletedGroupIds: Set<string>
-  projectIds: string[]
+  floorIds: string[]
   // Why: ids repeat across hosts and membership is per row, so removal must target the exact member rows.
-  projects: ProjectGroupRemovalProject[]
+  projects: FloorGroupRemovalFloor[]
 }
 
-export function selectProjectGroupRemovalTargets(
-  projectGroups: readonly ProjectGroup[],
+export function selectFloorGroupRemovalTargets(
+  floorGroups: readonly FloorGroup[],
   repos: readonly Repo[],
   groupId: string,
   // Why: ids repeat across hosts; without an owner host the caller would target another host's rows.
   hostId?: ExecutionHostId | null
-): ProjectGroupRemovalTargets {
+): FloorGroupRemovalTargets {
   const ownsRowHost = (rowHostId: string): boolean =>
     hostId ? catalogOwnsHost(hostId, rowHostId) : true
   const ownerGroups = hostId
-    ? projectGroups.filter((group) => ownsRowHost(getRepoExecutionHostId(group)))
-    : projectGroups
+    ? floorGroups.filter((group) => ownsRowHost(getRepoExecutionHostId(group)))
+    : floorGroups
   const groupExists = ownerGroups.some((group) => group.id === groupId)
   if (!groupExists) {
     return {
       groupExists: false,
       deletedGroupIds: new Set(),
-      projectIds: [],
+      floorIds: [],
       projects: []
     }
   }
 
-  const deletedGroupIds = getProjectGroupSubtreeIds(ownerGroups, groupId)
-  const projectIds: string[] = []
-  const projects: ProjectGroupRemovalProject[] = []
+  const deletedGroupIds = getFloorGroupSubtreeIds(ownerGroups, groupId)
+  const floorIds: string[] = []
+  const floors: FloorGroupRemovalFloor[] = []
   for (const repo of repos) {
     const repoHostId = getRepoExecutionHostId(repo)
     if (
@@ -49,15 +49,15 @@ export function selectProjectGroupRemovalTargets(
       deletedGroupIds.has(repo.projectGroupId) &&
       ownsRowHost(repoHostId)
     ) {
-      projectIds.push(repo.id)
-      projects.push({ id: repo.id, hostId: repoHostId })
+      floorIds.push(repo.id)
+      floors.push({ id: repo.id, hostId: repoHostId })
     }
   }
 
   return {
     groupExists: true,
     deletedGroupIds,
-    projectIds,
-    projects
+    floorIds,
+    projects: floors
   }
 }

@@ -12,42 +12,42 @@ export function connectorDescription(id: BotConnectorId): string {
     case 'webhooks':
       return translate(
         'bots.connectors.webhooks',
-        'Let any tool or script start the bot with a web request. Set up in chat.'
+        'Let any tool or script start the agent with a web request. Set up in chat.'
       )
     case 'slack':
       return translate(
         'bots.connectors.slack',
-        'Chat with the bot from Slack channels and direct messages.'
+        'Chat with the agent from Slack channels and direct messages.'
       )
     case 'discord':
       return translate(
         'bots.connectors.discord',
-        'Chat with the bot from Discord channels, threads, and direct messages.'
+        'Chat with the agent from Discord channels, threads, and direct messages.'
       )
     case 'telegram':
       return translate(
         'bots.connectors.telegram',
-        'Chat with the bot from Telegram groups, forum topics, and direct messages.'
+        'Chat with the agent from Telegram groups, forum topics, and direct messages.'
       )
     case 'lark':
       return translate(
         'bots.connectors.lark',
-        'Chat with the bot from Feishu or Lark groups and direct messages.'
+        'Chat with the agent from Feishu or Lark groups and direct messages.'
       )
     case 'google':
       return translate(
         'bots.connectors.google',
-        'Let the bot work in your Gmail, Calendar and Drive, and start automations on new mail.'
+        'Let the agent work in your Gmail, Calendar and Drive, and start automations on new mail.'
       )
     case 'linear':
       return translate(
         'bots.connectors.linear',
-        'Hand the bot issues by @mentioning or assigning it, and start automations on Linear events.'
+        'Hand the agent issues by @mentioning or assigning it, and start automations on Linear events.'
       )
     case 'github':
       return translate(
         'bots.connectors.github',
-        'Hand the bot work by @mentioning it, and start automations on GitHub events.'
+        'Hand the agent work by @mentioning it, and start automations on GitHub events.'
       )
   }
 }

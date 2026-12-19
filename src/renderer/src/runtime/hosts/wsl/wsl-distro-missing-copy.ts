@@ -27,7 +27,7 @@ function missingDistroMessage(
         )
       : t(
           'auto.components.settings.ProjectWindowsRuntimeSetting.distroMissingUnnamed',
-          "This project's WSL distro is not installed. Choose an installed distro or switch this project to Windows."
+          "This floor's WSL distro is not installed. Choose an installed distro or switch this floor to Windows."
         )
   ]
   if (source === 'global-default') {
@@ -38,7 +38,7 @@ function missingDistroMessage(
     lines.push(
       t(
         'auto.components.terminal.pane.TerminalErrorToast.wslBridgeDistroMissing',
-        "This project's files are in that distro. If you removed it, reinstall or import it, or remove the project from Orca."
+        "This floor's files are in that distro. If you removed it, reinstall or import it, or remove the floor from Orca."
       )
     )
   }

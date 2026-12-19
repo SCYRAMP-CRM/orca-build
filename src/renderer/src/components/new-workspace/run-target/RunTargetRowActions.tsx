@@ -71,7 +71,7 @@ export function SetLocationButton({
   onSetLocation: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = t('auto.components.NewWorkspaceComposerCard.setLocation', 'Set project location')
+  const label = t('auto.components.NewWorkspaceComposerCard.setLocation', 'Set floor location')
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -82,7 +82,7 @@ export function SetLocationButton({
           className="ml-auto -my-[2px] shrink-0 self-center"
           aria-label={t(
             'auto.components.NewWorkspaceComposerCard.setLocationOnHost',
-            'Set project location on {{host}}',
+            'Set floor location on {{host}}',
             { host: hostLabel }
           )}
           onMouseDown={(event) => {
@@ -101,7 +101,7 @@ export function SetLocationButton({
       <TooltipContent side="top" sideOffset={6}>
         {t(
           'auto.components.NewWorkspaceComposerCard.setLocationTooltip',
-          'Choose a folder or clone this project onto {{host}}.',
+          'Choose a folder or clone this floor onto {{host}}.',
           { host: hostLabel }
         )}
       </TooltipContent>

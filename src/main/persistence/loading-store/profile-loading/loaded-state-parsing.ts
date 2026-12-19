@@ -3,12 +3,17 @@ import { homedir } from 'node:os'
 import { normalizeProxyUrl } from '../../../../shared/network/network-proxy'
 import { normalizeKagiSessionLink } from '../../../../shared/browser/navigation/browser-url'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
+import { isPlainObject } from '../../../../shared/floor/floor-legacy-keys'
+import {
+  profileUsesFloorShape,
+  toLegacyProfileShape
+} from '../../../../shared/floor/floor-profile-shape'
 import type { ChatUiLaunchTipAudience } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
 import type { SshPtyConsumerRecovery } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import { getDefaultPersistedState } from '../../../../shared/orca-profiles/constants'
 import { pruneLocalTerminalScrollbackBuffers } from '../../../../shared/workspace-session/workspace-session-terminal-buffers'
 import { pruneWorkspaceSessionBrowserHistory } from '../../../../shared/workspace-session/workspace-session-browser-history'
-import { clearMissingProjectGroupMemberships } from '../../../../shared/project/groups/project-groups'
+import { clearMissingFloorGroupMemberships } from '../../../../shared/project/groups/project-groups'
 import { migrateWorkspaceSessionTerminalScrollbackSnapshots } from '../../../pty/scrollback/terminal-scrollback-snapshots'
 import { logStartupMilestone } from '../../../startup/diagnostics/startup-diagnostics'
 import {
@@ -31,7 +36,7 @@ import {
   normalizeSshPtyConsumerRecovery
 } from '../../leasing-ssh-ptys/ssh-normalization'
 import {
-  mergeProjectHostSetupCompatibilityState,
+  mergeFloorHostSetupCompatibilityState,
   projectHostSetupCompatibilityStateEqual
 } from '../../tracking-repos/project-host-compatibility'
 import { backfillFolderScopeConnectionIds } from '../../restoring-sessions/folder-scope-migration'
@@ -39,26 +44,11 @@ import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-setting
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedProfileState } from './normalize-loaded-profile-state'
 
-import type { StoreRuntimeState } from '../store-runtime-state'
+import type {
+  LoadedProfileState,
+  LoadedStateParsingOperationsRuntime
+} from './loaded-profile-parser-types'
 import type { LoadedCohortMigrationOperations } from './loaded-cohort-migrations'
-
-type LoadedProfileState = PersistedState & {
-  settings: PersistedState['settings'] & { experimentalNativeChat?: unknown }
-}
-
-type LoadedStateParsingOperationsRuntime = Pick<
-  StoreRuntimeState,
-  | 'automationRunsChanges'
-  | 'dataFile'
-  | 'githubCacheDirty'
-  | 'githubCacheLegacyFileHash'
-  | 'githubCachePersistenceDisabled'
-  | 'loadNeedsSave'
-  | 'originalExperimentalNativeChat'
-  | 'protectedSecrets'
-  | 'storageAuthority'
-  | 'terminalScrollbackSnapshotStorage'
->
 
 export class LoadedStateParsingOperations {
   constructor(
@@ -110,9 +100,17 @@ export class LoadedStateParsingOperations {
             durationMs: Math.round(performance.now() - readStartedAt)
           })
           logStartupMilestone('persistence-json-parse-start')
-          parsed = JSON.parse(raw)
+          const decoded: unknown = JSON.parse(raw)
+          if (!isPlainObject(decoded)) {
+            throw new Error('Profile state must be a record')
+          }
+          parsedInput = decoded
           logStartupMilestone('persistence-json-parse-done')
-        } else {
+        }
+        if (parsedInput !== undefined) {
+          if (profileUsesFloorShape(parsedInput)) {
+            parsedInput = toLegacyProfileShape(parsedInput)
+          }
           // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Legacy partial records enter the existing domain normalizers through this loader type.
           parsed = parsedInput as PersistedState
         }
@@ -224,22 +222,22 @@ export class LoadedStateParsingOperations {
     if (migratedScrollback.changed) {
       this.runtime.loadNeedsSave = true
     }
-    const repos = clearMissingProjectGroupMemberships(result.repos, result.projectGroups ?? [])
-    const projectHostSetupCompatibility = mergeProjectHostSetupCompatibilityState(result, repos)
-    if (!projectHostSetupCompatibilityStateEqual(result, projectHostSetupCompatibility)) {
+    const repos = clearMissingFloorGroupMemberships(result.repos, result.projectGroups ?? [])
+    const floorHostSetupCompatibility = mergeFloorHostSetupCompatibilityState(result, repos)
+    if (!projectHostSetupCompatibilityStateEqual(result, floorHostSetupCompatibility)) {
       this.runtime.loadNeedsSave = true
     }
 
     result = migrateLoadedAutomations(
       result,
-      { repos, ...projectHostSetupCompatibility },
+      { repos, ...floorHostSetupCompatibility },
       this.runtime
     )
 
     const folderScopeConnectionMigration = backfillFolderScopeConnectionIds({
       ...result,
       repos,
-      ...projectHostSetupCompatibility,
+      ...floorHostSetupCompatibility,
       workspaceSession: migratedScrollback.session
     })
     if (folderScopeConnectionMigration.changed) {

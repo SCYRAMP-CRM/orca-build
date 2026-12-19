@@ -11,7 +11,7 @@ import type { RpcContext } from '../core'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { sendItemRequest } from './bots-items-add'
 import type { BotItemWriter } from './bots-items-caller'
-import { botChatTakingMail } from './bots-chats'
+import { itemChatTakingMail } from '../../../bots/bot-mail-chat'
 
 /** The item's original chat, required before a `--for` maker comments or admits files for it. */
 export async function requireMakerCommentChat(
@@ -19,7 +19,7 @@ export async function requireMakerCommentChat(
   item: Pick<BotItemRecord, 'ownerBotId' | 'chatId' | 'number'>
 ): Promise<{ title: string | null; sessionId: string }> {
   const target = runtime.bots.list().find((bot) => bot.id === item.ownerBotId)
-  const chat = target ? await botChatTakingMail(runtime, target, item.chatId) : null
+  const chat = target ? await itemChatTakingMail(runtime, target, item.chatId) : null
   if (!target || !chat) {
     // Never another chat: the comment is about this one's work.
     throw new BotItemError(

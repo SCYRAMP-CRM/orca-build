@@ -161,15 +161,15 @@ export function parseAutomationEventTrigger(spec: string): AutomationEventTrigge
   if (ids?.some((place) => !place)) {
     throw invalid(`--on "${spec}" needs in= to list places, separated by commas.`)
   }
-  const projects = filters
+  const floors = filters
     .get('project')
     ?.split(',')
-    .map((project) => project.trim())
-  if (projects && sourceEvent.source !== 'linear') {
+    .map((floor) => floor.trim())
+  if (floors && sourceEvent.source !== 'linear') {
     throw invalid(`--on "${spec}": project= is for Linear events only.`)
   }
   // A blank project would silently widen the rule to every project.
-  if (projects?.some((project) => !project)) {
+  if (floors?.some((floor) => !floor)) {
     throw invalid(`--on "${spec}" needs project= to list projects, separated by commas.`)
   }
   const { others, fromOwner } = own.parseFromPeople(spec, sourceEvent, filters.get('from'))
@@ -194,7 +194,7 @@ export function parseAutomationEventTrigger(spec: string): AutomationEventTrigge
     { id: '' },
     sourceEvent,
     (waited.in ?? ids)?.length ? { in: [...new Set(waited.in ?? ids)].sort() } : {},
-    projects ? { project: [...new Set(projects)].sort() } : {},
+    floors ? { project: [...new Set(floors)].sort() } : {},
     filters.has('contains') ? { textContains: filters.get('contains') } : {},
     label ? { label } : {},
     waited.run ? { run: waited.run } : {},
