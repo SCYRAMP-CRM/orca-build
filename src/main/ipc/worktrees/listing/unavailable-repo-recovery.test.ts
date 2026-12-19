@@ -67,7 +67,7 @@ it('re-lists the repo and resyncs Files when a missing drive appears', async () 
     addedAt: 0,
     kind: 'git'
   }
-  const linkedId = composeWorktreeId(repo.id, linkedPath)
+  const linkedId = composeWorktreeId(repo.id, linkedPath.replaceAll('\\', '/'))
   const metadata = {
     [linkedId]: mergeWorktreeMetaForWrite(undefined, { displayName: 'Task' })
   }
@@ -126,8 +126,8 @@ it('re-lists the repo and resyncs Files when a missing drive appears', async () 
       authoritative: false,
       source: 'metadata-fallback',
       worktrees: expect.arrayContaining([
-        expect.objectContaining({ path: repoPath }),
-        expect.objectContaining({ path: linkedPath })
+        expect.objectContaining({ path: repoPath.replaceAll('\\', '/') }),
+        expect.objectContaining({ path: linkedPath.replaceAll('\\', '/') })
       ])
     })
     const removeWorkspaceSessionStateForWorktree = vi.fn()
@@ -176,8 +176,20 @@ it('re-lists the repo and resyncs Files when a missing drive appears', async () 
     })
     expect(await filesWatch?.(request, { worktreePath: racePath })).toBe('deferred')
     await rename(raceOffline, racePath)
-    await rename(drive, mountDirectory)
-    await rename(offline, drive)
+    if (process.platform === 'win32') {
+      // Windows locks the parent while its children are watched. Restore the
+      // same Git metadata and files into the empty monitored mount points.
+      for (const name of ['project', 'linked']) {
+        const from = join(offline, name)
+        for (const entry of await readdir(from)) {
+          await rename(join(from, entry), join(drive, name, entry))
+        }
+      }
+      await rename(join(offline, 'folder'), folderPath)
+    } else {
+      await rename(drive, mountDirectory)
+      await rename(offline, drive)
+    }
     await vi.waitFor(
       () => {
         expect(sender.send).toHaveBeenCalledWith('worktrees:changed', { repoId: repo.id })
@@ -195,8 +207,11 @@ it('re-lists the repo and resyncs Files when a missing drive appears', async () 
     expect(await list()).toMatchObject({
       authoritative: true,
       worktrees: expect.arrayContaining([
-        expect.objectContaining({ path: repoPath }),
-        expect.objectContaining({ path: linkedPath, branch: 'refs/heads/task' })
+        expect.objectContaining({ path: repoPath.replaceAll('\\', '/') }),
+        expect.objectContaining({
+          path: linkedPath.replaceAll('\\', '/'),
+          branch: 'refs/heads/task'
+        })
       ])
     })
     expect(await readdir(repoPath)).toContain('README.md')

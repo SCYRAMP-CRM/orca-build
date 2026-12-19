@@ -3,7 +3,6 @@
 // in that teammate's list as the viewer's own; the owner's tab list, picks and window stay as they were.
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -27,7 +26,7 @@ import {
 import { mkdir, writeFile } from 'node:fs/promises'
 import { root } from '../../runtime/agent-session/lifecycle/structured-agent-session-tab-authority.test-support'
 import { setRuntimeBrowserCommandsFactory } from '../../runtime/browser/installation/runtime-browser-commands-factory'
-import { startTerminalsOnTheHost } from './teammate-terminals.test-support'
+import { openTerminal, startTerminalsOnTheHost } from './teammate-terminals.test-support'
 import {
   O,
   OTHER,
@@ -70,7 +69,7 @@ async function otherViews(
   const devices = r.runtime.botShareDevices
   const server = new OrcaRuntimeRpcServer({
     runtime: r.runtime,
-    userDataPath: mkdtempSync(join(tmpdir(), 'teammate-peer-view-'))
+    userDataPath: mkdtempSync(join(root, 'teammate-peer-view-'))
   })
   server['loadPairingIdentity']()
   r.runtime.botShareDevices = devices
@@ -374,6 +373,25 @@ it('lands a teammate’s acts in the owner’s own workspace in his list, as the
   startTerminalsOnTheHost(r)
   await r.reveal('owner-desk', O)
   await chatTabCommandsSettled()
+  const view = await otherViews(r, OWNER_VIEW_ACCOUNT)
+  const listed = Frame.parse(await view.ok('session.tabs.list', { worktree: view.worktree }))
+  expect(listed.worktree).toBe(view.K)
+  expect(listed.tabs.some((tab) => tab.sessionId === O)).toBe(true)
+  // The owner frees the one chat slot and picks a terminal before Other starts work.
+  const ownersTab = (await r.list('owner-desk')).tabs.find((tab) => tab.sessionId === O)!
+  await r.call('owner-desk', 'session.tabs.close', {
+    worktree: `id:${r.workspace}`,
+    tabId: ownersTab.id,
+    reason: 'user'
+  })
+  const ownerTerminal = await openTerminal(r, 'owner-desk')
+  await r.call('owner-desk', 'session.tabs.activate', {
+    worktree: `id:${r.workspace}`,
+    tabId: ownerTerminal.id,
+    navigation: 'caller'
+  })
+  await chatTabCommandsSettled()
+  expect(await r.hostChats()).toEqual([])
   const hostActive = async () => (await r.runtime.listMobileSessionTabs(r.workspace)).activeTabId
   const ownerPicks = () =>
     JSON.stringify(
@@ -385,11 +403,7 @@ it('lands a teammate’s acts in the owner’s own workspace in his list, as the
   const picks = ownerPicks()
   const mates = JSON.stringify((await r.list('mate-desk')).tabs)
   const probe = ownerWindowProbe(r.runtime, r.profile, r.workspace)
-  const view = await otherViews(r, OWNER_VIEW_ACCOUNT)
   try {
-    const listed = Frame.parse(await view.ok('session.tabs.list', { worktree: view.worktree }))
-    expect(listed.worktree).toBe(view.K)
-    expect(listed.tabs.some((tab) => tab.sessionId === O)).toBe(true)
     const terminal = Created.parse(
       await view.ok('session.tabs.createTerminal', { worktree: view.worktree })
     )

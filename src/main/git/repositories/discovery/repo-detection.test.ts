@@ -86,6 +86,9 @@ it('keeps the .git marker fallback when the folder Git runs in WSL', async () =>
     ownershipError: undefined
   })
   expect(await inspectFolderToGitConversion(root)).toEqual({
-    conversion: { updates: { folderUpgradeGitRootPath: root }, rootSpellingMatches: true }
+    conversion: {
+      updates: { folderUpgradeGitRootPath: root.replaceAll('\\', '/') },
+      rootSpellingMatches: true
+    }
   })
 })

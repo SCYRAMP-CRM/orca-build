@@ -421,6 +421,15 @@ it('closes a deleted chat’s tab in every person’s list, on every device', as
   // The teammate's chat, open in their list and in the owner's.
   await r.reveal('mate-desk', C)
   await r.reveal('owner-desk', C)
+  // A fresh second tab is refused. Preserve a tab retained from before the one-chat rule
+  // so deleting C must also leave the owner's other tab intact.
+  expect(
+    await r.send('owner-desk', 'agentSession.reveal', { sessionId: O, navigation: 'caller' })
+  ).toMatchObject({
+    ok: false,
+    error: { message: expect.stringContaining('one chat per workspace') }
+  })
+  await r.host.setSessionTabVisibility(O, true)
   await r.reveal('owner-desk', O)
   expect(r.mine().chats).toEqual([C])
   expect(await r.hostChats()).toEqual([C, O])

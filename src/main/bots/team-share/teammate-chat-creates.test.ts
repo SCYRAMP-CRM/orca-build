@@ -19,6 +19,31 @@ import { C, O, rig, settleTeammateRig, stubUserData, TEAMMATE } from './teammate
 
 afterEach(settleTeammateRig)
 
+/** Check the actual placement at creation, freeing the single chat slot between starts.
+ *  Reopening the existing records also checks ownership in a retained multi-tab layout. */
+function ownerTabs(r: Awaited<ReturnType<typeof rig>>) {
+  const retained: string[] = []
+  const close = async (id: string) => {
+    await closeStructuredAgentSessionChild(id, { runtime: r.runtime })
+    expect(r.host.isSessionTabVisible(id)).toBe(false)
+  }
+  return {
+    async keep(id: string, workspace = r.workspace) {
+      expect(await hostChatsOf(r, workspace)).toEqual([id])
+      expect(r.runtime.chatTabPersonOf(id)).toBe('owner')
+      expect(r.host.isSessionTabVisible(id)).toBe(true)
+      retained.push(id)
+      await close(id)
+    },
+    async restore() {
+      for (const id of retained) {
+        await publishChatTabInBackground(r.runtime, r.host, id)
+      }
+    },
+    close
+  }
+}
+
 const SLACK_LINKED_MATE: BotRequestAsker = {
   kind: 'person',
   source: 'slack',
@@ -103,8 +128,13 @@ it('lands the workers of the owner’s unrecorded Home chats in his tabs', async
   const thread = await startBotSession(r.runtime, bot(r), { background: true })
   expect(readBotConversationActsFor(r.runtime, O)).toBeUndefined()
 
+  const tabs = ownerTabs(r)
+  await tabs.keep(O)
   const fromOld = (await startWorker(r, sessionCreator(O))).sessionId
+  await tabs.keep(fromOld)
   const fromThread = (await startWorker(r, sessionCreator(thread))).sessionId
+  await tabs.keep(fromThread)
+  await tabs.restore()
 
   expect(await r.hostChats()).toEqual([O, fromOld, fromThread])
   expect(savedIds(r)).toEqual([O, fromOld, fromThread])
@@ -143,17 +173,25 @@ it('keeps the owner’s workers in the owner’s tabs: from his Home Chat, elsew
   const ownerChat = await startBotSession(r.runtime, bot(r), {
     actsFor: { actsFor: [...OWNER_ACTS_FOR] }
   })
+  const tabs = ownerTabs(r)
+  await tabs.keep(ownerChat, r.home)
   const fromHome = (await startWorker(r, sessionCreator(ownerChat), r.home)).sessionId
+  await tabs.keep(fromHome, r.home)
   const elsewhere = (await startWorker(r, sessionCreator(O))).sessionId
+  await tabs.keep(elsewhere)
   const unstarted = (await startWorker(r, { kind: 'system' })).sessionId
+  await tabs.keep(unstarted)
   startTerminalsOnTheHost(r)
   const ownerTerminal = await openTerminal(r, 'owner-desk')
   const fromTerminal = (
     await startWorker(r, { kind: 'terminal', handle: ownerTerminal.terminal }, r.home)
   ).sessionId
+  await tabs.keep(fromTerminal, r.home)
   // The owner's Home Chat from before Orca recorded whom a chat acts for.
   r.profile.saveBot({ ...bot(r), chatSessionId: O })
   const fromHomeChat = (await startWorker(r, sessionCreator(O), r.home)).sessionId
+  await tabs.keep(fromHomeChat, r.home)
+  await tabs.restore()
 
   expect(await hostChatsOf(r, r.home)).toEqual([ownerChat, fromHome, fromTerminal, fromHomeChat])
   expect(await hostChatsOf(r, r.workspace)).toEqual([elsewhere, unstarted])
@@ -163,6 +201,9 @@ it('keeps the owner’s workers in the owner’s tabs: from his Home Chat, elsew
   }
 
   // An agent shared with no one has one list, the owner's: a worker no chat started stays there.
+  for (const id of await hostChatsOf(r, r.home)) {
+    await tabs.close(id)
+  }
   r.profile.saveBot({ ...bot(r), shares: [] })
   const unshared = (await startWorker(r, { kind: 'system' }, r.home)).sessionId
   expect(await hostChatsOf(r, r.home)).toContain(unshared)
@@ -176,9 +217,13 @@ it('opens the bot’s answers to outsiders in the owner’s tabs, as before', as
   const unknown = await startBotSession(r.runtime, bot(r), {
     actsFor: { actsFor: [{ kind: 'unknown' }] }
   })
+  const tabs = ownerTabs(r)
+  await tabs.keep(unknown)
   const outsider = await startBotSession(r.runtime, bot(r), {
     actsFor: { actsFor: [SLACK_OUTSIDER] }
   })
+  await tabs.keep(outsider)
+  await tabs.restore()
 
   expect(await r.hostChats()).toEqual([unknown, outsider])
   expect(r.mine().chats).toEqual([])
@@ -260,8 +305,13 @@ it('stamps a Slack thread’s chat as it is opened, so a linked teammate’s thr
     },
     { dispatches: true }
   )
+  const tabs = ownerTabs(r)
+  await tabs.keep(O)
   const ownerWork = (await startWorker(r, sessionCreator(owners))).sessionId
+  await tabs.keep(ownerWork)
   const outsiderWork = (await startWorker(r, sessionCreator(outsiders))).sessionId
+  await tabs.keep(outsiderWork)
+  await tabs.restore()
 
   expect(r.mine().chats).toEqual([mateWork])
   expect(r.host.isSessionTabVisible(mateWork)).toBe(false)

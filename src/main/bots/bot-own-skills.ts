@@ -300,14 +300,14 @@ export async function linkBotOwnSkills(
           copyAgentsFolder: shouldCopyAgentsFolder,
           platform,
           createLink: async (source, target, entry) => {
-            await createSkillLink(source, target, folder, entry, platform)
+            await createSkillLink(source, target, folder, entry)
           }
         })
         continue
       }
       for (const skill of skills) {
         const source = join(realHome, BOT_OWN_SKILLS_FOLDER, skill.entry)
-        await createSkillLink(source, join(targetDir, skill.entry), folder, skill.entry, platform)
+        await createSkillLink(source, join(targetDir, skill.entry), folder, skill.entry)
       }
     }
   })

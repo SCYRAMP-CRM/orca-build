@@ -76,6 +76,8 @@ describe('bot launch settings apply on the next turn', () => {
         const p = hostTestAttachParams(null, {
           agent: prov,
           provider: prov,
+          // The warm Home chat owns the tab. Seed background records for the batch update.
+          hostTab: false,
           accountHome: { variable: codex ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR', path: `/f/${prov}` },
           location: { ...loc, workspaceId: locWs },
           options
@@ -83,6 +85,7 @@ describe('bot launch settings apply on the next turn', () => {
         delete p.providerHandle
         Object.assign(p.envelope, { sessionId: sid, clientOperationId: hostTestOperationId() })
         expect(await cur.host.create(QUEUED_RIG_CALLER, p)).toMatchObject({ ok: true })
+        expect(cur.host.isSessionTabVisible(sid)).toBe(false)
       }
       const send = async (text: string, settle?: string, carried?: Record<string, string>) => {
         const idx = cur.dispatch.mock.calls.length

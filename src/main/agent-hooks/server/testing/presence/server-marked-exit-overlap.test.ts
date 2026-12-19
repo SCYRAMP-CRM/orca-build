@@ -24,6 +24,7 @@ describe("overlapping command marks in a local agent's pane", () => {
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-marked-exit-'))
     server = new AgentHookServer()
     await server.start({ env: 'production', userDataPath })
+    server.setHookRootEvidenceReader(async () => ({ verdict: 'root', binding: 'pty-1' }))
     exits = []
     server.setTerminalPaneLifecycle({
       ownsProcess: () => true,

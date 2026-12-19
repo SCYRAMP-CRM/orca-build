@@ -12,10 +12,11 @@ import type {
 } from './workspace-cleanup-git-evidence'
 import { WorkspaceCleanupGitEvidenceReuse } from './workspace-cleanup-git-evidence-reuse'
 import { createWorkspaceCleanupRepoRefs } from './workspace-cleanup-merge-evidence'
+import * as remoteRefs from './workspace-cleanup-remote-refs'
 
 const NOW = 1_800_000_000_000
 const tempDirs: string[] = []
-const hungStat = vi.hoisted(() => ({ path: '', calls: 0 }))
+const hungStat = vi.hoisted(() => ({ path: '', calls: 0, started: Promise.withResolvers<void>() }))
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof FsPromises>()
@@ -26,6 +27,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
         return actual.stat(...args)
       }
       hungStat.calls += 1
+      hungStat.started.resolve()
       return new Promise(() => {})
     }
   }
@@ -34,11 +36,31 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 afterEach(() => {
   hungStat.path = ''
   hungStat.calls = 0
+  hungStat.started = Promise.withResolvers<void>()
   vi.useRealTimers()
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 })
   }
 })
+
+/** The index read races a real Git process. Advance the deadline only once that process
+ *  has released the checkout and the intended index read is actually waiting. */
+async function timeOutIndex<T>(start: () => Promise<T>): Promise<T> {
+  const refs = vi.spyOn(remoteRefs, 'readWorkspaceCleanupRemoteRefs')
+  try {
+    const pending = start()
+    await hungStat.started.promise
+    const listing = refs.mock.results[0]
+    if (listing?.type !== 'return') {
+      throw new Error('Expected the reference listing to start alongside the index read')
+    }
+    await expect(listing.value).resolves.not.toBeNull()
+    await vi.advanceTimersByTimeAsync(8_000)
+    return await pending
+  } finally {
+    refs.mockRestore()
+  }
+}
 
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', args, {
@@ -189,9 +211,8 @@ it('reads a row fresh when its index never answers, and stops asking for the res
   hungStat.path = resolve(repo.path, '.git', 'worktrees', 'wt', 'index')
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-  const first = reuse.read(worktree, null, parts)
-  await vi.advanceTimersByTimeAsync(8_000)
-  expect(await first).toEqual({ local, refs })
+  const first = await timeOutIndex(() => reuse.read(worktree, null, parts))
+  expect(first).toEqual({ local, refs })
 
   // No timer advances here: a second wait on the hung mount would never settle.
   expect(await reuse.read(worktree, null, parts)).toEqual({ local, refs })
@@ -208,13 +229,9 @@ it('keeps a row that waits for budget while its index never answers, and reuses 
   const memo = new WorkspaceCleanupGitEvidenceReuse()
   const runPass = async (readBudget?: number): Promise<unknown> => {
     const pass = memo.beginPass({ reuse: true, now: NOW, readBudget })
-    const read = pass
-      .forRepo(repo, {}, createWorkspaceCleanupRepoRefs(repo))
-      .read(worktree, null, parts)
-    if (hungStat.path) {
-      await vi.advanceTimersByTimeAsync(8_000)
-    }
-    const halves = await read
+    const reuse = pass.forRepo(repo, {}, createWorkspaceCleanupRepoRefs(repo))
+    const read = () => reuse.read(worktree, null, parts)
+    const halves = hungStat.path ? await timeOutIndex(read) : await read()
     pass.commit([worktree.id])
     return halves
   }

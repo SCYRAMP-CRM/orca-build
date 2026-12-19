@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as exitProof from './daemon-legacy-exit-proof'
 import {
   attemptStablePaneAttach,
   reconcilePaneOwner
@@ -229,9 +230,23 @@ describe('stable pane adoption after a stale owner inventory', () => {
     saved.expectBindingPreserved()
   })
 
+  it('does not request an idle retirement when the host cannot verify exits', async () => {
+    if (process.platform === 'win32') {
+      expect(exitProof.supportsLegacyDaemonExitProof()).toBe(false)
+    }
+    vi.spyOn(exitProof, 'supportsLegacyDaemonExitProof').mockReturnValue(false)
+    const idle = adapter(62)
+    const router = openRouter(adapter(64), idle)
+    await router.discoverLegacySessions()
+    expect(idle.requestIdleRetirement).not.toHaveBeenCalled()
+    expect(router.getLegacyAdapters()).toContain(idle.provider)
+  })
+
   it.each(['owner', 'empty', 'superseded'] as const)(
     'discards a %s snapshot after a previously requested legacy retirement acknowledges',
     async (scenario) => {
+      // These fake adapters model a host that supports legacy retirement.
+      vi.spyOn(exitProof, 'supportsLegacyDaemonExitProof').mockReturnValue(true)
       const current = adapter(64)
       const liveRows: PtyProcessInfo[] = []
       const legacy = adapter(63, liveRows)

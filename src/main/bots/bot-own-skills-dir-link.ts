@@ -11,10 +11,10 @@ export async function createSkillLink(
   source: string,
   target: string,
   folder: string,
-  entry: string,
-  platform: NodeJS.Platform
+  entry: string
 ): Promise<boolean> {
-  return symlink(source, target, platform === 'win32' ? 'junction' : 'dir').then(
+  // The filesystem hosting the bot home determines the link type, even for another agent platform.
+  return symlink(source, target, process.platform === 'win32' ? 'junction' : 'dir').then(
     () => true,
     (error: NodeJS.ErrnoException) => {
       if (error.code !== 'EEXIST') {
@@ -90,7 +90,7 @@ export async function syncSkillsDirLink(
   }
   if (state === 'missing') {
     await mkdir(dirname(dir), { recursive: true })
-    const created = await createSkillLink(skillsDir, dir, folder, '.', platform)
+    const created = await createSkillLink(skillsDir, dir, folder, '.')
     const linked = created || (await linksTo(dir, skillsDir, platform))
     return {
       state: linked ? state : await realFolderUnderRoot(home, realHome, segments),

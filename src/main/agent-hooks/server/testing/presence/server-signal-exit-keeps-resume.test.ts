@@ -72,6 +72,7 @@ describe('an agent a signal ends', () => {
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-signal-exit-'))
     server = new AgentHookServer()
     await server.start({ env: 'production', userDataPath })
+    server.setHookRootEvidenceReader(async () => ({ verdict: 'root', binding: 'pty-1' }))
     exits = []
     retireSavedRecord.mockClear()
     probe.mockResolvedValue('live')
@@ -185,6 +186,7 @@ describe('an agent its user quits', () => {
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-user-exit-'))
     server = new AgentHookServer()
     await server.start({ env: 'production', userDataPath })
+    server.setHookRootEvidenceReader(async () => ({ verdict: 'root', binding: 'pty-1' }))
     retireSavedRecord.mockClear()
     probe.mockResolvedValue('live')
     server.setTerminalPaneLifecycle({
@@ -293,6 +295,7 @@ describe('an agent ending during host or OS shutdown', () => {
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-shutdown-exit-'))
     server = new AgentHookServer()
     await server.start({ env: 'production', userDataPath })
+    server.setHookRootEvidenceReader(async () => ({ verdict: 'root', binding: 'pty-1' }))
     retireSavedRecord.mockClear()
     probe.mockResolvedValue('live')
     server.setTerminalPaneLifecycle({

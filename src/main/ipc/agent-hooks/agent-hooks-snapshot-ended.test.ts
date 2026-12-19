@@ -33,6 +33,10 @@ describe('agentStatus:getSnapshot after cold restart', () => {
     userDataPath = mkdtempSync(join(tmpdir(), 'orca-snapshot-ended-'))
     handlers.clear()
     await agentHookServer.start({ env: 'production', userDataPath })
+    agentHookServer.setHookRootEvidenceReader(async ({ paneKey }) => ({
+      verdict: 'root',
+      binding: paneKey
+    }))
     agentHookServer.setTerminalPaneLifecycle({
       retireSavedRecord: () => undefined,
       ownsProcess: () => true,
