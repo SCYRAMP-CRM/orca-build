@@ -58,6 +58,7 @@ export function BotChatRowEnd({
   const t = useTranslate()
   return (
     <span
+      data-chat-end=""
       className={cn(
         'group/chat-end relative flex min-w-0 shrink-0 items-center justify-end gap-1',
         className

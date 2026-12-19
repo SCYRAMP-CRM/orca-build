@@ -1,3 +1,4 @@
+import { BotAddChatItem } from './BotChatRowMenu'
 import { FloorWorkersDialog } from './FloorWorkersDialog'
 import type { FloorWorkerGroup } from './use-floor-worker-groups'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -117,12 +118,13 @@ export function BotSidebarChatGroup({
   const openPanel = (mode: 'reduce' | 'history'): void =>
     openBotChatMerge({ bot, floorId, floorName: name, mode })
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div data-agent-chat-group="" className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 items-center gap-0.5 rounded-md hover:bg-sidebar-accent">
         <Button
           type="button"
           variant="ghost-inset"
           size="xs"
+          data-agent-group-toggle=""
           aria-expanded={open}
           className="h-6 min-w-0 flex-1 justify-start pointer-coarse:h-9"
           onClick={() => setFold(bot.hostId, bot.id, groupId, open ? 'folded' : null)}
@@ -131,7 +133,9 @@ export function BotSidebarChatGroup({
             className={cn('size-3 shrink-0 text-muted-foreground', !open && '-rotate-90')}
           />
           <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+          <span data-agent-group-title="" className="min-w-0 flex-1 truncate text-left">
+            {name}
+          </span>
           <span
             className={cn(
               'text-2xs font-normal text-muted-foreground tabular-nums',
@@ -163,6 +167,7 @@ export function BotSidebarChatGroup({
               type="button"
               variant="ghost-muted-inset"
               size="icon-xs"
+              data-agent-group-actions=""
               className="mr-0.5 pointer-coarse:size-8"
               aria-label={t('agents.merge.groupActions', 'Actions for {{name}}', { name })}
             >
@@ -170,6 +175,16 @@ export function BotSidebarChatGroup({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {!floorId && first.role === 'home' ? (
+              <BotAddChatItem
+                bot={bot}
+                onAdd={() => {
+                  if (!open) {
+                    setFold(bot.hostId, bot.id, groupId, null)
+                  }
+                }}
+              />
+            ) : null}
             {workerGroups?.length ? (
               <DropdownMenuItem onSelect={() => setShowWorkers(true)}>
                 <Folder />
@@ -196,7 +211,9 @@ export function BotSidebarChatGroup({
           onClose={() => setShowWorkers(false)}
         />
       ) : null}
-      {open ? <div className="ml-4 flex min-w-0 flex-col gap-1">{children}</div> : null}
+      {open ? (
+        <div className="ml-4 flex min-w-0 flex-col gap-1 pointer-coarse:ml-1">{children}</div>
+      ) : null}
     </div>
   )
 }

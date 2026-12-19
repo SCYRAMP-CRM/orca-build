@@ -34743,7 +34743,7 @@
       "main": "Main",
       "byLead": "From {{name}}",
       "anotherLead": "New lead chat on this Floor",
-      "anotherHome": "New Home chat",
+      "anotherHome": "Add Home Chat",
       "openFailed": "Could not open this chat. Check your access in Agents.",
       "noWorkspace": "This chat has no matching workspace."
     },

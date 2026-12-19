@@ -171,6 +171,7 @@ export function BotSidebarEntry({
       {/* Folded, the bot reads nothing from its host. */}
       {!botListsUnderRow({ folded, hostDown: offline }) ? null : (
         <div
+          data-agent-chat-list=""
           className={cn(
             // Nested workspace rows' spacing, so a selected row's highlight clears its neighbours.
             'flex flex-col gap-1 transition-opacity duration-200',

@@ -57,16 +57,95 @@ async function openParallelChat(
     floorId,
     requestKey
   })
+  if (
+    row.instanceId !== bot.id ||
+    row.role !== (floorId ? 'lead' : 'home') ||
+    row.floorId !== floorId ||
+    row.main
+  ) {
+    throw new Error(
+      translate('agents.parallel.noWorkspace', 'This chat has no matching workspace.')
+    )
+  }
   const opened = await callBotRpc<AgentChatInstance>(bot, 'agents.chat.open', {
     chatId: row.chatId
   })
   const folder = opened.workspaceId ? folderIdOfSelector(opened.workspaceId) : null
-  if (!folder || opened.chatId !== row.chatId || opened.instanceId !== bot.id) {
+  if (
+    !folder ||
+    opened.chatId !== row.chatId ||
+    opened.instanceId !== bot.id ||
+    opened.role !== row.role ||
+    opened.floorId !== floorId
+  ) {
     throw new Error(
       translate('agents.parallel.noWorkspace', 'This chat has no matching workspace.')
     )
   }
   await openBotChatTabIn(bot, opened.chatId, folder)
+}
+
+// The group menu and individual rows share one operation. Retry the same request
+// if the server saved the chat before its tab opened.
+const pending = new Set<string>()
+
+async function addParallel(
+  bot: Bot,
+  floorId: string | undefined,
+  requestKey: string
+): Promise<void> {
+  const scope = JSON.stringify([bot.hostId, bot.id, floorId])
+  if (pending.has(scope)) {
+    return
+  }
+  pending.add(scope)
+  try {
+    await openParallelChat(bot, floorId, requestKey)
+  } catch {
+    toast.error(
+      translate(
+        'agents.parallel.openFailed',
+        'Could not open this chat. Check your access in Agents.'
+      ),
+      {
+        action: {
+          label: translate('agents.parallel.retry', 'Retry opening'),
+          onClick: () => void addParallel(bot, floorId, requestKey)
+        }
+      }
+    )
+  } finally {
+    pending.delete(scope)
+  }
+}
+
+export function BotAddChatItem({
+  bot,
+  floorId,
+  onAdd,
+  kind = 'dropdown'
+}: {
+  bot: Bot
+  floorId?: string
+  onAdd?: () => void
+  kind?: MenuKind
+}): React.JSX.Element {
+  const t = useTranslate()
+  const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
+  const addLabel = floorId
+    ? t('agents.parallel.anotherLead', 'New lead chat on this Floor')
+    : t('agents.parallel.anotherHome', 'Add Home Chat')
+  return (
+    <Item
+      onSelect={() => {
+        onAdd?.()
+        void addParallel(bot, floorId, newRequestKey())
+      }}
+    >
+      <PlusIcon className="size-3.5" />
+      {addLabel}
+    </Item>
+  )
 }
 
 function BotChatMenuItems({
@@ -100,36 +179,13 @@ function BotChatMenuItems({
   const canAdd =
     !chat.closed &&
     (source?.role === 'home' || !!floorId || (!source && chat.origin === 'home' && !chat.homeOf))
-  const addLabel = floorId
-    ? t('agents.parallel.anotherLead', 'New lead chat on this Floor')
-    : t('agents.parallel.anotherHome', 'New Home chat')
-  const addParallel = async function openNew(requestKey: string): Promise<void> {
-    try {
-      await openParallelChat(bot, floorId, requestKey)
-    } catch {
-      toast.error(
-        t('agents.parallel.openFailed', 'Could not open this chat. Check your access in Agents.'),
-        {
-          action: {
-            label: t('agents.parallel.retry', 'Retry opening'),
-            onClick: () => void openNew(requestKey)
-          }
-        }
-      )
-    }
-  }
   return (
     <>
       <Item onSelect={onOpen}>
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
-      {canAdd ? (
-        <Item onSelect={() => void addParallel(newRequestKey())}>
-          <PlusIcon className="size-3.5" />
-          {addLabel}
-        </Item>
-      ) : null}
+      {canAdd ? <BotAddChatItem bot={bot} floorId={floorId} kind={kind} /> : null}
       {mergeSource ? (
         <>
           <Separator />
@@ -256,7 +312,10 @@ export function BotChatMoreButton({
             aria-label={
               chat.agentChat
                 ? t('bots.merge.chatActions', 'Chat actions for {{name}}', {
-                    name: chat.agentChat.name
+                    name:
+                      chat.agentChat.role === 'home' && chat.agentChat.main
+                        ? t('bots.merge.mainHome', 'Home 1')
+                        : chat.agentChat.name
                   })
                 : t('bots.chats.actions', 'Chat actions')
             }

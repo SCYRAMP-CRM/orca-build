@@ -415,3 +415,74 @@ html[data-orca-window='wide']
 html[data-orca-window='wide'] [data-sidebar-section-header] button::after {
   content: none !important;
 }
+
+/* The Android wrapper expands both the row and its nested actions with ::after.
+ * Keep each touch inside its own control so a menu tap cannot select the chat. */
+html[data-orca-window] [data-agent-chat-group] :is([data-bot-sidebar-chat], button)::after,
+html[data-orca-window] [data-bot-sidebar-chat]::after {
+  content: none !important;
+}
+
+html[data-orca-window] [data-agent-chat-group] [data-bot-sidebar-chat] {
+  min-height: var(--orca-touch-size, 44px);
+  gap: 2px;
+}
+
+html[data-orca-window] [data-agent-group-actions],
+html[data-orca-window] [data-agent-chat-group] [data-chat-menu] button {
+  width: var(--orca-touch-size, 44px);
+  height: var(--orca-touch-size, 44px);
+  flex-shrink: 0;
+}
+
+html[data-orca-window] [data-agent-chat-group] [data-bot-sidebar-chat] > [data-chat-end] {
+  width: var(--orca-touch-size, 44px);
+  max-width: none;
+}
+
+/* Reserve real space for the name, the menu and the drag grip in a narrow split. */
+html[data-orca-window] [data-bot-sidebar-entry] {
+  container: agent-entry / inline-size;
+}
+
+@container agent-entry (max-width: 210px) {
+  [data-agent-chat-list] {
+    margin-left: 0 !important;
+  }
+  [data-agent-group-toggle] {
+    gap: 2px;
+    padding-inline: 2px;
+    min-height: var(--orca-touch-size, 44px);
+    height: auto;
+  }
+  [data-agent-group-toggle] > svg:nth-child(2),
+  [data-agent-group-title] ~ span,
+  [data-agent-chat-group] [data-chat-main] {
+    display: none;
+  }
+  [data-agent-group-title] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+}
+
+@container agent-entry (max-width: 150px) {
+  [data-agent-chat-group] [data-sidebar-order-row] {
+    padding-bottom: 44px;
+  }
+  [data-agent-chat-group] [data-sidebar-order-grip] {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+  }
+  [data-agent-chat-group] [data-sidebar-order-row] [data-bot-sidebar-chat] {
+    position: relative;
+  }
+  [data-agent-chat-group] [data-sidebar-order-row] [data-chat-end] {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    height: 44px;
+  }
+}

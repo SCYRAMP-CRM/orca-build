@@ -380,7 +380,11 @@ function BotSidebarChat({
           >
             {title}
           </span>
-          {main ? <span className="text-2xs text-muted-foreground">{main}</span> : null}
+          {main ? (
+            <span data-chat-main="" className="text-2xs text-muted-foreground">
+              {main}
+            </span>
+          ) : null}
           <BotChatRowEnd
             text={trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
