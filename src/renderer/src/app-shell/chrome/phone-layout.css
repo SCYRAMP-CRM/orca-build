@@ -313,7 +313,7 @@ html[data-orca-window='wide'][data-orca-edge] [data-right-sidebar-open] {
   flex-shrink: 0;
   height: var(--orca-bots-height, auto) !important;
   max-height: var(--orca-bots-height, 40%) !important;
-  min-height: calc(88px + var(--orca-touch-size, 44px));
+  min-height: 0 !important;
 }
 [data-sidebar-bots-split]:has(> [data-web-view-height='below']) {
   padding-bottom: var(--orca-touch-size, 44px);
@@ -359,8 +359,30 @@ html[data-orca-window='narrow'][data-phone-layout] {
   --phone-drawer-width: min(calc(100vw - 28px), calc(420 * var(--orca-unit)));
 }
 
-[data-sidebar-projects-list][data-web-view-slot] {
-  min-height: var(--orca-projects-floor) !important;
+/* Keep the divider outside both scroll areas, including in a short keyboard viewport. */
+[data-sidebar-content-viewport]:has(> [data-web-floor-region]) {
+  overflow: clip;
+}
+
+[data-web-floor-region],
+html[data-orca-window] [data-sidebar-bots-split] > .flex:has([data-bot-sidebar-list]) {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+
+[data-web-floor-region] {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-web-floor-region] > :not([data-sidebar-projects-list]) {
+  flex-shrink: 0;
+}
+
+[data-sidebar-bots-split]:has(> [data-web-view-height]) [data-bot-sidebar-list] {
+  min-height: 3rem;
 }
 
 /* The quarter-width column can be narrower than the title and the three tools together. */

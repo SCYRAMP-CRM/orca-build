@@ -79,7 +79,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
           className="relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
         >
           {privileged && (route === 'orca' || keepOrcaBehindAgents) ? (
-            <div className="h-full" hidden={route === 'agents'} inert={route === 'agents'}>
+            <div
+              data-web-view-chat=""
+              className="h-full min-w-0"
+              hidden={route === 'agents'}
+              inert={route === 'agents'}
+            >
               {orca}
             </div>
           ) : null}

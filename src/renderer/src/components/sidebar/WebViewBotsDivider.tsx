@@ -16,13 +16,18 @@ function read(): number | null {
 }
 
 // Measure the fixed siblings, never the panes whose heights this divider controls.
-function fixedRows(parent: Element, bots: HTMLElement, floors: HTMLElement): Element[] {
+function fixedRows(parent: Element, ...panes: Element[]): Element[] {
   return Array.from(parent.children).flatMap((row): Element[] => {
-    if (row === bots || row === floors) {
+    if (panes.includes(row)) {
       return []
     }
-    return getComputedStyle(row).display === 'contents' ? fixedRows(row, bots, floors) : [row]
+    return getComputedStyle(row).display === 'contents' ? fixedRows(row, ...panes) : [row]
   })
+}
+
+function floorControls(floors: HTMLElement): Element[] {
+  const list = floors.querySelector(':scope > [data-sidebar-projects-list]')
+  return list ? fixedRows(floors, list) : []
 }
 
 function rowHeight(row: Element): number {
@@ -53,7 +58,8 @@ function observeLayout(
     sizes.observe(parent)
     sizes.observe(handle)
     mounts.observe(parent, { childList: true })
-    for (const row of fixedRows(parent, bots, floors)) {
+    mounts.observe(floors, { childList: true })
+    for (const row of [...fixedRows(parent, bots, floors), ...floorControls(floors)]) {
       sizes.observe(row)
     }
     mounts.observe(bots, { childList: true })
@@ -84,11 +90,12 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
     const handle = ref.current
     const bots = handle?.parentElement
     const parent = bots?.parentElement
-    const floors = parent?.querySelector<HTMLElement>(':scope > [data-sidebar-projects-list]')
+    const floors = parent?.querySelector<HTMLElement>(
+      ':scope > [data-web-floor-region], :scope > [data-sidebar-projects-list]'
+    )
     if (!handle || !bots || !parent || !floors) {
       return
     }
-    floors.dataset.webViewSlot = ''
     const direction = first ? 1 : -1
     let preferred = read()
     let drag:
@@ -113,17 +120,13 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
     let minimum = 0
     let budget = 0
     let maximum = 0
-    let short = false
+
     const render = (requested: number) => {
       const next = Math.max(minimum, Math.min(maximum, Math.round(requested)))
-      const floorMinimum = short ? budget - next : SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
       if (height !== next) {
         height = next
         bots.style.setProperty('--orca-bots-height', `${height}px`)
         handle.setAttribute('aria-valuenow', String(height))
-      }
-      if (floors.style.getPropertyValue('--orca-projects-floor') !== `${floorMinimum}px`) {
-        floors.style.setProperty('--orca-projects-floor', `${floorMinimum}px`)
       }
     }
     const fit = () => {
@@ -132,21 +135,24 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
       }
       const reserved = fixedRows(parent, bots, floors).reduce((sum, row) => sum + rowHeight(row), 0)
       const available = Math.floor(parent.getBoundingClientRect().height - reserved)
-      minimum = Math.ceil(minimumBots())
-      // Keep two handle heights of travel even when the outer sidebar has to scroll.
-      budget = Math.max(
-        available,
-        minimum + SIDEBAR_PROJECTS_MIN_LIST_HEIGHT + 2 * handle.offsetHeight
+      const controls = Math.ceil(
+        floorControls(floors).reduce((sum, row) => sum + rowHeight(row), 0)
       )
-      short = available < budget
-      maximum = budget - SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
+      const normalMinimum = Math.ceil(minimumBots())
+      const grip = handle.offsetHeight
+      const short = available < normalMinimum + controls + SIDEBAR_PROJECTS_MIN_LIST_HEIGHT
+      // Keep the saved ratio relative to the two lists. In short windows each pane also scrolls its header.
+      budget = short ? available : available - controls
+      const share = Math.max(0, Math.floor((budget - grip) / 3))
+      minimum = short ? grip + share : normalMinimum
+      maximum = Math.max(minimum, budget - (short ? share : SIDEBAR_PROJECTS_MIN_LIST_HEIGHT))
       handle.setAttribute('aria-valuemin', String(minimum))
       handle.setAttribute('aria-valuemax', String(maximum))
-      const fallback = short ? minimum + handle.offsetHeight : initial
+      const fallback = short ? (minimum + maximum) / 2 : initial
       render(drag?.requested ?? (preferred === null ? fallback : preferred * budget))
     }
     const commit = () => {
-      if (!budget) {
+      if (budget <= height) {
         return
       }
       preferred = height / budget
@@ -233,8 +239,6 @@ export function WebViewBotsDivider({ first }: { first: boolean }): React.JSX.Ele
       stopLayout()
       cancel()
       bots.style.removeProperty('--orca-bots-height')
-      floors.style.removeProperty('--orca-projects-floor')
-      delete floors.dataset.webViewSlot
       handle.removeEventListener('pointerdown', down)
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', up)

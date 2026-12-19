@@ -8,9 +8,32 @@
 }
 
 /* Why: the Orca root sizes itself to the whole viewport; inside the shell it fills the space above the bar. */
-[data-web-route-main] > .app-layout {
+[data-web-route-main] > .app-layout,
+[data-web-route-main] > [data-web-view-chat] > .app-layout {
   height: 100%;
   width: 100%;
+}
+
+/* The workspace owns its scrollers. Pairing, Agents and other pages keep their own overflow. */
+[data-web-route-main]:has(> [data-web-view-chat]:not([hidden]) > .app-layout) {
+  overflow: clip;
+}
+
+html[data-orca-window],
+html[data-orca-window] body {
+  height: 100%;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
+html[data-orca-window] #root {
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+
+html[data-orca-window] [data-web-view-chat] > .app-layout {
+  overflow: clip;
 }
 
 /* The Android wrapper locks the page scale and expands every button's pseudo-element.

@@ -9,6 +9,7 @@ import {
   type Modifier
 } from '@dnd-kit/core'
 import { useAppStore } from '@/store/index'
+import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './chrome/SidebarHeader'
@@ -232,7 +233,8 @@ function Sidebar({
       </React.Suspense>
     </SidebarBotsSplit>
   ) : null
-  const floorsSection = (
+  const embedded = useAndroidWebView()
+  const floorContent = (
     <React.Fragment key="projects">
       <SidebarHeader
         activityInbox={activityInbox}
@@ -301,6 +303,18 @@ function Sidebar({
         </>
       )}
     </React.Fragment>
+  )
+
+  const floorsSection = embedded ? (
+    <div
+      key="projects"
+      data-web-floor-region=""
+      className={floorsCollapsed ? 'shrink-0' : 'min-h-0 flex-1'}
+    >
+      {floorContent}
+    </div>
+  ) : (
+    floorContent
   )
 
   return (
