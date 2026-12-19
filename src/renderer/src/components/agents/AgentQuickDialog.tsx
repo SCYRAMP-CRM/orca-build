@@ -15,7 +15,7 @@ import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-ke
 import type { AgentsWhoami } from '../../../../shared/agents/agents-contract'
 import { isDenied, toAgentsFailure, type AgentsCall, type AgentsFailure } from './agents-api'
 import { chatDraftKey } from './agents-chat-model'
-import { failureNoticeFor, StateNotice, textareaClass } from './AgentsUi'
+import { failureNoticeFor, StateNotice, textareaClass, useAgentsAction } from './AgentsUi'
 import { QuickAnswers } from './QuickAnswers'
 import { QuickFloorChoices, QuickRoutePicker } from './QuickRoutePicker'
 import { useAgentsLoad } from './use-agents-data'
@@ -48,14 +48,23 @@ export function AgentQuickDialog(props: QuickProps): React.JSX.Element {
       }),
     [call, onDenied]
   )
-  const { state, reload } = useAgentsLoad(
+  const access = useAgentsAction()
+  const { state, reload, setData } = useAgentsLoad(
     () => (actor ? Promise.resolve(actor) : checked('agents.whoami', undefined)),
     [actor, checked]
   )
-  const needsAccess =
-    denied?.code === 'unauthenticated' ||
-    (state.status === 'denied' && state.failure.code === 'unauthenticated')
-  const me = actor ?? state.data
+  const refusal = denied ?? (state.status === 'denied' ? state.failure : null)
+  const needsAccess = refusal?.code === 'unauthenticated'
+  const me = state.status === 'ready' ? state.data : null
+  // Recheck the host even when the dialog was opened with a previously valid actor.
+  // Keep the question and history unmounted until identity is confirmed again.
+  const checkAccess = async () => {
+    const verified = await access.run(() => checked('agents.whoami', undefined))
+    if (verified) {
+      setData(verified)
+      setDenied(null)
+    }
+  }
   const draftKey =
     me &&
     chatDraftKey(
@@ -93,26 +102,32 @@ export function AgentQuickDialog(props: QuickProps): React.JSX.Element {
               </span>
             </span>
           </DialogTitle>
-          <DialogDescription className={needsAccess ? 'sr-only' : undefined}>
-            {t(
-              'agents.quick.hint',
-              'Auto picks an available chat. Choose a Floor or Home to direct your question.'
-            )}
+          <DialogDescription aria-live="polite">
+            {needsAccess
+              ? access.error?.code === 'unauthenticated'
+                ? t('agents.quick.waitingAccess', 'Access hasn’t been granted yet.')
+                : access.error
+                  ? t('agents.quick.accessError', 'Could not check access.')
+                  : t('agents.quick.access', 'Access required.')
+              : t(
+                  'agents.quick.hint',
+                  'Auto picks an available chat. Choose a Floor or Home to direct your question.'
+                )}
           </DialogDescription>
         </DialogHeader>
         {needsAccess ? (
-          <StateNotice
-            kind="denied"
-            title={t('agents.quick.access', 'Quick needs access on this device.')}
-            onRetry={
-              actor
-                ? undefined
-                : () => {
-                    setDenied(null)
-                    reload()
-                  }
-            }
-          />
+          <Button
+            type="button"
+            size="sm"
+            className="self-start pointer-coarse:h-11"
+            disabled={access.busy}
+            onClick={() => void checkAccess()}
+          >
+            {access.busy ? (
+              <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+            ) : null}
+            {t('agents.quick.checkAccess', 'Check access')}
+          </Button>
         ) : denied ? (
           failureNoticeFor(denied, undefined, t)
         ) : state.status === 'error' || state.status === 'denied' ? (

@@ -34843,7 +34843,10 @@
       "history": "History ({{count}})"
     },
     "quick": {
-      "access": "Quick needs access on this device.",
+      "access": "Access required.",
+      "checkAccess": "Check access",
+      "waitingAccess": "Access hasn’t been granted yet.",
+      "accessError": "Could not check access.",
       "invalidDestination": "Invalid Quick destination.",
       "for": "Quick for {{name}}",
       "title": "Quick",
