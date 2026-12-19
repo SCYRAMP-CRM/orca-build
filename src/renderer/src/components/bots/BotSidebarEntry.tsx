@@ -1,3 +1,4 @@
+import { WithOrderGrip } from '@/components/sidebar/SidebarOrder'
 import React, { useEffect, useMemo } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ import {
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { BotRow } from './BotRow'
 import { BotSidebarChats } from './BotSidebarChats'
+import { BotCreateFloorButton } from './BotCreateFloorButton'
 import { BotQuickButton } from './BotQuickButton'
 import { botListsUnderRow } from '../../../../shared/bots/bot-sidebar-tree'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
@@ -144,26 +146,28 @@ export function BotSidebarEntry({
   }, [activeLineId, groupKey, listedOnlyHere, toggleCollapsedGroup])
   return (
     <BotSidebarDragFrame id={botSidebarEntryKey(bot)} drag={frameDrag}>
-      <BotRow
-        bot={bot}
-        home={home}
-        isActive={isActive}
-        onOpen={onOpen}
-        dragHandle={drag !== undefined && !offline}
-        beginRename={beginRename}
-        onBeginRenameConsumed={onBeginRenameConsumed}
-        // A down host's bot is its row alone, so it has nothing to fold.
-        fold={
-          offline
-            ? null
-            : {
-                folded,
-                total: workspaces.length,
-                counts: countLiveBotWorkspaces(statuses),
-                onToggle: () => toggleCollapsedGroup(groupKey)
-              }
-        }
-      />
+      <WithOrderGrip rowKey={entryKey} name={bot.name}>
+        <BotRow
+          bot={bot}
+          home={home}
+          isActive={isActive}
+          onOpen={onOpen}
+          dragHandle={drag !== undefined && !offline}
+          beginRename={beginRename}
+          onBeginRenameConsumed={onBeginRenameConsumed}
+          // A down host's bot is its row alone, so it has nothing to fold.
+          fold={
+            offline
+              ? null
+              : {
+                  folded,
+                  total: workspaces.length,
+                  counts: countLiveBotWorkspaces(statuses),
+                  onToggle: () => toggleCollapsedGroup(groupKey)
+                }
+          }
+        />
+      </WithOrderGrip>
       {/* Folded, the bot reads nothing from its host. */}
       {!botListsUnderRow({ folded, hostDown: offline }) ? null : (
         <div
@@ -188,6 +192,7 @@ export function BotSidebarEntry({
             onFoldBot={() => toggleCollapsedGroup(groupKey)}
             onOpen={onOpen}
           />
+          <BotCreateFloorButton key={JSON.stringify([bot.hostId, bot.id])} bot={bot} />
         </div>
       )}
     </BotSidebarDragFrame>

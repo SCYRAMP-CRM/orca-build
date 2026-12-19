@@ -1,7 +1,8 @@
 // A teammate starts a shared agent's chat on the agents its owner's + menu offers, and learns no more
 // of the owner's computer than that list.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { OrcaRuntimeService } from '../../orca-runtime'
+import { TestBotsRuntime, closeTestBotStores } from '../../../bots/bot-runtime.test-support'
+import { stopStructuredAgentSessionRuntime } from '../../agent-session/installation/structured-agent-session-runtime'
 import type { BotShareCallerScope } from '../callers/rpc-caller-scope'
 import { RpcDispatcher } from '../dispatcher'
 import { BOT_METHODS } from '../methods/bots'
@@ -20,10 +21,11 @@ const SCOPE: BotShareCallerScope = {
   accountId: 'acct-alice'
 }
 
+let runtime: TestBotsRuntime
 let dispatcher: RpcDispatcher
 
 beforeEach(() => {
-  const runtime = new OrcaRuntimeService()
+  runtime = new TestBotsRuntime()
   vi.spyOn(runtime.bots, 'list').mockReturnValue([
     makeTestBot({ id: 'bot-shared', agent: 'claude' })
   ])
@@ -47,7 +49,9 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => {
+afterEach(async () => {
+  await stopStructuredAgentSessionRuntime()
+  await closeTestBotStores([runtime])
   vi.restoreAllMocks()
 })
 

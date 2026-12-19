@@ -90,9 +90,13 @@ async function setupFixture() {
   const addWorktree = (name: string, parentDir = testState.dir) => {
     const path = join(parentDir, name)
     git('worktree', 'add', '-qb', name, path)
-    const id = composeWorktreeId(repo.id, path)
+    // Use Git's catalog spelling for identity. Windows filesystem paths still exercise native selectors.
+    const [checkout, head] = git('-C', path, 'rev-parse', '--show-toplevel', 'HEAD').split(/\r?\n/)
+    if (!checkout || !head) {
+      throw new Error('The test checkout did not report its root and HEAD.')
+    }
+    const id = composeWorktreeId(repo.id, checkout)
     store.setWorktreeMeta(hostWorktreeTarget({ id, hostId: 'local' }), { instanceId: name })
-    const head = git('-C', path, 'rev-parse', 'HEAD')
     return { id, path, branch: `refs/heads/${name}`, head }
   }
 
@@ -231,7 +235,18 @@ it('allows removal for dead-handle, settled, and DB-error cases without blocking
       { id: dbErrChild.id, instanceId: 'db-err-child' }
     )
     runtime.registerPty('pty-db-err-child', dbErrChild.id)
-    await runtime.listTerminals(`id:${dbErrChild.id}`, 10)
+    const dbErrHandle = (await runtime.listTerminals(`id:${dbErrChild.id}`, 10)).terminals[0]!
+      .handle
+    insertWorker(db, {
+      dispatchId: 'db-err-ctx',
+      taskId: 'task-db-err',
+      state: 'ready',
+      worktreeId: dbErrChild.id,
+      handle: dbErrHandle
+    })
+    expect(() => runtime.assertNoLiveChildWorker(dbErrParent.id, 'local')).toThrow(
+      LiveChildWorkerRemovalRefusalError
+    )
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(runtime, 'getExistingOrchestrationDb').mockImplementation(() => {
       throw new Error('unable to open database file')

@@ -34,9 +34,14 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
   const [message, setMessage] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [phoneEditor, setPhoneEditor] = useState(false)
+  const orderEpoch = useRef(0)
+  const savingMove = useRef(false)
   const loadedFor = useRef<string | null>(null)
 
   const refresh = useCallback(async (): Promise<void> => {
+    orderEpoch.current++
+    savingMove.current = false
+    setSavingOrder(false)
     if (!api) {
       setLoad({ kind: 'failed', failure: 'unavailable' })
       return
@@ -218,25 +223,56 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
-  const onDragEnd = async (event: DragEndEvent): Promise<void> => {
-    const { active, over } = event
-    if (!api || !canReorder || !over || active.id === over.id) {
-      return
+  const move = async (from: string, to: string): Promise<boolean> => {
+    if (
+      !api ||
+      !canReorder ||
+      load.kind !== 'ready' ||
+      savingMove.current ||
+      from === to ||
+      !notes.some((note) => note.id === from) ||
+      !notes.some((note) => note.id === to)
+    ) {
+      return false
     }
-    const before = notes
-    const after = moveNote(notes, String(active.id), String(over.id))
+    const epoch = orderEpoch.current
+    const before = notes.map((note) => note.id)
+    const after = moveNote(notes, from, to)
+    savingMove.current = true
     setNotes(after)
     setSavingOrder(true)
     setMessage(null)
+    let saved = false
     try {
       await api.reorder(after.map((note) => note.id))
+      saved = epoch === orderEpoch.current
     } catch {
-      setNotes(before)
-      setMessage(
-        t('web.notes.reorderFailed', 'The new order could not be saved; it is back as it was.')
-      )
+      if (epoch === orderEpoch.current) {
+        // Restore only the order. Preserve edits, deletions and new rows during the save.
+        setNotes((current) => {
+          const byId = new Map(current.map((note) => [note.id, note]))
+          const restored = before.flatMap((id) => byId.get(id) ?? [])
+          const original = new Set(before)
+          const ordered = restored.values()
+          return current.map((note) =>
+            original.has(note.id) ? (ordered.next().value ?? note) : note
+          )
+        })
+        setMessage(
+          t('web.notes.reorderFailed', 'The new order could not be saved; it is back as it was.')
+        )
+      }
     }
-    setSavingOrder(false)
+    if (epoch === orderEpoch.current) {
+      savingMove.current = false
+      setSavingOrder(false)
+    }
+    return saved
+  }
+  const onDragEnd = async ({ active, over }: DragEndEvent): Promise<void> => {
+    if (over) {
+      await move(String(active.id), String(over.id))
+    }
   }
 
   return {
@@ -269,6 +305,7 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
     createNew,
     remove,
     sensors,
+    move,
     onDragEnd
   }
 }

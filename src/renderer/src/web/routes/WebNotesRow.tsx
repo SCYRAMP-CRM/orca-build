@@ -11,17 +11,19 @@ export function NoteRow({
   note,
   active,
   canReorder,
+  touchGrip,
   onSelect
 }: {
   note: CrmNote
   active: boolean
+  touchGrip?: boolean
   canReorder: boolean
   onSelect: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: note.id,
-    disabled: !canReorder
+    disabled: !canReorder || touchGrip
   })
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -41,21 +43,25 @@ export function NoteRow({
         active ? 'border-l-primary bg-primary/10' : 'border-l-transparent hover:bg-muted/50'
       }`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        disabled={!canReorder}
-        aria-label={hint}
-        title={hint}
-        className={`flex w-9 shrink-0 touch-none items-center justify-center text-muted-foreground ${
-          canReorder
-            ? 'cursor-grab hover:bg-muted/60 hover:text-foreground active:cursor-grabbing'
-            : 'cursor-not-allowed opacity-40'
-        }`}
-      >
-        <GripVerticalIcon aria-hidden className="size-4" />
-      </button>
+      {touchGrip ? (
+        <span aria-hidden className="w-3 shrink-0" />
+      ) : (
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          disabled={!canReorder}
+          aria-label={hint}
+          title={hint}
+          className={`flex w-9 shrink-0 touch-none items-center justify-center text-muted-foreground ${
+            canReorder
+              ? 'cursor-grab hover:bg-muted/60 hover:text-foreground active:cursor-grabbing'
+              : 'cursor-not-allowed opacity-40'
+          }`}
+        >
+          <GripVerticalIcon aria-hidden className="size-4" />
+        </button>
+      )}
       <button
         type="button"
         onClick={onSelect}

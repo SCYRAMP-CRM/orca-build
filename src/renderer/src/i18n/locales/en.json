@@ -92,6 +92,18 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
+    "rowOrder": {
+      "botUnavailable": "This computer is unavailable for agent reordering.",
+      "changed": "The workspace list changed. Try the move again.",
+      "unavailable": "This workspace is unavailable.",
+      "label": "Reorder {{name}}",
+      "hint": "Hold and drag or tap for move options",
+      "up": "Move up",
+      "down": "Move down",
+      "position": "Moved to position {{position}} of {{count}}",
+      "failed": "Could not save the order. Check the list before trying again.",
+      "partial": "Some changes may have been saved. Reconnect and check the order."
+    },
     "botsSplit": {
       "resize": "Resize agents and floors"
     },
@@ -34848,6 +34860,27 @@
       "search": "Search linked Floors",
       "noFloor": "No linked Floor is available. Choose Home to send this question there.",
       "clarify": "Which Floor should receive this question?"
+    },
+    "newFloor": {
+      "title": "Create New Floor",
+      "enterPath": "Enter the parent folder on the computer running this agent.",
+      "owner": "Sign in as the owner of this agent to create a Floor.",
+      "exists": "This Floor already exists. Choose a different name or use Assign Floor to link an existing one.",
+      "retryOpen": "The Floor is linked. Retry opening its lead chat.",
+      "retryLink": "The folder exists. Retry linking it to this agent without creating another folder.",
+      "error": "Could not confirm creation. Check the folder and your access before retrying.",
+      "description": "Create a folder for {{name}} and open its first lead chat.",
+      "name": "Floor name",
+      "parent": "Parent folder",
+      "cancel": "Cancel",
+      "creating": "Creating…",
+      "retry": "Retry",
+      "agentChanged": "The selected agent changed. Reopen the form from its sidebar.",
+      "pendingLink": "The new folder has no matching Floor yet. Retry to finish linking it.",
+      "accountChanged": "The signed-in account changed. Return to the original account before retrying.",
+      "noLink": "The agent link is incomplete. Retry to finish linking the existing folder.",
+      "wrongLead": "Could not verify the lead for this Floor. Retry to reopen it.",
+      "notOpened": "The Floor is linked. Retry opening its lead chat."
     }
   }
 }

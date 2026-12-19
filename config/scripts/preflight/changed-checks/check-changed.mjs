@@ -160,8 +160,10 @@ function selectDirectTests(root, related, mobileOnly) {
       '-l',
       '-z',
       '-E',
-      '-e',
-      importerPattern(sources),
+      // The combined expression can exceed the Windows command-line length.
+      // git grep reads exactly the same expression as a one-line pattern file.
+      '-f',
+      '-',
       '--',
       ...(mobileOnly
         ? [':(glob)mobile/**/*.test.*']
@@ -176,7 +178,12 @@ function selectDirectTests(root, related, mobileOnly) {
             '*.test.jsx'
           ])
     ],
-    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    {
+      cwd: root,
+      encoding: 'utf8',
+      input: `${importerPattern(sources)}\n`,
+      maxBuffer: 64 * 1024 * 1024
+    }
   )
   // Why: status 1 means no match; anything else is a grep failure, so fall back to the import graph.
   if (grep.status !== 0 && grep.status !== 1) {

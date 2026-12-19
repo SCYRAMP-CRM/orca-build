@@ -1,3 +1,9 @@
+import { useRef } from 'react'
+import {
+  SidebarOrder,
+  WithOrderGrip,
+  useTouchOrderEnabled
+} from '@/components/sidebar/SidebarOrder'
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Loader2Icon, PlusIcon, SearchIcon } from 'lucide-react'
@@ -10,6 +16,8 @@ import type { WebNotesState } from './use-web-notes'
 /** The list of notes: new note, search, drag-to-reorder rows. */
 export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Element {
   const t = useTranslate()
+  const list = useRef<HTMLDivElement>(null)
+  const touch = useTouchOrderEnabled()
   const {
     notes,
     visible,
@@ -22,8 +30,37 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
     createNew,
     choose,
     sensors,
-    onDragEnd
+    onDragEnd,
+    move,
+    load
   } = state
+  const keys = visible.map((note) => note.id)
+  const lanes =
+    touch && canReorder && !savingOrder && load.kind === 'ready'
+      ? [
+          {
+            keys,
+            save: async (from: number, to: number) => {
+              const source = keys[from]
+              const target = keys[to]
+              if (!source || !target || !(await move(source, target))) {
+                throw new Error(
+                  t(
+                    'web.notes.reorderFailed',
+                    'The new order could not be saved; it is back as it was.'
+                  )
+                )
+              }
+            }
+          }
+        ]
+      : []
+  const revision = JSON.stringify([
+    load.kind === 'ready' ? load.userId : null,
+    keys,
+    search,
+    savingOrder
+  ])
   return (
     <aside
       className={`${phoneEditor ? 'hidden md:flex' : 'flex'} min-h-0 w-full flex-col rounded-lg border border-border bg-card md:w-[280px] md:shrink-0`}
@@ -60,7 +97,7 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
           )}
         </p>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
         {visible.length === 0 ? (
           <p className="px-3 py-8 text-center text-xs text-muted-foreground">
             {notes.length === 0
@@ -68,26 +105,34 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
               : t('web.notes.noMatch', 'Nothing matches that search.')}
           </p>
         ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={(event) => void onDragEnd(event)}
-          >
-            <SortableContext
-              items={visible.map((note) => note.id)}
-              strategy={verticalListSortingStrategy}
+          <SidebarOrder lanes={lanes} revision={revision} list={list}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={(event) => void onDragEnd(event)}
             >
-              {visible.map((note) => (
-                <NoteRow
-                  key={note.id}
-                  note={note}
-                  active={note.id === selectedId}
-                  canReorder={canReorder}
-                  onSelect={() => void choose(note.id)}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
+              <SortableContext
+                items={visible.map((note) => note.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {visible.map((note) => (
+                  <WithOrderGrip
+                    rowKey={note.id}
+                    key={note.id}
+                    name={note.title || t('web.notes.untitled', 'Untitled note')}
+                  >
+                    <NoteRow
+                      touchGrip={touch}
+                      note={note}
+                      active={note.id === selectedId}
+                      canReorder={canReorder && !savingOrder}
+                      onSelect={() => void choose(note.id)}
+                    />
+                  </WithOrderGrip>
+                ))}
+              </SortableContext>
+            </DndContext>
+          </SidebarOrder>
         )}
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-[11px] text-muted-foreground">

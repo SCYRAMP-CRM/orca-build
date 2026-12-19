@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import type * as FsPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix, sep } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { Store } from '../../persistence/loading-store/store'
@@ -25,19 +25,20 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 // End to end on a simulated WSL host: the real guard, store and RPC methods.
 describe('agents-only Windows-drive folder over RPC', () => {
   let sandbox: string
-  let drive: string
+  let folder: string
   let restore: () => void
   let call: (method: string, params: RpcRequest['params']) => Promise<unknown>
   let store: Store
 
   beforeEach(async () => {
     sandbox = await realpath(await mkdtemp(join(tmpdir(), 'orca-wsl-drive-rpc-')))
-    drive = join(sandbox, 'mnt-c')
-    const floor = join(drive, 'app')
-    await mkdir(floor, { recursive: true })
+    // Changing process.platform does not change node:path's native separator.
+    const drive = posix.join(sandbox.split(sep).join('/'), 'mnt-c')
+    folder = posix.join(drive, 'app')
+    await mkdir(folder, { recursive: true })
     // A real checkout, so only the drive refusal can stop a folder-to-Git upgrade.
-    await gitExecFileAsync(['init'], { cwd: floor })
-    restore = simulateWslHostDrive(drive)
+    await gitExecFileAsync(['init'], { cwd: folder })
+    restore = simulateWslHostDrive(drive.replaceAll(' ', '\\040'))
     store = createSqliteTestStore(Store, { dataFile: join(sandbox, 'profile', 'data.json') })
     const dispatcher = new RpcDispatcher({
       runtime: new OrcaRuntimeService(store),
@@ -55,7 +56,7 @@ describe('agents-only Windows-drive folder over RPC', () => {
 
   const addFolder = async (allowWindowsDrive?: boolean) =>
     call('repo.add', {
-      path: join(drive, 'app'),
+      path: folder,
       kind: 'folder',
       ...(allowWindowsDrive ? { allowWindowsDrive } : {})
     })
@@ -64,12 +65,12 @@ describe('agents-only Windows-drive folder over RPC', () => {
     expect(await addFolder()).toMatchObject({ ok: false })
     expect(store.getRepos()).toHaveLength(0)
     expect(await addFolder(true)).toMatchObject({ ok: true })
-    expect(store.getRepos()).toMatchObject([{ path: join(drive, 'app'), kind: 'folder' }])
+    expect(store.getRepos()).toMatchObject([{ path: folder, kind: 'folder' }])
   })
 
   it('refuses a Git project there even with the flag', async () => {
     expect(
-      await call('repo.add', { path: join(drive, 'app'), kind: 'git', allowWindowsDrive: true })
+      await call('repo.add', { path: folder, kind: 'git', allowWindowsDrive: true })
     ).toMatchObject({ ok: false })
     expect(store.getRepos()).toHaveLength(0)
   })

@@ -120,8 +120,10 @@ const fromWorkerChat = (worker: {
 it('keeps the owner’s kept-open worker chat his after orchestration.reset', async () => {
   const r = await rig({ home: 'other' })
   startTerminalsOnTheHost(r)
-  const keptOpen = await startWorker(r, { kind: 'system' }, r.home)
+  // Keep the original chat open in its own workspace so the new worker can take the Home slot.
+  const keptOpen = await startWorker(r, { kind: 'system' }, r.workspace)
   await resetAll(r)
+  expect(await hostChatsOf(r, r.workspace)).toContain(keptOpen.sessionId)
   // The reset ends the worker's record with its Dispatch; the chat stays open.
   expect(
     resolveStructuredWorkerIdentityForSession(keptOpen.sessionId, r.runtime.getOrchestrationDb())

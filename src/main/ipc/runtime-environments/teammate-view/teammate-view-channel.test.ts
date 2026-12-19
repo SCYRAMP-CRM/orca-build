@@ -6,7 +6,6 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -157,7 +156,9 @@ function window(
 
 /** The channel installed as the window's runtime handlers install it, and one view on it. */
 function openView(r: Rig, teammate: { botId: string; accountId: string } = TEAMMATE) {
-  const userDataPath = mkdtempSync(join(tmpdir(), 'teammate-view-'))
+  const userDataPath = mkdtempSync(
+    join(r.profile.getFolderWorkspace(r.folderId)!.folderPath, 'teammate-view-')
+  )
   registerRuntimeEnvironmentConnectivityHandlers({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: view and paired tests here do not invoke store-backed list/remove handlers.
     store: {} as never,
@@ -223,12 +224,25 @@ const Frame = z.looseObject({
 })
 const Created = z.object({ tab: z.looseObject({ id: z.string(), parentTabId: z.string() }) })
 
+/** The owner clears the Home's chat slot using the actual host tab ID from their own list. */
+async function closeOwnerChat(r: Rig) {
+  const tab = (await r.list('owner-desk')).tabs.find((entry) => entry.sessionId === O)!
+  await r.call('owner-desk', 'session.tabs.close', {
+    worktree: `id:${r.workspace}`,
+    tabId: tab.id,
+    reason: 'user'
+  })
+  await chatTabCommandsSettled()
+  expect(await r.hostChats()).toEqual([])
+}
+
 it('lands each act of the owner’s view in the teammate’s list and stream, his own Home byte for byte as it was', async () => {
   servePagesHeadless()
   const r = await rig()
   startTerminalsOnTheHost(r)
   hostPagesOnTheCallersComputer(r)
   await r.reveal('owner-desk', O)
+  await closeOwnerChat(r)
   // His own device's chat, stamped as it always was.
   const owned = await r.create('owner-desk')
   await chatTabCommandsSettled()
@@ -662,15 +676,23 @@ it('starts a new shared-agent chat over a view as the owner in the teammate’s 
 it('propagates the owner as chat author when launching a chat over a view', async () => {
   const r = await rig()
   await r.reveal('owner-desk', O)
-  const ownerBefore = await r.hostChats()
   const mate = await r.subscribe('mate-desk')
   const view = openView(r)
 
-  const launchedReply = await view.call('agent.launch', {
-    agent: 'codex',
-    surface: 'chat',
-    target: { kind: 'existing', worktree: view.worktree }
+  const launch = () =>
+    view.call('agent.launch', {
+      agent: 'codex',
+      surface: 'chat',
+      target: { kind: 'existing', worktree: view.worktree }
+    })
+  expect(await launch()).toMatchObject({
+    ok: false,
+    error: { message: expect.stringContaining('one chat per workspace') }
   })
+  expect(await r.hostChats()).toEqual([O])
+  await closeOwnerChat(r)
+  const ownerBefore = await r.hostChats()
+  const launchedReply = await launch()
   expect(launchedReply, JSON.stringify(launchedReply)).toMatchObject({ ok: true })
   const launched = z
     .object({
@@ -794,7 +816,8 @@ it('reads a diff in their workspace over the view, as their devices read the Hom
   const git = (...args: string[]) => execFileSync('git', ['-C', home, ...args], { stdio: 'ignore' })
   await writeFile(join(home, 'notes.md'), 'before\n')
   git('init', '-q')
-  git('add', '-A')
+  // The test profile also holds live databases. Only the edited file belongs in this fixture.
+  git('add', '--', 'notes.md')
   git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'init')
   await writeFile(join(home, 'notes.md'), 'after\n')
   const view = openView(r)

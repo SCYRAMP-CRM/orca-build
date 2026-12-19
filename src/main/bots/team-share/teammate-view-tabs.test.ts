@@ -305,6 +305,15 @@ describe('another person’s chats in a watched list', () => {
     expect(await everyonesTabs(r)).toBe(before)
 
     // Each list's change reaches its watchers; the other watched list stays as it was.
+    // A second owner chat cannot open here. A retained tab from an older layout can still
+    // republish, and that publication must reach everyone watching the owner's list.
+    expect(
+      await r.send('owner-desk', 'agentSession.reveal', { sessionId: B, navigation: 'caller' })
+    ).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('one chat per workspace') }
+    })
+    await r.host.setSessionTabVisibility(B, true)
     await r.reveal('owner-desk', B)
     await vi.waitFor(() => expect(sessions(mateWatchesOwner.at(-1)!)).toEqual([O, B]))
     expect(sessions(ownerWatchesMate.at(-1)!)).toEqual([C])

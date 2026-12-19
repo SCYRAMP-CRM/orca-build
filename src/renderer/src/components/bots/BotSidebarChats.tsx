@@ -31,6 +31,7 @@ import { openBotSession, openSatelliteChat } from './bot-session-open'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
+import { OrderedAgentChats, orderedChatRow } from './OrderedAgentChats'
 import {
   BotSidebarChatGroup,
   groupSidebarAgentChats,
@@ -254,7 +255,7 @@ export function BotSidebarChats({
     <div ref={holdRef} className="contents" {...holdHandlers}>
       {groups.map((group) => (
         <BotSidebarChatGroup
-          key={group.floorId ?? ''}
+          key={JSON.stringify([bot.hostId, bot.id, group.floorId, group.rows[0]?.chat.chatId])}
           bot={bot}
           group={group}
           revealNonce={
@@ -263,7 +264,10 @@ export function BotSidebarChats({
               : undefined
           }
         >
-          {group.rows.map((row) => chatRow(row, false))}
+          <OrderedAgentChats
+            scope={JSON.stringify([bot.hostId, bot.id, group.floorId, group.rows[0]?.chat.chatId])}
+            rows={group.rows.map((r) => orderedChatRow(r.chat, t, chatRow(r, false)))}
+          />
         </BotSidebarChatGroup>
       ))}
       {rows}

@@ -1,3 +1,4 @@
+import { WorkspaceRowOrder } from '../../WorkspaceRowOrder'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
@@ -413,7 +414,9 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
             headerDrag,
             worktreeDragState: runtime.worktreeDragState
           })}
-          {renderWorktreeVirtualRows(rowContext, virtualItems, t)}
+          <WorkspaceRowOrder list={scrollRef} model={props}>
+            {renderWorktreeVirtualRows(rowContext, virtualItems, t)}
+          </WorkspaceRowOrder>
         </div>
       </div>
       {showScrollToTop ? <WorktreeListScrollToTopButton onClick={scrollToTop} /> : null}

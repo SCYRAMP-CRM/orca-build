@@ -27,7 +27,10 @@ import {
   createOrcaSessionId,
   formatOrcaSessionAddress
 } from '../../../../../shared/agent-session/identity/orca-session-address'
-import type { ClaudePermissionVerdict } from '../../../../agent-hooks/server/claude-permission-hook-hold'
+import type {
+  ClaudePermissionHold,
+  ClaudePermissionVerdict
+} from '../../../../agent-hooks/server/claude-permission-hook-hold'
 import { readCrewAssignmentIds } from '../../crew/crew-query'
 import { subscribeOrchestrationWorkerApprovals } from '../../crew/runtime-crew-read-model'
 import {
@@ -49,6 +52,21 @@ const WORKER_PTY_ID = 'pty_stub_1'
 const DIALOG_SCREEN = ['Do you want to proceed?', '❯ 1. Yes', '  2. No', 'Esc to cancel']
 
 type PromptDecision = ClaudePermissionVerdict
+
+/** Simulate only the hook host. Pairing and filesystem access keep their native platform. */
+function admitPrompt(
+  runtime: OrcaRuntimeService,
+  request: ClaudePermissionHold,
+  platform: 'linux' | 'win32'
+): boolean {
+  const original = Object.getOwnPropertyDescriptor(process, 'platform')!
+  Object.defineProperty(process, 'platform', { value: platform, configurable: true })
+  try {
+    return runtime.terminalWorkerApprovals.admit(request)
+  } finally {
+    Object.defineProperty(process, 'platform', original)
+  }
+}
 
 const cleanups: (() => Promise<void> | void)[] = []
 
@@ -272,7 +290,7 @@ async function createPairedApprovalRig() {
   ): Promise<{ approvalId: string; answered: Promise<PromptDecision> }> => {
     currentScreen = DIALOG_SCREEN
     const decided = Promise.withResolvers<PromptDecision>()
-    const admitted = remoteRuntime.terminalWorkerApprovals.admit({
+    const request: ClaudePermissionHold = {
       event: {
         paneKey: WORKER_PANE,
         connectionId: null,
@@ -325,7 +343,9 @@ async function createPairedApprovalRig() {
         },
         onEnd: () => {}
       })
-    })
+    }
+    expect(admitPrompt(remoteRuntime, request, 'win32')).toBe(false)
+    const admitted = admitPrompt(remoteRuntime, request, 'linux')
     expect(admitted).toBe(true)
     const approval = await remoteRuntime.terminalWorkerApprovals.takeOpenApproval(
       WORKER_PANE,

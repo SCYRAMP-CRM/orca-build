@@ -29,13 +29,13 @@ import {
 import { openTestAgentSessionRecordStoreSlot } from '../records/agent-session-record-store-test-harness'
 import { seedTestAgentSessionRecordStore } from '../records/agent-session-record-store-persistence.test-fixture'
 import { createStructuredAgentSessionLogger } from '../../../native-chat/agent-session-wire/host/structured-agent-session-logger'
-import { OrcaRuntimeService } from '../../orca-runtime'
+import { TestBotsRuntime, closeTestBotStores } from '../../../bots/bot-runtime.test-support'
 import { withChatTabChanges } from '../../session-tabs/chat/agent-session-tab-layout'
 import { collectSavedStructuredAgentSessionIds } from './saved-structured-agent-session-restoration'
 import { chatTabCommandsSettled } from '../../terminal/layout/session-layout-apply.test-fixture'
 import { stopStructuredAgentSessionRuntime } from '../installation/structured-agent-session-runtime'
-import { closeBotsDbStores } from '../../../bots/db-worker/bots-db-worker-entry'
-import { inProcessBotsDbWorkerClient } from '../../../bots/bot-work-worker.test-fixture'
+import * as agentWorker from '../../../agents/agents-worker-client'
+import { hasSavedAgentState } from '../../../agents/agents-worker'
 
 export const B = 'chat-b-0002',
   C = 'chat-c-0003',
@@ -65,29 +65,16 @@ afterEach(async () => {
   await closeTestStores()
   await closeTestJournalHostDatabases()
   // A connection left open writes its WAL while `root` is removed (ENOTEMPTY on CI); a late writer is retried below.
-  for (const runtime of runtimes) {
-    runtime.closeOrchestrationDb()
-  }
+  await closeTestBotStores(runtimes)
   runtimes.clear()
-  closeBotsDbStores()
   vi.restoreAllMocks()
   await rm(root, { recursive: true, force: true, maxRetries: 5 })
 })
 
-export class AuthorityRuntime extends OrcaRuntimeService {
-  constructor(...args: ConstructorParameters<typeof OrcaRuntimeService>) {
+export class AuthorityRuntime extends TestBotsRuntime {
+  constructor(...args: ConstructorParameters<typeof TestBotsRuntime>) {
     super(...args)
     runtimes.add(this)
-  }
-
-  /** As its process exiting would: the orchestration database's connection, and its threads. */
-  closeOrchestrationDb(): void {
-    this._orchestrationDb?.close()
-    this._orchestrationDb = null
-  }
-
-  protected override createBotsDbWorkerClient() {
-    return inProcessBotsDbWorkerClient()
   }
 
   protected override structuredAgentCatalogDependencies() {
@@ -313,7 +300,15 @@ export async function physicalReload(rig: AuthorityRig, options: { restore?: fal
   await closeTestStores()
   await closeTestJournalHostDatabases()
   const profile = createStore()
-  const fresh = await openAuthorityRuntime({ ...rig, profile }, new AuthorityRuntime(profile))
+  // A restart probes the existing bot-items file. Run that worker's real read-only query in
+  // process, just like the bots store above, without relying on a packaged worker entry.
+  const probe = vi
+    .spyOn(agentWorker, 'hasSavedAgentState')
+    .mockImplementation(async (file) => hasSavedAgentState(file))
+  const fresh = await openAuthorityRuntime(
+    { ...rig, profile },
+    new AuthorityRuntime(profile)
+  ).finally(() => probe.mockRestore())
   if (options.restore !== false) {
     await fresh.runtime.restoreStructuredAgentSessionTabs()
   }

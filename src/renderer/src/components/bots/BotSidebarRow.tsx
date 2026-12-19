@@ -79,8 +79,8 @@ export function BotSidebarRowPicture({
   mark: React.ReactNode
 }): React.JSX.Element {
   return (
-    <span className="relative mr-2 shrink-0">
-      <span className={cn('flex', pictureClassName)} style={pictureStyle}>
+    <span className="relative mr-2 shrink-0 @max-[9rem]/order:mr-1">
+      <span className={cn('flex @max-[9rem]/order:hidden', pictureClassName)} style={pictureStyle}>
         {picture}
       </span>
       {mark}
@@ -139,7 +139,20 @@ export function BotSidebarRow({
             !isActive && 'worktree-sidebar-card-hover',
             dimmed && 'opacity-60'
           )}
-          onClick={onOpen}
+          onClick={(event) => {
+            // WebView sends a touch click when the finger that opened the menu lifts.
+            if (
+              event.currentTarget.dataset.state === 'open' &&
+              event.currentTarget.closest('[data-sidebar-order-row]') &&
+              'pointerType' in event.nativeEvent &&
+              event.nativeEvent.pointerType === 'touch'
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+              return
+            }
+            onOpen(event)
+          }}
           onContextMenu={() => setHoverOpen(false)}
           // The title is the row's focus stop; its rename input keeps its own keys.
           onKeyDown={(event) => {
@@ -206,7 +219,7 @@ export function BotSidebarRow({
                     {nameMark}
                     <WorktreeCardNotificationsMutedBadge worktreeId={workspaceId} />
                     {age ? (
-                      <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums">
+                      <span className="ml-auto shrink-0 text-3xs leading-none text-muted-foreground tabular-nums @max-[11rem]/order:hidden">
                         {age}
                       </span>
                     ) : null}

@@ -1,3 +1,4 @@
+import { WithOrderGrip } from '@/components/sidebar/SidebarOrder'
 import type { DraggedWorktreeCopies } from '../drag/dragged-worktree-copies'
 import React from 'react'
 import { cn } from '@/lib/class-names'
@@ -106,47 +107,54 @@ export function renderWorktreeItemRow(
         paddingRight: right || undefined
       }}
     >
-      <WorktreeCard
-        worktree={itemRow.worktree}
-        repo={itemRow.repo}
-        isActive={isActiveWorktree}
-        isCurrentWorktree={ctx.currentWorktreeId === itemRow.worktree.id}
-        // Why: a child-active parent should look active without the active-card side effects (e.g. SSH reconnect UI).
-        isActiveSurface={forceActiveSurface || isActiveWorktree}
-        activeSurfaceVariant={isActiveWorktree ? ctx.getActiveSurfaceVariant(itemRow) : 'primary'}
-        isMultiSelected={isMultiSelected}
-        revealHighlight={ctx.highlightedRevealRowKey === itemRow.rowKey}
-        revealHighlightTone={
-          ctx.agentSendTargetWorktreeId === itemRow.worktree.id ? 'ai' : 'default'
-        }
-        // Only selected rows act on the selection; passing it to the rest would re-render every card per click.
-        selectedWorktrees={isMultiSelected ? ctx.selectedWorktrees : undefined}
-        nativeDragEnabled={false}
-        isLineageDropTarget={Boolean(isLineageDropTarget)}
-        contentIndent={cardContentIndent}
-        flushSurface
-        activationRowKey={itemRow.rowKey}
-        onImmediateActivate={ctx.onImmediateActivate}
-        onSelectionGesture={ctx.onSelectionGesture}
-        onWorktreeCardClick={ctx.onWorktreeCardClick}
-        onContextMenuSelect={ctx.onContextMenuSelect}
-        onCardDragStart={ctx.onCardDragStart}
-        onCardDragEnd={ctx.onCardDragEnd}
-        hideRepoBadge={ctx.groupBy === 'repo' && !itemRow.showProjectName}
-        // Why: pinned worktrees mix repos; cross-repo children opt into the existing project-name badge.
-        hostContextLabel={itemRow.hostContextLabel}
-        showProjectName={itemRow.showProjectName}
-        inPinnedSection={itemRow.sectionKey === PINNED_GROUP_KEY}
-        renameRowKey={itemRow.rowKey}
-        lineageChildCount={itemRow.lineageChildCount}
-        lineageChildRefs={itemRow.lineageChildRefs}
-        lineageCollapsed={itemRow.lineageCollapsed}
-        lineageDescendantIdentities={itemRow.lineageDescendantIdentities}
-        onLineageToggle={
-          itemRow.lineageGroupKey ? ctx.getLineageToggleHandler(itemRow.lineageGroupKey) : undefined
-        }
-      />
-      <DeviceTag />
+      <WithOrderGrip
+        rowKey={itemRow.rowKey}
+        name={itemRow.worktree.displayName || itemRow.worktree.branch}
+      >
+        <WorktreeCard
+          worktree={itemRow.worktree}
+          repo={itemRow.repo}
+          isActive={isActiveWorktree}
+          isCurrentWorktree={ctx.currentWorktreeId === itemRow.worktree.id}
+          // Why: a child-active parent should look active without the active-card side effects (e.g. SSH reconnect UI).
+          isActiveSurface={forceActiveSurface || isActiveWorktree}
+          activeSurfaceVariant={isActiveWorktree ? ctx.getActiveSurfaceVariant(itemRow) : 'primary'}
+          isMultiSelected={isMultiSelected}
+          revealHighlight={ctx.highlightedRevealRowKey === itemRow.rowKey}
+          revealHighlightTone={
+            ctx.agentSendTargetWorktreeId === itemRow.worktree.id ? 'ai' : 'default'
+          }
+          // Only selected rows act on the selection; passing it to the rest would re-render every card per click.
+          selectedWorktrees={isMultiSelected ? ctx.selectedWorktrees : undefined}
+          nativeDragEnabled={false}
+          isLineageDropTarget={Boolean(isLineageDropTarget)}
+          contentIndent={cardContentIndent}
+          flushSurface
+          activationRowKey={itemRow.rowKey}
+          onImmediateActivate={ctx.onImmediateActivate}
+          onSelectionGesture={ctx.onSelectionGesture}
+          onWorktreeCardClick={ctx.onWorktreeCardClick}
+          onContextMenuSelect={ctx.onContextMenuSelect}
+          onCardDragStart={ctx.onCardDragStart}
+          onCardDragEnd={ctx.onCardDragEnd}
+          hideRepoBadge={ctx.groupBy === 'repo' && !itemRow.showProjectName}
+          // Why: pinned worktrees mix repos; cross-repo children opt into the existing project-name badge.
+          hostContextLabel={itemRow.hostContextLabel}
+          showProjectName={itemRow.showProjectName}
+          inPinnedSection={itemRow.sectionKey === PINNED_GROUP_KEY}
+          renameRowKey={itemRow.rowKey}
+          lineageChildCount={itemRow.lineageChildCount}
+          lineageChildRefs={itemRow.lineageChildRefs}
+          lineageCollapsed={itemRow.lineageCollapsed}
+          lineageDescendantIdentities={itemRow.lineageDescendantIdentities}
+          onLineageToggle={
+            itemRow.lineageGroupKey
+              ? ctx.getLineageToggleHandler(itemRow.lineageGroupKey)
+              : undefined
+          }
+        />
+        <DeviceTag />
+      </WithOrderGrip>
     </div>
   )
 }

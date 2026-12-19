@@ -132,14 +132,24 @@ for (const [act, run] of Object.entries(ACTS)) {
     hostPagesOnTheCallersComputer(r)
     await mkdir(join(root, 'notes'), { recursive: true })
     await writeFile(join(root, 'notes/plan.md'), '# Plan\n')
-    // The owner and Other each look at a tab of the workspace; the host's window at the owner's chat.
+    // The owner and Other each look at a different tab. A new launch needs the workspace's
+    // one chat slot, so Other picks a second terminal in that case.
     const owners = await openTerminal(r, 'owner-desk')
     await r.call('owner-desk', 'session.tabs.activate', {
       worktree: `id:${r.workspace}`,
       tabId: owners.id,
       navigation: 'caller'
     })
-    await r.reveal('other-desk', O)
+    if (act === 'a launched chat') {
+      const other = await openTerminal(r, 'other-desk')
+      await r.call('other-desk', 'session.tabs.activate', {
+        worktree: `id:${r.workspace}`,
+        tabId: other.id,
+        navigation: 'caller'
+      })
+    } else {
+      await r.reveal('other-desk', O)
+    }
     await chatTabCommandsSettled()
     const devices = ['owner-desk', 'owner-phone', 'other-desk']
     const before = await othersSelection(r, r.workspace, devices)

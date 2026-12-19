@@ -1,3 +1,4 @@
+import { WithOrderGrip } from '@/components/sidebar/SidebarOrder'
 import React from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import type { AppState } from '@/store/types'
@@ -147,49 +148,51 @@ export function renderFolderWorkspaceOption(args: {
       onClickCapture={ctx.onRowClickCapture}
       onPointerDown={(event) => ctx.onRowPointerDown(event, folderWorktree, folderWorktreeIdentity)}
     >
-      <div className="relative" style={{ paddingLeft: surfaceInset, paddingRight: frame?.right }}>
-        <WorktreeCard
-          worktree={folderWorktree}
-          repo={undefined}
-          isActive={isActiveWorktree}
-          isMultiSelected={ctx.selectedWorktreeIds.has(folderWorktreeIdentity)}
-          // A child-active folder looks active without the active card's side effects.
-          isActiveSurface={lineage?.childIsActive === true || isActiveWorktree}
-          isCurrentWorktree={ctx.currentWorktreeId === folderWorktree.id}
-          contentIndent={cardContentIndent}
-          flushSurface
-          nativeDragEnabled={false}
-          onImmediateActivate={activationDisabled ? undefined : ctx.onImmediateActivate}
-          activationRowKey={folderWorktreeIdentity}
-          onSelectionGesture={(event) => ctx.onSelectionGesture(event, folderWorktree)}
-          onContextMenuSelect={ctx.onContextMenuSelect}
-          statusPrDisplay={folderPrDisplay}
-          hostContextLabel={row.hostContextLabel}
-          lineageChildCount={row.lineageChildCount}
-          lineageChildRefs={row.lineageChildRefs}
-          lineageDescendantIdentities={row.lineageDescendantIdentities}
-          lineageCollapsed={row.lineageCollapsed}
-          lineageChildren={lineage?.children}
-          lineageChildrenStyle={
-            lineage?.children
-              ? getLineageChildrenInlineStyle(LINEAGE_CHILDREN_INLINE_OFFSET)
-              : undefined
-          }
-          onLineageToggle={lineage?.onToggle}
-          isLineageDropTarget={Boolean(
-            ctx.worktreeDragState.draggingWorktreeId &&
-            (ctx.worktreeDragState.lineageDropTargetIdentity === folderWorktreeIdentity ||
-              ctx.nativeLineageDropTargetIdentity === folderWorktreeIdentity)
-          )}
-        />
-        <DeviceTag />
-        <div
-          className="pointer-events-auto absolute right-3 top-1.5"
-          style={frame ? { right: frame.right + 12 } : undefined}
-        >
-          <FolderPathStatusIndicator status={pathStatus} />
+      <WithOrderGrip rowKey={folderWorktreeIdentity} name={row.folderWorkspace.name}>
+        <div className="relative" style={{ paddingLeft: surfaceInset, paddingRight: frame?.right }}>
+          <WorktreeCard
+            worktree={folderWorktree}
+            repo={undefined}
+            isActive={isActiveWorktree}
+            isMultiSelected={ctx.selectedWorktreeIds.has(folderWorktreeIdentity)}
+            // A child-active folder looks active without the active card's side effects.
+            isActiveSurface={lineage?.childIsActive === true || isActiveWorktree}
+            isCurrentWorktree={ctx.currentWorktreeId === folderWorktree.id}
+            contentIndent={cardContentIndent}
+            flushSurface
+            nativeDragEnabled={false}
+            onImmediateActivate={activationDisabled ? undefined : ctx.onImmediateActivate}
+            activationRowKey={folderWorktreeIdentity}
+            onSelectionGesture={(event) => ctx.onSelectionGesture(event, folderWorktree)}
+            onContextMenuSelect={ctx.onContextMenuSelect}
+            statusPrDisplay={folderPrDisplay}
+            hostContextLabel={row.hostContextLabel}
+            lineageChildCount={row.lineageChildCount}
+            lineageChildRefs={row.lineageChildRefs}
+            lineageDescendantIdentities={row.lineageDescendantIdentities}
+            lineageCollapsed={row.lineageCollapsed}
+            lineageChildren={lineage?.children}
+            lineageChildrenStyle={
+              lineage?.children
+                ? getLineageChildrenInlineStyle(LINEAGE_CHILDREN_INLINE_OFFSET)
+                : undefined
+            }
+            onLineageToggle={lineage?.onToggle}
+            isLineageDropTarget={Boolean(
+              ctx.worktreeDragState.draggingWorktreeId &&
+              (ctx.worktreeDragState.lineageDropTargetIdentity === folderWorktreeIdentity ||
+                ctx.nativeLineageDropTargetIdentity === folderWorktreeIdentity)
+            )}
+          />
+          <DeviceTag />
+          <div
+            className="pointer-events-auto absolute right-3 top-1.5"
+            style={frame ? { right: frame.right + 12 } : undefined}
+          >
+            <FolderPathStatusIndicator status={pathStatus} />
+          </div>
         </div>
-      </div>
+      </WithOrderGrip>
     </div>
   )
 }
