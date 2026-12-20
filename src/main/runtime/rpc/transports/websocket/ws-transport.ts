@@ -3,6 +3,7 @@ import { traceSocketSignedIn } from './socket-lifecycle-trace'
 import { Server as HttpsServer } from 'node:https'
 import { createWebTransportServer } from './windows-serve-tls'
 import type { Socket } from 'node:net'
+import { captureAgentsUpgrade } from '../../../../agents/agents-owner-session'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
 import {
@@ -262,6 +263,7 @@ export class WebSocketTransport implements RpcTransport {
     })
 
     wss.on('connection', (ws, request) => {
+      captureAgentsUpgrade(httpServer, ws, request)
       const { localAddress, remoteAddress } = request.socket
       const sourceClass = classifyNetworkSource(remoteAddress)
       this.peers.set(ws, {

@@ -12,6 +12,7 @@ import { chatDraftKey, readChatDraft } from './agents-chat-model'
 import { failureNoticeFor, StateNotice, useAgentsAction } from './AgentsUi'
 import { useAgentsLoad } from './use-agents-data'
 import { QuickContent } from './QuickContent'
+import { QuickEntryError, quickIdentity, readQuickEntry } from './quick-entry'
 
 type QuickProps = {
   call: AgentsCall
@@ -48,6 +49,7 @@ export function AgentQuickPage({
   const t = useTranslate()
   const touch = useTouchKeyDevice()
   const embedded = useWebViewWindow()
+  const [blocked, setBlocked] = useState<QuickEntryError['reason'] | null>(null)
   const [denied, setDenied] = useState<AgentsFailure | null>(null)
   const checked = useCallback<AgentsCall>(
     (method, params) =>
@@ -67,13 +69,15 @@ export function AgentQuickPage({
     [call, onDenied]
   )
   const verify = async () => {
-    const me = await checked('agents.whoami', undefined)
-    if (actor && (actor.userId !== me.userId || actor.organizationId !== me.organizationId)) {
-      onDenied?.()
-      throw new Error(t('agents.quick.changedAccount', 'Account changed. Reopen Quick.'))
+    try {
+      const { me, name } = await readQuickEntry(checked, instanceId, actor)
+      return { me, name, draftKey: draftFor(me, instanceId, hostId) }
+    } catch (error) {
+      if (error instanceof QuickEntryError) {
+        setBlocked(error.reason)
+      }
+      throw error
     }
-    const instance = await checked('agents.instances.get', { instanceId })
-    return { me, name: instance.name, draftKey: draftFor(me, instanceId, hostId) }
   }
   const { state, reload, setData } = useAgentsLoad(verify, [checked, instanceId, hostId, actor])
   const access = useAgentsAction()
@@ -82,10 +86,31 @@ export function AgentQuickPage({
     if (verified) {
       setData(verified)
       setDenied(null)
+      setBlocked(null)
     }
   }
   const refusal = denied ?? (state.status === 'denied' ? state.failure : null)
-  const ready = !refusal && state.status === 'ready' ? state.data : null
+  const ready = !refusal && !blocked && state.status === 'ready' ? state.data : null
+  const viewer = ready?.me
+  const scoped = useCallback<AgentsCall>(
+    async (method, params) => {
+      if (!viewer) {
+        throw new QuickEntryError('changed')
+      }
+      if (method === 'agents.quick.list' || method === 'agents.quick.ask') {
+        try {
+          await quickIdentity(checked, viewer)
+        } catch (error) {
+          if (error instanceof QuickEntryError) {
+            setBlocked(error.reason)
+          }
+          throw error
+        }
+      }
+      return checked(method, params)
+    },
+    [checked, viewer]
+  )
   return (
     <section
       data-quick-page={instanceId}
@@ -117,7 +142,7 @@ export function AgentQuickPage({
       {ready ? (
         <QuickContent
           key={ready.draftKey}
-          call={checked}
+          call={scoped}
           actor={ready.me}
           instanceId={instanceId}
           draftKey={ready.draftKey}
@@ -148,12 +173,25 @@ export function AgentQuickPage({
                 {t('agents.quick.checkAccess', 'Check access')}
               </Button>
             </>
+          ) : blocked && !refusal ? (
+            <StateNotice
+              kind="error"
+              title={
+                blocked === 'unsupported'
+                  ? t(
+                      'agents.quick.updateHost',
+                      'Update the connected computer to use Quick safely.'
+                    )
+                  : t('agents.quick.changedAccount', 'Account changed. Reopen Quick.')
+              }
+              onRetry={() => void checkAccess()}
+            />
           ) : refusal?.code === 'not_found' ? (
             <StateNotice
               kind="denied"
               title={t(
                 'agents.quick.unavailable',
-                'This agent is unavailable or your access has changed.'
+                'Quick requires a registered agent and permission to use its chats.'
               )}
               onRetry={() => void checkAccess()}
             />

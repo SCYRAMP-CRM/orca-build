@@ -1,6 +1,7 @@
 // One authenticated device's call, once its message is parsed and routed: shared by full pairings and
 // teammates' share devices, which get only what `dispatchForDevice` gives every device.
 import { parseRuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
+import { withAgentsOwnerSession } from '../../../agents/agents-owner-session'
 import { randomUUID } from 'node:crypto'
 import type { WebSocket } from 'ws'
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
@@ -222,28 +223,30 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
         ? AbortSignal.any([abortRegistration.signal, channel.signal])
         : (channel?.signal ?? abortRegistration?.signal)
     try {
-      await this.dispatcher.dispatchStreamingObjects(request, sendReply, {
-        // Validated credentials preserve federation ownership without trusting request fields.
-        authenticatedCallerFingerprint: principal.callerFingerprint,
-        connectionId,
-        clientId: principal.clientId,
-        pairedDeviceId: device.deviceId,
-        pairedDeviceParentId: device.parentDeviceId,
-        // Diet only mobile payloads; retain full web/desktop replies.
-        clientKind: device.scope,
-        callerScope,
-        // A stream on a channel reads by what its own socket would have declared.
-        clientCapabilities: channel?.capabilities.current ?? caps,
-        capabilitySource: channel?.capabilities ?? authenticatedSocket?.capabilitySource,
-        pairing: socketPairingRpcContext(this.mobileRelayPairingProvider, authenticatedSocket),
-        ...paired,
-        signal,
-        sendBinary: channel?.sendBinary ?? sendBinary,
-        registerBinaryStreamHandler: (streamId, handler) =>
-          this.registerBinaryStreamHandler(connectionId, streamId, handler),
-        registerBinaryMessageHandler: (handler) =>
-          this.registerBinaryMessageHandler(connectionId, handler)
-      })
+      await withAgentsOwnerSession(ws, connectionId, principal, request, () =>
+        this.dispatcher.dispatchStreamingObjects(request, sendReply, {
+          // Validated credentials preserve federation ownership without trusting request fields.
+          authenticatedCallerFingerprint: principal.callerFingerprint,
+          connectionId,
+          clientId: principal.clientId,
+          pairedDeviceId: device.deviceId,
+          pairedDeviceParentId: device.parentDeviceId,
+          // Diet only mobile payloads; retain full web/desktop replies.
+          clientKind: device.scope,
+          callerScope,
+          // A stream on a channel reads by what its own socket would have declared.
+          clientCapabilities: channel?.capabilities.current ?? caps,
+          capabilitySource: channel?.capabilities ?? authenticatedSocket?.capabilitySource,
+          pairing: socketPairingRpcContext(this.mobileRelayPairingProvider, authenticatedSocket),
+          ...paired,
+          signal,
+          sendBinary: channel?.sendBinary ?? sendBinary,
+          registerBinaryStreamHandler: (streamId, handler) =>
+            this.registerBinaryStreamHandler(connectionId, streamId, handler),
+          registerBinaryMessageHandler: (handler) =>
+            this.registerBinaryMessageHandler(connectionId, handler)
+        })
+      )
     } finally {
       abortRegistration?.dispose()
       this.releaseLongPoll(longPoll, device.deviceId)

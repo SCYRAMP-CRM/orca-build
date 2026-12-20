@@ -1,3 +1,4 @@
+import { verifiedSessionActor } from './agents-owner-session'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
@@ -181,6 +182,24 @@ export async function resolveAgentActor(
     if (reader.deviceRole(deviceId) === 'revoked') {
       forgetDeviceAccess()
       throw new AgentsError('revoked', 'Your access to Agents was removed by the owner.')
+    }
+    const bridge = await verifiedSessionActor(
+      context,
+      reader.ownerActor(),
+      reader.deviceRole(deviceId)
+    )
+    if (bridge) {
+      if (
+        file.state === 'malformed' ||
+        (file.state === 'ok' &&
+          (file.value.revoked.has(deviceId) ||
+            file.value.devices.some(
+              (d) => d.deviceId === deviceId && (d.role !== 'owner' || d.userId !== bridge.userId)
+            )))
+      ) {
+        throw new AgentsError('forbidden', 'This browser is not authorized.')
+      }
+      return bridge
     }
     const bound = reader.actorOfDevice(deviceId)
     if (bound) {

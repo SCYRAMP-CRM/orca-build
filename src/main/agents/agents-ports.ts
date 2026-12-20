@@ -12,6 +12,14 @@ export type AgentActor = {
   role: 'owner' | 'member'
   /** Set by the host only, so an in-flight request can recheck its original binding. */
   deviceId?: string
+  /** Internal worker boundary. A JSON request can never contain the server's shared revocation flag. */
+  ownerSession?: {
+    deviceId: string
+    active: Int32Array
+    operation: string
+    instanceId: string | null
+    deadline: number
+  }
 }
 
 /** The part of a bot record the Agents service reads. The id is the instance id. */

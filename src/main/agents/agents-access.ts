@@ -71,11 +71,17 @@ export class AgentsAccess {
   }
 
   instanceRow(actor: AgentActor, instanceId: string): Row {
+    if (
+      actor.ownerSession &&
+      (actor.ownerSession.instanceId !== instanceId || !this.users.bindingCurrent(actor))
+    ) {
+      throw new AgentsError('revoked', 'Your device is no longer authorized.')
+    }
     const v = this.instanceVisibleSql(actor)
     const row = this.repo.db
       .prepare(`SELECT i.* FROM agents_instance i WHERE i.bot_id = ? AND ${v.sql}`)
       .get(instanceId, ...v.args)
-    if (!row) {
+    if (!row || (actor.ownerSession && row.owner_user_id !== actor.userId)) {
       throw new AgentsError('not_found', 'Agent not found.')
     }
     return row
@@ -117,7 +123,10 @@ export class AgentsAccess {
   }
 
   chatBot(actor: AgentActor, instanceId: string, floorId?: string): AgentBotLite {
-    if (!this.users.bindingCurrent(actor)) {
+    if (
+      (actor.ownerSession && actor.ownerSession.instanceId !== instanceId) ||
+      !this.users.bindingCurrent(actor)
+    ) {
       throw new AgentsError('revoked', 'Your device is no longer authorized.')
     }
     const bot = this.repo.ports.bots.get(instanceId)

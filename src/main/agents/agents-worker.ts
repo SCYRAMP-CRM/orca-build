@@ -131,7 +131,33 @@ export function hostAgentsWorker(parent: MessagePort, options: AgentWorkerOption
       typeof actor.deviceId === 'string' &&
       'orgId' in actor
     ) {
-      const live = service.actorOfDevice(actor.deviceId)
+      const session = 'ownerSession' in actor && actor.ownerSession
+      if (session) {
+        const input = args[1]
+        const instanceId =
+          typeof input === 'string'
+            ? input
+            : input && typeof input === 'object' && 'instanceId' in input
+              ? input.instanceId
+              : null
+        if (
+          typeof session !== 'object' ||
+          !('operation' in session) ||
+          session.operation !== op ||
+          !('instanceId' in session) ||
+          session.instanceId !== instanceId ||
+          !['whoami', 'addHome', 'getInstance', 'quickAsk', 'quickStatus', 'quickList'].includes(
+            op
+          ) ||
+          (op === 'getInstance' && args[2] !== true)
+        ) {
+          throw new AgentsError('forbidden', 'The owner session is not valid for this request.')
+        }
+      }
+      const live =
+        session && service.deviceRole(actor.deviceId) === null
+          ? service.ownerActor()
+          : service.actorOfDevice(actor.deviceId)
       if (
         !live ||
         !('userId' in actor) ||

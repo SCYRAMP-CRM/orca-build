@@ -28,7 +28,12 @@ export class AgentsService extends AgentsServiceParts {
   readonly actorOf = this.users.actorOf.bind(this.users)
   readonly actorOfDevice = this.users.actorOfDevice.bind(this.users)
   readonly ownerActor = this.users.ownerActor.bind(this.users)
-  readonly whoami = this.users.whoami.bind(this.users)
+  whoami(actor: AgentActor) {
+    // Only an authenticated actor on this worker can advertise the side-effect-free registration
+    // checks. A full screen, pairing claim or cached viewer is not an Agents identity.
+    this.users.requireCurrent(actor)
+    return { ...this.users.whoami(actor), quickReadOnly: true as const }
+  }
   readonly bindDevice = this.users.bindDevice.bind(this.users)
   readonly isProvisioned = this.users.isProvisioned.bind(this.users)
   readonly applyProvisioningFile = this.users.applyProvisioningFile.bind(this.users)

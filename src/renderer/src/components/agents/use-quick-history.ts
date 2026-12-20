@@ -5,6 +5,7 @@ import type {
   AgentsWhoami
 } from '../../../../shared/agents/agents-contract'
 import type { AgentsCall } from './agents-api'
+import { agentReadAccess } from '../../../../shared/agents/agents-access-refresh'
 import { useDocumentVisible } from './use-document-visible'
 
 export type QuickScope = {
@@ -30,6 +31,7 @@ export function useQuickHistory(call: AgentsCall, instanceId: string, actor: Age
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const viewer = { userId, organizationId }
+    let refreshing = 0
     async function read() {
       let busy = false
       try {
@@ -62,6 +64,7 @@ export function useQuickHistory(call: AgentsCall, instanceId: string, actor: Age
         }
         const ids = new Set(rows.map((row) => row.assignmentId))
         rows.push(...outstanding.filter((row) => !ids.has(row.assignmentId)))
+        refreshing = 0
         setHistory({ rows, more: Boolean(next), floors })
         setError(false)
         const pending = rows.filter((row) => row.state === 'pending' || row.state === 'unknown')
@@ -92,9 +95,15 @@ export function useQuickHistory(call: AgentsCall, instanceId: string, actor: Age
         if (results.some((r) => r.status === 'rejected')) {
           setError(true)
         }
-      } catch {
+      } catch (error) {
         if (!stopped) {
           setHistory(null)
+          if (agentReadAccess(error) === 'refreshing' && refreshing < 3) {
+            refreshing += 1
+            setError(false)
+            timer = setTimeout(() => void read(), 250 * refreshing)
+            return
+          }
           setError(true)
         }
       }

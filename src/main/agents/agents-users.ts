@@ -244,8 +244,33 @@ export class AgentsUsers {
       }))
   }
 
+  private current(actor: AgentActor): AgentActor | null {
+    const lease = actor.ownerSession
+    if (!lease)
+      return actor.deviceId ? this.actorOfDevice(actor.deviceId) : this.actorOf(actor.userId)
+    if (
+      !actor.deviceId ||
+      actor.deviceId !== lease.deviceId ||
+      actor.role !== 'owner' ||
+      !(lease.active instanceof Int32Array) ||
+      !(lease.active.buffer instanceof SharedArrayBuffer) ||
+      lease.active.length !== 1 ||
+      Atomics.load(lease.active, 0) !== 0 ||
+      !Number.isSafeInteger(lease.deadline) ||
+      Date.now() >= lease.deadline ||
+      this.repo.db.prepare("SELECT count(*) n FROM agents_user WHERE role='owner'").get()?.n !== 1
+    )
+      return null
+    const role = this.deviceRole(actor.deviceId)
+    return role === null
+      ? this.ownerActor()
+      : role === 'owner'
+        ? this.actorOfDevice(actor.deviceId)
+        : null
+  }
+
   requireCurrent(actor: AgentActor): void {
-    const current = actor.deviceId ? this.actorOfDevice(actor.deviceId) : this.actorOf(actor.userId)
+    const current = this.current(actor)
     if (
       !current ||
       current.userId !== actor.userId ||
@@ -274,10 +299,10 @@ export class AgentsUsers {
   }
 
   bindingCurrent(actor: AgentActor): boolean {
-    if (!actor.deviceId) {
+    if (!actor.deviceId && !actor.ownerSession) {
       return true
     }
-    const current = this.actorOfDevice(actor.deviceId)
+    const current = this.current(actor)
     return (
       current?.userId === actor.userId &&
       current.orgId === actor.orgId &&

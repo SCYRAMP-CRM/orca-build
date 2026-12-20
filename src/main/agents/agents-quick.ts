@@ -35,26 +35,21 @@ export class AgentsQuick {
     private readonly repo: AgentsRepository,
     private readonly access: AgentsAccess,
     private readonly chats: AgentsChats,
-    private readonly legacy: AgentsLegacy,
+    _legacy: AgentsLegacy,
     users: AgentsUsers
   ) {
     this.store = new AgentsQuickStore(repo, access, users)
     this.providerNote = this.store.providerNote.bind(this.store)
   }
 
-  private ensureMapped(instanceId: string): void {
-    if (!this.repo.db.prepare('SELECT 1 FROM agents_instance WHERE bot_id = ?').get(instanceId)) {
-      this.legacy.catchUp()
-    }
-  }
-
+  // Quick must not register a bot or index unrelated work. The store checks the current
+  // actor and existing instance for every read, send and replay before accessing history.
   async ask(
     actor: AgentActor,
     input: AgentQuickInput,
     typedBy?: AgentJournalTypedBy
   ): Promise<AgentQuickResult> {
     const request = quickRequest(input)
-    this.ensureMapped(input.instanceId)
     this.store.check(actor, input)
     const key = JSON.stringify([actor.userId, input.requestKey])
     const old = this.active.get(key)
@@ -299,7 +294,6 @@ export class AgentsQuick {
   }
 
   list(actor: AgentActor, input: AgentsQuickRpc['agents.quick.list'][0]) {
-    this.ensureMapped(input.instanceId)
     return this.store.list(actor, input)
   }
 
