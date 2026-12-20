@@ -1,0 +1,1 @@
+import{G0 as e}from"./web-index-BxM70Z_d.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

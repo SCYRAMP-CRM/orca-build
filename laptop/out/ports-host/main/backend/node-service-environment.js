@@ -1,0 +1,2 @@
+
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`}),require("../chunks/node-rolldown-runtime-CPphcqRB.js");const e=require("../chunks/node-worker-core-DNoJ6bWy.js");exports.createDesktopBackendEnvironment=e.n,exports.createNodeServiceEnvironment=e.r;

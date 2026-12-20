@@ -1,0 +1,2 @@
+
+require("./chunks/node-rolldown-runtime-CPphcqRB.js");let e=require("node:worker_threads");const t=require("./chunks/node-worker-core-DNoJ6bWy.js");if(t.k(`orca-command-path-directory`),!e.parentPort)throw Error(`Detection directory worker must run with a parent port.`);var n=e.parentPort;n.on(`message`,e=>{t.f(e.dir).then(t=>{let r={id:e.id,names:t};n.postMessage(r)})});

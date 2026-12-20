@@ -1,1 +1,0 @@
-import{OB as e,t_ as t}from"./web-index-CnDesKrD.js";function n(n){let r=t.getState();return{groupId:r.activeGroupIdByWorktree[n]??r.groupsByWorktree[n]?.[0]?.id,focusIntent:e()}}export{n as t};

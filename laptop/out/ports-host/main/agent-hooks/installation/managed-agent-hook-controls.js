@@ -1,0 +1,2 @@
+
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`}),require("../../chunks/node-rolldown-runtime-CPphcqRB.js");const e=require("../../chunks/node-cli-5BvIXlZD.js");exports.applyAgentStatusHooksEnabled=e._r,exports.getManagedAgentHookStatuses=e.vr,exports.installManagedAgentHooks=e.yr,exports.removeManagedAgentHooks=e.br,exports.removeManagedAgentHooksAsync=e.xr,exports.resolveStartupManagedHookAction=e.Sr,exports.shouldContinueManagedHookStartup=e.Cr;

@@ -1,0 +1,1 @@
+import{Bft as e,Pft as t,Zg as n,bh as r}from"./web-index-BxM70Z_d.js";import{ai as i,ri as a}from"./agents-api-QKf4art7.js";function o(o,s){let c=n.getState(),l=e(c,{workspaceId:s});if(l.kind===`ambiguous`)return;let u=t(c,s),d=l.environmentId,f=u===`local`&&d?i(d):u;r(o,s,f,a(u)?.kind===`ssh`?d:void 0)}export{o as t};

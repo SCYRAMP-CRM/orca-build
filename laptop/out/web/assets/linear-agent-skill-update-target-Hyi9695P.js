@@ -1,0 +1,1 @@
+import{JC as e,KC as t,MC as n,jC as r}from"./App-B6RpMvvj.js";function i(i,a){let o=n(i,e,{sourceKinds:r}),s=n(i,t,{sourceKinds:r});return{skillName:!a||o||!s?e:t}}export{i as t};

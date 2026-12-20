@@ -1,5 +1,0 @@
-import{b as e,uFt as t,yB as n}from"./web-index-CnDesKrD.js";import{n as r,t as i}from"./project-runtime-repair-message-Qeg9ilHi.js";function a({distro:e,source:t},n,a){let o=[e?i({reason:`wsl-distro-missing`,preferredRuntime:{kind:`wsl`,distro:e}},a):a(`auto.components.settings.ProjectWindowsRuntimeSetting.distroMissingUnnamed`,`This project's WSL distro is not installed. Choose an installed distro or switch this project to Windows.`)];return t===`global-default`&&o.push(r(a)),n.bridgeDistro&&(!e||n.bridgeDistro===e)&&o.push(a(`auto.components.terminal.pane.TerminalErrorToast.wslBridgeDistroMissing`,`This project's files are in that distro. If you removed it, reinstall or import it, or remove the project from Orca.`)),o.join(`
-`)}function o(e,r=t,i={}){return e.split(`
-`).map(e=>{let t=n(e);return t?a(t,i,r):e}).join(`
-`)}function s(e,n=t){return a({distro:e,source:null},{bridgeDistro:e},n).replace(/\n/g,` `)}function c(t){let r=e(t).split(`
-`).filter(e=>e.trim().length>0);return r.length>0&&r.every(e=>n(e))}export{o as n,s as r,c as t};

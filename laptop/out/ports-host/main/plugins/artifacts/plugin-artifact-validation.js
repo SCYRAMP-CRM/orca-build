@@ -1,0 +1,2 @@
+
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`}),require("../../chunks/node-rolldown-runtime-CPphcqRB.js");const e=require("../../chunks/node-cli-startup-Dt5kTskQ.js");exports.PLUGIN_ICON_THEME_MAX_BYTES=e.wn,exports.PLUGIN_LANGUAGE_PACK_MAX_BYTES=e.Tn,exports.PLUGIN_THEME_MAX_BYTES=e.En,exports.PLUGIN_VM_RECIPE_MAX_BYTES=e.Dn,exports.readPluginNewFileTemplate=e.On,exports.validateDeclaredPluginArtifacts=e.kn,exports.validatePluginInstallContent=e.An,exports.validatePluginInstallTree=e.jn;

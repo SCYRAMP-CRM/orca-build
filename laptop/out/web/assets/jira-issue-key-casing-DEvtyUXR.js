@@ -1,1 +1,0 @@
-import{t_ as e}from"./web-index-CnDesKrD.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};

@@ -1,0 +1,1 @@
+import{Ipt as e,Ppt as t,S as n,b as r,x as i,x2 as a}from"./web-index-BxM70Z_d.js";function o(o,s,c){if(a(s)){n(o);return}let l=i(o);o.setActiveView(`terminal`),c?o.setActiveWorktree(s,t(o,s)??void 0,{createdTabIds:c}):e(o,s),r(o,s,l),o.isNavigatingHistory||o.recordWorktreeVisit(s),o.revealWorktreeInSidebar(s)}function s(t,r){a(r)?n(t):e(t,r)}export{s as n,o as t};

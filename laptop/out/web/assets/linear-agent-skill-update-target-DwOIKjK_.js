@@ -1,1 +1,0 @@
-import{$b as e,Qb as t,hx as n,px as r}from"./App-Cru8htGR.js";function i(i,a){let o=e(i,n,{sourceKinds:t}),s=e(i,r,{sourceKinds:t});return{skillName:!a||o||!s?n:r}}export{i as t};

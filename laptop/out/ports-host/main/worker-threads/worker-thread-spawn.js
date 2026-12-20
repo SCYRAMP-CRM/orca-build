@@ -1,0 +1,2 @@
+
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`}),require("../chunks/node-rolldown-runtime-CPphcqRB.js");const e=require("../chunks/node-worker-core-DNoJ6bWy.js");exports.MAIN_WORKER_HEAP_LIMIT_MB=e.C,exports.WORKER_CODE_RANGE_MB=e.w,exports.WORKER_MAX_YOUNG_GENERATION_MB=e.T,exports.observeWorkerThreads=e.E,exports.spawnWorkerThread=e.D;

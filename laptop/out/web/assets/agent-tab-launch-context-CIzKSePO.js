@@ -1,0 +1,1 @@
+import{TB as e,Zg as t}from"./web-index-BxM70Z_d.js";function n(n){let r=t.getState();return{groupId:r.activeGroupIdByWorktree[n]??r.groupsByWorktree[n]?.[0]?.id,focusIntent:e()}}export{n as t};

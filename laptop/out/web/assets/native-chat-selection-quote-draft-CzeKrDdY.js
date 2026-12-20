@@ -1,0 +1,1 @@
+import{Ait as e,Nit as t,Oot as n}from"./web-index-BxM70Z_d.js";import{r}from"./native-chat-quote-selection-KjQJzdlX.js";function i(e,t){let i=r(e.text,t);return{...e,text:i,document:n(e.document,e.text,i)}}function a(n,r){let a=i(e(n),r);t(n,{text:a.text,document:a.document},`immediate`,e=>i(e,r))}export{i as n,a as t};

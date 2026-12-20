@@ -1,1 +1,0 @@
-import{_Pt as e,_pt as t,cvt as n,eCt as r,jPt as i,xPt as a}from"./web-index-CnDesKrD.js";var o=[];function s(t){return i(t.executionHostId)||e(t.connectionId)}function c(e,i,c){if(!c?.parentPath)return o;let l=c.parentPath,u=t(i,c.id),d=s(c);return e.filter(e=>n(e)&&a(e)===d&&(typeof e.projectGroupId==`string`&&u.has(e.projectGroupId)||r(l,e.path)))}export{c as t};

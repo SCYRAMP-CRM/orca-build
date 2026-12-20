@@ -1,0 +1,1 @@
+import{O as e}from"./reveal-terminal-pane-Bwg9oh2r.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};

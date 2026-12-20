@@ -1,0 +1,1 @@
+import{Io as e,xo as t}from"./agents-api-QKf4art7.js";import{t as n}from"./eye-RAYzOjBr.js";import{FM as r,SM as i}from"./App-B6RpMvvj.js";var a=e(),o=t();function s(e){let t=(0,a.c)(3),{target:s,className:c}=e,l=s===`orca-browser`?i:s===`editor`?r:n,u;return t[0]!==l||t[1]!==c?(u=(0,o.jsx)(l,{"aria-hidden":!0,className:c}),t[0]=l,t[1]=c,t[2]=u):u=t[2],u}export{s as t};

@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{Io as t,Lo as n}from"./agents-api-QKf4art7.js";import{Zg as r}from"./web-index-BxM70Z_d.js";var i=t(),a=e(n());function o(){let e=(0,i.c)(3),t=r(s),n,o;e[0]===t?(n=e[1],o=e[2]):(n=()=>{t()},o=[t],e[0]=t,e[1]=n,e[2]=o),(0,a.useEffect)(n,o)}function s(e){return e.fetchOrcaProfileAuthStatus}export{o as t};

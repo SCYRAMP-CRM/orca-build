@@ -1,1 +1,0 @@
-import{FPt as e,IPt as t,Rft as n,mPt as r}from"./web-index-CnDesKrD.js";function i(n,i){return i?t(i):n===void 0?void 0:n?e(n):r}function a(e,t){let n=i(e,t);return{requireAuthoritative:!0,...n?{executionHostId:n}:{}}}function o(e){return n(e??null)}export{a as n,o as t};

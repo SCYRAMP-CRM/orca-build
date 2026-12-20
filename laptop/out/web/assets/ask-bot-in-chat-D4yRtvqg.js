@@ -1,0 +1,1 @@
+import{Wt as e}from"./reveal-terminal-pane-Bwg9oh2r.js";import{Zg as t}from"./web-index-BxM70Z_d.js";function n(n,r){let{activeView:i,closeSettingsPage:a}=t.getState();i===`settings`&&a(),e(n,{draft:r})}export{n as t};

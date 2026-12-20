@@ -1,0 +1,1 @@
+import{Io as e,xo as t}from"./agents-api-QKf4art7.js";var n=e(),r=t();function i(e){let t=(0,n.c)(4),{sections:i}=e,o;t[0]===i?o=t[1]:(o=i.filter(a),t[0]=i,t[1]=o);let s;return t[2]===o?s=t[3]:(s=(0,r.jsx)(`div`,{className:`space-y-8`,children:o}),t[2]=o,t[3]=s),s}function a(e){return e!==null}export{i as t};

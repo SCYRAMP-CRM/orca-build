@@ -1,0 +1,1 @@
+import{$g as e,Zg as t}from"./web-index-BxM70Z_d.js";function n(n,r={}){e(n,t.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};

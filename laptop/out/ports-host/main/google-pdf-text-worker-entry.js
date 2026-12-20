@@ -1,0 +1,5 @@
+
+require("./chunks/node-rolldown-runtime-CPphcqRB.js");let e=require("node:worker_threads");const t=require("./chunks/node-worker-core-DNoJ6bWy.js");async function n(e){Reflect.has(globalThis,`pdfjsWorker`)||Reflect.set(globalThis,`pdfjsWorker`,await Promise.resolve().then(()=>require("./chunks/packed-workers-pdf-D0wmMZ_O.js")).then(e=>e.t));let t=(await Promise.resolve().then(()=>require("./chunks/packed-workers-pdf-D0wmMZ_O.js")).then(e=>e.n)).getDocument({data:e,disableFontFace:!0,useSystemFonts:!1,verbosity:0}),n=await t.promise;try{let e=[];for(let t=1;t<=n.numPages;t++){let r=(await(await n.getPage(t)).getTextContent()).items.map(e=>`str`in e?`${e.str}${e.hasEOL?`
+`:``}`:``).join(``);e.push(`--- page ${t} ---\n${r.trim()}`)}return{text:e.join(`
+
+`),pages:n.numPages}}finally{await t.destroy()}}if(t.k(`orca-google-pdf-text`),!e.parentPort)throw Error(`PDF text worker requires a parent port.`);var r=e.parentPort;r.on(`message`,e=>{n(e.data).then(({text:t,pages:n})=>{let i={id:e.id,ok:!0,text:t,pages:n};r.postMessage(i)},t=>{let n={id:e.id,ok:!1,error:t instanceof Error?t.message:String(t)};r.postMessage(n)})});

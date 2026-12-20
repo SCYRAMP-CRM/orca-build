@@ -1,1 +1,0 @@
-import{j0 as e}from"./web-index-CnDesKrD.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

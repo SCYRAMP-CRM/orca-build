@@ -1,1 +1,0 @@
-import"./rolldown-runtime-9C0vUP4u.js";import{MLt as e}from"./web-index-CnDesKrD.js";import"./App-Cru8htGR.js";e();function t(e){return e.replace(/^refs\/heads\//,``)}export{t};

@@ -1,0 +1,2 @@
+
+Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`}),require("../../chunks/node-rolldown-runtime-CPphcqRB.js");const e=require("../../chunks/node-cli-startup-Dt5kTskQ.js");exports.HTTP1_COMPATIBILITY_MARKER_FILE=e.E,exports.invalidateHttp1CompatibilityMarker=e.D,exports.readHttp1CompatibilityMarker=e.O,exports.writeHttp1CompatibilityMarker=e.k;

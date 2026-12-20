@@ -1,0 +1,1 @@
+import{gj as e,vc as t,yj as n}from"./web-index-BxM70Z_d.js";function r(){return t(n,e,e)}export{r as t};
