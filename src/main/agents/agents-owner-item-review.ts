@@ -47,7 +47,11 @@ function indexReviewedItems(
       .prepare(`SELECT uid,owner_bot_id,chat_id,made_by,created_at,version,updated_at,last_event_id,status
       FROM items WHERE uid=? AND owner_bot_id=?`)
       .get(uid, bot.id)
-    if (!row || !row.created_at) {
+    if (
+      !row ||
+      !row.created_at ||
+      db.prepare('SELECT 1 FROM agents_private_origin WHERE item_uid=?').get(uid)
+    ) {
       drift()
     }
     let chat = row.chat_id

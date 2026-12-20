@@ -1,4 +1,5 @@
 import type { AgentsLegacy } from './agents-legacy'
+import { checkPrivateGaps, reviewPrivateItem } from './agents-private-origin'
 import { reconcileOwnerItems } from './agents-owner-item-review'
 import { maintainOwnerRegistry } from './agents-owner-registry'
 import { ownerRequest, reviewOwnerTemplates } from './agents-owner-template-review'
@@ -64,6 +65,8 @@ export class AgentsOwnerTemplates {
     const { owner, request } = ownerRequest(this.users, input)
     const { manifest, action, review } = request
     const { repo, users, legacy } = this
+    if (action === 'protect-item' || action === 'index-protected')
+      return reviewPrivateItem(repo, users, owner, request)
     if (action === 'reconcile-items') {
       return reconcileOwnerItems(repo, users, legacy, owner, request, initialContent)
     }
@@ -138,6 +141,7 @@ export class AgentsOwnerTemplates {
         .prepare('SELECT 1 FROM agents_instance WHERE template_id = ? AND bot_id != ?')
         .get(id, instanceId) ||
       db.prepare('SELECT 1 FROM agents_issue WHERE origin_template_id = ?').get(id) ||
+      db.prepare('SELECT 1 FROM agents_private_origin WHERE template_id=?').get(id) ||
       db.prepare('SELECT 1 FROM agents_instance_exec WHERE template_id = ?').get(id) ||
       db.prepare('SELECT 1 FROM agents_template_access WHERE template_id = ?').get(id) ||
       db.prepare('SELECT 1 FROM agents_request WHERE instr(result_json, ?) > 0').get(id) ||
@@ -251,10 +255,7 @@ export class AgentsOwnerTemplates {
       db.prepare('SELECT 1 FROM agents_template_version WHERE template_id = ?').get(id) ||
       db.prepare('SELECT 1 FROM agents_meta WHERE key = ?').get(engineKey(id)) ||
       db.prepare('SELECT 1 FROM agents_instance_exec WHERE instance_id = ?').get(instanceId) ||
-      db
-        .prepare(`SELECT 1 FROM items it WHERE it.owner_bot_id = ?
-        AND NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid = it.uid)`)
-        .get(instanceId) ||
+      checkPrivateGaps(this.repo, actor, instanceId) ||
       this.referenced(id, instanceId)
     ) {
       conflict()

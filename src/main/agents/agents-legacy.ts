@@ -75,7 +75,8 @@ export class AgentsLegacy {
       const unmapped = this.repo.db
         .prepare(
           `SELECT it.uid, it.owner_bot_id, it.chat_id, it.made_by, it.created_at FROM items it
-           WHERE NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid = it.uid)`
+           WHERE NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid = it.uid)
+           AND NOT EXISTS (SELECT 1 FROM agents_private_origin h WHERE h.item_uid=it.uid)`
         )
         .all()
       this.indexLegacyIssues(unmapped, owner.userId)
@@ -154,7 +155,7 @@ export class AgentsLegacy {
     const itemGap = num(
       this.repo.db
         .prepare(
-          'SELECT COUNT(*) AS n FROM items it WHERE NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid = it.uid)'
+          'SELECT COUNT(*) AS n FROM items it WHERE NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid = it.uid) AND NOT EXISTS (SELECT 1 FROM agents_private_origin h WHERE h.item_uid=it.uid)'
         )
         .get()?.n
     )
