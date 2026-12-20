@@ -54,4 +54,4 @@ export const originTable = `CREATE TABLE agents_private_origin (
  original_time INTEGER NOT NULL, reviewed TEXT, pending_json TEXT,
  finishing INTEGER NOT NULL DEFAULT 0 CHECK(finishing IN (0,1))
 ) WITHOUT ROWID`
-export const PRIVATE_ORIGIN_SQL = [originTable, ...originTriggers].join(';\n') + ';'
+export const PRIVATE_ORIGIN_SQL = `${[originTable, ...originTriggers].join(';\n')};`

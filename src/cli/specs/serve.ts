@@ -55,11 +55,14 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
-    path: ['serve','step5-owner'],
+    path: ['serve', 'step5-owner'],
     summary: 'Review one verified CRM owner on this installation',
-    usage:'orca serve step5-owner --action <bind|revoke> (--dry-run | --confirm <review-id>) [--json]',
-    allowedFlags:[...LOCAL_COMMAND_FLAGS,'action','dry-run','confirm'],
-    notes:['Use the authenticated local owner command. Binding requires a single verified, paired CRM session on this host. Review the user, organization and installation before confirming within 60 seconds. No device grant is created.']
+    usage:
+      'orca serve step5-owner --action <bind|revoke> (--dry-run | --confirm <review-id>) [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'action', 'dry-run', 'confirm'],
+    notes: [
+      'Use the authenticated local owner command. Binding requires a single verified, paired CRM session on this host. Review the user, organization and installation before confirming within 60 seconds. No device grant is created.'
+    ]
   },
   {
     path: ['serve', 'owner-templates'],

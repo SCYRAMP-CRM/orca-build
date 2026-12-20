@@ -8,7 +8,7 @@ import {
   maintenanceRequest
 } from '../../../../shared/agents/owner-template-maintenance'
 import { activeLocalOwnerBridge } from '../../../agents/step5-local-owner'
-import { STEP5_LOCAL_OWNER,ownerReviewRequest } from '../../../../shared/agents/step5-local-owner'
+import { STEP5_LOCAL_OWNER, ownerReviewRequest } from '../../../../shared/agents/step5-local-owner'
 import { activeAgentsForMaintenance } from '../../../agents/agents-host'
 import { AgentsError } from '../../../agents/agents-error'
 import { successResponse, errorResponse } from '../responses/rpc-response'
@@ -45,18 +45,30 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
     const { request, callerScope } = parsed
 
     // Only this one-shot owner socket sees the verb. Never register it with the shared dispatcher.
-    if(request.method===STEP5_LOCAL_OWNER){
-      if(callerScope.kind!=='owner') return this.buildError(request.id,'forbidden','Local owner access required.')
-      const input=ownerReviewRequest.safeParse(request.params)
-      if(!input.success) return this.buildError(request.id,'invalid_argument','Invalid owner review.')
-      try{
-        const service=activeAgentsForMaintenance(this.runtime)
-        const runtimeId=this.runtime.getRuntimeId()
-        const result=await activeLocalOwnerBridge().review(runtimeId,
-          ()=>service.current().soleOwnerActor(),input.data.action,input.data.confirm)
-        return successResponse(request.id,{runtimeId},result)
-      }catch{
-        return this.buildError(request.id,'unavailable','Check this installation and the current owner review. To bind, keep one verified CRM browser session open.')
+    if (request.method === STEP5_LOCAL_OWNER) {
+      if (callerScope.kind !== 'owner') {
+        return this.buildError(request.id, 'forbidden', 'Local owner access required.')
+      }
+      const input = ownerReviewRequest.safeParse(request.params)
+      if (!input.success) {
+        return this.buildError(request.id, 'invalid_argument', 'Invalid owner review.')
+      }
+      try {
+        const service = activeAgentsForMaintenance(this.runtime)
+        const runtimeId = this.runtime.getRuntimeId()
+        const result = await activeLocalOwnerBridge().review(
+          runtimeId,
+          () => service.current().soleOwnerActor(),
+          input.data.action,
+          input.data.confirm
+        )
+        return successResponse(request.id, { runtimeId }, result)
+      } catch {
+        return this.buildError(
+          request.id,
+          'unavailable',
+          'Check this installation and the current owner review. To bind, keep one verified CRM browser session open.'
+        )
       }
     }
     if (request.method === OWNER_TEMPLATE_MAINTENANCE) {

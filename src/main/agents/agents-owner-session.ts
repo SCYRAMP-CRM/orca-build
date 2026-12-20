@@ -209,7 +209,9 @@ export async function verifiedSessionActor(
       actor,
       current,
       refresh: async () => {
-        if (!current()) return false
+        if (!current()) {
+          return false
+        }
         const fresh = await check(runtimeId)
         return (
           !!fresh &&
@@ -230,7 +232,9 @@ export async function verifiedSessionActor(
 // from a worker reply or from a device's screen role.
 export function takeQuickSession(actor: unknown, input: unknown) {
   const call = calls.getStore()
-  if (!call) return undefined
+  if (!call) {
+    return undefined
+  }
   const grant = call.quick
   call.quick = undefined
   if (
@@ -240,8 +244,9 @@ export function takeQuickSession(actor: unknown, input: unknown) {
     typeof input !== 'object' ||
     !('instanceId' in input) ||
     input.instanceId !== call.instanceId
-  )
+  ) {
     refuse()
+  }
   return {
     ...grant,
     home: 'home' in input && input.home === true,

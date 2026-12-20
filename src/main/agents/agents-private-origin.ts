@@ -11,11 +11,12 @@ import { originTable, originTriggers } from './agents-private-origin-schema'
 import { isAgentRecord, str } from './agents-values'
 
 type Db = AgentsRepository['db']
-const key = (botId: string) => 'private-origin-v2:' + botId
+const key = (botId: string) => `private-origin-v2:${botId}`
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 function requireMatch(ok: unknown): asserts ok {
-  if (!ok)
+  if (!ok) {
     throw new AgentsError('template_changed', 'Review the private item and original creator again.')
+  }
 }
 function schema(db: Db) {
   for (const sql of [originTable, ...originTriggers]) {
@@ -100,7 +101,9 @@ function inspect(repo: AgentsRepository, actor: AgentActor, botId: string, uid: 
   ])
   const policy = digest([actor.userId, actor.orgId, botId, bot.createdAt])
   const existing = db.prepare('SELECT value FROM agents_meta WHERE key=?').get(key(botId))
-  if (existing) requireMatch(existing.value === policy)
+  if (existing) {
+    requireMatch(existing.value === policy)
+  }
   const hold = db.prepare('SELECT * FROM agents_private_origin WHERE item_uid=?').get(uid)
   if (hold) {
     requireMatch(
@@ -124,12 +127,15 @@ export function checkPrivateGaps(repo: AgentsRepository, owner: AgentActor, botI
     .prepare(`SELECT it.uid FROM items it WHERE it.owner_bot_id=?
  AND NOT EXISTS(SELECT 1 FROM agents_issue a WHERE a.item_uid=it.uid)`)
     .all(botId)
-  if (!gaps.length) return false
+  if (!gaps.length) {
+    return false
+  }
   schema(db)
   for (const { uid } of gaps) {
     const { hold } = inspect(repo, owner, botId, str(uid))
-    if (!hold || !hold.reviewed || hold.template_id !== null || hold.template_version !== null)
+    if (!hold || !hold.reviewed || hold.template_id !== null || hold.template_version !== null) {
       return true
+    }
   }
   return false
 }
@@ -169,7 +175,9 @@ export function reviewPrivateItem(
     const templateId = hold ? hold.template_id : (issue?.origin_template_id ?? null)
     const version = hold ? hold.template_version : (issue?.origin_template_version ?? null)
     requireMatch((templateId === null) === (version === null))
-    if (hold && hold.reviewed) requireMatch(templateId === null)
+    if (hold && hold.reviewed) {
+      requireMatch(templateId === null)
+    }
     if (protect) {
       requireMatch(
         !issue &&
@@ -179,7 +187,7 @@ export function reviewPrivateItem(
       )
     } else {
       requireMatch(existing && source && !!hold !== !!issue)
-      if (issue)
+      if (issue) {
         requireMatch(
           issue.creator_user_id === owner.userId &&
             issue.origin_instance_id === botId &&
@@ -190,12 +198,14 @@ export function reviewPrivateItem(
             issue.crm_project_id === null &&
             issue.crm_project_name === null
         )
-      if (templateId !== null)
+      }
+      if (templateId !== null) {
         requireMatch(
           db
             .prepare('SELECT 1 FROM agents_template_version WHERE template_id=? AND version=?')
             .get(str(templateId), Number(version))
         )
+      }
     }
     const reviewId = digest([
       action,
@@ -212,14 +222,15 @@ export function reviewPrivateItem(
     if (!review.dryRun) {
       requireMatch(review.confirm === reviewId)
       if (protect && !done) {
-        if (!existing)
+        if (!existing) {
           db.prepare('INSERT INTO agents_meta(key,value) VALUES(?,?)').run(key(botId), policy)
-        if (hold)
+        }
+        if (hold) {
           db.prepare('UPDATE agents_private_origin SET reviewed=? WHERE item_uid=?').run(
             witness,
             uid
           )
-        else
+        } else {
           db.prepare(`INSERT INTO agents_private_origin(item_uid,instance_id,made_event,creator_user_id,
          origin_chat_id,original_time,reviewed) VALUES (?,?,?,?,?,?,?)`).run(
             uid,
@@ -230,6 +241,7 @@ export function reviewPrivateItem(
             Number(item.created_at),
             witness
           )
+        }
       }
       if (!protect && !done) {
         requireMatch(

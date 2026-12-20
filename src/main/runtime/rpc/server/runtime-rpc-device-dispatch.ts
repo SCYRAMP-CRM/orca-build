@@ -9,7 +9,10 @@ import type { RpcCallerScope } from '../callers/rpc-caller-scope'
 import type { PersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 import { homeAnswerToView } from '../../../bots/team-share/teammate-view-caller'
 import type { RpcRequest, RpcResponse } from '../core'
-import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-options'
+import type {
+  PairedDeviceContext,
+  RpcDispatchStreamingOptions
+} from '../dispatch/dispatcher-stream-options'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { DeviceEntry } from './pairing/device-entry'
@@ -47,18 +50,6 @@ import {
   isBinaryChannelNumber,
   RUNTIME_BINARY_CHANNELS_CAPABILITY
 } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
-
-type PairedDeviceContext = Pick<
-  RpcDispatchStreamingOptions,
-  | 'updateClientCapabilities'
-  | 'deviceSelf'
-  | 'mobileRelayHosts'
-  | 'peerDesktops'
-  | 'delegatedMobileDevices'
-  | 'delegatedPhoneServerOffers'
-  | 'pairedDesktopMobileOffers'
-  | 'pairingDirectEndpoints'
->
 
 export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
   protected readonly stagedReplies = new RuntimeRpcStagedReplies(() => this.runtime.getRuntimeId())

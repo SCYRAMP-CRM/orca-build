@@ -65,8 +65,9 @@ export class AgentsOwnerTemplates {
     const { owner, request } = ownerRequest(this.users, input)
     const { manifest, action, review } = request
     const { repo, users, legacy } = this
-    if (action === 'protect-item' || action === 'index-protected')
+    if (action === 'protect-item' || action === 'index-protected') {
       return reviewPrivateItem(repo, users, owner, request)
+    }
     if (action === 'reconcile-items') {
       return reconcileOwnerItems(repo, users, legacy, owner, request, initialContent)
     }

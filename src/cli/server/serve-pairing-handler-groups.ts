@@ -4,8 +4,8 @@ import type { HandlerGroup } from '../dispatch/handler-group-manifest'
 export const SERVE_PAIRING_HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
     name: 'serve-step5-owner',
-    keys:['serve step5-owner'],
-    load:async()=> (await import('./serve-step5-owner.js')).STEP5_OWNER_HANDLERS
+    keys: ['serve step5-owner'],
+    load: async () => (await import('./serve-step5-owner.js')).STEP5_OWNER_HANDLERS
   },
   {
     name: 'serve-owner-templates',

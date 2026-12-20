@@ -142,7 +142,9 @@ export class AgentHostPorts {
           accepted.resolve()
         }
         const beforeDelivery = () => {
-          if (this.calls.get(owner) !== pending) return false
+          if (this.calls.get(owner) !== pending) {
+            return false
+          }
           const holder = this.owners.get(chatId)
           if (!grant) {
             return (

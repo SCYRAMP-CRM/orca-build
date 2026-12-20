@@ -1,57 +1,8 @@
-import type {
-  AgentChatInstance,
-  AgentChatMergeLink,
-  AgentChatScope
-} from '../../shared/agents/agents-contract'
+import type { AgentChatInstance, AgentChatScope } from '../../shared/agents/agents-contract'
 import type { AgentActor, AgentBotLite, AgentsPorts } from './agents-ports'
-import type { AgentsService } from './agents-service'
+import type { AgentsRuntimeReader, AgentsRuntimeSnapshot } from './agents-runtime-snapshot-types'
 
-export type AgentsRuntimeSnapshot = {
-  organizationId: string
-  provisioned: boolean
-  trusted: Set<string>
-  actors: Map<string, AgentActor>
-  devices: Map<string, string | null>
-  grants: Map<string, Set<string>>
-  instances: Map<string, { ownerUserId: string; memory: boolean; floors: Set<string> }>
-  chats: Map<string, AgentChatInstance>
-  quickIds: Set<string>
-  history: Map<string, AgentChatMergeLink[]>
-  redirects: Map<string, string>
-  protectedIds: Set<string>
-  sequences: Map<string, number>
-  satellitePairs: [string, string][]
-}
-
-export type AgentsRuntimeReader = Pick<
-  AgentsService,
-  | 'isSatelliteChat'
-  | 'isRetiredChat'
-  | 'redirectedChatId'
-  | 'protectsChatHistory'
-  | 'protectedThrough'
-  | 'resolveChatScope'
-  | 'memoryScope'
-  | 'deviceRole'
-  | 'isProvisioned'
-  | 'isDeviceTrusted'
-  | 'ownerActor'
-  | 'actorOfDevice'
-  | 'actorOf'
-  | 'mayUseFloor'
-  | 'mergedSources'
-  | 'botTreeChats'
-  | 'satellitePairs'
-> & {
-  soleOwnerActor: () => AgentActor | null
-  isQuickInput: (clientMessageId: string) => boolean
-  originalSources: (chatId: string, botId: string, actor: AgentActor) => AgentChatInstance[]
-  acceptsSend: (
-    actor: AgentActor,
-    chatId: string,
-    quick?: { original: AgentActor; botId: string; floorId?: string; workspaceId: string | null }
-  ) => boolean
-}
+export type { AgentsRuntimeReader, AgentsRuntimeSnapshot } from './agents-runtime-snapshot-types'
 
 export function runtimeReader(
   data: AgentsRuntimeSnapshot,
@@ -249,7 +200,9 @@ export function runtimeReader(
     satellitePairs: () => data.satellitePairs.map(([id, key]) => [id, key]),
     acceptsSend: (actor, id, quick) => {
       if (actor.ownerSession || quick) {
-        if (!quick || !actor.ownerSession) return false
+        if (!quick || !actor.ownerSession) {
+          return false
+        }
         const { original, botId, floorId, workspaceId } = quick
         const chat = find(id, botId)
         const device = original.deviceId

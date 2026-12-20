@@ -4,7 +4,7 @@ import SyncDatabase from '../sqlite/sync-database'
 import { accessAfterFileApplied } from './agents-device-decision'
 import { makeHarness } from './agents-test-harness'
 
-const cleanup: Array<() => void> = []
+const cleanup: (() => void)[] = []
 afterEach(() => {
   for (const close of cleanup.splice(0).toReversed()) {
     close()

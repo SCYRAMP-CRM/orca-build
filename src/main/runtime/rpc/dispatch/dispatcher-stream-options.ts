@@ -113,3 +113,15 @@ function cliSourceCoordinates(params: unknown) {
     ? { workspaceId: source.workspaceId, paneKey: source.paneKey }
     : undefined
 }
+
+export type PairedDeviceContext = Pick<
+  RpcDispatchStreamingOptions,
+  | 'updateClientCapabilities'
+  | 'deviceSelf'
+  | 'mobileRelayHosts'
+  | 'peerDesktops'
+  | 'delegatedMobileDevices'
+  | 'delegatedPhoneServerOffers'
+  | 'pairedDesktopMobileOffers'
+  | 'pairingDirectEndpoints'
+>
