@@ -124,11 +124,16 @@ function inspect(repo: AgentsRepository, actor: AgentActor, botId: string, uid: 
 export function checkPrivateGaps(repo: AgentsRepository, owner: AgentActor, botId: string) {
   const db = repo.db
   const gaps = db
-    .prepare(`SELECT it.uid FROM items it WHERE it.owner_bot_id=?
- AND NOT EXISTS(SELECT 1 FROM agents_issue a WHERE a.item_uid=it.uid)`)
+    .prepare(`SELECT it.uid, h.reviewed FROM items it
+ LEFT JOIN agents_private_origin h ON h.item_uid=it.uid
+ WHERE it.owner_bot_id=? AND NOT EXISTS (SELECT 1 FROM agents_issue a WHERE a.item_uid=it.uid)`)
     .all(botId)
   if (!gaps.length) {
     return false
+  }
+  // Refuse before any chat, object or reference lookup for unreviewed work.
+  if (gaps.some((gap) => !gap.reviewed)) {
+    return true
   }
   schema(db)
   for (const { uid } of gaps) {

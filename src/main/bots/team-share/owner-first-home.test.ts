@@ -128,6 +128,8 @@ it('exposes only registered Homes to the Agents page and runtime scope, keeping 
     const { service, owner } = h
     const outsider = h.user('other', 'Other')
     const list = () => service.listChats(owner, { instanceId }).items
+    expect(list).toThrow(expect.objectContaining({ code: 'not_found' }))
+    expect(service.mapLegacy(owner)).toMatchObject({ instancesMapped: 1, issuesMapped: 0 })
     expect(list()).toEqual([])
     await expect(service.openChat(outsider, { instanceId })).rejects.toMatchObject({
       code: 'not_found'

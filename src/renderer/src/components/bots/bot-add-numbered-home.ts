@@ -113,7 +113,7 @@ export async function addNumberedHome(bot: Bot, retry?: Attempt): Promise<boolea
       opened.floorId ||
       opened.leadChatId
     ) {
-      throw new Error('Invalid Home')
+      throw new Error(translate('agents.addHome.invalid', 'Invalid Home'))
     }
     const current = await identity()
     if (

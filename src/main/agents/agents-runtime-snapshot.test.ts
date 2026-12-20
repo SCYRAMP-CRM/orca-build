@@ -1,9 +1,10 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { CONTENT, makeHarness, type Harness } from './agents-test-harness'
 import { runtimeReader } from './agents-runtime-snapshot'
 
 const opened: Harness[] = []
 afterEach(() => {
+  vi.useRealTimers()
   for (const h of opened.splice(0).toReversed()) {
     h.dispose()
   }
@@ -122,6 +123,8 @@ it('admits a verified Quick ask only to the currently selected Home or linked Fl
   const lead = await s.openChat(owner, { chatId: chat!.chatId })
   const data = s.runtimeSnapshot()
   const current = runtimeReader(data, h.ports)
+  const now = 1_800_000_000_000
+  vi.useFakeTimers({ toFake: ['Date'], now })
   const deviceId = 'temporary'
   const original = {
     ...owner,
@@ -130,7 +133,7 @@ it('admits a verified Quick ask only to the currently selected Home or linked Fl
       operation: 'quickAsk',
       instanceId: bot.id,
       deviceId,
-      deadline: Date.now() + 30000,
+      deadline: now + 30000,
       active: new Int32Array(new SharedArrayBuffer(4))
     }
   }
@@ -156,9 +159,9 @@ it('admits a verified Quick ask only to the currently selected Home or linked Fl
   actor.ownerSession.operation = 'quickList'
   expect(current.acceptsSend(actor, id, home)).toBe(false)
   actor.ownerSession.operation = 'quickAsk'
-  actor.ownerSession.deadline = original.ownerSession.deadline = Date.now() - 1
+  actor.ownerSession.deadline = original.ownerSession.deadline = now - 1
   expect(current.acceptsSend(actor, id, home)).toBe(false)
-  actor.ownerSession.deadline = original.ownerSession.deadline = Date.now() + 30000
+  actor.ownerSession.deadline = original.ownerSession.deadline = now + 30000
   Atomics.store(original.ownerSession.active, 0, 1)
   expect(current.acceptsSend(actor, id, home)).toBe(false)
   expect(current.acceptsSend({ ...owner, deviceId }, id)).toBe(true)

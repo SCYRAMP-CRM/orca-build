@@ -26,13 +26,24 @@ vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, text: string) => text 
 vi.mock('../agents/agents-model', () => ({ newRequestKey: mock.key }))
 vi.mock('./bot-floor-chat-open', () => ({ openBotChatTabIn: mock.open }))
 
-const bot = {
-  hostId: 'private',
+const bot: Bot = {
+  hostId: 'local',
+  name: 'Design',
+  folder: 'design',
+  avatar: null,
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  createdAt: 1,
+  updatedAt: 1,
   id: 'design',
   chatSessionId: 'primary',
   folderWorkspaceId: 'first',
   agent: 'codex'
-} as Bot
+}
 const owner = { role: 'owner', userId: 'first-user', organizationId: 'private-org' }
 const home = {
   instanceId: bot.id,

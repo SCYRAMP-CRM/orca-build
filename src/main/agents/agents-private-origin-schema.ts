@@ -1,3 +1,5 @@
+import type SyncDatabase from '../sqlite/sync-database'
+
 // Additive write-floor migration. Inert until local maintenance protects an exact
 // instance. The trigger must survive an older host reopening this same store.
 const capture = `CREATE TRIGGER agents_capture_private_origin AFTER INSERT ON item_events
@@ -55,3 +57,17 @@ export const originTable = `CREATE TABLE agents_private_origin (
  finishing INTEGER NOT NULL DEFAULT 0 CHECK(finishing IN (0,1))
 ) WITHOUT ROWID`
 export const PRIVATE_ORIGIN_SQL = `${[originTable, ...originTriggers].join(';\n')};`
+
+/** A second opener may have completed this step before we acquired BEGIN IMMEDIATE. */
+export function applyPrivateOrigin(db: SyncDatabase): void {
+  const lookup = db.prepare('SELECT sql FROM sqlite_schema WHERE name=?')
+  const expected = [originTable, ...originTriggers]
+  const existing = expected.map((sql) => lookup.get(sql.split(' ')[2]!))
+  if (existing.every((row) => !row)) {
+    db.exec(PRIVATE_ORIGIN_SQL)
+    return
+  }
+  if (!existing.every((row, i) => row?.sql === expected[i])) {
+    throw new Error('Private item origin schema differs from the expected migration.')
+  }
+}

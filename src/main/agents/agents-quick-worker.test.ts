@@ -69,6 +69,13 @@ it('reserves just the chosen idle chat through host admission and correlates the
     const service = client.remote
     const owner = await service.ensureOwnerUser('one', 'Owner')
     const args = { instanceId: bot.id, home: true, text: 'Quick update?', requestKey: 'first' }
+    await expect(
+      service.quickAsk(owner, { ...args, requestKey: 'unregistered' })
+    ).rejects.toMatchObject({
+      code: 'not_found'
+    })
+    expect(client.host.held(chatId)).toBe(false)
+    expect(await service.mapLegacy(owner)).toMatchObject({ instancesMapped: 1, issuesMapped: 0 })
     const first = service.quickAsk(owner, args)
     await Promise.race([entered.promise, first])
     expect(client.host.held(chatId)).toBe(true)

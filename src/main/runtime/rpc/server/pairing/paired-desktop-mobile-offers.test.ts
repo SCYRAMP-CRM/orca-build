@@ -83,8 +83,9 @@ describe('paired desktop mobile offers security boundary', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
     const userDataPath = mkdtempSync(join(tmpdir(), 'orca-paired-desktop-mobile-offer-'))
+    const runtime = new OrcaRuntimeService()
     const server = new TestRpcServer({
-      runtime: new OrcaRuntimeService(),
+      runtime,
       userDataPath,
       enableWebSocket: true,
       wsPort: 0
@@ -293,6 +294,8 @@ describe('paired desktop mobile offers security boundary', () => {
         conn.close()
       }
       await server.stop()
+      // Revoking a desktop settles its pending asks and opens the test runtime's SQLite handle.
+      runtime.getExistingOrchestrationDbForReceipts()?.close()
       rmSync(userDataPath, { recursive: true, force: true })
     }
   })
