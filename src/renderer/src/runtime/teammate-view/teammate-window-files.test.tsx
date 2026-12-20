@@ -80,10 +80,44 @@ function shares(link: SharedHostLink): SharedBotHostsState {
   }
 }
 
+const HOME_SESSION = '11111111-1111-4111-8111-111111111140'
+const HOME_TAB = `agent-session:${HOME_SESSION}`
+
 function answer(method: string): { ok: boolean; result?: unknown; error?: unknown } {
   switch (method) {
     case 'status.get':
       return { ok: true, result: STATUS }
+    case 'bots.chat.open':
+      return { ok: true, result: { sessionId: HOME_SESSION } }
+    case 'bots.list':
+      return {
+        ok: true,
+        result: { bots: [{ ...AGENT, chatSessionId: HOME_SESSION }], botsEnabled: true }
+      }
+    case 'session.tabs.list':
+      return {
+        ok: true,
+        result: {
+          worktree: HOME,
+          publicationEpoch: 'renderer:ivy',
+          snapshotVersion: 1,
+          activeGroupId: 'ivy-group',
+          activeTabId: HOME_TAB,
+          activeTabType: 'agent-session',
+          tabGroups: [{ id: 'ivy-group', activeTabId: HOME_TAB, tabOrder: [HOME_TAB] }],
+          tabs: [
+            {
+              type: 'agent-session',
+              id: HOME_TAB,
+              sessionId: HOME_SESSION,
+              title: 'Home',
+              agent: 'claude',
+              isActive: true,
+              isPinned: true
+            }
+          ]
+        }
+      }
     case 'files.readDir':
       return { ok: true, result: [{ name: 'SOUL.md', isDirectory: false, isSymlink: false }] }
     case 'projectGroup.list':
