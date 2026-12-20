@@ -74,11 +74,18 @@ export const OWNER_TEMPLATE_HANDLERS: Record<string, CommandHandler> = {
             row.instanceId,
             row.expectedName,
             row.engine,
-            result.dryRun && row.change === 'created'
-              ? 'would create'
-              : result.dryRun && row.change === 'reverted'
-                ? 'would revert'
-                : row.change
+            ...(row.itemCount !== undefined ? [String(row.itemCount), 'reviewed items'] : []),
+            result.dryRun && row.change === 'registered'
+              ? 'would register'
+              : result.dryRun && row.change === 'renamed'
+                ? 'would rename template'
+                : result.dryRun && row.change === 'indexed'
+                  ? 'would index'
+                  : result.dryRun && row.change === 'created'
+                    ? 'would create'
+                    : result.dryRun && row.change === 'reverted'
+                      ? 'would revert'
+                      : row.change
           ].join('  ')
         ),
         ...(result.reviewId ? [`Review ID ${result.reviewId}`] : [])

@@ -34602,7 +34602,7 @@
       "create": "Create instance",
       "createFrom": "Create an Agent Instance from version {{n}}",
       "namePlaceholder": "{{name}}'s {{template}}",
-      "engineHint": "The engine is the provider that runs it (Claude or Codex). Nothing is started until you open a chat.",
+      "engineHint": "The engine is the provider that runs this instance. Creating an instance does not start a chat.",
       "viewOnly": "You may read this template but not make instances from it.",
       "none": "No instances of this template yet.",
       "onVersion": "v{{n}}"

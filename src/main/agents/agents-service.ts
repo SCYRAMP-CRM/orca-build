@@ -41,7 +41,12 @@ export class AgentsService extends AgentsServiceParts {
   readonly setFloorGrants = this.users.setFloorGrants.bind(this.users)
   readonly listUsers = this.users.listUsers.bind(this.users)
 
-  readonly ownerTemplates = new AgentsOwnerTemplates(this.repo, this.users, this.templates)
+  readonly ownerTemplates = new AgentsOwnerTemplates(
+    this.repo,
+    this.users,
+    this.templates,
+    this.legacy
+  )
   readonly ensureBuiltinTemplates = this.templates.ensureBuiltinTemplates.bind(this.templates)
   listTemplates(actor: AgentActor, input: Parameters<typeof this.templates.listTemplates>[1]) {
     this.users.requireCurrent(actor)

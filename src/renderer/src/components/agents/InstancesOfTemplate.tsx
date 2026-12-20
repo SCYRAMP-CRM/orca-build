@@ -33,6 +33,7 @@ export function InstancesOfTemplate({
   const { host, version, changed, select, me } = useAgents()
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
+  const engines = detail.defaultEngine === 'opencode' ? [...ENGINES, 'opencode'] : ENGINES
   const [engine, setEngine] = useState<string>(detail.defaultEngine ?? 'claude')
   const create = useAgentsAction()
   const canUse = detail.myLevel !== 'view'
@@ -124,7 +125,7 @@ export function InstancesOfTemplate({
                 value={engine}
                 onChange={(event) => setEngine(event.target.value)}
               >
-                {ENGINES.map((id) => (
+                {engines.map((id) => (
                   <option key={id} value={id}>
                     {id}
                   </option>
@@ -135,7 +136,7 @@ export function InstancesOfTemplate({
           <p className="text-xs text-muted-foreground">
             {t(
               'agents.instance.engineHint',
-              'The engine is the provider that runs it (Claude or Codex). Nothing is started until you open a chat.'
+              'The engine is the provider that runs this instance. Creating an instance does not start a chat.'
             )}
           </p>
           <ActionError error={create.error} />

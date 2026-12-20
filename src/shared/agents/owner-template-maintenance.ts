@@ -6,22 +6,57 @@ export const OWNER_TEMPLATE_MAINTENANCE = 'local.ownerTemplates'
 
 export const maintenanceRequest = lazyZodSchema(() => {
   const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,127}$/)
+  const name = z.string().regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&()'-]{0,79}$/u)
   const target = z.strictObject({
     instanceId: id,
-    expectedName: z.string().regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&()'-]{0,79}$/u)
+    expectedName: name
   })
-  return z.strictObject({
-    manifest: z.strictObject({
-      organizationId: id,
-      ownerUserId: id,
-      targets: z.array(target).min(1).max(100)
-    }),
-    action: z.enum(['setup', 'rollback']),
-    review: z.discriminatedUnion('dryRun', [
-      z.strictObject({ dryRun: z.literal(true) }),
-      z.strictObject({ dryRun: z.literal(false), confirm: z.string().regex(/^[a-f0-9]{64}$/) })
-    ])
-  })
+  return z
+    .strictObject({
+      manifest: z.strictObject({
+        organizationId: id,
+        ownerUserId: id,
+        targets: z.array(target).min(1).max(100),
+        itemUids: z.array(id).min(1).max(2).optional(),
+        registration: z
+          .strictObject({
+            engine: z.enum(['claude', 'codex', 'opencode']),
+            workspaceId: id,
+            homeChatId: id,
+            createdAt: z.number().int().positive()
+          })
+          .optional(),
+        rename: z
+          .strictObject({
+            templateId: id,
+            previousName: name,
+            currentVersion: z.number().int().positive(),
+            instanceVersion: z.number().int().positive()
+          })
+          .optional()
+      }),
+      action: z.enum(['setup', 'rollback', 'reconcile-items', 'register-instance', 'sync-name']),
+      review: z.discriminatedUnion('dryRun', [
+        z.strictObject({ dryRun: z.literal(true) }),
+        z.strictObject({ dryRun: z.literal(false), confirm: z.string().regex(/^[a-f0-9]{64}$/) })
+      ])
+    })
+    .refine(({ action, manifest }) => {
+      const { targets, itemUids, registration, rename } = manifest
+      if (action === 'setup' || action === 'rollback') {
+        return !itemUids && !registration && !rename
+      }
+      if (targets.length !== 1) {
+        return false
+      }
+      if (action === 'register-instance') {
+        return !!registration && !itemUids && !rename
+      }
+      if (action === 'sync-name') {
+        return !!rename && !itemUids && !registration
+      }
+      return !!itemUids && new Set(itemUids).size === itemUids.length && !registration && !rename
+    })
 })
 
 export type MaintenanceRequest = z.infer<typeof maintenanceRequest>
@@ -33,6 +68,17 @@ export type MaintenanceResult = {
     instanceId: string
     expectedName: string
     engine: string
-    change: 'created' | 'linked' | 'reverted' | 'untouched'
+    change:
+      | 'created'
+      | 'linked'
+      | 'reverted'
+      | 'untouched'
+      | 'indexed'
+      | 'already-indexed'
+      | 'registered'
+      | 'already-registered'
+      | 'renamed'
+      | 'already-named'
+    itemCount?: number
   }[]
 }

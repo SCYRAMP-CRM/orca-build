@@ -65,7 +65,7 @@ export type AgentTemplateVersion = {
 }
 
 export type AgentTemplateDetail = AgentTemplateSummary & {
-  defaultEngine?: 'claude' | 'codex'
+  defaultEngine?: 'claude' | 'codex' | 'opencode'
   versions: AgentTemplateVersion[]
   /** Content of the requested (default current) version, read from the object store. */
   content: AgentTemplateContent & { version: number }

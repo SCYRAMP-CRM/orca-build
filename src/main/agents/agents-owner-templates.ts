@@ -1,8 +1,10 @@
-import { reviewOwnerTemplates } from './agents-owner-template-review'
-import {
-  maintenanceRequest,
-  type MaintenanceRequest,
-  type MaintenanceResult
+import type { AgentsLegacy } from './agents-legacy'
+import { reconcileOwnerItems } from './agents-owner-item-review'
+import { maintainOwnerRegistry } from './agents-owner-registry'
+import { ownerRequest, reviewOwnerTemplates } from './agents-owner-template-review'
+import type {
+  MaintenanceRequest,
+  MaintenanceResult
 } from '../../shared/agents/owner-template-maintenance'
 import type { AgentTemplateContent } from '../../shared/agents/agents-contract'
 import { AgentsError } from './agents-error'
@@ -24,7 +26,7 @@ export function ownerTemplateEngine(repo: AgentsRepository, id: string) {
   const value = repo.db
     .prepare('SELECT value FROM agents_meta WHERE key = ?')
     .get(engineKey(id))?.value
-  return value === 'codex' || value === 'claude' ? value : undefined
+  return value === 'codex' || value === 'claude' || value === 'opencode' ? value : undefined
 }
 
 // Only the approved display name and provider family cross from the existing bot.
@@ -54,22 +56,19 @@ export class AgentsOwnerTemplates {
   constructor(
     private readonly repo: AgentsRepository,
     private readonly users: AgentsUsers,
-    private readonly templates: AgentsTemplates
+    private readonly templates: AgentsTemplates,
+    private readonly legacy: AgentsLegacy
   ) {}
 
   maintain(input: unknown): MaintenanceResult {
-    const parsed = maintenanceRequest.safeParse(input)
-    if (!parsed.success) {
-      throw new AgentsError('invalid_argument', 'Invalid template maintenance request.')
+    const { owner, request } = ownerRequest(this.users, input)
+    const { manifest, action, review } = request
+    const { repo, users, legacy } = this
+    if (action === 'reconcile-items') {
+      return reconcileOwnerItems(repo, users, legacy, owner, request, initialContent)
     }
-    const { manifest, action, review } = parsed.data
-    const owner = this.users.ownerActor()
-    if (
-      !owner ||
-      owner.orgId !== manifest.organizationId ||
-      owner.userId !== manifest.ownerUserId
-    ) {
-      throw new AgentsError('forbidden', 'The existing host owner and organization must match.')
+    if (action === 'register-instance' || action === 'sync-name') {
+      return maintainOwnerRegistry(repo, users, owner, request, initialContent)
     }
     return this.execute(owner, manifest.targets, action, review)
   }
@@ -90,7 +89,7 @@ export class AgentsOwnerTemplates {
     targets: readonly OwnerTemplateTarget[],
     mode: 'setup' | 'rollback',
     review?: MaintenanceRequest['review']
-  ): MaintenanceResult {
+  ) {
     const written: File[] = []
     const retired: File[] = []
     try {
@@ -238,6 +237,8 @@ export class AgentsOwnerTemplates {
     }
     if (
       row.legacy !== 1 ||
+      row.name !== bot.name ||
+      row.engine !== bot.agent ||
       bot.templateId ||
       row.creator_user_id !== actor.userId ||
       !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&()'-]{0,79}$/u.test(expectedName)
