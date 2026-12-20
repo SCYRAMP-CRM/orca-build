@@ -1,3 +1,4 @@
+import type { takeQuickSession } from './agents-owner-session'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { registerBotSatelliteWorkspace } from '../../shared/bots/bot-homes'
 import type { AgentsPorts } from './agents-ports'
@@ -8,6 +9,8 @@ import type { runtimeReader } from './agents-runtime-snapshot'
 type Validation = Awaited<ReturnType<NonNullable<AgentsPorts['chats']['prepareMerge']>>>
 type Operation = {
   op: keyof AgentsRemote
+  quick?: ReturnType<typeof takeQuickSession>
+  sending?: boolean
   merge?: { ids: readonly string[]; check: Validation; claimForQuick?: string }
 }
 
@@ -122,10 +125,12 @@ export class AgentHostPorts {
         return chats.ensureFloorChat(call.input)
       }
       case 'chatSend': {
-        const { actor, chatId } = call.input
-        if (pending.op === 'quickAsk' && this.owners.get(chatId) !== owner) {
+        const { actor, chatId, botId, quickTarget } = call.input
+        const grant = pending.quick
+        if (pending.op === 'quickAsk' && (pending.sending || this.owners.get(chatId) !== owner)) {
           throw new AgentsError('unavailable', 'The selected chat is no longer available.')
         }
+        pending.sending = true
         const release = () => {
           if (this.owners.get(chatId) === owner) {
             this.owners.delete(chatId)
@@ -136,12 +141,34 @@ export class AgentHostPorts {
           release()
           accepted.resolve()
         }
-        const beforeDelivery = () =>
-          this.calls.has(owner) &&
-          (!this.owners.has(chatId) || this.owners.get(chatId) === owner) &&
-          this.current().acceptsSend(actor, chatId)
+        const beforeDelivery = () => {
+          if (this.calls.get(owner) !== pending) return false
+          const holder = this.owners.get(chatId)
+          if (!grant) {
+            return (
+              !actor.ownerSession &&
+              (holder === undefined || holder === owner) &&
+              this.current().acceptsSend(actor, chatId)
+            )
+          }
+          return (
+            pending.op === 'quickAsk' &&
+            holder === owner &&
+            pending.merge?.claimForQuick === chatId &&
+            !!quickTarget &&
+            (!grant.home || quickTarget.floorId === undefined) &&
+            (!grant.floorId || quickTarget.floorId === grant.floorId) &&
+            grant.current() &&
+            this.current().acceptsSend(actor, chatId, {
+              original: grant.actor,
+              botId,
+              floorId: quickTarget.floorId,
+              workspaceId: quickTarget.workspaceId
+            })
+          )
+        }
         try {
-          if (!beforeDelivery()) {
+          if ((grant && !(await grant.refresh())) || !beforeDelivery()) {
             throw new AgentsError('revoked', 'This chat is no longer available.')
           }
           const delivery = this.delivery.run(owner, () =>

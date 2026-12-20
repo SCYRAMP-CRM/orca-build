@@ -64,6 +64,7 @@ type SessionCall = {
   check: SessionCheck
   operation: string
   release?: () => void
+  quick?: { actor: AgentActor; refresh: () => Promise<boolean>; current: () => boolean }
   instanceId: string | null
 }
 const calls = new AsyncLocalStorage<SessionCall>()
@@ -184,7 +185,7 @@ export async function verifiedSessionActor(
   context.signal?.addEventListener('abort', stop, { once: true })
   call.socket.once('close', stop)
   call.release = stop
-  return {
+  const actor: AgentActor = {
     ...owner,
     deviceId,
     ownerSession: {
@@ -194,5 +195,56 @@ export async function verifiedSessionActor(
       instanceId: call.instanceId,
       deadline: Math.min(proof.expiresAt, Date.now() + 30000)
     }
+  }
+
+  if (call.operation === 'quickAsk') {
+    const check = call.check
+    const current = () =>
+      call.socket.readyState === 1 &&
+      !context.signal?.aborted &&
+      !proof.signal.aborted &&
+      context.runtime.getRuntimeId() === runtimeId &&
+      Date.now() < proof.expiresAt
+    call.quick = {
+      actor,
+      current,
+      refresh: async () => {
+        if (!current()) return false
+        const fresh = await check(runtimeId)
+        return (
+          !!fresh &&
+          fresh.signal === proof.signal &&
+          fresh.runtimeId === runtimeId &&
+          fresh.ownerId === owner.userId &&
+          fresh.organizationId === owner.orgId &&
+          fresh.expiresAt === proof.expiresAt &&
+          current()
+        )
+      }
+    }
+  }
+  return actor
+}
+
+// Pin the original, host-only verifier to one worker request. Never reconstruct it
+// from a worker reply or from a device's screen role.
+export function takeQuickSession(actor: unknown, input: unknown) {
+  const call = calls.getStore()
+  if (!call) return undefined
+  const grant = call.quick
+  call.quick = undefined
+  if (
+    !grant ||
+    grant.actor !== actor ||
+    !input ||
+    typeof input !== 'object' ||
+    !('instanceId' in input) ||
+    input.instanceId !== call.instanceId
+  )
+    refuse()
+  return {
+    ...grant,
+    home: 'home' in input && input.home === true,
+    floorId: 'floorId' in input && typeof input.floorId === 'string' ? input.floorId : undefined
   }
 }

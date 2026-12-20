@@ -1,3 +1,4 @@
+import { readBindingsFile } from './agents-bindings-file'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { MessageChannel, receiveMessageOnPort, type MessagePort } from 'node:worker_threads'
 import { AgentsError } from './agents-error'
@@ -80,6 +81,21 @@ export function workerPorts(parent: MessagePort, options: AgentWorkerOptions, pu
       read: (input) => request({ op: 'chatRead', input }),
       quickReply: (input) => request({ op: 'quickReply', input }),
       send: async ({ beforeDelivery, admitted: _admitted, ...input }) => {
+        const { deviceId, ownerSession, userId } = input.actor
+        if (ownerSession) {
+          const file = readBindingsFile(options.userData)
+          if (
+            !deviceId ||
+            file.state === 'malformed' ||
+            (file.state === 'ok' &&
+              (file.value.revoked.has(deviceId) ||
+                file.value.devices.some(
+                  (d) => d.deviceId === deviceId && (d.role !== 'owner' || d.userId !== userId)
+                )))
+          ) {
+            throw new AgentsError('revoked', 'This browser is no longer authorized.')
+          }
+        }
         if (!beforeDelivery()) {
           throw new AgentsError('revoked', 'Your device is no longer authorized.')
         }

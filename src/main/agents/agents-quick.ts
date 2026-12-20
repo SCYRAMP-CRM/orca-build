@@ -175,7 +175,7 @@ export class AgentsQuick {
             return null
           }
           const saved = this.store.reserve(fresh, chat, position)
-          return { saved }
+          return { saved, workspaceId: chat.workspaceId }
         })
         if (!reservation) {
           continue
@@ -194,6 +194,7 @@ export class AgentsQuick {
             botId: instanceId,
             chatId,
             text: message,
+            quickTarget: { floorId, workspaceId: reservation.workspaceId },
             messageId,
             typedBy,
             beforeDelivery: () =>

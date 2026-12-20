@@ -1,3 +1,4 @@
+import { takeQuickSession } from './agents-owner-session'
 import type { Worker } from 'node:worker_threads'
 import { registerBotSatelliteWorkspace } from '../../shared/bots/bot-homes'
 import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
@@ -131,10 +132,11 @@ export class AgentsWorkerClient {
     if (this.pending.size >= 500) {
       throw new AgentsError('unavailable', 'Too many pending Agents calls.')
     }
+    const quick = op === 'quickAsk' ? takeQuickSession(args[0], args[1]) : undefined
     const id = this.next++
     const request = Promise.withResolvers<unknown>()
     this.pending.set(id, request)
-    this.host.calls.set(id, { op })
+    this.host.calls.set(id, { op, quick })
     if (CHANGES_ACCESS.has(op)) {
       this.invalidating.add(id)
       forgetDeviceAccess()

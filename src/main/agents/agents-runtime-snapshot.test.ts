@@ -97,3 +97,69 @@ it('keeps worker attribution and protected journal cutoffs in a cloned snapshot 
   })
   expect(current.satellitePairs()).toEqual(next.service.satellitePairs())
 })
+
+it('admits a verified Quick ask only to the currently selected Home or linked Floor', async () => {
+  const h = makeHarness()
+  opened.push(h)
+  const { service: s, owner } = h
+  const bot = {
+    id: 'design',
+    name: 'Design',
+    agent: 'codex',
+    createdAt: 1,
+    folderWorkspaceId: 'private',
+    chatSessionId: 'main-home'
+  }
+  h.bots.set(bot.id, bot)
+  h.chatLocations.set(bot.chatSessionId, 'folder:private')
+  s.mapLegacy(owner)
+  h.floors.set('billing', { id: 'billing', name: 'Billing' })
+  const { chat } = await s.assignFloor(owner, {
+    instanceId: bot.id,
+    floorId: 'billing',
+    requestKey: 'link'
+  })
+  const lead = await s.openChat(owner, { chatId: chat!.chatId })
+  const data = s.runtimeSnapshot()
+  const current = runtimeReader(data, h.ports)
+  const deviceId = 'temporary'
+  const original = {
+    ...owner,
+    deviceId,
+    ownerSession: {
+      operation: 'quickAsk',
+      instanceId: bot.id,
+      deviceId,
+      deadline: Date.now() + 30000,
+      active: new Int32Array(new SharedArrayBuffer(4))
+    }
+  }
+  const actor = structuredClone(original)
+  const home = { original, botId: bot.id, workspaceId: 'folder:private' }
+  const floor = { ...home, floorId: 'billing', workspaceId: h.ports.chats.locationOf(lead.chatId) }
+  const id = bot.chatSessionId
+  expect(current.actorOfDevice(deviceId)).toBeNull()
+  expect(current.acceptsSend(actor, id)).toBe(false)
+  expect(current.acceptsSend(actor, id, home)).toBe(true)
+  expect(current.acceptsSend(actor, lead.chatId, floor)).toBe(true)
+  expect(current.acceptsSend(actor, id, floor)).toBe(false)
+  expect(current.acceptsSend(actor, lead.chatId, home)).toBe(false)
+  expect(current.acceptsSend(actor, id, { ...home, botId: 'other' })).toBe(false)
+  expect(current.acceptsSend({ ...actor, deviceId: 'other' }, id, home)).toBe(false)
+  expect(current.acceptsSend({ ...actor, orgId: 'other' }, id, home)).toBe(false)
+  expect(current.acceptsSend({ ...actor, role: 'member' }, id, home)).toBe(false)
+  h.hiddenFloors.set(owner.userId, new Set(['billing']))
+  expect(current.acceptsSend(actor, lead.chatId, floor)).toBe(false)
+  data.devices.set(deviceId, null)
+  expect(current.acceptsSend(actor, id, home)).toBe(false)
+  data.devices.set(deviceId, owner.userId)
+  actor.ownerSession.operation = 'quickList'
+  expect(current.acceptsSend(actor, id, home)).toBe(false)
+  actor.ownerSession.operation = 'quickAsk'
+  actor.ownerSession.deadline = original.ownerSession.deadline = Date.now() - 1
+  expect(current.acceptsSend(actor, id, home)).toBe(false)
+  actor.ownerSession.deadline = original.ownerSession.deadline = Date.now() + 30000
+  Atomics.store(original.ownerSession.active, 0, 1)
+  expect(current.acceptsSend(actor, id, home)).toBe(false)
+  expect(current.acceptsSend({ ...owner, deviceId }, id)).toBe(true)
+})

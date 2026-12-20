@@ -45,7 +45,11 @@ export type AgentsRuntimeReader = Pick<
 > & {
   isQuickInput: (clientMessageId: string) => boolean
   originalSources: (chatId: string, botId: string, actor: AgentActor) => AgentChatInstance[]
-  acceptsSend: (actor: AgentActor, chatId: string) => boolean
+  acceptsSend: (
+    actor: AgentActor,
+    chatId: string,
+    quick?: { original: AgentActor; botId: string; floorId?: string; workspaceId: string | null }
+  ) => boolean
 }
 
 export function runtimeReader(
@@ -237,7 +241,50 @@ export function runtimeReader(
       return (data.history.get(root(id)) ?? []).map((link) => ({ ...link }))
     },
     satellitePairs: () => data.satellitePairs.map(([id, key]) => [id, key]),
-    acceptsSend: (actor, id) => {
+    acceptsSend: (actor, id, quick) => {
+      if (actor.ownerSession || quick) {
+        if (!quick || !actor.ownerSession) return false
+        const { original, botId, floorId, workspaceId } = quick
+        const chat = find(id, botId)
+        const device = original.deviceId
+        const current = actorOf(original.userId)
+        return (
+          !!device &&
+          !!workspaceId &&
+          original.role === 'owner' &&
+          original.orgId === data.organizationId &&
+          current?.role === 'owner' &&
+          current.orgId === original.orgId &&
+          Array.from(data.actors.values()).filter((a) => a.role === 'owner').length === 1 &&
+          (!data.devices.has(device) || data.devices.get(device) === original.userId) &&
+          actor.userId === original.userId &&
+          actor.role === original.role &&
+          actor.orgId === original.orgId &&
+          actor.deviceId === device &&
+          data.instances.get(botId)?.ownerUserId === original.userId &&
+          chat?.chatId === id &&
+          chat.persisted &&
+          !chat.leadChatId &&
+          chat.role === (floorId ? 'lead' : 'home') &&
+          chat.floorId === floorId &&
+          chat.workspaceId === workspaceId &&
+          ports.chats.locationOf(id) === workspaceId &&
+          !!resolveChatScope(id, botId, workspaceId) &&
+          actor.ownerSession.deadline === original.ownerSession?.deadline &&
+          [original.ownerSession, actor.ownerSession].every(
+            (lease) =>
+              lease?.operation === 'quickAsk' &&
+              lease.instanceId === botId &&
+              lease.deviceId === device &&
+              Number.isSafeInteger(lease.deadline) &&
+              Date.now() < lease.deadline &&
+              lease.active instanceof Int32Array &&
+              lease.active.length === 1 &&
+              lease.active.buffer instanceof SharedArrayBuffer &&
+              Atomics.load(lease.active, 0) === 0
+          )
+        )
+      }
       const chat = find(id)
       if (
         !chat ||

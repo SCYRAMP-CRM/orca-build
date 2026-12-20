@@ -83,6 +83,7 @@ export type AgentsPorts = {
       text: string
       messageId: string
       typedBy?: AgentJournalTypedBy
+      quickTarget?: { floorId?: string; workspaceId: string | null }
       beforeDelivery: () => boolean
       admitted?: () => void
     }) => Promise<void>
