@@ -53,7 +53,7 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
         const service=activeAgentsForMaintenance(this.runtime)
         const runtimeId=this.runtime.getRuntimeId()
         const result=await activeLocalOwnerBridge().review(runtimeId,
-          ()=>service.current().ownerActor(),input.data.action,input.data.confirm)
+          ()=>service.current().soleOwnerActor(),input.data.action,input.data.confirm)
         return successResponse(request.id,{runtimeId},result)
       }catch{
         return this.buildError(request.id,'unavailable','Check this installation and the current owner review. To bind, keep one verified CRM browser session open.')

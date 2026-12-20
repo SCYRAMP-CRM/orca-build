@@ -43,6 +43,7 @@ export type AgentsRuntimeReader = Pick<
   | 'botTreeChats'
   | 'satellitePairs'
 > & {
+  soleOwnerActor: () => AgentActor | null
   isQuickInput: (clientMessageId: string) => boolean
   originalSources: (chatId: string, botId: string, actor: AgentActor) => AgentChatInstance[]
   acceptsSend: (
@@ -200,6 +201,11 @@ export function runtimeReader(
     },
     isDeviceTrusted: (id) => data.trusted.has(id),
     isProvisioned: () => data.provisioned,
+    soleOwnerActor: () => {
+      const owners = Array.from(data.actors.values()).filter((actor) => actor.role === 'owner')
+      const only = owners.length === 1 ? owners[0] : undefined
+      return only && only.orgId === data.organizationId ? { ...only } : null
+    },
     ownerActor: () => {
       for (const actor of data.actors.values()) {
         if (actor.role === 'owner') {

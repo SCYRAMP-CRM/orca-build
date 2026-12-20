@@ -185,7 +185,7 @@ export async function resolveAgentActor(
     }
     const bridge = await verifiedSessionActor(
       context,
-      reader.ownerActor(),
+      reader.soleOwnerActor(),
       reader.deviceRole(deviceId)
     )
     if (bridge) {

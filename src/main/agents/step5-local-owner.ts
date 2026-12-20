@@ -105,23 +105,29 @@ export class LocalOwnerBridge {
       }
       const {userId,orgId}=actor
       const review={action,installationId,runtimeId,userId,orgId,...who}
+      const requireSameOwner = () => {
+        const fresh = current()
+        if (fresh?.role !== 'owner' || fresh.userId !== userId || fresh.orgId !== orgId) {
+          unavailable()
+        }
+      }
+      requireSameOwner()
       if(!confirm){
         const reviewId=randomUUID()
         this.pending={review:{...review,reviewId},expires:Date.now()+60000,live,revision:row?.revision}
         return {...review,reviewId}
       }
-      const fresh=current()
       const old=prior?.review
       if(!prior||!old||old.reviewId!==confirm||prior.expires<=Date.now()||prior.live!==live||
         prior.revision!==row?.revision||old.action!==action||old.runtimeId!==runtimeId||
-        old.installationId!==installationId||old.userId!==userId||old.orgId!==orgId||!same(old,who)||
-        fresh?.role!=='owner'||fresh.userId!==userId||fresh.orgId!==orgId) unavailable()
+        old.installationId!==installationId||old.userId!==userId||old.orgId!==orgId||!same(old,who)) unavailable()
       if(action==='bind'){
         const next=binding.parse({version:1,revision:randomUUID(),installationId,userId,orgId,...who})
         const tmp=this.path+'.'+next.revision
         try{
           await writeFile(tmp,JSON.stringify(next),{mode:0o600,flag:'wx',flush:true})
           if(live?.closed.signal.aborted||prior.expires<=Date.now()) unavailable()
+          requireSameOwner()
           await link(tmp,this.path)
         }finally{await unlink(tmp).catch(()=>{})}
       }else{
