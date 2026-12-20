@@ -244,6 +244,19 @@ export class AgentsUsers {
       }))
   }
 
+  requireCurrent(actor: AgentActor): void {
+    const current = actor.deviceId ? this.actorOfDevice(actor.deviceId) : this.actorOf(actor.userId)
+    if (
+      !current ||
+      current.userId !== actor.userId ||
+      current.role !== actor.role ||
+      current.orgId !== actor.orgId ||
+      current.orgId !== this.repo.organizationId
+    ) {
+      throw new AgentsError('revoked', 'Your device is no longer authorized.')
+    }
+  }
+
   requireOwner(actor: AgentActor): void {
     if (actor.role !== 'owner') {
       throw new AgentsError('forbidden', 'Only the organization owner can do this.')

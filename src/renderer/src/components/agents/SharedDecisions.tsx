@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { SharedDecision } from '../../../../shared/agents/agents-context-contract'
 import { useAgents, useSearchBox } from './AgentsContext'
 import { ActionError, textareaClass, useAgentsAction } from './AgentsUi'
+import { OriginalMessages } from './OriginalMessages'
 import { useAgentsLoad } from './use-agents-data'
 
 export function SharedDecisions({
@@ -19,12 +20,25 @@ export function SharedDecisions({
 }): React.JSX.Element {
   const t = useTranslate()
   const [show, setShow] = useState(false)
+  const { host } = useAgents()
+  const [originals, setOriginals] = useState(false)
   return (
     <div className="min-w-0">
       <Button size="sm" variant="ghost" aria-expanded={show} onClick={() => setShow(!show)}>
         <NotebookPenIcon aria-hidden className="size-4" />
         {t('agents.shared.title', 'Shared context')}
       </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-expanded={originals}
+        onClick={() => setOriginals(!originals)}
+      >
+        {t('agents.originals.search', 'Search messages')}
+      </Button>
+      {originals ? (
+        <OriginalMessages key={chatId} instanceId={instanceId} chatId={chatId} call={host.call} />
+      ) : null}
       {show ? (
         <Editor key={chatId} instanceId={instanceId} chatId={chatId} floorName={floorName} />
       ) : null}

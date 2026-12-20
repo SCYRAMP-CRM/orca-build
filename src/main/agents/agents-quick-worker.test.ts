@@ -89,7 +89,24 @@ it('reserves just the chosen idle chat through host admission and correlates the
       assignmentId: result.assignmentId
     })
     expect(status).toMatchObject({ status: 'complete', reply: { text: 'Ready' } })
-    expect((await service.quickList(owner, { instanceId: bot.id })).total).toBe(1)
+    const transcript = await service.quickList(owner, { instanceId: bot.id })
+    expect(transcript.items).toMatchObject([
+      { requestKey: 'second', state: 'queued' },
+      { requestKey: 'first', state: 'complete', answer: { text: 'Ready' } }
+    ])
+    const follow = {
+      ...args,
+      text: 'Continue',
+      requestKey: 'follow',
+      home: false,
+      followUp: result.assignmentId
+    }
+    const next = await service.quickAsk(owner, follow)
+    expect(next.status).toBe('assigned')
+    const prompt = { instanceId: bot.id, sessionId: chatId, messageId: message, text: 'Continue' }
+    expect(await service.quickProviderNote(owner, prompt)).toContain('"answer":"Ready"')
+    expect(await service.quickProviderNote(null, prompt)).toBeNull()
+    expect(await service.quickProviderNote(owner, { ...prompt, text: 'different' })).toBeNull()
   } finally {
     settle.resolve()
     release.resolve()

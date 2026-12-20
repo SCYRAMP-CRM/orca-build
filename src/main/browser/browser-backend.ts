@@ -1,5 +1,7 @@
 // Renderer webviews and headless offscreen pages share BrowserManager; creation and teardown differ.
 
+import type { createPortGuest } from './backends/isolated-port-guest'
+
 export type BrowserBackendCreateTab = {
   url: string
   worktreeId?: string
@@ -8,6 +10,8 @@ export type BrowserBackendCreateTab = {
 }
 
 export type BrowserBackend = {
+  /** Only display-backed hosts with a dedicated isolated guest can serve workspace previews. */
+  createPortGuest?: typeof createPortGuest
   /** Create a browser page and register its WebContents. Returns the page id. */
   createTab(params: BrowserBackendCreateTab): Promise<{ browserPageId: string }>
   closeTab(browserPageId: string): Promise<void>

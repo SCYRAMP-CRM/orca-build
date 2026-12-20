@@ -68,6 +68,7 @@ describe('member chat inside the page', () => {
   })
 
   it('Open originating chat opens the same chat in the page', async () => {
+    open('?sel=home')
     mount(server.hostFor('u-ravi'))
     const issue = await waitFor(() => {
       const r = document.querySelector('[data-agents-issue="iss-1"]')

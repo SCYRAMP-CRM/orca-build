@@ -5,6 +5,14 @@ import { BrowserTarget, OptionalBoolean, OptionalFiniteNumber } from '../rpc-par
 // A viewer's stream; each `*: 1` opts into events an older host strips.
 export const Screencast = lazyZodSchema(() =>
   BrowserTarget.extend({
+    isolatedPreview: z
+      .object({
+        version: z.literal(1),
+        runtimeId: z.string().min(1).max(256),
+        key: z.string().regex(/^[a-f0-9]{64}$/)
+      })
+      .strict()
+      .optional(),
     format: z
       .unknown()
       .optional()

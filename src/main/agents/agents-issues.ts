@@ -22,7 +22,7 @@ export class AgentsIssues {
     private readonly legacy: AgentsLegacy
   ) {}
 
-  private issuesFromRows(rows: Row[]): AgentIssue[] {
+  private issuesFromRows(actor: AgentActor, rows: Row[]): AgentIssue[] {
     if (rows.length === 0) {
       return []
     }
@@ -36,9 +36,7 @@ export class AgentsIssues {
     return rows.map((row) => {
       const originInstance = nullableStr(row.origin_instance_id)
       const originTemplate = nullableStr(row.origin_template_id)
-      const tpl = originTemplate
-        ? this.repo.db.prepare('SELECT name FROM agents_template WHERE id = ?').get(originTemplate)
-        : undefined
+      const tpl = this.access.visibleTemplate(actor, originTemplate)
       const assigneeId = str(row.owner_bot_id)
       const status = AGENT_ISSUE_STATUSES.find((value) => value === row.status)
       if (!status) {
@@ -61,15 +59,17 @@ export class AgentsIssues {
           instanceName: originInstance
             ? (this.repo.ports.bots.get(originInstance)?.name ?? null)
             : null,
-          templateId: originTemplate,
+          templateId: tpl ? originTemplate : null,
           templateName: tpl ? str(tpl.name) : null,
           templateVersion:
-            row.origin_template_version == null ? null : num(row.origin_template_version)
+            !tpl || row.origin_template_version == null ? null : num(row.origin_template_version)
         },
         assignee: {
           instanceId: assigneeId,
           instanceName: this.repo.ports.bots.get(assigneeId)?.name ?? assigneeId,
-          templateId: assigneeRow ? nullableStr(assigneeRow.template_id) : null
+          templateId: nullableStr(
+            this.access.visibleTemplate(actor, nullableStr(assigneeRow?.template_id))?.id
+          )
         },
         participants: people
           .filter((p) => p.item_uid === row.uid)
@@ -119,6 +119,9 @@ export class AgentsIssues {
       args.push(f.assigneeInstanceId)
     }
     if (f.templateId) {
+      if (!this.access.visibleTemplate(actor, f.templateId)) {
+        return { items: [], total: 0 }
+      }
       where.push(
         `(a.origin_template_id = ? OR it.owner_bot_id IN (SELECT bot_id FROM agents_instance WHERE template_id = ?))`
       )
@@ -158,7 +161,7 @@ export class AgentsIssues {
       )
       .all(...args, limit, offset)
     return {
-      items: this.issuesFromRows(rows),
+      items: this.issuesFromRows(actor, rows),
       total,
       ...(offset + rows.length < total ? { nextCursor: cursorOf(offset + rows.length) } : {})
     }
@@ -173,6 +176,6 @@ export class AgentsIssues {
     if (!row) {
       throw new AgentsError('not_found', 'Issue not found.')
     }
-    return this.issuesFromRows([row])[0]!
+    return this.issuesFromRows(actor, [row])[0]!
   }
 }

@@ -104,11 +104,20 @@ function InstanceBody({
   async function openHome(): Promise<void> {
     setHomeError(null)
     try {
-      const chatId =
-        instance.homeChatId ??
-        (await host.call('agents.chat.open', { instanceId: instance.id })).chatId
+      const main = host.simulated
+        ? null
+        : await host.call('agents.chat.open', { instanceId: instance.id })
+      const chatId = host.simulated ? instance.homeChatId : main?.chatId
+      if (
+        !chatId ||
+        (main &&
+          (!main.main || main.role !== 'home' || main.floorId || main.instanceId !== instance.id))
+      ) {
+        setHomeError(t('agents.parallel.noWorkspace', 'This chat has no matching workspace.'))
+        return
+      }
       await openChat({ chatId, instanceId: instance.id })
-      if (!instance.homeChatId) {
+      if (chatId !== instance.homeChatId) {
         changed()
       }
     } catch (caught) {

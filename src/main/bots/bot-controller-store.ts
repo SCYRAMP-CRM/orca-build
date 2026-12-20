@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Bot, BotAgent } from '../../shared/bot-types'
 import { botOnSetup } from '../../shared/bots/bot-agent-setup'
 import {
@@ -94,15 +95,51 @@ export function requireBotStore(store: RuntimeStore | null): BotStore {
   return store
 }
 
+export type BotHomeChange = BotHomePointer & { firstInFolder?: string }
+
+/** Reserve before founding so a crash between the two stores retries the same session. */
+export async function reserveBotOwnerHome(store: BotStore, expected: Bot): Promise<string> {
+  const bot = requireStoredBot(store, expected.id)
+  if (
+    bot.chatSessionId !== null ||
+    bot.folderWorkspaceId !== expected.folderWorkspaceId ||
+    bot.agent !== expected.agent ||
+    bot.shareViewer
+  ) {
+    throw new Error('bot_home_unavailable')
+  }
+  if (bot.pendingOwnerHomeId) {
+    return bot.pendingOwnerHomeId
+  }
+  const pendingOwnerHomeId = randomUUID()
+  store.saveBot({ ...bot, pendingOwnerHomeId })
+  await persistBotStore(store).catch((error: unknown) => {
+    store.saveBot(bot)
+    throw error
+  })
+  return pendingOwnerHomeId
+}
+
 export async function saveBotHomeChange(
   deps: { filesystem: BotHomeFilesystem; botsRoot: () => string },
   store: BotStore,
   botId: string,
   of: BotHomeOf,
-  pointer: BotHomePointer,
+  pointer: BotHomeChange,
   agent?: BotAgent
 ): Promise<{ previous: Bot; next: Bot }> {
   const bot = requireStoredBot(store, botId)
+  if (
+    pointer.firstInFolder !== undefined &&
+    (of !== 'owner' ||
+      bot.chatSessionId !== null ||
+      bot.pendingOwnerHomeId !== pointer.sessionId ||
+      bot.agent !== pointer.agent ||
+      bot.folderWorkspaceId !== pointer.firstInFolder ||
+      bot.shareViewer)
+  ) {
+    throw new Error('bot_home_unavailable')
+  }
   const previousHome = botHome(bot, of)
   const agentChanged = of === 'owner' && agent !== undefined && agent !== bot.agent
   const home = agentChanged ? await readBotHomePicture(deps, bot) : null
@@ -113,6 +150,7 @@ export async function saveBotHomeChange(
   const next: Bot = {
     ...updatedBot,
     ...withBotHome(updatedBot, of, pointer),
+    ...(of === 'owner' && updatedBot.pendingOwnerHomeId ? { pendingOwnerHomeId: undefined } : {}),
     updatedAt: Date.now()
   }
   if (home?.known) {

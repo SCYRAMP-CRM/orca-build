@@ -13,7 +13,7 @@ const mount = (userId: string): ReturnType<typeof render> =>
 
 beforeEach(() => {
   server = createSimServer({ floorCount: 1000 })
-  open('')
+  open('?sel=home')
   window.sessionStorage.clear()
 })
 afterEach(cleanup)
@@ -169,6 +169,7 @@ describe('Agents page controls (simulation)', () => {
   })
 
   it('never lists unauthorized rows: Meera sees neither Ravi’s private data nor others’ counts', async () => {
+    open('')
     mount('u-meera')
     await waitFor(
       () =>
@@ -177,6 +178,7 @@ describe('Agents page controls (simulation)', () => {
     )
     // Meera may see PR reviewer (org use) and Release helper (view) only, and no instances or issues.
     expect(document.querySelector('[data-agents-instance-count]')?.textContent).toContain('0')
+    fireEvent.click(await screen.findByRole('button', { name: /Home/ }, fast))
     expect(await screen.findByText('No issues yet.', {}, fast)).toBeTruthy()
   })
 

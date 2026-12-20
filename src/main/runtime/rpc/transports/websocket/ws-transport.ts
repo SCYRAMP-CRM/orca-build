@@ -1,10 +1,10 @@
 // WebSocket transport letting mobile clients reach the Orca runtime over LAN (ws://); auth is per-device tokens, and E2EE runs above this layer.
 import { traceSocketSignedIn } from './socket-lifecycle-trace'
-import { createServer as createHttpServer, type Server as HttpServer } from 'node:http'
+import { Server as HttpsServer } from 'node:https'
+import { createWebTransportServer } from './windows-serve-tls'
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
-import { createWebClientListener } from './web-client-listener'
 import {
   attachNodeWebSocketLifecycle,
   clearNodeWebSocketPreAuthTimer,
@@ -77,7 +77,11 @@ export class WebSocketTransport implements RpcTransport {
   private readonly requirePinnedPort: boolean
   private readonly fallbackLadder: readonly number[]
   private persistedFallbackBindFailed = false
-  private httpServer: HttpServer | null = null
+  private httpServer: Awaited<ReturnType<typeof createWebTransportServer>> | null = null
+
+  get secure(): boolean {
+    return this.httpServer instanceof HttpsServer
+  }
   private wss: WebSocketServer | null = null
   private releaseTunnelReservation = (): void => {}
   private messageHandler: WebSocketMessageHandler | null = null
@@ -228,7 +232,7 @@ export class WebSocketTransport implements RpcTransport {
   private async tryListen(port: number): Promise<void> {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
-    const httpServer = createHttpServer(createWebClientListener(this.staticRoot))
+    const httpServer = await createWebTransportServer(this.host, port, this.staticRoot)
 
     await new Promise<void>((resolve, reject) => {
       httpServer.once('error', reject)
@@ -240,7 +244,7 @@ export class WebSocketTransport implements RpcTransport {
 
     // Post-upgrade WS cap cannot bound raw TCP descriptors.
     httpServer.maxConnections = WEBSOCKET_TRANSPORT_MAX_TCP_CONNECTIONS
-    httpServer.on('connection', (socket) => {
+    httpServer.on('connection', (socket: Socket) => {
       if (
         this.sourceGuard?.admit(socket.remoteAddress) === false ||
         !this.sourceCap.admit(socket)

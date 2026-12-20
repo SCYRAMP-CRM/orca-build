@@ -198,6 +198,18 @@ export const AgentsChatMergedMessagesParams = lazyZodSchema(() =>
     })
     .strict()
 )
+export const AgentsContextOriginalsParams = lazyZodSchema(() =>
+  z
+    .object({
+      ...ContextTarget,
+      query: z.string().max(280).optional(),
+      sourceChatId: Id.optional(),
+      anchor: revisionSchema().optional(),
+      cursor: z.string().max(140).optional(),
+      limit: z.number().int().min(1).max(30).optional()
+    })
+    .strict()
+)
 export const AgentsContextListParams = lazyZodSchema(() =>
   z.object({ ...ContextTarget, query: z.string().max(280).optional() }).strict()
 )

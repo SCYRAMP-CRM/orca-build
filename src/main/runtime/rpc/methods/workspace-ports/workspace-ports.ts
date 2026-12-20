@@ -1,3 +1,4 @@
+import { listPortPreviews } from './port-previews'
 import { defineMethod } from '../../core'
 import {
   WorkspacePortKillHostParams,
@@ -14,7 +15,10 @@ export const WORKSPACE_PORT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: WorkspacePortScanParams,
-    handler: async (params, { runtime }) => runtime.scanWorkspacePorts(params.repoId)
+    handler: async (params, context) =>
+      params.isolatedPreviews
+        ? listPortPreviews(context)
+        : context.runtime.scanWorkspacePorts(params.repoId)
   }),
   defineMethod({
     name: 'workspacePorts.kill',

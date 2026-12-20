@@ -3,7 +3,13 @@ import { watchRuntimeMetadataOwnership } from './runtime-metadata-ownership-watc
 import { writeRuntimeMetadata } from './runtime-metadata'
 import type { RpcMessageContext } from '../transport'
 import type { PairingAdminRpcContext, RpcRequest, RpcResponse } from '../core'
-import { errorResponse } from '../responses/rpc-response'
+import {
+  OWNER_TEMPLATE_MAINTENANCE,
+  maintenanceRequest
+} from '../../../../shared/agents/owner-template-maintenance'
+import { activeAgentsForMaintenance } from '../../../agents/agents-host'
+import { AgentsError } from '../../../agents/agents-error'
+import { successResponse, errorResponse } from '../responses/rpc-response'
 import { RuntimeRpcBinaryRouting } from './runtime-rpc-binary-routing'
 import { classifyRuntimeLongPoll, type RuntimeLongPollClass } from './runtime-rpc-long-poll'
 import { OWNER_RPC_CALLER_SCOPE, type RpcCallerScope } from '../callers/rpc-caller-scope'
@@ -35,6 +41,34 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
       return parsed.error
     }
     const { request, callerScope } = parsed
+
+    // Only this one-shot owner socket sees the verb. Never register it with the shared dispatcher.
+    if (request.method === OWNER_TEMPLATE_MAINTENANCE) {
+      if (callerScope.kind !== 'owner') {
+        return this.buildError(request.id, 'forbidden', 'Local owner access required.')
+      }
+      const parsedInput = maintenanceRequest.safeParse(request.params)
+      if (!parsedInput.success) {
+        return this.buildError(
+          request.id,
+          'invalid_argument',
+          'Invalid template maintenance request.'
+        )
+      }
+      try {
+        const worker = activeAgentsForMaintenance(this.runtime)
+        const result = await worker.remote.maintainOwnerTemplates(parsedInput.data)
+        return successResponse(request.id, { runtimeId: this.runtime.getRuntimeId() }, result)
+      } catch (error) {
+        return this.buildError(
+          request.id,
+          error instanceof AgentsError ? error.code : 'unavailable',
+          error instanceof AgentsError && error.code !== 'unavailable'
+            ? error.message
+            : 'Owner maintenance unavailable. Check that Agents is open on this host.'
+        )
+      }
+    }
 
     // Only long polls consume admission slots; short RPCs bypass (design §7).
     const longPoll = classifyRuntimeLongPoll(request)

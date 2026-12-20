@@ -40,6 +40,12 @@ function readSnapshot(db: SyncDatabase, organizationId: string): AgentsRuntimeSn
     grants: new Map(),
     instances: new Map(),
     chats: new Map(),
+    quickIds: new Set(
+      db
+        .prepare('SELECT message_id FROM agents_quick')
+        .all()
+        .map((row) => str(row.message_id))
+    ),
     history: new Map(),
     redirects: new Map(),
     protectedIds: new Set(),

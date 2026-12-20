@@ -125,6 +125,30 @@ export class AgentsChats {
     )
   }
 
+  private async openMainHome(
+    actor: AgentActor,
+    instanceId: string,
+    expectedId?: string
+  ): Promise<AgentChatInstance> {
+    const bot = this.access.chatBot(actor, instanceId)
+    if (expectedId && bot.chatSessionId !== expectedId) {
+      throw new AgentsError('unavailable', 'This Home chat is no longer available.')
+    }
+    const id = await this.repo.ports.bots.ensureHome(instanceId)
+    const chat = this.authorizeChat(actor, id)
+    if (
+      chat.instanceId !== instanceId ||
+      !chat.main ||
+      chat.role !== 'home' ||
+      chat.floorId ||
+      chat.chatId !== id ||
+      (expectedId && expectedId !== id)
+    ) {
+      throw new AgentsError('unavailable', 'This Home chat is no longer available.')
+    }
+    return chat
+  }
+
   async openChat(
     actor: AgentActor,
     input: AgentsChatRpc['agents.chat.open'][0]
@@ -132,17 +156,18 @@ export class AgentsChats {
     if ('instanceId' in input) {
       const { bot } = this.chatGroup(actor, input)
       await this.repo.exec.ensureInForce(bot.id)
-      this.access.chatBot(actor, bot.id)
-      return this.authorizeChat(actor, await this.floorChats.homeChatOf(bot.id))
+      return this.openMainHome(actor, bot.id)
     }
     const chat = this.authorizeChat(actor, input.chatId)
     if (chat.main) {
-      await (chat.floorId
-        ? this.floorChats.openFloorChat(actor, {
-            instanceId: chat.instanceId,
-            floorId: chat.floorId
-          })
-        : this.repo.exec.ensureInForce(chat.instanceId))
+      if (!chat.floorId) {
+        await this.repo.exec.ensureInForce(chat.instanceId)
+        return this.openMainHome(actor, chat.instanceId, chat.chatId)
+      }
+      await this.floorChats.openFloorChat(actor, {
+        instanceId: chat.instanceId,
+        floorId: chat.floorId
+      })
       return this.authorizeChat(actor, input.chatId)
     }
     const { instanceId, floorId, chatId } = chat

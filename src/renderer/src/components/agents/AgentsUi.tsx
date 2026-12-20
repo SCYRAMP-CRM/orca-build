@@ -278,7 +278,7 @@ export function TabBar<T extends string>({
   onChange,
   label
 }: {
-  tabs: { id: T; label: string }[]
+  tabs: { id: T; label: React.ReactNode }[]
   value: T
   onChange: (id: T) => void
   label: string

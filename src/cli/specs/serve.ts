@@ -55,6 +55,18 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['serve', 'owner-templates'],
+    summary: 'Review and link existing instances to owner-private templates on this host',
+    usage:
+      'orca serve owner-templates --manifest <file> --action <setup|rollback> (--dry-run | --confirm <review-id>) [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'manifest', 'action', 'dry-run', 'confirm'],
+    notes: [
+      'Use an existing local owner session with the Agents service running. Remote and paired routes are refused.',
+      'The JSON manifest contains organizationId, ownerUserId and targets. Each target requires instanceId and expectedName.',
+      'Run --dry-run first and review the names, engines and actions. Repeat with --confirm and the matching review ID to apply. Rollback keeps referenced templates.'
+    ]
+  },
+  {
     path: ['serve', 'restore', 'resume'],
     summary: 'Resume automatic terminal restores that this host paused',
     usage: 'orca serve restore resume [--json]',

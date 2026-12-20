@@ -11,8 +11,12 @@ import type { AgentsChats } from './agents-chats'
 import { AgentsError } from './agents-error'
 import type { AgentsLegacy } from './agents-legacy'
 import type { AgentActor } from './agents-ports'
+import { quickStatus } from './agents-quick-status'
+import { quickRequest, type QuickRequest } from './agents-quick-record'
+import { planQuick } from './agents-quick-context'
+import { str } from './agents-values'
 import { quickDestination } from './agents-quick-routing'
-import { AgentsQuickStore, quickRequest, type QuickRequest } from './agents-quick-store'
+import { AgentsQuickStore } from './agents-quick-store'
 import type { AgentsRepository } from './agents-repository'
 import type { AgentsUsers } from './agents-users'
 
@@ -20,6 +24,7 @@ type Guard = Awaited<ReturnType<NonNullable<AgentsRepository['ports']['chats']['
 
 export class AgentsQuick {
   private readonly store: AgentsQuickStore
+  readonly providerNote: AgentsQuickStore['providerNote']
   private readonly active = new Map<
     string,
     { fingerprint: string; result: Promise<AgentQuickResult> }
@@ -34,6 +39,7 @@ export class AgentsQuick {
     users: AgentsUsers
   ) {
     this.store = new AgentsQuickStore(repo, access, users)
+    this.providerNote = this.store.providerNote.bind(this.store)
   }
 
   private ensureMapped(instanceId: string): void {
@@ -49,18 +55,18 @@ export class AgentsQuick {
   ): Promise<AgentQuickResult> {
     const request = quickRequest(input)
     this.ensureMapped(input.instanceId)
-    this.access.authorizeChatGroup(actor, { instanceId: input.instanceId })
+    this.store.check(actor, input)
     const key = JSON.stringify([actor.userId, input.requestKey])
     const old = this.active.get(key)
-    if (old && old.fingerprint !== request.fingerprint) {
+    if (old && !input.retryId && old.fingerprint !== request.fingerprint) {
       throw new AgentsError(
         'request_key_conflict',
         'That request key was used for a different question.'
       )
     }
     const previous = this.store.previous(actor, request)
-    if (previous) {
-      return { status: 'assigned', ...previous }
+    if (previous && (previous.chat_id || previous.local)) {
+      return { status: 'assigned', ...this.store.target(previous) }
     }
     const result = old?.result ?? this.assign(actor, request, typedBy)
     if (!old) {
@@ -68,6 +74,7 @@ export class AgentsQuick {
     }
     try {
       const outcome = await result
+      this.store.check(actor, input)
       if (outcome.status === 'clarify') {
         return { status: 'clarify', floors: this.store.floors(actor, input.instanceId) }
       }
@@ -89,16 +96,40 @@ export class AgentsQuick {
     typedBy?: AgentJournalTypedBy
   ): Promise<AgentQuickResult> {
     const { instanceId } = request
-    const selected = quickDestination(request, this.store.floors(actor, instanceId))
-    if (selected.status === 'clarify') {
-      return selected
+
+    const previous = this.store.previous(actor, request)
+    let queued = previous
+    if (!queued) {
+      const floors = this.store.floors(actor, instanceId)
+      const selected = request.followUp
+        ? this.store.entry(this.store.locate(actor, { instanceId, assignmentId: request.followUp }))
+        : undefined
+      if (selected && !selected.chatId) {
+        throw new AgentsError('unavailable', 'This topic has no assigned chat yet.')
+      }
+      const plan = planQuick(
+        request,
+        floors,
+        this.store.list(actor, { instanceId, limit: 32 }).items,
+        selected
+      )
+      if (!plan) {
+        return { status: 'clarify', floors }
+      }
+      queued = this.repo.transaction(() => this.store.enqueue(actor, request, plan))
     }
-    const { floor, message } = selected
-    const floorId = floor?.id
+    const target = this.store.target(queued)
+    if (queued.local || queued.chat_id) {
+      return { status: 'assigned', ...target }
+    }
+    const { floorId, assignmentId: id } = target
+    const message = this.store.message(queued)
     const bot = this.access.authorizeChatGroup(actor, { instanceId, floorId })
+    const pinned = str(queued.preferred_chat)
     const { prepareMerge, quickReply } = this.repo.ports.chats
     if (!prepareMerge || !quickReply) {
-      throw new AgentsError('unavailable', 'Quick is not available on this host.')
+      this.store.setState(id, 'unavailable')
+      return { status: 'busy' }
     }
     const group = this.repo.chats.page(
       bot,
@@ -107,9 +138,16 @@ export class AgentsQuick {
       0,
       Number.MAX_SAFE_INTEGER
     )
-    const ordered = group.items.toSorted(
-      (a, b) => Number(b.persisted) - Number(a.persisted) || a.ordinal - b.ordinal
-    )
+    const ordered = group.items
+      .filter(
+        (chat) =>
+          (!pinned || chat.chatId === pinned) &&
+          chat.instanceId === instanceId &&
+          chat.floorId === floorId &&
+          chat.role === (floorId ? 'lead' : 'home')
+      )
+      .toSorted((a, b) => Number(b.persisted) - Number(a.persisted) || a.ordinal - b.ordinal)
+    this.store.setState(id, ordered.length ? 'queued' : 'unavailable')
     for (const candidate of ordered) {
       const { chatId } = candidate
       if (this.busy(chatId)) {
@@ -123,14 +161,17 @@ export class AgentsQuick {
         const workerIds = this.workers(candidate)
         const validate = await prepareMerge([chatId, ...workerIds], [], chatId)
         const reservation = this.repo.transaction(() => {
-          const previous = this.store.previous(actor, request)
-          if (previous) {
-            return { previous }
+          const fresh = this.store.locate(actor, { instanceId, assignmentId: id })
+          if (fresh.chat_id) {
+            return { previous: this.store.target(fresh) }
           }
           const chat = this.verify(actor, candidate)
-          if (!request.home && !request.floorId) {
+          if (!previous && !request.home && !request.floorId && !pinned) {
             const latest = quickDestination(request, this.store.floors(actor, instanceId))
             if (latest.status !== 'ready' || latest.floor?.id !== floorId) {
+              this.repo.db
+                .prepare("DELETE FROM agents_quick_turn WHERE assignment_id=? AND state='queued'")
+                .run(id)
               return { clarify: true as const }
             }
           }
@@ -138,7 +179,7 @@ export class AgentsQuick {
           if (!position) {
             return null
           }
-          const saved = this.store.reserve(actor, request, chat, floor, position)
+          const saved = this.store.reserve(fresh, chat, position)
           return { saved }
         })
         if (!reservation) {
@@ -160,7 +201,8 @@ export class AgentsQuick {
             text: message,
             messageId,
             typedBy,
-            beforeDelivery: () => Boolean(this.verify(actor, candidate))
+            beforeDelivery: () =>
+              !this.repo.chatLocks.has(chatId) && Boolean(this.verify(actor, candidate))
           })
           this.store.delivered(assignmentId, true)
         } catch {
@@ -174,8 +216,18 @@ export class AgentsQuick {
           assignmentId,
           chatId,
           chatName: candidate.name,
-          ...(floor ? { floorId: floor.id, floorName: floor.name } : {})
+          ...(floorId ? { floorId, floorName: target.floorName } : {})
         }
+      } catch (error) {
+        if (error instanceof AgentsError && error.code !== 'unavailable') {
+          throw error
+        }
+        const fresh = this.store.locate(actor, { instanceId, assignmentId: id })
+        if (fresh.chat_id) {
+          return { status: 'assigned', ...this.store.target(fresh) }
+        }
+        this.store.setState(id, 'unavailable')
+        return { status: 'busy' }
       } finally {
         release()
       }
@@ -255,24 +307,6 @@ export class AgentsQuick {
     actor: AgentActor,
     input: AgentsQuickRpc['agents.quick.status'][0]
   ): Promise<AgentQuickStatus> {
-    const { group, delivery, anchor } = this.store.locate(actor, input)
-    if (this.delivering.has(input.assignmentId)) {
-      return { status: 'pending' }
-    }
-    const reply = await this.repo.ports.chats.quickReply?.(anchor)
-    this.access.authorizeChatGroup(actor, group)
-    if (!reply) {
-      throw new AgentsError('unavailable', 'Quick replies are not available on this host.')
-    }
-    if (reply.status === 'pending' && delivery !== 'sent') {
-      return {
-        status: 'failed',
-        message: 'Delivery could not be confirmed. Check the assigned chat before retrying.'
-      }
-    }
-    if (reply.status === 'complete' && reply.reply.role !== 'assistant') {
-      throw new AgentsError('unavailable', 'The reply could not be verified.')
-    }
-    return reply
+    return quickStatus(this.repo, this.chats, this.store, this.delivering, actor, input)
   }
 }

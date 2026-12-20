@@ -1,3 +1,4 @@
+import { createPortGuest } from './isolated-port-guest'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { resolveMainBundleDir } from '../../worker-threads/worker-thread-entry-path'
@@ -65,6 +66,8 @@ export class OffscreenBrowserBackend implements BrowserBackend {
       options.isPageSaved ? (options.idleFreeMs?.() ?? 0) : 0
     )
   }
+
+  readonly createPortGuest = createPortGuest
 
   async createTab(params: BrowserBackendCreateTab): Promise<{ browserPageId: string }> {
     if (this.shutdownStarted) {

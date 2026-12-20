@@ -74,7 +74,10 @@ export function runtimeAgentsPorts(runtime: OrcaRuntimeService): AgentsPorts {
         return liteOf(await runtime.bots.create({ name, agent }))
       },
       rename: async (id, name) => liteOf(await runtime.bots.update(id, { name })),
-      ensureHome: (id) => runtimeBotChats(runtime).ensure(id, 'owner')
+      ensureHome: (id) => {
+        runtime.bots.assertEnabled()
+        return runtimeBotChats(runtime).openForView(id, 'owner')
+      }
     },
     floors: {
       // Hidden or unknown Floors read as absent: the same visibility the Projects list already applies.

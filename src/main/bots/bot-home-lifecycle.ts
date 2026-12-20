@@ -21,6 +21,7 @@ export function botHomeLifecycle(
     BotChatDependencies,
     | 'bots'
     | 'createChat'
+    | 'firstOwnerHome'
     | 'showTab'
     | 'isTabActive'
     | 'activateTab'
@@ -204,6 +205,9 @@ export function botHomeLifecycle(
   /** Judged by the agent the Home belongs to, not the CLI it runs, so an in-chat switch keeps it. */
   const open = (host: BotChatHost, bot: Bot, of: BotHomeOf): Promise<string> | string => {
     const home = botHome(bot, of)
+    if (of === 'owner' && home === null && bot.pendingOwnerHomeId && deps.firstOwnerHome) {
+      return deps.firstOwnerHome(bot)
+    }
     const record = home ? host.deps.store.getConversation(home) : null
     if (!record) {
       return replace(host, bot, of)

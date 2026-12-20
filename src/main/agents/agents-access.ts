@@ -13,6 +13,7 @@ export class AgentsAccess {
 
   /** The caller's level on a template, or null when it must look absent. */
   templateLevel(actor: AgentActor, row: Row): 'view' | 'use' | 'edit' | 'owner' | null {
+    this.users.requireCurrent(actor)
     if (
       actor.role === 'owner' ||
       row.owner_user_id === actor.userId ||
@@ -32,9 +33,25 @@ export class AgentsAccess {
     return best === 3 ? 'edit' : best === 2 ? 'use' : best === 1 ? 'view' : null
   }
 
+  visibleTemplate(actor: AgentActor, id: string | null): Row | null {
+    if (!id) {
+      return null
+    }
+    const row = this.repo.db.prepare('SELECT * FROM agents_template WHERE id = ?').get(id)
+    return row && this.templateLevel(actor, row) ? row : null
+  }
+
   templateVisibleSql(actor: AgentActor): { sql: string; args: string[] } {
+    this.users.requireCurrent(actor)
     return {
-      sql: `(? = 'owner' OR t.owner_user_id = ? OR t.creator_user_id = ?
+      sql: `(t.origin != 'builtin' OR t.current_version > 1
+        OR EXISTS (SELECT 1 FROM agents_instance i WHERE i.template_id = t.id)
+        OR EXISTS (SELECT 1 FROM agents_issue a WHERE a.origin_template_id = t.id)
+        OR EXISTS (SELECT 1 FROM agents_instance_exec e WHERE e.template_id = t.id)
+        OR EXISTS (SELECT 1 FROM agents_template_access a WHERE a.template_id = t.id
+                   AND (a.subject != 'org' OR a.level != 'use'))
+        OR NOT EXISTS (SELECT 1 FROM agents_template_access a WHERE a.template_id = t.id))
+        AND (? = 'owner' OR t.owner_user_id = ? OR t.creator_user_id = ?
         OR EXISTS (SELECT 1 FROM agents_template_access x WHERE x.template_id = t.id AND x.subject IN ('org', ?)))`,
       args: [actor.role, actor.userId, actor.userId, `user:${actor.userId}`]
     }
@@ -42,6 +59,7 @@ export class AgentsAccess {
 
   /** SQL that selects the instances a caller may see: owner role, owner, creator, or involved in an issue. */
   instanceVisibleSql(actor: AgentActor): { sql: string; args: string[] } {
+    this.users.requireCurrent(actor)
     return {
       sql: `(i.gone = 0 AND (? = 'owner' OR i.owner_user_id = ? OR i.creator_user_id = ?
         OR EXISTS (SELECT 1 FROM agents_issue a JOIN items it ON it.uid = a.item_uid

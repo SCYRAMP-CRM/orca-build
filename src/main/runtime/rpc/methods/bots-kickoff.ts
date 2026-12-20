@@ -1,7 +1,6 @@
 import { BotChat } from '../../../../shared/rpc-contract/bots-params'
 import type { Bot } from '../../../../shared/bot-types'
 import { botFirstKickoff } from '../../../../shared/bots/bot-import'
-import { releaseReplacedHomes } from '../../../bots/bot-home-chat-name'
 import { retryBotKickoff } from '../../../bots/bot-kickoff-retry'
 import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { requireStructuredHost, runtimeBotChats } from '../../../bots/bot-chat-session'
@@ -59,24 +58,7 @@ export const BOT_KICKOFF_METHODS = [
       const { runtime } = context
       runtime.bots.assertEnabled()
       const of = callerHomeOf(botShareScopeOf(context))
-      const chats = runtimeBotChats(runtime)
-      const current = () => runtime.bots.list().find((entry) => entry.id === params.botId)
-      // Under the Home's lock, a Home replaced before replaced Homes were renamed is renamed too.
-      const sessionId = await chats.withChat(params.botId, of, async (id) => {
-        const opened = current()
-        if (opened) {
-          await releaseReplacedHomes(await requireStructuredHost(runtime), opened)
-        }
-        return id
-      })
-      // The bot's page opens this, at launch too: a kickoff that ended silent gets its one retry.
-      const bot = current()
-      if (bot && of === 'owner') {
-        void retryBotKickoff(bot, {
-          ...kickoffReads(runtime),
-          send: (botId) => chats.sendToChat(botId, 'owner', botFirstKickoff(bot), 'bot-created')
-        }).catch((error: unknown) => console.warn('[bots] first-run kickoff retry failed:', error))
-      }
+      const sessionId = await runtimeBotChats(runtime).openForView(params.botId, of)
       return { sessionId }
     }
   }),

@@ -116,6 +116,17 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
     groupRoomOf: (sessionId) => botGroupRoomOfSession(runtime, sessionId),
     recentChats: notes.recentChats,
     unansweredQuestionNote: async (sessionId, botId, message, clientMessageId) => {
+      if (clientMessageId) {
+        const { quickTurnNote } = await import('./quick-turn-note')
+        const quick = await withTimeout(
+          quickTurnNote(runtime, sessionId, botId, message, clientMessageId),
+          BOT_WORK_NOTE_TIMEOUT_MS,
+          null
+        )
+        if (quick !== undefined) {
+          return quick
+        }
+      }
       const primary = notes.turnNote(sessionId, botId, message, clientMessageId)
       if (
         !process.env.ORCA_ENGRAM_BIN?.trim() &&
@@ -124,7 +135,9 @@ export function botSessionHooks(runtime: OrcaRuntimeService): BotSessionHooks {
         return primary
       }
       const shared = import('./engram-context')
-        .then(({ engramTurnNote }) => engramTurnNote(runtime, sessionId, botId, message))
+        .then(({ engramTurnNote }) =>
+          engramTurnNote(runtime, sessionId, botId, message, clientMessageId)
+        )
         .catch(() => null)
       const [base, extra] = await Promise.all([
         primary,

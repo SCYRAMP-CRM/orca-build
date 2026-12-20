@@ -24,7 +24,7 @@ export function mergeableBotChat(bot: BotRef, chat: BotChatTreeChat): AgentChatI
 
 export type BotChatMergeRequest = {
   bot: BotRef & { name: string }
-  mode: MergeMode
+  mode: MergeMode | 'originals'
   floorId?: string
   floorName?: string
   chatId?: string

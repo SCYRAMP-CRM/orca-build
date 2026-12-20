@@ -77,7 +77,12 @@ export class AgentsWorkerClient {
   ) {
     this.worker = startWorker({ agents: options })
     this.host = new AgentHostPorts(ports, () => this.current())
-    const ops: (keyof AgentsRemote)[] = [...AGENT_OPERATIONS, 'provisioning', 'publishTools']
+    const ops: (keyof AgentsRemote)[] = [
+      ...AGENT_OPERATIONS,
+      'provisioning',
+      'publishTools',
+      'maintainOwnerTemplates'
+    ]
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each method forwards that op's exact argument tuple and returns only its reply.
     this.remote = Object.fromEntries(
       ops.map((op) => [op, (...args: unknown[]) => this.call(op, args)])

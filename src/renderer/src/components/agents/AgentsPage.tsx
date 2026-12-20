@@ -23,7 +23,7 @@ import { useAgentsAccess } from './use-agents-access'
 import { useAgentsLoad } from './use-agents-data'
 
 /**
- * The Agents page: Agent Templates and Agent Instances on the left, the selected one on the right. The caller's
+ * The catalog and selected detail each use the available width. The caller's
  * identity and every permission come from the server through `host`; nothing here decides who may do what.
  *
  * The server is asked what this device may do (`agents.access.get`) before anything else is requested. Until it
@@ -92,17 +92,12 @@ function AgentsPageBody({
   const who = useAgentsLoad(() => host.call('agents.whoami', undefined), [host])
   const location = useAgentsLocation()
   const [version, setVersion] = useState(0)
-  // On a narrow screen the list and the detail take turns; a link with `sel` opens straight on the detail.
-  const [listOnNarrow, setListOnNarrow] = useState(
-    () => new URLSearchParams(window.location.search).get('sel') === null
-  )
   // Confirmed access may read the Floor list; a member's list is filtered by the server to the Floors granted.
   const floorsAllowed = true
   const floors = useFloorsSource(host, floorsAllowed)
   const changed = useCallback(() => setVersion((n) => n + 1), [])
   const select = useCallback(
     (selection: AgentsSelection) => {
-      setListOnNarrow(false)
       location.select(selection)
     },
     [location]
@@ -194,32 +189,35 @@ function AgentsPageBody({
             )}
           </div>
         ) : null}
-        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-          <aside
-            className={cn(
-              'min-h-0 border-border bg-card/40 md:border-r',
-              listOnNarrow ? 'block' : 'hidden md:block'
-            )}
-          >
-            <AgentsSidebar selection={selection} />
-          </aside>
+        {selection.kind === 'templates' || selection.kind === 'instances' ? (
+          <AgentsSidebar catalog={selection.kind} />
+        ) : (
           <main
             className={cn(
-              'min-h-0 min-w-0',
-              inChat ? 'overflow-hidden' : 'scrollbar-sleek overflow-y-auto',
-              listOnNarrow ? 'hidden md:block' : 'block'
+              'min-h-0 min-w-0 flex-1',
+              inChat ? 'overflow-hidden' : 'scrollbar-sleek overflow-y-auto'
             )}
           >
             {inChat ? (
               <AgentChatPane key={`${me.userId}:${selection.id}`} chatId={selection.id} />
             ) : (
               <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-4 pb-16 sm:px-6">
-                <div className="md:hidden">
-                  <Button size="sm" variant="ghost" onClick={() => setListOnNarrow(true)}>
-                    <ArrowLeftIcon aria-hidden className="size-4" />
-                    {t('agents.page.back', 'All templates and instances')}
-                  </Button>
-                </div>
+                <Button
+                  className="self-start"
+                  size="sm"
+                  variant="ghost"
+                  data-agents-back=""
+                  onClick={() =>
+                    select({ kind: selection.kind === 'instance' ? 'instances' : 'templates' })
+                  }
+                >
+                  <ArrowLeftIcon aria-hidden className="size-4" />
+                  {selection.kind === 'instance'
+                    ? t('agents.sidebar.instances', 'Instances')
+                    : selection.kind === 'home'
+                      ? t('agents.page.back', 'All templates and instances')
+                      : t('agents.sidebar.templates', 'Templates')}
+                </Button>
                 {selection.kind === 'home' ? <AgentsHome /> : null}
                 {selection.kind === 'new-template' ? <NewTemplatePanel /> : null}
                 {selection.kind === 'template' ? (
@@ -231,7 +229,7 @@ function AgentsPageBody({
               </div>
             )}
           </main>
-        </div>
+        )}
       </section>
     </AgentsContextProvider>
   )

@@ -32,7 +32,7 @@ export function InstancesOfTemplate({
   const t = useTranslate()
   const { host, version, changed, select, me } = useAgents()
   const [name, setName] = useState('')
-  const [engine, setEngine] = useState<string>('claude')
+  const [engine, setEngine] = useState<string>(detail.defaultEngine ?? 'claude')
   const create = useAgentsAction()
   const canUse = detail.myLevel !== 'view'
   const paged = useAgentsPaged(
@@ -66,7 +66,7 @@ export function InstancesOfTemplate({
   }
 
   return (
-    <div className="flex flex-col gap-4" data-agents-tab="template-instances">
+    <div className="@container flex flex-col gap-4" data-agents-tab="template-instances">
       {canUse ? (
         <form
           aria-label={t('agents.instance.create', 'Create instance')}
@@ -81,7 +81,7 @@ export function InstancesOfTemplate({
               n: detail.currentVersion
             })}
           </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-[1fr_auto]">
             <Field label={t('agents.instance.name', 'Name')} htmlFor="agents-instance-name">
               <Input
                 id="agents-instance-name"

@@ -8,6 +8,7 @@ import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import type { AgentsRpc } from '../../../../shared/agents/agents-contract'
 import { folderIdOfSelector } from '../../../../shared/workspace/identity/workspace-scope'
+import { OriginalMessages } from '../agents/OriginalMessages'
 import { ChatMergePanel } from '../agents/ChatMergePanel'
 import type { AgentsCall } from '../agents/agents-api'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog'
@@ -30,7 +31,11 @@ function isMergeRequest(x: unknown): x is BotChatMergeRequest {
     'hostId' in bot &&
     typeof bot.hostId === 'string' &&
     parseExecutionHostId(bot.hostId)?.id === bot.hostId &&
-    (x.mode === 'merge' || x.mode === 'quit' || x.mode === 'reduce' || x.mode === 'history') &&
+    (x.mode === 'merge' ||
+      x.mode === 'quit' ||
+      x.mode === 'reduce' ||
+      x.mode === 'history' ||
+      (x.mode === 'originals' && 'chatId' in x && typeof x.chatId === 'string')) &&
     (!('floorId' in x) || x.floorId === undefined || typeof x.floorId === 'string') &&
     (!('chatId' in x) || x.chatId === undefined || typeof x.chatId === 'string') &&
     (!('floorName' in x) || x.floorName === undefined || typeof x.floorName === 'string') &&
@@ -123,6 +128,7 @@ export default function BotChatMergeDialog(): React.JSX.Element {
       )
   }
   const titles = {
+    originals: t('agents.originals.search', 'Search messages'),
     reduce: t('bots.merge.reduce', 'Reduce to X chats'),
     merge: t('agents.merge.copy', 'Merge chat context'),
     quit: t('bots.merge.quit', 'Merge context & quit'),
@@ -137,18 +143,22 @@ export default function BotChatMergeDialog(): React.JSX.Element {
             {bot.name} · {floorId ? floorName || floorId : t('bots.merge.home', 'Home')}
           </DialogDescription>
         </DialogHeader>
-        <ChatMergePanel
-          instanceId={bot.id}
-          floorId={floorId}
-          mode={mode}
-          call={call}
-          chatId={chatId}
-          initialCount={initialCount}
-          initialDestination={request.initialDestination}
-          nativeHostId={bot.hostId}
-          onClose={close}
-          onChanged={changed}
-        />
+        {mode === 'originals' ? (
+          <OriginalMessages instanceId={bot.id} call={call} chatId={chatId!} />
+        ) : (
+          <ChatMergePanel
+            instanceId={bot.id}
+            floorId={floorId}
+            mode={mode}
+            call={call}
+            chatId={chatId}
+            initialCount={initialCount}
+            initialDestination={request.initialDestination}
+            nativeHostId={bot.hostId}
+            onClose={close}
+            onChanged={changed}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

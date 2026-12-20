@@ -1,3 +1,4 @@
+import { streamPortPreview } from '../workspace-ports/port-preview-stream'
 import { defineMethod, defineStreamingMethod } from '../../core'
 import { BrowserError } from '../../../../browser/browser-error'
 
@@ -37,9 +38,11 @@ export const BROWSER_SCREENCAST_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: Screencast,
-    handler: async (
-      params,
-      {
+    handler: async (params, context, emit) => {
+      if (params.isolatedPreview) {
+        return streamPortPreview(context, params.isolatedPreview, emit)
+      }
+      const {
         runtime,
         connectionId,
         pairedDeviceId,
@@ -47,10 +50,8 @@ export const BROWSER_SCREENCAST_METHODS = [
         sendBinary,
         registerBinaryMessageHandler,
         signal
-      },
-      emit
-    ) =>
-      runtime.browserScreencast(params, {
+      } = context
+      return runtime.browserScreencast(params, {
         connectionId,
         pairedDeviceId,
         // Pairing scope distinguishes phone drivers from desktop/web viewers of the same stream.
@@ -60,6 +61,7 @@ export const BROWSER_SCREENCAST_METHODS = [
         signal,
         emit
       })
+    }
   }),
   defineMethod({
     name: 'browser.pagePromptAnswer',

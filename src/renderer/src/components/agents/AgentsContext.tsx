@@ -69,7 +69,9 @@ export function useAgentsLocation(): {
 } {
   const read = (): { selection: AgentsSelection; tab: string | null } => {
     const params = new URLSearchParams(window.location.search)
-    return { selection: selectionFromParam(params.get('sel')), tab: params.get('tab') }
+    const tab = params.get('tab')
+    const sel = params.get('sel') ?? (tab === 'issues' || tab === 'chats' ? 'home' : null)
+    return { selection: selectionFromParam(sel), tab }
   }
   const [state, setState] = useState(read)
   useEffect(() => {

@@ -89,6 +89,9 @@ export function hostAgentsWorker(parent: MessagePort, options: AgentWorkerOption
         credential: true
       })
     }
+    if (op === 'maintainOwnerTemplates') {
+      return service.ownerTemplates.maintain(args[0])
+    }
     if (op === 'provisioning') {
       const file = readBindingsFile(options.userData)
       const newlyRevoked =

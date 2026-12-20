@@ -78,7 +78,10 @@ export default defineConfig({
     chunkSizeWarningLimit: RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB,
     target: 'es2022',
     rollupOptions: {
-      input: resolve('src/renderer/web-index.html'),
+      input: [
+        resolve('src/renderer/web-index.html'),
+        resolve('src/renderer/assets/orca-ports-v1.html')
+      ],
       onwarn: ignoreIneffectiveDynamicImport,
       output: { charset: 'ascii' }
     }

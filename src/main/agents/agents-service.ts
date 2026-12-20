@@ -13,6 +13,7 @@ import { captureAgentsSnapshot } from './agents-capture-snapshot'
 import type { AgentsExecution } from './agents-execution'
 import type { AgentActor } from './agents-ports'
 import { num, limitOf, offsetOf, cursorOf } from './agents-values'
+import { AgentsOwnerTemplates } from './agents-owner-templates'
 import { AgentsServiceParts } from './agents-service-parts'
 
 export { AgentsError } from './agents-error'
@@ -38,8 +39,13 @@ export class AgentsService extends AgentsServiceParts {
   readonly setFloorGrants = this.users.setFloorGrants.bind(this.users)
   readonly listUsers = this.users.listUsers.bind(this.users)
 
+  readonly ownerTemplates = new AgentsOwnerTemplates(this.repo, this.users, this.templates)
   readonly ensureBuiltinTemplates = this.templates.ensureBuiltinTemplates.bind(this.templates)
-  readonly listTemplates = this.templates.listTemplates.bind(this.templates)
+  listTemplates(actor: AgentActor, input: Parameters<typeof this.templates.listTemplates>[1]) {
+    this.users.requireCurrent(actor)
+    this.legacy.catchUp()
+    return this.templates.listTemplates(actor, input)
+  }
   readonly getTemplate = this.templates.getTemplate.bind(this.templates)
 
   readonly createTemplate = this.templateChanges.createTemplate.bind(this.templateChanges)
@@ -78,6 +84,7 @@ export class AgentsService extends AgentsServiceParts {
   readonly chatView = this.chats.chatView.bind(this.chats)
   readonly sendChat = this.chats.sendChat.bind(this.chats)
 
+  readonly quickProviderNote = this.quick.providerNote
   readonly quickAsk = this.quick.ask.bind(this.quick)
   readonly quickStatus = this.quick.status.bind(this.quick)
   readonly quickList = this.quick.list.bind(this.quick)
@@ -174,9 +181,7 @@ export class AgentsService extends AgentsServiceParts {
     const limit = limitOf(input.limit)
     return {
       templates:
-        kind === 'instance'
-          ? []
-          : this.templates.listTemplates(actor, { query: input.query, limit }).items,
+        kind === 'instance' ? [] : this.listTemplates(actor, { query: input.query, limit }).items,
       instances:
         kind === 'template'
           ? []
@@ -185,6 +190,7 @@ export class AgentsService extends AgentsServiceParts {
   }
 
   counts(actor: AgentActor) {
+    this.users.requireCurrent(actor)
     this.templates.ensureBuiltinTemplates()
     this.legacy.catchUp()
     const tv = this.access.templateVisibleSql(actor)
@@ -196,7 +202,7 @@ export class AgentsService extends AgentsServiceParts {
       templates: n(`SELECT COUNT(*) AS n FROM agents_template t WHERE ${tv.sql}`, ...tv.args),
       instances: n(`SELECT COUNT(*) AS n FROM agents_instance i WHERE ${iv.sql}`, ...iv.args),
       myInstances: n(
-        'SELECT COUNT(*) AS n FROM agents_instance WHERE owner_user_id = ?',
+        'SELECT COUNT(*) AS n FROM agents_instance WHERE gone = 0 AND owner_user_id = ?',
         actor.userId
       ),
       openIssues: n(

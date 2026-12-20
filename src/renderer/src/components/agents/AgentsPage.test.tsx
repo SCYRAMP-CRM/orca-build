@@ -152,6 +152,7 @@ describe('Agents page workflow (simulation)', () => {
   })
 
   it('shared-issue case: an issue another person created and shared shows both, without duplicates', async () => {
+    window.history.replaceState(null, '', '/agents-preview.html?sel=home')
     mount('u-ravi')
     const row = await waitFor(() => {
       const r = document.querySelector('[data-agents-issue="iss-4"]')

@@ -1,5 +1,6 @@
 import { defineMethod, type RpcContext } from '../../core'
 import {
+  AgentsContextOriginalsParams,
   AgentsContextListParams,
   AgentsContextSaveParams,
   AgentsContextRemoveParams
@@ -7,6 +8,7 @@ import {
 import { agentsServiceFor, resolveAgentActor } from '../../../../agents/agents-host'
 import { AgentsError } from '../../../../agents/agents-error'
 import { localEngram, scopeKey } from '../../../../bots/engram-context'
+import { originalPage, originalJournal } from '../../../../agents/original-messages'
 import { base } from './agents-method-support'
 
 async function access(context: RpcContext, target: { chatId: string; instanceId: string }) {
@@ -24,6 +26,22 @@ async function access(context: RpcContext, target: { chatId: string; instanceId:
 }
 
 export const AGENTS_CONTEXT_METHODS = [
+  defineMethod({
+    ...base,
+    name: 'agents.context.originals',
+    params: AgentsContextOriginalsParams,
+    handler: async (p, c) => {
+      const service = await agentsServiceFor(c.runtime)
+      return originalPage(
+        {
+          view: () => service.current(),
+          actor: () => resolveAgentActor(service, c),
+          journal: originalJournal(c.runtime)
+        },
+        p
+      )
+    }
+  }),
   defineMethod({
     ...base,
     name: 'agents.context.list',

@@ -198,7 +198,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     this.wsBoundHost = options.host
     return {
       transport: wsTransport,
-      endpoint: formatWsEndpoint(options.host, wsTransport.resolvedPort)
+      endpoint: formatWsEndpoint(options.host, wsTransport.resolvedPort, wsTransport.secure)
     }
   }
 

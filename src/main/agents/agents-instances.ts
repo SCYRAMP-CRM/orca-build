@@ -19,17 +19,15 @@ export class AgentsInstances {
     const grants = this.access.grantedLinks(actor)
     const botId = str(row.bot_id)
     const bot = this.repo.ports.bots.get(botId)
-    const templateId = nullableStr(row.template_id)
-    const tpl = templateId
-      ? this.repo.db.prepare('SELECT name FROM agents_template WHERE id = ?').get(templateId)
-      : undefined
+    const tpl = this.access.visibleTemplate(actor, nullableStr(row.template_id))
+    const templateId = tpl ? str(tpl.id) : null
     return {
       id: botId,
       name: bot?.name ?? str(row.name),
       engine: bot?.agent ?? str(row.engine),
       templateId,
       templateName: tpl ? str(tpl.name) : null,
-      templateVersion: row.template_version == null ? null : num(row.template_version),
+      templateVersion: !tpl || row.template_version == null ? null : num(row.template_version),
       creatorUserId: str(row.creator_user_id),
       ownerUserId: str(row.owner_user_id),
       creatorName: this.users.userName(str(row.creator_user_id)),
@@ -72,6 +70,7 @@ export class AgentsInstances {
       cursor?: string
     }
   ): AgentPage<AgentInstanceSummary> {
+    this.users.requireCurrent(actor)
     this.legacy.catchUp()
     const v = this.access.instanceVisibleSql(actor)
     const where = [v.sql]
@@ -81,6 +80,9 @@ export class AgentsInstances {
       args.push(like(input.query.trim()))
     }
     if (input.templateId) {
+      if (!this.access.visibleTemplate(actor, input.templateId)) {
+        return { items: [], total: 0 }
+      }
       where.push('i.template_id = ?')
       args.push(input.templateId)
     }
@@ -124,6 +126,7 @@ export class AgentsInstances {
   }
 
   getInstance(actor: AgentActor, instanceId: string): AgentInstanceSummary {
+    this.users.requireCurrent(actor)
     this.legacy.catchUp()
     return this.instanceSummary(actor, this.access.instanceRow(actor, instanceId))
   }

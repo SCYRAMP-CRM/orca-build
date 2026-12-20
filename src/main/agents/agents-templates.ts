@@ -7,6 +7,7 @@ import type {
   AgentTemplateVersion
 } from '../../shared/agents/agents-contract'
 import { AgentsError } from './agents-error'
+import { ownerTemplateEngine } from './agents-owner-templates'
 import { templateContentKey } from './agents-object-store'
 import type { AgentActor } from './agents-ports'
 import {
@@ -171,6 +172,7 @@ export class AgentsTemplates {
   }
 
   getTemplate(actor: AgentActor, templateId: string, version?: number): AgentTemplateDetail {
+    this.users.requireCurrent(actor)
     this.ensureBuiltinTemplates()
     const row = this.repo.db.prepare('SELECT * FROM agents_template WHERE id = ?').get(templateId)
     const level = row ? this.access.templateLevel(actor, row) : null
@@ -204,6 +206,7 @@ export class AgentsTemplates {
         : []
     return {
       ...this.templateSummary(actor, row),
+      defaultEngine: ownerTemplateEngine(this.repo, templateId),
       versions: versions.map((v) => ({
         version: num(v.version),
         createdByUserId: str(v.created_by_user_id),

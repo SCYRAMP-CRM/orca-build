@@ -1,13 +1,20 @@
 import { useRef, useState } from 'react'
 import type { AgentQuickEntry, AgentQuickResult } from '../../../../shared/agents/agents-contract'
-import type { AgentsCall, AgentsFailure, FloorOption } from './agents-api'
+import type { QuickScope } from './use-quick-history'
+import type { AgentsFailure, FloorOption } from './agents-api'
 import { toAgentsFailure } from './agents-api'
 import { readChatDraft, writeChatDraft } from './agents-chat-model'
 import { newRequestKey } from './agents-model'
 
 export type QuickRoute = 'auto' | 'home' | FloorOption
-export type QuickQuestion = Omit<AgentQuickEntry, 'createdAt'>
-type Draft = { text: string; route: QuickRoute; requestKey?: string }
+
+type Draft = {
+  text: string
+  route: QuickRoute
+  requestKey?: string
+  followUp?: string
+  retryId?: string
+}
 type Notice = { draft: Draft } & (
   | { status: 'sending' }
   | { status: 'error'; failure: AgentsFailure }
@@ -43,6 +50,10 @@ function readDraft(key: string): Draft {
         return {
           text: draft.text,
           route: draft.route,
+          followUp:
+            'followUp' in draft && typeof draft.followUp === 'string' ? draft.followUp : undefined,
+          retryId:
+            'retryId' in draft && typeof draft.retryId === 'string' ? draft.retryId : undefined,
           requestKey:
             'requestKey' in draft && typeof draft.requestKey === 'string'
               ? draft.requestKey
@@ -56,70 +67,97 @@ function readDraft(key: string): Draft {
   return { text: '', route: 'auto' }
 }
 
-export function useQuickQuestion(
-  call: AgentsCall,
-  instanceId: string,
-  draftKey: string,
-  onAssigned: (question: QuickQuestion) => void
-) {
-  const [draft, setDraft] = useState(() => readDraft(draftKey))
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const current = useRef(draft)
-  const sending = useRef(false)
-  const canSend = draft.text.trim().length > 0 && draft.text.trim().length <= 20_000
+function restored(key: string): Notice[] {
+  try {
+    return Object.keys(window.sessionStorage)
+      .filter((k) => k.startsWith(key))
+      .map(readDraft)
+      .filter((d) => d.text && d.requestKey)
+      .map((draft) => ({ draft, status: 'error', failure: { code: 'network', message: '' } }))
+  } catch {
+    return []
+  }
+}
 
-  function save(next: Draft): void {
+export function useQuickQuestion(
+  { call, instanceId, viewer }: QuickScope,
+  draftKey: string,
+  refresh: () => void
+) {
+  const outbox = `${draftKey}:submitting:`
+  const [draft, setDraft] = useState(() => readDraft(draftKey))
+  const [notices, setNotices] = useState<Notice[]>(() => restored(outbox))
+  const current = useRef(draft)
+  const sending = useRef(new Set<string>())
+  function save(next: Draft) {
     current.current = next
     setDraft(next)
-    writeChatDraft(draftKey, next.text ? JSON.stringify(next) : '')
+    writeChatDraft(draftKey, next.text || next.followUp ? JSON.stringify(next) : '')
   }
-
-  function edit(text: string, route: QuickRoute): void {
-    if (!sending.current) {
-      setNotice(null)
-    }
-    save({ text, route })
+  function edit(text: string, route: QuickRoute, followUp?: string) {
+    save({ text, route, followUp })
   }
-
-  async function send(source: Draft, floor?: FloorOption): Promise<void> {
+  function dismiss(attempt: Draft) {
+    writeChatDraft(outbox + attempt.requestKey, '')
+    setNotices((all) => all.filter((n) => n.draft.requestKey !== attempt.requestKey))
+  }
+  async function send(source: Draft, choice?: FloorOption | 'home') {
     const text = source.text.trim()
-    if (sending.current || !text || text.length > 20_000) {
+    if (!text || text.length > 20_000 || (!source.requestKey && current.current !== source)) {
       return
     }
-    sending.current = true
-    const route = floor ?? source.route
-    const requestKey = (!floor && source.requestKey) || newRequestKey()
-    const attempt = { text: source.text, route, requestKey }
-    if (current.current === source) {
-      save(attempt)
+    const requestKey = (!choice && source.requestKey) || newRequestKey()
+    if (sending.current.has(requestKey)) {
+      return
     }
-    setNotice({ status: 'sending', draft: attempt })
+    sending.current.add(requestKey)
+    const route = choice ?? source.route
+    const attempt: Draft = {
+      text,
+      requestKey,
+      route,
+      followUp: choice ? undefined : source.followUp,
+      retryId: source.retryId
+    }
+    writeChatDraft(outbox + requestKey, JSON.stringify(attempt))
+    if (choice) {
+      dismiss(source)
+    }
+    if (current.current === source) {
+      save({ text: '', route: 'auto' })
+    }
+    function replace(notice: Notice) {
+      setNotices((all) => [...all.filter((n) => n.draft.requestKey !== requestKey), notice])
+    }
+    replace({ status: 'sending', draft: attempt })
     try {
       const result = await call('agents.quick.ask', {
         instanceId,
-        requestKey,
+        viewer,
         text,
-        ...(route === 'home' ? { home: true } : route !== 'auto' ? { floorId: route.id } : {})
+        requestKey,
+        followUp: attempt.followUp,
+        retryId: attempt.retryId,
+        ...(route === 'home' ? { home: true } : route === 'auto' ? {} : { floorId: route.id })
       })
-      if (result.status === 'assigned') {
-        // Another question can be typed or the dialog reopened before this answer arrives.
-        if (readDraft(draftKey).requestKey === requestKey) {
-          writeChatDraft(draftKey, '')
-        }
-        if (current.current === attempt) {
-          current.current = { text: '', route }
-          setDraft(current.current)
-        }
-        setNotice(null)
-        onAssigned({ ...result, text })
+      if (result.status === 'clarify') {
+        replace({ ...result, draft: attempt })
       } else {
-        setNotice({ ...result, draft: attempt })
+        dismiss(attempt)
       }
     } catch (error) {
-      setNotice({ status: 'error', draft: attempt, failure: toAgentsFailure(error) })
+      replace({ status: 'error', draft: attempt, failure: toAgentsFailure(error) })
     }
-    sending.current = false
+    sending.current.delete(requestKey)
+    refresh()
   }
-
-  return { draft, notice, canSend, edit, send }
+  function retry(row: AgentQuickEntry) {
+    return send({
+      text: row.text,
+      route: 'auto',
+      requestKey: row.requestKey,
+      retryId: row.assignmentId
+    })
+  }
+  return { draft, notices, edit, send, retry, dismiss }
 }

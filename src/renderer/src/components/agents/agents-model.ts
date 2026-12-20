@@ -157,6 +157,7 @@ export function formatWhen(ms: number, now = Date.now()): string {
 
 /** The route state kept in the address so reload and Back return to the same place. */
 export type AgentsSelection =
+  | { kind: 'templates' | 'instances' }
   | { kind: 'home' }
   | { kind: 'new-template' }
   | { kind: 'template'; id: string }
@@ -170,7 +171,10 @@ export function selectionToParam(selection: AgentsSelection): string {
 }
 
 export function selectionFromParam(value: string | null): AgentsSelection {
-  if (!value || value === 'home') {
+  if (!value || value === 'templates' || value === 'instances') {
+    return { kind: value === 'instances' ? 'instances' : 'templates' }
+  }
+  if (value === 'home') {
     return { kind: 'home' }
   }
   if (value === 'new-template') {

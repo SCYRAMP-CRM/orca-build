@@ -1,5 +1,6 @@
 import type { AgentInstanceSummary } from '../../shared/agents/agents-contract'
 import { AgentsError } from './agents-error'
+import { ownerTemplateEngine } from './agents-owner-templates'
 import { instanceContentKey } from './agents-object-store'
 import type { AgentActor, AgentBotLite } from './agents-ports'
 import { str, num, capabilityIds, memoryPolicy } from './agents-values'
@@ -61,7 +62,7 @@ export class AgentsInstanceChanges {
         try {
           bot = await this.repo.ports.bots.create({
             name,
-            agent: input.engine || 'claude',
+            agent: input.engine || ownerTemplateEngine(this.repo, input.templateId) || 'claude',
             templateId: input.templateId
           })
           this.repo.db
@@ -198,6 +199,10 @@ export class AgentsInstanceChanges {
         this.repo.db
           .prepare('UPDATE agents_instance SET template_version = ? WHERE bot_id = ?')
           .run(version, input.instanceId)
+        // A legacy link records provenance only. Never replace its personal files.
+        if (row.legacy === 1 && ownerTemplateEngine(this.repo, str(row.template_id))) {
+          return input.instanceId
+        }
         this.writeInstanceContent(
           str(row.owner_user_id),
           input.instanceId,

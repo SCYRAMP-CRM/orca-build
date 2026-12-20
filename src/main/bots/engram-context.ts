@@ -2,10 +2,11 @@ import { join } from 'node:path'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { AgentsService } from '../agents/agents-service'
-import { agentsServiceFor } from '../agents/agents-host'
-import { deviceAccessOf } from '../agents/agents-member-gate'
+import { agentsServiceFor, refreshAgentAccess } from '../agents/agents-host'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { EngramMemory, sharedContextNote, type MemoryScope } from './engram-memory'
+import { originalJournal, type OriginalAccess } from '../agents/original-messages'
+import { originalRecall } from './original-recall'
 import { mergedChatNote } from './merged-chat-context'
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 
@@ -39,7 +40,8 @@ export async function recallForChat(
   chatId: string,
   botId: string,
   question: string,
-  refresh?: () => Promise<void>
+  refresh?: () => Promise<void>,
+  access?: OriginalAccess
 ): Promise<string | null> {
   const resolve = (id: string) => {
     const actor = actorNow()
@@ -67,7 +69,10 @@ export async function recallForChat(
       targets.push({ id, scope: other, label: `Floor ${name}` })
     }
   }
-  const valid = () => targets.every((t) => scopeKey(resolve(t.id)) === scopeKey(t.scope))
+  const snapshot = access?.view()
+  const valid = () =>
+    access?.view() === snapshot &&
+    targets.every((t) => scopeKey(resolve(t.id)) === scopeKey(t.scope))
   const check = async () => {
     await refresh?.()
     return valid()
@@ -92,7 +97,14 @@ export async function recallForChat(
   }
   const notes = await Promise.all(
     targets.map(async ({ id, scope, label }) => {
-      const [rows, history] = await Promise.all([
+      const [automatic, rows, history] = await Promise.all([
+        access && here.role !== 'worker' && !/@merged\(/i.test(question)
+          ? withTimeout(
+              originalRecall(access, botId, id, chatId, label, question).catch(() => null),
+              1200,
+              null
+            )
+          : null,
         withTimeout(
           memory.list(scope, check, question.slice(0, 512), true).catch(() => []),
           1200,
@@ -106,7 +118,7 @@ export async function recallForChat(
           null
         )
       ])
-      return [sharedContextNote(rows, label), history].filter(Boolean).join('\n\n')
+      return [sharedContextNote(rows, label), history, automatic].filter(Boolean).join('\n\n')
     })
   )
   return (await check()) ? notes.filter(Boolean).join('\n\n') || null : null
@@ -116,7 +128,8 @@ export async function engramTurnNote(
   runtime: OrcaRuntimeService,
   chatId: string,
   botId: string,
-  message?: TurnInput
+  message?: TurnInput,
+  clientMessageId?: string
 ): Promise<string | null> {
   if (
     !message?.typedBy ||
@@ -133,9 +146,12 @@ export async function engramTurnNote(
     return null
   }
   const host = await agentsServiceFor(runtime)
+  if (clientMessageId && host.current().isQuickInput(clientMessageId)) {
+    return null
+  }
   let full = false
   const refresh = async () => {
-    full = typed.by === 'host' || (await deviceAccessOf(runtime, typed.deviceId)) === 'full'
+    full = typed.by === 'host' || (await refreshAgentAccess(host, typed.deviceId)).access === 'full'
   }
   await refresh()
   const actor = () => {
@@ -162,6 +178,11 @@ export async function engramTurnNote(
     chatId,
     botId,
     question,
-    refresh
+    refresh,
+    {
+      view: () => host.current(),
+      actor: async () => actor(),
+      journal: originalJournal(runtime)
+    }
   )
 }

@@ -114,6 +114,15 @@ export function agentChatHeld(runtime: OrcaRuntimeService, id: string, mergeOnly
   return services.get(runtime)?.host.held(id, mergeOnly) ?? false
 }
 
+// Maintenance must never start an empty worker, create an owner or apply a bindings file.
+export function activeAgentsForMaintenance(runtime: OrcaRuntimeService) {
+  const service = services.get(runtime)
+  if (!service || service.closed || !service.current().ownerActor()) {
+    throw new AgentsError('unavailable', 'Open Agents with an existing owner before maintenance.')
+  }
+  return service
+}
+
 export async function agentsServiceFor(runtime: OrcaRuntimeService): Promise<AgentsWorkerClient> {
   let service = services.get(runtime)
   if (!service || service.closed) {

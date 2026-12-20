@@ -9,6 +9,7 @@ import {
   ListCollapse,
   LogOut,
   PlusIcon,
+  SearchIcon,
   Trash2
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -171,7 +172,7 @@ function BotChatMenuItems({
   const source = chat.agentChat
   const floorId = source?.role === 'lead' ? source.floorId : undefined
   const mergeSource = mergeableBotChat(bot, chat)
-  const merge = (mode: 'reduce' | 'merge' | 'quit'): void =>
+  const merge = (mode: 'reduce' | 'merge' | 'quit' | 'originals'): void =>
     openBotChatMerge({
       bot,
       floorId,
@@ -189,6 +190,12 @@ function BotChatMenuItems({
         {t('bots.chats.open', 'Open')}
       </Item>
       {canAdd ? <BotAddChatItem bot={bot} floorId={floorId} kind={kind} /> : null}
+      {canAdd ? (
+        <Item onSelect={() => merge('originals')}>
+          <SearchIcon className="size-3.5" />
+          {t('agents.originals.search', 'Search messages')}
+        </Item>
+      ) : null}
       {mergeSource ? (
         <>
           <Separator />

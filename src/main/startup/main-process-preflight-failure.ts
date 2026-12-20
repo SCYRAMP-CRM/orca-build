@@ -9,6 +9,10 @@ import { acquireDesktopProfileInstanceLock } from './profile-startup/desktop-pro
 /** False when orcad holds the profile; unlike a second desktop, nothing else would say why. */
 export function acquireDesktopProfileLockOrExplain(userDataPath: string): boolean {
   const profileLock = acquireDesktopProfileInstanceLock(userDataPath)
+  if (profileLock.state === 'unavailable' && process.env.ORCA_WINDOWS_PREVIEW_SUPERVISED === '1') {
+    handleMainProcessPreflightFailure(new Error('Unable to lock the supervised profile.'), 1)
+    return false
+  }
   if (profileLock.state !== 'held') {
     return true
   }

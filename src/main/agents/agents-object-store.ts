@@ -154,6 +154,18 @@ export class AgentsObjectStore {
     return this.get(key)?.toString('utf8') ?? null
   }
 
+  matches(key: string, text: string): boolean {
+    const target = this.pathOf(this.root, key)
+    return existsSync(target) && readFileSync(target).equals(Buffer.from(text))
+  }
+
+  removeMatching(key: string, text: string): void {
+    if (this.matches(key, text)) {
+      this.dropCached(key)
+      rmSync(this.pathOf(this.root, key))
+    }
+  }
+
   has(key: string): boolean {
     return existsSync(this.pathOf(this.root, key))
   }

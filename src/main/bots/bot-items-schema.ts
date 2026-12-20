@@ -7,7 +7,7 @@ import {
   type SqliteSchemaAccess
 } from '../sqlite/sqlite-schema-write-floor'
 import { BOT_ITEMS_STEPS_THROUGH_4 } from './bot-items-initial-migrations'
-import { AGENTS_QUICK_SQL } from '../agents/agents-quick-schema'
+import { AGENTS_QUICK_SQL, QUICK_THREADS_SQL } from '../agents/agents-quick-schema'
 import { ensureActiveItemLinksTable } from './bot-items-cleanup-holds-read'
 import {
   AGENTS_CHAT_MERGES_SQL,
@@ -41,7 +41,8 @@ export const BOT_ITEMS_MIGRATIONS: readonly SqliteMigration[] = [
   { raisesWriteFloor: false, sql: AGENTS_TABLES_SQL },
   { raisesWriteFloor: false, sql: AGENTS_PARALLEL_CHATS_SQL },
   { raisesWriteFloor: false, sql: AGENTS_CHAT_MERGES_SQL },
-  { raisesWriteFloor: false, sql: AGENTS_QUICK_SQL }
+  { raisesWriteFloor: false, sql: AGENTS_QUICK_SQL },
+  { raisesWriteFloor: false, sql: QUICK_THREADS_SQL }
 ]
 
 // Indexes only, applied on every open rather than as a step: a step would make this file read-only

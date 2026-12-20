@@ -15,6 +15,7 @@ export type AgentsRuntimeSnapshot = {
   grants: Map<string, Set<string>>
   instances: Map<string, { ownerUserId: string; memory: boolean; floors: Set<string> }>
   chats: Map<string, AgentChatInstance>
+  quickIds: Set<string>
   history: Map<string, AgentChatMergeLink[]>
   redirects: Map<string, string>
   protectedIds: Set<string>
@@ -41,7 +42,11 @@ export type AgentsRuntimeReader = Pick<
   | 'mergedSources'
   | 'botTreeChats'
   | 'satellitePairs'
-> & { acceptsSend: (actor: AgentActor, chatId: string) => boolean }
+> & {
+  isQuickInput: (clientMessageId: string) => boolean
+  originalSources: (chatId: string, botId: string, actor: AgentActor) => AgentChatInstance[]
+  acceptsSend: (actor: AgentActor, chatId: string) => boolean
+}
 
 export function runtimeReader(
   data: AgentsRuntimeSnapshot,
@@ -152,6 +157,27 @@ export function runtimeReader(
     return { ...scope, ownerUserId: instance.ownerUserId, orgId: data.organizationId }
   }
   return {
+    isQuickInput: (id) => data.quickIds.has(id),
+    originalSources: (id, botId, actor) => {
+      const target = memoryScope(id, botId, actor)
+      const bot = ports.bots.get(botId)
+      if (!target || !bot || target.role !== (target.floorId ? 'lead' : 'home')) {
+        return []
+      }
+      const main = home(bot)
+      const candidates = main ? [main, ...data.chats.values()] : [...data.chats.values()]
+      return candidates.filter((chat) => {
+        if (
+          chat.instanceId !== botId ||
+          chat.role !== target.role ||
+          chat.floorId !== target.floorId
+        ) {
+          return false
+        }
+        const source = memoryScope(chat.chatId, botId, actor)
+        return source?.role === target.role && source.floorId === target.floorId
+      })
+    },
     actorOf,
     actorOfDevice,
     mayUseFloor,

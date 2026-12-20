@@ -1,3 +1,7 @@
+import type {
+  MaintenanceRequest,
+  MaintenanceResult
+} from '../../shared/agents/owner-template-maintenance'
 import type { MessagePort } from 'node:worker_threads'
 import type { AgentErrorCode } from '../../shared/agents/agents-contract'
 import type { AgentsService } from './agents-service'
@@ -38,6 +42,7 @@ export const AGENT_OPERATIONS = [
   'mergedHistory',
   'mergedMessages',
   'sendChat',
+  'quickProviderNote',
   'quickAsk',
   'quickStatus',
   'quickList',
@@ -62,6 +67,7 @@ export type AgentsRemote = {
     ...args: Parameters<AgentsService[K]>
   ) => Promise<Awaited<ReturnType<AgentsService[K]>>>
 } & {
+  maintainOwnerTemplates: (input: MaintenanceRequest) => Promise<MaintenanceResult>
   provisioning: () => Promise<Provisioning>
   publishTools: (folder: string, expected: string | null, text: string) => Promise<boolean>
 }

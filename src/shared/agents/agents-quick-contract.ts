@@ -1,12 +1,16 @@
-import type { AgentChatMessage } from './agents-chat-contract'
+import type { AgentChatMessage, AgentChatView } from './agents-chat-contract'
 import type { AgentPage, AgentRequestKey } from './agents-contract'
 
-export type AgentQuickInput = AgentRequestKey & {
-  instanceId: string
-  text: string
-  floorId?: string
-  home?: boolean
-}
+type Viewer = { viewer?: { userId: string; organizationId: string } }
+export type AgentQuickInput = AgentRequestKey &
+  Viewer & {
+    followUp?: string
+    retryId?: string
+    instanceId: string
+    text: string
+    floorId?: string
+    home?: boolean
+  }
 
 export type AgentQuickTarget = {
   assignmentId: string
@@ -16,7 +20,16 @@ export type AgentQuickTarget = {
   floorName?: string
 }
 
-export type AgentQuickEntry = AgentQuickTarget & { text: string; createdAt: number }
+export type AgentQuickEntry = AgentQuickTarget & {
+  text: string
+  createdAt: number
+  requestKey: string
+  topicId: string
+  summary: string
+  state: 'queued' | 'unavailable' | 'pending' | 'unknown' | 'complete' | 'failed'
+  local: boolean
+  answer?: AgentChatMessage
+}
 
 export type AgentQuickResult =
   | ({ status: 'assigned' } & AgentQuickTarget)
@@ -24,15 +37,19 @@ export type AgentQuickResult =
   | { status: 'clarify'; floors: { id: string; name: string }[] }
 
 export type AgentQuickStatus =
-  | { status: 'pending' }
+  | { status: 'pending' | 'unknown' }
+  | { status: 'source'; view: AgentChatView }
   | { status: 'complete'; reply: AgentChatMessage }
   | { status: 'failed'; message: string }
 
 export type AgentsQuickRpc = {
   'agents.quick.ask': [AgentQuickInput, AgentQuickResult]
-  'agents.quick.status': [{ instanceId: string; assignmentId: string }, AgentQuickStatus]
+  'agents.quick.status': [
+    Viewer & { instanceId: string; assignmentId: string; source?: boolean; after?: string },
+    AgentQuickStatus
+  ]
   'agents.quick.list': [
-    { instanceId: string; cursor?: string; limit?: number },
-    AgentPage<AgentQuickEntry>
+    Viewer & { instanceId: string; cursor?: string; limit?: number; outstanding?: boolean },
+    AgentPage<AgentQuickEntry> & { allowedFloors: string[] }
   ]
 }
