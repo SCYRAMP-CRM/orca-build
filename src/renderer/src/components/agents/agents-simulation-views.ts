@@ -18,7 +18,11 @@ export function simulationViews(data: Simulation) {
   const { templates, instances, links, issues, sharedInstances, floorName, execOverride } = data
   const name = (id: string): string => SIM_USERS.find((u) => u.userId === id)?.displayName ?? id
   const levelOf = (t: SimTemplate, me: string): 'owner' | 'edit' | 'use' | 'view' | null => {
-    if (t.owner === me || t.creator === me) {
+    if (
+      t.owner === me ||
+      t.creator === me ||
+      SIM_USERS.some((user) => user.userId === me && user.role === 'owner')
+    ) {
       return 'owner'
     }
     const hit = t.access
@@ -146,15 +150,16 @@ export function simulationViews(data: Simulation) {
   }
 
   function instSummary(i: SimInstance, me: string): AgentInstanceSummary {
-    const t = instTemplate(i)
+    const linked = instTemplate(i)
+    const t = linked && levelOf(linked, me) ? linked : undefined
     return {
-      execution: execView(i),
+      execution: t ? execView(i) : null,
       id: i.id,
       name: i.name,
       engine: i.engine,
-      templateId: i.templateId,
+      templateId: t?.id ?? null,
       templateName: t?.name ?? null,
-      templateVersion: i.templateVersion,
+      templateVersion: t ? i.templateVersion : null,
       creatorUserId: i.creator,
       ownerUserId: i.owner,
       creatorName: name(i.creator),

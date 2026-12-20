@@ -47,7 +47,11 @@ const IssueFilter = lazyZodSchema(() =>
 )
 
 export const AgentsTemplatesListParams = lazyZodSchema(() =>
-  z.object({ query: z.string().max(200).optional(), ...pageFields() })
+  z.object({
+    readOnly: z.boolean().optional(),
+    query: z.string().max(200).optional(),
+    ...pageFields()
+  })
 )
 export const AgentsTemplateGetParams = lazyZodSchema(() =>
   z.object({ templateId: Id, version: z.number().int().min(1).optional() })
@@ -69,6 +73,8 @@ export const AgentsTemplateSetAccessParams = lazyZodSchema(() =>
 )
 export const AgentsInstancesListParams = lazyZodSchema(() =>
   z.object({
+    readOnly: z.boolean().optional(),
+    withoutVisibleTemplate: z.boolean().optional(),
     query: z.string().max(200).optional(),
     templateId: Id.optional(),
     ownerUserId: Id.optional(),
@@ -78,7 +84,9 @@ export const AgentsInstancesListParams = lazyZodSchema(() =>
     ...pageFields()
   })
 )
-export const AgentsInstanceGetParams = lazyZodSchema(() => z.object({ instanceId: Id }))
+export const AgentsInstanceGetParams = lazyZodSchema(() =>
+  z.object({ instanceId: Id, readOnly: z.boolean().optional() })
+)
 export const AgentsInstanceCreateParams = lazyZodSchema(() =>
   z.object({
     templateId: Id,

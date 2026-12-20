@@ -142,9 +142,11 @@ export class AgentsTemplates {
 
   listTemplates(
     actor: AgentActor,
-    input: { query?: string; limit?: number; cursor?: string }
+    input: { query?: string; limit?: number; cursor?: string; readOnly?: boolean }
   ): AgentPage<AgentTemplateSummary> {
-    this.ensureBuiltinTemplates()
+    if (!input.readOnly) {
+      this.ensureBuiltinTemplates()
+    }
     const v = this.access.templateVisibleSql(actor)
     const where = [v.sql]
     const args: (string | number)[] = [...v.args]

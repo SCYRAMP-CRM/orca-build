@@ -30,7 +30,6 @@ const TABS = [
   'memory',
   'versions',
   'access',
-  'instances',
   'issues'
 ] as const
 type TemplateTab = (typeof TABS)[number]
@@ -47,7 +46,7 @@ export function TemplatePanel({ templateId }: { templateId: string }): React.JSX
   if (state.status === 'loading' && !state.data) {
     return <StateNotice kind="loading" />
   }
-  if ((state.status === 'error' || state.status === 'denied') && !state.data) {
+  if (state.status === 'error' || state.status === 'denied') {
     return failureNoticeFor(state.failure, loaded.reload, t)
   }
   if (!state.data) {
@@ -145,7 +144,6 @@ function TemplateBody({
     memory: t('agents.tab.memoryTools', 'Memory & tools'),
     versions: t('agents.tab.versions', 'Versions'),
     access: t('agents.tab.access', 'Access'),
-    instances: t('agents.tab.instances', 'Instances'),
     issues: t('agents.tab.issues', 'All Issues')
   }
 
@@ -196,6 +194,7 @@ function TemplateBody({
 
       {tab === 'overview' ? (
         <section className="flex flex-col gap-4">
+          <InstancesOfTemplate detail={detail} />
           <Field label={t('agents.template.name', 'Name')} htmlFor="agents-template-name">
             <Input
               id="agents-template-name"
@@ -372,7 +371,6 @@ function TemplateBody({
       ) : null}
 
       {tab === 'access' ? <AccessTab detail={detail} onSaved={onSaved} /> : null}
-      {tab === 'instances' ? <InstancesOfTemplate detail={detail} /> : null}
       {tab === 'issues' ? (
         <IssuesPanel scope={{ templateId: detail.id }} hiddenFilters={['template']} />
       ) : null}

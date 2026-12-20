@@ -1,5 +1,5 @@
 import { Suspense, type JSX } from 'react'
-import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
+import type { UiViewHistory } from '@/store/slices/ui/ui-slice-contract-core'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { CodexSharedSettingsNoticeCard } from '../../components/terminal-pane/provider-notices/codex-settings/CodexSharedSettingsNoticeCard'
 import { NotificationCardStack } from '../../components/notifications/NotificationCardStack'
@@ -39,7 +39,7 @@ export function AppNotificationCards({
   chatUiHereCornerCardOpen,
   onChatUiHereCornerCardClose
 }: {
-  activeView: TopLevelView
+  activeView: UiViewHistory
   shouldMountUpdateCard: boolean
   chatUiHereCornerCardOpen: boolean
   onChatUiHereCornerCardClose: () => void

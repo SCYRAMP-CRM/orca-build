@@ -273,6 +273,8 @@ export function usePersistedUIWriter(): void {
     if (!persistedUIReady) {
       return
     }
-    void window.api.ui.set({ activeView })
+    if (activeView !== 'quick') {
+      void window.api.ui.set({ activeView })
+    }
   }, [activeView, persistedUIReady])
 }

@@ -1,6 +1,8 @@
 import { createFloorRpc } from '../../../../shared/floor/floor-rpc-client'
 import type { Floor } from '../../../../shared/floor/floor-types'
 import type { AgentsCall, AgentsHost, FloorOption } from '@/components/agents/agents-api'
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { requireActiveEnvironmentOrNull } from '../runtime/client/web-runtime-session'
 import { callRuntimeResult } from '../runtime/client/web-runtime-calls'
 
 const AGENTS_TIMEOUT_MS = 30_000
@@ -17,5 +19,12 @@ export async function listAgentFloors(): Promise<FloorOption[]> {
 }
 
 export function createWebAgentsHost(openChat: AgentsHost['openChat']): AgentsHost {
-  return { call: callAgents, listFloors: listAgentFloors, openChat, simulated: false }
+  const environment = requireActiveEnvironmentOrNull()
+  return {
+    call: callAgents,
+    listFloors: listAgentFloors,
+    openChat,
+    simulated: false,
+    quickHostId: environment ? toRuntimeExecutionHostId(environment.id) : undefined
+  }
 }

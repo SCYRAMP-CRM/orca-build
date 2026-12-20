@@ -160,12 +160,18 @@ export type AgentsSelection =
   | { kind: 'templates' | 'instances' }
   | { kind: 'home' }
   | { kind: 'new-template' }
+  | { kind: 'pending'; id: string }
   | { kind: 'template'; id: string }
   | { kind: 'instance'; id: string }
   | { kind: 'chat'; id: string }
+  | { kind: 'quick'; id: string }
 
 export function selectionToParam(selection: AgentsSelection): string {
-  return selection.kind === 'template' || selection.kind === 'instance' || selection.kind === 'chat'
+  return selection.kind === 'pending' ||
+    selection.kind === 'template' ||
+    selection.kind === 'instance' ||
+    selection.kind === 'chat' ||
+    selection.kind === 'quick'
     ? `${selection.kind}:${selection.id}`
     : selection.kind
 }
@@ -183,7 +189,14 @@ export function selectionFromParam(value: string | null): AgentsSelection {
   const colon = value.indexOf(':')
   const kind = value.slice(0, colon)
   const id = value.slice(colon + 1)
-  if ((kind === 'template' || kind === 'instance' || kind === 'chat') && id) {
+  if (
+    (kind === 'pending' ||
+      kind === 'template' ||
+      kind === 'instance' ||
+      kind === 'chat' ||
+      kind === 'quick') &&
+    id
+  ) {
     return { kind, id }
   }
   return { kind: 'home' }

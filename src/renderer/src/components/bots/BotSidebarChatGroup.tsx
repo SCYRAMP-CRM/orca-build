@@ -1,3 +1,4 @@
+import { HomeChatName } from '../agents/HomeChatName'
 import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import { BotAddChatItem } from './BotChatRowMenu'
 import { FloorWorkersDialog } from './FloorWorkersDialog'
@@ -219,5 +220,36 @@ export function BotSidebarChatGroup({
         <div className="ml-4 flex min-w-0 flex-col gap-1 pointer-coarse:ml-1">{children}</div>
       ) : null}
     </div>
+  )
+}
+
+export function SidebarChatName({
+  chat,
+  title,
+  main,
+  active
+}: {
+  chat: BotChatTreeChat
+  title: string
+  main: string | null
+  active: boolean
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate text-foreground',
+          chat.homeDisplay?.prefix && '@container/home-title',
+          (chat.unread || active) && 'font-semibold'
+        )}
+      >
+        <HomeChatName home={chat.homeDisplay} fallback={title} />
+      </span>
+      {main ? (
+        <span data-chat-main="" className="text-2xs text-muted-foreground">
+          {main}
+        </span>
+      ) : null}
+    </>
   )
 }

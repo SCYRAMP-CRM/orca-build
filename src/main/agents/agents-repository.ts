@@ -77,7 +77,12 @@ export class AgentsRepository {
     action: string,
     key: string | undefined,
     fingerprint: unknown,
-    run: (state: { id: string | null; remember: (id: string) => void }) => Promise<string>,
+    run: (state: {
+      remember: (id: string) => void
+      pendingInstance: string | null
+      reserveInstance: () => void
+      checkpointInstance: (id: string) => void
+    }) => Promise<string>,
     load: (id: string) => T
   ): Promise<T> {
     if (!key || key.length > 200) {
@@ -107,15 +112,24 @@ export class AgentsRepository {
           'That request key was used for a different request.'
         )
       }
+      let pendingInstance: string | null = null
       if (found?.result_json != null) {
         const receipt: unknown = JSON.parse(str(found.result_json))
-        if (!isAgentRecord(receipt) || typeof receipt.id !== 'string' || !receipt.id) {
+        if (isAgentRecord(receipt) && typeof receipt.id === 'string' && receipt.id) {
+          // Done before: never run it again. Reload and re-authorize.
+          return receipt.id
+        }
+        if (
+          action !== 'instances.create' ||
+          !isAgentRecord(receipt) ||
+          typeof receipt.pendingInstance !== 'string' ||
+          !receipt.pendingInstance
+        ) {
+          // A lost acknowledgement from the host is ambiguous. Do not allocate a second bot.
           throw new AgentsError('unavailable', 'The previous request could not be verified.')
         }
-        // Done before: never run it again (an old key must not undo a later unlink); reload and re-authorize.
-        return receipt.id
+        pendingInstance = receipt.pendingInstance
       }
-      let id: string | null = null
       if (!found) {
         this.db
           .prepare(
@@ -123,17 +137,28 @@ export class AgentsRepository {
           )
           .run(actor.userId, action, key, fp, this.ports.now())
       }
-      const remember = (value: string) => {
-        id = value
-        this.db
+      const writeReceipt = (receipt: object, reserve = false) => {
+        const result = this.db
           .prepare(
-            'UPDATE agents_request SET result_json = ? WHERE actor_id = ? AND action = ? AND request_key = ?'
+            `UPDATE agents_request SET result_json = ? WHERE actor_id = ? AND action = ? AND request_key = ? AND fingerprint = ?${reserve ? ' AND result_json IS NULL' : ''}`
           )
-          .run(JSON.stringify({ id: value }), actor.userId, action, key)
+          .run(JSON.stringify(receipt), actor.userId, action, key, fp)
+        if (result.changes !== 1) {
+          throw new AgentsError('unavailable', 'The previous request could not be verified.')
+        }
       }
-      const finished = await run({ id, remember })
-      if (finished !== id) {
-        remember(finished)
+      let remembered: string | null = null
+      const finished = await run({
+        remember: (id) => {
+          writeReceipt({ id })
+          remembered = id
+        },
+        pendingInstance,
+        reserveInstance: () => writeReceipt({ allocating: true }, true),
+        checkpointInstance: (id) => writeReceipt({ pendingInstance: id })
+      })
+      if (finished !== remembered) {
+        writeReceipt({ id: finished })
       }
       return finished
     })()

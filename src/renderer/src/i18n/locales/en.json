@@ -34466,8 +34466,7 @@
       "tabs": "Home sections",
       "chatsHint": "Each instance has one main chat per Floor, named for the Floor. Pick an instance to see its Floors; a chat opens only when you open it.",
       "pickInstance": "Instance",
-      "pickFirst": "Pick an instance.",
-      "openShort": "{{count}} open"
+      "pickFirst": "Pick an instance."
     },
     "tab": {
       "issues": "All Issues",
@@ -34495,8 +34494,7 @@
       "invalidResponse": "The server returned an invalid access response."
     },
     "page": {
-      "title": "Agents",
-      "back": "All templates and instances"
+      "title": "Agents"
     },
     "simulated": "Simulation: made-up people, templates and issues. Nothing here is real or saved.",
     "floors": {
@@ -34582,16 +34580,7 @@
     "owner": "Owner {{name}}",
     "sidebar": {
       "label": "Agents",
-      "search": "Search templates and instances",
-      "templates": "Templates",
-      "newTemplate": "New",
-      "noTemplateMatch": "No template matches.",
-      "noTemplates": "No templates yet.",
-      "instancesShort": "{{count}} inst.",
-      "instances": "Instances",
-      "mine": "Mine",
-      "noInstanceMatch": "No instance matches.",
-      "noInstances": "No instances yet. Open a template to make one."
+      "newTemplate": "New"
     },
     "createdBy": "Created by {{name}}",
     "instance": {
@@ -34633,11 +34622,26 @@
     "floor": {
       "id": "Floor id"
     },
+    "directory": {
+      "search": "Search agents",
+      "noResults": "No matching agents.",
+      "none": "No agents yet. Choose New to create one.",
+      "choose": "Select an agent",
+      "intro": "Choose an agent to see its template and the instances you can access.",
+      "newHint": "This creates a template and your first instance from version 1. You can add more instances on the agent’s page.",
+      "finish": "Template saved. Retry to finish creating your first instance.",
+      "pending": "Creation is unconfirmed. Retry with the same details to check or finish it.",
+      "forget": "Forget pending request",
+      "retry": "Retry creation",
+      "noPending": "This pending entry is no longer available. Return to Agents to see the current list.",
+      "registration": "Registration pending",
+      "wait": "This bot is on this computer. Its instance details will appear when registration finishes.",
+      "existingHome": "An existing Home chat is preserved."
+    },
     "template": {
       "createdBy": "Created by",
       "ownedBy": "Owner",
       "new": "New Agent Template",
-      "newHint": "A template is a versioned set of instructions, context, skills, memory and tools. Instances are made from it.",
       "name": "Name",
       "instructions": "Instructions",
       "context": "Context",
@@ -34890,6 +34894,10 @@
       "noFloor": "No linked Floor is available. Choose Home to send this question there.",
       "clarify": "Which Floor should receive this question?",
       "contextHint": "Auto follows a topic or finds an available chat. You can also choose Home or a Floor.",
+      "changedAccount": "Account changed. Reopen Quick.",
+      "emptyTitle": "Start a conversation",
+      "goBack": "Go back",
+      "unavailable": "This agent is unavailable or your access has changed.",
       "back": "Back to Quick",
       "questionLabel": "Question",
       "emptySource": "No messages available in this conversation.",

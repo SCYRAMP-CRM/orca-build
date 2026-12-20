@@ -93,7 +93,11 @@ export function useAgentsLocation(): {
       if (replace) {
         window.history.replaceState(null, '', url)
       } else {
-        window.history.pushState(null, '', url)
+        window.history.pushState(
+          selection?.kind === 'quick' ? { agentsQuickOrigin: true } : null,
+          '',
+          url
+        )
       }
       setState(read())
     },

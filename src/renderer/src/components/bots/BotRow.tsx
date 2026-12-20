@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react'
 import { ChevronDown, Server } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { openBotWorkspace, updateBot } from '@/lib/bot-catalog'
+import { openBotHomeTab, openBotWorkspace, updateBot } from '@/lib/bot-catalog'
 import {
   endSharedBotPendingOpen,
   rememberSharedBotOpen,
@@ -97,7 +97,7 @@ export function BotRow({
   // Opening never unfolds; only the chevron folds. A double-click's second click renames, a held key repeats.
   const open = (event: { detail: number; repeat?: boolean }): void => {
     if (!(event.detail > 1 || event.repeat)) {
-      openBotFromSidebar(bot, onOpen)
+      openBotFromSidebar(bot, onOpen, 'home')
     }
   }
   const { sharing, setSharing, sharingOffered } = useBotPanelSharing()
@@ -191,42 +191,42 @@ export function BotRow({
   )
 }
 
-// Each row open; a fallback Home open still in flight yields to any later sidebar open.
+// A delayed Home open yields to any later sidebar pick, including a workspace restore.
 let rowOpenClick = 0
 
-function startSidebarBotOpen(bot: Bot, onOpened: () => void, current?: () => boolean): void {
-  void openBotWorkspace(bot, current ? { current } : undefined)
-    .then((opened) => {
-      if (opened) {
-        onOpened()
-      }
-    })
-    .catch((error: unknown) => {
-      toast.error(botErrorMessage(error))
-    })
-}
-
-/** Opens the bot's workspace on its last active tab (falling back to Home if none); `onOpened` runs once opened. */
-export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
+/** Agent names select Home. Panel and activity actions keep the workspace's last tab. */
+export function openBotFromSidebar(
+  bot: Bot,
+  onOpened: () => void,
+  destination: 'workspace' | 'home' = 'workspace'
+): boolean {
   endSharedBotPendingOpen()
-  rowOpenClick += 1
+  const click = ++rowOpenClick
+  const open = destination === 'home' ? openBotHomeTab : openBotWorkspace
+  const start = (): void => {
+    if (click !== rowOpenClick) {
+      return
+    }
+    void open(bot, { current: () => click === rowOpenClick })
+      .then((opened) => {
+        if (opened) {
+          onOpened()
+        }
+      })
+      .catch((error: unknown) => toast.error(botErrorMessage(error)))
+  }
   const home = folderWorkspaceKey(bot.folderWorkspaceId)
   const active = useAppStore.getState().activeWorktreeId
-  // Clicking the agent's row while viewing a teammate's workspace leaves the view (settling unsaved edits first).
+  // Settle unsaved teammate edits before leaving their view.
   if (active && isPersonWorkspaceKey(active) && homeOfPersonWorkspace(active) === home) {
-    const click = rowOpenClick
-    endTeammateView(home, 'agent-row', () => {
-      startSidebarBotOpen(bot, onOpened, () => click === rowOpenClick)
-    })
+    endTeammateView(home, 'agent-row', start)
     return true
   }
-  // A shared agent its host hasn't listed has no home to open yet: it opens once listed.
-  if (rememberSharedBotOpen(bot, (listed, current) => openBotWorkspace(listed, { current }))) {
+  if (rememberSharedBotOpen(bot, (listed, current) => open(listed, { current }))) {
     onOpened()
     return true
   }
-  const click = rowOpenClick
-  startSidebarBotOpen(bot, onOpened, () => click === rowOpenClick)
+  start()
   return true
 }
 

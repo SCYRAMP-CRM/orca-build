@@ -19,18 +19,88 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Agents page workflow (simulation)', () => {
-  it('says it is a simulation, and lists templates and instances apart with authorized counts', async () => {
+  it('lists only authorized agents once, regardless of the number of visible instances', async () => {
     mount('u-ravi')
     expect(await screen.findByText(/Simulation: made-up/)).toBeTruthy()
     // Ravi may see 2 of the 3 templates (the private one is not his) and 3 of the 4 instances.
     await waitFor(
-      () =>
-        expect(document.querySelector('[data-agents-template-count]')?.textContent).toContain('2'),
+      () => expect(document.querySelectorAll('[data-agent-kind="template"]')).toHaveLength(2),
       fast
     )
-    expect(document.querySelector('[data-agents-instance-count]')?.textContent).toContain('3')
+    expect(document.querySelectorAll('[data-agent-kind="instance"]')).toHaveLength(0)
+    expect(screen.queryByRole('tab', { name: 'Instances' })).toBeNull()
     expect(screen.queryByText('Finance drafts (private)')).toBeNull()
     expect(screen.queryByText('Old helper')).toBeNull()
+  })
+
+  it.each(['agents.templates.create', 'agents.instances.create'])(
+    'retries %s with the same actor and request after losing a reply and remounting',
+    async (lost) => {
+      const host = server.hostFor('u-ravi')
+      const before = await host.call('agents.instances.list', {})
+      window.history.replaceState(null, '', '/agents-preview.html?sel=new-template')
+      render(
+        <AgentsPage
+          host={{
+            ...host,
+            call: async (method, params) => {
+              const response = await host.call(method, params)
+              if (method === lost) {
+                throw new Error('reply lost')
+              }
+              return response
+            }
+          }}
+        />
+      )
+      fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Release QA' } })
+      fireEvent.change(screen.getByLabelText('Provider engine'), { target: { value: 'codex' } })
+      const button = screen.getByRole('button', { name: 'Create template' })
+      fireEvent.click(button)
+      fireEvent.click(button)
+      await screen.findByText('reply lost', {}, fast)
+      cleanup()
+      mount('u-ravi')
+      const retry = await screen.findByRole('button', { name: 'Retry creation' }, fast)
+      expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Release QA')
+      expect(server.calls.get('agents.templates.create')).toBe(1)
+      fireEvent.click(retry)
+      await screen.findByRole('heading', { name: 'Release QA' }, fast)
+      const templates = await host.call('agents.templates.list', { query: 'Release QA' })
+      expect(templates.total).toBe(1)
+      expect((await host.call('agents.instances.list', {})).total).toBe(before.total + 1)
+      expect(
+        (await host.call('agents.instances.list', { templateId: templates.items[0].id })).items
+      ).toMatchObject([{ name: 'Release QA', engine: 'codex', templateVersion: 1 }])
+    }
+  )
+
+  it('shows a standalone legacy agent once and opens its own page even from the former instances route', async () => {
+    window.history.replaceState(null, '', '/agents-preview.html?sel=instances')
+    mount('u-asha')
+    fireEvent.click(await screen.findByRole('button', { name: 'Old helper' }, fast))
+    await screen.findByRole('heading', { name: 'Old helper' }, fast)
+    expect(document.querySelectorAll('[data-agent-id="bot-legacy"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-agent-kind="template"]')).toHaveLength(3)
+    expect(screen.queryByRole('tab', { name: 'Instances' })).toBeNull()
+    expect(new URLSearchParams(window.location.search).get('sel')).toBe('instance:bot-legacy')
+  })
+
+  it('replaces a legacy Instances tab link with inline Overview and opens only its authorized instance', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/agents-preview.html?sel=template:tpl-release&tab=instances'
+    )
+    const count = window.history.length
+    mount('u-ravi')
+    const row = await screen.findByRole('button', { name: /Release bot/ }, fast)
+    expect(screen.queryByRole('tab', { name: 'Instances' })).toBeNull()
+    expect(window.location.search).toContain('tab=overview')
+    expect(window.history.length).toBe(count)
+    fireEvent.click(row)
+    await screen.findByRole('heading', { name: 'Release bot' }, fast)
+    expect(new URLSearchParams(window.location.search).get('sel')).toBe('instance:bot-ravi-rel')
   })
 
   it('create template -> create instance -> assign Floor -> open chat -> create and reassign an issue', async () => {
@@ -46,11 +116,29 @@ describe('Agents page workflow (simulation)', () => {
     // Lands on the new template, version 1.
     expect(await screen.findByRole('heading', { name: 'Triage helper' }, fast)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Instances' }))
-    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Triage one' } })
+    expect(screen.queryByRole('tab', { name: 'Instances' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Create instance' }))
+    const templateId = new URLSearchParams(window.location.search).get('sel')!.split(':')[1]
+    const first = await server.hostFor('u-ravi').call('agents.instances.list', { templateId })
+    expect(first.items).toMatchObject([
+      { name: 'Triage helper', engine: 'claude', templateVersion: 1 }
+    ])
+    const form = within(screen.getByRole('form', { name: 'Create instance' }))
+    fireEvent.change(form.getByLabelText('Name'), { target: { value: 'Triage one' } })
     fireEvent.change(screen.getByLabelText('Provider engine'), { target: { value: 'codex' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create instance' }))
     expect(await screen.findByRole('heading', { name: 'Triage one' }, fast)).toBeTruthy()
+    const after = await server.hostFor('u-ravi').call('agents.instances.list', { templateId })
+    expect(after.total).toBe(2)
+    expect(after.items).toContainEqual(first.items[0])
+    await waitFor(
+      () =>
+        expect(
+          document.querySelector(`[data-agent-id="${templateId}"]`)?.getAttribute('aria-current')
+        ).toBe('page'),
+      fast
+    )
+    expect(document.querySelectorAll('[data-agent-kind="instance"]')).toHaveLength(0)
     // The engine is a provider chip, never called "agent".
     expect(document.querySelector('[data-agents-panel="instance"]')?.textContent).toContain('codex')
 
@@ -201,7 +289,8 @@ describe('Agents page workflow (simulation)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Instructions' }))
     expect(screen.getByLabelText<HTMLTextAreaElement>('Instructions').disabled).toBe(true)
     expect(screen.getByText('You can use this template but not change it.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: 'Instances' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+    expect(screen.queryByRole('button', { name: 'Create instance' })).toBeNull()
     expect(
       await screen.findByText(
         'You may read this template but not make instances from it.',

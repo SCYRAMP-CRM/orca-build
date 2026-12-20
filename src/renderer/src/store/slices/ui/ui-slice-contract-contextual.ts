@@ -62,7 +62,6 @@ export type UISliceContextual = {
     | 'agent-session-history'
     | 'chat-account-usage'
     | 'bot-chat-merge'
-    | 'bot-quick'
     | 'node-dist-mirror'
     | 'agent-cli-update-failed'
   modalData: Record<string, unknown>

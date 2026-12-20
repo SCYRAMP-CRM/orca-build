@@ -1,12 +1,12 @@
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
-import type { TopLevelView } from '../../../../../../shared/ui-chrome/ui-chrome-types'
+import type { UiViewHistory } from '@/store/slices/ui/ui-slice-contract-core'
 import { isEditorTabContentType } from '@/store/slices/editor/tabs/editor-tab-content-type'
 
 type EditorCmdSaveState = {
   activeFileId: string | null
   activeTabType: string | null
-  activeView: TopLevelView
+  activeView: UiViewHistory
   getActiveTab: (worktreeId: string) => Tab | null
 }
 

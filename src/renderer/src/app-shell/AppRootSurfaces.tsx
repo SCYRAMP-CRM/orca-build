@@ -78,7 +78,6 @@ const WorkspaceCleanupSetupDialog = lazy(
   () => import('../components/settings/workspace-cleanup/WorkspaceCleanupSetupDialog')
 )
 const BotChatMergeDialog = lazy(() => import('../components/bots/BotChatMergeDialog'))
-const BotQuickDialog = lazy(() => import('../components/bots/BotQuickDialog'))
 
 /** Keep root overlays in stable sibling order; fetch gated chunks only when their surfaces can appear. Memoized so active-workspace App renders skip every root overlay. */
 export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
@@ -186,11 +185,6 @@ export const AppRootSurfaces = memo(function AppRootSurfaces(props: {
         {activeModal === 'bot-chat-merge' ? (
           <ModalBoundary boundaryId="modal.bot-chat-merge" resetKey>
             <BotChatMergeDialog />
-          </ModalBoundary>
-        ) : null}
-        {activeModal === 'bot-quick' ? (
-          <ModalBoundary boundaryId="modal.bot-quick" resetKey>
-            <BotQuickDialog />
           </ModalBoundary>
         ) : null}
         {/* Own store, not activeModal: another modal must never evict a running move. */}

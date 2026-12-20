@@ -45,7 +45,9 @@ export class AgentsService extends AgentsServiceParts {
   readonly ensureBuiltinTemplates = this.templates.ensureBuiltinTemplates.bind(this.templates)
   listTemplates(actor: AgentActor, input: Parameters<typeof this.templates.listTemplates>[1]) {
     this.users.requireCurrent(actor)
-    this.legacy.catchUp()
+    if (!input.readOnly) {
+      this.legacy.catchUp()
+    }
     return this.templates.listTemplates(actor, input)
   }
   readonly getTemplate = this.templates.getTemplate.bind(this.templates)

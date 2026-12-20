@@ -105,9 +105,9 @@ export function QuickAnswers({
     return null
   }
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-2 border-b border-border pb-2">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
       {selected ? null : (
-        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex min-w-0 shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <select
             aria-label={t('agents.quick.topics', 'Topics')}
             className="h-8 min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2 text-foreground pointer-coarse:h-10"
@@ -130,7 +130,11 @@ export function QuickAnswers({
       )}
       <div
         key={source ?? topic ?? 'all'}
-        className="scrollbar-sleek flex max-h-[min(42dvh,24rem)] min-h-0 flex-col-reverse gap-3 overflow-y-auto overscroll-contain"
+        className={
+          selected
+            ? 'scrollbar-sleek min-h-0 flex-1 overflow-y-auto overscroll-contain'
+            : 'scrollbar-sleek flex min-h-0 flex-1 flex-col-reverse gap-5 overflow-y-auto overscroll-contain py-2'
+        }
       >
         {selected ? (
           <Conversation
@@ -150,7 +154,7 @@ export function QuickAnswers({
                   data-state={row.state}
                   className="flex min-w-0 shrink-0 flex-col gap-1.5"
                 >
-                  <p className="max-w-[94%] self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <p className="max-w-[88%] self-end rounded-lg bg-muted px-3 py-2 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {row.text}
                   </p>
                   <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">

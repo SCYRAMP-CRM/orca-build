@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand'
+import type { QuickView } from './ui-slice-contract-core'
 import type { AppState } from '../../types'
 import { findFirstIndexedWorktree } from '../../../lib/workspace/ownership/worktree-runtime-owner-index'
 import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
@@ -64,12 +65,14 @@ export type WorktreeNavHistoryAutomationsPageEntry = {
   location: AutomationsPageLocation
 }
 export type WorktreeNavHistoryViewEntry =
+  | QuickView
   | WorktreeNavHistorySimpleViewEntry
   | WorktreeNavHistoryTaskDetailEntry
   | WorktreeNavHistoryAutomationsPageEntry
 export type WorktreeNavHistoryEntry = (string & {}) | WorktreeNavHistoryViewEntry
 
 export type WorktreeNavHistorySlice = {
+  activeQuick?: QuickView
   // Linear history, oldest -> newest.
   worktreeNavHistory: WorktreeNavHistoryEntry[]
   // Index into worktreeNavHistory pointing at the active entry; -1 means empty.
@@ -120,6 +123,9 @@ function isTaskStackEntry(entry: WorktreeNavHistoryEntry): boolean {
 function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (typeof entry === 'string') {
     return isSimpleViewEntry(entry) ? `view:${entry}` : `worktree:${entry}`
+  }
+  if (entry.kind === 'quick') {
+    return JSON.stringify(['quick', entry.hostId, entry.instanceId])
   }
   if (entry.kind === 'automations-page') {
     return `view:automations-page:${automationsPageLocationKey(entry.location)}`

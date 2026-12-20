@@ -1,4 +1,9 @@
-import type { AgentInstanceSummary, AgentPage } from '../../shared/agents/agents-contract'
+import type {
+  AgentInstanceSummary,
+  AgentPage,
+  AgentPendingBot
+} from '../../shared/agents/agents-contract'
+import { AgentsError } from './agents-error'
 import type { AgentActor } from './agents-ports'
 import { str, num, nullableStr, limitOf, offsetOf, cursorOf, like } from './agents-values'
 import type { Row } from './agents-values'
@@ -61,6 +66,8 @@ export class AgentsInstances {
     actor: AgentActor,
     input: {
       query?: string
+      withoutVisibleTemplate?: boolean
+      readOnly?: boolean
       templateId?: string
       ownerUserId?: string
       mine?: boolean
@@ -69,15 +76,62 @@ export class AgentsInstances {
       limit?: number
       cursor?: string
     }
-  ): AgentPage<AgentInstanceSummary> {
+  ): AgentPage<AgentInstanceSummary> & { pendingBots?: AgentPendingBot[] } {
     this.users.requireCurrent(actor)
-    this.legacy.catchUp()
+    if (!input.readOnly) {
+      this.legacy.catchUp()
+    }
     const v = this.access.instanceVisibleSql(actor)
     const where = [v.sql]
     const args: (string | number)[] = [...v.args]
-    if (input.query?.trim()) {
+    // A directory read must neither register bots nor index legacy work. Reconcile the visible
+    // names against the current roster, including a rename or a retirement since the last mapping.
+    let pendingBots: AgentPendingBot[] | undefined
+    if (input.readOnly) {
+      const query = input.query?.trim().toLowerCase()
+      const bots = this.repo.ports.bots
+        .list()
+        .filter((bot) => !query || bot.name.toLowerCase().includes(query))
+      where.push('i.bot_id IN (SELECT value FROM json_each(?))')
+      args.push(JSON.stringify(bots.map((bot) => bot.id)))
+      if (
+        input.withoutVisibleTemplate &&
+        !input.cursor &&
+        !input.templateId &&
+        !input.floorId &&
+        !input.ownerUserId &&
+        !input.mine &&
+        !input.engine &&
+        !this.repo.creating &&
+        actor.role === 'owner' &&
+        actor.userId === this.users.ownerActor()?.userId
+      ) {
+        const registered = new Set(
+          this.repo.db
+            .prepare('SELECT bot_id FROM agents_instance')
+            .all()
+            .map((row) => str(row.bot_id))
+        )
+        pendingBots = bots
+          .filter((bot) => !registered.has(bot.id))
+          .map((bot) => ({
+            id: bot.id,
+            name: bot.name,
+            engine: bot.agent,
+            hasHome: !!bot.chatSessionId && !this.repo.chats.isRetired(bot.chatSessionId)
+          }))
+      }
+    } else if (input.query?.trim()) {
       where.push(`i.name LIKE ? ESCAPE '\\'`)
       args.push(like(input.query.trim()))
+    }
+    if (input.withoutVisibleTemplate) {
+      // A linked template the caller cannot see must not hide an otherwise accessible agent.
+      const templates = this.access.templateVisibleSql(actor)
+      where.push(
+        `NOT EXISTS (SELECT 1 FROM agents_template t WHERE t.id = i.template_id AND ${templates.sql})`
+      )
+      args.push(...templates.args)
     }
     if (input.templateId) {
       if (!this.access.visibleTemplate(actor, input.templateId)) {
@@ -119,15 +173,22 @@ export class AgentsInstances {
       )
       .all(...args, limit, offset)
     return {
+      ...(pendingBots?.length ? { pendingBots } : {}),
       items: rows.map((r) => this.instanceSummary(actor, r)),
       total,
       ...(offset + rows.length < total ? { nextCursor: cursorOf(offset + rows.length) } : {})
     }
   }
 
-  getInstance(actor: AgentActor, instanceId: string): AgentInstanceSummary {
+  getInstance(actor: AgentActor, instanceId: string, readOnly = false): AgentInstanceSummary {
     this.users.requireCurrent(actor)
-    this.legacy.catchUp()
+    if (readOnly) {
+      if (!this.repo.ports.bots.get(instanceId)) {
+        throw new AgentsError('not_found', 'Agent not found.')
+      }
+    } else {
+      this.legacy.catchUp()
+    }
     return this.instanceSummary(actor, this.access.instanceRow(actor, instanceId))
   }
 }

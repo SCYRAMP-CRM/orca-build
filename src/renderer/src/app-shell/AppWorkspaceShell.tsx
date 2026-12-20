@@ -1,6 +1,7 @@
 import { memo, Suspense, useCallback, useRef } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
+import { useQuickNavigation } from '@/components/bots/quick-navigation'
 import { useAppStore } from '@/store/index'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
@@ -34,6 +35,7 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 // Skips the shell render each workspace switch causes; its props only change on toggle.
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
+const BotQuickPage = lazy(() => import('../components/bots/BotQuickPage'))
 const Landing = lazy(() => import('../components/onboarding/landing/Landing'))
 const WorktreeCreationPanel = lazy(
   () => import('../components/worktree-creation/WorktreeCreationPanel')
@@ -150,6 +152,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
   return (
     <>
+      {activeView === 'quick' ? <BotQuickPage /> : null}
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPage /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
@@ -189,6 +192,7 @@ export function AppWorkspaceShell(props: {
   const { layout, floatingWorkspace } = props
   // Phone (web only): the chat list and the side panel are drawers over the chat; see phone-layout.css.
   const phoneLayout = usePhoneLayoutController()
+  useQuickNavigation()
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -331,7 +335,15 @@ export function AppWorkspaceShell(props: {
                       </Suspense>
                     </TerminalWorkbenchContainer>
                   ) : null}
-                  <Suspense fallback={null}>
+                  <Suspense
+                    fallback={
+                      layout.activeView === 'quick' ? (
+                        <div className="m-auto p-4 text-sm text-muted-foreground" role="status">
+                          {t('agents.state.loading', 'Loading…')}
+                        </div>
+                      ) : null
+                    }
+                  >
                     <RecoverableRenderErrorBoundary
                       boundaryId={`page.${layout.activeView}`}
                       surface="page"

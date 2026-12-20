@@ -48,6 +48,7 @@ export type AgentsAccessReport =
   | { status: 'refused'; failure: AgentsFailure }
 
 export type AgentsHost = {
+  quickHostId?: string
   call: AgentsCall
   /** Floors (today's Orca Projects) this computer knows. The screens search and page them on the client. */
   listFloors: () => Promise<FloorOption[]>

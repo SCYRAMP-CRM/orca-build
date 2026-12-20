@@ -93,7 +93,7 @@ export const AGENTS_METHODS = [
     ...base,
     name: 'agents.instances.get',
     params: AgentsInstanceGetParams,
-    handler: (p, c) => run(c, (s, a) => s.getInstance(a, p.instanceId))
+    handler: (p, c) => run(c, (s, a) => s.getInstance(a, p.instanceId, p.readOnly))
   }),
   defineMethod({
     ...base,

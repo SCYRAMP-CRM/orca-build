@@ -172,12 +172,11 @@ describe('Agents page controls (simulation)', () => {
     open('')
     mount('u-meera')
     await waitFor(
-      () =>
-        expect(document.querySelector('[data-agents-template-count]')?.textContent).toContain('2'),
+      () => expect(document.querySelectorAll('[data-agent-kind="template"]')).toHaveLength(2),
       fast
     )
-    // Meera may see PR reviewer (org use) and Release helper (view) only, and no instances or issues.
-    expect(document.querySelector('[data-agents-instance-count]')?.textContent).toContain('0')
+    expect(document.querySelectorAll('[data-agent-kind="instance"]')).toHaveLength(0)
+    expect(screen.queryByRole('tab', { name: 'Instances' })).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: /Home/ }, fast))
     expect(await screen.findByText('No issues yet.', {}, fast)).toBeTruthy()
   })

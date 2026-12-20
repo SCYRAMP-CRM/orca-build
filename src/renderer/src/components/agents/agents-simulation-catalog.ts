@@ -102,9 +102,15 @@ export function simulateCatalog(
     case 'agents.instances.list': {
       const rows = instances
         .filter((i) => canSeeInstance(i, me))
+        .filter((i) => {
+          const t = instTemplate(i)
+          return !p.withoutVisibleTemplate || !t || !levelOf(t, me)
+        })
         .filter(
           (i) =>
-            (!p.templateId || i.templateId === p.templateId) &&
+            (!p.templateId ||
+              (i.templateId === p.templateId &&
+                templates.some((t) => t.id === p.templateId && levelOf(t, me)))) &&
             (!p.mine || i.owner === me) &&
             (!p.ownerUserId || i.owner === p.ownerUserId) &&
             (!p.engine || i.engine === p.engine)
@@ -116,7 +122,7 @@ export function simulateCatalog(
               (l) => l.instanceId === i.id && l.floorId === p.floorId && l.state === 'linked'
             )
         )
-        .filter((i) => has(`${i.name} ${instTemplate(i)?.name ?? ''}`, p.query))
+        .filter((i) => has(i.name, p.query))
         .map((i) => instSummary(i, me))
       return page(rows, p.cursor, p.limit)
     }

@@ -2,7 +2,7 @@ import type { AgentInstanceSummary } from '../../shared/agents/agents-contract'
 import { AgentsError } from './agents-error'
 import { ownerTemplateEngine } from './agents-owner-templates'
 import { instanceContentKey } from './agents-object-store'
-import type { AgentActor, AgentBotLite } from './agents-ports'
+import type { AgentActor } from './agents-ports'
 import { str, num, capabilityIds, memoryPolicy } from './agents-values'
 import type { AgentsRepository } from './agents-repository'
 import type { AgentsAccess } from './agents-access'
@@ -44,7 +44,12 @@ export class AgentsInstanceChanges {
             'You can view this template but not make agents from it.'
           )
         }
-        const version = input.templateVersion ?? num(template.current_version)
+        const pending = state.pendingInstance
+          ? this.access.instanceRow(actor, state.pendingInstance)
+          : null
+        const version =
+          input.templateVersion ??
+          num(pending ? pending.template_version : template.current_version)
         if (
           !this.repo.db
             .prepare('SELECT 1 FROM agents_template_version WHERE template_id = ? AND version = ?')
@@ -52,42 +57,57 @@ export class AgentsInstanceChanges {
         ) {
           throw new AgentsError('not_found', 'Template version not found.')
         }
-        if (state.id) {
-          return state.id
+        let id = state.pendingInstance
+        if (id) {
+          if (
+            !pending ||
+            pending.owner_user_id !== actor.userId ||
+            pending.creator_user_id !== actor.userId ||
+            pending.template_id !== input.templateId ||
+            num(pending.template_version) !== version ||
+            num(pending.legacy) !== 0 ||
+            !this.repo.ports.bots.get(id)
+          ) {
+            throw new AgentsError('unavailable', 'The unfinished instance changed.')
+          }
+        } else {
+          const name = (input.name?.trim() || `${str(template.name)} agent`).slice(0, 80)
+          const agent = input.engine || ownerTemplateEngine(this.repo, input.templateId) || 'claude'
+          // Reserve before dispatching outside SQLite. A crash with no returned ID must fail closed.
+          state.reserveInstance()
+          this.repo.creating += 1
+          try {
+            const bot = await this.repo.ports.bots.create({
+              name,
+              agent,
+              templateId: input.templateId
+            })
+            this.repo.transaction(() => {
+              this.repo.db
+                .prepare(
+                  `INSERT INTO agents_instance (bot_id, name, engine, template_id, template_version, creator_user_id, owner_user_id, legacy, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
+                )
+                .run(
+                  bot.id,
+                  bot.name,
+                  bot.agent,
+                  input.templateId,
+                  version,
+                  actor.userId,
+                  actor.userId,
+                  this.repo.ports.now()
+                )
+              state.checkpointInstance(bot.id)
+            })
+            id = bot.id
+          } finally {
+            this.repo.creating -= 1
+          }
         }
-        const name = (input.name?.trim() || `${str(template.name)} agent`).slice(0, 80)
-        // While this runs the new bot exists before its Agents row does: lazy mapping must not claim it for the owner.
-        this.repo.creating += 1
-        let bot: AgentBotLite
-        try {
-          bot = await this.repo.ports.bots.create({
-            name,
-            agent: input.engine || ownerTemplateEngine(this.repo, input.templateId) || 'claude',
-            templateId: input.templateId
-          })
-          this.repo.db
-            .prepare(
-              `INSERT OR IGNORE INTO agents_instance (bot_id, name, engine, template_id, template_version, creator_user_id, owner_user_id, legacy, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
-            )
-            .run(
-              bot.id,
-              bot.name,
-              bot.agent,
-              input.templateId,
-              version,
-              actor.userId,
-              actor.userId,
-              this.repo.ports.now()
-            )
-        } finally {
-          this.repo.creating -= 1
-        }
-        this.writeInstanceContent(actor.userId, bot.id, input.templateId, version)
-        // The pinned version goes into the instance's real execution path before anything can start in it.
-        await this.repo.exec.apply(bot.id)
-        state.remember(bot.id)
-        return bot.id
+        this.writeInstanceContent(actor.userId, id, input.templateId, version)
+        await this.repo.exec.apply(id)
+        return id
       },
       (id) => this.instances.getInstance(actor, id)
     )

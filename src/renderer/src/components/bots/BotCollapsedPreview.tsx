@@ -1,10 +1,8 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { toast } from 'sonner'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
-import { openBotWorkspace } from '@/lib/bot-catalog'
 import { isBotHostDown } from '@/lib/bot-host-views'
 import {
   readBotHostState,
@@ -30,9 +28,8 @@ import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { BotAvatar } from './BotAvatar'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
-import { openBotHomePanelFromSidebar } from './BotRow'
+import { openBotFromSidebar, openBotHomePanelFromSidebar } from './BotRow'
 import { BotRowContextMenuContent } from './BotRowContextMenu'
-import { botErrorMessage } from './bot-presentation'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { BotPreviewEdge, BotPreviewPip } from './bot-preview-indicators'
 import type { BotHomeWorkersEntry } from './use-bot-sidebar-arrangement'
@@ -210,13 +207,7 @@ export function BotCollapsedPreview({
   }
   const openChat = (bot: Bot): void => {
     setOpenCardKey(null)
-    void openBotWorkspace(bot)
-      .then((opened) => {
-        if (opened) {
-          onOpenBot()
-        }
-      })
-      .catch((error: unknown) => toast.error(botErrorMessage(error)))
+    openBotFromSidebar(bot, onOpenBot, 'home')
   }
   const openHomePanel = (bot: Bot): void => {
     setOpenCardKey(null)

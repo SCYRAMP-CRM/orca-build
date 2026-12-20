@@ -132,17 +132,10 @@ export type NewWorkspaceDraft = {
   compareBaseRef?: string
 }
 
-export type UiViewHistory =
-  | 'terminal'
-  | 'settings'
-  | 'tasks'
-  | 'activity'
-  | 'automations'
-  | 'space'
-  | 'skills'
-  | 'plugins'
-  | 'artifacts'
-  | 'mobile'
+export type QuickView = { kind: 'quick'; hostId: ExecutionHostId; instanceId: string }
+
+// Quick is scoped to the current tab and never written to a shared UI preference.
+export type UiViewHistory = TopLevelView | 'quick'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -182,7 +175,7 @@ export type UISliceCore = {
   /** Session-local protection for turns explicitly marked unread. */
   manuallyUnreadTurnsByPaneKey: Record<string, number>
   clearManuallyUnreadTurns: (paneKeys: string[]) => void
-  activeView: TopLevelView
+  activeView: UiViewHistory
   previousViewBeforeTasks: Exclude<UiViewHistory, 'tasks'>
   previousViewBeforeSettings: Exclude<UiViewHistory, 'settings'>
   previousViewBeforeActivity: Exclude<UiViewHistory, 'activity'>

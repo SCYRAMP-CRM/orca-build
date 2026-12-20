@@ -31,12 +31,19 @@ export function InstancesOfTemplate({
 }): React.JSX.Element {
   const t = useTranslate()
   const { host, version, changed, select, me } = useAgents()
+  const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [engine, setEngine] = useState<string>(detail.defaultEngine ?? 'claude')
   const create = useAgentsAction()
   const canUse = detail.myLevel !== 'view'
   const paged = useAgentsPaged(
-    (cursor) => host.call('agents.instances.list', { templateId: detail.id, limit: 50, cursor }),
+    (cursor) =>
+      host.call('agents.instances.list', {
+        templateId: detail.id,
+        limit: 50,
+        cursor,
+        readOnly: true
+      }),
     (instance) => instance.id,
     [host, detail.id, version]
   )
@@ -66,8 +73,22 @@ export function InstancesOfTemplate({
   }
 
   return (
-    <div className="@container flex flex-col gap-4" data-agents-tab="template-instances">
-      {canUse ? (
+    <div className="@container flex flex-col gap-4" data-agent-instances="">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold text-sm">{t('agents.tab.instances', 'Instances')}</h3>
+        {canUse && (
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+            className="pointer-coarse:h-11"
+          >
+            {adding ? t('agents.cancel', 'Cancel') : t('agents.instance.create', 'Create instance')}
+          </Button>
+        )}
+      </div>
+      {canUse && adding ? (
         <form
           aria-label={t('agents.instance.create', 'Create instance')}
           className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
@@ -124,7 +145,7 @@ export function InstancesOfTemplate({
             </Button>
           </div>
         </form>
-      ) : (
+      ) : !canUse ? (
         <StateNotice
           kind="denied"
           title={t(
@@ -132,7 +153,7 @@ export function InstancesOfTemplate({
             'You may read this template but not make instances from it.'
           )}
         />
-      )}
+      ) : null}
 
       {paged.status === 'loading' && paged.items.length === 0 ? (
         <StateNotice kind="loading" />
@@ -155,6 +176,7 @@ export function InstancesOfTemplate({
                   <li key={instance.id}>
                     <button
                       type="button"
+                      data-local-instance={instance.id}
                       onClick={() => select({ kind: 'instance', id: instance.id })}
                       className="flex w-full min-w-0 flex-wrap items-center gap-2 px-3 py-2.5 text-left hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
                     >

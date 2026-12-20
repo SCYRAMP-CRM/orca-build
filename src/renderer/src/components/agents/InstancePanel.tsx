@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, MessageSquareIcon, Zap } from 'lucide-react'
+import { ArrowLeftIcon, ChevronDown, ChevronRight, MessageSquareIcon, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -24,23 +24,33 @@ import {
   floorCountLabel
 } from './AgentsUi'
 import { useAgentsLoad } from './use-agents-data'
-import { AgentQuickDialog } from './AgentQuickDialog'
 
 const TABS = ['overview', 'floors', 'issues'] as const
 type InstanceTab = (typeof TABS)[number]
 
-export function InstancePanel({ instanceId }: { instanceId: string }): React.JSX.Element {
+export function InstancePanel({
+  instanceId,
+  onLink
+}: {
+  instanceId: string
+  onLink?: (link: { instanceId: string; templateId: string } | null) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const { host, version, me } = useAgents()
   const loaded = useAgentsLoad(
-    () => host.call('agents.instances.get', { instanceId }),
+    () => host.call('agents.instances.get', { instanceId, readOnly: true }),
     [host, instanceId, version]
   )
   const { state } = loaded
+  const templateId = state.status === 'ready' ? state.data.templateId : null
+  useEffect(() => {
+    onLink?.(templateId ? { instanceId, templateId } : null)
+    return () => onLink?.(null)
+  }, [instanceId, templateId, onLink])
   if (state.status === 'loading' && !state.data) {
     return <StateNotice kind="loading" />
   }
-  if ((state.status === 'error' || state.status === 'denied') && !state.data) {
+  if (state.status === 'error' || state.status === 'denied') {
     return failureNoticeFor(state.failure, loaded.reload, t)
   }
   if (!state.data) {
@@ -63,16 +73,7 @@ function InstanceBody({
   onChanged: (next: AgentInstanceSummary) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const {
-    host,
-    me,
-    changed,
-    select,
-    openChat,
-    recheckAccess,
-    tab: urlTab,
-    setTab: setUrlTab
-  } = useAgents()
+  const { host, me, changed, select, openChat, tab: urlTab, setTab: setUrlTab } = useAgents()
   const tab = TABS.find((id) => id === urlTab) ?? 'overview'
   const setTab = (next: InstanceTab): void => setUrlTab(next)
   const [issueDefaults, setIssueDefaults] = useState<{
@@ -84,7 +85,6 @@ function InstanceBody({
   const rename = useAgentsAction()
   const [name, setName] = useState(instance.name)
   const [homeError, setHomeError] = useState<string | null>(null)
-  const [quick, setQuick] = useState(false)
   const [showHome, setShowHome] = useState(tab === 'overview')
   useEffect(() => setName(instance.name), [instance.name])
 
@@ -133,6 +133,18 @@ function InstanceBody({
 
   return (
     <div className="flex min-w-0 flex-col gap-4" data-agents-panel="instance">
+      {instance.templateId && (
+        <Button
+          variant="ghost"
+          className="max-w-full self-start pointer-coarse:h-11"
+          size="sm"
+          data-agent-template-back=""
+          onClick={() => select({ kind: 'template', id: instance.templateId! })}
+        >
+          <ArrowLeftIcon aria-hidden className="size-4" />
+          <span className="truncate">{instance.templateName}</span>
+        </Button>
+      )}
       <PanelHeader
         title={instance.name}
         chips={
@@ -161,23 +173,12 @@ function InstanceBody({
         <Button
           size="sm"
           variant="outline"
-          aria-haspopup="dialog"
           className="self-start pointer-coarse:h-11"
-          onClick={() => setQuick(true)}
+          onClick={() => select({ kind: 'quick', id: instance.id })}
         >
           <Zap aria-hidden className="size-4" />
           {t('agents.quick.title', 'Quick')}
         </Button>
-      ) : null}
-      {quick ? (
-        <AgentQuickDialog
-          call={host.call}
-          instanceId={instance.id}
-          instanceName={instance.name}
-          actor={me}
-          onDenied={recheckAccess}
-          onClose={() => setQuick(false)}
-        />
       ) : null}
       <section className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-3">
         <div className="flex flex-wrap items-center justify-between gap-1">

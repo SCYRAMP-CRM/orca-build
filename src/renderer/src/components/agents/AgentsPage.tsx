@@ -1,3 +1,4 @@
+import { AgentQuickPage } from './AgentQuickPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeftIcon, FlaskConicalIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,13 +18,14 @@ import { AgentsSidebar } from './AgentsSidebar'
 import { failureNoticeFor, StateNotice } from './AgentsUi'
 import { InstancePanel } from './InstancePanel'
 import { NewTemplatePanel } from './NewTemplatePanel'
+import { PendingAgentPanel } from './PendingAgentPanel'
 import { TemplatePanel } from './TemplatePanel'
 import { clearChatDrafts } from './agents-chat-model'
 import { useAgentsAccess } from './use-agents-access'
 import { useAgentsLoad } from './use-agents-data'
 
 /**
- * The catalog and selected detail each use the available width. The caller's
+ * The directory stays beside the active agent on wide layouts. The caller's
  * identity and every permission come from the server through `host`; nothing here decides who may do what.
  *
  * The server is asked what this device may do (`agents.access.get`) before anything else is requested. Until it
@@ -91,7 +93,18 @@ function AgentsPageBody({
   const t = useTranslate()
   const who = useAgentsLoad(() => host.call('agents.whoami', undefined), [host])
   const location = useAgentsLocation()
+  // Old tab links still select the same agent. Replace the obsolete tab in place so Back
+  // leaves the agent instead of revisiting an invisible tab.
+  useEffect(() => {
+    if (
+      location.tab === 'instances' &&
+      (location.selection.kind === 'template' || location.selection.kind === 'instance')
+    ) {
+      location.setTab('overview')
+    }
+  }, [location])
   const [version, setVersion] = useState(0)
+  const [link, setLink] = useState<{ instanceId: string; templateId: string } | null>(null)
   // Confirmed access may read the Floor list; a member's list is filtered by the server to the Floors granted.
   const floorsAllowed = true
   const floors = useFloorsSource(host, floorsAllowed)
@@ -167,6 +180,9 @@ function AgentsPageBody({
 
   const { selection } = location
   const inChat = selection.kind === 'chat'
+  const directory = selection.kind === 'templates' || selection.kind === 'instances'
+  const parentId =
+    selection.kind === 'instance' && link?.instanceId === selection.id ? link.templateId : null
   return (
     <AgentsContextProvider value={value}>
       <section
@@ -189,47 +205,86 @@ function AgentsPageBody({
             )}
           </div>
         ) : null}
-        {selection.kind === 'templates' || selection.kind === 'instances' ? (
-          <AgentsSidebar catalog={selection.kind} />
-        ) : (
-          <main
+        <div className="@container/agents flex min-h-0 flex-1">
+          <aside
             className={cn(
-              'min-h-0 min-w-0 flex-1',
-              inChat ? 'overflow-hidden' : 'scrollbar-sleek overflow-y-auto'
+              'h-full min-h-0 w-full shrink-0 border-border @min-[44rem]/agents:block @min-[44rem]/agents:w-60 @min-[44rem]/agents:border-r @min-[62rem]/agents:w-72',
+              !directory && 'hidden'
             )}
           >
-            {inChat ? (
+            <AgentsSidebar key={me.userId} selection={selection} parentId={parentId} />
+          </aside>
+          <main
+            data-agents-detail=""
+            className={cn(
+              'min-h-0 min-w-0 flex-1',
+              directory && 'hidden @min-[44rem]/agents:block',
+              inChat || selection.kind === 'quick'
+                ? 'overflow-hidden'
+                : 'scrollbar-sleek overflow-y-auto'
+            )}
+          >
+            {directory ? (
+              <div className="grid h-full place-items-center px-6 text-center">
+                <div className="flex max-w-sm flex-col items-center gap-3">
+                  <h2 className="text-lg font-semibold">
+                    {t('agents.directory.choose', 'Select an agent')}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {t(
+                      'agents.directory.intro',
+                      'Choose an agent to see its template and the instances you can access.'
+                    )}
+                  </p>
+                  <Button variant="outline" onClick={() => select({ kind: 'new-template' })}>
+                    {t('agents.template.new', 'New Agent Template')}
+                  </Button>
+                </div>
+              </div>
+            ) : selection.kind === 'quick' ? (
+              <AgentQuickPage
+                key={JSON.stringify([me.userId, me.organizationId, selection.id])}
+                call={host.call}
+                hostId={host.quickHostId}
+                instanceId={selection.id}
+                actor={me}
+                onDenied={recheckAccess}
+                onBack={() =>
+                  window.history.state?.agentsQuickOrigin
+                    ? window.history.back()
+                    : select({ kind: 'instance', id: selection.id })
+                }
+              />
+            ) : inChat ? (
               <AgentChatPane key={`${me.userId}:${selection.id}`} chatId={selection.id} />
             ) : (
-              <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-4 pb-16 sm:px-6">
+              <div
+                key={selection.kind + ('id' in selection ? selection.id : '')}
+                className="mx-auto flex max-w-4xl flex-col gap-3 px-4 pt-4 pb-16 sm:px-6"
+              >
                 <Button
-                  className="self-start"
+                  className="self-start pointer-coarse:h-11 @min-[44rem]/agents:hidden"
                   size="sm"
                   variant="ghost"
                   data-agents-back=""
-                  onClick={() =>
-                    select({ kind: selection.kind === 'instance' ? 'instances' : 'templates' })
-                  }
+                  onClick={() => select({ kind: 'templates' })}
                 >
                   <ArrowLeftIcon aria-hidden className="size-4" />
-                  {selection.kind === 'instance'
-                    ? t('agents.sidebar.instances', 'Instances')
-                    : selection.kind === 'home'
-                      ? t('agents.page.back', 'All templates and instances')
-                      : t('agents.sidebar.templates', 'Templates')}
+                  {t('agents.page.title', 'Agents')}
                 </Button>
                 {selection.kind === 'home' ? <AgentsHome /> : null}
+                {selection.kind === 'pending' ? <PendingAgentPanel id={selection.id} /> : null}
                 {selection.kind === 'new-template' ? <NewTemplatePanel /> : null}
                 {selection.kind === 'template' ? (
                   <TemplatePanel key={selection.id} templateId={selection.id} />
                 ) : null}
                 {selection.kind === 'instance' ? (
-                  <InstancePanel key={selection.id} instanceId={selection.id} />
+                  <InstancePanel key={selection.id} instanceId={selection.id} onLink={setLink} />
                 ) : null}
               </div>
             )}
           </main>
-        )}
+        </div>
       </section>
     </AgentsContextProvider>
   )

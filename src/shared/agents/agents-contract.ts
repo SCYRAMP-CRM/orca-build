@@ -80,6 +80,9 @@ export type AgentAccessEntry = {
   level: 'view' | 'use' | 'edit'
 }
 
+// Roster metadata only. A pending bot is not an instance and never contributes to its counts.
+export type AgentPendingBot = { id: string; name: string; engine: string; hasHome: boolean }
+
 export type AgentInstanceSummary = {
   /** What the instance runs with (null for an instance not made by Agents until it is applied). */
   execution?: AgentExecutionView | null
@@ -205,7 +208,7 @@ export type AgentsCoreRpc = {
   'agents.whoami': [void, AgentsWhoami]
 
   'agents.templates.list': [
-    { query?: string; limit?: number; cursor?: string },
+    { query?: string; limit?: number; cursor?: string; readOnly?: boolean },
     AgentPage<AgentTemplateSummary>
   ]
   'agents.templates.get': [{ templateId: string; version?: number }, AgentTemplateDetail]
@@ -230,6 +233,8 @@ export type AgentsCoreRpc = {
 
   'agents.instances.list': [
     {
+      withoutVisibleTemplate?: boolean
+      readOnly?: boolean
       query?: string
       templateId?: string
       ownerUserId?: string
@@ -239,9 +244,9 @@ export type AgentsCoreRpc = {
       limit?: number
       cursor?: string
     },
-    AgentPage<AgentInstanceSummary>
+    AgentPage<AgentInstanceSummary> & { pendingBots?: AgentPendingBot[] }
   ]
-  'agents.instances.get': [{ instanceId: string }, AgentInstanceSummary]
+  'agents.instances.get': [{ instanceId: string; readOnly?: boolean }, AgentInstanceSummary]
   'agents.instances.create': [
     {
       templateId: string

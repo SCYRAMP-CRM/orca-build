@@ -1,4 +1,4 @@
-import { HomeChatName } from '../agents/HomeChatName'
+import { acceptSidebarChatPress, type SidebarChatPress } from './bot-sidebar-chat-press'
 import { useFloorWorkerGroups } from './use-floor-worker-groups'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -32,6 +32,7 @@ import { OrderedAgentChats, orderedChatRow } from './OrderedAgentChats'
 import {
   BotSidebarChatGroup,
   groupSidebarAgentChats,
+  SidebarChatName,
   sidebarChatTitle,
   singleRowView
 } from './BotSidebarChatGroup'
@@ -125,6 +126,7 @@ export function BotSidebarChats({
       setBotChatFold(bot.hostId, bot.id, foldedHolder, 'open')
     }
   }, [revealNonce, foldedHolder, setBotChatFold, bot.hostId, bot.id])
+  const lastTouchRow = useRef<string | null>(null)
   const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
   const front = useBotHomeFrontTab(bot.folderWorkspaceId, chatWorkspaces)
   // The older chat whose row (or portaled menu, through React's tree) holds focus, so Hide can take
@@ -227,6 +229,7 @@ export function BotSidebarChats({
         front?.entityId === chatView.chat.chatId &&
         (!front.executionHostId || front.executionHostId === bot.hostId)
       }
+      lastTouchRow={lastTouchRow}
       onOlderFocus={setOlderFocused}
       notes={notes}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
@@ -296,6 +299,7 @@ function BotSidebarChat({
   view,
   folded,
   active,
+  lastTouchRow,
   onOlderFocus,
   notes,
   lineageChildrenByParentIdentity,
@@ -308,6 +312,7 @@ function BotSidebarChat({
   folded: boolean
   /** The chat's tab is the one in front of the bot's home. */
   active: boolean
+  lastTouchRow: React.RefObject<string | null>
   /** The row's chat id when focus enters a listed older row (or its menu), null when it leaves. */
   onOlderFocus: (chatId: string | null) => void
   notes: ReadonlyMap<string, string>
@@ -325,8 +330,8 @@ function BotSidebarChat({
   const trailing = trailingText(t, view.trailing, intlLocale)
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
   // its chat is already in front, it flashes that chat's pane so the press visibly lands.
-  const pressRow = (event: { detail: number; repeat?: boolean }): void => {
-    if (event.detail > 1 || event.repeat) {
+  const pressRow = (event: SidebarChatPress): void => {
+    if (!acceptSidebarChatPress(lastTouchRow, chat, event)) {
       return
     }
     if (active) {
@@ -374,20 +379,7 @@ function BotSidebarChat({
           }}
         >
           <BotChatStatusSlot chat={chat} />
-          <span
-            className={cn(
-              'min-w-0 flex-1 truncate text-foreground',
-              chat.homeDisplay?.prefix && '@container/home-title',
-              (chat.unread || active) && 'font-semibold'
-            )}
-          >
-            <HomeChatName home={chat.homeDisplay} fallback={title} />
-          </span>
-          {main ? (
-            <span data-chat-main="" className="text-2xs text-muted-foreground">
-              {main}
-            </span>
-          ) : null}
+          <SidebarChatName chat={chat} title={title} main={main} active={active} />
           <BotChatRowEnd
             text={trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
