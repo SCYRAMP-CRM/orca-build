@@ -1,4 +1,5 @@
 import { botTarget, type BotRef } from '@/lib/bot-hosts'
+import { createRuntimeRpcAbortError } from '@/runtime/rpc/calls/abortable-runtime-environment-call'
 import { getRuntimeEnvironmentRegistration } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { agentReadAccess } from '../../../../shared/agents/agents-access-refresh'
 import type { BotReadEntry } from './bot-host-read-entry'
@@ -39,7 +40,7 @@ async function readChatTree(bot: BotRef, live: () => boolean, clear: () => void)
     try {
       const reply = await callBotRpcWithAuthority<never>(bot, 'bots.chatTree', { botId: bot.id })
       if (authority.kind !== 'environment-unavailable' && !current()) {
-        throw new Error('The chat host changed during the read.')
+        throw createRuntimeRpcAbortError()
       }
       return reply
     } catch (error) {

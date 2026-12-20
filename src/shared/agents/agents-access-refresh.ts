@@ -33,4 +33,5 @@ export function agentReadAccess(error: unknown): 'refreshing' | 'denied' | undef
   ) {
     return 'refreshing'
   }
+  return undefined
 }
