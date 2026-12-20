@@ -34423,6 +34423,7 @@
       "registration": "Check the bot registration in Agents before adding a Home.",
       "upgrade": "This host needs an update to add a Home safely.",
       "retry": "Could not finish opening the new Home. Retry to resume this request.",
+      "invalid": "Invalid Home",
       "primary": "Open the main Home before adding another."
     },
     "chat": {
