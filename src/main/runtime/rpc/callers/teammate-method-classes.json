@@ -724,6 +724,7 @@
     "agents.chat.open",
     "agents.chat.read",
     "agents.chat.send",
+    "agents.chat.setHomePrefix",
     "agents.context.list",
     "agents.context.originals",
     "agents.context.remove",

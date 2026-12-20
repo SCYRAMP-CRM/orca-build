@@ -188,6 +188,23 @@ it('binds an original, a page and a query to the current source, caller and scop
   await expect(originalPage(access, link)).rejects.toThrow()
 })
 
+it('keeps an existing source anchor through personal prefix changes and keeps labels out of recall', async () => {
+  const { a, access, s, second, instanceId, target, add, note } = await setup()
+  access.homeDisplays = async (...args) => s.homeDisplays(...args)
+  add(second, 'decision', 'Cedar owner approved the revised scope')
+  const prior = (await originalPage(access, target)).items[0]!
+  const link = { ...target, sourceChatId: second, anchor: prior.anchor }
+  s.setHomePrefix(a, { instanceId, chatId: second, prefix: 'Private label' })
+  expect((await originalPage(access, link)).items).toEqual([
+    { ...prior, sourceName: 'Private label · Home 2' }
+  ])
+  const recall = await note(target.chatId, 'Cedar revised scope')
+  expect(recall).toContain('Cedar owner approved')
+  expect(recall).not.toContain('Private label')
+  s.setHomePrefix(a, { instanceId, chatId: second, prefix: '' })
+  expect((await originalPage(access, link)).items).toEqual([prior])
+})
+
 it('pages old originals both ways, incorporates concurrent appends, invalidates edits and reopens the same source', async () => {
   const { h, second, home, target, add, access, journal, path } = await setup()
   for (let i = 0; i < 263; i++) {

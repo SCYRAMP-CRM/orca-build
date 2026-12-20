@@ -34930,6 +34930,15 @@
       "noLink": "The agent link is incomplete. Retry to finish linking the existing folder.",
       "wrongLead": "Could not verify the lead for this Floor. Retry to reopen it.",
       "notOpened": "The Floor is linked. Retry opening its lead chat."
+    },
+    "homePrefix": {
+      "rename": "Rename Home Chat",
+      "hint": "Only you see this prefix. Leave it blank to restore the original name.",
+      "label": "Prefix for Home {{number}}",
+      "invalid": "Use one line of visible text, up to {{limit}} characters.",
+      "failed": "Could not save this prefix. Check your connection and access.",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   }
 }

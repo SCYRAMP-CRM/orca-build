@@ -1,3 +1,4 @@
+import { HomeChatName } from './HomeChatName'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftIcon, Loader2Icon, SendIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -105,7 +106,10 @@ export function AgentChatPane({ chatId }: { chatId: string }): React.JSX.Element
         <BackButton onBack={back} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold" data-agents-chat-title="">
-            {header?.name ?? t('agents.chat.loadingTitle', 'Chat')}
+            <HomeChatName
+              home={header?.homeDisplay}
+              fallback={header?.name ?? t('agents.chat.loadingTitle', 'Chat')}
+            />
           </h2>
           {header ? (
             <p className="truncate text-xs text-muted-foreground">

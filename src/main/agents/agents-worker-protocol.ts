@@ -33,6 +33,8 @@ export const AGENT_OPERATIONS = [
   'assignFloor',
   'unassignFloor',
   'openFloorChat',
+  'homeDisplays',
+  'setHomePrefix',
   'listChats',
   'createChat',
   'openChat',

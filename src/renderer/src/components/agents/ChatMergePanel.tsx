@@ -1,3 +1,12 @@
+import { HomeChatName } from './HomeChatName'
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem
+} from '@/components/ui/select'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -155,6 +164,7 @@ function Selection({
     selectId = useId()
   const n = Number(count)
   const valid = n >= 1 && n < chats.length && Number.isInteger(n)
+  const displayName = (c: AgentChatInstance) => homeDisplayName(c.homeDisplay, c.name)
   const destinations = chats.filter((c) => (reduce ? keep.includes(c.chatId) : c.chatId !== chatId))
   const chosen =
     destinations.find((c) => c.chatId === target) ?? (target ? destinations[0] : undefined)
@@ -229,7 +239,9 @@ function Selection({
                         disabled={c.main || locked}
                         onCheckedChange={() => toggle(c.chatId)}
                       />
-                      <span className="truncate">{c.name}</span>
+                      <span className="min-w-0 truncate">
+                        <HomeChatName home={c.homeDisplay} fallback={c.name} />
+                      </span>
                       {c.main ? (
                         <span className="text-xs text-muted-foreground">
                           {t('agents.parallel.main', 'Main')}
@@ -248,24 +260,44 @@ function Selection({
           <label className="shrink-0 text-sm font-medium" htmlFor={selectId}>
             {t('agents.merge.into', 'Merge into')}
           </label>
-          <select
-            id={selectId}
-            className={selectClass}
-            disabled={locked}
-            value={chosen?.chatId ?? ''}
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            {!chosen ? (
-              <option value="" disabled>
-                {t('agents.merge.chooseTarget', 'Choose a destination')}
-              </option>
-            ) : null}
-            {destinations.map((c) => (
-              <option key={c.chatId} value={c.chatId}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          {destinations.some((c) => c.homeDisplay?.prefix) ? (
+            <Select disabled={locked} value={chosen?.chatId ?? ''} onValueChange={setTarget}>
+              <SelectTrigger id={selectId} className="min-w-0 flex-1">
+                <SelectValue placeholder={t('agents.merge.chooseTarget', 'Choose a destination')} />
+              </SelectTrigger>
+              <SelectContent position="popper" className="w-(--radix-select-trigger-width)">
+                {destinations.map((c) => (
+                  <SelectItem
+                    key={c.chatId}
+                    value={c.chatId}
+                    className="[&>span]:min-w-0"
+                    textValue={displayName(c)}
+                  >
+                    <HomeChatName home={c.homeDisplay} fallback={c.name} />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <select
+              id={selectId}
+              className={selectClass}
+              disabled={locked}
+              value={chosen?.chatId ?? ''}
+              onChange={(e) => setTarget(e.target.value)}
+            >
+              {!chosen ? (
+                <option value="" disabled>
+                  {t('agents.merge.chooseTarget', 'Choose a destination')}
+                </option>
+              ) : null}
+              {destinations.map((c) => (
+                <option key={c.chatId} value={c.chatId}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       ) : null}
       {input && chosen ? (
@@ -273,9 +305,9 @@ function Selection({
           key={JSON.stringify(input)}
           panel={panel}
           input={input}
-          destination={chosen.name}
+          destination={displayName(chosen)}
           size={chats.length}
-          names={chats.filter((x) => input.sourceChatIds.includes(x.chatId)).map((x) => x.name)}
+          names={chats.filter((x) => input.sourceChatIds.includes(x.chatId)).map(displayName)}
           refresh={refresh}
           lock={lock}
         />

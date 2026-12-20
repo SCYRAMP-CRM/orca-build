@@ -1,3 +1,4 @@
+import type { HomeDisplay } from './home-prefix'
 import type { AgentChatMessage, AgentChatView } from './agents-chat-contract'
 import type { AgentPage, AgentRequestKey } from './agents-contract'
 
@@ -13,6 +14,7 @@ export type AgentQuickInput = AgentRequestKey &
   }
 
 export type AgentQuickTarget = {
+  homeDisplay?: HomeDisplay
   assignmentId: string
   chatId: string
   chatName: string

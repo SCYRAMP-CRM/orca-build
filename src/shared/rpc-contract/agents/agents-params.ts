@@ -153,6 +153,10 @@ export const AgentsUsersBindParams = lazyZodSchema(() =>
 )
 
 const ChatRole = lazyZodSchema(() => z.enum(['home', 'lead', 'worker']))
+export const AgentsChatSetHomePrefixParams = lazyZodSchema(() =>
+  z.strictObject({ instanceId: Id, chatId: Id, prefix: z.string().max(1024) })
+)
+
 export const AgentsChatListParams = lazyZodSchema(() =>
   z.object({ instanceId: Id, ...floorFields(), role: ChatRole.optional(), ...pageFields() })
 )

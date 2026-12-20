@@ -34127,6 +34127,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "Home sohbetini yeniden adlandır",
+      "hint": "Bu ön eki yalnızca siz görürsünüz. Özgün adı geri yüklemek için alanı boş bırakın.",
+      "label": "Home {{number}} ön eki",
+      "invalid": "Tek satırda en fazla {{limit}} görünür karakter girin.",
+      "failed": "Ön ek kaydedilemedi. Bağlantınızı ve erişim izinlerinizi kontrol edin.",
+      "cancel": "İptal",
+      "save": "Kaydet"
+    },
     "chat": {
       "floorChip": "Floor sohbeti"
     },

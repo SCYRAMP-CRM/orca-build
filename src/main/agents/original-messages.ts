@@ -1,3 +1,4 @@
+import { homeDisplayName, type HomeDisplay } from '../../shared/agents/home-prefix'
 import type { AgentChatInstance } from '../../shared/agents/agents-contract'
 import type {
   OriginalMessage,
@@ -25,6 +26,11 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 type Journal = { sessionId: string; reads: OriginalReads; current: () => boolean }
 export type OriginalAccess = {
   actor: () => Promise<AgentActor | null>
+  homeDisplays?: (
+    actor: AgentActor,
+    instanceId: string,
+    ids: string[]
+  ) => Promise<Map<string, HomeDisplay>>
   view: () => AgentsRuntimeReader
   journal: (chat: AgentChatInstance) => Promise<Journal | null>
 }
@@ -211,6 +217,13 @@ export async function originals(
       items.push({ ...row, sourceChatId: source.chatId, sourceName, matches: matches.get(i) ?? 0 })
     })
   }
+  // Only the viewer's search page gets personal names. Recall retains canonical source names.
+  const displays =
+    !recall && scope.role === 'home' && access.homeDisplays
+      ? await access.homeDisplays(actor, instanceId, [
+          ...new Set(items.map((row) => row.sourceChatId))
+        ])
+      : undefined
   const current = await access.actor()
   if (
     !current ||
@@ -223,6 +236,11 @@ export async function originals(
     checks.some((check) => !check())
   ) {
     throw denied()
+  }
+  if (displays) {
+    for (const row of items) {
+      row.sourceName = homeDisplayName(displays.get(row.sourceChatId), row.sourceName)
+    }
   }
   items.sort((a, b) => b.createdAt - a.createdAt || a.anchor.localeCompare(b.anchor))
   return { items, binding }

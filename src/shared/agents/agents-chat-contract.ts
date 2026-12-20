@@ -1,3 +1,4 @@
+import type { HomeDisplay } from './home-prefix'
 import type { AgentPage, AgentRequestKey } from './agents-contract'
 
 /** Server-derived identity. A worker belongs to exactly one lead on the same Floor. */
@@ -9,6 +10,7 @@ export type AgentChatScope = {
 }
 
 export type AgentChatInstance = AgentChatScope & {
+  homeDisplay?: HomeDisplay
   chatId: string
   name: string
   floorName?: string
@@ -80,6 +82,7 @@ export type AgentChatMessage = {
 }
 
 export type AgentChatView = {
+  homeDisplay?: HomeDisplay
   chatId: string
   /** Retained history. Only the destination accepts new messages. */
   retiredInto?: string
@@ -100,6 +103,10 @@ export type AgentChatView = {
 }
 
 export type AgentsChatRpc = {
+  'agents.chat.setHomePrefix': [
+    { instanceId: string; chatId: string; prefix: string },
+    { chatId: string; prefix: string }
+  ]
   /** Home by default, leads with a Floor. Workers require an explicit Floor and role. */
   'agents.chat.list': [
     ChatGroup & { role?: AgentChatScope['role']; limit?: number; cursor?: string },

@@ -18,6 +18,7 @@ import {
   AgentsChatOpenParams,
   AgentsChatReadParams,
   AgentsChatSendParams,
+  AgentsChatSetHomePrefixParams,
   AgentsUsersSetFloorGrantsParams,
   AgentsUsersUnbindParams,
   AgentsFloorAssignParams,
@@ -201,6 +202,17 @@ export const AGENTS_METHODS = [
         if (result.role === 'member') {
           rememberDeviceAccess(p.deviceId, Date.now(), 'restricted')
         }
+        return result
+      })
+  }),
+  defineMethod({
+    ...base,
+    name: 'agents.chat.setHomePrefix',
+    params: AgentsChatSetHomePrefixParams,
+    handler: (p, c) =>
+      run(c, async (s, a) => {
+        const result = await s.setHomePrefix(a, p)
+        c.runtime.notifyBotsChanged({ botIds: [p.instanceId], kinds: ['chats'] })
         return result
       })
   }),

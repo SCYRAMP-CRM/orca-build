@@ -1,3 +1,4 @@
+import { HomeChatName } from '../agents/HomeChatName'
 import { useFloorWorkerGroups } from './use-floor-worker-groups'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -361,6 +362,7 @@ function BotSidebarChat({
           aria-expanded={foldable ? open : undefined}
           className={cn(
             'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-9',
+            chat.homeDisplay?.prefix && 'h-auto min-h-6 pointer-coarse:min-h-9',
             active && 'bg-sidebar-accent'
           )}
           onClick={pressRow}
@@ -375,10 +377,11 @@ function BotSidebarChat({
           <span
             className={cn(
               'min-w-0 flex-1 truncate text-foreground',
+              chat.homeDisplay?.prefix && '@container/home-title',
               (chat.unread || active) && 'font-semibold'
             )}
           >
-            {title}
+            <HomeChatName home={chat.homeDisplay} fallback={title} />
           </span>
           {main ? (
             <span data-chat-main="" className="text-2xs text-muted-foreground">

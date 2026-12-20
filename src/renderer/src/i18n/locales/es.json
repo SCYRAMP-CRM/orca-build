@@ -34708,6 +34708,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "Renombrar chat de Home",
+      "hint": "Solo tú ves este prefijo. Deja el campo vacío para recuperar el nombre original.",
+      "label": "Prefijo de Home {{number}}",
+      "invalid": "Escribe una línea de texto visible de hasta {{limit}} caracteres.",
+      "failed": "No se pudo guardar el prefijo. Comprueba tu conexión y tus permisos.",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    },
     "chat": {
       "floorChip": "Chat del Floor"
     },

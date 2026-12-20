@@ -34708,6 +34708,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "Renommer le chat Home",
+      "hint": "Vous seul voyez ce préfixe. Laissez le champ vide pour rétablir le nom d’origine.",
+      "label": "Préfixe de Home {{number}}",
+      "invalid": "Saisissez une ligne de texte visible de {{limit}} caractères maximum.",
+      "failed": "Impossible d’enregistrer le préfixe. Vérifiez votre connexion et vos droits d’accès.",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    },
     "chat": {
       "floorChip": "Chat du floor"
     },

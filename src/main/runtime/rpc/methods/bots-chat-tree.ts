@@ -59,6 +59,45 @@ function chatTreeViewerOf(
     : { person: { accountId: share.accountId }, ownerName: hostOwnerName() }
 }
 
+async function applyHomeDisplays(
+  context: RpcContext,
+  instanceId: string,
+  view: ReturnType<typeof botChatTreeForViewer>
+) {
+  if (context.callerScope?.kind === 'bot-share') {
+    return
+  }
+  const homes = view.chats.filter(
+    (row) =>
+      !row.closed &&
+      !row.run &&
+      !row.homeOf &&
+      (row.agentChat
+        ? row.agentChat.role === 'home' &&
+          row.agentChat.instanceId === instanceId &&
+          row.agentChat.chatId === row.chatId &&
+          !row.agentChat.floorId
+        : row.origin === 'home')
+  )
+  if (!homes.length) {
+    return
+  }
+  const { run } = await import('./agents/agents-method-support')
+  const displays = await run(context, (service, actor) =>
+    service.homeDisplays(
+      actor,
+      instanceId,
+      homes.map((row) => row.chatId)
+    )
+  ).catch(() => null)
+  for (const home of homes) {
+    const display = displays?.get(home.chatId)
+    if (display) {
+      home.homeDisplay = display
+    }
+  }
+}
+
 export const BOT_CHAT_TREE_METHODS = [
   defineMethod({
     name: 'bots.chatTree',
@@ -76,6 +115,9 @@ export const BOT_CHAT_TREE_METHODS = [
           : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
       const parts = await readSharedBotChatTreeParts(runtime, read)
       const view = botChatTreeForViewer(parts.tree, viewer, { page: params.chatId !== undefined })
+      if (bot) {
+        await applyHomeDisplays(context, bot.id, view)
+      }
       return withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts))
     }
   }),

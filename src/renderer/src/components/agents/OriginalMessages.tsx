@@ -112,7 +112,9 @@ export function OriginalMessages({ instanceId, chatId, call }: Props): React.JSX
               className={`min-w-0 space-y-1 p-3 ${row.anchor === source?.anchor ? 'bg-accent' : ''}`}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                <span className="truncate font-medium text-foreground">{row.sourceName}</span>
+                <span className="min-w-0 font-medium text-foreground [overflow-wrap:anywhere]">
+                  {row.sourceName}
+                </span>
                 <span>
                   {row.role === 'user'
                     ? t('agents.originals.you', 'You')

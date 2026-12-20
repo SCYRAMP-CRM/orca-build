@@ -1,3 +1,6 @@
+import { HomeChatName } from './HomeChatName'
+import { middleEllipsis } from '../../../../shared/text/middle-ellipsis'
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import { useState } from 'react'
 import { ArrowLeft, Folder, House, Loader2, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,6 +11,11 @@ import { useAgentsLoad } from './use-agents-data'
 import type { QuickScope } from './use-quick-history'
 
 export function answerSource(question: AgentQuickEntry): string {
+  if (question.homeDisplay?.prefix) {
+    // Text-only topic controls clip at the end, so shorten only the personal part.
+    const prefix = middleEllipsis(question.homeDisplay.prefix, (part) => part.length <= 12)
+    return homeDisplayName({ ...question.homeDisplay, prefix }, question.chatName)
+  }
   const floor = question.floorName || question.floorId
   return floor && floor !== question.chatName
     ? `${floor} · ${question.chatName}`
@@ -42,8 +50,8 @@ function Conversation({
         <Loader2 className="size-4 animate-spin" />
       ) : (
         <>
-          <h3 className="truncate text-sm font-medium">
-            {view.floorName ?? view.instanceName} · {view.name}
+          <h3 className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">
+            {view.floorName ?? view.instanceName} · {homeDisplayName(view.homeDisplay, view.name)}
           </h3>
           {view.messages.map((m) => (
             <div key={m.id} className="border-t border-border pt-2">
@@ -147,7 +155,9 @@ export function QuickAnswers({
                   </p>
                   <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Icon aria-hidden className="size-3.5 shrink-0" />
-                    <span className="truncate">{answerSource(row)}</span>
+                    <span className="min-w-0 truncate">
+                      <HomeChatName home={row.homeDisplay} fallback={answerSource(row)} />
+                    </span>
                   </div>
                   {row.answer ? (
                     <p

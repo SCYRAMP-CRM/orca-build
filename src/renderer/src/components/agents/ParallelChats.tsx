@@ -1,3 +1,5 @@
+import { HomeChatName, RenameAgentHome } from './HomeChatName'
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -305,8 +307,10 @@ function ChatRows({
   const t = useTranslate()
   const action = useAgentsAction()
   const open = useOpenInstance()
+  const [renaming, setRenaming] = useState<AgentChatInstance | null>(null)
   return (
     <>
+      {renaming ? <RenameAgentHome row={renaming} onClose={() => setRenaming(null)} /> : null}
       {list.status === 'loading' ? (
         <span role="status" className="text-xs text-muted-foreground">
           {t('agents.parallel.loading', 'Loading chats…')}
@@ -325,7 +329,9 @@ function ChatRows({
                 onClick={() => void action.run(() => open(row.chatId))}
               >
                 <MessagesSquareIcon aria-hidden className="size-4 shrink-0" />
-                <span className="truncate">{row.name}</span>
+                <span className="min-w-0 truncate">
+                  <HomeChatName home={row.homeDisplay} fallback={row.name} />
+                </span>
               </Button>
               {row.main ? <Chip>{t('agents.parallel.main', 'Main')}</Chip> : null}
               {row.leadChatId ? (
@@ -336,7 +342,7 @@ function ChatRows({
                 </span>
               ) : null}
               {row.dispatchState ? <Chip>{row.dispatchState}</Chip> : null}
-              {review ? (
+              {review || row.role === 'home' ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -344,19 +350,29 @@ function ChatRows({
                       variant="ghost"
                       className="ml-auto"
                       aria-label={t('agents.merge.options', 'Options for {{name}}', {
-                        name: row.name
+                        name: homeDisplayName(row.homeDisplay, row.name)
                       })}
                     >
                       <EllipsisIcon className="size-4" aria-hidden />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem
-                      onSelect={() => review({ mode: 'merge', chatId: row.chatId })}
-                    >
-                      {t('agents.merge.context', 'Merge chat context')}
-                    </DropdownMenuItem>
-                    {!row.main ? (
+                  <DropdownMenuContent
+                    data-home-prefix-menu={row.role === 'home' ? '' : undefined}
+                    align="end"
+                  >
+                    {row.role === 'home' ? (
+                      <DropdownMenuItem onSelect={() => setRenaming(row)}>
+                        {t('agents.homePrefix.rename', 'Rename Home Chat')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {review ? (
+                      <DropdownMenuItem
+                        onSelect={() => review({ mode: 'merge', chatId: row.chatId })}
+                      >
+                        {t('agents.merge.context', 'Merge chat context')}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {review && !row.main ? (
                       <DropdownMenuItem
                         onSelect={() => review({ mode: 'quit', chatId: row.chatId })}
                       >

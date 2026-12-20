@@ -36,6 +36,7 @@ export const AGENTS_CONTEXT_METHODS = [
         {
           view: () => service.current(),
           actor: () => resolveAgentActor(service, c),
+          homeDisplays: service.remote.homeDisplays,
           journal: originalJournal(c.runtime)
         },
         p

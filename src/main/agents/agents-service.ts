@@ -6,8 +6,10 @@ import type {
   AgentChatMergeResult,
   AgentChatMessage,
   AgentsChatRpc,
+  AgentsQuickRpc,
   AgentPage
 } from '../../shared/agents/agents-contract'
+import { AgentsHomePrefixes } from './agents-home-prefixes'
 import { AgentsError } from './agents-error'
 import { captureAgentsSnapshot } from './agents-capture-snapshot'
 import type { AgentsExecution } from './agents-execution'
@@ -78,16 +80,39 @@ export class AgentsService extends AgentsServiceParts {
   readonly memoryScope = this.scope.memoryScope.bind(this.scope)
   readonly botTreeChats = this.scope.botTreeChats.bind(this.scope)
 
-  readonly listChats = this.chats.listChats.bind(this.chats)
+  private readonly prefixes = new AgentsHomePrefixes(this.repo, this.users, this.access)
+  readonly homeDisplays = this.prefixes.read.bind(this.prefixes)
+  readonly setHomePrefix = this.prefixes.set.bind(this.prefixes)
+
+  listChats(actor: AgentActor, input: AgentsChatRpc['agents.chat.list'][0]) {
+    const page = this.chats.listChats(actor, input)
+    return { ...page, items: this.prefixes.decorate(actor, input.instanceId, page.items) }
+  }
   readonly createChat = this.chats.createChat.bind(this.chats)
   readonly openChat = this.chats.openChat.bind(this.chats)
-  readonly chatView = this.chats.chatView.bind(this.chats)
+  async chatView(actor: AgentActor, input: AgentsChatRpc['agents.chat.read'][0]) {
+    const view = await this.chats.chatView(actor, input)
+    return this.prefixes.decorate(actor, view.instanceId, [view])[0]!
+  }
   readonly sendChat = this.chats.sendChat.bind(this.chats)
 
   readonly quickProviderNote = this.quick.providerNote
-  readonly quickAsk = this.quick.ask.bind(this.quick)
-  readonly quickStatus = this.quick.status.bind(this.quick)
-  readonly quickList = this.quick.list.bind(this.quick)
+  async quickAsk(...args: Parameters<typeof this.quick.ask>) {
+    const result = await this.quick.ask(...args)
+    return result.status === 'assigned'
+      ? this.prefixes.decorate(args[0], args[1].instanceId, [result])[0]!
+      : result
+  }
+  async quickStatus(actor: AgentActor, input: AgentsQuickRpc['agents.quick.status'][0]) {
+    const result = await this.quick.status(actor, input)
+    return result.status === 'source'
+      ? { ...result, view: this.prefixes.decorate(actor, input.instanceId, [result.view])[0]! }
+      : result
+  }
+  quickList(actor: AgentActor, input: AgentsQuickRpc['agents.quick.list'][0]) {
+    const page = this.quick.list(actor, input)
+    return { ...page, items: this.prefixes.decorate(actor, input.instanceId, page.items) }
+  }
 
   readonly listIssues = this.issues.listIssues.bind(this.issues)
   readonly getIssue = this.issues.getIssue.bind(this.issues)

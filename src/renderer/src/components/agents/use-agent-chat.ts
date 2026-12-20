@@ -12,6 +12,7 @@ export type AgentChatHeader = Pick<
   | 'instanceId'
   | 'instanceName'
   | 'name'
+  | 'homeDisplay'
   | 'floorId'
   | 'retiredInto'
   | 'role'
@@ -106,6 +107,7 @@ export function useAgentChat(
               instanceId: view.instanceId,
               instanceName: view.instanceName,
               name: view.name,
+              homeDisplay: view.homeDisplay,
               floorId: view.floorId,
               retiredInto: view.retiredInto,
               role: view.role,

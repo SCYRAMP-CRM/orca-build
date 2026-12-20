@@ -2,6 +2,9 @@
 // Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
 // Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
+import { createContext, useCallback, useContext, useState } from 'react'
+import { RenameHomeDialog } from '../agents/HomeChatName'
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import {
   ArrowUpRight,
   Ellipsis,
@@ -10,6 +13,7 @@ import {
   LogOut,
   PlusIcon,
   SearchIcon,
+  Pencil,
   Trash2
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,6 +49,8 @@ import {
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import type { Bot } from '../../../../shared/bot-types'
 import { botChatOffersDelete, type BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+
+const RenameHome = createContext<(() => void) | null>(null)
 
 type MenuKind = 'dropdown' | 'context'
 
@@ -164,6 +170,7 @@ function BotChatMenuItems({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const rename = useContext(RenameHome)
   const deleteChat = useDeleteOrcaChat()
   const hostReason = useOrcaChatDeleteHostReason(bot.hostId)
   const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
@@ -189,6 +196,12 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      {rename ? (
+        <Item onSelect={rename}>
+          <Pencil className="size-3.5" />
+          {t('agents.homePrefix.rename', 'Rename Home Chat')}
+        </Item>
+      ) : null}
       {canAdd ? <BotAddChatItem bot={bot} floorId={floorId} kind={kind} /> : null}
       {canAdd ? (
         <Item onSelect={() => merge('originals')}>
@@ -276,16 +289,38 @@ export function BotChatContextMenu({
   onOpen: () => void
   children: React.ReactElement
 }): React.JSX.Element {
+  const [renaming, setRenaming] = useState(false)
+  const rename = useCallback(() => setRenaming(true), [])
   if (!botChatHasMenu(chat)) {
     return children
   }
+  const home = chat.homeDisplay
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent className={chat.agentChat ? 'w-60' : 'w-44'}>
-        <BotChatMenuItems bot={bot} chat={chat} kind="context" onOpen={onOpen} />
-      </ContextMenuContent>
-    </ContextMenu>
+    <RenameHome.Provider value={home ? rename : null}>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+        <ContextMenuContent
+          data-home-prefix-menu={home ? '' : undefined}
+          className={chat.agentChat ? 'w-60' : 'w-44'}
+        >
+          <BotChatMenuItems bot={bot} chat={chat} kind="context" onOpen={onOpen} />
+        </ContextMenuContent>
+      </ContextMenu>
+      {renaming && home ? (
+        <RenameHomeDialog
+          home={home}
+          onClose={() => setRenaming(false)}
+          onSave={async (prefix) => {
+            await callBotRpc(bot, 'agents.chat.setHomePrefix', {
+              instanceId: bot.id,
+              chatId: chat.chatId,
+              prefix
+            })
+            emitBotsChangedWindowEvent(bot.hostId, { botIds: [bot.id], kinds: ['chats'] })
+          }}
+        />
+      ) : null}
+    </RenameHome.Provider>
   )
 }
 
@@ -302,6 +337,7 @@ export function BotChatMoreButton({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const home = chat.homeDisplay
   if (!botChatHasMenu(chat)) {
     return null
   }
@@ -320,12 +356,14 @@ export function BotChatMoreButton({
             variant="ghost-on-accent"
             size="icon-xs"
             aria-label={
-              chat.agentChat
+              chat.agentChat || home
                 ? t('bots.merge.chatActions', 'Chat actions for {{name}}', {
-                    name:
-                      chat.agentChat.role === 'home' && chat.agentChat.main
+                    name: homeDisplayName(
+                      home,
+                      !chat.agentChat || (chat.agentChat.role === 'home' && chat.agentChat.main)
                         ? t('bots.merge.mainHome', 'Home 1')
                         : chat.agentChat.name
+                    )
                   })
                 : t('bots.chats.actions', 'Chat actions')
             }
@@ -340,6 +378,7 @@ export function BotChatMoreButton({
       </span>
       {/* React bubbles portal events to the row, which would open the chat on a menu pick. */}
       <DropdownMenuContent
+        data-home-prefix-menu={home ? '' : undefined}
         align="end"
         className={chat.agentChat ? 'w-60' : 'w-44'}
         onClick={(event) => event.stopPropagation()}

@@ -34127,6 +34127,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "重命名 Home 聊天",
+      "hint": "只有你能看到此前缀。留空即可恢复原名。",
+      "label": "Home {{number}} 的前缀",
+      "invalid": "请输入一行可见文本，最多 {{limit}} 个字符。",
+      "failed": "无法保存前缀。请检查连接和访问权限。",
+      "cancel": "取消",
+      "save": "保存"
+    },
     "chat": {
       "floorChip": "楼层聊天"
     },

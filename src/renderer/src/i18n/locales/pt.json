@@ -34708,6 +34708,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "Renomear conversa Home",
+      "hint": "Só você vê este prefixo. Deixe em branco para restaurar o nome original.",
+      "label": "Prefixo de Home {{number}}",
+      "invalid": "Use uma linha de texto visível com até {{limit}} caracteres.",
+      "failed": "Não foi possível salvar o prefixo. Verifique sua conexão e suas permissões.",
+      "cancel": "Cancelar",
+      "save": "Salvar"
+    },
     "chat": {
       "floorChip": "Chat do Floor"
     },

@@ -1,3 +1,4 @@
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import { BotAddChatItem } from './BotChatRowMenu'
 import { FloorWorkersDialog } from './FloorWorkersDialog'
 import type { FloorWorkerGroup } from './use-floor-worker-groups'
@@ -36,6 +37,9 @@ export function singleRowView(chatView: View): View {
 }
 
 export function sidebarChatTitle(t: Translate, chat: BotChatTreeChat): string {
+  if (chat.homeDisplay?.prefix) {
+    return homeDisplayName(chat.homeDisplay, chat.title)
+  }
   const source = chat.agentChat
   if (source?.role === 'lead') {
     if (source.main) {

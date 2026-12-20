@@ -148,7 +148,7 @@ function Reviewed({
             {preview.before} → {preview.after}
           </strong>
         </div>
-        <div className="text-sm">
+        <div className="text-sm [overflow-wrap:anywhere]">
           <span className="text-muted-foreground">{t('agents.merge.into', 'Merge into')}</span>{' '}
           <strong>{destination}</strong>
         </div>

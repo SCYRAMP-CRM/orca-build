@@ -1,4 +1,6 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
+import { homeDisplayName } from '../../../../shared/agents/home-prefix'
+import { HomeChatName } from '../agents/HomeChatName'
 import { Fragment, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
@@ -230,7 +232,10 @@ export function BotChatTreeGroup({
       ? CONNECTOR_SOURCE_NAMES[chat.origin]
       : null
   // A side chat has no title until its first turn.
-  const title = chat.title || t('bots.chats.untitled', 'New chat')
+  const title = homeDisplayName(
+    chat.homeDisplay,
+    chat.title || t('bots.chats.untitled', 'New chat')
+  )
   const chatName = [source, title].filter(Boolean).join(' · ')
   const label = useBotChatLabel(chat, title)
   const toggleFold = (): void => {
@@ -318,7 +323,7 @@ export function BotChatTreeGroup({
                   chat.unread && 'font-semibold'
                 )}
               >
-                {title}
+                <HomeChatName home={chat.homeDisplay} fallback={title} />
               </span>
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">

@@ -34124,6 +34124,15 @@
     }
   },
   "agents": {
+    "homePrefix": {
+      "rename": "Home-Chat umbenennen",
+      "hint": "Nur du siehst diesen Zusatz. Lass das Feld leer, um den ursprünglichen Namen wiederherzustellen.",
+      "label": "Zusatz für Home {{number}}",
+      "invalid": "Gib eine Zeile sichtbaren Text mit bis zu {{limit}} Zeichen ein.",
+      "failed": "Der Zusatz konnte nicht gespeichert werden. Prüfe deine Verbindung und Zugriffsrechte.",
+      "cancel": "Abbrechen",
+      "save": "Speichern"
+    },
     "chat": {
       "floorChip": "Floor-Chat"
     },
