@@ -123,18 +123,14 @@ function loadWindowsProcessTree(): WindowsProcessTreeModule | null {
   }
   // The orcad builder verifies and ships this slot's reader. Its surrounding
   // checkout can have an older, loadable npm binary without creation times.
-  if (process.env.ORCA_ORCAD_SLOT_BUNDLE === '1') {
-    return loadStagedProcessTree()
+  if (process.env.ORCA_ORCAD_SLOT_BUNDLE !== '1') {
+    try {
+      cachedModule = requireNative('@vscode/windows-process-tree') as WindowsProcessTreeModule
+      return cachedModule
+    } catch {
+      // Unbundled relays without the desktop package can still use a staged reader.
+    }
   }
-  try {
-    cachedModule = requireNative('@vscode/windows-process-tree') as WindowsProcessTreeModule
-    return cachedModule
-  } catch {
-    return loadStagedProcessTree()
-  }
-}
-
-function loadStagedProcessTree(): WindowsProcessTreeModule | null {
   try {
     const addon = requireNative(RELAY_ADDON_FILENAME) as WindowsProcessTreeAddon
     // Reject unusable shapes so an invalid addon can fall back to CIM.
