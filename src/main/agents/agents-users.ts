@@ -246,8 +246,9 @@ export class AgentsUsers {
 
   private current(actor: AgentActor): AgentActor | null {
     const lease = actor.ownerSession
-    if (!lease)
+    if (!lease) {
       return actor.deviceId ? this.actorOfDevice(actor.deviceId) : this.actorOf(actor.userId)
+    }
     if (
       !actor.deviceId ||
       actor.deviceId !== lease.deviceId ||
@@ -259,8 +260,9 @@ export class AgentsUsers {
       !Number.isSafeInteger(lease.deadline) ||
       Date.now() >= lease.deadline ||
       this.repo.db.prepare("SELECT count(*) n FROM agents_user WHERE role='owner'").get()?.n !== 1
-    )
+    ) {
       return null
+    }
     const role = this.deviceRole(actor.deviceId)
     return role === null
       ? this.ownerActor()

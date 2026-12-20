@@ -8,7 +8,7 @@ import { AgentsError } from './agents-error'
 
 // Only a trusted, co-resident host adapter can install this on its own server. This is
 // deliberately absent on standalone Build. No request value, header or RPC installs one.
-export type OwnerVerifier = (request: IncomingMessage) =>
+type SessionCheck =
   | ((runtimeId: string) => Promise<{
       runtimeId: string
       ownerId: string
@@ -18,13 +18,18 @@ export type OwnerVerifier = (request: IncomingMessage) =>
     } | null>)
   | null
 
+// Only a server-selected, explicitly out-of-scope socket may retain stock admission.
+export type OwnerVerifier = (request: IncomingMessage) => SessionCheck | 'not-participating'
+
 const servers = new WeakMap<object, OwnerVerifier>()
 const sockets = new WeakMap<
   WebSocket,
-  { check: ReturnType<OwnerVerifier>; id?: string; revision?: number; fingerprint?: string }
+  { check: SessionCheck; id?: string; revision?: number; fingerprint?: string }
 >()
 export function installAgentsOwnerVerifier(server: object, verify: OwnerVerifier): void {
-  if (servers.has(server)) throw new Error('An owner verifier is already installed.')
+  if (servers.has(server)) {
+    throw new Error('An owner verifier is already installed.')
+  }
   servers.set(server, verify)
 }
 
@@ -34,11 +39,18 @@ export function captureAgentsUpgrade(
   request: IncomingMessage
 ): void {
   const verify = servers.get(server)
-  if (!verify) return
-  const entry: { check: ReturnType<OwnerVerifier> } = { check: null }
+  if (!verify) {
+    return
+  }
+  const entry: { check: SessionCheck } = { check: null }
   sockets.set(ws, entry)
   try {
-    entry.check = verify(request)
+    const candidate = verify(request)
+    if (candidate === 'not-participating') {
+      sockets.delete(ws)
+      return
+    }
+    entry.check = candidate
   } catch {
     ws.close(1011)
   }
@@ -49,7 +61,7 @@ type SessionCall = {
   socket: WebSocket
   connectionId: string
   deviceId: string
-  check: ReturnType<OwnerVerifier>
+  check: SessionCheck
   operation: string
   release?: () => void
   instanceId: string | null
@@ -74,7 +86,9 @@ export function withAgentsOwnerSession<T>(
 ): Promise<T> {
   const entry = ws && sockets.get(ws)
   const operation = operations.get(request.method)
-  if (!ws || !entry || !operation || principal.scope !== 'runtime') return run()
+  if (!ws || !entry || !operation || principal.scope !== 'runtime') {
+    return run()
+  }
   const { deviceId, credentialRevision, callerFingerprint } = principal
   if (!entry.id) {
     entry.id = deviceId
@@ -120,7 +134,9 @@ export async function verifiedSessionActor(
   role: string | null
 ): Promise<AgentActor | null> {
   const call = calls.getStore()
-  if (!call) return null
+  if (!call) {
+    return null
+  }
   const deviceId = context.pairedDeviceId
   const scope = context.callerScope
   if (
