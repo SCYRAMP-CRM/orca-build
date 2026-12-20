@@ -1,4 +1,4 @@
-import { registerBotSatelliteWorkspace } from '../../shared/bots/bot-homes'
+import { AgentsParallelChats } from './agents-parallel-chats'
 import type {
   AgentChatInstance,
   AgentsChatRpc,
@@ -12,19 +12,23 @@ import { limitOf, offsetOf, cursorOf } from './agents-values'
 import type { AgentsRepository } from './agents-repository'
 import type { AgentsUsers } from './agents-users'
 import type { AgentsAccess } from './agents-access'
-import type { AgentsLegacy } from './agents-legacy'
 import type { AgentsFloorLinks } from './agents-floor-links'
 import type { AgentsFloorChats } from './agents-floor-chats'
 
 export class AgentsChats {
+  readonly parallel: AgentsParallelChats
+
   constructor(
     private readonly repo: AgentsRepository,
     private readonly users: AgentsUsers,
     private readonly access: AgentsAccess,
-    private readonly legacy: AgentsLegacy,
     private readonly floors: AgentsFloorLinks,
     private readonly floorChats: AgentsFloorChats
-  ) {}
+  ) {
+    this.parallel = new AgentsParallelChats(repo, users, access, (actor, id) =>
+      this.authorizeChat(actor, id)
+    )
+  }
 
   private authorizeChat(actor: AgentActor, chatId: string, history = false): AgentChatInstance {
     const chat = this.repo.chats.find(chatId)
@@ -58,11 +62,7 @@ export class AgentsChats {
     if ((role === 'home') !== !floorId) {
       throw new AgentsError('invalid_argument', 'Only leads and workers take a Floor.')
     }
-    if (
-      !this.repo.db.prepare('SELECT 1 FROM agents_instance WHERE bot_id = ?').get(input.instanceId)
-    ) {
-      this.legacy.catchUp()
-    }
+    // A chat action cannot register this or any other bot. Registration is a separate owner review.
     const bot = this.access.chatBot(actor, input.instanceId, floorId)
     // Earlier legacy mappings wrote only a link. Give it the same stable main chat before a second lead.
     if (floorId && !this.floors.chatRow(bot.id, floorId)) {
@@ -170,64 +170,10 @@ export class AgentsChats {
       })
       return this.authorizeChat(actor, input.chatId)
     }
-    const { instanceId, floorId, chatId } = chat
     if (chat.leadChatId && !this.authorizeChat(actor, chat.leadChatId).persisted) {
       await this.openChat(actor, { chatId: chat.leadChatId })
     }
-    const prior = this.repo.chatLocks.get(chatId)
-    const run = (async () => {
-      await prior?.catch(() => undefined)
-      const bot = this.access.chatBot(actor, instanceId, floorId)
-      await this.repo.exec.ensureInForce(instanceId)
-      const latest = this.authorizeChat(actor, chatId)
-      let workspaceKey = latest.workspaceId
-      const stored = this.repo.ports.chats.locationOf(chatId)
-      if (stored && stored !== workspaceKey) {
-        throw new AgentsError('unavailable', 'This chat belongs to a different workspace.')
-      }
-      const floorName = floorId ? this.users.floorFor(floorId, actor)!.name : null
-      const title = floorName ? `${floorName} · ${latest.name}` : latest.name
-      if (!workspaceKey) {
-        const made = await this.repo.ports.workspaces.ensureFloorWorkspace({
-          bot,
-          floorId,
-          floorName: title
-        })
-        this.repo.db
-          .prepare(
-            'UPDATE agents_parallel_chat SET folder_workspace_id = ? WHERE chat_id = ? AND folder_workspace_id IS NULL'
-          )
-          .run(made.folderWorkspaceId, chatId)
-        workspaceKey = this.authorizeChat(actor, chatId).workspaceId!
-      }
-      registerBotSatelliteWorkspace(instanceId, workspaceKey)
-      if (stored && latest.persisted) {
-        return
-      }
-      const done = await this.repo.ports.chats.ensureFloorChat({
-        bot,
-        floorId,
-        floorName: title,
-        chatId,
-        actor,
-        workspaceKey
-      })
-      if (!done.persisted) {
-        throw new AgentsError('unavailable', 'This chat could not be opened.')
-      }
-      this.repo.db
-        .prepare('UPDATE agents_parallel_chat SET persisted = 1 WHERE chat_id = ?')
-        .run(chatId)
-    })()
-    this.repo.chatLocks.set(chatId, run)
-    try {
-      await run
-    } finally {
-      if (this.repo.chatLocks.get(chatId) === run) {
-        this.repo.chatLocks.delete(chatId)
-      }
-    }
-    return this.authorizeChat(actor, input.chatId)
+    return this.parallel.openReserved(actor, chat)
   }
 
   async chatView(

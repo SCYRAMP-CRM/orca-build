@@ -19,10 +19,11 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 export async function openBotChatTabIn(
   bot: BotOnHost,
   sessionId: string,
-  folderWorkspaceId: string
+  folderWorkspaceId: string,
+  retryOpen?: () => Promise<boolean>
 ): Promise<boolean> {
   const intent = watchChatOpenIntent()
-  const retry = (): Promise<boolean> => openBotChatTabIn(bot, sessionId, folderWorkspaceId)
+  const retry = retryOpen ?? (() => openBotChatTabIn(bot, sessionId, folderWorkspaceId))
   const admit = () =>
     activateAndRevealFolderWorkspaceWithOutcome(folderWorkspaceId, {
       executionHostId: bot.hostId,

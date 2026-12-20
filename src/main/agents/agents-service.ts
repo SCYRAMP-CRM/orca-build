@@ -95,6 +95,7 @@ export class AgentsService extends AgentsServiceParts {
     const page = this.chats.listChats(actor, input)
     return { ...page, items: this.prefixes.decorate(actor, input.instanceId, page.items) }
   }
+  readonly addHome = this.chats.parallel.addHome.bind(this.chats.parallel)
   readonly createChat = this.chats.createChat.bind(this.chats)
   readonly openChat = this.chats.openChat.bind(this.chats)
   async chatView(actor: AgentActor, input: AgentsChatRpc['agents.chat.read'][0]) {

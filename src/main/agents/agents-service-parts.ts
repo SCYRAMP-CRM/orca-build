@@ -54,14 +54,7 @@ export abstract class AgentsServiceParts {
     this.floors = new AgentsFloorLinks(this.repo, this.users, this.access, this.instances)
     this.floorChats = new AgentsFloorChats(this.repo, this.users, this.access, this.floors)
     this.scope = new AgentsChatScopeReader(this.repo, this.users)
-    this.chats = new AgentsChats(
-      this.repo,
-      this.users,
-      this.access,
-      this.legacy,
-      this.floors,
-      this.floorChats
-    )
+    this.chats = new AgentsChats(this.repo, this.users, this.access, this.floors, this.floorChats)
     this.quick = new AgentsQuick(this.repo, this.access, this.chats, this.legacy, this.users)
     this.issues = new AgentsIssues(this.repo, this.users, this.access, this.legacy)
     this.issueChanges = new AgentsIssueChanges(

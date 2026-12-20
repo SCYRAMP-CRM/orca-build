@@ -112,6 +112,18 @@ export type AgentsChatRpc = {
     ChatGroup & { role?: AgentChatScope['role']; limit?: number; cursor?: string },
     AgentPage<AgentChatInstance>
   ]
+  /** The expected fields only fence stale navigation. The server resolves the actor. */
+  'agents.chat.addHome': [
+    AgentRequestKey & {
+      instanceId: string
+      expectedUserId: string
+      expectedOrganizationId: string
+      primaryChatId: string
+      primaryFolderId: string
+      engine: string
+    },
+    AgentChatInstance
+  ]
   /** Reserve the chat only. First open or send creates its own workspace and session. */
   'agents.chat.create': [
     ChatGroup & {

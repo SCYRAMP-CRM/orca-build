@@ -23,6 +23,7 @@ import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { newRequestKey } from '../agents/agents-model'
 import type { AgentChatInstance } from '../../../../shared/agents/agents-contract'
 import { folderIdOfSelector } from '../../../../shared/workspace/identity/workspace-scope'
+import { addNumberedHome } from './bot-add-numbered-home'
 import { openBotChatTabIn } from './bot-floor-chat-open'
 import { mergeableBotChat, openBotChatMerge } from './bot-chat-merge'
 import { Button } from '@/components/ui/button'
@@ -55,23 +56,14 @@ const RenameHome = createContext<(() => void) | null>(null)
 
 type MenuKind = 'dropdown' | 'context'
 
-async function openParallelChat(
-  bot: Bot,
-  floorId: string | undefined,
-  requestKey: string
-): Promise<void> {
+async function openParallelChat(bot: Bot, floorId: string, requestKey: string): Promise<void> {
   const row = await callBotRpc<AgentChatInstance>(bot, 'agents.chat.create', {
     instanceId: bot.id,
-    role: floorId ? 'lead' : 'home',
+    role: 'lead',
     floorId,
     requestKey
   })
-  if (
-    row.instanceId !== bot.id ||
-    row.role !== (floorId ? 'lead' : 'home') ||
-    row.floorId !== floorId ||
-    row.main
-  ) {
+  if (row.instanceId !== bot.id || row.role !== 'lead' || row.floorId !== floorId || row.main) {
     throw new Error(
       translate('agents.parallel.noWorkspace', 'This chat has no matching workspace.')
     )
@@ -100,11 +92,7 @@ async function openParallelChat(
 // if the server saved the chat before its tab opened.
 const pending = new Set<string>()
 
-async function addParallel(
-  bot: Bot,
-  floorId: string | undefined,
-  requestKey: string
-): Promise<void> {
+async function addParallel(bot: Bot, floorId: string, requestKey: string): Promise<void> {
   const scope = JSON.stringify([bot.hostId, bot.id, floorId])
   if (pending.has(scope)) {
     return
@@ -150,7 +138,11 @@ export function BotAddChatItem({
     <Item
       onSelect={() => {
         onAdd?.()
-        void addParallel(bot, floorId, newRequestKey())
+        if (floorId) {
+          void addParallel(bot, floorId, newRequestKey())
+        } else {
+          void addNumberedHome(bot)
+        }
       }}
     >
       <PlusIcon className="size-3.5" />

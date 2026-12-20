@@ -147,8 +147,11 @@ export function runtimeAgentsPorts(runtime: OrcaRuntimeService): AgentsPorts {
           return { persisted: true }
         }
         const full = runtime.bots.list().find((entry) => entry.id === bot.id)
-        if (!full) {
-          throw new Error('bot_not_found')
+        if (!full || full.agent !== bot.agent) {
+          throw new AgentsError(
+            'unavailable',
+            'The bot or its engine changed before the chat opened.'
+          )
         }
         // At rest: the chat is stored and named, and no provider session starts until someone writes in it.
         await startBotSession(runtime, full, {
@@ -158,7 +161,11 @@ export function runtimeAgentsPorts(runtime: OrcaRuntimeService): AgentsPorts {
           // Its own Floor-scoped workspace: never the Home, so the Home Chat's tab and this chat's tab never meet.
           workspaceSelector: `id:${workspaceKey}`
         })
-        return { persisted: Boolean(readAgentSessionRecordStore()?.getRecord(chatId)) }
+        const created = readAgentSessionRecordStore()?.getRecord(chatId)
+        return {
+          persisted:
+            created?.provider === bot.agent && created.location.workspaceId === workspaceKey
+        }
       }
     },
     workspaces: {

@@ -153,6 +153,7 @@ import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-setting
 import {
   AgentsCapabilityGrantsParams,
   AgentsCapabilityPutParams,
+  AgentsChatAddHomeParams,
   AgentsChatCreateParams,
   AgentsChatListParams,
   AgentsChatMergeParams,
@@ -1447,6 +1448,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agents.access.get': null,
   'agents.capabilities.list': null,
   'agents.capabilities.put': AgentsCapabilityPutParams,
+  'agents.chat.addHome': AgentsChatAddHomeParams,
   'agents.chat.create': AgentsChatCreateParams,
   'agents.chat.list': AgentsChatListParams,
   'agents.chat.merge': AgentsChatMergeParams,

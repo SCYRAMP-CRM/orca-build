@@ -715,6 +715,7 @@
     "agents.access.get",
     "agents.capabilities.list",
     "agents.capabilities.put",
+    "agents.chat.addHome",
     "agents.chat.create",
     "agents.chat.list",
     "agents.chat.merge",

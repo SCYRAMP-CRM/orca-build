@@ -34417,6 +34417,14 @@
     "arrowUp": "Arrow up"
   },
   "agents": {
+    "addHome": {
+      "unbound": "This device is not linked to an Agents account.",
+      "denied": "Adding a Home requires current Agents owner access.",
+      "registration": "Check the bot registration in Agents before adding a Home.",
+      "upgrade": "This host needs an update to add a Home safely.",
+      "retry": "Could not finish opening the new Home. Retry to resume this request.",
+      "primary": "Open the main Home before adding another."
+    },
     "chat": {
       "denied": "You can no longer open this chat.",
       "deniedHint": "Ask the owner if you should still have access.",

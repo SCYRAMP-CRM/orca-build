@@ -36,6 +36,7 @@ export const AGENT_OPERATIONS = [
   'homeDisplays',
   'setHomePrefix',
   'listChats',
+  'addHome',
   'createChat',
   'openChat',
   'chatView',

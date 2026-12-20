@@ -1,3 +1,4 @@
+import { AGENTS_CHAT_METHODS } from './agents-chat-methods'
 import { defineMethod } from '../../core'
 import { AGENTS_QUICK_METHODS } from './agents-quick-methods'
 import { AGENTS_CONTEXT_METHODS } from './agents-context-methods'
@@ -13,9 +14,6 @@ import {
   rememberDeviceAccess
 } from '../../../../agents/agents-device-access-cache'
 import {
-  AgentsChatCreateParams,
-  AgentsChatListParams,
-  AgentsChatOpenParams,
   AgentsChatReadParams,
   AgentsChatSendParams,
   AgentsChatSetHomePrefixParams,
@@ -216,24 +214,7 @@ export const AGENTS_METHODS = [
         return result
       })
   }),
-  defineMethod({
-    ...base,
-    name: 'agents.chat.list',
-    params: AgentsChatListParams,
-    handler: (p, c) => run(c, (s, a) => s.listChats(a, p))
-  }),
-  defineMethod({
-    ...base,
-    name: 'agents.chat.create',
-    params: AgentsChatCreateParams,
-    handler: (p, c) => run(c, (s, a) => s.createChat(a, p))
-  }),
-  defineMethod({
-    ...base,
-    name: 'agents.chat.open',
-    params: AgentsChatOpenParams,
-    handler: (p, c) => run(c, (s, a) => s.openChat(a, p))
-  }),
+  ...AGENTS_CHAT_METHODS,
   ...AGENTS_MERGE_METHODS,
   defineMethod({
     ...base,

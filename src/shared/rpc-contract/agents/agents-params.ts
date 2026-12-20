@@ -168,6 +168,19 @@ export const AgentsChatSetHomePrefixParams = lazyZodSchema(() =>
 export const AgentsChatListParams = lazyZodSchema(() =>
   z.object({ instanceId: Id, ...floorFields(), role: ChatRole.optional(), ...pageFields() })
 )
+export const AgentsChatAddHomeParams = lazyZodSchema(() =>
+  z
+    .object({
+      instanceId: Id,
+      expectedUserId: Id,
+      expectedOrganizationId: Id,
+      primaryChatId: Id,
+      primaryFolderId: Id,
+      engine: Id,
+      requestKey: RequestKey
+    })
+    .strict()
+)
 export const AgentsChatCreateParams = lazyZodSchema(() =>
   z.object({
     instanceId: Id,
