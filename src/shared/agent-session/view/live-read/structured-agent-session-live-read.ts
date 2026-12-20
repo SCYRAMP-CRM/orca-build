@@ -17,6 +17,7 @@ import {
 } from '../../failures/structured-agent-session-read-refusal'
 import type { AgentSessionRefusalReference } from '../../failures/agent-session-wire-refusals'
 import { readAgentSessionErrorRefusal } from '../../failures/agent-session-write-failure'
+import { agentReadAccess } from '../../../agents/agents-access-refresh'
 import { createAgentSessionCurrentRequestsReader } from '../../requests/agent-session-current-requests-reader'
 import type {
   AgentSessionCurrentRequestsPiece,
@@ -39,6 +40,8 @@ export function startStructuredAgentSessionLiveRead(args: {
   getCursor: () => AgentJournalCursor | null
   /** Mark retained content stale until reconnect delivers. */
   onContactLost: () => void
+  /** Drop the previous viewer's transcript before waiting for an authorized snapshot. */
+  onAccessInvalidated?: () => void
   onHistoryReadInvalidated: () => void
   hydrate?: (shouldStop: () => boolean) => Promise<void>
   sessionId: string
@@ -98,15 +101,25 @@ export function startStructuredAgentSessionLiveRead(args: {
   const clearUnattachedReadGrace = (): null => (unattachedSince = null)
   /** Older hosts can transiently refuse reads during attach/close. Reconnect through the grace window;
    * report persistent refusal afterwards instead of leaving an endless spinner. */
-  const applyReadFailure = (error: unknown): void => {
+  const applyReadFailure = (error: unknown, denied = false): void => {
     const refusal = readAgentSessionErrorRefusal(error)
-    failedFinally = isFinalAgentSessionReadRefusal(refusal)
+    failedFinally = denied || isFinalAgentSessionReadRefusal(refusal)
     args.applyError(agentSessionReadFailureText(error), ...(refusal ? [refusal] : []))
   }
   const reportReadFailure = (error: unknown): void => {
-    if (!isUnattachedAgentSessionReadRefusal(error)) {
+    const access = agentReadAccess(error)
+    if (access === 'denied' || (access === 'refreshing' && !connected)) {
+      coalescer.flush()
+      if (access === 'denied') {
+        openGeneration += 1
+        unsubscribe()
+        unsubscribe = (): void => {}
+      }
+      args.onAccessInvalidated?.()
+    }
+    if (access !== 'refreshing' && !isUnattachedAgentSessionReadRefusal(error)) {
       clearUnattachedReadGrace()
-      applyReadFailure(error)
+      applyReadFailure(error, access === 'denied')
       return
     }
     const now = Date.now()

@@ -22,14 +22,13 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 /** Work changes come in bursts, so reads start at most this often. */
 const CHAT_TREE_MIN_READ_GAP_MS = 1000
 
-// One read per bot for the panel and the sidebar alike; kept, so unfolding a bot again shows its chats at once.
+// Share a read across mounted views. A new viewer must never inherit the prior viewer's Home names.
 const chatTreeRead = createBotHostRead<BotChatTreeRead>(
   'bots.chatTree',
   (result: BotChatTreeRead) => result,
   'Failed to read bot chats:',
   BOT_WORK_KINDS,
-  CHAT_TREE_MIN_READ_GAP_MS,
-  true
+  CHAT_TREE_MIN_READ_GAP_MS
 )
 
 // A rapid reopen should edit the saved prefix even while ordinary change notices are throttled.

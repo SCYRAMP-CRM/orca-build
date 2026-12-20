@@ -223,17 +223,7 @@ function BotSidebarList({
   const t = useTranslate()
   const chatTree = useBotOwnChatTree(bot)
   const entryKey = botSidebarEntryKey(bot)
-  // Opening the phone drawer during a host refresh can fail its first read. Retry
-  // once per mount without requiring a close and reopen or replaying a write.
-  const retried = React.useRef<string | null>(null)
   const { state, retry } = chatTree
-  useEffect(() => {
-    if (state !== 'failed' || retried.current === entryKey) {
-      return
-    }
-    retried.current = entryKey
-    retry()
-  }, [state, retry, entryKey])
   useEffect(() => {
     if (chatTree.state === 'ready') {
       setBotSidebarChildren(entryKey, { chats: chatTree.chats.length > 0 })
@@ -250,7 +240,18 @@ function BotSidebarList({
   // Once the host answers (or can't), the rows a reveal waits for are as listed as they will get.
   useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
   if (chatTree.state === 'loading') {
-    return null
+    return (
+      <span role="status" className="px-5 py-1 text-xs text-muted-foreground">
+        {t('bots.chats.loading', 'Loading chats…')}
+      </span>
+    )
+  }
+  if (state === 'failed') {
+    return (
+      <Button type="button" size="sm" variant="ghost" onClick={retry}>
+        {t('bots.chats.reload', 'Reload chats')}
+      </Button>
+    )
   }
   if (chatTree.chats.length > 0) {
     return (
@@ -270,11 +271,7 @@ function BotSidebarList({
     )
   }
   if (workspaces.length === 0) {
-    return state === 'failed' ? (
-      <Button type="button" size="sm" variant="ghost" onClick={retry}>
-        {t('bots.chats.reload', 'Reload chats')}
-      </Button>
-    ) : null
+    return null
   }
   const capped = capBotWorkspaceLines(workspaces, activeLine)
   const shown = showAllWorkspaces ? workspaces : capped.visible

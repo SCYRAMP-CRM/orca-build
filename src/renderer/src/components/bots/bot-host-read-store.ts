@@ -5,7 +5,8 @@ import { reuseEqualJson } from '../../../../shared/reuse-equal-json'
 import type { BotChangeKind, BotChangeScope } from '../../../../shared/bots/bot-change-scope'
 import { BotReadMoreFailed } from '../../../../shared/bots/bot-read-more-failed'
 import { addBotReadAsk, botReadLoadAsk, type BotHostReadOptions } from './bot-host-read-asks'
-import { callBotRpcWithAuthority, type BotReadAuthority } from './bot-read-authority'
+import type { BotReadAuthority } from './bot-read-authority'
+import { readBotEntry } from './bot-chat-tree-access'
 import {
   BOT_READ_SETTLE_MS,
   finishBotSettledWaiter,
@@ -75,8 +76,6 @@ export function createBotHostRead<T>(
 ): BotHostRead<T> {
   const entries = new Map<string, BotReadEntry<T>>()
   const pendingListeners = new Set<() => void>()
-  const readDefault = (bot: BotRef): Promise<{ result: never; authority: BotReadAuthority }> =>
-    callBotRpcWithAuthority<never>(bot, method, { botId: bot.id })
   // One value per bot, replaced by each read that lands.
   const lastValues = new Map<string, T>()
 
@@ -175,9 +174,9 @@ export function createBotHostRead<T>(
     try {
       const value = options
         ? await options.load(entry.bot, previous, ask, show, live, () => entry.again)
-        : await readDefault(entry.bot).then(({ result, authority }) =>
+        : await readBotEntry(method, entry, live).then(({ result, authority }) =>
             // A reply no one shows any more is not compared.
-            live() ? reuseEqualJson(previous, pick(result, authority)) : previous
+            live() ? reuseEqualJson(entry.value, pick(result, authority)) : previous
           )
       if (live()) {
         const changed = land(value)

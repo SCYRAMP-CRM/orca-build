@@ -57,6 +57,98 @@ const advance = (ms: number): void => {
   vi.advanceTimersByTime(ms)
 }
 
+describe('chat tree access', () => {
+  const refreshing = {
+    code: 'unavailable',
+    response: { error: { code: 'unavailable', data: { reason: 'agents_access_refresh' } } }
+  }
+  const start = (target: Parameters<ReturnType<typeof makeRead>['subscribe']>[0] = bot) => {
+    const read = createBotHostRead<string>('bots.chatTree', (value: string) => value, 'chats', [
+      'chats'
+    ])
+    const close = read.subscribe(target, () => {})
+    read.request(target)
+    return { read, close }
+  }
+
+  it('drops a previous personal value immediately and accepts only the fresh answer', async () => {
+    const { read, close } = start()
+    await flush()
+    calls[0].resolve('first viewer')
+    await flush()
+    expect(read.snapshot(KEY)).toBe('first viewer')
+    read.request(bot)
+    await flush()
+    calls[1].reject(refreshing)
+    await flush()
+    expect(read.snapshot(KEY)).toBeNull()
+    expect(read.state(KEY)).toBe('loading')
+    advance(5000)
+    await flush()
+    calls[2].resolve('second viewer')
+    await flush()
+    expect(read.snapshot(KEY)).toBe('second viewer')
+    close()
+    expect(read.snapshot(KEY)).toBeNull()
+  })
+
+  it.each(['revoked', 'forbidden', 'unauthenticated', 'unavailable'])(
+    'surfaces %s without replay',
+    async (code) => {
+      const { read, close } = start()
+      await flush()
+      calls[0].reject({ code, message: 'Agents is refreshing its access information. Try again.' })
+      await flush()
+      advance(10000)
+      await flush()
+      expect(calls).toHaveLength(1)
+      expect(read.state(KEY)).toBe('failed')
+      close()
+    }
+  )
+
+  it('does not redirect a pending read across a new pairing', async () => {
+    replaceRuntimeEnvironmentRevisions([{ id: 'env-c', createdAt: 1, pairingRevision: 1 }])
+    const { read, close } = start({ hostId: 'runtime:env-c', id: 'b1' })
+    await flush()
+    calls[0].reject(refreshing)
+    await flush()
+    replaceRuntimeEnvironmentRevisions([{ id: 'env-c', createdAt: 1, pairingRevision: 2 }])
+    advance(5000)
+    await flush()
+    expect(calls).toHaveLength(1)
+    expect(read.snapshot('runtime:env-c\u0000b1')).toBeNull()
+    close()
+  })
+
+  it('clears already displayed private rows when the viewer loses access', async () => {
+    const { read, close } = start()
+    await flush()
+    calls[0].resolve('personal prefix')
+    await flush()
+    read.request(bot)
+    await flush()
+    calls[1].reject({ code: 'revoked' })
+    await flush()
+    expect(read.snapshot(KEY)).toBeNull()
+    expect(read.state(KEY)).toBe('failed')
+    close()
+  })
+
+  it('gives up on a persistent refresh', async () => {
+    const { read, close } = start()
+    await flush()
+    for (let n = 0; n < 10 && calls[n]; n++) {
+      calls[n].reject(refreshing)
+      await flush()
+      advance(5000)
+      await flush()
+    }
+    expect(read.state(KEY)).toBe('failed')
+    close()
+  })
+})
+
 describe('requestSettled', () => {
   it('publishes false as a settled success and keeps a real failure uncertain', async () => {
     const read = createBotHostRead<boolean>(

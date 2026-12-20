@@ -1,4 +1,5 @@
 import { createReadOwnerTransport } from './structured-agent-session-read-owner-transport'
+import { EMPTY_STRUCTURED_AGENT_SESSION } from '../../../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { markDocumentHeldDrawn, withDocumentSavesOnly } from './document-viewer-visibility'
 import { STRUCTURED_AGENT_SESSION_CLIENT_COALESCE_MS } from '../../../../../../../shared/agent-session/view/live-read/structured-agent-session-coalescer'
@@ -134,6 +135,16 @@ export function createReadOwner(
     commandListeners,
     observePRLinks,
     commandCredit,
+    onAccessInvalidated: () => {
+      setSnapshot({
+        state: { ...EMPTY_STRUCTURED_AGENT_SESSION, status: 'loading' },
+        current: false,
+        initialHistoryAutoLoad: true,
+        loadingOlder: false,
+        olderHistoryGeneration: getWorkingSnapshot().olderHistoryGeneration + 1
+      })
+      releaseStaging(false)
+    },
     invalidateOlderPages
   })
   // Tool-step and prompt readers share the read but draw no reply text, so they take no live text.

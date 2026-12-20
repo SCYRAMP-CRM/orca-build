@@ -8,6 +8,7 @@ import {
 import type { AgentsPorts } from './agents-ports'
 import { AgentHostPorts } from './agents-host-ports'
 import { AgentsError } from './agents-error'
+import { AGENTS_ACCESS_REFRESH } from '../../shared/agents/agents-access-refresh'
 import { forgetDeviceAccess } from './agents-device-access-cache'
 import { runtimeReader, type AgentsRuntimeSnapshot } from './agents-runtime-snapshot'
 import {
@@ -97,10 +98,14 @@ export class AgentsWorkerClient {
   }
 
   current(history = false): ReturnType<typeof runtimeReader> {
-    if (!this.snapshot || this.stopped || (!history && this.invalidating.size)) {
+    if (!this.snapshot || this.stopped) {
+      throw new AgentsError('unavailable', 'Chat permissions are unavailable.')
+    }
+    if (!history && this.invalidating.size) {
       throw new AgentsError(
         'unavailable',
-        'Agents is refreshing its access information. Try again.'
+        'Agents is refreshing its access information. Try again.',
+        { reason: AGENTS_ACCESS_REFRESH }
       )
     }
     return this.snapshot

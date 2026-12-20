@@ -23,6 +23,7 @@ export function createReadOwnerTransport(
     commandListeners,
     observePRLinks,
     commandCredit,
+    onAccessInvalidated,
     invalidateOlderPages
   }: {
     getSnapshot: () => StructuredAgentSessionReadSnapshot
@@ -32,6 +33,7 @@ export function createReadOwnerTransport(
     commandListeners: ReadonlySet<() => void>
     observePRLinks: ReturnType<typeof createStructuredAgentSessionPRLinkObserver>
     commandCredit: ReturnType<typeof createReadOwnerCommandCredit>
+    onAccessInvalidated: () => void
     invalidateOlderPages: () => void
   }
 ) {
@@ -81,6 +83,7 @@ export function createReadOwnerTransport(
       getCursor: () => getSnapshot().state.cursor,
       ...commandCredit.forRun(),
       onHistoryReadInvalidated: invalidateOlderPages,
+      onAccessInvalidated,
       hydrate: getSnapshot().state.epoch === null ? hydrate : undefined,
       sessionId,
       target

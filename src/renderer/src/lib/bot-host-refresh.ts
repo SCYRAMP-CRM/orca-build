@@ -6,6 +6,7 @@ import {
   type ExecutionHostId
 } from '../../../shared/execution-host/execution-host'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import {
   botChangeConcerns,
   readNumbers,
@@ -93,6 +94,10 @@ type BotsListAnswer = {
 }
 
 async function readBotHost(hostId: ExecutionHostId, state: HostRefresh): Promise<void> {
+  // The initial desktop listing can precede installation of the paired Web host.
+  if (hostId === LOCAL_EXECUTION_HOST_ID && isWebClientLocation()) {
+    return
+  }
   // A disconnected server keeps its last read; it reads again once it is back.
   if (readBotHostState(hostId) !== 'live') {
     return

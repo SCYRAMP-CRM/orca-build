@@ -65,7 +65,7 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     return errorResponse(id, meta, error.code, message, error.data)
   }
   if (error instanceof AgentsError) {
-    return errorResponse(id, meta, error.code, message)
+    return errorResponse(id, meta, error.code, message, error.data)
   }
   if (error instanceof AgentConversationRefusal) {
     // Each is refused before anything is sent, so a retry would not change the outcome.
