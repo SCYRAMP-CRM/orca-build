@@ -3,6 +3,11 @@ import type { HandlerGroup } from '../dispatch/handler-group-manifest'
 // Split from handler-group-manifest.ts to keep it under the max-lines limit.
 export const SERVE_PAIRING_HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
+    name: 'serve-step5-owner',
+    keys:['serve step5-owner'],
+    load:async()=> (await import('./serve-step5-owner.js')).STEP5_OWNER_HANDLERS
+  },
+  {
     name: 'serve-owner-templates',
     keys: ['serve owner-templates'],
     load: async () => (await import('./serve-owner-templates.js')).OWNER_TEMPLATE_HANDLERS

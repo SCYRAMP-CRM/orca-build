@@ -3,6 +3,7 @@ import { traceSocketSignedIn } from './socket-lifecycle-trace'
 import { Server as HttpsServer } from 'node:https'
 import { createWebTransportServer } from './windows-serve-tls'
 import type { Socket } from 'node:net'
+import { installLocalOwnerBridge } from '../../../../agents/step5-local-owner'
 import { captureAgentsUpgrade } from '../../../../agents/agents-owner-session'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
@@ -243,6 +244,7 @@ export class WebSocketTransport implements RpcTransport {
       })
     })
 
+    installLocalOwnerBridge(httpServer)
     // Post-upgrade WS cap cannot bound raw TCP descriptors.
     httpServer.maxConnections = WEBSOCKET_TRANSPORT_MAX_TCP_CONNECTIONS
     httpServer.on('connection', (socket: Socket) => {
