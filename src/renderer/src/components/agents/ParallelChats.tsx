@@ -307,7 +307,8 @@ function ChatRows({
   const t = useTranslate()
   const action = useAgentsAction()
   const open = useOpenInstance()
-  const [renaming, setRenaming] = useState<AgentChatInstance | null>(null)
+  const [renameId, setRenaming] = useState<string | null>(null)
+  const renaming = renameId ? list.items.find((row) => row.chatId === renameId) : null
   return (
     <>
       {renaming ? <RenameAgentHome row={renaming} onClose={() => setRenaming(null)} /> : null}
@@ -361,7 +362,7 @@ function ChatRows({
                     align="end"
                   >
                     {row.role === 'home' ? (
-                      <DropdownMenuItem onSelect={() => setRenaming(row)}>
+                      <DropdownMenuItem onSelect={() => setRenaming(row.chatId)}>
                         {t('agents.homePrefix.rename', 'Rename Home Chat')}
                       </DropdownMenuItem>
                     ) : null}

@@ -32,6 +32,11 @@ const chatTreeRead = createBotHostRead<BotChatTreeRead>(
   true
 )
 
+// A rapid reopen should edit the saved prefix even while ordinary change notices are throttled.
+export async function refreshBotChatTree(bot: BotRef): Promise<void> {
+  await chatTreeRead.requestSettled(bot)
+}
+
 export type BotChatTree = {
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]

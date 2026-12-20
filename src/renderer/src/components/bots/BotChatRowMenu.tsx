@@ -3,6 +3,7 @@
 // Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
 import { createContext, useCallback, useContext, useState } from 'react'
+import { refreshBotChatTree } from './use-bot-chat-tree'
 import { RenameHomeDialog } from '../agents/HomeChatName'
 import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import {
@@ -317,6 +318,7 @@ export function BotChatContextMenu({
               prefix
             })
             emitBotsChangedWindowEvent(bot.hostId, { botIds: [bot.id], kinds: ['chats'] })
+            await refreshBotChatTree(bot)
           }}
         />
       ) : null}

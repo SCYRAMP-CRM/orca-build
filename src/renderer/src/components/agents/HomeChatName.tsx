@@ -52,7 +52,8 @@ export function RenameHomeDialog({
 }) {
   const t = useTranslate()
   const id = useId()
-  const [text, setText] = useState(home.prefix)
+  const [draft, setText] = useState<string | null>(null)
+  const text = draft ?? home.prefix
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const prefix = normalizeHomePrefix(text)
