@@ -35,7 +35,15 @@ export const maintenanceRequest = lazyZodSchema(() => {
           })
           .optional()
       }),
-      action: z.enum(['setup', 'rollback', 'reconcile-items', 'register-instance', 'sync-name']),
+      action: z.enum([
+        'setup',
+        'rollback',
+        'reconcile-items',
+        'register-instance',
+        'sync-name',
+        'protect-item',
+        'index-protected'
+      ]),
       review: z.discriminatedUnion('dryRun', [
         z.strictObject({ dryRun: z.literal(true) }),
         z.strictObject({ dryRun: z.literal(false), confirm: z.string().regex(/^[a-f0-9]{64}$/) })
@@ -54,6 +62,9 @@ export const maintenanceRequest = lazyZodSchema(() => {
       }
       if (action === 'sync-name') {
         return !!rename && !itemUids && !registration
+      }
+      if (action === 'protect-item' || action === 'index-protected') {
+        return itemUids?.length === 1 && !registration && !rename
       }
       return !!itemUids && new Set(itemUids).size === itemUids.length && !registration && !rename
     })
@@ -75,6 +86,8 @@ export type MaintenanceResult = {
       | 'untouched'
       | 'indexed'
       | 'already-indexed'
+      | 'protected'
+      | 'already-protected'
       | 'registered'
       | 'already-registered'
       | 'renamed'

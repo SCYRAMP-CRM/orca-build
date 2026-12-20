@@ -58,12 +58,13 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
     path: ['serve', 'owner-templates'],
     summary: 'Review and link existing instances to owner-private templates on this host',
     usage:
-      'orca serve owner-templates --manifest <file> --action <setup|rollback|reconcile-items|register-instance|sync-name> (--dry-run | --confirm <review-id>) [--json]',
+      'orca serve owner-templates --manifest <file> --action <setup|rollback|reconcile-items|register-instance|sync-name|protect-item|index-protected> (--dry-run | --confirm <review-id>) [--json]',
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'manifest', 'action', 'dry-run', 'confirm'],
     notes: [
       'Use an existing local owner session with the Agents service running. Remote and paired routes are refused.',
       'The JSON manifest contains organizationId, ownerUserId and targets. Each target requires instanceId and expectedName.',
-      'Only reconcile-items takes itemUids. Specify one existing legacy target and one or two distinct item UIDs. This only indexes those items. Review template setup separately.',
+      'For reconcile-items, use itemUids. Specify one existing legacy target and one or two distinct item UIDs. This only indexes those items. Review template setup separately.',
+      'Protect-item requires a single reviewed item UID in itemUids. It preserves the private origin and holds later legacy items on this instance through rollback. This writes private metadata without indexing. Index-protected is a separate single-UID review.',
       'For register-instance select one existing bot. The registration field requires engine, workspaceId, homeChatId and createdAt. No item or template is created.',
       'For sync-name select one already renamed instance. The rename field requires templateId, previousName, currentVersion and instanceVersion. The template title follows the current instance name.',
       'Run --dry-run first and review the names, engines and actions. Repeat with --confirm and the matching review ID to apply. Rollback keeps referenced templates.'
