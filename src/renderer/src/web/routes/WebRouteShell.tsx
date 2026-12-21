@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-web-view'
 import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
+import { useWebOpenChatMemory } from './web-open-chat-memory'
 import { useNotesShortcut } from './web-notes-shortcut'
 import { WebHome } from './WebHome'
 import { WebRouteSearch } from './WebRouteSearch'
@@ -35,6 +36,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   const access = useWebAccess(paired, identity)
   const privileged = !paired || webAccessAllowsOrca(access)
   const restricted = webAccessIsRestricted(access)
+  useWebOpenChatMemory(paired && privileged ? identity : '')
   const route: WebRoute = privileged ? requestedRoute : 'agents'
   const showAgents = requestedRoute === 'agents' || restricted
   const navigate = useCallback(

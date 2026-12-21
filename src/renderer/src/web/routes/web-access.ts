@@ -38,6 +38,8 @@ export type WebAccessState =
 export const WEB_ACCESS_RECHECK_MS = 30_000
 /** While this device is only waiting to be set up (the owner has not added it yet), ask more often so it opens by itself. */
 export const WEB_ACCESS_WAITING_RECHECK_MS = 5_000
+/** After a question that got no answer (a dead connection, a network not back yet): ask again soon, a few times. */
+export const WEB_ACCESS_RETRY_MS = [1_000, 2_000, 4_000, 8_000]
 
 /**
  * A host that predates `agents.access.get` answers `method_not_found`. It has no restricted devices (they only exist
@@ -71,6 +73,8 @@ let state: WebAccessState = 'unknown'
 let deviceId: string | null = null
 let generation = 0
 let inflight = false
+let retries = 0
+let retryTimer: number | undefined
 const listeners = new Set<() => void>()
 
 function set(next: WebAccessState, id: string | null = null): void {
@@ -95,22 +99,49 @@ function identity(): string {
   return readStoredWebRuntimeEnvironment()?.id ?? ''
 }
 
+/** A real answer, or a new reason to ask, starts the quick retries over. */
+function resetRetries(): void {
+  window.clearTimeout(retryTimer)
+  retryTimer = undefined
+  retries = 0
+}
+
+function retrySoon(): void {
+  if (retryTimer !== undefined || retries >= WEB_ACCESS_RETRY_MS.length) {
+    return
+  }
+  retryTimer = window.setTimeout(() => {
+    retryTimer = undefined
+    // A hidden page asks again when it returns.
+    if (document.visibilityState === 'visible') {
+      ask(true)
+    }
+  }, WEB_ACCESS_RETRY_MS[retries])
+  retries += 1
+}
+
 /** Forgets the answer and ignores any reply still on its way (a different person or server, or a reset). */
 export function resetWebAccess(): void {
   generation += 1
   inflight = false
+  resetRetries()
   set('unknown')
 }
 
 /** Asks the server; one question at a time. A newer answer replaces the last one, including a downgrade. */
 export function checkWebAccess(): void {
+  ask(false)
+}
+
+/** `quiet`: a retry of our own, which leaves the error line in place instead of blinking to a blank page. */
+function ask(quiet: boolean): void {
   if (inflight) {
     return
   }
   inflight = true
   const mine = generation
   const who = identity()
-  if (state === 'unknown' || state === 'error') {
+  if (state === 'unknown' || (state === 'error' && !quiet)) {
     set('checking')
   }
   const current = (): boolean => mine === generation && who === identity()
@@ -121,6 +152,7 @@ export function checkWebAccess(): void {
       }
       const access = parseAgentsAccess(answer)
       if (access !== null) {
+        resetRetries()
         rememberHostAnswered()
       }
       set(access === null ? 'error' : access.orcaScreen ? 'full' : 'limited')
@@ -142,11 +174,16 @@ export function checkWebAccess(): void {
       } else if (failure.code === 'unauthenticated') {
         rememberHostAnswered()
         set('unconfigured', failure.deviceId ?? null)
+      } else if (isDenied(failure)) {
+        rememberHostAnswered()
+        set('denied')
       } else {
-        if (isDenied(failure)) {
-          rememberHostAnswered()
+        // Why: no answer is not a refusal. A device already confirmed keeps its screen, so the open chat and draft
+        // survive; the server still checks every request, and the first real answer closes the screen at once.
+        if (state !== 'full' && state !== 'limited') {
+          set('error')
         }
-        set(isDenied(failure) ? 'denied' : 'error')
+        retrySoon()
       }
     })
     .finally(() => {
@@ -232,15 +269,23 @@ export function useWebAccess(watch: boolean, who: string = ''): WebAccessState {
     // Coming back to the page asks again at once, so a role change made while it was in the background applies now.
     const onVisible = (): void => {
       if (document.visibilityState === 'visible') {
+        resetRetries()
         checkWebAccess()
       }
     }
+    // The network coming back is the moment a failed question can succeed.
+    const onOnline = (): void => {
+      resetRetries()
+      checkWebAccess()
+    }
     window.addEventListener('storage', onStorage)
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
     return () => {
       stop()
       window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
     }
   }, [watch, who, waiting])
   return current

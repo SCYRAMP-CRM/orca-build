@@ -8,6 +8,7 @@ vi.mock('./web-agents-client', () => ({ callAgents: call }))
 import { WebAccessGate } from './WebAccessGate'
 import {
   checkWebAccess,
+  WEB_ACCESS_RETRY_MS,
   readWebAccess,
   reportAgentsAccess,
   resetWebAccess,
@@ -233,6 +234,59 @@ describe('web access (what this device may open)', () => {
       await act(async () => vi.advanceTimersByTimeAsync(21_000))
       expect(call.mock.calls.length).toBeGreaterThan(afterFirst)
     } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('a question that gets no answer is not a refusal', () => {
+  it('a confirmed device keeps its screen through a dead connection and recovers by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      resetWebAccessForTests()
+      call.mockResolvedValueOnce({ role: 'owner', orcaScreen: true })
+      checkWebAccess()
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(readWebAccess()).toBe('full')
+
+      call.mockClear()
+      call.mockRejectedValueOnce(new Error('interrupted'))
+      call.mockResolvedValueOnce({ role: 'owner', orcaScreen: true })
+      checkWebAccess()
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(readWebAccess()).toBe('full')
+      await act(async () => await vi.advanceTimersByTimeAsync(WEB_ACCESS_RETRY_MS[0]))
+      expect(call).toHaveBeenCalledTimes(2)
+      expect(readWebAccess()).toBe('full')
+
+      // A real refusal still closes the screen at once.
+      call.mockRejectedValueOnce(rpcError('revoked'))
+      checkWebAccess()
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(readWebAccess()).toBe('revoked')
+    } finally {
+      resetWebAccessForTests()
+      vi.useRealTimers()
+    }
+  })
+
+  it('a first load that gets no answer asks again without a tap, and keeps the line while asking', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      resetWebAccessForTests()
+      call.mockRejectedValueOnce(new Error('offline'))
+      checkWebAccess()
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(readWebAccess()).toBe('error')
+      const reply = Promise.withResolvers<unknown>()
+      call.mockReturnValueOnce(reply.promise)
+      await act(async () => await vi.advanceTimersByTimeAsync(WEB_ACCESS_RETRY_MS[0]))
+      expect(readWebAccess()).toBe('error')
+      reply.resolve({ role: 'owner', orcaScreen: true })
+      await act(async () => await vi.advanceTimersByTimeAsync(0))
+      expect(readWebAccess()).toBe('full')
+    } finally {
+      resetWebAccessForTests()
       vi.useRealTimers()
     }
   })
