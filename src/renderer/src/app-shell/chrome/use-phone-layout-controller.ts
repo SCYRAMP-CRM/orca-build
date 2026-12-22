@@ -1,5 +1,5 @@
 import { useWebViewSplit } from './WebViewSplit'
-import { useEffect, useRef } from 'react'
+import { useEffect, useInsertionEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
 import { isSoftKeyboardDevice } from '@/lib/text-input/focus/touch-keyboard-focus'
@@ -112,8 +112,9 @@ export function usePhoneLayoutController(): {
   }, [phone])
 
   const panel = phone ? resolvePhonePanel(sidebarOpen, rightSidebarOpen) : null
-  // phone-layout.css shows the open panel as a drawer from this attribute.
-  useEffect(() => {
+  // Set the drawer's CSS selector before child refs measure their virtual rows.
+  // A hidden first measurement otherwise shifts the list when the drawer appears.
+  useInsertionEffect(() => {
     const root = document.documentElement
     if (panel) {
       root.setAttribute('data-phone-panel', panel)

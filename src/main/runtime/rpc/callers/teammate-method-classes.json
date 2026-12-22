@@ -842,6 +842,8 @@
     "bots.items.done",
     "bots.items.link",
     "bots.items.list",
+    "bots.items.overview",
+    "bots.items.owner.merged",
     "bots.items.reassign",
     "bots.items.set",
     "bots.items.show",

@@ -63,7 +63,10 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   ...CONNECTOR_POST_METHOD_NAMES
 ])
 
-const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
+const BOT_ITEM_READS: ReadonlySet<string> = new Set([
+  ...BOT_ITEM_READ_METHOD_NAMES,
+  'bots.items.overview'
+])
 
 const BOT_AUTOMATION_METHODS: ReadonlySet<string> = new Set(AUTOMATION_BOT_CALLER_METHODS)
 

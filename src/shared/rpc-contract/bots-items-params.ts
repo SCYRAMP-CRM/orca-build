@@ -144,6 +144,25 @@ export const BotItemsList = lazyZodSchema(() =>
   })
 )
 
+/** The Lead Bot's one read of every bot of its owner. */
+export const BotItemsOverview = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: OptionalString,
+    botToken: OptionalString,
+    /** Only this bot, read deeper. */
+    botId: OptionalString,
+    /** Closed items and closed chats too. */
+    all: OptionalBoolean,
+    itemLimit: OptionalPositiveInt,
+    chatLimit: OptionalPositiveInt
+  })
+)
+
+/** Which bots' items the owner's Items tab merges for this bot. */
+export const BotItemsOwnerMerged = lazyZodSchema(() =>
+  z.object({ botId: requiredString('Name the bot.') })
+)
+
 export const BotItemsShow = lazyZodSchema(() =>
   z.object({
     callerSessionId: OptionalString,

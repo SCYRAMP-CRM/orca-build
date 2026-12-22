@@ -4,6 +4,7 @@ import {
   LaptopIcon,
   ListChecksIcon,
   BotIcon,
+  MessageCircleIcon,
   MessagesSquareIcon,
   StickyNoteIcon,
   TerminalSquareIcon,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { samCrmEnabled } from './sam-crm-route'
+import { whatsappEnabled } from './whatsapp-route'
 import { WEB_ROUTES, type WebRoute } from './web-route'
 
 /** `aliases`: older or looser names a person may still type for this page (Agents used to be called bots). */
@@ -59,6 +61,7 @@ export function webSearchChoices(
 
 /** Not translated: these are the words people already type, in every language; they only add matches. */
 const AGENTS_ALIASES = ['bot', 'bots']
+const WHATSAPP_ALIASES = ['wacrm']
 
 export function webRouteChoices(t: Translate): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
@@ -97,9 +100,18 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
       hint: t('web.routes.agentsHint', 'Agent Templates, Agent Instances, Floors and issues'),
       icon: BotIcon,
       aliases: AGENTS_ALIASES
+    },
+    whatsapp: {
+      label: t('web.routes.whatsapp', 'WhatsApp'),
+      hint: t('web.routes.whatsappHint', 'Shared inbox, contacts, broadcasts and automations'),
+      icon: MessageCircleIcon,
+      aliases: WHATSAPP_ALIASES
     }
   }
-  return WEB_ROUTES.map((route) => ({ route, ...details[route] }))
+  return WEB_ROUTES.filter((route) => route !== 'whatsapp' || whatsappEnabled()).map((route) => ({
+    route,
+    ...details[route]
+  }))
 }
 
 const fold = (value: string): string => value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')

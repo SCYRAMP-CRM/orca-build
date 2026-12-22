@@ -1,10 +1,20 @@
-import { useCallback, useMemo, useReducer, useRef } from 'react'
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState
+} from 'react'
 import type React from 'react'
 import {
   measureElement as measureVirtualElementSize,
   useVirtualizer
 } from '@tanstack/react-virtual'
 import type { Range } from '@tanstack/react-virtual'
+import { isPhoneLayout } from '@/lib/phone-layout/phone-layout'
+import { useAppStore } from '@/store'
 import {
   estimateRenderRowSize,
   extractWorktreeVirtualRowIndexes,
@@ -18,6 +28,7 @@ import type { LineageRowProjection } from '../listing/lineage-row-projection'
 import type { RenderRow } from '../listing/render-row'
 import { getWorktreeSidebarRevealTopInset } from '../navigation/worktree-sidebar-reveal'
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
+import { FloorMeasurementsContext } from '../../directory/floor-measurements'
 import { createSidebarSmoothReveal } from './sidebar-smooth-reveal'
 
 export type WorktreeListVirtualizer = ReturnType<typeof useWorktreeListVirtualizer>
@@ -138,7 +149,13 @@ export function useWorktreeListVirtualizer(args: {
     () => createSidebarSmoothReveal({ marks: args.programmaticScrollMarks, onRetired }),
     [args.programmaticScrollMarks, onRetired]
   )
+  const { restoreSignal } = args.projection
+  const measurements = useContext(FloorMeasurementsContext)
+  const [initialMeasurementsCache] = useState(() =>
+    measurements && isPhoneLayout() ? measurements.read(restoreSignal) : []
+  )
   const { virtualizer } = useSidebarRowsVirtualizer<HTMLDivElement>({
+    initialMeasurementsCache,
     count: renderRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => {
@@ -179,12 +196,31 @@ export function useWorktreeListVirtualizer(args: {
     getItemKey: getVirtualItemKey
   })
 
+  useLayoutEffect(() => {
+    const list = scrollRef.current
+    const panel = list?.closest<HTMLElement>('[data-directory-panel="floors"]')
+    if (!list || !panel || !measurements) {
+      return
+    }
+    measurements.clear()
+    return () => {
+      if (
+        panel.inert &&
+        !useAppStore.getState().sidebarOpen &&
+        list.scrollTop > 0 &&
+        isPhoneLayout()
+      ) {
+        measurements.save(restoreSignal, virtualizer.takeSnapshot())
+      }
+    }
+  }, [measurements, restoreSignal, scrollRef, virtualizer])
+
   return {
     virtualizer,
     smoothScrollRevision,
     programmaticScrollMarks: args.programmaticScrollMarks,
     rowIndexByKey: args.projection.rowIndexByKey,
-    restoreSignal: args.projection.restoreSignal,
+    restoreSignal,
     isCurrentVirtualRowElement,
     stickyHeaderIndexes,
     activeStickyRef,

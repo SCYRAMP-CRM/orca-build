@@ -34,6 +34,40 @@ export function MovingPartsStatus(): React.JSX.Element {
     {
       title: t('web.movingParts.statusBots', 'Step 10: bot and skill storage'),
       state: t('web.movingParts.statusBotsState', 'Decided, not built.')
+    },
+    {
+      title: t('web.movingParts.statusT3Voice', 'T3 Code with a voice layer'),
+      state: t(
+        'web.movingParts.statusT3VoiceState',
+        'Planned. A private trial runs on this PC as a separate app; not Executed, a real microphone and phone are not yet checked.'
+      )
+    },
+    {
+      title: t(
+        'web.movingParts.statusWacrm',
+        'wacrm in Orca, its own backend, separate from the AWS backend'
+      ),
+      state: t(
+        'web.movingParts.statusWacrmState',
+        'Planned, not installed. A WhatsApp CRM with its own server and database, apart from the SamCRM AWS backend. Executed only when live and checked.'
+      )
+    },
+    {
+      title: t('web.movingParts.statusLeadIssues', 'Lead Bot: every bot’s issues in one list'),
+      state: t(
+        'web.movingParts.statusLeadIssuesState',
+        'Built, not working yet: it needs a Build release and an Update, on Orca Dev too, because Dev runs on the Build server. Each issue stays its own bot’s, seen together only by the Lead Bot on your account. Executed only when live and checked.'
+      )
+    },
+    {
+      title: t(
+        'web.movingParts.statusShubhamBot',
+        'Shubham Bot, an assistant on top of the whole app'
+      ),
+      state: t(
+        'web.movingParts.statusShubhamBotState',
+        'Planned, nothing built. An assistant of its own, separate from the voice in each chat. It knows every chat and every bot’s issues, has its own voice, speaks up when something needs you, opens things for you, and can use the Orca page you have open. Today’s Lead Bot gets this name. Executed only when live and checked.'
+      )
     }
   ]
   return (

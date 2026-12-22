@@ -148,7 +148,12 @@ export function formatBotItemList(view: BotItemListView, now: number): string {
   const rows =
     view.items.length === 0
       ? [`${view.botName} has no items here.`]
-      : view.items.map((item) => formatBotItemRow(item, now))
+      : view.items.map((item) =>
+          // The Lead Bot's list holds other bots' items too: each names its bot.
+          item.owner.botId === view.botId
+            ? formatBotItemRow(item, now)
+            : `[${item.owner.name ?? item.owner.botId}] ${formatBotItemRow(item, now)}`
+        )
   return [...rows, ...(view.nextCursor ? [`More: --cursor ${view.nextCursor}`] : [])].join('\n')
 }
 

@@ -1,11 +1,21 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { observeElementOffset, observeElementRect, type Range } from '@tanstack/react-virtual'
+import {
+  observeElementOffset,
+  observeElementRect,
+  type Range,
+  type Virtualizer
+} from '@tanstack/react-virtual'
 import { useSidebarRowsVirtualizer } from '@/components/sidebar/worktree-list/viewport/use-virtualizer'
 import { extractPinnedVirtualRange } from '@/lib/list-interaction/pinned-virtual-range'
 import {
   hasLayoutBox,
   measureVirtualRowRetainingHiddenSize
 } from '@/lib/list-interaction/virtualized-hidden-row-measurement'
+import {
+  useVirtualizedScrollAnchor,
+  type VirtualizedScrollAnchor
+} from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
+import type { DirectoryListScroll } from '@/components/sidebar/directory/use-sidebar-directory'
 import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
 
 const ESTIMATED_ENTRY_HEIGHT = 48
@@ -25,13 +35,31 @@ const observeListOffset: typeof observeElementOffset = (instance, report) =>
     }
   })
 
+// During a clear the keyed anchor owns size corrections, even for late chat loads.
+function measureForAnchorRestore(
+  virtualizer: Virtualizer<HTMLDivElement, Element>,
+  measure: () => void
+): void {
+  const adjust = virtualizer.shouldAdjustScrollPositionOnItemSizeChange
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = () => false
+  try {
+    measure()
+  } finally {
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = adjust
+  }
+}
+
 export function BotSidebarVirtualRows<Entry extends { id: string }>({
   entries,
+  directoryTerm,
+  directoryScroll,
   draggingId,
   revealId,
   renderEntry
 }: {
   entries: readonly Entry[]
+  directoryTerm?: string
+  directoryScroll?: DirectoryListScroll
   draggingId: string | null
   revealId: string | undefined
   renderEntry: (entry: Entry, index: number) => ReactNode
@@ -66,6 +94,90 @@ export function BotSidebarVirtualRows<Entry extends { id: string }>({
     observeElementOffset: observeListOffset,
     measureElement: measureVirtualRowRetainingHiddenSize
   })
+  const measureVisibleEntries = useCallback(() => {
+    // A rendered row that changed while search hid the list keeps its old size until
+    // ResizeObserver reports it, but in flow its real height already sets how far the list
+    // scrolls: a jump worked out from the old size stops short of the target. Read them first.
+    for (const row of virtualizer.elementsCache.values()) {
+      if (row.isConnected) {
+        virtualizer.resizeItem(
+          virtualizer.indexFromElement(row),
+          Math.round(row.getBoundingClientRect().height)
+        )
+      }
+    }
+    // resizeItem invalidates offsets, but getOffsetForIndex reads the cached values.
+    virtualizer.getTotalSize()
+  }, [virtualizer])
+  // An agent's rank and measured height can both change when clearing the filter.
+  // Keep its stable host-qualified identity and the offset inside the visible row.
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const ownAnchorRef = useRef<VirtualizedScrollAnchor>(null)
+  const ownOffsetRef = useRef(0)
+  const anchorRef = directoryScroll?.anchorRef ?? ownAnchorRef
+  const offsetRef = directoryScroll?.offsetRef ?? ownOffsetRef
+  const tabbed = directoryTerm !== undefined
+  useLayoutEffect(() => {
+    listRef.current = tabbed ? getList() : null
+  }, [getList, tabbed])
+  const lastTerm = useRef(directoryTerm)
+  useLayoutEffect(() => {
+    const cleared = lastTerm.current && directoryTerm === ''
+    lastTerm.current = directoryTerm
+    const list = listRef.current
+    if (!cleared || !list || !hasLayoutBox(list)) {
+      return
+    }
+    const measure = () => measureForAnchorRestore(virtualizer, measureVisibleEntries)
+    measure()
+    const key = anchorRef.current?.key
+    if (!key || list.scrollTop === 0) {
+      return
+    }
+    const pending = Array.from(list.querySelectorAll('[data-agent-chat-list] > [role="status"]'))
+    if (!pending.length) {
+      return
+    }
+    // Newly included agents can drop their loading rows in the same frame as the clear.
+    const observer = new MutationObserver(() => {
+      const anchor = anchorRef.current
+      const row = virtualizer.elementsCache.get(key)
+      if (!row?.isConnected || anchor?.key !== key || anchor.scrollTop !== list.scrollTop) {
+        observer.disconnect()
+        return
+      }
+      if (!pending.some((node) => node.isConnected)) {
+        observer.disconnect()
+      }
+      measure()
+      const delta =
+        row.getBoundingClientRect().top - list.getBoundingClientRect().top + anchor.offset
+      if (Math.abs(delta) > 1) {
+        list.scrollTop += delta
+        anchor.scrollTop = list.scrollTop
+        offsetRef.current = list.scrollTop
+      }
+    })
+    for (const node of pending) {
+      if (node.parentElement) {
+        observer.observe(node.parentElement, { childList: true })
+      }
+    }
+    return () => observer.disconnect()
+  }, [anchorRef, directoryTerm, measureVisibleEntries, offsetRef, virtualizer])
+  useVirtualizedScrollAnchor({
+    anchorRef,
+    getItemElementKey: (row) => row.getAttribute('data-bot-sidebar-entry'),
+    getRowKey: (entry) => entry.id,
+    itemElementSelector: '[data-bot-sidebar-entry]',
+    rowIndexByKey: indexById,
+    restoreSignal: directoryTerm ?? '',
+    rows: entries,
+    scrollElementRef: listRef,
+    scrollOffsetRef: offsetRef,
+    totalSize,
+    virtualizer
+  })
   useLayoutEffect(() => {
     const list = getList()
     if (!list) {
@@ -76,19 +188,7 @@ export function BotSidebarVirtualRows<Entry extends { id: string }>({
       if (index === undefined || !hasLayoutBox(list) || list.clientHeight === 0) {
         return false
       }
-      // A rendered row that changed while search hid the list keeps its old size until
-      // ResizeObserver reports it, but in flow its real height already sets how far the list
-      // scrolls: a jump worked out from the old size stops short of the target. Read them first.
-      for (const row of virtualizer.elementsCache.values()) {
-        if (row.isConnected) {
-          virtualizer.resizeItem(
-            virtualizer.indexFromElement(row),
-            Math.round(row.getBoundingClientRect().height)
-          )
-        }
-      }
-      // resizeItem invalidates offsets, but getOffsetForIndex reads the cached values.
-      virtualizer.getTotalSize()
+      measureVisibleEntries()
       const offset = virtualizer.getOffsetForIndex(index, 'start')?.[0]
       if (offset === undefined) {
         return false
@@ -100,7 +200,7 @@ export function BotSidebarVirtualRows<Entry extends { id: string }>({
     return () => {
       botSidebarVirtualScrollers.delete(list)
     }
-  }, [getList, indexById, virtualizer])
+  }, [getList, indexById, virtualizer, measureVisibleEntries])
 
   // Rendered entries sit in normal flow, with spacers standing in for the rows not rendered. A
   // bot's entry grows after its first measure (its chats load, it unfolds); placed at a measured

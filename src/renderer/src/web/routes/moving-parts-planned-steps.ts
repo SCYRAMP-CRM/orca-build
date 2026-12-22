@@ -366,7 +366,7 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         ),
         t(
           'web.movingParts.windowsNativeMcp3',
-          'Planned for item 3. Check Windows CLI command and option parity, persistent native MCP calls, manual compatibility and Codex and Claude discovery. A private build on 21 December gives agents MCP routes for every Orca command they should run, measured 3 to 40 ms per call against 250 to 600 ms per command, and builds the server to its own mcp folder. Release is pending and nothing is live. Keep the item 31 cancellations in effect.'
+          'Planned for item 3. Check Windows CLI command and option parity, persistent native MCP calls, manual compatibility and Codex and Claude discovery. A private build on 21 December gives agents MCP routes for every Orca command they should run, measured 3 to 40 ms per call against 250 to 600 ms per command, and builds the server to its own mcp folder. Installed in Build 757f61ea with the 22 December release (it holds the MCP folder with the server and its tool list), by the owner’s Update at 15:34 IST. Not Executed until a real MCP call has been made against Build. Keep the item 31 cancellations in effect.'
         ),
         t(
           'web.movingParts.ownerHome155',
@@ -410,11 +410,11 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         ),
         t(
           'web.movingParts.releaseToProd163',
-          'Planned for item 163. The owner said yes: Release to Prod publishes all Dev-only features, including the CRM pages, Features and Moving Parts, but never private data. In Dev it compiles once, searches the source and the compiled release for private data, adds one commit to orca-build on top of GitHub main without any Dev history, and lets Build download it under Update, returning to the previous version if it fails. Tried end to end on a private copy against a local stand-in: about 8 to 10 minutes to release, 17 seconds to switch, 20 seconds to install a download without compiling. Turned on at 14:56 IST on 22 December and checked live: the release service answers, shows the Dev revision and refuses requests with no owner, another person, an old revision or a bad action; the private-data check blocked a made-up token and this computer’s name in a private copy; Build kept running. Nothing is published and the owner has not clicked it. It is not Executed until the owner clicks the button in Dev and a live Update installs the result. A click through the signed-in Dev screen was not checked. It is a desktop screen; Dev crashes on the owner’s phone.'
+          'Item 163. Executed once at 15:19 IST on 22 December, on the owner’s word: Release to Prod published Dev revision 1b0bad08 to GitHub as one commit, 757f61ea, on top of f8a4e0a0, with no Dev history, 48,945 files and the Features page, Moving Parts and the CRM pages included. Source check 50 seconds, compile 3 minutes 22 seconds, packing check 10 seconds, publishing 28 seconds. Checked on GitHub, read only. The owner pressed Update at about 15:33:45 IST and Build now runs 757f61ea (state file: current 757f61ea, previous 8a3779e7; the update log says it was a plain switch to the compiled folder, nothing downloaded or compiled; the server answers with the matching page). The sidebar and reopen fixes and the MCP server are installed in Build but not Executed until checked on a phone or by a real call. The update-script fixes were not exercised by this switch and are not Executed. It is a desktop screen; Dev crashes on the owner’s phone.'
         ),
         t(
           'web.movingParts.updateWatcher163',
-          'Planned for item 163. The owner said yes. The update script reuses the file watcher package already on this PC, so an update no longer needs the npm registry for it. It is in the Dev source and in the live update script, and passed on a private copy with npm blocked (update 202 seconds, rollback 29 seconds). Not Executed: no live Update has used it yet.'
+          'Planned for item 163. The owner said yes. The update script reuses the file watcher package already on this PC, so an update no longer needs the npm registry for it. It is in the Dev source and in the live update script, and passed on a private copy with npm blocked (update 202 seconds, rollback 29 seconds). Not Executed: the Update at 15:34 IST on 22 December only switched to an already compiled folder (no compile, no watcher download), so it did not exercise this. It stays not Executed until a compile uses it.'
         ),
         t(
           'web.movingParts.fastCheck163',
@@ -422,11 +422,11 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         ),
         t(
           'web.movingParts.updateLockBaseline163',
-          'Planned for item 163. The owner said yes. The update script compares the lock file by the packages it installs, not by the section that lists a dependency, and reads a downloaded release’s base commit from its release file, so Dev’s first release does not try to compile node-pty. Applied to the live update script at 14:52 IST on 22 December after a backup; it parses without errors. Not Executed: the live script has not been run since, and no live Update has used it.'
+          'Planned for item 163. The owner said yes. The update script compares the lock file by the packages it installs, not by the section that lists a dependency, and reads a downloaded release’s base commit from its release file, so Dev’s first release does not try to compile node-pty. Applied to the live update script at 14:52 IST on 22 December after a backup; it parses without errors. Not Executed: the Update at 15:34 IST on 22 December only switched to an already compiled folder (no compile), so it did not exercise this. It stays not Executed until a compile uses it.'
         ),
         t(
           'web.movingParts.updateProof163',
-          'Planned for item 163. Built privately, not installed. One command runs the Windows update and rollback on a disposable copy of Build with its own ports, folders and mock release source. It passed with the installed updater on f8a4e0a0. Both prepared fixes are now in the live update script, which no live Update has used yet.'
+          'Planned for item 163. Built privately, not installed. One command runs the Windows update and rollback on a disposable copy of Build with its own ports, folders and mock release source. It passed with the installed updater on f8a4e0a0. Both prepared fixes are now in the live update script, which the Update at 15:34 IST on 22 December did not exercise: it only switched to a compiled folder.'
         ),
         t(
           'web.movingParts.levelDev163',
@@ -438,11 +438,11 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         ),
         t(
           'web.movingParts.reopenChat162',
-          'Planned for item 162. After a long idle the web app and the Android Web view keep the open chat when the connection is not back yet, retry by themselves, and reopen the last chat if the page is rebuilt. The change is offered in Build as f8a4e0a08 (21 December, 23:30 IST) for the owner to install with Update. Tests and a browser check on a private test server passed. It is not installed and not checked on a phone.'
+          'Planned for item 162. After a long idle the web app and the Android Web view keep the open chat when the connection is not back yet, retry by themselves, and reopen the last chat if the page is rebuilt. The change is offered in Build as f8a4e0a08 (21 December, 23:30 IST) for the owner to install with Update. Tests and a browser check on a private test server passed. It was installed in Build 757f61ea by the owner’s Update at 15:34 IST on 22 December. Not Executed until checked on a phone.'
         ),
         t(
           'web.movingParts.sidebarLists165',
-          'Planned for item 165. In Dev, fix proven on a private copy, not yet in Build, not Executed. Agent chat lists in the sidebar stay open or folded through a short reconnect and live updates. On a private copy of Dev with a private server, a simulated Fold at 344 and 884 wide passed 11 of 11 checks (the unfixed code failed 5 of 11), and the web type check, build and 50 sidebar and web tests passed. It reaches Build only when the owner clicks Release to Prod. It is not checked on a phone.'
+          'Planned for item 165. Installed in Build 757f61ea by the owner’s Update at 15:34 IST on 22 December; not Executed until checked on a phone. Proven on a private copy. Agent chat lists in the sidebar stay open or folded through a short reconnect and live updates. On a private copy of Dev with a private server, a simulated Fold at 344 and 884 wide passed 11 of 11 checks (the unfixed code failed 5 of 11), and the web type check, build and 50 sidebar and web tests passed. It reached Build through Release to Prod. It is not checked on a phone.'
         ),
         t(
           'web.movingParts.windowsUpdate148',
@@ -462,7 +462,7 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         ),
         t(
           'web.movingParts.phoneDivider131',
-          'The divider stayed steady in 160 simulated layouts on historical Build 42b36f54. A physical Fold check is pending. The sidebar height and fixed controls set the divider limits. Opening the keyboard preserved the saved split in simulation. On 20 December, ba64b555 was public and installed. Keep search above the Agents and Floors tabs. Search agents and Search floors should each keep their own query, clear action and scroll position. Filtering out the active conversation must preserve it and its draft. Search pages stays separate. Test overlapping names and two queries on desktop and simulated Fold widths of 344 and 882 dp. Switch both ways, clear each query separately and check empty results, rapid typing and keyboard behavior. Private source c1adf784 on public Build 8a3779e7 retains Quick, Devices, Search pages and both search drafts. In the next measured test window, check both saved orders on desktop and at 344 and 882 dp. Inspect every painted frame and the final position with no added delay and a two-pixel tolerance.'
+          'The divider stayed steady in 160 simulated layouts on historical Build 42b36f54. A physical Fold check is pending. The sidebar height and fixed controls set the divider limits. Opening the keyboard preserved the saved split in simulation. On 20 December, ba64b555 was public and installed. Keep search above the Agents and Floors tabs. Search agents and Search floors should each keep their own query, clear action and scroll position. Filtering out the active conversation must preserve it and its draft. Search pages stays separate. Test overlapping names and two queries on desktop and simulated Fold widths of 344 and 882 dp. Switch both ways, clear each query separately and check empty results, rapid typing and keyboard behavior. Private source c1adf784 on public Build 8a3779e7 retains Quick, Devices, Search pages and both search drafts. In the next measured test window, check both saved orders on desktop and at 344 and 882 dp. Inspect every painted frame and the final position with no added delay and a two-pixel tolerance. Orca Dev has Agents and Floors tabs since 22 December, one list at a time, each with its own search and scroll position. It is not in Build. Screen checks on desktop and Fold widths are pending, so this stays Planned.'
         ),
         t(
           'web.movingParts.newFloor129',
@@ -491,6 +491,10 @@ export function plannedStepCaptions(step: PlannedStep, t: Translate): string[] {
         t(
           'web.movingParts.parallelLeads',
           'Planned for one agent with many conversations. Keep Home chats and Floor leads under the agent. Show worker chats inside the Floor with their lead. Engram on the host stores shared decisions per owner, agent and Floor. Check access again on recall and keep drafts and conversation histories separate.'
+        ),
+        t(
+          'web.movingParts.splitAnyChat174',
+          'Item 174, in Dev, not yet in Build, not Executed. Split screen with any chat from any workspace was redone: no separate page and no sidebar entry. A Layout button in the bottom bar next to Search pages, only on the Orca screen and not on a phone-sized screen, splits the open chat in place into 1 to 6 columns with only thin dividers, no cards, frames or black areas. The open chat stays in the first column; each new column starts on a plain chooser and shows any chat of any workspace, kept when you open another workspace and saved in this browser only. Checked on a private server in light and dark with the same colour as the normal chat. Not checked: many live chats at once and a real phone.'
         ),
         t(
           'web.movingParts.botsCaption',

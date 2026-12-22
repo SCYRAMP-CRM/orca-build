@@ -11,6 +11,7 @@ import {
 import type { HeaderLayout } from '../SidebarHeaderMore'
 import { useTouchKeyDevice } from '@/lib/phone-layout/phone-layout'
 import { onWebViewWindowChange } from '@/lib/phone-layout/web-view-window'
+import { matchesDirectoryName } from '../directory/filter-lists'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -286,7 +287,11 @@ function DeviceBlock({
 /** Devices view, below this computer's own list: each other computer with its projects and their
  *  threads. Online or offline like the "Other computers" block: the same rows, greyed when the
  *  computer does not answer. */
-export function OtherDevices(): React.JSX.Element | null {
+export function OtherDevices({
+  directoryTerm = ''
+}: {
+  directoryTerm?: string
+} = {}): React.JSX.Element | null {
   const t = useTranslate()
   const model = useOtherComputerChats()
   const status = useChatNamesStatus()
@@ -296,12 +301,14 @@ export function OtherDevices(): React.JSX.Element | null {
       groupChatsByDevice({
         thisDeviceId: status?.thisDeviceId ?? null,
         thisComputerName: thisName ?? '',
-        chats: model.chats,
+        chats: directoryTerm
+          ? model.chats.filter((chat) => matchesDirectoryName(chat.projectName, directoryTerm))
+          : model.chats,
         computers: model.computers
-      }).filter((section) => !section.thisPc),
-    [status?.thisDeviceId, thisName, model.chats, model.computers]
+      }).filter((section) => !section.thisPc && (!directoryTerm || section.chatCount > 0)),
+    [status?.thisDeviceId, thisName, model.chats, model.computers, directoryTerm]
   )
-  if (!isWebClientLocation() || !model.ready) {
+  if (!isWebClientLocation() || !model.ready || (directoryTerm && sections.length === 0)) {
     return null
   }
   return (
@@ -340,7 +347,11 @@ export function OtherDevices(): React.JSX.Element | null {
 }
 
 /** Below the project list: the other devices, in the Devices view only. */
-export function ChatListViewTail(): React.JSX.Element | null {
+export function ChatListViewTail({
+  directoryTerm
+}: {
+  directoryTerm?: string
+} = {}): React.JSX.Element | null {
   const view = useChatListView()
-  return view === 'devices' ? <OtherDevices /> : null
+  return view === 'devices' ? <OtherDevices directoryTerm={directoryTerm} /> : null
 }

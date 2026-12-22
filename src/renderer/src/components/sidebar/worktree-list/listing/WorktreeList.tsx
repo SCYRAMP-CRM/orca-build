@@ -1,6 +1,9 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { getFloorGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import React, { useCallback, useMemo } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { filterFloorRows } from '../../directory/filter-lists'
+import { useChatListView } from '../../other-computers/chat-list-view-store'
 import { createPortal } from 'react-dom'
 import { useAppStore } from '@/store'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
@@ -11,13 +14,9 @@ import {
 } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
-import type { FloorGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import { useSidebarFloorActions } from './use-sidebar-floor-actions'
 import { openHeaderCreateComposer } from '../rows/header-create-workspace-target'
-import {
-  getRepoExecutionHostId,
-  getSettingsFocusedExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+import { getSettingsFocusedExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
 import {
@@ -59,6 +58,8 @@ import {
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
 type WorktreeListProps = {
+  directoryTerm?: string
+  listActive?: boolean
   scrollOffsetRef: React.MutableRefObject<number>
   scrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
   workspaceBoardOpen?: boolean
@@ -78,6 +79,8 @@ const useSidebarListModel =
     : useWindowSidebarListModel
 
 const WorktreeList = React.memo(function WorktreeList({
+  directoryTerm = '',
+  listActive = true,
   scrollOffsetRef,
   scrollAnchorRef,
   workspaceBoardOpen = false,
@@ -87,6 +90,8 @@ const WorktreeList = React.memo(function WorktreeList({
   onWorkspaceBoardDragPreviewCancel = NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK,
   projectsCollapseTarget
 }: WorktreeListProps) {
+  const t = useTranslate()
+  const chatListView = useChatListView()
   const allWorktrees = useAllWorktrees()
   const repoMap = useRepoMap()
   const worktreeMap = useWorktreeMap()
@@ -172,7 +177,11 @@ const WorktreeList = React.memo(function WorktreeList({
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
   // Web only: the other computers' chats, inside the projects of the same name.
-  const listRows = useRowsWithRemoteChats(rowModel.sectionRows, groupBy, effectiveCollapsedGroups)
+  const combined = useRowsWithRemoteChats(rowModel.sectionRows, groupBy, effectiveCollapsedGroups)
+  const listRows = useMemo(
+    () => filterFloorRows(combined, directoryTerm),
+    [combined, directoryTerm]
+  )
   const floorCollapseKeys = useMemo(
     () => (groupBy === 'repo' ? getRenderedFloorCollapseKeys(listRows) : []),
     [groupBy, listRows]
@@ -201,7 +210,8 @@ const WorktreeList = React.memo(function WorktreeList({
   const activeCardWorktreeId =
     activeView === 'tasks' || activeView === 'activity' ? null : currentSidebarWorktreeId
   const selection = useSidebarWorktreeSelection({
-    sectionRows: rowModel.sectionRows,
+    sectionRows: listRows,
+    shown: listActive,
     pinnedDisplayPolicy,
     active: { worktreeId: activeCardWorktreeId, hostId: activeWorkspaceExecutionHostId }
   })
@@ -216,41 +226,12 @@ const WorktreeList = React.memo(function WorktreeList({
     markSidebarWorktreeActiveImmediately(worktreeId, rowKey)
   }, [])
 
-  const handleOpenRepoSettings = useCallback(
-    (floorId: string, sectionId?: string) => {
-      openSettingsTarget({ pane: 'repo', repoId: floorId, ...(sectionId ? { sectionId } : {}) })
-      openSettingsPage()
-    },
-    [openSettingsPage, openSettingsTarget]
-  )
-  const handleOpenWorktreeVisibility = useCallback(
-    (repo: Repo) => {
-      openModal('worktree-visibility', { repoId: repo.id, hostId: getRepoExecutionHostId(repo) })
-    },
-    [openModal]
-  )
-  const handleRemoveFloor = useCallback(
-    (repo: Repo) => {
-      openModal('confirm-remove-folder', {
-        repoId: repo.id,
-        displayName: repo.displayName,
-        hostId: getRepoExecutionHostId(repo)
-      })
-    },
-    [openModal]
-  )
-  const handleCreateFolderWorkspace = useCallback(
-    (floorGroup: FloorGroup) => {
-      if (!floorGroup.parentPath) {
-        return
-      }
-      openModal('new-workspace-composer', {
-        initialProjectGroupId: floorGroup.id,
-        telemetrySource: 'sidebar'
-      })
-    },
-    [openModal]
-  )
+  const {
+    handleOpenRepoSettings,
+    handleOpenWorktreeVisibility,
+    handleRemoveFloor,
+    handleCreateFolderWorkspace
+  } = useSidebarFloorActions({ openModal, openSettingsPage, openSettingsTarget })
 
   useSidebarRevealRequests({
     groupBy,
@@ -274,7 +255,7 @@ const WorktreeList = React.memo(function WorktreeList({
     importedWorktreeCardCount: externalWorktreeCards.importedWorktreesByRepo.size
   })
   useFloorsCollapseShortcut(
-    floorCollapseKeys.length > 0 && !filtersHideAllRows,
+    listActive && floorCollapseKeys.length > 0 && !filtersHideAllRows,
     handleToggleAllFloors
   )
   const announceFloorCollapse = useFloorsCollapseAllAnnouncement(
@@ -290,8 +271,17 @@ const WorktreeList = React.memo(function WorktreeList({
     },
     [announceFloorCollapse, toggleGroup]
   )
+  if (directoryTerm && listRows.length === 0 && !filtersHideAllRows) {
+    return (
+      <div role="status" className="px-4 py-2 text-xs text-muted-foreground">
+        {chatListView === 'devices' && isPairedWebClientWindow()
+          ? t('sidebar.directory.noneHere', 'No floors match on this computer.')
+          : t('sidebar.directory.noFloors', 'No floors match this search.')}
+      </div>
+    )
+  }
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
-  if (rowModel.rows.length === 0 || filtersHideAllRows) {
+  if ((!directoryTerm && rowModel.rows.length === 0) || filtersHideAllRows) {
     return <SidebarWorktreeListEmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />
   }
 

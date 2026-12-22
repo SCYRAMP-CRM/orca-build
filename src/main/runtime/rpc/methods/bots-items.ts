@@ -30,6 +30,8 @@ import { readAgentSessionRecordStore } from '../../orchestration/addressing/sess
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod, type RpcContext } from '../core'
 import { itemsAccess, itemsReader, itemsWriter } from './bots-items-caller'
+import { BOT_ITEMS_LEAD_METHODS, leadBotReach, listItemsAcross } from './bots-items-lead'
+import { BOT_ITEMS_OVERVIEW_METHODS } from './bots-items-overview'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
 import { BOT_ITEMS_OWNER_METHODS } from './bots-items-owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './bots-items-write-methods'
@@ -57,7 +59,11 @@ const LIST = defineMethod({
   handler: async (params, context) => {
     const { runtime } = context
     runtime.bots.assertEnabled()
-    const bot = itemsReader(params, context)
+    // The Lead Bot may name another of its owner's bots, and its own list is all of theirs.
+    const reach = await leadBotReach(params, context)
+    const bot =
+      reach?.bots.find((entry) => entry.id === params.botId) ?? itemsReader(params, context)
+    const merged = reach?.lead.id === bot.id
     const statuses: readonly BotItemStatus[] = params.statuses?.length
       ? botItemStatusesForClient(params.statuses, context)
       : params.all
@@ -70,8 +76,8 @@ const LIST = defineMethod({
     const limit = pageSize(params.limit, BOT_ITEM_LIMITS.listPage, BOT_ITEM_LIMITS.listPageMax)
     const cursor = parseCursor(params.cursor)
     const link = params.link !== undefined ? parseItemLink(params.link) : undefined
-    const page = await runtime.botItems.store().list({
-      botId: bot.id,
+    const botIds = merged ? reach.bots.map((entry) => entry.id) : [bot.id]
+    const page = await listItemsAcross(runtime.botItems.store(), botIds, {
       statuses,
       ...botItemListScope(itemsAccess(context), params.everyone === true),
       ...(chatId !== undefined ? { chatIds: [chatId] } : {}),
@@ -104,7 +110,11 @@ const SHOW = defineMethod({
     const record = await resolveItem(store, params.item)
     if (params.botToken !== undefined) {
       const callerBot = itemsReader({ ...params, botId: undefined }, context)
-      if (callerBot.id !== record.ownerBotId && callerBot.id !== record.madeBy?.botId) {
+      if (
+        callerBot.id !== record.ownerBotId &&
+        callerBot.id !== record.madeBy?.botId &&
+        !(await leadBotReach(params, context))?.bots.some((bot) => bot.id === record.ownerBotId)
+      ) {
         fail('not_found', 'No item is available to this bot at that address.')
       }
       if (params.botId && params.botId !== record.ownerBotId) {
@@ -283,6 +293,8 @@ export const BOT_ITEMS_METHODS = [
   REASSIGN,
   ...BOT_ITEMS_OWNER_METHODS,
   OWNER_REASSIGN,
+  ...BOT_ITEMS_LEAD_METHODS,
+  ...BOT_ITEMS_OVERVIEW_METHODS,
   LIST,
   SHOW
 ]

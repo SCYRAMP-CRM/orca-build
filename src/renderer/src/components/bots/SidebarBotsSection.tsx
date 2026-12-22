@@ -1,12 +1,9 @@
 import { WithOrderGrip, useTouchOrderEnabled } from '@/components/sidebar/SidebarOrder'
-import { BotRowOrder, commitBotOrder } from './BotRowOrder'
+import { BotRowOrder, useBotSidebarDrag } from './BotRowOrder'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useFloatingFloorGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
-import {
-  ROOT_PROJECT_GROUP_HEADER_BUCKET,
-  type FloorGroupHeaderDragItem
-} from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { WorktreeSidebarDropIndicator } from '@/components/sidebar/worktree-list/drag/WorktreeSidebarDropIndicator'
+import { matchesDirectoryName } from '@/components/sidebar/directory/filter-lists'
+import type { DirectoryListScroll } from '@/components/sidebar/directory/use-sidebar-directory'
 import { SidebarSectionHeader } from '@/components/sidebar/SidebarSectionHeader'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
@@ -58,9 +55,13 @@ import { botSidebarVirtualScrollers } from './bot-sidebar-virtual-scroll'
 /** Lists bots from this computer and paired servers in the sidebar. */
 export function SidebarBotsSection({
   onOpenBot,
+  directoryTerm,
+  directoryScroll,
   reorderable = false
 }: {
   onOpenBot: () => void
+  directoryTerm?: string
+  directoryScroll?: DirectoryListScroll
   reorderable?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -143,21 +144,35 @@ export function SidebarBotsSection({
       ),
     [savedFacts, activeWorkspaceId, homeWorkersByHostIdentity]
   )
-  const entries = useBotSidebarArrangement(savedEntries, savedHomeWorkers, asleepIds, sortSignals)
+  const arranged = useBotSidebarArrangement(savedEntries, savedHomeWorkers, asleepIds, sortSignals)
+  const tabbed = directoryTerm !== undefined
+  const entries = useMemo(
+    () =>
+      directoryTerm
+        ? arranged.filter((entry) =>
+            matchesDirectoryName(
+              entry.kind === 'bot' ? entry.bot.name : entry.group.name,
+              directoryTerm
+            )
+          )
+        : arranged,
+    [arranged, directoryTerm]
+  )
   const listRef = useRef<HTMLDivElement>(null)
   // Search shows the list in place and nothing drags while it is open. Its toggle lives only in the
   // unfolded header, so a search always starts unfolded.
   const search = useBotSidebarSearch({ listRef, savedEntries, onOpenBot })
   const searchOpen = search.open
   // Only the saved order can be dragged, as for workspaces.
-  const draggable = useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen
+  const draggable =
+    useAppStore((s) => s.botSidebarView.sortBy === 'manual') && !searchOpen && !directoryTerm
   const hasEntries = savedEntries.length > 0
   // The first-bot card (whose Skip turns bots off) waits until every host has answered this session
   // with no bot: a list loading or kept from before, a failed read or a homeless bot never offers it.
   const knownNoBot = useKnownNoBot(!hasEntries)
   // Folds even while empty, so the onboarding card can be put away. A fold landing mid-search
   // (another writer) still leaves the results showing until the search ends.
-  const collapsed = savedCollapsed && !searchOpen
+  const collapsed = !tabbed && savedCollapsed && !searchOpen
   // The + menu unmounts with the folded header's controls; a fold it didn't see must not reopen it on unfold.
   if (!compactHeader && collapsed && newMenuOpen) {
     setNewMenuOpen(false)
@@ -168,35 +183,7 @@ export function SidebarBotsSection({
     return entries.flatMap((entry) => factById.get(entry.id) ?? [])
   }, [savedFacts, entries])
   const preview = summarizeBotPreview(facts)
-  // Bots reorder through the project-group header drag: one root bucket, each bot's order saved on its host.
-  const botIdsByBucket = useMemo(
-    () => new Map([[ROOT_PROJECT_GROUP_HEADER_BUCKET, entries.map(({ id }) => id)]]),
-    [entries]
-  )
-  const dragItemById = useMemo(
-    () =>
-      new Map<string, FloorGroupHeaderDragItem>(
-        // An entry never placed takes no order, so the first drop writes one for every entry.
-        entries.map((entry) => [
-          entry.id,
-          {
-            parentGroupId: null,
-            tabOrder: (entry.kind === 'bot' ? entry.bot : entry.group).sidebarOrder ?? -1
-          }
-        ])
-      ),
-    [entries]
-  )
-  const commitOrder = useCallback(
-    (id: string, sidebarOrder: number) => commitBotOrder(entries, id, sidebarOrder),
-    [entries]
-  )
-  const drag = useFloatingFloorGroupHeaderDrag({
-    sidebarProjectGroupHeaderIdsByBucket: botIdsByBucket,
-    floorGroupById: dragItemById,
-    onCommitFloorGroupTabOrder: commitOrder,
-    getScrollContainer: () => listRef.current
-  })
+  const drag = useBotSidebarDrag(entries, listRef)
   const listShown = !collapsed && entries.length > 0
   const reveal = useBotsSidebarReveal(listRef, listShown, savedEntries, search.endForReveal)
   const handleRenameFromPreview = useCallback(
@@ -227,33 +214,35 @@ export function SidebarBotsSection({
     : t('bots.section.collapse', 'Collapse Agents')
 
   return (
-    // The sidebar's SidebarBotsSplit owns this section's height cap.
-    // While searching it fills the held split, so the search area can center an empty result.
-    <div className={cn('flex min-h-0 flex-col', searchOpen && 'grow')}>
+    <div className={cn('flex min-h-0 flex-col', (searchOpen || tabbed) && 'grow')}>
       {/* Each folded face is a button of its own above the shared fold button. */}
       <SidebarSectionHeader
         title={t('bots.section.title', 'Agents')}
         sectionId="bots"
         reorderable={reorderable}
-        fold={{
-          collapsed,
-          label: t(
-            'bots.section.summary',
-            '{{action}}, {{total}} agents, {{attention}} needing you, {{unread}} unread, {{working}} working',
-            {
-              count: preview.total,
-              defaultValue_one:
-                '{{action}}, {{total}} agent, {{attention}} needing you, {{unread}} unread, {{working}} working',
-              action: collapseLabel,
-              total: preview.total,
-              attention: preview.attention,
-              unread: preview.unread,
-              working: preview.working
-            }
-          ),
-          tooltip: collapseLabel,
-          onToggle: toggleBots
-        }}
+        fold={
+          tabbed
+            ? undefined
+            : {
+                collapsed,
+                label: t(
+                  'bots.section.summary',
+                  '{{action}}, {{total}} agents, {{attention}} needing you, {{unread}} unread, {{working}} working',
+                  {
+                    count: preview.total,
+                    defaultValue_one:
+                      '{{action}}, {{total}} agent, {{attention}} needing you, {{unread}} unread, {{working}} working',
+                    action: collapseLabel,
+                    total: preview.total,
+                    attention: preview.attention,
+                    unread: preview.unread,
+                    working: preview.working
+                  }
+                ),
+                tooltip: collapseLabel,
+                onToggle: toggleBots
+              }
+        }
         titleAccessory={
           !collapsed && collapseAll && !searchOpen ? (
             <BotsCollapseAllButton collapseAll={collapseAll} />
@@ -274,6 +263,7 @@ export function SidebarBotsSection({
               {hasEntries ? (
                 <BotSidebarHeaderTools
                   entries={savedEntries}
+                  showSearch={!tabbed}
                   searchOpen={searchOpen}
                   searchButtonRef={search.buttonRef}
                   onToggleSearch={search.toggleOpen}
@@ -315,9 +305,13 @@ export function SidebarBotsSection({
             )}
           >
             {/* Shares offered to this account sit first, where each agent will join the list. */}
-            {collapsed ? null : <SharedBotRequestRows />}
+            {collapsed || directoryTerm ? null : <SharedBotRequestRows />}
             {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
-            {savedEntries.length > 0 && entries.length === 0 ? (
+            {directoryTerm && entries.length === 0 ? (
+              <div role="status" className="px-4 py-2 text-xs text-muted-foreground">
+                {t('sidebar.directory.noAgents', 'No agents match this search.')}
+              </div>
+            ) : savedEntries.length > 0 && entries.length === 0 ? (
               collapsed ? null : (
                 <div className="px-4 text-xs text-muted-foreground">
                   {t('bots.options.noneMatch', 'No agents match these filters.')}
@@ -337,6 +331,8 @@ export function SidebarBotsSection({
                 >
                   <BotSidebarVirtualRows
                     entries={entries}
+                    directoryTerm={directoryTerm}
+                    directoryScroll={directoryScroll}
                     draggingId={drag.state.draggingGroupId}
                     revealId={pendingRenameKey ?? reveal.request?.target.entryKey}
                     renderEntry={(entry, index) => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useSyncExternalStore } from 'react'
+import React, { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 import { botErrorMessage } from './bot-presentation'
@@ -20,7 +20,12 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { SidebarOrder } from '../sidebar/SidebarOrder'
 import { saveRanks } from '../sidebar/sidebar-save-ranks'
-import { getFloorGroupTabOrderUpdatesForSidebarDrop } from '../sidebar/worktree-list/drag/project-group-header-drop'
+import { useFloatingFloorGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
+import {
+  getFloorGroupTabOrderUpdatesForSidebarDrop,
+  ROOT_PROJECT_GROUP_HEADER_BUCKET,
+  type FloorGroupHeaderDragItem
+} from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import type { getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 
 type Entry = ReturnType<typeof getHostKeyedBotSidebarEntries>[number]
@@ -55,6 +60,38 @@ export function commitBotOrder(entries: readonly Entry[], id: string, sidebarOrd
   if (entry && readBotHostState(owner(entry).hostId) === 'live') {
     persistRank(entry, sidebarOrder).catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
+}
+
+export function useBotSidebarDrag(entries: Props['entries'], listRef: Props['list']) {
+  // Bots reorder through the project-group header drag: one root bucket, each bot's order saved on its host.
+  const botIdsByBucket = useMemo(
+    () => new Map([[ROOT_PROJECT_GROUP_HEADER_BUCKET, entries.map(({ id }) => id)]]),
+    [entries]
+  )
+  const dragItemById = useMemo(
+    () =>
+      new Map<string, FloorGroupHeaderDragItem>(
+        // An entry never placed takes no order, so the first drop writes one for every entry.
+        entries.map((entry) => [
+          entry.id,
+          {
+            parentGroupId: null,
+            tabOrder: (entry.kind === 'bot' ? entry.bot : entry.group).sidebarOrder ?? -1
+          }
+        ])
+      ),
+    [entries]
+  )
+  const commitOrder = useCallback(
+    (id: string, sidebarOrder: number) => commitBotOrder(entries, id, sidebarOrder),
+    [entries]
+  )
+  return useFloatingFloorGroupHeaderDrag({
+    sidebarProjectGroupHeaderIdsByBucket: botIdsByBucket,
+    floorGroupById: dragItemById,
+    onCommitFloorGroupTabOrder: commitOrder,
+    getScrollContainer: () => listRef.current
+  })
 }
 
 async function writeBotRank(entry: Entry, sidebarOrder: number) {

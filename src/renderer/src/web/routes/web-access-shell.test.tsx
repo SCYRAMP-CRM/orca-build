@@ -108,7 +108,7 @@ const settle = (ms = 40): Promise<void> =>
   })
 const buildButton = (): HTMLElement | null =>
   document.querySelector(
-    '[aria-label="Main"] button[aria-haspopup="dialog"]:not([data-page-launch])'
+    '[aria-label="Main"] button[aria-haspopup="dialog"]:not([data-page-launch], [data-layout-button])'
   ) ?? screen.queryByRole('button', { name: /^Build/ })
 const altN = (): void => {
   fireEvent.keyDown(window, { key: 'n', code: 'KeyN', altKey: true })

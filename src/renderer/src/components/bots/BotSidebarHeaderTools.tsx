@@ -17,11 +17,13 @@ import { BotSidebarSearchButton } from './BotSidebarSearch'
 /** The Bots header's options (shown on header hover, as in Projects) and search, which stays beside New. */
 export function BotSidebarHeaderTools({
   entries,
+  showSearch = true,
   searchOpen,
   searchButtonRef,
   onToggleSearch
 }: {
   entries: readonly HostedEntry[]
+  showSearch?: boolean
   searchOpen: boolean
   searchButtonRef: React.Ref<HTMLButtonElement>
   onToggleSearch: () => void
@@ -72,11 +74,13 @@ export function BotSidebarHeaderTools({
       >
         <BotSidebarOptionsMenu entries={entries} onMenuOpenChange={setOptionsMenuOpen} />
       </div>
-      <BotSidebarSearchButton
-        open={searchOpen}
-        buttonRef={searchButtonRef}
-        onToggle={onToggleSearch}
-      />
+      {showSearch ? (
+        <BotSidebarSearchButton
+          open={searchOpen}
+          buttonRef={searchButtonRef}
+          onToggle={onToggleSearch}
+        />
+      ) : null}
     </div>
   )
 }

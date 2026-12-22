@@ -28,6 +28,7 @@ import type { BotNeedsYouAsks } from './BotNeedsYouSection'
 import { BotUpcomingSection } from './BotUpcomingSection'
 import { useBotForWorkspace, useBotGroupForWorkspace } from './bot-workspace'
 import { BotGroupItemsPanel } from './BotGroupItemsPanel'
+import { LeadBotActivity } from './BotLeadItemsPanel'
 import { setBotSettingsPlace, useBotSettingsPlace } from './settings-view/bot-settings-place'
 import { BotSettingsView } from './settings-view/BotSettingsView'
 import {
@@ -103,7 +104,9 @@ function BotActivityOrSettings({ bot }: { bot: Bot }): React.JSX.Element {
   if (!settings) {
     return (
       <div ref={panel} className="flex min-h-0 flex-1 flex-col">
-        <BotActivityTab bot={bot} />
+        <LeadBotActivity bot={bot}>
+          <BotActivityTab bot={bot} />
+        </LeadBotActivity>
       </div>
     )
   }

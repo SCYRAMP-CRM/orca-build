@@ -1,18 +1,12 @@
-import { isPhoneLayout } from '@/lib/phone-layout/phone-layout'
 import type { CSSProperties } from 'react'
 import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
 
-// The host card includes 4px of top padding. Phone controls are 44px tall.
-const desktopHeaders = { group: 28, host: 36 }
-const phoneHeaders = { group: 44, host: 48 }
+import { sidebarHeaderHeights } from './sidebar-header-heights'
 
-export function sidebarHeaderHeights(): typeof desktopHeaders {
-  return isPhoneLayout() ? phoneHeaders : desktopHeaders
-}
-
+export { sidebarHeaderHeights }
 export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 0
 const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
 const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36

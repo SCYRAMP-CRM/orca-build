@@ -19,9 +19,12 @@ import { WebBuildButton } from './WebBuildButton'
 import { useWebOpenChatMemory } from './web-open-chat-memory'
 import { SamCrmApp } from './SamCrmApp'
 import { samCrmEnabled } from './sam-crm-route'
+import { whatsappEnabled } from './whatsapp-route'
 import { WebCrm, isCrmToolsSection } from './WebCrm'
 import { WebHome } from './WebHome'
 import { WebRouteSearch } from './WebRouteSearch'
+import { LayoutButton } from '@/components/layout-page/LayoutButton'
+import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
 import { useWebRoute } from './use-web-route'
 import { WebAccessPending, goToAgentsPage } from './WebAccessGate'
 import {
@@ -35,6 +38,7 @@ import { matchesWebDevDestination, type WebRoute } from './web-route'
 
 const WebFeaturePage = lazyWithRetry(() => import('./WebFeaturePage'))
 const WebChatNames = lazyWithRetry(() => import('./WebChatNames'))
+const WebWhatsApp = lazyWithRetry(() => import('./WebWhatsApp'))
 const WebAgents = lazyWithRetry(() => import('./WebAgents'))
 const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default: m.WebNotes })))
 
@@ -51,7 +55,10 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   const privileged = !paired || webAccessAllowsOrca(access)
   const restricted = webAccessIsRestricted(access)
   useWebOpenChatMemory(paired && privileged ? identity : '')
-  const route: WebRoute = privileged ? requestedRoute : 'agents'
+  // Where WhatsApp does not run (Build), its address opens Orca.
+  const hostedRoute: WebRoute =
+    requestedRoute === 'whatsapp' && !whatsappEnabled() ? 'orca' : requestedRoute
+  const route: WebRoute = privileged ? hostedRoute : 'agents'
   const showAgents = requestedRoute === 'agents' || restricted
   const navigate = useCallback(
     (next: WebRoute): void => {
@@ -68,6 +75,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
     }
   }, [restricted, requestedRoute])
   const embedded = useAndroidWebView()
+  const phoneLayout = usePhoneLayout()
   const workspaceListOpen = useAppStore(selectWorkspaceListOpen)
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   // Alt+N opens the CRM notes (a native screen); the CRM tools page opens only from its own button.
@@ -198,6 +206,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             <WebChatNames />
           </Suspense>
         )
+      case 'whatsapp':
+        return (
+          <Suspense fallback={null}>
+            <WebWhatsApp />
+          </Suspense>
+        )
       case 'home':
         return <WebHome />
       default:
@@ -211,7 +225,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
         <main
           data-web-route-main=""
           className={
-            showSamCrm
+            showSamCrm || route === 'whatsapp'
               ? 'relative min-h-0 flex-1 overflow-hidden'
               : 'relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek'
           }
@@ -245,6 +259,8 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
               onOpenNotes={() => privileged && setNotesOpen(true)}
               agentsOnly={!privileged}
             />
+            {/* Splits the open chat view into columns: only on the Orca screen, never on a phone-sized screen. */}
+            {route === 'orca' && paired && privileged && !phoneLayout ? <LayoutButton /> : null}
             {embedded && privileged ? (
               <WebViewActions
                 onNotes={() => setNotesOpen(true)}

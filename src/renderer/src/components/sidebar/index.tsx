@@ -1,20 +1,15 @@
 import React, { useEffect, useMemo } from 'react'
-import {
-  DndContext,
-  MouseSensor,
-  TouchSensor,
-  pointerWithin,
-  useSensor,
-  useSensors,
-  type Modifier
-} from '@dnd-kit/core'
+import { DndContext } from '@dnd-kit/core'
 import { useAppStore } from '@/store/index'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { HeaderLayoutContext } from './SidebarHeaderMore'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
+import { SidebarDirectoryTabs } from './directory/SidebarDirectory'
+import { useSidebarDirectory } from './directory/use-sidebar-directory'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
 import SetupScriptPromptCard from './setup-script-prompts/SetupScriptPromptCard'
 import WorktreeList from './worktree-list/listing/WorktreeList'
@@ -42,10 +37,8 @@ import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchain
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
-import { SidebarBotsSplit, SidebarFloorsListSlot } from './SidebarBotsSplit'
+import { SidebarFloorsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
-import { SidebarSectionDragOverlay } from './SidebarSectionDragOverlay'
-import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectActivityInboxEnabled } from '@/lib/activity-center-enabled'
 import { StartupWorktreeRefreshStatus } from './worktree-list/listing/StartupWorktreeRefreshStatus'
@@ -72,20 +65,6 @@ const AgentDashboardSidebarHost = lazyWithRetry(
 
 const MIN_WIDTH = 220
 const MAX_WIDTH = 500
-const sidebarSectionDragModifiers: Modifier[] = [
-  ({ draggingNodeRect, scrollableAncestorRects: [viewport], transform }) => ({
-    ...transform,
-    x: 0,
-    // Keep the preview within the sidebar viewport when the pointer leaves it.
-    y:
-      draggingNodeRect && viewport
-        ? Math.max(
-            viewport.top - draggingNodeRect.top,
-            Math.min(transform.y, viewport.bottom - draggingNodeRect.bottom)
-          )
-        : transform.y
-  })
-]
 // Why: start on the divider pixel so pointing at the visible seam resizes instead of scrolling the list.
 export const WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME =
   'peer absolute -right-[9px] top-0 z-20 h-full w-[9px] cursor-col-resize'
@@ -213,17 +192,10 @@ function Sidebar({
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
-  const floorsFirst = useAppStore((s) => s.sidebarProjectsFirst)
-  const setFloorsFirst = useAppStore((s) => s.setSidebarFloorsFirst)
-  const sidebarSectionDragSensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } })
-  )
   const botsShown = sidebarBody !== 'agents' && botsEnabled
-  // Projects folds only when Bots is shown, so turning bots off always brings the list back.
-  const floorsCollapsed = useAppStore(
-    (s) => botsShown && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
-  )
+  // Agents and Floors share one list area. The saved section order, split height and folds are
+  // left as they were, so the stacked sections can come back.
+  const directory = useSidebarDirectory(botsShown, worktreeScrollAnchorRef)
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       containerRef.current = node
@@ -233,14 +205,24 @@ function Sidebar({
     [containerRef, dropOwnerRef, sidebarOpen]
   )
 
-  const botsSection = botsShown ? (
-    <SidebarBotsSplit key="bots" projectsCollapsed={floorsCollapsed} projectsFirst={floorsFirst}>
-      <React.Suspense fallback={null}>
-        <SidebarBotsSection onOpenBot={closeWorkspaceBoard} reorderable />
-      </React.Suspense>
-    </SidebarBotsSplit>
+  const navigation =
+    activityInbox && sidebarBody === 'agents' ? null : (
+      <SidebarNav directory={botsShown ? directory : undefined} />
+    )
+  const botsContent = botsShown ? (
+    <React.Suspense fallback={null}>
+      <SidebarBotsSection
+        onOpenBot={closeWorkspaceBoard}
+        directoryTerm={directory.agentTerm}
+        directoryScroll={directory.agentScroll}
+      />
+    </React.Suspense>
   ) : null
   const embedded = useAndroidWebView()
+  // Inside the Floors tab the Floors/Devices choice is the header's menu, not a second switch row.
+  const compactChatList =
+    sidebarBody !== 'agents' &&
+    (headerLayout !== 'desktop' || (directory.tabbed && isWebClientLocation()))
   const floorContent = (
     <React.Fragment key="projects">
       <SidebarHeader
@@ -250,8 +232,7 @@ function Sidebar({
         onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
         activityOptionsTarget={setAgentOptionsTarget}
         activityCountTarget={setActivityCountTarget}
-        collapsible={botsShown}
-        compactChatList={headerLayout !== 'desktop' && sidebarBody !== 'agents'}
+        compactChatList={compactChatList}
         projectsCollapseTarget={setFloorsCollapseTarget}
       />
       <SeveredTerminalDaemonBanner />
@@ -279,17 +260,15 @@ function Sidebar({
       </React.Suspense>
       {sidebarBody !== 'agents' && (
         <>
-          {floorsCollapsed ? null : (
-            <>
-              <LocalGitToolchainScanBanner />
-              <WslSidebarAskSlot />
-              <StartupWorktreeRefreshStatus />
-              <WorktreeCardsIntroNotice />
-            </>
-          )}
-          {floorsCollapsed ? null : <ChatListViewHead compact={headerLayout !== 'desktop'} />}
-          <SidebarFloorsListSlot botsShown={botsShown} collapsed={floorsCollapsed}>
+          <LocalGitToolchainScanBanner />
+          <WslSidebarAskSlot />
+          <StartupWorktreeRefreshStatus />
+          <WorktreeCardsIntroNotice />
+          <ChatListViewHead compact={compactChatList} />
+          <SidebarFloorsListSlot botsShown={false}>
             <WorktreeList
+              directoryTerm={directory.floorTerm}
+              listActive={!directory.tabbed || directory.tab === 'floors'}
               scrollOffsetRef={worktreeScrollOffsetRef}
               scrollAnchorRef={worktreeScrollAnchorRef}
               workspaceBoardOpen={workspaceBoardOpen}
@@ -305,20 +284,20 @@ function Sidebar({
               projectsCollapseTarget={floorsCollapseTarget}
             />
           </SidebarFloorsListSlot>
-          {floorsCollapsed ? null : <ChatListViewTail />}
-          {floorsCollapsed ? null : <WslMovedFloorsSection />}
-          {floorsCollapsed ? null : <HiddenFloorsSection />}
+          <ChatListViewTail directoryTerm={directory.floorTerm} />
+          {directory.floorTerm ? null : (
+            <>
+              <WslMovedFloorsSection />
+              <HiddenFloorsSection />
+            </>
+          )}
         </>
       )}
     </React.Fragment>
   )
 
   const floorsSection = embedded ? (
-    <div
-      key="projects"
-      data-web-floor-region=""
-      className={floorsCollapsed ? 'shrink-0' : 'min-h-0 flex-1'}
-    >
+    <div key="projects" data-web-floor-region="" className="min-h-0 flex-1">
       {floorContent}
     </div>
   ) : (
@@ -328,7 +307,10 @@ function Sidebar({
   return (
     <TooltipProvider>
       {/* Why: the handle lives outside the clipped sidebar so its outer half isn't cut off. */}
-      <div className="relative flex min-h-0 flex-shrink-0 scrollbar-sleek-parent">
+      <div
+        data-directory-shell={directory.tabbed && rowsMounted ? '' : undefined}
+        className="relative flex min-h-0 flex-shrink-0 scrollbar-sleek-parent"
+      >
         <div
           ref={sidebarRef}
           data-sidebar-content-shell=""
@@ -344,29 +326,27 @@ function Sidebar({
         >
           {rowsMounted && (
             <>
-              <DndContext
-                sensors={sidebarSectionDragSensors}
-                modifiers={sidebarSectionDragModifiers}
-                collisionDetection={pointerWithin}
-                onDragEnd={({ active, over }) => {
-                  if (botsShown && over && active.id !== over.id) {
-                    setFloorsFirst(!floorsFirst)
-                  }
-                }}
-              >
+              <DndContext>
                 <HeaderLayoutContext value={sidebarBody === 'agents' ? 'desktop' : headerLayout}>
                   <SidebarContentViewport>
-                    {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
-                    {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
-                    {floorsFirst
-                      ? [floorsSection, botsSection]
-                      : [botsSection, floorsSection]}
+                    {directory.tabbed ? (
+                      <SidebarDirectoryTabs
+                        directory={directory}
+                        navigation={navigation}
+                        agents={botsContent}
+                        floors={floorsSection}
+                      />
+                    ) : (
+                      <>
+                        {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
+                        {navigation}
+                        {floorsSection}
+                      </>
+                    )}
                   </SidebarContentViewport>
                 </HeaderLayoutContext>
-                <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
               </DndContext>
 
-              {/* mt-auto keeps the toolbar at the bottom when both sections are folded and nothing grows. */}
               <div className="relative mt-auto shrink-0">
                 <SetupScriptPromptCard />
 

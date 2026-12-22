@@ -95,7 +95,7 @@ export function registerItemTools(
     'list_items',
     {
       description:
-        'List a bot’s items. Filter by chat, status or linked reference. Use the cursor to continue.',
+        'List a bot’s items. Filter by chat, status or linked reference. Use the cursor to continue. The Lead Bot’s own list holds every bot’s items, each naming its owner bot, and it may pass another bot’s botId.',
       inputSchema: z.strictObject({
         botId,
         statuses: z.array(z.enum(BOT_ITEM_STATUSES)).min(1).optional(),
@@ -114,9 +114,7 @@ export function registerItemTools(
     },
     (args) =>
       toolResult(async () => {
-        if (caller.principal === 'bot' && args.botId) {
-          throw new RuntimeClientError('invalid_argument', 'A bot can list only its own items.')
-        }
+        // The host decides whose items a bot may name.
         return (
           await client.call<BotItemListView>('bots.items.list', {
             ...args,
@@ -136,9 +134,6 @@ export function registerItemTools(
     },
     (args) =>
       toolResult(async () => {
-        if (caller.principal === 'bot' && args.botId) {
-          throw new RuntimeClientError('invalid_argument', 'A bot can read only its own item.')
-        }
         return (
           await client.call<BotItemShowView>('bots.items.show', {
             ...args,
@@ -148,6 +143,34 @@ export function registerItemTools(
         ).result
       })
   )
+
+  if (caller.principal === 'bot') {
+    server.registerTool(
+      'list_all_bot_items',
+      {
+        description:
+          'Lead Bot only: every bot of your owner at once, grouped by bot, with its items and its chats (Home or Floor, last ask and answer). Pass botId to read one bot deeper, and show_item to open an item. Read only.',
+        inputSchema: z.strictObject({
+          botId: text.optional().describe('Only this bot, with more items and chats'),
+          all: z.boolean().optional().describe('Include closed items and chats'),
+          itemLimit: limit,
+          chatLimit: limit
+        }),
+        annotations: readOnly
+      },
+      (args) =>
+        toolResult(
+          async () =>
+            (
+              await client.call('bots.items.overview', {
+                ...args,
+                ...localChat(caller, client),
+                botToken: requireControlBotToken(caller)
+              })
+            ).result
+        )
+    )
+  }
 
   server.registerTool(
     'add_item',

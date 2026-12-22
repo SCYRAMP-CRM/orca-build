@@ -16,6 +16,7 @@ import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
+import { LayoutColumns } from '../components/layout-page/LayoutColumns'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
@@ -361,6 +362,8 @@ export function AppWorkspaceShell(props: {
                   </Suspense>
                   <SharedBotPendingPage />
                 </div>
+                {/* The Layout button's extra columns sit beside the open chat view, in the same row. */}
+                <LayoutColumns />
               </div>
             </div>
           </div>

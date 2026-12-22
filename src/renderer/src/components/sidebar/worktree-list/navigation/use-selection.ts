@@ -31,8 +31,10 @@ export function useSidebarWorktreeSelection(args: {
   pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
   /** The workspace the cards draw as active; null worktreeId when none is (e.g. Tasks/Activity). */
   active: ActiveSidebarWorkspace
+  /** False while another sidebar tab covers the list: shortcuts then count as if it were closed. */
+  shown?: boolean
 }) {
-  const { sectionRows, pinnedDisplayPolicy, active } = args
+  const { sectionRows, pinnedDisplayPolicy, active, shown = true } = args
   const { worktreeId: activeWorktreeId, hostId: activeHostId } = active
   // Built rows include grouping/pinning reorder; use their order for selection and Cmd+1–9 parity.
   const renderedRows = useMemo(
@@ -129,6 +131,9 @@ export function useSidebarWorktreeSelection(args: {
 
   // Why layout effect: the Cmd/Ctrl+1–9 handler can fire right after commit; publishing after paint would leave the shortcut cache stale.
   useLayoutEffect(() => {
+    if (!shown) {
+      return
+    }
     const chipKeysByIdentity = new Map<string, string>()
     for (const row of sectionRows) {
       if (row.type === 'item' && row.lineageGroupKey && row.lineageChildCount > 0) {
@@ -154,7 +159,7 @@ export function useSidebarWorktreeSelection(args: {
       setVisibleWorktreeIds(null)
       setVisibleWorktreeShortcutTargets(null)
     }
-  }, [renderedWorktreeIds, renderedWorktrees, sectionRows])
+  }, [renderedWorktreeIds, renderedWorktrees, sectionRows, shown])
 
   return {
     renderedWorktreeIds,

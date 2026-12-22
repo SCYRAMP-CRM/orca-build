@@ -1887,6 +1887,54 @@
           </li>
         </ul>
       </article>
+      <article data-id="plan:split-any-chat" data-status="planned" data-group="workspaces" data-added="2026-12-22">
+        <h2>Split screen can show any chat or agent from any workspace</h2>
+        <p>
+          Today a split screen pane can only hold chats and agents of its own workspace. The
+          plan is a Layout page for the whole app: each pane shows any chat from any workspace
+          on this computer and keeps it when you switch workspace.
+        </p>
+        <ul>
+          <li data-update="2026-12-22">
+            Planned, not built. The plan, the files it touches and the risks are written. Four
+            choices wait for the owner: the Layout as its own page or docked beside every
+            workspace, other computers’ chats now or later, saved in this browser or shared by all
+            devices, and named saved views now or later. The phone app would need a separate
+            native screen and a new Android package.
+          </li>
+          <li data-update="2026-12-22">
+            The owner chose all the recommended answers: the Layout is its own page, other
+            computers’ chats come later, the layout is saved in this browser only, and named saved
+            views come later. Step 1 is built, proven on a private copy and now in Dev (commit
+            dc47fdd88). It is not yet in Build and not Executed. The Layout entry is in the sidebar and is hidden on
+            phone-sized screens. A window holds any chat of any workspace on this computer, from
+            1 to 6 windows, and the windows stay when you open another workspace. A closed chat
+            shows “Chat not available” and can be picked again; nothing is deleted and no
+            workspace gets a second chat. Checked on a private server with two workspaces: the
+            type check, 21 new tests, desktop width and a simulated open Fold. The cover Fold
+            shows no Layout entry and loads none of its code, and start-up numbers matched
+            Build’s web. The Dev web build was also loaded on a private server: the entry and the
+            page load and two chats show. Not checked: many live chats open at once, a real
+            phone, and the Dev page through the sign-in. New chat from an empty window is not in
+            step 1.
+          </li>
+          <li data-update="2026-12-22">
+            Redone after the owner’s first look at Dev: it is not a separate page and there is no
+            Layout entry in the left sidebar any more. A Layout button sits in the bottom bar next
+            to Search pages, only on the Orca screen and not on a phone-sized screen. It splits the
+            chat you have open, in place, into 1 to 6 columns. The open chat stays in the first
+            column exactly as it is. Each new column opens on a plain chooser on the same
+            background, then shows any chat of any workspace. Only a thin line separates the
+            columns: no cards, frames, title bars or black areas. The columns stay when you open
+            another workspace, and one column is never the open chat itself. Back to 1 is the
+            normal chat view. The choice is kept in this browser only. Checked on a private server
+            with two workspaces, in light and dark: the new column has the same colour as the
+            normal chat, 23 layout tests, the type check, and the Fold (no button on the cover
+            screen). It is in Dev, not yet in Build, not Executed. Not checked: many live chats
+            at once, a real phone, and the Dev page through the sign-in.
+          </li>
+        </ul>
+      </article>
       <article data-id="floors" data-status="planned" data-group="workspaces" data-added="2026-12-18">
         <h2>Floors, the new name for Projects</h2>
         <p>
@@ -2988,6 +3036,11 @@
             and resumed. Still pending: a full server type check, a packaged build and your release
             click. Nothing is live.
           </li>
+          <li data-update="2026-12-22">
+            Installed in Build 757f61ea by the owner’s Update at about 15:34 IST: the release
+            carries the MCP folder (server, tool list and notes). Not Executed until a real MCP
+            call has been made against Build.
+          </li>
         </ul>
       </article>
       <article
@@ -3344,6 +3397,83 @@
         </ul>
       </article>
       <article
+        data-id="plan:t3-voice-layer-180"
+        data-status="planned"
+        data-group="voice"
+        data-added="2026-12-22"
+      >
+        <h2>T3 Code with a voice layer</h2>
+        <p>
+          Talk to a chat in T3 Code. A Claude Haiku voice on top listens and speaks, and the
+          Claude or Codex chat below does the work with its own model and access. A separate app,
+          not part of Orca.
+        </p>
+        <ul>
+          <li data-update="2026-12-22">
+            Planned, with a private trial on this PC behind an owner-only link, not Executed.
+            Made-up speech passed. A real microphone, a locked phone and speakers are not yet
+            tested.
+          </li>
+        </ul>
+      </article>
+      <article
+        data-id="plan:lead-bot-all-issues-196"
+        data-status="planned"
+        data-group="pages"
+        data-added="2026-12-22"
+      >
+        <h2>The Lead Bot shows every bot’s issues in one list</h2>
+        <p>
+          Talk to the Lead Bot alone: its list holds the issues of all your bots, Home chats and
+          Floors, each named with its bot. Each issue stays its own bot’s.
+        </p>
+        <ul>
+          <li data-update="2026-12-22">
+            Built (item 196), not working yet. It needs a Build release and an Update to work, on Orca
+            Dev too, because Dev runs on the Build server. Until then the Lead Bot lists only its own
+            issues. Executed only when live and checked.
+          </li>
+        </ul>
+      </article>
+      <article
+        data-id="plan:shubham-bot-191"
+        data-status="planned"
+        data-group="pages"
+        data-added="2026-12-22"
+      >
+        <h2>Shubham Bot, an assistant on top of the whole app</h2>
+        <p>
+          An assistant of its own, separate from the voice in each chat. It knows every chat and
+          every bot's issues, has its own voice, speaks up when something needs you, and opens things
+          for you. It stays on across pages and ports, and can use the Orca page on the device you
+          pick. Today's Lead Bot gets this name.
+        </p>
+        <ul>
+          <li data-update="2026-12-22">
+            Planned for item 191. The second plan is written; nothing is built. Executed only when
+            live and checked.
+          </li>
+        </ul>
+      </article>
+      <article
+        data-id="plan:wacrm-186"
+        data-status="planned"
+        data-group="crm"
+        data-added="2026-12-22"
+      >
+        <h2>wacrm in Orca, its own backend, separate from the AWS backend</h2>
+        <p>
+          A WhatsApp CRM opened from Orca. It keeps its own server, database and sign-in, and never
+          uses the SamCRM AWS backend.
+        </p>
+        <ul>
+          <li data-update="2026-12-22">
+            Planned for item 186. The plan is written; nothing is installed. Executed only when live
+            and checked.
+          </li>
+        </ul>
+      </article>
+      <article
         data-id="plan:voice-pipeline-170"
         data-status="planned"
         data-group="voice"
@@ -3367,12 +3497,19 @@
             recommend one. Building it into Orca comes later and has not started.
           </li>
           <li data-update="2026-12-22">
-            In private try-out, not executed: one page on a private link for the owner's Fold only,
-            with Start on Hugging Face, Parakeet Unified with Kokoro, Pipecat, RealtimeVoiceChat,
-            LiveKit and a standalone call demo, plus 27 voice clips. Starting one unloads the
-            previous, and a start is refused if less than about 8 GiB of memory would stay free.
-            Replies use Claude Haiku only. The link is open until 15:18 IST on 22 December 2026.
-            Real spoken turns on the Fold are not yet tested; synthetic audio passed.
+            Private test, not executed: the one-page try-out was removed. Each voice setup is now
+            an isolated stack on its own private port, behind a minimal owner-only access proxy
+            that admits only devices signed in with the owner's own Tailscale login. One setup
+            runs at a time and each is started by one command and stopped by one command; the
+            table of setups, links and commands is in the README in the voice-trials folder.
+            Replies use Claude Haiku only. Real spoken turns on the Fold are not yet tested;
+            synthetic audio passed.
+          </li>
+          <li data-update="2026-12-22">
+            Launcher for the voice setups (private test, not Executed): one small page on its own
+            private port lists each setup with its state, a Start engine button, a Go to page
+            button and a Stop button, and shows the link. It only runs the existing one-command
+            switch and opens each setup's own screen unchanged.
           </li>
         </ul>
       </article>
@@ -3569,6 +3706,11 @@
             8a3779e7. The source preserves Quick, Devices, Search pages and both search drafts.
             It is ready for private testing. Checks for visible jumps during rendering are
             pending.
+          </li>
+          <li data-update="2026-12-22">
+            Orca Dev has Agents and Floors tabs since 22 December, one list at a time, each with its
+            own search and scroll position. It is not in Build. Screen checks on desktop and Fold
+            widths are pending, so this stays Planned.
           </li>
         </ul>
       </article>
@@ -3835,9 +3977,10 @@
       </article>
       <article
         data-id="channel:release-to-prod"
-        data-status="planned"
+        data-status="available"
         data-group="pages"
         data-added="2026-12-21"
+        data-done="2026-12-22"
       >
         <h2>Release to Prod</h2>
         <p>
@@ -3862,10 +4005,12 @@
           </li>
         </ul>
         <p data-limits>
-          Turned on and not used: nothing is published and the owner has not clicked it. It is Executed
-          only after the owner clicks Release to Prod in Dev and a live Update installs the result. Not
-          checked live: a click through the signed-in Dev screen, a real publish to GitHub and a live
-          Update of Build. It is a desktop screen; Dev crashes on the owner’s phone.
+          Published once and installed in Build 757f61ea by the owner’s Update. The sidebar and
+          reopen fixes and the MCP server are installed but not Executed until checked on a phone or
+          by a real call; the update-script fixes were not exercised by that switch and stay not
+          Executed. Not checked: the screen click itself (the release was started by the same
+          request, with the owner’s permission). It is a desktop screen; Dev crashes on the
+          owner’s phone.
         </p>
       </article>
       <article
@@ -3915,6 +4060,21 @@
             private copy; Build kept running (same process); Dev was off for about one second while
             its connector was replaced. Dev, Build and the update service all answer.
           </li>
+          <li data-update="2026-12-22">
+            Executed once, at 15:19 IST on 22 December, on the owner’s word (“you release to prod
+            now please”): Dev revision 1b0bad08 was released to GitHub as one commit, 757f61ea, on
+            top of f8a4e0a0, with no Dev history and 48,945 files, including this Features page,
+            Moving Parts and the CRM pages. The check of the source took 50 seconds and found
+            nothing, the compile 3 minutes 22 seconds, checking and packing the result 10 seconds,
+            publishing 28 seconds; 4 minutes 51 seconds in all. The download (114 MB) is attached to
+            the release build-757f61ea. Checked on GitHub, read only. Build was not restarted.
+          </li>
+          <li data-update="2026-12-22">
+            Installed in Build by the owner’s Update at about 15:34 IST. Checked in the state file
+            (current 757f61ea, previous 8a3779e7, updated 15:33:59 IST) and the update log: a plain
+            switch to the compiled folder, nothing downloaded or compiled, and the server answered
+            with the page of that release.
+          </li>
             Rollback, a release that cannot start and a release that fails to build all left a
             working version. Both fixes, reusing the file watcher package and reading a downloaded
             release’s base commit with a lock file section move, are now in the live update script.
@@ -3922,7 +4082,7 @@
         </ul>
         <p data-limits>
           Not Executed. The script is in the Dev source. Both fixes are in the live update script but
-          no live Update has used them. It does not test a clean PC, a click on the screen or running
+          the Update at 15:34 IST only switched to a compiled folder, so it did not exercise them. It does not test a clean PC, a click on the screen or running
           chats.
         </p>
       </article>
@@ -3943,8 +4103,9 @@
           </li>
         </ul>
         <p data-limits>
-          Not Executed: no live Update has used it yet. It has been in the live script since the
-          morning of 22 December; the script was not run and Build was not restarted.
+          Not Executed: the Update at 15:34 IST on 22 December only switched to an already compiled
+          folder (no compile, no watcher download), so it did not exercise this. It has been in the
+          live script since the morning of 22 December.
         </p>
       </article>
       <article
@@ -3969,8 +4130,9 @@
           </li>
         </ul>
         <p data-limits>
-          Not Executed: the live script has not been run since the change, and no live Update has
-          used it.
+          Not Executed: the Update at 15:34 IST on 22 December only switched to an already compiled
+          folder (no compile), so it did not exercise this. It stays not Executed until a compile
+          uses it.
         </p>
       </article>
       <article
@@ -4023,14 +4185,15 @@
         <ul>
           <li data-update="2026-12-21">
             Item 162. A connection that is not back yet no longer replaces the screen, and a rebuilt
-            page reopens the last chat. Offered in Build as f8a4e0a08 at 23:30 IST.
+            page reopens the last chat. Offered in Build as f8a4e0a08 at 23:30 IST. Installed in
+            Build 757f61ea by the owner’s Update at 15:34 IST on 22 December.
           </li>
           <li data-update="2026-12-22">
             Android 0.0.95 (59) also waits for the connection before the page checks access. Offered,
             not checked on the Fold.
           </li>
         </ul>
-        <p data-limits>Waiting for your Update. Not checked on a phone yet.</p>
+        <p data-limits>Installed in Build 757f61ea at 15:34 IST on 22 December. Not Executed until checked on a phone.</p>
       </article>
       <article
         data-id="channel:sidebar-lists"
@@ -4045,18 +4208,19 @@
         </p>
         <ul>
           <li data-update="2026-12-22">
-            Item 165. In Dev, fix proven on a private copy, not yet in Build, not Executed. A short
+            Item 165. Installed in Build 757f61ea, fix proven on a private copy, not Executed until checked on a phone. A short
             disconnect or a failed status check removed every open list and then rebuilt it. On a
             private copy of Dev with a private server, a simulated Fold at 344 and 884 wide passed 11
             of 11 checks at each width: three forced disconnects, a disconnect after a live update
             and one after unfolding changed no row. The same script on the unfixed code failed 5 of
             11. The web type check, web build and 50 sidebar and web tests passed. Merged into
-            desktop-dev as 2e701bcf7.
+            desktop-dev as 2e701bcf7; released in 757f61ea and installed in Build at 15:34 IST.
           </li>
         </ul>
         <p data-limits>
-          Reaches Build only when the owner clicks Release to Prod. Not checked on a phone. If your
-          PC is really off, lists already open keep showing what was last loaded.
+          Installed in Build 757f61ea by the owner’s Update at 15:34 IST on 22 December; not
+          Executed until checked on a phone. If your PC is really off, lists already open keep
+          showing what was last loaded.
         </p>
       </article>
       <article data-id="sam-crm:contacts" data-status="catalog">
