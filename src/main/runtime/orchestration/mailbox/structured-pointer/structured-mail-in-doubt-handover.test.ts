@@ -302,7 +302,7 @@ async function checkRunAsSession(
 function expectPointerSend(send: RecordedSend, messageId: string, bodySnippet: string) {
   expect(send.isWhole).toBe(false)
   expect(send.text).toContain(messageId)
-  expect(send.text).toContain('orchestration check')
+  expect(send.text).toContain('Orca MCP mailbox tool')
   expect(send.text).not.toContain(bodySnippet)
 }
 

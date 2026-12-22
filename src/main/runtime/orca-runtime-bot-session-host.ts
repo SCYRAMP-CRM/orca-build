@@ -12,6 +12,9 @@ import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import { botLinkedSkillsFolder } from '../bots/bot-skill-projects'
 import { mergeBotEffectiveSkillRepoIds } from '../bots/bot-project-runtime-env'
 import { botStructuredSessionWiring, type WiredBot } from '../bots/bot-structured-session-wiring'
+import { canAuthorizeLookAroundMcp } from '../bots/bot-look-around-runtime'
+import { lookAroundControlServer } from '../mcp-servers/orca-control-server'
+import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import { botChatJournal } from '../bots/bot-chat-reads'
 import type { RuntimeStore } from './construction/runtime-store-contract'
 import type { AdmittedMessage } from '../native-chat/agent-session-wire/host/structured-agent-session-host-types'
@@ -25,6 +28,7 @@ import {
 import type { BotWorkspacePlace } from '../../shared/bots/bot-spawned-agent-mute'
 import { listeningClients } from './orchestration/federation/client-asks/client-ask-listeners'
 import { OrcaRuntimeWithBots } from './orca-runtime-bots'
+import { structuredWorkerBotPrincipal } from '../bots/bot-worker-principal'
 
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots {
@@ -65,28 +69,45 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
   protected botStructuredSessionHostDeps(store: () => RuntimeStore) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the concrete runtime owns its Agents store.
     const runtime = this as unknown as OrcaRuntimeService
+    const wiring = botStructuredSessionWiring({
+      agentScope: (sessionId, workspaceId) => agentSessionScope(runtime, sessionId, workspaceId),
+      workerControlOwner: (sessionId) => structuredWorkerBotPrincipal(this, sessionId),
+      store,
+      botsAtInstall: this.store?.getBots?.() ?? [],
+      bots: this.bots,
+      chats: botChatJournal(),
+      work: this.botWork,
+      lookAround: this.lookAround,
+      requestTurnEnded: (sessionId, turnId, ended) =>
+        this.botSessions.turnEnded(sessionId, turnId, ended),
+      turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
+      recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
+      unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
+      botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
+      pairedBotRosters: this.pairedBotRosters.read,
+      clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
+      scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
+    })
     return {
       agentChats: agentChatAccess(runtime),
       owedItemAttachmentUploads: (stateDirectory: string, root: string) =>
         this.botItems.owedCommentAttachmentUploads(stateDirectory, root),
-      ...botStructuredSessionWiring({
-        agentScope: (sessionId, workspaceId) => agentSessionScope(runtime, sessionId, workspaceId),
-        store,
-        botsAtInstall: this.store?.getBots?.() ?? [],
-        bots: this.bots,
-        chats: botChatJournal(),
-        work: this.botWork,
-        lookAround: this.lookAround,
-        requestTurnEnded: (sessionId, turnId, ended) =>
-          this.botSessions.turnEnded(sessionId, turnId, ended),
-        turnReplied: (sessionId, turnId) => this.botSessions.turnReplied(sessionId, turnId),
-        recentChats: (botId, sessionId) => this.botSessions.recentChats(botId, sessionId),
-        unansweredQuestionNote: (...args) => this.botSessions.unansweredQuestionNote(...args),
-        botChats: (bot, sessionId) => this.botSessions.chatsOf(bot, sessionId),
-        pairedBotRosters: this.pairedBotRosters.read,
-        clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
-        scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
-      }),
+      ...wiring,
+      resolveSessionToolServers: async (
+        ...args: Parameters<typeof wiring.resolveSessionToolServers>
+      ) => {
+        const [record] = args
+        const { sessionId } = record
+        const botId = this.lookAround.botOfLook(sessionId)
+        if (botId === null) {
+          return wiring.resolveSessionToolServers(...args)
+        }
+        const live = () => this.bots.enabled() && canAuthorizeLookAroundMcp(this, botId, sessionId)
+        const bot = this.wiredBotLookup.byHome(record.location.workspaceId)
+        const control =
+          bot?.id === botId && live() ? await lookAroundControlServer(sessionId, botId, live) : null
+        return control ? SessionMcpTools.forLookAround(control, botId) : SessionMcpTools.none
+      },
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) => {
         agentSessionScope(runtime, sessionId)
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId)

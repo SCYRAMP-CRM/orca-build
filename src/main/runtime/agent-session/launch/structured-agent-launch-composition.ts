@@ -2,6 +2,7 @@
 
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
+import { isLookAroundControlServer } from '../../../mcp-servers/orca-control-server'
 import {
   pinProviderRelayFront,
   takeProviderRelayFrontRefused
@@ -210,24 +211,28 @@ async function composedPart<L>(
               )
             : linkedSkills)())
     })(),
-    // A read-only session gets none: Look around keeps every tool off.
+    // Look around receives only the restricted server supplied by the host.
     toolServers: once(async (relays: boolean = false) => {
       const cwd = await launchDirectory()
-      const tools =
-        readOnly || !sources.resolveToolServers
+      const offered =
+        readOnly === 'reply-only' || !sources.resolveToolServers
           ? SessionMcpTools.none
           : await sources.resolveToolServers(record, cwd, relays && mayFront, spawnToken)
+      const tools =
+        readOnly === 'look-around' && !offered.servers.every(isLookAroundControlServer)
+          ? SessionMcpTools.none
+          : offered
       // An agent given a daemon start's tool front may only run under that start.
       pin(tools.front)
       return tools
     }),
     linkedSkills: once(async () =>
-      toolFree
+      readOnly
         ? NO_LINKED_SKILLS
         : ((await sources.resolveLinkedSkills?.(record)) ?? NO_LINKED_SKILLS)
     ),
     ownSkills: once(async () =>
-      toolFree ? [] : ((await sources.resolveOwnSkills?.(record)) ?? [])
+      readOnly ? [] : ((await sources.resolveOwnSkills?.(record)) ?? [])
     ),
     linkedSkillsRefused: (linkedSkills) =>
       sources.reportLinkedSkills?.(record.sessionId, linkedSkills),

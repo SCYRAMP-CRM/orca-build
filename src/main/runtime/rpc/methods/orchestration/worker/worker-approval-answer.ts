@@ -1,5 +1,8 @@
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
-import { ApprovalAnswerParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-approval-answer-params'
+import {
+  ApprovalAnswerParams,
+  type WorkerApprovalAnswerReceipt
+} from '../../../../../../shared/rpc-contract/orchestration/orchestration-approval-answer-params'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { structuredMailboxCustody } from '../../../../orchestration/mailbox/routing/structured-session-mail-target'
 import {
@@ -25,15 +28,7 @@ import { workerApprovalAccess, type WorkerApprovalAccess } from '../access/worke
 import { formatOrcaSessionAddress } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { replaceWrappedDispatchCapabilities } from '../../../../orchestration/terminal-authority/views/worker-terminal-redaction'
 
-export type WorkerApprovalAnswerReceipt = {
-  approvalId: string
-  dispatchId: string
-  decision: 'allow' | 'deny'
-  /** The worker's own label for the option Orca picked. */
-  option: string
-  /** The agent's answer could not carry the reason, so Orca queued it on the original dispatch. */
-  reasonMessageId: string | null
-}
+export type { WorkerApprovalAnswerReceipt } from '../../../../../../shared/rpc-contract/orchestration/orchestration-approval-answer-params'
 
 export const ORCHESTRATION_WORKER_APPROVAL_METHODS = [
   defineOrchestrationMethod({
@@ -47,7 +42,17 @@ export const ORCHESTRATION_WORKER_APPROVAL_METHODS = [
       targets: { dispatch: 'dispatch' },
       rule: workerApprovalAccess
     },
-    handler: (params, ctx, access) => answerWorkerApproval(params, ctx, access)
+    handler: (params, ctx, access) =>
+      answerWorkerApproval(
+        params,
+        ctx,
+        access,
+        params.requireCoordinator
+          ? () => {
+              workerApprovalAccess({ params, ctx, caller: params.from })
+            }
+          : undefined
+      )
   })
 ]
 
@@ -64,7 +69,8 @@ export async function answerWorkerApproval(
     runtime: ApprovalAnswerRuntime
     orchestrationCaller?: RpcContext['orchestrationCaller']
   },
-  access: WorkerApprovalAccess
+  access: WorkerApprovalAccess,
+  beforeAnswer?: () => void
 ): Promise<WorkerApprovalAnswerReceipt> {
   const { runtime } = ctx
   const db = runtime.getOrchestrationDb()
@@ -94,7 +100,8 @@ export async function answerWorkerApproval(
       approvalId: params.prompt,
       decision: params.decision,
       // Claude gives the model this text word for word, and the turn continues.
-      message: access.reason ?? 'Denied by the owner.'
+      message: access.reason ?? 'Denied by the owner.',
+      ...(beforeAnswer ? { beforeAnswer } : {})
     })
     if (!answered.ok) {
       // A prompt Orca no longer holds (a restart, an ended hook) can never close on its own.
@@ -144,7 +151,8 @@ export async function answerWorkerApproval(
     approvalId: params.prompt,
     dispatchId: dispatch.id,
     decision: params.decision,
-    byAgent: access.answeredBy === 'coordinator'
+    byAgent: access.answeredBy === 'coordinator',
+    ...(beforeAnswer ? { beforeAnswer } : {})
   })
   if (!answered.ok) {
     // Answered in the worker's own chat, or gone: say so now, not at the worker's next turn edge.

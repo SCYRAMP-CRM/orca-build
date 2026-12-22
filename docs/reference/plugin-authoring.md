@@ -233,12 +233,12 @@ worker runs as you and can read your files, saved logins and SSH keys like any o
 
 The worker always runs on the desktop machine, even when the agent does not: a workspace on an SSH
 host or a `runtime:<environment>` host (a WSL distro, a paired machine), a workspace whose path is
-inside WSL, or a project on a Windows drive whose runtime is set to WSL. An agent there cannot run
+inside WSL, or a floor on a Windows drive whose runtime is set to WSL. An agent there cannot run
 scripts by their desktop paths or reach a socket the worker opens. Before an `agent.launch.before`
 hook adds such paths to a command, look the workspace up in `workspace.list` and leave the launch
 unchanged unless `hostId` is `local` or null (this machine) and `path` does not start with
 `\\wsl.localhost\`, `\\wsl$\` or `//wsl.localhost/` (compared case-insensitively). Also leave it
-unchanged when `workspaceId` is null or the lookup finds no workspace. A Windows-drive project
+unchanged when `workspaceId` is null or the lookup finds no workspace. A Windows-drive floor
 running in WSL still reports `local` with a `C:\` path, so a hook cannot tell it apart yet.
 
 ### Panels, workers and data

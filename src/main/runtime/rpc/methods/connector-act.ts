@@ -5,6 +5,7 @@ import {
   CONNECTOR_CLOUD_SLACK_TOOLS_FEATURE
 } from '../../../../shared/connector-cloud-features'
 import { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
+import type { Bot } from '../../../../shared/bot-types'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import {
   LOOK_AROUND_REFUSAL,
@@ -118,10 +119,13 @@ export function actFailure(
 export async function actAsBot(
   { sessionId, verb, ref, args }: z.infer<typeof ConnectorAct>,
   context: RpcContext,
-  turn?: BotActingTurn
+  turn?: BotActingTurn,
+  inventoryBot?: Pick<Bot, 'id' | 'name'>
 ) {
   const { runtime } = context
-  const bot = runtime.bots.enabled() ? botOfSession(runtime.bots, sessionId) : null
+  // Only the inventory RPC may supply a bot it already authenticated.
+  const listedBot = verb === 'capabilities' || verb === 'places' ? inventoryBot : undefined
+  const bot = runtime.bots.enabled() ? (listedBot ?? botOfSession(runtime.bots, sessionId)) : null
   if (!bot) {
     throw new ConnectorActError(
       'not_a_bot_session',
@@ -237,12 +241,13 @@ export async function actAsBot(
   const scheduled = verb === 'post' && args.postAt !== undefined
   const acknowledge = slackActionAcknowledgement(sessionId, target, verb, ref, args)
   const place = verb === 'find' && args.search && !ref ? searchedWorkspace(target?.key) : ref
-  const actsFor = await botTurnFor(
-    runtime,
-    sessionId,
-    { verifiedSessionId: sessionCallerOf(context.orchestrationCaller)?.sessionId },
-    turn
-  )
+  // Inventory authenticates the bot without delegating its conversation's owner authority.
+  const caller = {
+    verifiedSessionId: listedBot
+      ? undefined
+      : sessionCallerOf(context.orchestrationCaller)?.sessionId
+  }
+  const actsFor = await botTurnFor(runtime, sessionId, caller, turn)
   // A post (its words, or a file and its comment) shows another Orca bot whom its turn acts for.
   // Any other verb says only owner: the cloud believes a host's other answer over its own record.
   const turnFor =

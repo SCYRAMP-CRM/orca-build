@@ -12,7 +12,6 @@ import {
 } from '../../../../shared/bots/bot-connector-offer'
 import { BotConnectorOffer } from '../../../../shared/rpc-contract/bots-look-around-params'
 import { hostGoogleBotState } from '../../../bots/bot-google-access'
-import { botOfSession } from '../../../bots/bot-session-tabs'
 import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
 import { refuseBotGroupRoomCard } from '../../../bots/bot-group-session-access'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -26,23 +25,7 @@ import {
 import { findLinksForSession } from '../../../external-conversations/external-conversation-links'
 import { runtimeChatHost } from '../../../external-conversations/external-conversation-chat'
 import { CONNECTOR_OFFER_NO_DIRECTIONS } from '../../../../shared/bots/connector-offer-directions'
-
-/** The bot whose own chat on this host asks; never one a paired device or a Look around names. */
-function offeringBot(
-  runtime: OrcaRuntimeService,
-  callerSessionId: string,
-  pairedDeviceId: string | undefined
-): Bot {
-  // A session id names a chat only on its own host.
-  const bot = pairedDeviceId === undefined ? botOfSession(runtime.bots, callerSessionId) : null
-  if (!bot) {
-    throw new InvalidArgumentError("Run this from a bot's chat.")
-  }
-  if (runtime.lookAround.botOfLook(callerSessionId)) {
-    throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
-  }
-  return bot
-}
+import { requireBotConnectorCaller } from './bots-connector-caller'
 
 /** Puts the Connect card in the asking chat; false when the chat changed before it was written. */
 export async function postConnectorOffer(
@@ -134,9 +117,13 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: BotConnectorOffer,
-  handler: async ({ callerSessionId, source, workspace }, { runtime, pairedDeviceId }) => {
-    runtime.bots.assertEnabled()
-    const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
+  handler: async (params, context) => {
+    const { runtime } = context
+    const { callerSessionId, source, workspace } = params
+    const bot = requireBotConnectorCaller(params, context)
+    if (runtime.lookAround.botOfLook(callerSessionId)) {
+      throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
+    }
     const signIn = signInOfferReply(
       bot,
       source,

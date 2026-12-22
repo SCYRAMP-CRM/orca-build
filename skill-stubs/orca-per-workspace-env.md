@@ -1,13 +1,11 @@
-# Per-Workspace Environments
+# Per-workspace environments
 
-This discovery stub loads the version-matched guide from the Orca executable used for this session.
+Read the guide before editing or provisioning a per-workspace environment recipe.
 
-<!-- shared: resolver -->
+<!-- shared: access -->
 
-## Load the version-matched guide before running Orca commands
+Call `get_skill_guide` with `name: "orca-per-workspace-env"` for the full workflow. If the guide
+names a reference for the current action, call the same tool with the same name
+and the reference's identifier in `reference`.
 
-```text
-ORCA skills get orca-per-workspace-env
-```
-
-<!-- shared: no-guessing -->
+<!-- shared: recovery -->

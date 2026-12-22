@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PublicationAccountSchema } from '../../orca-profiles/orca-publication-account'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import {
   ARTIFACT_MAX_CONTENT_BYTES,
@@ -7,14 +8,15 @@ import {
   artifactWriteRequestByteLength
 } from '../../artifacts/artifacts'
 
-export const CloudOptions = {
+const cloudOptions = () => ({
   apiUrl: z.string().max(2_048).optional(),
-  authToken: z.string().max(16_384).optional()
-}
+  authToken: z.string().max(16_384).optional(),
+  expectedAccount: PublicationAccountSchema.optional()
+})
 
 export const ListOptions = lazyZodSchema(() =>
   z.object({
-    ...CloudOptions,
+    ...cloudOptions(),
     cursor: z.string().min(1).max(2_048).optional()
   })
 )
@@ -22,7 +24,7 @@ export const ListOptions = lazyZodSchema(() =>
 export const SourceRequest = lazyZodSchema(() =>
   z.object({
     sourceKey: z.string().min(1).max(32_768),
-    ...CloudOptions
+    ...cloudOptions()
   })
 )
 
@@ -40,7 +42,7 @@ export const WriteRequest = lazyZodSchema(() =>
       contentType: z.enum(['text/html', 'text/markdown']),
       fileName: z.string().min(1).max(512),
       title: z.string().max(512).optional(),
-      ...CloudOptions
+      ...cloudOptions()
     })
     .refine((request) => artifactWriteRequestByteLength(request) <= ARTIFACT_MAX_REQUEST_BYTES, {
       message: 'Artifact request exceeds the supported size.'
@@ -48,5 +50,5 @@ export const WriteRequest = lazyZodSchema(() =>
 )
 
 export const ArtifactsDeleteParams = lazyZodSchema(() =>
-  z.object({ id: z.string().min(1), ...CloudOptions })
+  z.object({ id: z.string().min(1), ...cloudOptions() })
 )

@@ -2,6 +2,7 @@
   "title": "The Orca Model",
   "defaultOpen": true,
   "pages": [
+    "floors",
     "worktrees",
     "multi-repo-projects",
     "orca-yaml",

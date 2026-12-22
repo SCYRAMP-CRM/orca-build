@@ -59,6 +59,7 @@ import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-
 import { useWindowWidth } from './layout/use-window-width'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
+import { withWebViewButton } from '@/app-shell/chrome/WebViewButton'
 
 function RightSidebarInner(): React.JSX.Element {
   const t = useTranslate()
@@ -289,7 +290,7 @@ function RightSidebarInner(): React.JSX.Element {
     effectiveTab,
     onSelectTab: selectActivityTab,
     checksStatus,
-    closeButton,
+    closeButton: withWebViewButton(closeButton),
     activityBarPosition,
     onChangeActivityBarPosition: setActivityBarPosition,
     arrangementItems: orderedItems,
@@ -351,7 +352,7 @@ function RightSidebarInner(): React.JSX.Element {
                 {orderedItems.find((item) => item.id === effectiveTab)?.title ?? ''}
               </span>
               <TooltipProvider>
-                <div className="flex items-center">{closeButton}</div>
+                <div className="flex items-center">{withWebViewButton(closeButton)}</div>
               </TooltipProvider>
             </div>
           )}

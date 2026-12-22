@@ -5,9 +5,10 @@ import {
 } from '../../../../../shared/onboarding/onboarding-defaults'
 import type { OnboardingState } from '../../../../../shared/onboarding/onboarding-state-types'
 import { ONBOARDING_STORAGE_KEY, readJson, writeJson } from '../web-storage'
+import { scopedCrmStorageKey } from '../../routes/crm-account-storage'
 
 export function getStoredOnboarding(): OnboardingState {
-  const storedRaw = window.localStorage.getItem(ONBOARDING_STORAGE_KEY)
+  const storedRaw = window.localStorage.getItem(scopedCrmStorageKey(ONBOARDING_STORAGE_KEY))
   if (storedRaw) {
     const stored = readJson(ONBOARDING_STORAGE_KEY, getDefaultOnboardingState())
     if (stored.checklist.dismissed) {

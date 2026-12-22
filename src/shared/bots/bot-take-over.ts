@@ -16,7 +16,7 @@ export const BotTakeOverSchema = lazyZodSchema(() =>
       project: Name.optional(),
       /** The paired computer it runs on, by the name the owner sees; absent on this computer. */
       computer: Name.optional(),
-      /** Its environment id, for `--environment` on a paired computer. */
+      /** Its environment id for tools targeting a paired computer. */
       environment: z.string().min(1).optional()
     }),
     /** Its agents, as the sidebar card names them ("Codex"); they keep running and work for the bot. */
@@ -55,20 +55,20 @@ export function botTakeOverKickoff(takeOver: BotTakeOver): string {
   const team =
     agents.length === 0
       ? 'It has no agents open.'
-      : `Its agents keep running and now work for you: ${agents.join(', ')}. \`orca worktree ps --json\` gives each one's handle.`
+      : `Its agents keep running and now work for you: ${agents.join(', ')}. Use Orca MCP to list the workspace’s agents and get their IDs.`
   const lines = [
     `${TOOK_OVER_TURN_PREFIX}${workspace.name} (${where}). Orca already moved it under your home, so don't move it. ${filePaths} ${team}]`
   ]
   if (!goal) {
     lines.push(
-      `Your owner gave no goal for it yet. Run no commands and don't contact its agents. Reply with exactly this one line and nothing else, then wait: "${botTakeOverAskLine(takeOver)}"`
+      `Your owner gave no goal for it yet. Wait for their goal before using tools or contacting its agents. Reply with exactly this one line and nothing else, then wait: "${botTakeOverAskLine(takeOver)}"`
     )
     return lines.join('\n\n')
   }
   lines.push(
     agents.length === 0
       ? 'With no agent to ask, read its pull request and commits to see where things stand.'
-      : 'Ask each of its agents where things stand, as step 2 of "Take over a workspace" in `orca skills get orca-cli --reference bots` says.',
+      : 'Use Orca MCP to ask each listed agent what the owner last asked, what changed, what is open, and which workers it started. Read their replies before reporting. If Orca cannot reach an agent on a paired computer, say so and check its commits or pull request for what you can verify.',
     'Then tell your owner in a few lines where things stand, and start on what they asked.',
     `${TOOK_OVER_GOAL_HEADING}${goal}`
   )

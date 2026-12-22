@@ -31,8 +31,7 @@ export const ORCHESTRATION_BRIEF_METHOD = defineOrchestrationMethod({
       runtime,
       db,
       dispatch,
-      task,
-      devMode: params.devMode
+      task
     })
     const fetchedAt = stampFetched
       ? db.recordDispatchBriefFetched(dispatch.id)

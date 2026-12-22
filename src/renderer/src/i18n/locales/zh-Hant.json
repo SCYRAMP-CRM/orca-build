@@ -78,9 +78,6 @@
     "failed": "無法開啟檔案。"
   },
   "sidebar": {
-    "botsSplit": {
-      "resize": "調整機器人與樓層的大小"
-    },
     "projectsSection": {
       "collapse": "收合 {{title}}",
       "expand": "展開 {{title}}"
@@ -145,9 +142,9 @@
       "hiddenToast": "已從此清單隱藏 {{name}}",
       "hiddenToastStillOnHost": "它仍列在 {{distro}} 主機下。",
       "automationRunsOnHost": "在 {{distro}} 主機上執行",
+      "quitDuringMoveConfirm": "仍要結束",
       "quitDuringMoveTitle": "要在樓層移動期間結束嗎？",
-      "quitDuringMoveDescription": "有樓層正在移至其 WSL 主機。仍要結束嗎？下次啟動時會復原此次移動。",
-      "quitDuringMoveConfirm": "仍要結束"
+      "quitDuringMoveDescription": "有樓層正在移至其 WSL 主機。仍要結束嗎？下次啟動時會復原此次移動。"
     },
     "createProject": {
       "errors": {
@@ -270,35 +267,35 @@
       "title": "將 {{distro}} 作為主機執行（建議）",
       "why": "Git、檔案和終端機將在 Linux 中原生執行，而不是透過 Windows 檔案共用。",
       "accept": "作為主機執行",
-      "projectNotFound": "找不到要移動的已新增樓層。請在側邊欄的樓層上使用「移至 {{distro}} 主機…」。",
-      "savedUnderAnotherPath": "此資料夾已作為樓層 {{path}} 存在，暫時無法移到 {{distro}} 主機。請移除該樓層，然後重新新增此資料夾以移動它。",
       "existingTitle": "新增到 {{distro}} 主機（建議）",
       "existingWhy": "{{distro}} 已作為主機執行，因此 Git、檔案和終端機將在 Linux 中原生執行，而不是透過 Windows 檔案共用。",
-      "existingAccept": "新增到主機"
+      "existingAccept": "新增到主機",
+      "projectNotFound": "找不到要移動的已新增樓層。請在側邊欄的樓層上使用「移至 {{distro}} 主機…」。",
+      "savedUnderAnotherPath": "此資料夾已作為樓層 {{path}} 存在，暫時無法移到 {{distro}} 主機。請移除該樓層，然後重新新增此資料夾以移動它。"
     },
     "hiddenProjects": {
       "hidden": "已隱藏 {{name}}",
-      "hiddenDescription": "其終端機和代理程式會繼續執行。可從清單下方的「已隱藏的樓層」中重新顯示。",
       "undo": "復原",
       "hideFailed": "無法隱藏 {{name}}。其主機可能需要更新 Orca。",
       "showFailed": "無法重新顯示 {{name}}。",
-      "listLabel": "已隱藏的樓層",
       "show": "顯示",
       "showAriaLabel": "在側邊欄中顯示 {{name}}",
       "settingsTitle": "從側邊欄隱藏",
-      "settingsDescription": "從側邊欄、樓層選擇器和工作區切換器中隱藏此主機上的樓層副本。其終端機、代理程式和自動化會繼續執行。在已配對的 Orca 伺服器上，這會對連線至該伺服器的所有人隱藏此樓層副本。",
       "settingsToggleLabel": "從側邊欄隱藏 {{name}}",
       "keywordHide": "隱藏",
       "keywordHidden": "已隱藏",
       "keywordSidebar": "側邊欄",
       "hideFromSidebar": "從側邊欄隱藏",
-      "sectionTitle": "已隱藏的樓層（{{count}}）",
-      "allHidden": "所有樓層都已隱藏。可從下方的「已隱藏的樓層」中顯示一個樓層。",
       "undoGone": "{{name}} 已從 Orca 中移除。",
       "settingsGroup": "側邊欄",
       "showOnHostAriaLabel": "在側邊欄中顯示 {{host}} 上的 {{name}}",
       "keywordShow": "顯示",
-      "keywordUnhide": "取消隱藏"
+      "keywordUnhide": "取消隱藏",
+      "hiddenDescription": "其終端機和代理程式會繼續執行。可從清單下方的「已隱藏的樓層」中重新顯示。",
+      "listLabel": "已隱藏的樓層",
+      "settingsDescription": "從側邊欄、樓層選擇器和工作區切換器中隱藏此主機上的樓層副本。其終端機、代理程式和自動化會繼續執行。在已配對的 Orca 伺服器上，這會對連線至該伺服器的所有人隱藏此樓層副本。",
+      "sectionTitle": "已隱藏的樓層（{{count}}）",
+      "allHidden": "所有樓層都已隱藏。可從下方的「已隱藏的樓層」中顯示一個樓層。"
     },
     "cardSlot": {
       "needsYouLabel": "等待你處理",
@@ -318,6 +315,9 @@
     },
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
+    },
+    "botsSplit": {
+      "resize": "調整機器人與樓層的大小"
     }
   },
   "app": {
@@ -980,7 +980,6 @@
       },
       "limit": {
         "label": "執行中終端機數量上限",
-        "description": "限制你在此主機上所有樓層中執行中的終端機數量。",
         "system": "系統 PTY 上限：{{value}}",
         "unknown": "無法取得",
         "shared": "與其他終端機應用程式共用。這是總容量，不是剩餘可用數量。",
@@ -996,7 +995,8 @@
           "maximum": "最大值",
           "pty": "pty",
           "capacity": "容量"
-        }
+        },
+        "description": "限制你在此主機上所有樓層中執行中的終端機數量。"
       },
       "wordSeparators": {
         "description": "按兩下選取時視為字詞邊界的字元，包含空格。",
@@ -1635,9 +1635,9 @@
       }
     },
     "editorFormatOnSave": {
-      "description": "在手動儲存和自動儲存前格式化文字。請在設定 > 樓層中設定格式化工具指令。預設為關閉。",
       "keywords": "格式化工具 儲存時格式化 prettier biome gofmt",
-      "47b45a6179": "儲存時格式化"
+      "47b45a6179": "儲存時格式化",
+      "description": "在手動儲存和自動儲存前格式化文字。請在設定 > 樓層中設定格式化工具指令。預設為關閉。"
     },
     "editorInsertFinalNewline": {
       "description": "儲存非空的程式碼檔案時，若結尾沒有換行符號，則加入一個。預設為關閉。",
@@ -1654,16 +1654,16 @@
       "crlf": "CRLF"
     },
     "repositoryFormatter": {
-      "description": "儲存時格式化使用此樓層的格式化工具。",
       "saveFailed": "無法儲存格式化工具設定。",
       "command": "指令",
       "saving": "儲存中…",
       "save": "儲存格式化工具",
       "placeholder": "npx --no-install prettier --stdin-filepath \"${file}\"",
-      "commandHelp": "在檔案所在主機的工作區根目錄中執行。從 stdin 讀取緩衝區，且只能將格式化後的文字輸出到 stdout。使用 ${file} 或 ${relativeFile} 表示路徑。引數會直接傳遞，不經由 shell。請勿使用 --write。留空即可在此樓層中停用。",
       "include": "包含的 glob（每行一個）",
       "includeHelp": "比對相對於工作區根目錄的路徑。沒有相符的 glob 時不會格式化。* 和 ** 會略過以點開頭的名稱；請明確列出，例如 .github/**/*.yml。若要使用此指令，請在一般 > 編輯器中啟用「儲存時格式化」。",
-      "710343e374": "格式化工具指令"
+      "710343e374": "格式化工具指令",
+      "description": "儲存時格式化使用此樓層的格式化工具。",
+      "commandHelp": "在檔案所在主機的工作區根目錄中執行。從 stdin 讀取緩衝區，且只能將格式化後的文字輸出到 stdout。使用 ${file} 或 ${relativeFile} 表示路徑。引數會直接傳遞，不經由 shell。請勿使用 --write。留空即可在此樓層中停用。"
     },
     "bots": {
       "fileChangedOnDisk": "{{file}} 已在磁碟上變更。",
@@ -1784,7 +1784,6 @@
         "everyWeekLine": "每週一次，凌晨 3 點之後，或這台電腦喚醒後",
         "title": "記憶維護",
         "turnedOff": "連續 10 次整理失敗後已關閉。最後一次：{{error}}",
-        "onDescription": "合併重複內容、標記已變更的事實、將細節歸入主題檔案，並把舊內容移至 memory/archive.md。只會變更記憶檔案；無法發布內容或動到樓層。",
         "every": "頻率",
         "everyDescriptionAwake": "如果這台電腦當時處於睡眠狀態，會在喚醒後執行。只在有新聊天的夜晚之後執行。每次整理都會像一次簡短聊天一樣使用你的 {{agent}} 方案。",
         "lastTidied": "上次整理",
@@ -1799,7 +1798,8 @@
         "merged_one": "已合併 {{count}} 行重複內容",
         "filed_one": "已將 {{count}} 行歸入 memory/{{topic}}.md",
         "moved_one": "已將 {{count}} 行舊內容移至 memory/archive.md",
-        "changes_one": "{{count}} 項變更"
+        "changes_one": "{{count}} 項變更",
+        "onDescription": "合併重複內容、標記已變更的事實、將細節歸入主題檔案，並把舊內容移至 memory/archive.md。只會變更記憶檔案；無法發布內容或動到樓層。"
       },
       "notifyCouldNotFinishOnHostDescription": "自動化執行或工作者失敗時通知。只有與 {{host}} 配對的手機會收到。",
       "group": {
@@ -1837,7 +1837,6 @@
         "took": "耗時 {{value}} 分鐘",
         "suggestions_other": "{{count}} 項建議",
         "title": "四處檢視",
-        "onDescription": "讀取已連接的應用程式與樓層，以建議後續步驟。唯讀；無法發布內容或變更檔案。",
         "every": "頻率",
         "everyDescription": "每次檢視都會像一次簡短聊天一樣使用你的 {{agent}} 方案。",
         "weekdaysOnly": "僅限平日",
@@ -1847,7 +1846,8 @@
         "lastLooked": "上次檢視",
         "whileRunning": "Orca 必須在這台電腦上執行。",
         "looking": "檢視中…",
-        "suggestions_one": "{{count}} 項建議"
+        "suggestions_one": "{{count}} 項建議",
+        "onDescription": "讀取已連接的應用程式與樓層，以建議後續步驟。唯讀；無法發布內容或變更檔案。"
       },
       "tools": {
         "add": "新增工具",
@@ -1934,14 +1934,9 @@
         "remove": "移除",
         "reading": "正在讀取其技能…",
         "remote": "位於另一台主機。{{bot}} 在這台電腦上執行，所以目前無法載入這些技能。",
-        "missing": "此樓層已不在 Orca 中。",
         "notYet": "暫不可用",
-        "none": "此樓層還沒有技能。請執行樓層的設定來新增技能；它們會在 {{bot}} 的下一次聊天中載入。",
         "openFolder": "開啟資料夾",
         "noneShort": "沒有技能",
-        "link": "連結樓層",
-        "search": "搜尋樓層",
-        "noMatch": "沒有符合搜尋的樓層。",
         "title": "技能",
         "listedTitle": "{{agent}} 無法直接載入這些技能。",
         "listedBody": "{{bot}} 會在其指令中獲得這些技能的清單，並在合適時讀取對應的技能。它們不會出現在其 / 選單中。",
@@ -1953,7 +1948,12 @@
         "ownShort": "自有技能",
         "showMore": "顯示另外 {{count}} 個",
         "notLoaded": "沒有代理程式載入此技能",
-        "count_one": "{{count}} 個技能"
+        "count_one": "{{count}} 個技能",
+        "missing": "此樓層已不在 Orca 中。",
+        "none": "此樓層還沒有技能。請執行樓層的設定來新增技能；它們會在 {{bot}} 的下一次聊天中載入。",
+        "link": "連結樓層",
+        "search": "搜尋樓層",
+        "noMatch": "沒有符合搜尋的樓層。"
       },
       "askNewHomeChat": "開始新的 Home Chat 前先詢問",
       "askNewHomeChatDescription": "選擇「新的 Home Chat」來取代機器人目前的對話時，會先要求確認。",
@@ -2066,7 +2066,6 @@
       "agentStatusOff": "「代理程式狀態鉤子」已關閉。除非你到「設定 → 代理程式」重新開啟，否則 Orca 不會再加入鉤子。",
       "loadFailed": "Orca 無法檢查它安裝了哪些項目。",
       "tryAgain": "再試一次",
-      "keeps": "樓層、工作樹和 Orca 設定會保留。",
       "keepsShared": "{{name}} 也已安裝，因此它共用的鉤子也會保留。",
       "closesTerminals": "開啟中的終端機將會關閉。",
       "removing": "正在移除…",
@@ -2120,7 +2119,8 @@
       "backgroundService": {
         "unitsNotFound": "無法再次找到預計移除的服務單元；不會回報為已移除",
         "directoryChanged": "服務單元目錄自規劃以來已變更（{{expectedDirectory}} -> {{actualDirectory}}）；未移除任何項目"
-      }
+      },
+      "keeps": "樓層、工作樹和 Orca 設定會保留。"
     },
     "notifications": {
       "perfNotices": {
@@ -2549,13 +2549,13 @@
       "defaultWorktreeHost": {
         "automatic": "自動",
         "automaticDetail": "跟隨使用中的工作區",
-        "description": "建立工作樹時在「執行於」中預先選取（前提是該樓層已在該主機上設定）。",
         "keywordHost": "預設主機",
         "keywordRemote": "遠端主機",
         "keywordRunOn": "執行於",
         "keywordServer": "伺服器",
         "title": "新工作樹的預設主機",
-        "keywordSsh": "ssh"
+        "keywordSsh": "ssh",
+        "description": "建立工作樹時在「執行於」中預先選取（前提是該樓層已在該主機上設定）。"
       },
       "diffEncodingKeywordGbk": "GBK",
       "diffEncodingKeywordGb18030": "GB18030"
@@ -2721,7 +2721,6 @@
       "teamBlockedDescription": "自助刪除僅適用於未加入團隊的帳戶。",
       "catchAllBlockedDescription": "我們無法自動刪除此帳戶。",
       "dialogDescriptionNoEmail": "這會永久刪除你的 Orca 帳戶及其雲端資料。此操作無法復原。",
-      "localDataStays": "這台電腦上的樓層和檔案會保留。",
       "confirmEmailLabel": "輸入 <email>{{email}}</email> 以確認",
       "close": "關閉",
       "cancel": "取消",
@@ -2751,7 +2750,8 @@
         "erase": "清除",
         "closeAccount": "關閉帳戶",
         "gdpr": "GDPR"
-      }
+      },
+      "localDataStays": "這台電腦上的樓層和檔案會保留。"
     },
     "projects": {
       "showCheckouts": "顯示 {{name}} 的檢出",
@@ -2817,8 +2817,6 @@
         "edit": "編輯"
       },
       "members": {
-        "anchorRemoveDisabled": "初始存放庫是此樓層的基礎，無法移除。",
-        "lastMemberRemoveDisabled": "樓層必須至少包含一個存放庫或資料夾。",
         "badgeFolder": "資料夾",
         "badgeGit": "Git",
         "badgeInitial": "初始",
@@ -2829,7 +2827,6 @@
         "defaultBaseBranchLabel": "基礎分支",
         "defaultBaseBranchAria": "預設基礎分支",
         "defaultBasePlaceholder": "預設",
-        "saveFailed": "無法儲存樓層成員。請再試一次。",
         "remove": "移除成員",
         "upgradedToGit": "已偵測到 Git 存放庫，並將 {{name}} 新增為 Git 存放庫",
         "refreshNoneFound": "資料夾中找不到新的存放庫",
@@ -2842,7 +2839,10 @@
         "refreshFolderRepos": "掃描資料夾以尋找存放庫…",
         "connectGitHubRepo": "連線 GitHub 存放庫…",
         "connectGitHubRepoSoon": "GitHub App · 將隨 Cloud 推出",
-        "linkExistingSubmenu": "連結現有存放庫"
+        "linkExistingSubmenu": "連結現有存放庫",
+        "anchorRemoveDisabled": "初始存放庫是此樓層的基礎，無法移除。",
+        "lastMemberRemoveDisabled": "樓層必須至少包含一個存放庫或資料夾。",
+        "saveFailed": "無法儲存樓層成員。請再試一次。"
       },
       "secrets": {
         "duplicateName": "{{name}} 已存在",
@@ -2861,14 +2861,12 @@
         "placeholderVaultShort": "貼上機密值",
         "hideValue": "隱藏值",
         "showValue": "顯示值",
-        "awsNotSetup": "此樓層尚未設定 AWS Secrets Manager。",
         "setupAws": "設定 AWS",
         "awsSecretIdLabel": "機密名稱或 ARN",
         "placeholderAws": "prod/app/secrets 或 arn:aws:secretsmanager:…",
         "optionsLabel": "選項",
         "placeholderAwsJsonKey": "JSON 鍵（選填）",
         "placeholderAwsRegion": "AWS 區域（選填）",
-        "opNotSetup": "此樓層尚未設定 1Password。",
         "setupOp": "設定 1Password",
         "opRefLabelShort": "機密參照",
         "placeholderOnePasswordVault": "op://{{vault}}/item/field",
@@ -2896,7 +2894,9 @@
         "docsLink": "文件",
         "targetHost": "主機上的繫結",
         "checkShort": "檢查",
-        "emptyState": "尚無機密"
+        "emptyState": "尚無機密",
+        "awsNotSetup": "此樓層尚未設定 AWS Secrets Manager。",
+        "opNotSetup": "此樓層尚未設定 1Password。"
       },
       "hub": {
         "general": "一般",
@@ -2915,30 +2915,30 @@
         "secretCount_other": "{{count}} 個機密",
         "none": "無",
         "generalDesc": "顯示名稱、圖示、Jira 專案與側邊欄顯示狀態",
-        "contextGroup": "樓層上下文",
         "contextGroupDesc": "提供給工作區、機器人與沙箱的程式碼、機密、MCP 伺服器與設定掛鉤。",
-        "membersDesc": "此樓層包含的 Git 存放庫與非 Git 資料夾",
         "secretsDesc": "已宣告的機密名稱與主機本機保險庫繫結",
-        "mcpDesc": "繼承全域 MCP 伺服器；切換此樓層的覆寫設定",
         "hooksDesc": "設定與封存指令碼、orca.yaml 與工作區清理",
         "workspaceHostsGroup": "工作區與主機",
         "workspaceHostsGroupDesc": "各主機專屬的檢出、工作樹預設值與本機偏好設定。",
         "worktreesDesc": "共用路徑、稀疏檢出預設與格式化工具",
         "hostsDesc": "主機設定與本機執行環境偏好設定",
         "agentsDesc": "資料夾信任原則與共用瀏覽器設定檔",
-        "sourceControlDesc": "Fork 同步、GitHub 帳戶與 AI 提交設定"
-      },
-      "general": {
-        "identityDesc": "名稱、圖示與全樓層預設值。"
+        "sourceControlDesc": "Fork 同步、GitHub 帳戶與 AI 提交設定",
+        "contextGroup": "樓層上下文",
+        "membersDesc": "此樓層包含的 Git 存放庫與非 Git 資料夾",
+        "mcpDesc": "繼承全域 MCP 伺服器；切換此樓層的覆寫設定"
       },
       "worktrees": {
         "defaultsTitle": "工作樹預設值",
         "defaultsDesc": "新工作樹的預設分支、目錄與顯示狀態。"
+      },
+      "general": {
+        "identityDesc": "名稱、圖示與全樓層預設值。"
       }
     },
     "projectGroup": {
-      "upgradedToMultiRepo": "已將「{{name}}」升級為多存放庫樓層",
       "upgradeUnavailable": "此群組沒有可供升級的本機存放庫。",
+      "upgradedToMultiRepo": "已將「{{name}}」升級為多存放庫樓層",
       "upgradeBannerTitle": "升級為多存放庫樓層",
       "upgradeBannerDescription": "將此資料夾群組轉換為單一多存放庫樓層，以協調管理各存放庫的工作樹並統一原始碼控制。你的自訂掛鉤與工作區都會保留。",
       "upgradeButton": "升級為多存放庫樓層"
@@ -3058,27 +3058,27 @@
     "seeMore": "看更多",
     "filter": {
       "emptyTitle": "沒有符合目前篩選條件的結果",
-      "emptySubtitle": "請清除上方的篩選條件，或納入更多主機與樓層。",
       "tabKey": "Tab 鍵",
       "label": "篩選",
       "activeCount": "已啟用 {{value0}} 個",
       "removeChip": "移除篩選條件 {{value0}}",
       "clearAll": "全部清除",
       "hosts": "主機",
-      "projects": "樓層",
       "trigger": "篩選結果",
       "searchHosts": "篩選主機...",
-      "searchProjects": "篩選樓層...",
       "noHosts": "沒有符合的主機",
-      "noProjects": "沒有符合的樓層",
       "selectAllMatching": "選擇所有符合的 ({{value0}})",
       "selectedCollapsed": "已選取 {{value0}} 個 — 透過篩選標籤或「清除」移除",
       "clearHosts": "清除主機",
-      "clearProjects": "清除樓層",
       "back": "返回",
       "scopedTo": "範圍為",
       "ariaActiveCount_other": "篩選：已啟用 {{count}} 個。",
-      "ariaActiveCount_one": "篩選：已啟用 {{count}} 個。"
+      "ariaActiveCount_one": "篩選：已啟用 {{count}} 個。",
+      "emptySubtitle": "請清除上方的篩選條件，或納入更多主機與樓層。",
+      "projects": "樓層",
+      "searchProjects": "篩選樓層...",
+      "noProjects": "沒有符合的樓層",
+      "clearProjects": "清除樓層"
     },
     "taskUrl": {
       "loadingHint": "正在載入 {{value0}}…",
@@ -3213,9 +3213,9 @@
           "683a21264b": "此列沒有擁有者/存放庫/編號。",
           "83f9b126ad": "議題類型只能在議題上設定。",
           "f963485d37": "找不到列",
-          "a967f23983": "樓層檢視未載入",
           "87020f6605": "此列沒有擁有者/存放庫/編號 — 無法修補底層項目",
-          "d49ef4b944": "無法儲存議題來源偏好設定"
+          "d49ef4b944": "無法儲存議題來源偏好設定",
+          "a967f23983": "樓層檢視未載入"
         },
         "sparse": {
           "presets": {
@@ -3240,11 +3240,11 @@
             "9d6e531da6": "工作區不再存在。",
             "changedSinceConfirmation": "工作區在確認後發生了變更。請重新整理並在刪除前重新檢查。",
             "hostCollision": "錯誤：此工作區存在於同一路徑的多個主機上",
+            "forceNeedsApproval": "在強制刪除該工作區之前，請檢查並確認該工作區。",
+            "agentStartedSinceConfirmation": "此工作區有代理程式正在執行。請再次嘗試刪除工作區，以確認是否停止代理程式。",
             "hostUnresolved": "Orca 無法判斷哪個主機擁有此工作區。重新整理樓層並再次查看。",
             "gitStatusUnavailable": "Orca 無法檢查此工作區的 git 狀態。再試一次，或從其特定於主機的側邊欄或樓層清單中將其刪除。",
-            "gitStatusUnavailableOlderPeer": "Orca 無法判斷此次 Git 狀態檢查失敗所對應的主機。請更新已連線且版本較舊的對等端，或從對應主機的側邊欄或樓層清單中刪除此工作區。",
-            "forceNeedsApproval": "在強制刪除該工作區之前，請檢查並確認該工作區。",
-            "agentStartedSinceConfirmation": "此工作區有代理程式正在執行。請再次嘗試刪除工作區，以確認是否停止代理程式。"
+            "gitStatusUnavailableOlderPeer": "Orca 無法判斷此次 Git 狀態檢查失敗所對應的主機。請更新已連線且版本較舊的對等端，或從對應主機的側邊欄或樓層清單中刪除此工作區。"
           }
         },
         "worktrees": {
@@ -3335,26 +3335,26 @@
         "repos": {
           "2975400634": "請更新 Orca 伺服器，以便在此執行環境開啟非 Git 資料夾。",
           "b7e14472ae": "新增資料夾失敗",
-          "e649269645": "請使用「新增樓層」輸入所選主機上的路徑。",
-          "c6e022ddfc": "新增樓層失敗",
           "90d129b48b": "資料夾已新增",
-          "8bb3ad7935": "樓層已新增",
-          "a8e4b3af5b": "樓層已新增過了",
           "6d3318e813": "匯入存放庫失敗",
           "3be0f7df04": "無法在所選執行環境開啟資料夾",
           "15cf5319ec": "已在 {{hostName}} 上檢查 {{path}}，但該主機未報告可用資料夾。",
-          "2dcd706774": "該樓層也存在於另一個設定檔中",
           "presenceProfileOverflow": "{{names}} 及另外 {{count}} 個",
+          "removeProjectHostUnreachable": "無法連線至此專案的伺服器。可立即從這台電腦移除，Orca 會在伺服器重新連線後將專案從伺服器移除。",
+          "removeProjectLocallyNow": "立即從這台電腦移除",
+          "removeProjectHostDisconnected": "此專案的伺服器已中斷連線。可立即從這台電腦移除，重新連線後 Orca 會將專案從伺服器移除。",
+          "e649269645": "請使用「新增樓層」輸入所選主機上的路徑。",
+          "c6e022ddfc": "新增樓層失敗",
+          "8bb3ad7935": "樓層已新增",
+          "a8e4b3af5b": "樓層已新增過了",
+          "2dcd706774": "該樓層也存在於另一個設定檔中",
           "removeProjectFailed": "刪除樓層失敗",
           "wslFilesystemBoundaryTitle": "此樓層儲存在 Windows 磁碟機上",
           "wslFilesystemBoundaryDescription": "此樓層的 Git 在 {{distro}} 中執行，透過 WSL 檔案系統橋接存取 Windows 磁碟機。預期 git 的速度會比使用儲存在 {{distro}} 內的副本慢約 20 倍。",
           "moveProjectFailed": "無法移動樓層",
           "moveToGroupOtherHost": "無法將樓層移至群組",
           "moveToGroupOtherHostDesc": "執行此樓層的電腦上沒有此群組。樓層只能加入儲存在同一台電腦上的群組。",
-          "pendingRemovalRefused": "伺服器仍保留在其離線期間移除的樓層",
-          "removeProjectHostUnreachable": "無法連線至此專案的伺服器。可立即從這台電腦移除，Orca 會在伺服器重新連線後將專案從伺服器移除。",
-          "removeProjectLocallyNow": "立即從這台電腦移除",
-          "removeProjectHostDisconnected": "此專案的伺服器已中斷連線。可立即從這台電腦移除，重新連線後 Orca 會將專案從伺服器移除。"
+          "pendingRemovalRefused": "伺服器仍保留在其離線期間移除的樓層"
         },
         "settings": {
           "e12dab333b": "切換伺服器失敗"
@@ -3380,10 +3380,10 @@
             "83600521e7": "登出失敗",
             "76deec8f58": "切換組織失敗",
             "7d4bc516ee": "切換設定檔失敗",
-            "f518e89aa5": "該樓層已存在於那個設定檔中",
-            "f03ae7f27b": "轉移樓層失敗",
             "signInTimedOut": "登入逾時",
-            "authStatusFailed": "無法驗證你的組織登入狀態。"
+            "authStatusFailed": "無法驗證你的組織登入狀態。",
+            "f518e89aa5": "該樓層已存在於那個設定檔中",
+            "f03ae7f27b": "轉移樓層失敗"
           }
         },
         "runtime": {
@@ -3762,17 +3762,17 @@
         }
       },
       "projectSkillRuntime": {
+        "wslDefault": "WSL 預設",
         "wslUnavailable": "樓層執行環境需要 WSL 才能安裝此技能。",
         "distroRequired": "安裝此技能前，請為此樓層選擇一個 WSL 發行版。",
-        "distroMissing": "所選 WSL 發行版不可用。請選擇可用發行版，或將此樓層切換到 Windows。",
-        "wslDefault": "WSL 預設"
+        "distroMissing": "所選 WSL 發行版不可用。請選擇可用發行版，或將此樓層切換到 Windows。"
       },
       "sidebarWorktreeActivation": {
         "wakeEphemeralVmFailed": "喚醒臨時虛擬機器工作區失敗"
       },
       "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "在執行環境中註冊由環境範本建立的樓層根目錄失敗。",
-        "provisionedRootRequiresSsh": "使用已佈建根目錄的環境範本目前需要直接 SSH 連線。"
+        "provisionedRootRequiresSsh": "使用已佈建根目錄的環境範本目前需要直接 SSH 連線。",
+        "projectRootRegistrationFailed": "在執行環境中註冊由環境範本建立的樓層根目錄失敗。"
       },
       "blocked": {
         "notification": {
@@ -3876,14 +3876,14 @@
         "thisAgent": "此代理程式",
         "theAgent": "代理程式",
         "worktreeDeleted": "工作樹已刪除。",
-        "projectRemoved": "樓層已從 Orca 移除。",
         "folderWorkspaceRemoved": "資料夾工作區已移除。",
         "chatStillStarting": "此聊天仍在啟動中。請稍後再試。",
         "chatOpenFailed": "無法開啟此聊天",
         "chatOpenDismiss": "忽略",
         "chatOpenRetry": "重試",
         "chatOpenShowDetails": "顯示詳細資料",
-        "chatOpenHideDetails": "隱藏詳細資料"
+        "chatOpenHideDetails": "隱藏詳細資料",
+        "projectRemoved": "樓層已從 Orca 移除。"
       },
       "ephemeralVmWorktreeCreation": {
         "sparseCheckoutUnsupported": "使用已佈建根目錄的環境範本不支援稀疏檢出。"
@@ -4048,15 +4048,6 @@
         "preparationTimedOut": "對話準備逾時。",
         "noSavedConversation": "此聊天沒有可複製的已儲存對話。"
       },
-      "projectHostSetupOptions": {
-        "locationNotSet": "尚未設定樓層位置",
-        "hostLocalGitProject": "此樓層沒有相符的 Git 遠端儲存庫",
-        "hostLocalFolderProject": "資料夾樓層無法連結到其他主機",
-        "pendingNotSetUp": "已在此主機追蹤樓層，但尚未設定",
-        "pendingSettingUp": "樓層設定進行中",
-        "pendingError": "樓層設定需要處理",
-        "pendingUnsupported": "此主機不支援此樓層"
-      },
       "workspacePortScan": {
         "serverSshUpdateRequired": "請更新伺服器以查看其 SSH 主機上的連接埠。",
         "hostMismatch": "伺服器掃描的主機與此工作區執行所在的主機不同。"
@@ -4173,24 +4164,33 @@
       "updateCheckClickOptions": {
         "releaseHint": "按住 {{rcKey}} 並點一下可檢查最新候選版本（RC），按住 {{perfKey}} 並點一下可檢查最新效能測試版。",
         "localMacBuildHint": "按住 ⌥ 並點一下可選擇本機的 macOS 版本。"
+      },
+      "projectHostSetupOptions": {
+        "locationNotSet": "尚未設定樓層位置",
+        "hostLocalGitProject": "此樓層沒有相符的 Git 遠端儲存庫",
+        "hostLocalFolderProject": "資料夾樓層無法連結到其他主機",
+        "pendingNotSetUp": "已在此主機追蹤樓層，但尚未設定",
+        "pendingSettingUp": "樓層設定進行中",
+        "pendingError": "樓層設定需要處理",
+        "pendingUnsupported": "此主機不支援此樓層"
       }
     },
     "hooks": {
       "useComposerState": {
         "b2ead86962": "無法解析 PR 的基礎參照。",
-        "3db83fc58a": "此主機沒有可用於附件的樓層路徑。",
-        "ba6cb77082": "無法連線到樓層。",
-        "chooseOrAddProjectBeforeWorkspace": "建立工作區前，請選擇或新增樓層。",
         "folderWorkspaceCreateFailedTitle": "資料夾工作區建立失敗",
         "folderWorkspaceCreateFailedMessage": "無法建立資料夾工作區。請檢視上方錯誤詳情，然後重試。",
         "setupAgentStartupPolicySaveFailed": "儲存設定啟動行為失敗",
-        "githubLinkUnresolvedForProject": "無法載入 {{repository}}#{{number}}。請確認它存在、你有權存取，且它屬於所選樓層的 origin 或 upstream 存放庫。",
         "githubItemUnresolved": "建立工作區前無法解析 GitHub 項目。",
         "5f3d2c8a1b": "解析 MR 基礎分支失敗",
         "dropPartiallyAttached_one": "{{count}} 項中有 {{failureCount}} 項無法附加。",
         "dropPartiallyAttached_other": "無法附加 {{count}} 項中的 {{failureCount}} 項。",
         "dropPartiallyAttached": "無法附加 {{count}} 項中的 {{failureCount}} 項。",
-        "folderSetupSupportCheckFailed": "無法確認此主機是否會執行資料夾設定指令碼。請再試一次。"
+        "folderSetupSupportCheckFailed": "無法確認此主機是否會執行資料夾設定指令碼。請再試一次。",
+        "3db83fc58a": "此主機沒有可用於附件的樓層路徑。",
+        "ba6cb77082": "無法連線到樓層。",
+        "chooseOrAddProjectBeforeWorkspace": "建立工作區前，請選擇或新增樓層。",
+        "githubLinkUnresolvedForProject": "無法載入 {{repository}}#{{number}}。請確認它存在、你有權存取，且它屬於所選樓層的 origin 或 upstream 存放庫。"
       },
       "useGlobalFileDrop": {
         "38c9f034ff": "無法上傳拖放的檔案。",
@@ -4252,7 +4252,6 @@
         "1e761cff2b": "手機模擬器",
         "e815fd01bd": "首頁、連結路由和工作階段 Cookie。",
         "8c197f74a1": "瀏覽器",
-        "42ae40842f": "已儲存的終端機命令，可套用至全域或個別樓層。",
         "3fc3db144f": "快速命令",
         "c33bfd664c": "Shell、繪製器、工作階段和終端機行為。",
         "a9fb10afca": "終端機",
@@ -4300,7 +4299,8 @@
         "automationsTitle": "自動化",
         "automationsDescription": "設定代理程式工作的排程，並選擇是否在側邊欄顯示「自動化」。",
         "shareSkillsTitle": "分享技能",
-        "shareSkillsDescription": "透過未公開列出的連結分享技能。任何取得連結的人都能安裝。"
+        "shareSkillsDescription": "透過未公開列出的連結分享技能。任何取得連結的人都能安裝。",
+        "42ae40842f": "已儲存的終端機命令，可套用至全域或個別樓層。"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "貼上內容過大。"
@@ -4659,7 +4659,6 @@
         "commentTooLarge": "留言過長，無法安全提交。"
       },
       "Landing": {
-        "f9eaa9e12d": "新增樓層",
         "6ca6ff404e": "ORCA",
         "520304a067": "Orca 標誌",
         "c1cf168479": "隱藏",
@@ -4667,9 +4666,7 @@
         "9f96d018b7": "GitHub CLI 未經過身分驗證",
         "73e1ad4282": "Orca 使用 GitHub CLI (gh) 來顯示 PR、議題和檢查。",
         "5beaef5f9e": "GitHub CLI 未安裝",
-        "b673e7cf1b": "Git 樓層、原始碼控制和工作區管理需要 Git。",
         "e5b7296d9d": "未安裝 Git",
-        "cd21242762": "新增一個樓層即可開始。",
         "9c00bd4adf": "從側邊欄中選擇一個工作區開始。",
         "0d0ace8861": "在 GitHub 上加星標",
         "ec43b38ba7": "已在 GitHub 上加星標",
@@ -4679,7 +4676,10 @@
         "moveDownWorkspace": "選取下一個工作區",
         "installGit": "安裝 Git",
         "installGitHubCli": "安裝 GitHub CLI",
-        "learnMore": "瞭解更多"
+        "learnMore": "瞭解更多",
+        "f9eaa9e12d": "新增樓層",
+        "b673e7cf1b": "Git 樓層、原始碼控制和工作區管理需要 Git。",
+        "cd21242762": "新增一個樓層即可開始。"
       },
       "LinearIssueMarkdownDescriptionEditor": {
         "d9c47069ef": "Markdown",
@@ -4796,9 +4796,6 @@
         "ba64270bdb": "設定代理程式",
         "ab63f25397": "開啟代理程式設定",
         "0c5d6a479c": "[可選]",
-        "dccd26d4e4": "選擇樓層",
-        "d6b0a96f32": "新增樓層",
-        "969a8bff66": "樓層",
         "23bb365554": "orca.yaml",
         "a239038146": "SSH 連線錯誤",
         "9a70e4859e": "選擇是否在建立此工作區前執行設定。",
@@ -4808,9 +4805,6 @@
         "ac3748dcda": "建立來源",
         "f660aa1454": "連線中",
         "runOn": "執行於",
-        "addProjectBeforeWorkspace": "在建立工作區之前新增樓層。",
-        "connectProjectFirst": "請先連線此樓層",
-        "defaultBranchUpdateFailed": "無法更新樓層預設分支。再試一次。",
         "sshNotConnected": "SSH 未連線",
         "connectingSsh": "正在連線 SSH...",
         "sshAuthenticationFailed": "SSH 身分驗證失敗",
@@ -4826,14 +4820,10 @@
         "noDestroyConfigured": "未設定銷毀",
         "ephemeralVm": "工作區專屬環境",
         "chooseRunTarget": "選擇目標",
-        "noRunTargets": "此樓層還沒有可用的執行目標。",
         "perWorkspaceEnvHint": "透過環境範本依需求建立環境",
         "connectTimedOut": "連線逾時，可能仍在背景連線中。",
         "connectingHost": "連線中…",
         "connectHost": "連線",
-        "setLocation": "設定樓層位置",
-        "setLocationOnHost": "在 {{host}} 上設定樓層位置",
-        "setLocationTooltip": "選擇一個資料夾或將此樓層複製到 {{host}} 上。",
         "addHost": "新增主機",
         "addSshHost": "新增 SSH 主機",
         "addSshHostHint": "透過 SSH 連線",
@@ -4871,7 +4861,17 @@
         "needsGitRepo": "需要 Git 存放庫",
         "editingPreset": "正在編輯稀疏檢出預設",
         "unsavedChanges": "未儲存的變更",
-        "unsavedPresetCreateHint": "稀疏檢出預設有未儲存的變更。請在「進階」中儲存或取消變更，再建立工作區。"
+        "unsavedPresetCreateHint": "稀疏檢出預設有未儲存的變更。請在「進階」中儲存或取消變更，再建立工作區。",
+        "dccd26d4e4": "選擇樓層",
+        "d6b0a96f32": "新增樓層",
+        "969a8bff66": "樓層",
+        "addProjectBeforeWorkspace": "在建立工作區之前新增樓層。",
+        "connectProjectFirst": "請先連線此樓層",
+        "defaultBranchUpdateFailed": "無法更新樓層預設分支。再試一次。",
+        "noRunTargets": "此樓層還沒有可用的執行目標。",
+        "setLocation": "設定樓層位置",
+        "setLocationOnHost": "在 {{host}} 上設定樓層位置",
+        "setLocationTooltip": "選擇一個資料夾或將此樓層複製到 {{host}} 上。"
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "建立工作樹",
@@ -5111,12 +5111,8 @@
         "16cba35bee": "標題",
         "ae592fee62": "議題類型",
         "7d63e2626e": "載入中...",
-        "93c57f15e5": "沒有找到樓層。",
-        "cfb56a7868": "搜尋樓層...",
-        "00022ec0ba": "專案",
         "0c11ca0b6d": "新增 Jira 議題",
         "d0ca4aa1d0": "標籤",
-        "1742eafc14": "沒有專案",
         "69591944e7": "低",
         "7fd59c18d8": "中",
         "345b169f1f": "高",
@@ -5131,7 +5127,6 @@
         "4f3cb99f41": "切換團隊",
         "c11105dac5": "新增議題",
         "1b59a07674": "建立中...",
-        "cf72580c04": "撰寫描述、樓層簡介或收集想法...",
         "2ea1c701b6": "目標日期",
         "7da41c9225": "目標",
         "09623359b9": "開始日期",
@@ -5141,10 +5136,8 @@
         "cfaadb6b22": "無負責人",
         "34da8ac06c": "負責人",
         "579f98afcd": "新增簡短摘要...",
-        "ecbcc83140": "樓層名稱",
         "b6795e65fd": "關閉",
         "a98cbe7664": "團隊",
-        "02f67c0d09": "新樓層",
         "bdebffcbfe": "為所選團隊建立 Linear 專案。",
         "1361275ec3": "新增 Linear 專案",
         "7f3f7b4c18": "描述（選填，markdown）",
@@ -5205,7 +5198,6 @@
         "5eccb3c841": "標題/上下文",
         "d4c2830063": "重新整理 GitLab 工作項",
         "c679af7ad9": "重新整理我的待辦事項",
-        "dfd72673e7": "無法儲存樓層選擇。",
         "b797bdd7c3": "清除搜尋",
         "jiraTextMatchesNotice": "正在顯示文字比對結果。Jira 無法將此搜尋作為 JQL 執行。",
         "99c2755218": "搜尋議題或輸入 JQL，例如 project = ABC",
@@ -5228,8 +5220,6 @@
         "3f594861a5": "無法儲存團隊選擇。",
         "d0d570b306": "無法切換 Linear 工作區。",
         "cb98f0350c": "已建立 {{value0}}",
-        "1e1b2ad8f2": "在提交此議題之前，請從樓層工作區選擇一個團隊。",
-        "3ca9b424a3": "建立樓層失敗。",
         "3f9604efc7": "已開啟議題 #{{value0}}",
         "585dba2989": "無法開啟此議題所附的工作區。",
         "534a9c6017": "無法開啟附加到此 PR 的工作區。",
@@ -5288,7 +5278,6 @@
         "d747aed72f": "看板",
         "a6f7e93d7f": "清單",
         "e78ec261ed": "檢視",
-        "727069bee5": "樓層",
         "137e2a8a01": "PR",
         "18451e99df": "完成",
         "4b6e40e42c": "全部開放",
@@ -5305,7 +5294,6 @@
         "e178c0a953": "在建立議題之前選擇一個 Jira 專案。",
         "0f7b0d964a": "在 {{value0}} 中建立一個新議題。",
         "d7f16d0e32": "選擇團隊",
-        "5301ca0f20": "建立樓層",
         "5af6f0ae5b": "選擇團隊",
         "2bdefbcac3": "嘗試不同的搜尋查詢。",
         "25ff84769a": "沒有議題與此 Linear 上下文符合。",
@@ -5313,7 +5301,6 @@
         "94d900518d": "沒有與所選預設符合的議題。",
         "f51e254d35": "請嘗試其他搜尋詞或 JQL。",
         "e224d76876": "MR",
-        "03da966159": "選擇一個樓層，以便我們可以向 GitLab 進行身分驗證。",
         "d591aac6ae": "沒有待辦事項，你全部處理完啦！",
         "66ae7330f6": "更多操作",
         "e104fa3d3d": "從議題啟動工作區",
@@ -5325,7 +5312,6 @@
         "6430594b18": "作者不詳",
         "0bfbf62f75": "重試",
         "31f81cc334": "正在重新整理 GitHub 工作…",
-        "bc46d8204e": "選擇一個樓層在 GitHub 中開啟",
         "d1132848f8": "選擇一個 GitHub 專案在 GitHub 中開啟",
         "2af3ab5c58": "選擇一個團隊在 Linear 中開啟",
         "aec5feeb69": "無法建立 Jira 議題。",
@@ -5384,7 +5370,6 @@
         "filingInTarget": "將在 {{target}} 中建立",
         "filingInThisRepository": "將在此存放庫中建立",
         "shortcutToSubmit": "按 {{shortcut}} 送出。",
-        "projectsFailedToLoad_other": "{{count}} 個樓層中有 {{failed}} 個載入失敗",
         "draftPullRequestNumber": "草稿 PR #{{number}}",
         "pullRequestNumber": "PR #{{number}}",
         "issueNumber": "議題 #{{number}}",
@@ -5410,11 +5395,26 @@
           "linearViewNotFound": "找不到已儲存的 Linear 檢視。",
           "linearViewRestoreFailed": "無法還原已儲存的 Linear 檢視。"
         },
-        "projectsFailedToLoad_one": "{{count}} 個樓層中有 {{failed}} 個載入失敗",
         "labelCount_one": "{{count}} 個標籤",
         "memberCount_one": "{{count}} 位成員",
         "changedFileCount_one": "{{count}} 個檔案",
-        "shownCount_one": "已顯示 {{count}} 項"
+        "shownCount_one": "已顯示 {{count}} 項",
+        "00022ec0ba": "樓層",
+        "93c57f15e5": "沒有找到樓層。",
+        "cfb56a7868": "搜尋樓層...",
+        "1742eafc14": "沒有樓層",
+        "cf72580c04": "撰寫描述、樓層簡介或收集想法...",
+        "ecbcc83140": "樓層名稱",
+        "02f67c0d09": "新樓層",
+        "dfd72673e7": "無法儲存樓層選擇。",
+        "1e1b2ad8f2": "在提交此議題之前，請從樓層工作區選擇一個團隊。",
+        "3ca9b424a3": "建立樓層失敗。",
+        "727069bee5": "樓層",
+        "5301ca0f20": "建立樓層",
+        "03da966159": "選擇一個樓層，以便我們可以向 GitLab 進行身分驗證。",
+        "bc46d8204e": "選擇一個樓層在 GitHub 中開啟",
+        "projectsFailedToLoad_one": "{{count}} 個樓層中有 {{failed}} 個載入失敗",
+        "projectsFailedToLoad_other": "{{count}} 個樓層中有 {{failed}} 個載入失敗"
       },
       "Terminal": {
         "73768427cf": "關閉",
@@ -5534,8 +5534,6 @@
         "actionBadge": "操作",
         "paletteHostBadge": "主機：{{value0}}",
         "workspaceTabMissing": "分頁不再存在",
-        "projectsGroupsHeader": "樓層和分組",
-        "projectBadge": "樓層",
         "repoGroupBadge": "存放庫組",
         "pluginCommandFailed": "無法執行外掛命令。",
         "recentChatsTerminalsHeader": "最近的聊天和終端機",
@@ -5545,7 +5543,9 @@
         "itemsAvailable_other": "有 {{count}} 個可用項目。",
         "createActionAvailable": "可使用建立工作樹的操作。",
         "resultsFound_one": "找到 {{count}} 個結果。",
-        "itemsAvailable_one": "有 {{count}} 個可用項目。"
+        "itemsAvailable_one": "有 {{count}} 個可用項目。",
+        "projectsGroupsHeader": "樓層和分組",
+        "projectBadge": "樓層"
       },
       "github": {
         "pr": {
@@ -6058,7 +6058,6 @@
             "diffNotesCount": "差異備註：{{value0}}",
             "completedAgentsCount": "已完成的代理程式：{{value0}}",
             "mainWorkspaceBlocker": "主工作區",
-            "folderProjectBlocker": "資料夾樓層",
             "pinnedBlocker": "已固定",
             "activeWorkspaceBlocker": "使用中的工作區",
             "runningTerminalBlocker": "正在執行的終端機行程",
@@ -6070,7 +6069,8 @@
             "gitStatusErrorBlocker": "Git 狀態不可用",
             "dirtyFilesBlocker": "已變更檔案",
             "unknownBaseBlocker": "無法驗證未推送提交",
-            "dismissedBlocker": "已忽略"
+            "dismissedBlocker": "已忽略",
+            "folderProjectBlocker": "資料夾樓層"
           },
           "workspace": {
             "cleanup": {
@@ -6150,12 +6150,12 @@
               "db17f1e41e": "標籤"
             },
             "TerminalQuickCommandScopeField": {
+              "b83efc79e2": "全域",
+              "c25cf350ef": "範圍",
               "2db6edede7": "儲存將保留現有樓層範圍，除非你選擇另一個範圍。",
               "2496523a6f": "選擇樓層",
               "2264edd5d3": "樓層不在清單中",
-              "3834d24243": "樓層",
-              "b83efc79e2": "全域",
-              "c25cf350ef": "範圍"
+              "3834d24243": "樓層"
             }
           }
         },
@@ -6232,8 +6232,8 @@
             "terminalProcessLimit": "系統無法再啟動終端機行程。請關閉不用的終端機或結束不用的行程，然後重試。",
             "hostTerminalCap": "主機上執行的終端機數量已達到 Orca 允許的上限。請關閉一個不再需要的終端機，然後重試。",
             "copyErrorDetails": "複製錯誤詳細資訊",
-            "wslBridgeDistroMissing": "此樓層的檔案位於該發行版中。若已移除該發行版，請重新安裝或匯入，或從 Orca 移除此樓層。",
-            "connectHost": "連線"
+            "connectHost": "連線",
+            "wslBridgeDistroMissing": "此樓層的檔案位於該發行版中。若已移除該發行版，請重新安裝或匯入，或從 Orca 移除此樓層。"
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "已達到 Git Bash 主控台上限",
@@ -8238,27 +8238,27 @@
           }
         },
         "AddProjectFromFolderDialog": {
-          "7d1f51678c": "新增樓層",
           "7726a16374": "取消",
+          "7d1f51678c": "新增樓層",
           "046751dbfb": "將此資料夾新增為單獨的 Orca 樓層。"
         },
         "AddRepoCreateStep": {
           "0ae45b8238": "my-project",
           "a8149a3a5a": "名稱",
           "11fd2a7db8": "Git 存放庫",
-          "c7b9f94456": "建立新樓層",
-          "b100311784": "為它命名，Orca 會使用合理的預設設定建立一個真實樓層。",
           "685b5eefe1": "{{parent}} 中的 {{kind}}",
           "2a762f3b19": "正在檢查此主機上的 Git...",
-          "fe1e616c5b": "建立樓層需要 Git。",
           "c234df77f7": "建立前請選擇或輸入主機父資料夾。",
           "3a13f6e88b": "未選擇位置",
           "6ed14c0281": "未選擇主機資料夾",
+          "875dda0995": "輸入主機父路徑。",
+          "85085d74d2": "建立中…",
+          "c7b9f94456": "建立新樓層",
+          "b100311784": "為它命名，Orca 會使用合理的預設設定建立一個真實樓層。",
+          "fe1e616c5b": "建立樓層需要 Git。",
           "5e97f0c4b9": "樓層已建立",
           "2c12db1511": "樓層已新增",
-          "875dda0995": "輸入主機父路徑。",
-          "45b7c26034": "建立樓層",
-          "85085d74d2": "建立中…"
+          "45b7c26034": "建立樓層"
         },
         "AddRepoHostSelector": {
           "host": "主機",
@@ -8286,10 +8286,10 @@
           "e52454b7f6": "作為資料夾開啟",
           "foundRepositories_other": "在 {{path}} 中找到 {{count}} 個存放庫。",
           "foundRepositories_one": "在 {{path}} 中找到 {{count}} 個存放庫。",
+          "groupSeparatelyInSidebar": "分開匯入時在側邊欄中歸為群組",
           "multiRepoPromptTitle": "要建立多存放庫樓層嗎？",
           "multiRepoPromptDescription": "當這些存放庫屬於同一個樓層時建議使用。Orca 會建立單一樓層，提供協調運作的多存放庫工作樹和統一的原始碼控制。",
           "projectNameLabel": "樓層名稱",
-          "groupSeparatelyInSidebar": "分開匯入時在側邊欄中歸為群組",
           "createMultiRepoProject": "建立多存放庫樓層"
         },
         "AddRepoRemoteStep": {
@@ -8299,40 +8299,40 @@
           "serverDescription": "選擇 {{server}} 連線的 SSH 主機，並輸入該主機上 Git 存放庫的路徑。",
           "serverEmpty": "{{server}} 還沒有 SSH 主機。",
           "serverAddHost": "新增 SSH 主機",
-          "91b93a90a4": "在 SSH 主機上開啟樓層",
           "007651bdf9": "導覽到目錄並按一下「選擇」以選擇它。",
           "dd3ff65486": "瀏覽遠端檔案系統",
-          "36d427bb66": "新增 SSH 樓層",
-          "35831a7312": "新增..."
+          "35831a7312": "新增...",
+          "91b93a90a4": "在 SSH 主機上開啟樓層",
+          "36d427bb66": "新增 SSH 樓層"
         },
         "AddRepoServerStartStep": {
           "ae990c86a0": "返回新增選項",
           "e1710bf831": "作為資料夾開啟",
-          "8da4d1a5be": "新增 Git 樓層",
           "ac66a3ed2d": "瀏覽主機檔案系統",
           "92d25420a0": "/home/user/project",
           "867692f505": "主機路徑",
           "423b5d3d31": "新增所選主機上已存在的 Git 存放庫或資料夾。",
-          "3d0c035483": "開啟主機樓層",
           "438493f214": "輸入主機路徑",
           "6b9958492a": "想要一次匯入多個存放庫？瀏覽到父資料夾。",
           "d40d751517": "新的存放庫或資料夾",
           "a81ffa0a99": "在主機上建立",
           "a2ea37d549": "遠端 Git 存放庫",
           "47759c9491": "從 URL 複製",
-          "516187414c": "現有樓層或資料夾",
           "0adf083af7": "瀏覽主機",
+          "0f8aba944c": "導覽到目錄並按一下「選擇」以選擇它。",
+          "8da4d1a5be": "新增 Git 樓層",
+          "3d0c035483": "開啟主機樓層",
+          "516187414c": "現有樓層或資料夾",
           "8efa930eb5": "從選定的主機新增另一個樓層。",
-          "39bd249b3a": "新增樓層",
-          "0f8aba944c": "導覽到目錄並按一下「選擇」以選擇它。"
+          "39bd249b3a": "新增樓層"
         },
         "AddRepoStartSteps": {
           "87596c1446": "其他新增方式",
-          "acf895cb42": "新增一個樓層以開始使用 Orca。",
-          "d13757911c": "新增樓層",
           "d301db1c9a": "掃描存放庫。按一下停止。",
           "69ea7f8dc4": "停止掃描",
-          "9906cae183": "停止掃描"
+          "9906cae183": "停止掃描",
+          "acf895cb42": "新增一個樓層以開始使用 Orca。",
+          "d13757911c": "新增樓層"
         },
         "AddRepoStepIndicator": {
           "3bb655c117": "返回"
@@ -8346,7 +8346,6 @@
           "5b2ea674b1": "輸入 Git URL 並選擇複製位置。",
           "c05f88a31f": "從 URL 複製",
           "fe8e629fe3": "導覽到目錄並按一下「選擇」以選擇它。",
-          "df8b0e6c22": "已在 SSH 主機上新增樓層",
           "3e64e8a70d": "連線失敗",
           "32a7256d85": "複製",
           "69f5b5380d": "複製中...",
@@ -8355,7 +8354,8 @@
           "remoteCloneParentPlaceholder": "/home/user/projects",
           "cloneFolderName": "資料夾名稱",
           "cloneFolderTakenByRepo": "此資料夾中的「{{value0}}」已是另一個儲存庫，因此這次複製需要使用獨立的資料夾。",
-          "cloneFolderNotEmpty": "此資料夾中已存在「{{value0}}」，因此這次複製需要使用獨立的資料夾。"
+          "cloneFolderNotEmpty": "此資料夾中已存在「{{value0}}」，因此這次複製需要使用獨立的資料夾。",
+          "df8b0e6c22": "已在 SSH 主機上新增樓層"
         },
         "AutoRenameFailedDialog": {
           "aed1623b1e": "關閉",
@@ -8366,7 +8366,6 @@
           "errorDetailsAt": "錯誤詳情 · {{time}}",
           "reasonNothingYet": "目前還沒有可用來為此分支命名的變更。",
           "reasonBranchChanged": "Orca 為分支命名時，分支已變更。",
-          "reasonProjectMoving": "樓層正在移動中。",
           "reasonHistoryUnreadable": "Orca 無法讀取此工作區的歷史記錄。請再試一次。",
           "reasonInterrupted": "Orca 無法完成分支命名。請再試一次。",
           "reasonBranchPushed": "分支已推送，因此 Orca 保留了原名稱。",
@@ -8376,7 +8375,8 @@
           "reasonNoDistinctName": "產生的名稱與目前名稱相同。",
           "reasonFirstMessageUnavailable": "Orca 找不到此工作區的第一則訊息。",
           "reasonAlreadyNamed": "此工作區已重新命名過。",
-          "reasonUnavailable": "Orca 已無法為此分支命名。"
+          "reasonUnavailable": "Orca 已無法為此分支命名。",
+          "reasonProjectMoving": "樓層正在移動中。"
         },
         "CreateProjectLocationField": {
           "95548e33bf": "選擇父資料夾...",
@@ -8393,9 +8393,7 @@
           "5cc1a6701c": "開啟設定",
           "2b56b35f53": "你可以在「設定」中變更此設定。",
           "dd3a45bbbd": "下次我們將跳過此確認。",
-          "removeFolderProjectInstead": "請移除資料夾樓層，而非刪除此工作區。",
           "gitBlocksMainWorktree": "Git 不允許移除主工作樹。",
-          "removeBatchFolder_other": "從 Orca 移除 <target>{{count}} 個工作區</target>。磁碟上的樓層資料夾不會被刪除。",
           "removeBatchMixed_other": "從 Orca 移除 <target>{{count}} 個工作區</target>。Git 工作樹也會從 git 和磁碟中移除；資料夾工作區只會移除 Orca 中的工作區項目。",
           "removeBatchGit_other": "刪除 {{count}} 個工作樹及其分支（未合併的分支會保留）。",
           "removeWithChildrenFolder_other": "從 Orca 中移除此工作區和 {{count}} 個子工作區，保留磁碟資料夾。",
@@ -8406,9 +8404,11 @@
           "removeWithChildrenGit_one": "從磁碟刪除此工作區和 {{count}} 個子工作區。已合併的分支也會一併刪除。",
           "removeWithChildrenFolder_one": "從 Orca 中移除此工作區和 {{count}} 個子工作區，保留磁碟資料夾。",
           "removeWithChildrenMixed_one": "從 Orca 中移除此工作區和 {{count}} 個子工作區。Git 工作樹與已合併的分支將從磁碟刪除；資料夾工作區保留在磁碟上。",
-          "removeBatchFolder_one": "從 Orca 移除 <target>{{count}} 個工作區</target>。磁碟上的樓層資料夾不會被刪除。",
           "removeBatchMixed_one": "從 Orca 移除 <target>{{count}} 個工作區</target>。Git 工作樹也會從 git 和磁碟中移除；資料夾工作區只會移除 Orca 中的工作區項目。",
-          "removeBatchGit_one": "刪除 {{count}} 個工作樹及其分支（未合併的分支會保留）。"
+          "removeBatchGit_one": "刪除 {{count}} 個工作樹及其分支（未合併的分支會保留）。",
+          "removeFolderProjectInstead": "請移除資料夾樓層，而非刪除此工作區。",
+          "removeBatchFolder_one": "從 Orca 移除 <target>{{count}} 個工作區</target>。磁碟上的樓層資料夾不會被刪除。",
+          "removeBatchFolder_other": "從 Orca 移除 <target>{{count}} 個工作區</target>。磁碟上的樓層資料夾不會被刪除。"
         },
         "DeleteWorktreeDirtyChangeHint": {
           "showLoadedPaths": "顯示已載入的路徑",
@@ -8425,7 +8425,6 @@
         "ImportedWorktreesVisibilityLine": {
           "b7a87dc32f": "顯示工作目錄樹",
           "ad99f4eea9": "保持隱藏",
-          "9f4f14e821": "稍後從樓層選單中變更此設定。",
           "b47ba1a9d2": "{{value0}} 預覽",
           "2251d41ebb": "隱藏的工作樹群組",
           "5a9688802a": "再顯示 {{value0}} 個",
@@ -8434,12 +8433,13 @@
           "expandAriaLabel": "展開 {{repo}} 中隱藏的工作樹",
           "hiding_one": "已隱藏 {{count}} 個偵測到的工作樹",
           "hiding_other": "已隱藏 {{count}} 個偵測到的工作樹",
-          "keepHiddenAriaLabel_one": "讓 {{repo}} 中的 {{count}} 個偵測到的工作樹保持隱藏；可從樓層選單恢復顯示",
-          "keepHiddenAriaLabel_other": "讓 {{repo}} 中的 {{count}} 個偵測到的工作樹保持隱藏；可從樓層選單恢復顯示",
-          "keepHiddenTooltip": "保持隱藏，可從樓層選單恢復顯示",
           "repoOnHost": "{{host}} 上的 {{repo}}",
           "moreLocations_other": "另有 {{count}} 個位置",
-          "moreLocations_one": "另有 {{count}} 個位置"
+          "moreLocations_one": "另有 {{count}} 個位置",
+          "9f4f14e821": "稍後從樓層選單中變更此設定。",
+          "keepHiddenAriaLabel_one": "讓 {{repo}} 中的 {{count}} 個偵測到的工作樹保持隱藏；可從樓層選單恢復顯示",
+          "keepHiddenAriaLabel_other": "讓 {{repo}} 中的 {{count}} 個偵測到的工作樹保持隱藏；可從樓層選單恢復顯示",
+          "keepHiddenTooltip": "保持隱藏，可從樓層選單恢復顯示"
         },
         "NonGitFolderDialog": {
           "e52454b7f6": "作為資料夾開啟",
@@ -8468,8 +8468,6 @@
           "vmRecipeChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。它會在佈建虛擬機器前執行，請在執行前重新審查。",
           "setupRunBody": "此存放庫的 <code>orca.yaml</code> 會在建立此工作區時於你的電腦上執行。僅在信任 <repo/> 時執行。",
           "archiveRunBody": "此存放庫的 <code>orca.yaml</code> 會在移除此工作區時於你的電腦上執行。僅在信任 <repo/> 時執行。",
-          "archiveSharedFolderRunBody": "此樓層的所有工作區共用資料夾 <folder/>。此樓層 <code>orca.yaml</code> 中的封存指令碼會在移除此工作區時於該資料夾執行。僅在信任 <repo/> 時執行。",
-          "archiveSharedFolderChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。此樓層的所有工作區共用資料夾 <folder/>，封存指令碼會在移除此工作區時於該資料夾執行。",
           "issueCommandRunBody": "此存放庫的 <code>orca.yaml</code> 會在啟動已連結議題的此工作區時於你的電腦上執行。僅在信任 <repo/> 時執行。",
           "vmRecipeRunBody": "此存放庫的 <code>orca.yaml</code> 會在佈建虛擬機器前於你的電腦上執行。僅在信任 <repo/> 時執行。",
           "newSetupScript": "新的設定指令碼",
@@ -8483,13 +8481,10 @@
           "thisRepository": "此存放庫",
           "initializeChangedTitle": "{{repo}} 的初始化指令碼已變更 — 執行新版本？",
           "refreshChangedTitle": "{{repo}} 的重新整理指令碼已變更 — 執行新版本？",
-          "commandsChangedTitle": "{{repo}} 的樓層指令已變更 — 執行新版本？",
           "initializeRunTitle": "執行 {{repo}} 的初始化指令碼？",
           "refreshRunTitle": "執行 {{repo}} 的重新整理指令碼？",
-          "commandsRunTitle": "執行 {{repo}} 的樓層指令？",
           "initializeChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。在它初始化新檢出前，請重新審查。",
           "refreshChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。在它重新整理此檢出前，請重新審查。",
-          "commandsChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。請在執行樓層指令前重新審查。",
           "initializeRunBody": "此存放庫的 <code>orca.yaml</code> 會在你的電腦上初始化新檢出。僅在信任 <repo/> 時執行。",
           "refreshRunBody": "此存放庫的 <code>orca.yaml</code> 會在你的電腦上重新整理已更新的檢出。僅在信任 <repo/> 時執行。",
           "commandsRunBody": "此存放庫的 <code>orca.yaml</code> 定義了會在你的電腦上執行的指令。僅在信任 <repo/> 時執行。",
@@ -8497,6 +8492,11 @@
           "initializeScript": "初始化指令碼",
           "newRefreshScript": "新的重新整理指令碼",
           "refreshScript": "重新整理指令碼",
+          "archiveSharedFolderRunBody": "此樓層的所有工作區共用資料夾 <folder/>。此樓層 <code>orca.yaml</code> 中的封存指令碼會在移除此工作區時於該資料夾執行。僅在信任 <repo/> 時執行。",
+          "archiveSharedFolderChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。此樓層的所有工作區共用資料夾 <folder/>，封存指令碼會在移除此工作區時於該資料夾執行。",
+          "commandsChangedTitle": "{{repo}} 的樓層指令已變更 — 執行新版本？",
+          "commandsRunTitle": "執行 {{repo}} 的樓層指令？",
+          "commandsChangedBody": "<code>orca.yaml</code> 自你上次核准後已變更。請在執行樓層指令前重新審查。",
           "newCommands": "新的樓層指令",
           "commands": "樓層指令"
         },
@@ -8509,13 +8509,13 @@
         "ProjectGroupDeleteDialog": {
           "ca65b78f78": "取消",
           "2c14ce677a": "正在刪除...",
-          "0e0e6764af": "包含的樓層",
-          "55f75628c0": "不會刪除磁碟上的樓層資料夾。",
-          "removeContainedProjects_other": "移除內含的 {{count}} 個樓層",
           "deleteGroupDescription": "刪除 <name>{{name}}</name>。",
           "moreProjects_other": "另有 {{count}} 個",
+          "moreProjects_one": "另有 {{count}} 個",
+          "0e0e6764af": "包含的樓層",
+          "55f75628c0": "不會刪除磁碟上的樓層資料夾。",
           "removeContainedProjects_one": "移除內含的 {{count}} 個樓層",
-          "moreProjects_one": "另有 {{count}} 個"
+          "removeContainedProjects_other": "移除內含的 {{count}} 個樓層"
         },
         "ProjectGroupNameDialog": {
           "d99a034073": "取消",
@@ -8530,16 +8530,16 @@
           "9e060f5815": "選擇資料夾",
           "f8b1deb1a4": "取消",
           "51001182e3": "空目錄",
-          "971d85cc84": "在此主機上作為樓層開啟 · {{value0}}",
           "00c4235c10": "沒有符合「{{value0}}」的結果",
           "largeInputNoMatches": "沒有符合此長輸入的結果",
           "entriesLabel": "資料夾內容",
           "inputLabel": "篩選或路徑",
-          "fileHint": "無法將檔案作為樓層開啟",
           "invalidPathRepeatedSeparators": "無效路徑：分隔符號重複",
           "invalidPathControlCharacters": "無效路徑：不允許使用控制字元",
           "parentFolder": "上層資料夾",
-          "homeFolder": "家目錄"
+          "homeFolder": "家目錄",
+          "971d85cc84": "在此主機上作為樓層開啟 · {{value0}}",
+          "fileHint": "無法將檔案作為樓層開啟"
         },
         "SleepTwinWorkspaceDialog": {
           "title": "讓工作區進入休眠",
@@ -8550,14 +8550,14 @@
         "RemoveFolderDialog": {
           "4dc5b5065b": "移除",
           "d36883e046": "取消",
-          "b79b39d865": "移除樓層",
           "removeDescriptionSsh": "此操作僅將 {{name}} 從 Orca 中移除。檔案仍保留在 {{host}} 上 — 重新新增該 SSH 主機即可恢復。",
           "removeDescriptionLocal": "此操作僅將 {{name}} 從 Orca 中移除。檔案仍保留在你的磁碟上。",
           "removeDescriptionVmRecipe": "這會從 Orca 中移除 {{name}}。其虛擬機器環境範本決定是否永久刪除環境及其檔案。",
-          "linkedWorkspaceWarning_other": "此樓層中的 {{count}} 個工作區也會從 Orca 中移除。",
-          "openTerminalWarning_other": "此樓層中開啟的 {{count}} 個終端機將會關閉。",
+          "b79b39d865": "移除樓層",
           "linkedWorkspaceWarning_one": "此樓層中的 {{count}} 個工作區也會從 Orca 中移除。",
-          "openTerminalWarning_one": "此樓層中開啟的 {{count}} 個終端機將會關閉。"
+          "linkedWorkspaceWarning_other": "此樓層中的 {{count}} 個工作區也會從 Orca 中移除。",
+          "openTerminalWarning_one": "此樓層中開啟的 {{count}} 個終端機將會關閉。",
+          "openTerminalWarning_other": "此樓層中開啟的 {{count}} 個終端機將會關閉。"
         },
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "從側邊欄隱藏",
@@ -8574,8 +8574,8 @@
           "888b83bf78": "無法儲存設定指令碼",
           "a49196d538": "當 Orca 建立新工作樹時執行。",
           "savedSetupCommand": "已儲存設定命令。",
-          "savedInProjectSettings": "已儲存於此<settings>樓層的設定</settings>中",
-          "importTitle": "匯入設定指令碼"
+          "importTitle": "匯入設定指令碼",
+          "savedInProjectSettings": "已儲存於此<settings>樓層的設定</settings>中"
         },
         "SetupScriptPromptCardViews": {
           "3933401d28": "設定",
@@ -8636,24 +8636,24 @@
           "updateFirstTextKept": "下次傳送回饋時，你輸入的內容仍會保留。"
         },
         "SidebarFilter": {
-          "e3b3898218": "新增樓層",
           "92a23e6d07": "重設篩選條件",
           "81ded53722": "SSH",
-          "b9e8802e73": "沒有符合的樓層",
           "779b7ba05d": "清除",
           "139877b384": "選擇全部",
-          "5f7085a077": "樓層",
           "e5cb32a898": "隱藏預設分支",
           "638a2d221d": "隱藏休眠項",
           "f506a1262a": "篩選工作區",
           "75405270ed": "編輯篩選條件（{{value0}} 個已啟用）",
-          "489d1c8c9f": "搜尋樓層...",
           "ee240a39eb": "編輯篩選條件",
           "automationCreated": "隱藏自動化建立的工作區",
           "cliCreated": "隱藏透過 CLI 建立的工作區",
           "detachedHead": "隱藏分離 HEAD",
           "keepDefaultBranch": "預設分支除外",
-          "keepDefaultBranchAria": "隱藏休眠工作區時仍顯示預設分支"
+          "keepDefaultBranchAria": "隱藏休眠工作區時仍顯示預設分支",
+          "e3b3898218": "新增樓層",
+          "b9e8802e73": "沒有符合的樓層",
+          "5f7085a077": "樓層",
+          "489d1c8c9f": "搜尋樓層..."
         },
         "SidebarHeader": {
           "92154beb7e": "新工作區",
@@ -8678,16 +8678,16 @@
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "清除",
-          "7679f0c268": "樓層",
           "f10ca29601": "刪除 {{value0}} 篩選條件",
           "2656053db4": "SSH",
+          "7679f0c268": "樓層",
           "83a820fa71": "篩選樓層...",
           "5a273fbfce": "新增樓層...",
           "4815c70605": "沒有符合的樓層",
           "bbbc6e8e3b": "沒有符合的未選擇樓層",
           "allProjects": "所有樓層",
-          "selectedProjects_other": "{{count}} 個樓層",
-          "selectedProjects_one": "{{count}} 個樓層"
+          "selectedProjects_one": "{{count}} 個樓層",
+          "selectedProjects_other": "{{count}} 個樓層"
         },
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "重新啟動 Orca",
@@ -8734,9 +8734,6 @@
           "selectionSection": "顯示範圍",
           "allHostsDetail": "顯示所有主機",
           "configuredSshHost": "已設定 SSH",
-          "projectSshHost": "樓層 SSH",
-          "activeRuntimeHost": "新樓層的預設主機",
-          "projectRuntimeHost": "樓層伺服器",
           "95c9754653": "代理程式活動版面配置",
           "3d4b9c4997": "游標暫留",
           "ba87080fb7": "顯示屬性",
@@ -8744,16 +8741,13 @@
           "newCardDisplay": {
             "title": "卡片顯示"
           },
-          "09faabd875": "樓層排序",
           "7bada3b1ab": "排序方式",
           "dc0bb670bc": "分組依據",
           "9919ae1082": "工作區選項",
           "af9249c505": "最近的工作區活動",
           "b451c8b162": "最近的",
-          "6664282a7b": "拖曳樓層進行排列",
           "7b316bdd51": "手動的",
           "7153d07485": "拖曳工作區，即可在各群組內調整順序。",
-          "2170d553cf": "樓層",
           "b759bb87ee": "需要關注的代理程式，然後是最近的活動。",
           "503462f2b4": "代理程式活動",
           "3728165cdd": "名稱",
@@ -8786,6 +8780,12 @@
           "folderPathOnly": "資料夾路徑",
           "optionsActiveFilters_one": "工作區選項（{{count}} 個篩選條件已啟用）",
           "optionsFilterCount_one": "工作區選項（{{count}} 個篩選條件）",
+          "projectSshHost": "樓層 SSH",
+          "activeRuntimeHost": "新樓層的預設主機",
+          "projectRuntimeHost": "樓層伺服器",
+          "09faabd875": "樓層排序",
+          "6664282a7b": "拖曳樓層進行排列",
+          "2170d553cf": "樓層",
           "clearProjectFilter": "清除樓層篩選"
         },
         "SshTargetRow": {
@@ -8841,14 +8841,11 @@
           "7d517f82e2": "主要",
           "691ccfd622": "正在刪除…",
           "deleteFailed": "刪除失敗",
-          "35ccfe2475": "樓層 {{value0}}",
           "57eaa61b55": "隱藏子工作區",
           "8cb634cda6": "顯示子工作區",
           "0d224eff10": "主工作樹",
           "runtimeHostDisconnected": "伺服器已中斷連線",
           "runtimeHostDisconnectedNamed": "{{hostName}} 已中斷連線",
-          "runtimeHostProject": "Orca 伺服器上的樓層",
-          "runtimeHostProjectNamed": "{{hostName}} 上的樓層",
           "ef18787206": "已排隊刪除",
           "notificationsMuted": "通知已靜音",
           "runtimeHostNotConnected": "尚未連線。開啟此工作區即可連線。",
@@ -8856,7 +8853,10 @@
           "runtimeHostConnecting": "連線中…",
           "runtimeHostConnectingNamed": "正在連線至 {{hostName}}…",
           "runtimeHostDistroStopped": "發行版已停止。請啟動以連線。",
-          "runtimeHostDistroStoppedNamed": "{{hostName}} 的發行版已停止。請啟動以連線。"
+          "runtimeHostDistroStoppedNamed": "{{hostName}} 的發行版已停止。請啟動以連線。",
+          "35ccfe2475": "樓層 {{value0}}",
+          "runtimeHostProject": "Orca 伺服器上的樓層",
+          "runtimeHostProjectNamed": "{{hostName}} 上的樓層"
         },
         "WorktreeCardAgents": {
           "1b0a156717": "代理程式",
@@ -8917,16 +8917,11 @@
           "livePorts_one": "{{count}} 個作用中的連接埠"
         },
         "WorktreeContextMenu": {
-          "c39c37676a": "建立一個群組並將該樓層移入其中。",
-          "6664418e98": "新樓層群組",
-          "e091caab15": "找不到該樓層",
           "579b1a8e61": "從父工作樹移除",
           "8d9cd19d09": "開啟父工作樹",
           "d35dfeae58": "從群組中移除",
           "76865d827f": "移至群組",
-          "503ec0f8e6": "從樓層建立新群組",
           "f4475537d8": "刪除",
-          "f5ac91531d": "從 Orca 中移除樓層",
           "b42391d8bf": "正在刪除…",
           "0918b35e4f": "關閉此工作區中所有使用中的面板以釋放記憶體和 CPU。",
           "7d190f7d2b": "關閉選定工作區中所有使用中的面板以釋放記憶體和 CPU。",
@@ -8941,7 +8936,6 @@
           "setParentWorkspace": "設定父工作樹...",
           "newChildWorktree": "新增子工作樹…",
           "workspaceSection": "工作區",
-          "primaryDeleteDisabled": "主工作樹不能刪除。請改為移除樓層。",
           "deleteWorktree": "刪除工作樹",
           "sleepWithDescendantsDescription": "關閉此工作區及其所有下層工作區中使用中的面板以釋放記憶體和 CPU。",
           "sleepThisWorkspace": "此工作區",
@@ -8952,38 +8946,33 @@
           "copyPathOption": "路徑",
           "copyNameOption": "工作樹名稱",
           "lineageSubmenu": "父層與子層",
-          "projectGroupSubmenu": "樓層群組",
           "muteNotifications": "將通知靜音",
           "unmuteNotifications": "取消通知靜音",
-          "copyAutoNameError": "自動命名錯誤"
+          "copyAutoNameError": "自動命名錯誤",
+          "c39c37676a": "建立一個群組並將該樓層移入其中。",
+          "6664418e98": "新樓層群組",
+          "e091caab15": "找不到該樓層",
+          "503ec0f8e6": "從樓層建立新群組",
+          "f5ac91531d": "從 Orca 中移除樓層",
+          "primaryDeleteDisabled": "主工作樹不能刪除。請改為移除樓層。",
+          "projectGroupSubmenu": "樓層群組"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "需要更新",
           "hostAuthNeeded": "需要身分驗證",
           "hostDisconnected": "已中斷連線",
-          "d880ea0744": "建立一個群組並將該樓層移入其中。",
           "bc1460beb3": "更新側邊欄中顯示的群組名稱。",
-          "13757c053c": "新樓層群組",
-          "f9dc6cc5d3": "重新命名樓層群組",
           "370c6a55dd": "清除篩選條件",
           "b7acbf038b": "未找到工作區",
-          "c83968f87f": "移除樓層",
           "64e55f7f01": "從群組中移除",
           "4a08fb55f2": "移至群組",
-          "cbfd565f83": "從樓層建立新群組",
-          "e82d3589a1": "變更樓層圖示",
-          "2cdffbc728": "樓層設定",
-          "2ef41bf9a7": "樓層操作",
-          "609633a9e6": "{{value0}} 的樓層操作",
           "902115cdbe": "刪除群組",
           "4d7b73658c": "重新命名群組",
           "79465e9034": "{{value0}} 的群組操作",
           "bfbedc547b": "工作樹",
           "bb85cd86ba": "為 {{value0}} 建立工作區",
           "bd37a57ac8": "為 {{value0}} 建立工作區",
-          "b667b59632": "部分樓層無法從 Orca 中移除",
           "groupDeleteFailed": "刪除群組失敗",
-          "groupDeleteFailedDesc": "刪除群組時出現問題。沒有樓層被移除。",
           "groupRenameFailed": "重新命名群組失敗",
           "groupRenameFailedDesc": "Orca 無法與該群組的主機確認新名稱。重新連線後重新檢查該群組。",
           "failedNestWorkspace": "無法將工作區設為子工作區",
@@ -8993,14 +8982,7 @@
           "showChildWorkspaces_other": "顯示 {{count}} 個子工作區",
           "hideChildWorkspaces_other": "隱藏 {{count}} 個子工作區",
           "childCount_other": "{{count}} 個子項目",
-          "groupProjectsRemained_other": "刪除群組後，原先內含的 {{count}} 個樓層中仍保留了 {{remaining}} 個。",
-          "projectGroupRefreshScanFailed": "無法掃描此樓層群組",
-          "projectGroupRefreshNoProjects": "找不到新樓層",
-          "projectGroupRefreshPartial": "部分新樓層無法新增至群組",
-          "projectGroupRefreshIncomplete": "資料夾掃描提前停止；可能有部分新樓層未被找到",
-          "projectGroupRefreshSuccess_other": "已將 {{count}} 個樓層新增至 {{group}}",
           "projectGroupRefreshing": "正在重新整理 {{group}}…",
-          "refreshProjectGroup": "重新整理樓層",
           "hostServerReplaced": "伺服器不同：請先忘記，再連線",
           "hostVmResumeFailed": "恢復失敗",
           "hostVmSetupFailed": "設定失敗",
@@ -9008,12 +8990,30 @@
           "hostVmWaking": "正在喚醒…",
           "hostVmProvisioning": "正在佈建…",
           "groupCreateFailed": "無法建立群組",
-          "groupCreateFailedDesc": "Orca 無法向樓層所在的主機確認新群組。請在重新連線後先檢查群組，再試一次。",
           "showChildWorkspaces_one": "顯示 {{count}} 個子工作區",
           "hideChildWorkspaces_one": "隱藏 {{count}} 個子工作區",
           "childCount_one": "{{count}} 個子項目",
+          "d880ea0744": "建立一個群組並將該樓層移入其中。",
+          "13757c053c": "新樓層群組",
+          "f9dc6cc5d3": "重新命名樓層群組",
+          "c83968f87f": "移除樓層",
+          "cbfd565f83": "從樓層建立新群組",
+          "e82d3589a1": "變更樓層圖示",
+          "2cdffbc728": "樓層設定",
+          "2ef41bf9a7": "樓層操作",
+          "609633a9e6": "{{value0}} 的樓層操作",
+          "b667b59632": "部分樓層無法從 Orca 中移除",
+          "groupDeleteFailedDesc": "刪除群組時出現問題。沒有樓層被移除。",
+          "groupCreateFailedDesc": "Orca 無法向樓層所在的主機確認新群組。請在重新連線後先檢查群組，再試一次。",
           "groupProjectsRemained_one": "刪除群組後，原先內含的 {{count}} 個樓層中仍保留了 {{remaining}} 個。",
-          "projectGroupRefreshSuccess_one": "已將 {{count}} 個樓層新增至 {{group}}"
+          "groupProjectsRemained_other": "刪除群組後，原先內含的 {{count}} 個樓層中仍保留了 {{remaining}} 個。",
+          "projectGroupRefreshScanFailed": "無法掃描此樓層群組",
+          "projectGroupRefreshNoProjects": "找不到新樓層",
+          "projectGroupRefreshPartial": "部分新樓層無法新增至群組",
+          "projectGroupRefreshIncomplete": "資料夾掃描提前停止；可能有部分新樓層未被找到",
+          "projectGroupRefreshSuccess_one": "已將 {{count}} 個樓層新增至 {{group}}",
+          "projectGroupRefreshSuccess_other": "已將 {{count}} 個樓層新增至 {{group}}",
+          "refreshProjectGroup": "重新整理樓層"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "取消",
@@ -9086,14 +9086,14 @@
               "start": {
                 "actions": {
                   "d72789705e": "從空資料夾開始",
-                  "c709860596": "建立新樓層",
                   "5f9ffac036": "複製遠端 Git 存放庫",
                   "7edb8ebe24": "從 URL 複製",
+                  "2281fdc8c7": "瀏覽資料夾",
+                  "runtimeBrowseDescription": "此主機上的現有 Git 存放庫或資料夾",
+                  "c709860596": "建立新樓層",
                   "serverSshTitle": "此伺服器 SSH 主機上的樓層",
                   "serverSshAddOnThisComputer": "無法從伺服器使用。請在此電腦上新增 SSH 主機，以開啟其樓層。",
-                  "fb4fc5380e": "本機樓層、Git 存放庫或包含多個存放庫的資料夾",
-                  "2281fdc8c7": "瀏覽資料夾",
-                  "runtimeBrowseDescription": "此主機上的現有 Git 存放庫或資料夾"
+                  "fb4fc5380e": "本機樓層、Git 存放庫或包含多個存放庫的資料夾"
                 }
               }
             }
@@ -9156,13 +9156,13 @@
           "project": {
             "drop": {
               "669e12dd97": "本機資料夾和 Git 存放庫",
+              "e344666fb8": "伺服器執行環境已啟用",
+              "18d3cf40e9": "檢查資料夾",
+              "wslFolderDescription": "\\\\wsl.localhost 下的資料夾",
               "ffc769ca29": "拖放資料夾以新增樓層",
               "740e8d0d46": "使用「新增樓層」輸入主機路徑",
-              "e344666fb8": "伺服器執行環境已啟用",
               "d0f8943f8b": "準備樓層新增流程",
-              "18d3cf40e9": "檢查資料夾",
-              "wslFolder": "拖放 WSL 資料夾以新增樓層",
-              "wslFolderDescription": "\\\\wsl.localhost 下的資料夾"
+              "wslFolder": "拖放 WSL 資料夾以新增樓層"
             }
           }
         },
@@ -9195,9 +9195,9 @@
           "0dc4d1b657": "輸入複製目的地的主機路徑。"
         },
         "useAddRepoLocalFolderFlow": {
-          "7ab10e4974": "使用主機路徑從遠端主機新增樓層。",
           "skippedBatchFolders": "已跳過部分資料夾",
-          "skippedBatchFoldersDescription": "請單獨新增已跳過的資料夾，以便逐個檢視或確認。"
+          "skippedBatchFoldersDescription": "請單獨新增已跳過的資料夾，以便逐個檢視或確認。",
+          "7ab10e4974": "使用主機路徑從遠端主機新增樓層。"
         },
         "useAddRepoNestedImportFlow": {
           "680cac2c82": "{{value0}} 失敗",
@@ -9206,12 +9206,12 @@
         },
         "useSidebarProjectDrop": {
           "f34a286c0d": "無法新增拖放的資料夾。",
-          "451a4638db": "拖放資料夾以將其新增為樓層。",
-          "5ccb56c7be": "使用「新增樓層」輸入主機路徑。",
           "849ef13dc0": "伺服器執行環境不支援拖放本機資料夾。",
           "c0315153d1": "一次拖放一個資料夾。",
           "windowsDriveOnWslHost": "Windows 磁碟機上的資料夾保留在此電腦上，而不在 {{value0}} 中。",
-          "windowsDriveOnWslHostDescription": "在 Windows 磁碟機上，WSL 中的 Git 速度很慢。請將主機切換到此電腦以新增它，或從 \\\\wsl.localhost\\{{value0}} 拖放資料夾。"
+          "windowsDriveOnWslHostDescription": "在 Windows 磁碟機上，WSL 中的 Git 速度很慢。請將主機切換到此電腦以新增它，或從 \\\\wsl.localhost\\{{value0}} 拖放資料夾。",
+          "451a4638db": "拖放資料夾以將其新增為樓層。",
+          "5ccb56c7be": "使用「新增樓層」輸入主機路徑。"
         },
         "workspace": {
           "status": {
@@ -9391,10 +9391,10 @@
         "SuppressExternalWorktreeInboxDialog": {
           "a4c2d8f1b0": "隱藏外部工作樹？",
           "6e91b3c4d2": "對於 {{value0}}，外部工作樹將不再顯示在側邊欄或此清單中，包括之後建立的工作樹。",
-          "1f8a5d9e73": "之後可以在樓層設定中重新開啟。",
           "8c0b2e7a41": "工作目錄樹設定",
           "5d1c9f0a82": "取消",
-          "3b7e4a1c96": "隱藏外部工作樹"
+          "3b7e4a1c96": "隱藏外部工作樹",
+          "1f8a5d9e73": "之後可以在樓層設定中重新開啟。"
         },
         "useAddRepoHostSelection": {
           "connectionFailed": "SSH 連線失敗。",
@@ -9502,14 +9502,14 @@
           "connectFailed": "SSH 連線失敗",
           "removedTooltip": "SSH 主機已移除 — 無法重新連線",
           "removedName": "SSH 主機 {{value0}} 已移除",
-          "connectedTooltip": "SSH 主機上的樓層",
-          "connectedName": "SSH 主機 {{value0}} 上的樓層",
           "connectingName": "連線到 SSH 主機 {{value0}}",
           "authFailedName": "重新連線 SSH 主機 {{value0}} — 驗證失敗",
           "retryName": "重試 SSH 連線到 {{value0}}",
           "connectName": "連線到 SSH 主機 {{value0}}",
           "authFailedTooltip": "{{value0}} · 身分驗證失敗",
-          "failedTooltip": "{{value0}} · 連線失敗"
+          "failedTooltip": "{{value0}} · 連線失敗",
+          "connectedTooltip": "SSH 主機上的樓層",
+          "connectedName": "SSH 主機 {{value0}} 上的樓層"
         },
         "preserved": {
           "branch": {
@@ -9575,7 +9575,6 @@
           "wslStartAndScan": "啟動發行版並掃描",
           "wslStartAndScanHint": "點擊圖示啟動該發行版並重新掃描。",
           "wslHostStartAndReconnect": "啟動發行版並重新連線",
-          "wslHostStoppedHint": "發行版執行後，Orca 會重新連線至此樓層的 WSL 主機。點選圖示即可啟動。",
           "wslHostsOffConnect": "連線",
           "wslHostsOffConnectHint": "關閉「WSL 發行版作為主機」時，Orca 只會在你要求時連線至此主機。點選即可連線；若發行版已停止，也會一併啟動。",
           "cardTitle": "無法掃描工作樹",
@@ -9585,7 +9584,8 @@
           "details": "詳細資訊",
           "retryButton": "重試",
           "copyDetails": "複製詳細資訊",
-          "copied": "已複製"
+          "copied": "已複製",
+          "wslHostStoppedHint": "發行版執行後，Orca 會重新連線至此樓層的 WSL 主機。點選圖示即可啟動。"
         },
         "LocalGitToolchainScanBanner": {
           "xcodeLicenseTitle": "接受 Xcode 授權條款以使用 Git",
@@ -9597,8 +9597,8 @@
           "copied": "命令已複製",
           "retry": "立即重試",
           "restored": "Git 已恢復正常。工作樹已重新整理。",
-          "affectedProjects_other": "{{count}} 個樓層的工作樹掃描已暫停",
-          "affectedProjects_one": "{{count}} 個樓層的工作樹掃描已暫停"
+          "affectedProjects_one": "{{count}} 個樓層的工作樹掃描已暫停",
+          "affectedProjects_other": "{{count}} 個樓層的工作樹掃描已暫停"
         },
         "manualSortSwitch": {
           "title": "排序更改為手動",
@@ -9615,8 +9615,6 @@
           "stopped": "已停止",
           "unverifiable": "未知",
           "title": "新增 WSL 發行版",
-          "descriptionMoveFromSidebar": "Git 和終端機會直接在 Linux 中執行，檔案也會直接在 Linux 中存取。現有的 WSL 樓層會留在 Windows 上，直到你從樓層選單將它移至對應的 WSL 主機。",
-          "descriptionAutoMove": "Git 和終端機會直接在 Linux 中執行，檔案也會直接在 Linux 中存取。各 WSL 樓層的終端機閒置後，該樓層就會移到這裡。",
           "distro": "發行版",
           "loading": "正在查詢 WSL 發行版…",
           "placeholder": "選擇發行版",
@@ -9630,7 +9628,9 @@
           "wsl1Reason": "WSL 1 無法執行 Orca 主機；請使用 {{command}} 轉換",
           "noWsl2Title": "找不到 WSL 2 發行版",
           "noWsl2Install": "在 Windows 終端機中使用 {{command}} 安裝一個，然後選擇「重新整理」。",
-          "startingDistro": "正在啟動 {{distro}}…"
+          "startingDistro": "正在啟動 {{distro}}…",
+          "descriptionMoveFromSidebar": "Git 和終端機會直接在 Linux 中執行，檔案也會直接在 Linux 中存取。現有的 WSL 樓層會留在 Windows 上，直到你從樓層選單將它移至對應的 WSL 主機。",
+          "descriptionAutoMove": "Git 和終端機會直接在 Linux 中執行，檔案也會直接在 Linux 中存取。各 WSL 樓層的終端機閒置後，該樓層就會移到這裡。"
         },
         "wslHostRowStatus": {
           "connecting": "正在啟動",
@@ -9643,11 +9643,11 @@
           "serverFilesMissing": "此版本的 Orca 無法執行 WSL 主機（缺少伺服器檔案）。",
           "serverFilesMissingShort": "此版本無法執行 WSL 主機",
           "removalPending": "尚未完成移除",
-          "paused": "此版本已暫停 WSL 主機功能。已儲存的主機及其樓層仍可正常運作；新增主機和將樓層移至主機的功能已暫停。",
           "pausedShort": "此版本已暫停新增 WSL 發行版。",
           "notConnected": "未連線",
           "turnedOffInServers": "已在「設定 → 遠端 Orca 伺服器」中關閉 WSL 主機",
-          "turnedOffShortInServers": "已在「設定 → 遠端 Orca 伺服器」中關閉"
+          "turnedOffShortInServers": "已在「設定 → 遠端 Orca 伺服器」中關閉",
+          "paused": "此版本已暫停 WSL 主機功能。已儲存的主機及其樓層仍可正常運作；新增主機和將樓層移至主機的功能已暫停。"
         },
         "wslHostRemoval": {
           "keptForOthers": "已從此 Orca 移除。該主機將繼續為 {{value0}} 執行。",
@@ -9692,9 +9692,9 @@
         },
         "addRepoBusyLabels": {
           "scanningRepositories": "正在掃描存放庫...",
-          "openingProject": "正在開啟樓層...",
           "openingFolder": "正在開啟資料夾...",
-          "chooseFolder": "選擇資料夾..."
+          "chooseFolder": "選擇資料夾...",
+          "openingProject": "正在開啟樓層..."
         },
         "DeleteNestedWorktreesDialog": {
           "unsupportedHost": "此主機不支援刪除巢狀工作樹。"
@@ -9732,7 +9732,6 @@
           "running": "執行中",
           "idle": "閒置"
         },
-        "projectOrderSaveFailed": "無法儲存完整的樓層排序",
         "hostSection": {
           "localWindows": "本機 Windows",
           "localMac": "本機 Mac",
@@ -9750,11 +9749,11 @@
           "newWorkspaceInStatus": "在「{{status}}」中新增工作區"
         },
         "AddProjectMenu": {
-          "changeProjectHost": "樓層主機：{{host}}",
-          "projectHost": "樓層主機",
           "addRemoteHost": "新增遠端主機…",
           "browseFolder": "瀏覽資料夾…",
           "cloneFromUrl": "從 URL 複製…",
+          "changeProjectHost": "樓層主機：{{host}}",
+          "projectHost": "樓層主機",
           "createNewProject": "建立新樓層…"
         },
         "AutoNameFailed": {
@@ -9776,7 +9775,8 @@
           "environment": "無法啟動命名代理程式",
           "emptyName": "代理程式未傳回可用的名稱",
           "unknown": "命名代理程式發生錯誤"
-        }
+        },
+        "projectOrderSaveFailed": "無法儲存完整的樓層排序"
       },
       "shared": {
         "useDaemonActions": {
@@ -10197,10 +10197,10 @@
           "1188e56af4": "複製提示詞範例",
           "b84807f228": "」",
           "59722f31b4": "「",
-          "c5325e91f6": "在已安裝該技能的樓層中，將任一範例貼到 Claude Code、Codex 或其他代理程式中。",
           "2a180694f7": "嘗試一下 — 提示詞範例",
           "5ec620ccc4": "複製失敗。",
-          "a602d43069": "已複製 {{value0}}。"
+          "a602d43069": "已複製 {{value0}}。",
+          "c5325e91f6": "在已安裝該技能的樓層中，將任一範例貼到 Claude Code、Codex 或其他代理程式中。"
         },
         "BrowserUsePane": {
           "67d9a53f47": "管理設定檔",
@@ -10732,14 +10732,14 @@
           "b900cd6282": "未找到 MCP 設定檔。當你希望此存放庫定義其自己的 MCP 伺服器時，新增一個空的工作區設定檔。",
           "f34c152dc0": "重新整理 MCP 設定檔",
           "6bac9ddfc6": "SSH 存放庫是透過遠端檔案系統讀取的。僅能在工作區根目錄建立初始設定檔。",
-          "96f5609b04": "檢查代理程式在此樓層中工作時可以使用的 MCP 伺服器定義。",
           "9ee215caf6": ".mcp.json",
           "1f3665e35a": "MCP 設定檔已建立",
           "82436439eb": "新增 MCP 設定檔",
           "0a5c1ead54": "建立空設定檔",
           "detectedServers_one": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
           "detectedServers_other": "已偵測到 {{detected}} 個 · {{count}} 個伺服器",
-          "283bebb198": "MCP 設定檔"
+          "283bebb198": "MCP 設定檔",
+          "96f5609b04": "檢查代理程式在此樓層中工作時可以使用的 MCP 伺服器定義。"
         },
         "MobileEmulatorAgentControlRow": {
           "8af7a8bc38": "命令會作用於目前工作樹中使用中的模擬器。座標會正規化至 0..1 範圍。",
@@ -10754,10 +10754,10 @@
           "c12b253997": "複製範例提示詞",
           "d151e25078": "」",
           "b525ff2b12": "「",
-          "4daa95f25a": "將其中任何內容貼上到安裝了 Orca CLI 技能的樓層中的 Claude Code、Codex 或其他代理程式中。",
           "0820b3f84f": "嘗試一下 — 範例提示詞",
           "1f608e7d60": "複製提示詞失敗。",
-          "2b077b5544": "已複製提示詞。"
+          "2b077b5544": "已複製提示詞。",
+          "4daa95f25a": "將其中任何內容貼上到安裝了 Orca CLI 技能的樓層中的 Claude Code、Codex 或其他代理程式中。"
         },
         "MobileEmulatorSettingsPane": {
           "19d39113b6": "讓程式開發代理程式使用 Orca CLI 命令控制使用中的手機模擬器。",
@@ -11105,22 +11105,15 @@
           "lucideDescription": "{{label}} 圖示（使用存放庫顏色）",
           "defaultIcon": "預設",
           "cc76342291": "使用 GitHub 頭像",
+          "lettersDescription": "文字「{{text}}」",
           "43bf3709dd": "樓層圖示",
-          "autoColor": "自動配色（與其他樓層保持區別）",
-          "lettersDescription": "文字「{{text}}」"
+          "autoColor": "自動配色（與其他樓層保持區別）"
         },
         "RepositoryPane": {
-          "15a99d9b9f": "相對路徑從該樓層根解析。",
-          "e63bb96a9b": "新工作樹的樓層特定目錄。",
           "8984d06520": "建立工作樹時的預設基底分支或參照。",
-          "e641c359de": "側邊欄和分頁中使用的樓層圖示和顏色。",
-          "b0a0c14a1c": "側邊欄和分頁的樓層特定顯示詳細資訊。",
-          "removeProjectAllHosts": "從所有已設定主機的 Orca 中刪除該樓層。",
-          "removeProjectCheckout": "從 Orca 中刪除此檢出。此樓層的其他檢出將保留。",
           "ee5a290616": "作為資料夾開啟。Git 功能對此工作區不可用。",
           "323debba71": "類型：",
           "hostSetupBlockedVersion": "Orca 伺服器版本不相容",
-          "hostSetupMissingCapability": "在此主機上更新 Orca 以設定樓層",
           "setupExistingFolderPathPlaceholder": "/path/to/project/on/host",
           "cloneUrlPlaceholder": "存放庫 URL",
           "cloneDestinationPlaceholder": "/destination/on/host",
@@ -11133,20 +11126,27 @@
           "hostSetupCheckingCapability": "檢查主機能力",
           "cloneFromUrl": "從 URL 複製",
           "existingFolder": "已有資料夾",
-          "projectRuntimeDescription": "選擇此樓層執行在 Windows 還是 WSL。",
           "nestedHostLabel": "{{value0}} 經由 {{value1}}",
           "externalWorktrees": "外部工作樹",
-          "externalWorktreesDescription": "覆寫此樓層是否顯示在 Orca 外部建立的工作樹的設定。",
           "externalWorktreesInherited": "使用全域：{{value0}}",
           "show": "顯示",
           "hide": "隱藏",
           "externalWorktreesGlobal": "全域預設值：{{value0}}",
           "useGlobal": "使用全域",
           "07deadaa00": "顯示名稱",
-          "41ccd99b57": "樓層執行環境",
           "38df44846b": "預設工作樹基底",
           "077dc18a4a": "使用全域",
           "5ff7788414": "工作樹位置",
+          "15a99d9b9f": "相對路徑從該樓層根解析。",
+          "e63bb96a9b": "新工作樹的樓層特定目錄。",
+          "e641c359de": "側邊欄和分頁中使用的樓層圖示和顏色。",
+          "b0a0c14a1c": "側邊欄和分頁的樓層特定顯示詳細資訊。",
+          "removeProjectAllHosts": "從所有已設定主機的 Orca 中刪除該樓層。",
+          "removeProjectCheckout": "從 Orca 中刪除此檢出。此樓層的其他檢出將保留。",
+          "hostSetupMissingCapability": "在此主機上更新 Orca 以設定樓層",
+          "projectRuntimeDescription": "選擇此樓層執行在 Windows 還是 WSL。",
+          "externalWorktreesDescription": "覆寫此樓層是否顯示在 Orca 外部建立的工作樹的設定。",
+          "41ccd99b57": "樓層執行環境",
           "e856e61455": "樓層圖示"
         },
         "RepositorySourceControlAiActionRows": {
@@ -11202,7 +11202,6 @@
           "af53761f31": "取消",
           "d2e00809e4": "切換",
           "05e0fc3ebf": "切換到",
-          "b2290ed203": "Orca 會聚焦此主機並載入其樓層。其他主機上的現有終端機和瀏覽器分頁會保持執行。",
           "9a91c4a0eb": "相容",
           "86ed75bec8": "更新伺服器",
           "62ac182a27": "更新用戶端",
@@ -11216,13 +11215,11 @@
           "0c55a47480": "需要名稱和配對碼。",
           "e6410d72c3": "無法載入執行環境。",
           "6ef71985da": "無端點",
-          "ed3e3f069d": "這會從 Orca 中移除已儲存的伺服器，不會更改新樓層的預設主機。",
           "d25f0688b1": "移除",
           "4b5c6d7e8f": "未報告任何功能",
           "hostModelCapabilityUnknown": "主機模型支援：正在檢查伺服器功能",
           "hostModelCapabilitySupported": "主機模型支援：就緒",
           "hostModelCapabilityMissing": "主機模型支援：請更新伺服器以使用 {{value0}}",
-          "hostModelCapabilityProjectSetup": "樓層設定",
           "hostModelCapabilityTaskSourceContext": "任務來源上下文",
           "hostModelCapabilityWorkspaceRunContext": "工作區執行上下文",
           "serverConnected": "已連線",
@@ -11244,10 +11241,13 @@
           "connectAccessRevoked": "{{value0}} 不再允許此電腦連線。請連線後再試一次。",
           "repair": "重新配對…",
           "serverAccessRevoked": "存取權已撤銷",
-          "pairedTwice": "與 {{value0}} 為同一台伺服器，已配對兩次。請移除其中一筆，才能編輯其樓層。",
           "serverReplaced": "{{value0}} 不是此電腦配對的 Orca 伺服器：Orca 正以其他 SSH 使用者連線至主機，或其伺服器已重新安裝。請在此處開啟 ⋯ 選單並選擇「忘記…」，然後連線至 SSH 主機以配對目前的伺服器。",
           "6f303a89a3": "切換伺服器",
           "4ae8a4a381": "刪除伺服器",
+          "b2290ed203": "Orca 會聚焦此主機並載入其樓層。其他主機上的現有終端機和瀏覽器分頁會保持執行。",
+          "ed3e3f069d": "這會從 Orca 中移除已儲存的伺服器，不會更改新樓層的預設主機。",
+          "hostModelCapabilityProjectSetup": "樓層設定",
+          "pairedTwice": "與 {{value0}} 為同一台伺服器，已配對兩次。請移除其中一筆，才能編輯其樓層。",
           "removeDefaultServerRowMenuDescription": "此伺服器是新樓層的預設主機。移除前，請從任一伺服器的 ⋯ 選單變更預設主機。主機上現有的工作階段不受影響。",
           "connectedNewProjectsRowMenuHint": "已連線至 {{value0}}。若要預設在此建立新樓層，請從此伺服器的 ⋯ 選單選擇「在此開啟新樓層」。",
           "removeDefaultServerRowMenuBlocked": "此伺服器是新樓層的預設主機。移除前，請從任一伺服器的 ⋯ 選單變更預設主機。"
@@ -11328,7 +11328,6 @@
           "01f9d36292": "設定 Orca 和程式開發代理程式的手機模擬器支援。",
           "ad9788036f": "首頁、連結路由和工作階段 Cookie。",
           "c46215ea03": "瀏覽器",
-          "6742c7932c": "已儲存的終端機命令，可供全域或個別樓層使用。",
           "b79b5b31e9": "Shell、算繪器、工作階段和終端機行為。",
           "3de4bbb841": "終端機",
           "cfa34f4465": "分支命名、基底參照和 Git AI Author。",
@@ -11374,7 +11373,8 @@
           "742ca66ea6": "隱私與遙測",
           "c2bb9fc528": "浮動工作區",
           "f1fddf7764": "輸入與編輯",
-          "d60b7f0e58": "快速命令"
+          "d60b7f0e58": "快速命令",
+          "6742c7932c": "已儲存的終端機命令，可供全域或個別樓層使用。"
         },
         "SettingsFormControls": {
           "42a4d15a30": "沒有符合的字型。",
@@ -11392,13 +11392,13 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "樓層",
           "dbceaa8840": "搜尋設定",
           "60f8a673a7": "返回應用程式",
           "6503182299": "入門清單",
           "82db1b7de4": "入門清單，已完成 {{value0}}/{{value1}}。顯示設定指南。",
-          "df38d612b7": "尚未新增樓層。",
-          "progressComplete": "已完成 {{value0}}/{{value1}}"
+          "progressComplete": "已完成 {{value0}}/{{value1}}",
+          "5c9669ff9c": "樓層",
+          "df38d612b7": "尚未新增樓層。"
         },
         "ShortcutFilterRail": {
           "28b63545bf": "狀態",
@@ -12221,11 +12221,11 @@
               "translation": "翻譯"
             },
             "leftSidebarAppearance": {
-              "project": "樓層",
               "background": "背景",
               "tint": "著色",
               "tintDescription": "讓左側邊欄保持預設或套用色調。若要跟隨終端機，請將淺色或深色主題設為「與終端機一致」。",
-              "0a5d3677f0": "左側邊欄外觀"
+              "0a5d3677f0": "左側邊欄外觀",
+              "project": "樓層"
             },
             "workspaceCardLayout": {
               "description": "工作區卡片可以使用精簡或詳細版面配置。",
@@ -12240,15 +12240,15 @@
             },
             "showPinnedWorktreesInGroups": {
               "title": "也在原來的清單中顯示已固定的工作樹",
-              "description": "已固定的工作樹會保留在「已固定」中，同時也顯示在全部、樓層、狀態和 PR 中。",
               "pinned": "固定的",
               "worktree": "工作樹",
               "workspace": "工作區",
               "all": "全部",
-              "project": "樓層",
               "status": "狀態",
               "pr": "PR",
-              "duplicate": "複製"
+              "duplicate": "複製",
+              "description": "已固定的工作樹會保留在「已固定」中，同時也顯示在全部、樓層、狀態和 PR 中。",
+              "project": "樓層"
             },
             "e7d1b0f3a5": "顯示透過 Grok CLI OAuth 取得的 Grok 每週額度用量。",
             "d6c0a9e2f4": "grok",
@@ -12552,7 +12552,6 @@
               "a0c19119fb": "下載",
               "4438f81bfa": "文件",
               "c10e36cbd1": "完全取用磁碟 全磁碟存取 完全磁碟存取",
-              "05ab708ee5": "開啟 macOS 隱私窗格，以存取受保護的樓層和工作樹檔案。",
               "bbf543a3a1": "完全取用磁碟",
               "7f145a3984": "視窗",
               "5610022e1e": "自動化",
@@ -12577,7 +12576,8 @@
               "bc8ac95310": "由終端機啟動的開發者工具的 macOS 權限。",
               "70ffdc218d": "螢幕錄製和輔助使用",
               "16490ec4cd": "麥克風和攝影機",
-              "ad085fa291": "開發者權限"
+              "ad085fa291": "開發者權限",
+              "05ab708ee5": "開啟 macOS 隱私窗格，以存取受保護的樓層和工作樹檔案。"
             }
           }
         },
@@ -12780,7 +12780,6 @@
             "7887a2c262": "資料夾",
             "7baf524b04": "工作區",
             "d0bc793689": "建立工作區資料夾的根目錄。",
-            "defaultProjectRuntimeDescription": "選擇本機 Windows 樓層繼承的執行環境。",
             "4497e2e2bb": "在編輯格式化 Markdown 內容時顯示瀏覽器拼字底線和建議。",
             "005be5c699": "在檔案編輯器中自動換行長行，而無需水平捲動。",
             "editorFontFamilyDesc": "檔案編輯器和差異檢視使用的字型。留空則使用終端機字型。",
@@ -12795,7 +12794,6 @@
             "a51d23f4a1": "拼字檢查",
             "641358460a": "拼字",
             "d755962089": "紅色底線",
-            "projectRuntime": "樓層執行環境",
             "runtime": "執行環境",
             "windowsHost": "Windows 主機",
             "wsl": "wsl",
@@ -12822,7 +12820,6 @@
             "b8e1e1ac68": "預設差異檔案樹",
             "0e030ce4e3": "工作區目錄",
             "11003cbcbd": "巢狀工作區",
-            "a361519c97": "預設樓層執行環境",
             "e2947b3723": "編輯器自動換行",
             "aa367d753d": "摺疊未變更的區域",
             "b180c1041b": "分頁順序",
@@ -12832,7 +12829,10 @@
             "66395fb7ff": "編輯器字型",
             "aa1c06eb2c": "預設差異檢視",
             "8ad175042b": "格式化 Markdown 拼字檢查",
-            "da5c42780e": "在應用程式中開啟"
+            "da5c42780e": "在應用程式中開啟",
+            "defaultProjectRuntimeDescription": "選擇本機 Windows 樓層繼承的執行環境。",
+            "projectRuntime": "樓層執行環境",
+            "a361519c97": "預設樓層執行環境"
           }
         },
         "git": {
@@ -13207,7 +13207,6 @@
               "2d8aff42be": "執行",
               "1c5bdcd0f2": "存放庫",
               "89d2a9ad9f": "存放庫",
-              "f58b92a48f": "樓層",
               "8bf43c2dad": "全域的",
               "a26ecdb77b": "片段",
               "d07d130849": "快速鍵",
@@ -13215,8 +13214,9 @@
               "cfffa6cdb6": "命令 快捷命令",
               "fecb031823": "命令",
               "236d4cfac8": "快的",
-              "d691c4e8d8": "儲存的終端機命令可以從任何終端機啟動，適用範圍為全域或特定樓層。",
-              "915776ccfa": "快速命令"
+              "915776ccfa": "快速命令",
+              "f58b92a48f": "樓層",
+              "d691c4e8d8": "儲存的終端機命令可以從任何終端機啟動，適用範圍為全域或特定樓層。"
             }
           }
         },
@@ -13259,7 +13259,6 @@
             "e760e3fae7": ".mcp.json",
             "16dc7a4637": "模型上下文協定",
             "343f0a508c": "MCP",
-            "3c31801626": "檢查樓層級 MCP 伺服器設定檔。",
             "84da7fa2d7": "node_modules",
             "0a3a582794": "環境",
             "3c180a251c": "連結",
@@ -13279,11 +13278,8 @@
             "eec39b3de6": "提交訊息",
             "cfad7ce5f3": "ai",
             "a47f51127e": "原始碼控制",
-            "6cc5c65e64": "樓層專用的 Git 內容產生覆寫設定。",
             "cc876ca5f2": "存放庫",
-            "6469de5368": "樓層",
             "3067595d82": "刪除",
-            "c86478c3d8": "從 Orca 中移除該樓層。",
             "4b9a18a56d": "單一存放庫",
             "4e2529722c": "目錄",
             "1ff4f12c0c": "目錄",
@@ -13296,7 +13292,6 @@
             "58d8bca414": "相對的",
             "a325a89dff": "工作區路徑",
             "f3e6dee5fe": "工作樹路徑",
-            "cd33a5525e": "新工作樹的樓層特定目錄。",
             "9811f3d152": "分支",
             "f41cef5083": "基底參照",
             "f571081ec4": "建立工作樹時的預設基底分支或參照。",
@@ -13307,21 +13302,14 @@
             "6d8de2f090": "十六進位",
             "8d045419b1": "顏色",
             "b2546efab5": "存放庫圖示",
-            "6438a94c63": "樓層圖示",
-            "a1f3a2bd47": "側邊欄和分頁中使用的樓層圖示和顏色。",
             "cd73b976d7": "存放庫名稱",
-            "92af66c7ce": "樓層名稱",
-            "883aad2801": "側邊欄和分頁的樓層特定顯示詳細資訊。",
             "keepForkUpToDate": "保持 Fork 最新",
             "keepForkUpToDateDescription": "從上游安全地快轉此 Fork。",
-            "projectRuntimeDescription": "選擇此樓層執行在 Windows 還是 WSL。",
-            "githubAccountDescription": "為該樓層的 GitHub API 呼叫綁定金鑰環中的 gh 登入帳戶。",
             "githubAccountKeyword": "GitHub 帳戶",
             "ghAccount": "gh 帳戶",
             "login": "登入",
             "token": "權杖",
             "externalWorktrees": "外部工作樹",
-            "externalWorktreesDescription": "覆寫在 Orca 外部建立的工作樹是否顯示於此樓層的設定。",
             "waitForSetupBeforeAgent": "啟動代理程式前等待設定完成",
             "external": "外部",
             "visibility": "可見性",
@@ -13340,22 +13328,34 @@
             "distro": "發行版",
             "agentRuntime": "代理程式執行環境",
             "skillRuntime": "技能執行環境",
-            "0fe07b9e90": "樓層圖示",
             "810b9f4106": "設定指令碼",
             "355868ac19": "稀疏檢出預設",
             "2e216fbad2": "工作樹位置",
             "ea22e2187e": "工作樹共用路徑",
             "aced2fc1be": "自訂 GitHub 議題命令",
-            "7a89e2dc09": "樓層執行環境",
             "b1b5a4139d": "MCP 設定檔",
             "7f380f89ea": "顯示名稱",
             "88d466b2e3": "預設工作樹基底",
             "1617bc353d": "封存指令碼",
             "6259586017": "Git AI 作者",
-            "bbbe994528": "移除樓層",
             "cedbe6c02c": "何時執行設定",
             "eefc3e51ef": "GitHub 帳戶",
-            "f94afd4078": "保持 Fork 最新"
+            "f94afd4078": "保持 Fork 最新",
+            "3c31801626": "檢查樓層級 MCP 伺服器設定檔。",
+            "6cc5c65e64": "樓層專用的 Git 內容產生覆寫設定。",
+            "6469de5368": "樓層",
+            "c86478c3d8": "從 Orca 中移除該樓層。",
+            "cd33a5525e": "新工作樹的樓層特定目錄。",
+            "6438a94c63": "樓層圖示",
+            "a1f3a2bd47": "側邊欄和分頁中使用的樓層圖示和顏色。",
+            "92af66c7ce": "樓層名稱",
+            "883aad2801": "側邊欄和分頁的樓層特定顯示詳細資訊。",
+            "projectRuntimeDescription": "選擇此樓層執行在 Windows 還是 WSL。",
+            "githubAccountDescription": "為該樓層的 GitHub API 呼叫綁定金鑰環中的 gh 登入帳戶。",
+            "externalWorktreesDescription": "覆寫在 Orca 外部建立的工作樹是否顯示於此樓層的設定。",
+            "0fe07b9e90": "樓層圖示",
+            "7a89e2dc09": "樓層執行環境",
+            "bbbe994528": "移除樓層"
           }
         },
         "runtime": {
@@ -13375,13 +13375,13 @@
               "81444c4102": "配對網址",
               "104f4d7dbd": "配對",
               "defaultHostKeyword": "預設主機",
-              "newProjectsKeyword": "新樓層",
               "activeServerKeyword": "使用中的伺服器",
-              "addShareDefault": "新增遠端 Orca 伺服器、共用這臺電腦，或選擇新樓層的開啟位置。",
               "shareComputerKeyword": "共用這臺電腦",
               "accessLinkKeyword": "存取連結",
               "installKeyword": "安裝伺服器",
-              "24cc0a2244": "遠端 Orca 伺服器"
+              "24cc0a2244": "遠端 Orca 伺服器",
+              "newProjectsKeyword": "新樓層",
+              "addShareDefault": "新增遠端 Orca 伺服器、共用這臺電腦，或選擇新樓層的開啟位置。"
             }
           }
         },
@@ -13969,13 +13969,13 @@
         "settingOwnership": {
           "clientDefault": "用戶端預設",
           "sourceControlAiDefaults": "動作範本、提示詞和託管審查預設值由此用戶端共用；模型選擇和偵測則限定在代理程式執行的主機內。",
-          "projectOnThisHost": "此主機上的樓層",
-          "repositorySourceControlAi": "這些覆寫項套用於此樓層設定，並繼承用戶端的原始碼控制 AI 預設值，直至自訂。",
           "agentLaunchDefaults": "預設代理程式、命令覆寫、CLI 引數和啟動環境儲存在所選主機上。",
           "hostOverride": "主機覆寫",
           "workspaceDirectory": "在主機需要自己的工作樹目錄之前，繼承用戶端預設值。",
           "providerHost": "供應商主機",
           "providerAccounts": "憑證和帳戶檢查歸屬於本機用戶端或擁有該供應商整合的所選遠端伺服器。",
+          "projectOnThisHost": "此主機上的樓層",
+          "repositorySourceControlAi": "這些覆寫項套用於此樓層設定，並繼承用戶端的原始碼控制 AI 預設值，直至自訂。",
           "hostCollectionProjectScopes": "主機集合+樓層範圍",
           "terminalQuickCommandHostCollections": "命令會儲存在所選 Orca 主機上，並套用至全域或特定樓層設定。這台裝置的命令也能在遠端工作區使用。"
         },
@@ -14007,21 +14007,29 @@
           "1b00dcc746": "保持 Fork 最新"
         },
         "DefaultWindowsProjectRuntimeSetting": {
-          "defaultRuntime": "預設樓層執行環境",
           "windows": "Windows",
           "wsl": "WSL",
           "selectDistro": "選擇發行版",
+          "defaultRuntime": "預設樓層執行環境",
           "windowsDescription": "除非樓層覆寫，否則樓層繼承 Windows。",
           "wslUnavailable": "WSL 無法使用。繼承 WSL 的樓層需要修復。",
           "distroRequired": "在樓層可繼承 WSL 之前，請選擇一個 WSL 發行版。",
           "wslDescription": "除非樓層覆寫，否則樓層透過 WSL 繼承 {{value0}}。"
         },
         "ProjectWindowsRuntimeSetting": {
-          "projectRuntime": "樓層執行環境",
           "defaultRuntime": "預設 ({{value0}})",
           "windows": "Windows",
           "wsl": "WSL",
           "selectDistro": "選擇發行版",
+          "liveTerminalSingular": "{{count}} 個正在執行的終端機",
+          "liveTerminalPlural": "{{count}} 個正在執行的終端機",
+          "activeTaskSingular": "{{count}} 個進行中的任務",
+          "activeTaskPlural": "{{count}} 個進行中的任務",
+          "runtimeSessionJoin": "{{value0}}和{{value1}}",
+          "runtimeSessionWarning": "{{value0}} 會繼續在目前執行環境中執行。繼續前請等待任務完成或重新啟動終端機。",
+          "cancel": "取消",
+          "applyRuntimeChange": "套用執行環境變更",
+          "projectRuntime": "樓層執行環境",
           "runtimeChangeHelp": "執行環境變更套用於此樓層的新終端機、代理程式檢查和技能發現。已有終端機保留其目前執行環境。",
           "wslUnavailable": "WSL 無法使用。請將此樓層切換到 Windows 或修復 WSL。",
           "distroMissing": "WSL 中未安裝 {{value0}}。請選擇已安裝的發行版，或將此樓層切換到 Windows。",
@@ -14030,15 +14038,7 @@
           "projectWsl": "此樓層透過 WSL 執行在 {{value0}} 中。",
           "inheritedWindows": "無樓層覆寫。通用設定選擇 Windows。",
           "projectWindows": "此樓層執行在 Windows 上。",
-          "liveTerminalSingular": "{{count}} 個正在執行的終端機",
-          "liveTerminalPlural": "{{count}} 個正在執行的終端機",
-          "activeTaskSingular": "{{count}} 個進行中的任務",
-          "activeTaskPlural": "{{count}} 個進行中的任務",
-          "runtimeSessionJoin": "{{value0}}和{{value1}}",
-          "runtimeSessionWarning": "{{value0}} 會繼續在目前執行環境中執行。繼續前請等待任務完成或重新啟動終端機。",
           "pendingRuntimeChange": "執行環境變更待處理。套用後，此樓層的新工作將使用所選執行環境。",
-          "cancel": "取消",
-          "applyRuntimeChange": "套用執行環境變更",
           "distroMissingUnnamed": "此樓層的 WSL 發行版未安裝。請選擇已安裝的發行版，或將此樓層切換到 Windows。",
           "followsGlobalDefault": "此樓層遵循「設定 > 樓層執行環境」中的預設值。"
         },
@@ -14089,8 +14089,8 @@
           "wsl": "WSL",
           "loadingWsl": "正在載入 WSL",
           "selectDistro": "選擇發行版",
-          "windowsDescription": "對於未覆寫執行環境的樓層，在 Windows 上偵測並啟動代理程式。",
           "wslUnavailable": "此電腦無法使用 WSL。",
+          "windowsDescription": "對於未覆寫執行環境的樓層，在 Windows 上偵測並啟動代理程式。",
           "distroRequired": "樓層繼承 WSL 前，請先選擇一個 WSL 發行版。",
           "wslDescription": "對於未覆寫執行環境的樓層，透過 WSL 在 {{value0}} 中偵測並啟動代理程式。"
         },
@@ -14447,10 +14447,10 @@
             "workspaceWrite": "開啟你的工作區和檔案，並執行內建指令",
             "agentLaunch": "在你的工作區中啟動代理程式，包括 SSH 工作區",
             "appearanceWrite": "發布並選取桌面應用程式、編輯器和終端機的色彩",
+            "historyRead": "從 Orca 支援的程式設計代理程式的歷史檔案，讀取這台電腦上過往代理程式工作階段的清單，包括 Windows 上執行中的 WSL 發行版（不含 SSH 或其他電腦、Antigravity IDE 對話或子代理程式逐字稿）：每個工作階段的標題（通常是第一則訊息的開頭）、代理程式、工作區、分支、時間，以及訊息數和 token 數；絕不讀取對話本身",
             "workspaceCreate": "在你的本機樓層及透過 SSH 連線的樓層中建立工作區（新的 Git 分支和工作樹）；樓層的設定指令碼會依樓層設定執行",
             "automationRead": "讀取你的自動化：名稱、提示詞、代理程式、樓層、工作區和排程",
-            "automationWrite": "建立依排程在你的樓層中啟動代理程式的自動化（即使外掛未執行也會進行），並可變更或刪除自動化（變更或刪除並非此外掛建立的自動化，或修改使用額外代理程式設定的自動化所執行的內容前，Orca 都會先向你確認）",
-            "historyRead": "從 Orca 支援的程式設計代理程式的歷史檔案，讀取這台電腦上過往代理程式工作階段的清單，包括 Windows 上執行中的 WSL 發行版（不含 SSH 或其他電腦、Antigravity IDE 對話或子代理程式逐字稿）：每個工作階段的標題（通常是第一則訊息的開頭）、代理程式、工作區、分支、時間，以及訊息數和 token 數；絕不讀取對話本身"
+            "automationWrite": "建立依排程在你的樓層中啟動代理程式的自動化（即使外掛未執行也會進行），並可變更或刪除自動化（變更或刪除並非此外掛建立的自動化，或修改使用額外代理程式設定的自動化所執行的內容前，Orca 都會先向你確認）"
           },
           "decisionFailed": "無法儲存權限決定。請重試。",
           "fullAccessWarning": "完整存取：以一般程式執行，可以讀取你的檔案、使用你已儲存的登入資訊和 SSH 金鑰、使用網路、執行其他程式，並控制 Orca（包括你的終端機和代理程式）。",
@@ -14849,7 +14849,6 @@
           "howItWorksTitle": "自動化如何運作",
           "howItWorksDescription": "只需設定一次代理程式工作的排程，Orca 就會建立每次執行並將結果集中儲存。",
           "defineStepTitle": "描述工作",
-          "defineStepDescription": "選擇樓層、代理程式、提示詞和排程。",
           "runStepTitle": "Orca 啟動每次執行作業",
           "runStepDescription": "排程時間一到，所選的代理程式就會取得一個全新的工作區。",
           "reviewStepTitle": "查看結果",
@@ -14862,7 +14861,8 @@
           "keywordAgent": "代理程式",
           "keywordRuns": "執行",
           "d92f253d2d": "顯示自動化按鈕",
-          "9cb6e73d53": "開啟自動化"
+          "9cb6e73d53": "開啟自動化",
+          "defineStepDescription": "選擇樓層、代理程式、提示詞和排程。"
         },
         "AgentAwakeSetting": {
           "on": "開啟",
@@ -14876,8 +14876,6 @@
           "invalidBinding": "該 GitHub 帳戶綁定無效。",
           "unavailable": "該 GitHub 帳戶在此執行環境不可用。",
           "saveFailed": "無法儲存 GitHub 帳戶綁定。",
-          "description": "為此樓層的 GitHub 議題與 PR 操作指定 gh 登入帳戶。",
-          "longDescription": "Orca 會從所選金鑰環登入帳戶取得短效權杖，提供給此樓層的每次 gh 操作。樓層檢視仍使用目前環境中的登入帳戶。",
           "selectLabel": "帳戶",
           "ambient": "預設（環境 gh 登入）",
           "unavailableOption": "{{user}} @ {{host}} （不可用）",
@@ -14885,7 +14883,9 @@
           "capabilityUnknownHint": "無法確定此執行環境上的 GitHub CLI 帳戶綁定支援。清除綁定或重試。",
           "notEnforced": "已儲存，但此執行環境（混合版本主機）不強制執行。",
           "refreshAccounts": "重新整理 GitHub 帳戶",
-          "b3249d1abc": "GitHub 帳戶"
+          "b3249d1abc": "GitHub 帳戶",
+          "description": "為此樓層的 GitHub 議題與 PR 操作指定 gh 登入帳戶。",
+          "longDescription": "Orca 會從所選金鑰環登入帳戶取得短效權杖，提供給此樓層的每次 gh 操作。樓層檢視仍使用目前環境中的登入帳戶。"
         },
         "shareSkills": {
           "description": "透過未列出的連結分享你的技能。任何擁有它的人都可以安裝它們。",
@@ -15145,11 +15145,11 @@
           "blocker": {
             "notFound": "該 SSH 主機已不存在。",
             "owned": "Orca 已在此 SSH 主機上執行。",
-            "catalog": "此主機上的樓層尚無法遷移。",
             "terminals": "此主機上的終端機仍在執行（{{count}}）。請先關閉它們。",
             "portForwards": "已儲存的連接埠轉送會保留在 SSH 主機上。",
             "dependents": "尚無法遷移的狀態：{{kinds}}。",
-            "unverifiable": "Orca 無法讀取其儲存的 {{sources}}，因此無法確定將遷移哪些內容。"
+            "unverifiable": "Orca 無法讀取其儲存的 {{sources}}，因此無法確定將遷移哪些內容。",
+            "catalog": "此主機上的樓層尚無法遷移。"
           },
           "kind": {
             "portForward": "連接埠轉送",
@@ -15175,20 +15175,19 @@
             "stopIncomplete": "未完成：Orca 無法確認目前的伺服器已結束，因此沒有開始更新。請先檢查主機上 ~/.orca-remote 中伺服器安裝資料夾內的 orcad.log，再重試。",
             "rollbackStopIncomplete": "未完成：Orca 無法確認目前的伺服器已結束，因此沒有回復舊版。請先檢查主機上 ~/.orca-remote 中伺服器安裝資料夾內的 orcad.log，再重試。",
             "failed": "Orca 無法在伺服器上完成此操作。請重試。",
-            "wslMoveRunning": "未完成：有樓層正在移至此伺服器。移動完成後，Orca 會更新它。",
             "recoveryRequired": "未完成：中斷的更新或停止作業正佔用此主機。如果 Orca 提供「恢復」或「取消停止」，請使用後再重試。",
             "snapshotSpace": "未完成：此主機沒有足夠空間存放 Orca 在更新前建立的副本。請釋放主機空間後重試。",
             "policyRefused": "未完成：Orca 不會在此主機上啟用此建置版本。請檢查主機後再次更新；如果上次執行它的是較新版本的 Orca，請先更新 Orca。",
             "hostNewer": "未完成：上次執行此主機伺服器的是較新版本的 Orca。請更新 Orca 後重試。",
             "preflightFailed": "未完成：新的 Orca 伺服器未通過此主機上的啟動檢查，因此 Orca 沒有變更此主機。",
-            "defaultServerRowMenu": "未完成：此伺服器是新樓層的預設主機。停止前，請從任一伺服器的 ⋯ 選單變更預設主機。",
             "chatsRunning": "尚未完成：此主機仍有聊天在執行。請等聊天結束後再更新。",
-            "chatsUncounted": "尚未完成：此主機的伺服器無法確認是否有聊天在執行。更新會結束仍在執行的聊天，請等主機閒置後再更新。"
+            "chatsUncounted": "尚未完成：此主機的伺服器無法確認是否有聊天在執行。更新會結束仍在執行的聊天，請等主機閒置後再更新。",
+            "wslMoveRunning": "未完成：有樓層正在移至此伺服器。移動完成後，Orca 會更新它。",
+            "defaultServerRowMenu": "未完成：此伺服器是新樓層的預設主機。停止前，請從任一伺服器的 ⋯ 選單變更預設主機。"
           },
           "reassurance": "在各臺主機上執行，並透過自己的 SSH 連線存取。程式碼與檔案會留在原處，只有 Orca 的樓層、分頁與終端機清單會遷移至主機。"
         },
         "sshHostServer": {
-          "sourceChanged": "這臺電腦有此主機的樓層或資料夾尚未加入該主機的 Orca 伺服器，通常是由舊版 Orca 新增。將這些內容遷移至該主機的 Orca 伺服器，或保留伺服器的版本，即可重新連線。",
           "deploying": "正在 {{host}} 上設定 Orca…",
           "converting": "正在遷移至 {{host}} 上的 Orca…",
           "connecting": "正在連線至 {{host}} 上的 Orca…",
@@ -15215,8 +15214,6 @@
           "setupFreeHostSpace": "此主機的可用磁碟空間不足，Orca 無法在啟動伺服器時備份其伺服器資料。請釋放主機上的空間，再重新連線。",
           "setupStopUnmanagedRuntime": "有一個不是由此應用程式啟動的 Orca 伺服器，似乎仍在使用此主機的 Orca 資料。請在主機上停止它，再重新連線。「設定 > SSH 主機」中此主機的「詳情」會列出它的行程。",
           "setupSeeDetails": "Orca 無法在此主機上啟動其伺服器。原因請見「設定 > SSH 主機」中此主機的「詳情」。",
-          "moveHeld": "Orca 無法確認伺服器上的副本，因此已暫停將此主機的樓層遷移至其 Orca 伺服器。資料沒有遺失：樓層仍保留在主機上，主機會保持鎖定，直到遷移完成。請重新連線以繼續。若伺服器無法恢復連線，請在「設定 > SSH 主機上的 Orca」中停止或忘記該伺服器。",
-          "olderTerminalsBridged": "尚未在此主機上設定 Orca：由舊版 Orca 啟動的終端機仍在此主機的樓層中執行，且仍可在這裡正常使用。請關閉這些終端機，或在主機上結束它們，再重新連線。",
           "olderTerminalsUncounted": "由舊版本 Orca 啟動的終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。",
           "olderTerminalsUnverifiable": "Orca 無法確認由舊版本 Orca 啟動的終端機是否已結束執行。請重新連線後重試。",
           "olderTerminals_one": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它，或在主機上結束它，然後重新連線。",
@@ -15229,21 +15226,24 @@
           "launchSessionEnded": "啟動此主機上 Orca 伺服器的 SSH 工作階段已結束，因此這臺 Mac 上的終端機可能已無法存取區域網路。請重新啟動 Orca 伺服器以恢復存取。",
           "behindRolledBack": "正在執行的 Orca 伺服器版本比此應用程式舊；上次更新已回復舊版。請使用「更新伺服器」再試一次。",
           "behindNoTemplate": "正在執行的 Orca 伺服器版本無法由此應用程式更新；此建置版本未提供適用於此主機的伺服器。",
-          "behindMigrating": "正在執行 Orca 伺服器，將在樓層遷移完成後更新。",
           "behindCheckFailed": "正在執行 Orca 伺服器，但 Orca 無法檢查其版本是否比此應用程式舊。",
           "runtimeNoexec": "此主機不允許執行 ~/.orca-remote 中的程式，因此 Orca 無法在該處啟動伺服器。通常是因為家目錄以 noexec 選項掛載。請洽主機管理員，允許在該處執行程式後再重新連線。",
           "setupContactLost": "Orca 在設定伺服器時與此主機失去連線。主機上的程式均未停止。請重新連線以繼續。",
           "nodeDownloadBlocked": "這臺電腦與此主機都無法下載 Orca 伺服器所需的 Node.js。請使用 Node.js 鏡像站，或檢查兩臺電腦的網路。",
           "nodeDownloadBlockedNoMirror": "這臺電腦與此主機都無法下載 Orca 伺服器所需的 Node.js。請檢查兩臺電腦的網路或代理伺服器設定，再重新連線。",
           "nodeDownloadBlockedMirrorTried": "即使透過 Node.js 下載鏡像站，這臺電腦與此主機仍無法下載 Node.js。請檢查鏡像站設定，再重新連線。",
-          "reassurance": "在 {{host}} 上執行，並透過自己的 SSH 連線存取。程式碼與檔案會留在原處，只有 Orca 的樓層、分頁與終端機清單會遷移至 {{host}}。",
           "refusedBlockedReason": "尚未在此主機上設定 Orca。{{reason}}",
           "refusedLeaveBehind": "此主機的部分已儲存內容無法遷移至其 Orca 伺服器：{{items}}。選擇「仍要遷移」會連線至主機，並將這些內容保留在這臺電腦上。",
           "refusedLeaveBehindUnnamed": "此主機的部分已儲存內容無法遷移至其 Orca 伺服器。選擇「仍要遷移」會連線至主機，並將這些內容保留在這臺電腦上。",
           "windowsBuildUnsupported": "此主機的 Windows 版本早於 Windows 10 與 Windows Server 2016，因此無法執行 Orca 伺服器。請使用 Windows 版本較新的主機，或改用 Linux 或 macOS 主機。",
           "windowsNoExtractor": "此 Windows 主機既沒有 tar.exe，也沒有 PowerShell 的 Expand-Archive，因此 Orca 無法在該處解壓縮伺服器。請在主機上安裝 Windows PowerShell 5.1，再重新連線。",
           "linkedProjects": "此主機的 Orca 伺服器已有 {{paths}}，因此此桌面現在使用伺服器的副本。此桌面在那裡的分頁和 {{count}} 個自動化未被遷移，它在那裡建立的工作樹會顯示為外部工作樹。",
-          "olderTerminals": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。"
+          "olderTerminals": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。",
+          "sourceChanged": "這臺電腦有此主機的樓層或資料夾尚未加入該主機的 Orca 伺服器，通常是由舊版 Orca 新增。將這些內容遷移至該主機的 Orca 伺服器，或保留伺服器的版本，即可重新連線。",
+          "moveHeld": "Orca 無法確認伺服器上的副本，因此已暫停將此主機的樓層遷移至其 Orca 伺服器。資料沒有遺失：樓層仍保留在主機上，主機會保持鎖定，直到遷移完成。請重新連線以繼續。若伺服器無法恢復連線，請在「設定 > SSH 主機上的 Orca」中停止或忘記該伺服器。",
+          "olderTerminalsBridged": "尚未在此主機上設定 Orca：由舊版 Orca 啟動的終端機仍在此主機的樓層中執行，且仍可在這裡正常使用。請關閉這些終端機，或在主機上結束它們，再重新連線。",
+          "behindMigrating": "正在執行 Orca 伺服器，將在樓層遷移完成後更新。",
+          "reassurance": "在 {{host}} 上執行，並透過自己的 SSH 連線存取。程式碼與檔案會留在原處，只有 Orca 的樓層、分頁與終端機清單會遷移至 {{host}}。"
         },
         "ZcodeCliSetupSection": {
           "title": "透過 ZCode 使用 GLM",
@@ -15305,19 +15305,19 @@
           "keyOnHostDescription": "貼上所選主控台「API 金鑰」頁面中的 API 金鑰。儲存在 {{host}} 上，僅會從該主機傳送至該網站以重新整理用量。"
         },
         "deltaMove": {
-          "action": "遷移新樓層…",
-          "title": "遷移新樓層",
-          "description": "此主機的樓層遷移至主機上的 Orca 後，舊版 Orca 又對此主機做了變更。此操作會將舊版新增的內容加入伺服器，且不會合併覆寫伺服器上現有的內容。",
           "added": "已新增到伺服器",
           "nothingNew": "沒有可新增的新內容。",
           "notReflected": "在較舊版本上已更改或移除；伺服器會保留自己的副本",
           "cancel": "取消",
-          "confirm": "移動新樓層",
           "kind": {
             "repository": "存放庫 {{name}}",
             "folder": "資料夾 {{name}}",
             "group": "樓層群組 {{name}}"
-          }
+          },
+          "action": "遷移新樓層…",
+          "title": "遷移新樓層",
+          "description": "此主機的樓層遷移至主機上的 Orca 後，舊版 Orca 又對此主機做了變更。此操作會將舊版新增的內容加入伺服器，且不會合併覆寫伺服器上現有的內容。",
+          "confirm": "移動新樓層"
         },
         "keepServer": {
           "action": "保留伺服器的版本…",
@@ -15358,7 +15358,6 @@
           "connect": "連線",
           "forceUpdate": "強制更新",
           "chip": "WSL",
-          "notStartedAsWslHost": "此伺服器是由 SSH 主機啟動，因此無法將樓層移到這裡。請以 WSL 主機身分重新啟動它來修正此問題。",
           "restartAsWslHost": {
             "button": "以 WSL 主機身分重新啟動",
             "title": "要以 WSL 主機身分重新啟動嗎？",
@@ -15374,6 +15373,7 @@
           "connectOnLaunch": "啟動時連線",
           "connectOnLaunchHelp": "開啟後，若此主機的發行版已在執行，Orca 會在啟動時連線至此主機。Orca 絕不會為此啟動已停止的發行版。",
           "connectOnLaunchSaveFailed": "無法儲存「啟動時連線」。",
+          "notStartedAsWslHost": "此伺服器是由 SSH 主機啟動，因此無法將樓層移到這裡。請以 WSL 主機身分重新啟動它來修正此問題。",
           "settingDescription": "Orca 會在你新增的每個 WSL 2 發行版中執行伺服器，讓你直接在 Linux 中使用 Git、存取檔案及執行終端機。關閉後就無法再新增 WSL 主機或將樓層移到這些主機；已儲存的主機仍會繼續為其樓層提供服務。"
         },
         "restartServer": {
@@ -15478,7 +15478,6 @@
           "copyFailed": "無法複製錯誤訊息。",
           "copyError": "複製錯誤訊息",
           "updateMenu": "更新…",
-          "makeDefault": "在此開啟新樓層",
           "sshAccessLinked": "SSH 路由…",
           "sshAccess": "透過 SSH 連線…",
           "remove": "移除…",
@@ -15533,16 +15532,17 @@
           "overYourSsh": "透過 SSH 連線",
           "newerThanApp": "比此應用程式（v{{version}}）新",
           "installViaSsh": "透過 SSH 安裝",
-          "defaultHostFallback": "新樓層開啟位置：{{name}}",
           "useThisComputer": "使用此電腦",
           "notShared": "未分享",
           "add": "新增",
           "noServers": "沒有伺服器",
-          "makeLocalDefault": "在此電腦上開啟新樓層",
           "updateArrow": "→ {{version}}",
           "sharedLinks_other": "已分享 · {{count}} 個連結",
           "updatesCount_one": "有 {{count}} 項可用更新",
-          "sharedLinks_one": "已分享 · {{count}} 個連結"
+          "sharedLinks_one": "已分享 · {{count}} 個連結",
+          "makeDefault": "在此開啟新樓層",
+          "defaultHostFallback": "新樓層開啟位置：{{name}}",
+          "makeLocalDefault": "在此電腦上開啟新樓層"
         },
         "sshBulkRemove": {
           "removedCount": "已移除 {{count}} 台",
@@ -16121,11 +16121,11 @@
           "checkoutCount_other": "{{count}} 個檢出副本",
           "removeButton": "移除…",
           "dialogTitle": "移除 {{name}}？",
-          "terminalWarning_one": "此樓層中 {{count}} 個已開啟的終端機將被關閉。",
-          "terminalWarning_other": "此樓層中 {{count}} 個已開啟的終端機將被關閉。",
           "cancel": "取消",
           "confirm": "移除",
-          "unknownHost": "未知主機"
+          "unknownHost": "未知主機",
+          "terminalWarning_one": "此樓層中 {{count}} 個已開啟的終端機將被關閉。",
+          "terminalWarning_other": "此樓層中 {{count}} 個已開啟的終端機將被關閉。"
         },
         "PluginAuthor": {
           "publisher": "發行者",
@@ -16267,7 +16267,6 @@
             "c2112579f6": "下載",
             "7ac885bd2f": "下載資料夾",
             "dd112c81d2": "在 Orca 瀏覽器中開啟",
-            "1bb9be455c": "新增為樓層...",
             "0fec99bfd7": "複製",
             "f61af83316": "新增資料夾",
             "37c875d827": "新檔案",
@@ -16287,7 +16286,8 @@
             "clipboardStagingUnavailable": "無法複製檔案，因為 Orca 的暫存不可用",
             "revealInFinder": "在 Finder 中顯示",
             "openContainingFolder": "開啟所在資料夾",
-            "revealInFileExplorer": "在檔案總管中顯示"
+            "revealInFileExplorer": "在檔案總管中顯示",
+            "1bb9be455c": "新增為樓層..."
           },
           "FileExplorerToolbar": {
             "d238264654": "顯示 Git 忽略的檔案",
@@ -17471,11 +17471,11 @@
             "resetView": "重設檢視",
             "hideEmptySessions": "隱藏空工作階段",
             "workspaceScope": "工作區",
+            "hostScopeAriaLabel": "工作階段歷史主機：{{value0}}",
+            "host": "主機",
             "projectScope": "樓層",
             "currentProjectLower": "目前樓層",
-            "project": "樓層",
-            "hostScopeAriaLabel": "工作階段歷史主機：{{value0}}",
-            "host": "主機"
+            "project": "樓層"
           },
           "AiVaultSessionDetails": {
             "latestTurns": "最近輪次",
@@ -17786,9 +17786,9 @@
           "repositories_one": "{{count}} 個存放庫"
         },
         "RepoCombobox": {
+          "3639fd9da2": "SSH",
           "b3e15f4525": "新增樓層",
           "b4a235e886": "新增樓層",
-          "3639fd9da2": "SSH",
           "e7ed739236": "沒有樓層/資料夾與你的搜尋符合。",
           "a0c48f5f29": "搜尋樓層/資料夾...",
           "116812151a": "新增樓層…"
@@ -17860,11 +17860,11 @@
           "1eee1c7bd8": "PATH 中未偵測到代理程式。可選擇一個稍後安裝，或使用空白終端機繼續。",
           "hideAgents": "隱藏代理程式",
           "yoloModeLabel": "Yolo 模式",
-          "yoloPermissionsDescription": "代理程式會在不詢問的情況下執行命令和編輯檔案，部分代理程式還會繞過沙箱。僅在你信任的樓層中使用。",
           "showMoreAgents_other": "再顯示 {{count}} 個代理程式 →",
           "agentNotOnPath": "<agent>{{agent}}</agent> 尚未加入 PATH。Orca 會將其設為預設，你可以隨時安裝。",
           "showMoreAgents": "再顯示 {{value0}} 個代理程式 →",
-          "showMoreAgents_one": "再顯示 {{count}} 個代理程式 →"
+          "showMoreAgents_one": "再顯示 {{count}} 個代理程式 →",
+          "yoloPermissionsDescription": "代理程式會在不詢問的情況下執行命令和編輯檔案，部分代理程式還會繞過沙箱。僅在你信任的樓層中使用。"
         },
         "IntegrationsStep": {
           "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps、Gitea 和 Jira 位於「設定」>「整合」中。",
@@ -18007,18 +18007,16 @@
       "new": {
         "workspace": {
           "SetProjectLocationDialog": {
-            "title": "設定樓層位置",
             "description": "選擇 {{project}} 位於 {{host}} 上的位置。",
             "browseFolder": "瀏覽資料夾",
             "browseFolderHelp": "使用此主機上已有的檢出或資料夾。",
             "cloneFromUrl": "從 URL 複製",
             "cloneFromUrlHelp": "將此存放庫複製到 {{host}} 上。",
-            "saveLocation": "設定位置"
+            "saveLocation": "設定位置",
+            "title": "設定樓層位置"
           },
           "SmartWorkspaceNameField": {
-            "e57c53727c": "新增樓層...",
             "6859e2896c": "取消",
-            "4bd98f1091": "切換樓層？",
             "0c9e668e3a": "清除",
             "7199ff19c7": "清除選定的來源",
             "370a1faf67": "在瀏覽器中開啟",
@@ -18033,7 +18031,6 @@
             "6fad211c66": "已關閉",
             "2319d87718": "已合併",
             "622864b52a": "開放",
-            "fda67f0b61": "目前樓層",
             "3e8bb1176a": "在設定中連線 Linear 以搜尋議題。",
             "switchTaskSourceTitle": "切換任務來源？",
             "currentTaskSource": "目前任務來源",
@@ -18068,19 +18065,12 @@
             "keepRepo": "保留 {{name}}",
             "switchToRepo": "切換至 {{name}}",
             "crossRepoDifferentTaskSource": "GitHub URL 指向 {{repo}}，與所選的任務來源不同。",
-            "crossRepoDifferentProject": "GitHub URL 指向 {{repo}}，與所選的樓層不同。",
             "useAsWorkspaceName": "以 <name>「{{name}}」</name> 作為工作區名稱",
-            "createNewBranchNamed": "建立新分支 <name>{{name}}</name>"
-          },
-          "ProjectCombobox": {
-            "empty": "沒有符合搜尋的樓層。",
-            "addProject": "新增樓層",
-            "label": "樓層",
-            "browse": "瀏覽樓層",
-            "listLabel": "樓層",
-            "noProjects": "尚無樓層。",
-            "projectDetail": "樓層",
-            "manageProjects": "管理樓層"
+            "createNewBranchNamed": "建立新分支 <name>{{name}}</name>",
+            "e57c53727c": "新增樓層...",
+            "4bd98f1091": "切換樓層？",
+            "fda67f0b61": "目前樓層",
+            "crossRepoDifferentProject": "GitHub URL 指向 {{repo}}，與所選的樓層不同。"
           },
           "RunTargetCombobox": {
             "listLabel": "執行目標",
@@ -18089,8 +18079,8 @@
           },
           "projectCombobox": {
             "recentHeading": "最近",
-            "projectsHeading": "樓層",
-            "foldersHeading": "資料夾"
+            "foldersHeading": "資料夾",
+            "projectsHeading": "樓層"
           },
           "smart": {
             "workspace": {
@@ -18108,9 +18098,19 @@
           },
           "manageSettings": {
             "discardForHostsDescription": "開啟主機設定將關閉此表單，並捨棄你未儲存的變更。",
-            "discardForProjectsDescription": "開啟樓層設定將關閉此表單，並捨棄你未儲存的變更。",
             "discardTitle": "要捨棄未儲存的變更嗎？",
-            "discardGenericDescription": "離開此表單將會捨棄你尚未儲存的變更。"
+            "discardGenericDescription": "離開此表單將會捨棄你尚未儲存的變更。",
+            "discardForProjectsDescription": "開啟樓層設定將關閉此表單，並捨棄你未儲存的變更。"
+          },
+          "ProjectCombobox": {
+            "empty": "沒有符合搜尋的樓層。",
+            "addProject": "新增樓層",
+            "label": "樓層",
+            "browse": "瀏覽樓層",
+            "listLabel": "樓層",
+            "noProjects": "尚無樓層。",
+            "projectDetail": "樓層",
+            "manageProjects": "管理樓層"
           }
         }
       },
@@ -18481,7 +18481,6 @@
             "13294d3405": "完成"
           },
           "FeatureWallSetupWorkflowActions": {
-            "486c2f4d8d": "請先新增 git 樓層，再設定該存放庫的設定指令碼。",
             "00078a6134": "在設定中檢視",
             "14327073cc": "儲存",
             "88469e926b": "設定指令碼",
@@ -18489,6 +18488,7 @@
             "a7463915b6": "無法儲存設定指令碼",
             "6299297dac": "設定指令碼已儲存",
             "f0bbf7da77": "嘗試一下",
+            "486c2f4d8d": "請先新增 git 樓層，再設定該存放庫的設定指令碼。",
             "522cce9e33": "新增樓層",
             "addProjectFirst": "請先新增一個想要處理的樓層。"
           },
@@ -18606,7 +18606,6 @@
                   "localized": {
                     "copy": {
                       "workOnTwoTasks": "同時處理兩項任務",
-                      "62bac8f43c": "同時在兩個不同的工作樹中工作。即使屬於同一樓層，兩個工作樹也彼此隔離，適合同時開發兩項功能。",
                       "908898c3ee": "使用 Orca 瀏覽器",
                       "43781563c3": "無需離開 Orca 即可瀏覽你的網頁應用程式。抓取任何元素，然後一鍵將其確切的原始碼和樣式傳送給代理程式。",
                       "29aa2c2077": "開啟通知",
@@ -18620,7 +18619,8 @@
                       "2cf795433b": "在多個存放庫中開始工作",
                       "42525ba8a4": "將你的關鍵存放庫帶入 Orca，這樣你就可以讓代理程式開始工作，而無需尋找資料夾。",
                       "agentSkillsName": "為代理程式提供 Orca 技能",
-                      "agentSkillsDescription": "安裝代理程式用於操作 Orca 瀏覽器、控制你的電腦以及協調多步驟工作的技能。"
+                      "agentSkillsDescription": "安裝代理程式用於操作 Orca 瀏覽器、控制你的電腦以及協調多步驟工作的技能。",
+                      "62bac8f43c": "同時在兩個不同的工作樹中工作。即使屬於同一樓層，兩個工作樹也彼此隔離，適合同時開發兩項功能。"
                     }
                   }
                 }
@@ -18731,9 +18731,9 @@
             "fa809e8ada": "已開啟 macOS 隱私與安全性",
             "bfa3402305": "無法請求權限",
             "c566bca278": "完全取用磁碟",
-            "0d6efe9cf4": "當樓層或工作樹位於受保護資料夾時，建議在 macOS 上開啟。",
             "dac08ec03e": "正在開啟...",
-            "6e3d62b816": "開啟「完全取用磁碟」"
+            "6e3d62b816": "開啟「完全取用磁碟」",
+            "0d6efe9cf4": "當樓層或工作樹位於受保護資料夾時，建議在 macOS 上開啟。"
           },
           "FeatureWallTourSurface": {
             "reopenHint": "可隨時從「說明」>「探索 Orca」重新開啟。",
@@ -19976,8 +19976,8 @@
                     },
                     "creation": {
                       "project": {
-                        "title": "選擇樓層",
-                        "body": "Orca 會從基底分支建立獨立的工作樹，將各項任務隔離。"
+                        "body": "Orca 會從基底分支建立獨立的工作樹，將各項任務隔離。",
+                        "title": "選擇樓層"
                       },
                       "name": {
                         "title": "命名，或從現有工作開始",
@@ -20395,7 +20395,6 @@
           "graceHours_other": "{{count}} 小時",
           "usageUnavailable": "無法使用",
           "noRuns": "無執行紀錄",
-          "projectDefault": "樓層預設值",
           "reuseLiveSession": "重複使用執行中的工作階段",
           "freshEachRun": "每次執行都新建",
           "precheckEnabled": "已啟用，{{timeout}}",
@@ -20415,7 +20414,8 @@
           "runNowStarting": "正在啟動…",
           "graceMinutes_one": "{{count}} 分鐘",
           "graceHours_one": "{{count}} 小時",
-          "usageDetail_one": "{{tokens}} token · 已回報 {{known}}/{{count}} 次執行"
+          "usageDetail_one": "{{tokens}} token · 已回報 {{known}}/{{count}} 次執行",
+          "projectDefault": "樓層預設值"
         },
         "AutomationEditorDialog": {
           "fb1896a5e7": "取消",
@@ -20425,8 +20425,6 @@
           "6f9610e667": "工作樹在選定的工作區中執行。新執行每次都會從所選分支建立一個新的工作區。",
           "2c3fd9bfa1": "工作區模式說明",
           "b28b140eaf": "工作區",
-          "0d17f4ca8f": "選擇樓層",
-          "02d351877e": "樓層",
           "a4ac8fcc62": "/goal",
           "827b25a81e": "支援技能、檔案路徑和內建命令，例如",
           "6d778190b7": "每週執行相依性稽核並總結有風險的變更。",
@@ -20435,7 +20433,9 @@
           "e46c1aa9ad": "建立",
           "a9d9dccf77": "儲存",
           "777548c2d6": "儲存變更",
-          "e8c2a14f70": "儲存後，將自動執行直至暫停。"
+          "e8c2a14f70": "儲存後，將自動執行直至暫停。",
+          "0d17f4ca8f": "選擇樓層",
+          "02d351877e": "樓層"
         },
         "AutomationEditorDialogHeader": {
           "31f9253920": "使用範本",
@@ -20507,7 +20507,6 @@
           "15e0bfb13b": "刪除",
           "f4612e3f78": "編輯",
           "2faecab10b": "立即執行",
-          "13118faadf": "未知樓層",
           "73f630b49d": "取消",
           "1e2e41392f": "不要再問",
           "19a6e30eae": "重新整理自動化",
@@ -20547,7 +20546,6 @@
           "fullOutputUnavailable": "無法載入完整輸出。",
           "retryFullOutput": "重試",
           "tableName": "名稱",
-          "tableProject": "樓層",
           "tableHost": "主機",
           "tableStatus": "狀態",
           "tableActions": "操作",
@@ -20559,7 +20557,9 @@
           "deleteAutomationDescription": "刪除 <name/> 及其執行歷程。不會刪除先前執行所建立的工作區。",
           "deleteExternalAutomationDescription": "從 <host/> 上的 <provider/> 中刪除 <name/>。",
           "runUsageSummaryTokens_other": "預估 {{cost}} · {{tokens}} token",
-          "runUsageSummaryTokens_one": "預估 {{cost}} · {{tokens}} token"
+          "runUsageSummaryTokens_one": "預估 {{cost}} · {{tokens}} token",
+          "13118faadf": "未知樓層",
+          "tableProject": "樓層"
         },
         "AutomationsPageSkeleton": {
           "55527b7bcf": "正在載入自動化"
@@ -20567,10 +20567,10 @@
         "CreateFromPicker": {
           "f061f49e3f": "搜尋存放庫分支...",
           "dd3841b442": "分支來自",
-          "ef6d762538": "樓層預設",
           "e53d306056": "{{value0}}（預設）",
           "79512f22a7": "沒有找到分支。",
-          "9ce96621f4": "搜尋分支..."
+          "9ce96621f4": "搜尋分支...",
+          "ef6d762538": "樓層預設"
         },
         "ExternalAutomationManagers": {
           "e02f970595": "未找到外部自動化管理程式。",
@@ -20603,7 +20603,6 @@
             "8a0228bea3": "每小時佇列檢查",
             "3b7281c75f": "掃描最近的工作並指出正確性、使用者體驗和測試覆蓋率風險。",
             "6023075b27": "每日變更審查",
-            "513401db93": "根據目前樓層狀態準備每週發布風險摘要。",
             "39ed39280a": "發布準備情況",
             "a7fbd32ddb": "每個工作日檢查相依項目、失敗的測試和有風險的待處理變更。",
             "b84757677d": "工作日存放庫稽核",
@@ -20626,7 +20625,8 @@
               "category": "維護",
               "name": "每小時維護檢查",
               "prompt": "檢查是否有卡住的工作、已產生但過時的檔案、失敗的驗證以及任何需要人工注意的內容。僅報告需處理的問題。"
-            }
+            },
+            "513401db93": "根據目前樓層狀態準備每週發布風險摘要。"
           },
           "list": {
             "last": {
@@ -20658,9 +20658,9 @@
           }
         },
         "AutomationProjectCombobox": {
+          "chooseHost": "選擇自動化主機",
           "search": "搜尋樓層/資料夾...",
           "empty": "沒有符合搜尋的樓層/資料夾。",
-          "chooseHost": "選擇自動化主機",
           "adding": "正在新增樓層…",
           "addProject": "新增樓層"
         },
@@ -20793,13 +20793,13 @@
           "unselected": "選擇儲存和排程此自動化的主機。",
           "orphan": "沒有主機的自動化無法容納新的自動化。請選擇要在其上建立此自動化的主機。",
           "unavailable": "該主機尚無法容納新的自動化。請選擇另一台主機來建立它。",
-          "projectUnavailable": "儲存前，請在此主機上選擇可用的樓層。",
           "stale": "此表單開啟時，{host} 已變更。儲存前再次選擇。",
+          "updateRequired": "更新 {hosts} 上的 Orca 伺服器以在其中儲存自動化。",
+          "move": "儲存會在 {host} 上建立此自動化，並刪除原有自動化及其執行歷史記錄。",
+          "projectUnavailable": "儲存前，請在此主機上選擇可用的樓層。",
           "projectStale": "表單開啟期間，{host} 已變更。儲存前，請重新選擇樓層。",
           "projectMismatch": "該樓層不在 {host} 上。請選擇該主機上的樓層，或選擇另一台主機。",
-          "noProjects": "{host} 尚未設定樓層。請在該主機新增樓層，或選擇其他主機。",
-          "updateRequired": "更新 {hosts} 上的 Orca 伺服器以在其中儲存自動化。",
-          "move": "儲存會在 {host} 上建立此自動化，並刪除原有自動化及其執行歷史記錄。"
+          "noProjects": "{host} 尚未設定樓層。請在該主機新增樓層，或選擇其他主機。"
         },
         "AutomationListToolbar": {
           "runs": "執行"
@@ -20915,9 +20915,6 @@
           "partialFailureOfHosts_other": "{{count}} 台主機中有 {{failed}} 台無法載入",
           "partialFailureOfHosts_one": "{{count}} 台主機中有 {{failed}} 台無法載入"
         },
-        "automationTargetAvailability": {
-          "hostMismatch": "儲存的執行主機與此樓層設定不再相符。"
-        },
         "launchSettings": {
           "needsFreshSession": "代理程式啟動設定要求每次執行都使用新工作階段。"
         },
@@ -20958,6 +20955,9 @@
           "attention": "需要處理",
           "active": "已啟用",
           "paused": "已暫停"
+        },
+        "automationTargetAvailability": {
+          "hostMismatch": "儲存的執行主機與此樓層設定不再相符。"
         }
       },
       "agent": {
@@ -20990,7 +20990,6 @@
           "d1a88df9a8": "僅顯示未讀討論串",
           "f6396e1f85": "代理程式",
           "b29191b3e0": "工作樹",
-          "8c3b621ddf": "樓層",
           "4a3986b200": "狀態",
           "770d458144": "分組依據",
           "groupAgentActivityBy": "代理程式活動的分組依據",
@@ -20998,7 +20997,6 @@
           "4616ea39fd": "跳至工作區",
           "markThreadRead": "將討論串標示為已讀",
           "59b131fbd9": "將討論串標示為未讀",
-          "5651b216c6": "未知樓層",
           "22b22034bc": "獨立終端機在活動中不可用。",
           "afdc2139a8": "代理程式終端機已關閉。在此工作區中開啟一個新終端機以繼續。",
           "clearCompleted": "清除已完成",
@@ -21026,7 +21024,9 @@
           "threadListOptionsActiveFilters_other": "討論串清單選項（{{count}} 個篩選條件已啟用）",
           "activityOptionsFilterCount_other": "活動選項（{{count}} 個篩選條件）",
           "threadListOptionsActiveFilters_one": "討論串清單選項（{{count}} 個篩選條件已啟用）",
-          "activityOptionsFilterCount_one": "活動選項（{{count}} 個篩選條件）"
+          "activityOptionsFilterCount_one": "活動選項（{{count}} 個篩選條件）",
+          "8c3b621ddf": "樓層",
+          "5651b216c6": "未知樓層"
         },
         "clearCompleted": {
           "undo": "復原",
@@ -21044,11 +21044,11 @@
           "unreadCount_one": "{{count}} 則未讀"
         },
         "ActivityScopeFilterControls": {
-          "resetScope": "顯示所有主機和樓層",
           "hideAutomationCreated": "隱藏自動化建立的工作區",
           "hideCliCreated": "隱藏 CLI 建立的工作區",
           "hideOtherClientsAria": "隱藏共用遠端伺服器上由其他 Orca 用戶端建立的工作區中的代理程式",
-          "hideOtherClients": "隱藏其他用戶端的代理程式"
+          "hideOtherClients": "隱藏其他用戶端的代理程式",
+          "resetScope": "顯示所有主機和樓層"
         },
         "ActivityThreadHoverCard": {
           "jumpToWorkspace": "跳至工作區"
@@ -21228,14 +21228,14 @@
         "project": {
           "source": {
             "combobox": {
-              "noProjects": "沒有樓層",
-              "allProjects": "所有樓層",
-              "searchProjects": "搜尋樓層...",
-              "noMatches": "沒有符合搜尋的樓層。",
               "chooseSource": "選擇任務來源",
               "hostCount_other": "{{count}} 台主機",
               "hostCount": "{{value0}} 台主機",
-              "hostCount_one": "{{count}} 台主機"
+              "hostCount_one": "{{count}} 台主機",
+              "noProjects": "沒有樓層",
+              "allProjects": "所有樓層",
+              "searchProjects": "搜尋樓層...",
+              "noMatches": "沒有符合搜尋的樓層。"
             }
           }
         },
@@ -21258,8 +21258,6 @@
         }
       },
       "taskPageEmptyState": {
-        "noProjectSourcesTitle": "未選擇樓層來源",
-        "noProjectSourcesDescription": "請至少選擇一個樓層來源，讓 Orca 知道要從哪個主機/帳戶取得任務。",
         "noMatchingGitHubWorkTitle": "沒有符合的 GitHub 工作",
         "changeQueryDescription": "變更查詢或清除它。",
         "noGitLabIssuesTitle": "沒有 GitLab 議題",
@@ -21267,7 +21265,9 @@
         "noGitLabMrsTitle": "沒有 GitLab 合併請求",
         "noGitLabMrsDescription": "沒有 GitLab MR 符合此篩選器。",
         "noGitLabWorkTitle": "沒有 GitLab 工作",
-        "noGitLabWorkDescription": "沒有 GitLab 工作符合此篩選器。"
+        "noGitLabWorkDescription": "沒有 GitLab 工作符合此篩選器。",
+        "noProjectSourcesTitle": "未選擇樓層來源",
+        "noProjectSourcesDescription": "請至少選擇一個樓層來源，讓 Orca 知道要從哪個主機/帳戶取得任務。"
       },
       "taskSourceContextSummary": {
         "sourceUnavailable": "{{value0}} 來源不可用：{{value1}}",
@@ -21279,9 +21279,6 @@
         "sourceTitle": "來源：{{source}}",
         "sourceHostCount_other": "{{count}} 台來源主機",
         "noHost": "無主機",
-        "projectCount_other": "{{count}} 個樓層",
-        "selectedProject": "所選樓層",
-        "selectedProjectCount_other": "已選取 {{count}} 個樓層",
         "currentAccount": "目前帳戶",
         "statusCheckingCapabilities": "正在檢查伺服器功能",
         "statusServerUpdateForTaskSources": "工作來源需要更新伺服器",
@@ -21300,10 +21297,13 @@
         "statusProvisioning": "佈建中",
         "statusSuspended": "已暫停",
         "statusWaking": "喚醒中",
-        "projectCount_one": "{{count}} 個樓層",
-        "selectedProjectCount_one": "已選取 {{count}} 個樓層",
         "sourceHostCount_one": "{{count}} 台來源主機",
-        "unavailableCount_one": "{{count}} 項無法使用"
+        "unavailableCount_one": "{{count}} 項無法使用",
+        "projectCount_other": "{{count}} 個樓層",
+        "selectedProject": "所選樓層",
+        "selectedProjectCount_other": "已選取 {{count}} 個樓層",
+        "projectCount_one": "{{count}} 個樓層",
+        "selectedProjectCount_one": "已選取 {{count}} 個樓層"
       },
       "ShortcutKeyCombo": {
         "07eb4985a1": "連按兩下 {{value0}}"
@@ -21334,9 +21334,9 @@
           "signout": {
             "confirm": {
               "title": "登出 Orca？",
-              "description": "重新登入之前，成品和 Orca Relay 將無法使用。你的本機樓層和工作樹不會受到影響。",
               "cancel": "取消",
-              "action": "登出"
+              "action": "登出",
+              "description": "重新登入之前，成品和 Orca Relay 將無法使用。你的本機樓層和工作樹不會受到影響。"
             }
           }
         }
@@ -21895,13 +21895,13 @@
         }
       },
       "agent-workspace-trust-decision": {
-        "trust-repository": "信任樓層",
         "let-agents-ask": "讓代理程式詢問",
         "setting-title": "代理程式資料夾信任",
-        "setting-description": "Orca 在此樓層的工作區中啟動的代理程式是否略過「是否信任此資料夾？」的詢問，並立即載入樓層的代理程式設定和鉤子。",
         "setting-global-off": "已在代理程式設定中關閉資料夾信任，因此代理程式一律會詢問。",
         "keyword-trust": "信任",
-        "keyword-hooks": "鉤子"
+        "keyword-hooks": "鉤子",
+        "trust-repository": "信任樓層",
+        "setting-description": "Orca 在此樓層的工作區中啟動的代理程式是否略過「是否信任此資料夾？」的詢問，並立即載入樓層的代理程式設定和鉤子。"
       },
       "task-page": {
         "checksPill": {
@@ -22164,8 +22164,8 @@
           "agentSurface": "聊天或終端機"
         },
         "actions": {
-          "addFirstProject": "新增第一個樓層",
           "continue": "繼續",
+          "addFirstProject": "新增第一個樓層",
           "openingAddProject": "正在開啟「新增樓層」…"
         },
         "agentSurface": {
@@ -22662,7 +22662,6 @@
         "retrySkills": "重試",
         "skillCommandCollision": "也是技能名稱 - 由代理程式決定",
         "skillMultipleSources": "{{sourceCount}} 個來源 - 由代理程式處理",
-        "skillScopeProject": "樓層",
         "skillScopePersonal": "個人",
         "skillScopeBuiltIn": "內建",
         "skillScopePlugin": "外掛",
@@ -22805,7 +22804,8 @@
         "mentionChecking": "正在檢查機器人的聊天…",
         "clearingHold": "正在清除此聊天…",
         "sendingPreviousMessage": "正在傳送你的上一則訊息…",
-        "sendTemporarilyBlocked": "暫時無法傳送，請等目前的操作完成"
+        "sendTemporarilyBlocked": "暫時無法傳送，請等目前的操作完成",
+        "skillScopeProject": "樓層"
       },
       "tool": {
         "exitCode": "結束碼 {{value0}}",
@@ -23417,8 +23417,6 @@
       "thought": "已思考",
       "thoughtForDuration": "思考了 {{duration}}",
       "explicitChatWsl": "無法在 WSL 中使用聊天功能。請改在終端機中開啟代理程式。",
-      "explicitChatWslAddHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請將該發行版新增為 WSL 主機（新增樓層 → 新增遠端主機 → 新增 WSL 發行版）以便在那裡聊天，或在終端機中開啟代理程式。",
-      "explicitChatWslMoveToHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請在 WSL 主機上執行此樓層以便在那裡聊天，或在終端機中開啟代理程式。",
       "explicitChatWslRunAsHost": "將 {{distro}} 作為主機執行",
       "explicitChatSsh": "無法透過 SSH 使用聊天功能。請改在終端機中開啟代理程式。",
       "explicitChatWorkspaceAccess": "Orca 沒有開啟此工作區資料夾的權限。請檢查該資料夾的權限，然後再試一次。",
@@ -24353,11 +24351,11 @@
           "needsAuth_one": "{{count}} 個需要登入"
         },
         "source": {
-          "project": "樓層",
           "local": "本機",
           "user": "使用者",
           "plugin": "外掛",
-          "session": "工作階段"
+          "session": "工作階段",
+          "project": "樓層"
         },
         "stillFailing": "重新連線後仍然失敗。",
         "checking": "正在檢查…",
@@ -24519,7 +24517,9 @@
         "notAnswered": "尚未回覆",
         "notAnsweredStop": "停止前未回覆",
         "unread": "引導 · 等待讀取"
-      }
+      },
+      "explicitChatWslAddHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請將該發行版新增為 WSL 主機（新增樓層 → 新增遠端主機 → 新增 WSL 發行版）以便在那裡聊天，或在終端機中開啟代理程式。",
+      "explicitChatWslMoveToHost": "無法在從 Windows 開啟的 WSL 資料夾中使用聊天。請在 WSL 主機上執行此樓層以便在那裡聊天，或在終端機中開啟代理程式。"
     },
     "tab": {
       "bar": {
@@ -24741,7 +24741,6 @@
           "selectionVanishedCount_other": "所選的 {{count}} 個工作區已不存在。",
           "selectionWithheldCount_other": "所選的 {{count}} 個工作區已被目前的篩選條件隱藏，因此已取消選取。",
           "lastActive": "上次活動時間：{{value0}}",
-          "projectNamed": "樓層：{{value0}}",
           "pathLabel": "路徑",
           "copyPath": "複製路徑",
           "gitNotChecked": "尚未檢查",
@@ -24754,7 +24753,8 @@
           "sortDescending": "降冪",
           "selectionVanishedCount_one": "所選的 {{count}} 個工作區已不存在。",
           "selectionWithheldCount_one": "所選的 {{count}} 個工作區已被目前的篩選條件隱藏，因此已取消選取。",
-          "workspaceCount_one": "{{count}} 個工作區"
+          "workspaceCount_one": "{{count}} 個工作區",
+          "projectNamed": "樓層：{{value0}}"
         },
         "scan": {
           "progress": "正在掃描工作區（{{value0}}/{{value1}}）",
@@ -24831,13 +24831,13 @@
           "statusLabel": "狀態",
           "signalsLabel": "訊號",
           "projectOnHost": "{{project}} · {{host}}",
-          "notGit": "不是 Git 工作區。請改為從 Orca 中移除該樓層。",
           "unreachable": "無法連線 {{host}}。重新連線後即可刪除，或將其從 Orca 中移除。",
-          "mainCheckout": "無法刪除樓層的主檢出目錄。",
           "uncommittedFiles_other": "{{count}} 個未提交的檔案",
           "couldntCheck": "無法檢查變更",
           "unreachableReconnectOnly": "無法連線至 {{host}}。請重新連線以刪除。",
-          "uncommittedFiles_one": "{{count}} 個未提交的檔案"
+          "uncommittedFiles_one": "{{count}} 個未提交的檔案",
+          "notGit": "不是 Git 工作區。請改為從 Orca 中移除該樓層。",
+          "mainCheckout": "無法刪除樓層的主檢出目錄。"
         },
         "group": {
           "empty": "這裡沒有工作區。",
@@ -25455,14 +25455,14 @@
           "removing": "已在移除中",
           "folderWorkspaceSibling": "此工作區中的另一個存放庫仍在使用中",
           "waiting": "等待中",
-          "notRemovable": "主工作區或資料夾樓層",
-          "projectOff": "此樓層已關閉清理",
           "rulesOff": "未開啟任何規則",
           "withDetail": "{{cause}} · {{detail}}",
           "botWorkActive": "機器人工作仍在進行中",
           "botWorkspaceShared": "機器人仍需要使用",
           "botStorageUnverified": "無法驗證機器人狀態",
-          "openPr": "PR 仍為開啟狀態"
+          "openPr": "PR 仍為開啟狀態",
+          "notRemovable": "主工作區或資料夾樓層",
+          "projectOff": "此樓層已關閉清理"
         },
         "trigger": {
           "startup": "啟動時",
@@ -25528,11 +25528,11 @@
         },
         "disableIgnoredFiles": {
           "title": "不再保護 Git 忽略的檔案？",
-          "description": "使用這些清理規則的樓層中，Git 忽略的檔案將不再阻止自動清理。.env 和本機設定之類的檔案可能會被刪除，且無法復原。",
           "matches_other": "若不固定，關閉保護幾秒後將額外刪除 {{count}} 個工作區。",
-          "noMatches": "目前沒有額外符合的工作區。此設定會影響使用這些規則的樓層日後的清理。",
           "turnOff": "關閉保護",
-          "matches_one": "若不固定，關閉保護幾秒後將額外刪除 {{count}} 個工作區。"
+          "matches_one": "若不固定，關閉保護幾秒後將額外刪除 {{count}} 個工作區。",
+          "description": "使用這些清理規則的樓層中，Git 忽略的檔案將不再阻止自動清理。.env 和本機設定之類的檔案可能會被刪除，且無法復原。",
+          "noMatches": "目前沒有額外符合的工作區。此設定會影響使用這些規則的樓層日後的清理。"
         },
         "pinAndKeep": {
           "keptWithFolder": "隨資料夾保留",
@@ -25571,10 +25571,10 @@
           "off": "關閉",
           "custom": "自訂",
           "rules": "清理規則",
-          "rulesDescription": "此樓層適用哪些工作區清理規則。",
           "keywordCleanup": "清理",
           "keywordDelete": "刪除",
-          "keywordMerged": "已合併"
+          "keywordMerged": "已合併",
+          "rulesDescription": "此樓層適用哪些工作區清理規則。"
         }
       },
       "RepositoryHooksSection": {
@@ -25781,7 +25781,6 @@
     },
     "newWorkspace": {
       "agentOptional": "代理程式 [選填]",
-      "createDescription": "選擇樓層和工作區名稱。如果想啟動代理程式，請選擇一個。",
       "setupCheckFailed": "無法確認要執行哪些設定指令碼。請再試一次。",
       "directSetup": {
         "run": "執行設定",
@@ -25798,7 +25797,8 @@
         "yamlSource": "orca.yaml",
         "bothSources": "orca.yaml + 本機",
         "localSource": "本機設定"
-      }
+      },
+      "createDescription": "選擇樓層和工作區名稱。如果想啟動代理程式，請選擇一個。"
     },
     "JiraIssueWorkspace": {
       "pendingChange": "另一個議題更改正在進行中。"
@@ -25822,13 +25822,13 @@
     },
     "RepositoryBrowserProfileSection": {
       "title": "瀏覽器設定檔",
-      "description": "此樓層中的新瀏覽器分頁（包括代理程式開啟的分頁）都會使用此設定檔。將多個樓層指向同一個設定檔，即可共用登入狀態。",
       "keywordProfile": "瀏覽器設定檔",
       "keywordCookies": "Cookie",
       "keywordSignIn": "登入",
       "selectLabel": "新分頁的設定檔",
       "inherit": "瀏覽器設定（{{scope}}）",
       "deletedOption": "已刪除的設定檔",
+      "description": "此樓層中的新瀏覽器分頁（包括代理程式開啟的分頁）都會使用此設定檔。將多個樓層指向同一個設定檔，即可共用登入狀態。",
       "deleted": "為此樓層選擇的設定檔已被刪除，因此新分頁會改依照瀏覽器設定。",
       "saveFailed": "無法儲存瀏覽器設定檔。此樓層主機上的 Orca 可能需要更新。"
     },
@@ -25971,10 +25971,10 @@
       "badgeNew": "新功能",
       "projectsCollapseAll": {
         "intro": {
+          "action": "知道了",
           "title": "一次收合所有樓層",
           "body": "按 {sidebar.projects.toggleCollapse}、按一下這個按鈕，或按住 {{modifier}} 並按一下任一樓層標題。",
-          "bodyWithoutShortcut": "按一下這個按鈕，或按住 {{modifier}} 並按一下任一樓層標題。",
-          "action": "知道了"
+          "bodyWithoutShortcut": "按一下這個按鈕，或按住 {{modifier}} 並按一下任一樓層標題。"
         }
       },
       "clientHostedBrowser": {
@@ -26186,16 +26186,16 @@
       },
       "reviewChip": "審查：{{state}}",
       "label": "篩選",
-      "project": "樓層",
       "workspaceStatus": "工作區狀態",
       "reviewStatus": "PR / MR 狀態",
-      "clearAll": "清除所有篩選條件"
+      "clearAll": "清除所有篩選條件",
+      "project": "樓層"
     },
     "search": {
-      "placeholder": "搜尋工作樹、樓層或代理程式…",
       "label": "搜尋代理程式",
       "clear": "清除搜尋",
-      "results": "顯示 {{shown}} / {{total}}"
+      "results": "顯示 {{shown}} / {{total}}",
+      "placeholder": "搜尋工作樹、樓層或代理程式…"
     },
     "settingsLabel": "代理程式儀表板設定",
     "host": {
@@ -26210,8 +26210,8 @@
       "dashboardLabel": "代理程式儀表板",
       "openActivity": "檢視活動",
       "closeActivity": "關閉活動檢視",
-      "projects": "樓層",
-      "workspaces": "工作區"
+      "workspaces": "工作區",
+      "projects": "樓層"
     }
   },
   "runtimeRpc": {
@@ -26856,7 +26856,6 @@
       "enableFailed": "無法啟用搜尋。請重試。",
       "enable": "啟用",
       "retry": "重試",
-      "scopeUnknown": "此電腦沒有此工作區或樓層。請將搜尋範圍切換為「全部」。",
       "sortSessionsAriaLabel": "排序工作階段：{{value0}}",
       "showMoreSessions": "顯示更多工作階段",
       "loadingMoreSessions": "正在載入更多工作階段…",
@@ -26877,7 +26876,8 @@
       "titleMatchesOnly": "沒有全文符合項目。正在顯示標題或詳細資料符合的工作階段。",
       "resultCount_one": "{{count}} 筆結果",
       "sessionCount_one": "{{count}} 個工作階段",
-      "sessionsShownOfLoaded_one": "{{shown}} / {{count}} 個工作階段"
+      "sessionsShownOfLoaded_one": "{{shown}} / {{count}} 個工作階段",
+      "scopeUnknown": "此電腦沒有此工作區或樓層。請將搜尋範圍切換為「全部」。"
     }
   },
   "sessionHistory": {
@@ -26964,7 +26964,6 @@
       "wslDistroNotRunning": "由於 WSL 發行版「{{distro}}」目前未執行，無法使用 WSL 工作階段記錄檔。請在該發行版中開啟終端機以啟動它。",
       "wslDistroUnverifiable": "WSL 未回覆「{{distro}}」是否正在執行，因此無法使用 WSL 工作階段記錄檔。請稍後再試。",
       "wslSessionsFromLastScan": "無法檢查 WSL；其工作階段來自上次掃描。",
-      "scopePathsTruncated": "僅掃描了前 {{limit}} 個樓層路徑。",
       "invalidResultsSkipped_other": "已跳過代理程式工作階段歷史中的 {{count}} 筆無效結果項目。",
       "scanTimedOutOnSshHost": "工作階段掃描在此 SSH 主機上執行 {{seconds}} 秒後逾時。請重新整理以重試。",
       "scanTimedOut": "工作階段掃描在 {{seconds}} 秒後逾時，電腦可能正忙。請重新整理以重試。",
@@ -26972,7 +26971,8 @@
       "scannerBusy": "同時進行的工作階段掃描過多。請稍候再重新整理。",
       "scannerMissing": "此 Orca 安裝中缺少工作階段掃描器。重新安裝 Orca 即可還原。",
       "scannerStopped": "工作階段掃描器意外停止。請重新整理以重試。",
-      "invalidResultsSkipped_one": "已跳過代理程式工作階段歷史中的 {{count}} 筆無效結果項目。"
+      "invalidResultsSkipped_one": "已跳過代理程式工作階段歷史中的 {{count}} 筆無效結果項目。",
+      "scopePathsTruncated": "僅掃描了前 {{limit}} 個樓層路徑。"
     },
     "sessionAccount": "帳戶",
     "sessionAccountUnknown": "未知"
@@ -27185,7 +27185,6 @@
     "new": "建立稀疏檢出預設",
     "edit": "編輯稀疏檢出預設",
     "saveFailed": "無法儲存預設。請重試。",
-    "updateServerToRemove": "請更新此樓層伺服器上的 Orca，才能移除其預設。",
     "nameRequired": "請輸入名稱。",
     "nameTooLong": "名稱不能超過 80 個字元。",
     "nameExists": "名為「{{name}}」的預設已存在。",
@@ -27210,7 +27209,8 @@
     "noDirectories": "尚未新增資料夾。",
     "removePath": "移除 {{name}}",
     "addTypedPathCode": "新增 <path/>",
-    "fullShort": "完整"
+    "fullShort": "完整",
+    "updateServerToRemove": "請更新此樓層伺服器上的 Orca，才能移除其預設。"
   },
   "accounts": {
     "wslAccountNotApplied": {
@@ -27558,7 +27558,6 @@
       "checkedOut": "已在另一個工作樹中簽出。",
       "moved": "工作區刪除後已變更。",
       "hostAmbiguous": "對應到多部主機。",
-      "projectUnavailable": "找不到樓層。",
       "runtimeUnavailable": "主機無法使用。",
       "folderWorkspace": "資料夾工作區沒有 Git 分支。",
       "missingCommit": "沒有已儲存的提交可供比對。",
@@ -27570,7 +27569,8 @@
       "retry": "重試",
       "batchNoneDeleted_one": "無法刪除 {{count}} 個分支",
       "batchRow": "<branch/>：<reason/>",
-      "moreCount_one": "另有 {{count}} 個"
+      "moreCount_one": "另有 {{count}} 個",
+      "projectUnavailable": "找不到樓層。"
     },
     "preservedBranchDescription": "Git 無法安全刪除該分支。",
     "detachedCommitsWorkspaceTitle": "已刪除工作區，並已儲存提交",
@@ -27677,18 +27677,18 @@
       "orManualHowToRun": "也可以從存放庫手動執行封存指令碼。",
       "reviewAndApprove": "檢閱並核准",
       "failedExited": "刪除前封存指令碼執行失敗（結束代碼 {{exitCode}}）。",
-      "failedHowToRun": "刪除作業仍已繼續。請從存放庫手動執行封存指令碼，或檢查「樓層設定 › 掛鉤」。",
       "failedToStart": "封存指令碼未執行：刪除前無法啟動或未完成執行。",
-      "manualHowToRun": "請從存放庫手動執行封存指令碼，或檢查「樓層設定 › 掛鉤」。",
       "checkoutMissing": "封存指令碼未執行：工作樹檢出已不存在。",
       "checkoutMissingHowToRun": "若仍需清理，請從存放庫手動執行封存指令碼。",
       "hostUnsupported": "封存指令碼未執行：工作區主機需要更新才能執行封存指令碼。",
       "hostUnsupportedHowToRun": "請更新工作區主機上的 Orca，或從存放庫手動執行封存指令碼。",
       "unapproved": "封存指令碼未執行：orca.yaml 尚未核准。",
-      "reviewHowToRun": "請在「樓層設定 › 掛鉤」中審查，或從存放庫手動執行封存指令碼。",
       "trustCheckFailed": "封存指令碼未執行：Orca 在刪除前無法驗證 orca.yaml 的信任狀態。",
       "undecided": "封存指令碼未執行：刪除前尚未完成掛鉤核准。",
       "notAttempted": "封存指令碼未執行：刪除期間未嘗試執行。",
+      "failedHowToRun": "刪除作業仍已繼續。請從存放庫手動執行封存指令碼，或檢查「樓層設定 › 掛鉤」。",
+      "manualHowToRun": "請從存放庫手動執行封存指令碼，或檢查「樓層設定 › 掛鉤」。",
+      "reviewHowToRun": "請在「樓層設定 › 掛鉤」中審查，或從存放庫手動執行封存指令碼。",
       "openSettings": "樓層設定"
     }
   },
@@ -27777,9 +27777,6 @@
     "columns": {
       "type": "類型"
     }
-  },
-  "projectField": {
-    "updateFailed": "無法更新樓層欄位"
   },
   "mediaPreview": {
     "unavailable": "無法播放此媒體檔案。檔案可能不可用或使用了不支援的編解碼器。"
@@ -27976,8 +27973,6 @@
       "instanceGuidance": "結束其他 Orca 執行個體，然後重試。你下載的更新將保持就緒。",
       "preparingLabel": "正在準備更新"
     },
-    "wslMoveInstallHeld": "樓層正在移到其 WSL 主機。移動完成後再安裝更新。",
-    "wslMoveUndoInstallHeld": "樓層正在從其 WSL 主機移回。完成後再安裝更新。",
     "failure": {
       "releaseNotReady": "此裝置尚無可用的較新版本。請稍後再檢查。",
       "updateServerUnreachable": "無法連線至更新伺服器。請稍候幾分鐘再試。",
@@ -28037,7 +28032,9 @@
     "remoteUpdateBusy": "此伺服器已在更新中。請在更新完成後再檢查一次。",
     "releaseNotReady": {
       "title": "尚無更新"
-    }
+    },
+    "wslMoveInstallHeld": "樓層正在移到其 WSL 主機。移動完成後再安裝更新。",
+    "wslMoveUndoInstallHeld": "樓層正在從其 WSL 主機移回。完成後再安裝更新。"
   },
   "jira": {
     "connect": {
@@ -28250,7 +28247,6 @@
       "unverifiableEnd": "無法驗證：主機無法確認結果。終端機可能仍在執行。",
       "agentRunning": "代理程式執行中",
       "workStarted": "工作已開始。請再次使用「全部結束」以檢視。",
-      "project": "樓層",
       "process": "上次偵測到的行程",
       "notInTab": "不在分頁中",
       "count_one": "{{count}} 個 PTY",
@@ -28271,7 +28267,8 @@
       "endCount": "結束 {{count}} 個",
       "notEnded": "未結束",
       "endRefusedCount_one": "無法結束 {{count}} 個終端機。",
-      "endRefusedCount_other": "無法結束 {{count}} 個終端機。"
+      "endRefusedCount_other": "無法結束 {{count}} 個終端機。",
+      "project": "樓層"
     },
     "resources": "資源",
     "ptys": "PTY",
@@ -28464,7 +28461,6 @@
       "82c1bf448c": "顯示或隱藏代理程式儀表板",
       "9cb1023d40": "新增審查註記",
       "57c4fb0edd": "工作樹歷程：前進",
-      "5468defe61": "收合／展開所有樓層",
       "02dd0f77a0": "工作樹歷程：返回",
       "bb3beaeef6": "重設大小",
       "258e7f75ec": "複製上下文",
@@ -28507,7 +28503,8 @@
       "botItemBack": "返回項目",
       "botItemPrevious": "上一個項目",
       "botItemNext": "下一個項目",
-      "pageSearch": "搜尋此頁面"
+      "pageSearch": "搜尋此頁面",
+      "5468defe61": "收合／展開所有樓層"
     },
     "group": {
       "global": "全域",
@@ -28583,14 +28580,14 @@
       "sectionStartsEmpty": "{{section}}：沒有可讀取的備份，因此將從空白狀態開始。",
       "sectionKeptCurrent": "{{section}}：將保留目前的執行記錄",
       "sectionRestored": "{{section}}：已從 {{time}} 儲存的備份還原。",
-      "projectsForgotten": "Orca 將清除樓層及其工作區詳細資訊的紀錄。磁碟上的檔案不受影響。",
-      "newerProjectsRemoved": "該備份之後新增的樓層及其工作區詳細資訊，將從 Orca 中移除。磁碟上的檔案不受影響。",
       "repairButton": "修復並重新啟動",
       "quitButton": "結束",
       "title": "修復設定檔",
       "message": "此設定檔儲存的部分狀態已損毀。",
       "restUnchanged": "其餘內容維持現狀。",
-      "damagedCopyKept": "Orca 會在其資料資料夾中保留損毀檔案的副本，然後重新啟動。"
+      "damagedCopyKept": "Orca 會在其資料資料夾中保留損毀檔案的副本，然後重新啟動。",
+      "projectsForgotten": "Orca 將清除樓層及其工作區詳細資訊的紀錄。磁碟上的檔案不受影響。",
+      "newerProjectsRemoved": "該備份之後新增的樓層及其工作區詳細資訊，將從 Orca 中移除。磁碟上的檔案不受影響。"
     },
     "recoveryNotApplied": {
       "quitButton": "結束",
@@ -28606,8 +28603,6 @@
       "okButton": "確定"
     },
     "section": {
-      "projects": "樓層",
-      "projectGroups": "樓層群組",
       "folderWorkspaces": "資料夾工作區",
       "reviewComments": "審查留言",
       "workspaceDetails": "工作區詳細資訊",
@@ -28618,7 +28613,9 @@
       "automations": "自動化",
       "automationHistory": "自動化歷程",
       "onboarding": "入門導覽進度",
-      "other": "其他已儲存的應用程式狀態"
+      "other": "其他已儲存的應用程式狀態",
+      "projects": "樓層",
+      "projectGroups": "樓層群組"
     },
     "startupFailure": {
       "noneFound": "（找不到）",
@@ -28653,36 +28650,36 @@
   },
   "wslDriveProject": {
     "label": "Git",
-    "converted": "Orca 會在 Windows 上為此樓層執行 Git。終端機與代理程式仍在 {{distro}} 中執行。",
-    "checkFailed": "Orca 無法檢查此樓層。",
     "convertFailed": "Orca 無法切換 Git。",
-    "description": "此樓層位於 Windows 磁碟機上，WSL 中的 Git 在此處速度很慢，而且會漏掉在 Windows 中所做的變更。請改用 Git for Windows；終端機與代理程式仍會留在 {{distro}} 中。",
     "useWindowsGit": "使用 Git for Windows",
-    "review": "Orca 中此樓層的一切都不會改變：其分頁、終端機、聊天與工作區都維持原樣。執行中的終端機會繼續執行。",
     "lineEndings": "同時在此存放庫中設定 core.autocrlf，讓 WSL 終端機中的 git 不再把每個檔案都顯示為已變更。",
     "cancel": "取消",
     "confirm": "使用 Git for Windows",
     "blocker": {
+      "gitMissing": "尚未安裝 Git for Windows。請從 git-scm.com 安裝，然後再試一次。",
       "notWsl": "此樓層已在 Windows 上執行 Git。",
       "repair": "請先修復此樓層的 WSL 執行環境：其發行版已遺失，或無法使用 WSL。",
       "notWindowsDrive": "此樓層有資料夾不在 Windows 磁碟機上。",
-      "gitMissing": "尚未安裝 Git for Windows。請從 git-scm.com 安裝，然後再試一次。",
       "wslWorktrees": "這些工作區是由 WSL Git 建立，Git for Windows 無法讀取：{{paths}}。選擇「Repair」可讓這些工作區改為指向 Windows 路徑。之後，WSL 終端機中的 git 將無法使用這些工作區，就像無法使用由 Git for Windows 建立的工作區一樣。你也可以移除這些工作區，或讓此樓層繼續使用 WSL Git。",
       "worktreeFolder": "此樓層的新工作區設定為建立在 WSL 內。請先在此樓層的設定中選擇 Windows 磁碟機上的資料夾。"
     },
+    "useWslGit": "使用 WSL Git",
+    "converted": "Orca 會在 Windows 上為此樓層執行 Git。終端機與代理程式仍在 {{distro}} 中執行。",
+    "checkFailed": "Orca 無法檢查此樓層。",
+    "description": "此樓層位於 Windows 磁碟機上，WSL 中的 Git 在此處速度很慢，而且會漏掉在 Windows 中所做的變更。請改用 Git for Windows；終端機與代理程式仍會留在 {{distro}} 中。",
     "legacyDescription": "Orca 目前在 Windows 上為此樓層執行 Git，但工作區指令仍在 {{distro}} 中執行。請為整個樓層統一選擇一種 Git；終端機與代理程式仍留在 {{distro}} 中。",
-    "useWslGit": "使用 WSL Git"
+    "review": "Orca 中此樓層的一切都不會改變：其分頁、終端機、聊天與工作區都維持原樣。執行中的終端機會繼續執行。"
   },
   "wslDriveRuntimeAsk": {
     "saveFailed": "無法儲存你的選擇，請再試一次。",
     "notNow": "稍後再說",
     "global": {
-      "title": "在 Windows 上執行 Windows 磁碟機上的新樓層",
-      "why": "你在 Windows 磁碟機（如 C:\\）上新增的新樓層預設在 WSL 中執行。Orca 將停止支援這種方式，因此選擇「使用 Windows」後，Windows 磁碟機上的新樓層將在 Windows 上執行，Agent 可能需要你重新登入。",
-      "unaffected": "現有樓層保持目前的執行環境。WSL 內（\\\\wsl.localhost）的樓層不受影響。",
       "useWindows": "使用 Windows",
       "dontAskAgain": "不再詢問",
       "movedWorkspace": "{{name}} 在 {{from}} 中的工作區裡的代理程式將使用 {{to}} 的設定啟動；其終端機仍在 {{from}} 中啟動。",
+      "title": "在 Windows 上執行 Windows 磁碟機上的新樓層",
+      "why": "你在 Windows 磁碟機（如 C:\\）上新增的新樓層預設在 WSL 中執行。Orca 將停止支援這種方式，因此選擇「使用 Windows」後，Windows 磁碟機上的新樓層將在 Windows 上執行，Agent 可能需要你重新登入。",
+      "unaffected": "現有樓層保持目前的執行環境。WSL 內（\\\\wsl.localhost）的樓層不受影響。",
       "movedWorkspaceFix": "如果不希望這樣，請先在設定中將該樓層設為 Windows 或它自己的發行版。"
     },
     "project": {
@@ -28697,8 +28694,8 @@
       "lineEndings": "同時在此存放庫中儲存 core.autocrlf=true，讓 WSL shell 中的 Git 與 Git for Windows 的換行處理一致。",
       "lineEndingsFailed": "Orca 無法在此存放庫中設定 core.autocrlf。",
       "otherDistro": "{{name}} 的一個工作區位於 {{otherDistro}} 中。無論你選擇哪一項，它的終端機仍會在 {{otherDistro}} 中啟動。",
-      "wslFolder": "{{name}} 的一部分位於 {{distro}} 中，因此無法整體切換到 Windows。請將其 Windows 磁碟機上的存放庫複製到 {{distro}}，或先從樓層中移除該 WSL 資料夾。",
-      "repairOneWay": "修復無法復原：之後這些工作區只能搭配 Git for Windows 使用。"
+      "repairOneWay": "修復無法復原：之後這些工作區只能搭配 Git for Windows 使用。",
+      "wslFolder": "{{name}} 的一部分位於 {{distro}} 中，因此無法整體切換到 Windows。請將其 Windows 磁碟機上的存放庫複製到 {{distro}}，或先從樓層中移除該 WSL 資料夾。"
     }
   },
   "wslHostWindowsDriveFolder": {
@@ -28708,27 +28705,27 @@
   },
   "wslDriveUnc": {
     "label": "位置",
-    "description": "Orca 目前透過 WSL 開啟此樓層。請改在 {{drivePath}} 開啟：Git 會在 Windows 上執行，在這裡快得多，終端機與代理程式仍會留在 {{distro}} 中。",
     "convert": "在 {{drivePath}} 開啟",
-    "review": "Orca 會暫停此樓層的終端機、重新啟動，並在 {{drivePath}} 重新開啟此樓層。分頁、終端機及其歷程記錄、聊天與設定都會一併保留，已暫停的終端機會從原本的進度繼續。",
     "cancel": "取消",
     "confirm": "重新啟動並轉換",
-    "failed": "Orca 無法轉換此樓層。",
-    "restarting": "正在重新啟動 Orca 以轉換此樓層…",
-    "terminalsBusy": "此樓層中有些終端機正在忙碌。請等它們完成或將其關閉，然後再試一次。",
-    "pauseFailed": "Orca 無法暫停此樓層的終端機，因此未做任何變更。",
     "blocker": {
+      "notDriveMount": "在此發行版中，該資料夾不是 {{drivePath}}：它並非從該 Windows 磁碟機掛載。",
+      "differingState": "Orca 在此資料夾的 WSL 路徑與 {{drivePath}} 下都儲存了詳細資訊，但兩者不同，因此未做任何變更。",
       "pending": "Orca 已在轉換一個樓層，會在 Orca 重新啟動時完成。",
       "state": "Orca 找到此樓層無法安全轉換的已儲存狀態，因此未做任何變更。",
       "duplicate": "{{drivePath}} 已是 Orca 中的樓層。",
       "mixed": "此樓層有部分資料夾位於 WSL 內，而不是在 Windows 磁碟機上。",
       "overlap": "此樓層與一個 Orca 無法轉換的樓層共用資料夾，轉換後兩者會被拆開。",
-      "notDriveMount": "在此發行版中，該資料夾不是 {{drivePath}}：它並非從該 Windows 磁碟機掛載。",
       "notConvertible": "此樓層不在這台電腦的 Windows 磁碟機上。",
-      "differingState": "Orca 在此資料夾的 WSL 路徑與 {{drivePath}} 下都儲存了詳細資訊，但兩者不同，因此未做任何變更。",
       "projectSplit": "此樓層還包含一個不會轉換的存放庫，因此未做任何變更。",
       "wslWorktrees": "這些工作區是由 WSL Git 建立的，Git for Windows 無法讀取：{{paths}}。請將其移除，或繼續透過 WSL 開啟此樓層。"
-    }
+    },
+    "description": "Orca 目前透過 WSL 開啟此樓層。請改在 {{drivePath}} 開啟：Git 會在 Windows 上執行，在這裡快得多，終端機與代理程式仍會留在 {{distro}} 中。",
+    "review": "Orca 會暫停此樓層的終端機、重新啟動，並在 {{drivePath}} 重新開啟此樓層。分頁、終端機及其歷程記錄、聊天與設定都會一併保留，已暫停的終端機會從原本的進度繼續。",
+    "failed": "Orca 無法轉換此樓層。",
+    "restarting": "正在重新啟動 Orca 以轉換此樓層…",
+    "terminalsBusy": "此樓層中有些終端機正在忙碌。請等它們完成或將其關閉，然後再試一次。",
+    "pauseFailed": "Orca 無法暫停此樓層的終端機，因此未做任何變更。"
   },
   "native": {
     "about": {
@@ -28940,23 +28937,22 @@
   },
   "wslMove": {
     "entry": {
-      "hostRow": "從此發行版移動樓層…",
       "projectMenu": "移至 {{distro}} 主機…",
-      "hostRowOfferMove": "移動樓層…",
+      "hostRow": "從此發行版移動樓層…",
+      "hostRowOffer_one": "{{count}} 個樓層正從 Windows 開啟此發行版的檔案。",
       "hostRowOffer_other": "{{count}} 個樓層正從 Windows 開啟此發行版的檔案。",
-      "hostRowOffer_one": "{{count}} 個樓層正從 Windows 開啟此發行版的檔案。"
+      "hostRowOfferMove": "移動樓層…"
     },
     "blockers": {
-      "title": "這些樓層移動前需要處理",
       "inProjects": "位於 {{names}}",
       "skipOne": "略過 {{name}}",
+      "title": "這些樓層移動前需要處理",
       "skipMany": "略過 {{n}} 個樓層"
     },
     "repair": {
       "action": "修復",
       "running": "修復中…",
       "startFirst": "請先啟動 WSL 主機，再選取「修復」。",
-      "confirm": "修復會在移動前將這些工作樹的連結改為指向 Linux 路徑。此樓層移至 {{distro}} 主機之前，Git for Windows 和這台電腦上的 Orca 都無法使用這些工作樹。Git for Windows 之後可能會清除其記錄。此次修復不會刪除任何內容。",
       "confirmAction": "為移動修復",
       "gitTooOld": "請將 {{distro}} 內的 Git 更新至 2.31 或以上版本（目前版本為 {{version}}），再選取「修復」。",
       "windowsGitTooOld": "請將 Git for Windows 更新至 2.31 或以上版本（目前版本為 {{version}}），再選取「修復」。",
@@ -28965,87 +28961,83 @@
       "blockedUnreadable": "{{path}}（Orca 無法存取其資料夾）",
       "blockedOutOfReach": "{{path}}（此 Git 無法存取該路徑）",
       "blockedOtherRepo": "{{path}}（資料夾內現在是另一個儲存庫的工作樹）",
-      "blockedWindowsGit": "所有工作樹都必須能修復。以下工作樹無法修復：{{list}}。若工作樹的資料夾已不存在，請在樓層目錄中使用 Git for Windows 執行 git worktree remove --force，並在指令後加上該工作樹的路徑。其他情況請在同一目錄查看 git worktree list 的輸出。接著再次選取「修復」。",
-      "blockedWslGit": "所有工作樹都必須能修復。以下工作樹無法修復：{{list}}。若工作樹的資料夾已不存在，請在 WSL 的樓層目錄中執行 git worktree remove --force，並在指令後加上該工作樹的路徑。其他情況請在同一目錄查看 git worktree list 的輸出。接著再次選取「修復」。",
       "done": "已修復工作樹連結。",
-      "failed": "Orca 無法修復這些工作樹。未刪除任何內容。請使用 git worktree list 檢查後再試一次。"
+      "failed": "Orca 無法修復這些工作樹。未刪除任何內容。請使用 git worktree list 檢查後再試一次。",
+      "confirm": "修復會在移動前將這些工作樹的連結改為指向 Linux 路徑。此樓層移至 {{distro}} 主機之前，Git for Windows 和這台電腦上的 Orca 都無法使用這些工作樹。Git for Windows 之後可能會清除其記錄。此次修復不會刪除任何內容。",
+      "blockedWindowsGit": "所有工作樹都必須能修復。以下工作樹無法修復：{{list}}。若工作樹的資料夾已不存在，請在樓層目錄中使用 Git for Windows 執行 git worktree remove --force，並在指令後加上該工作樹的路徑。其他情況請在同一目錄查看 git worktree list 的輸出。接著再次選取「修復」。",
+      "blockedWslGit": "所有工作樹都必須能修復。以下工作樹無法修復：{{list}}。若工作樹的資料夾已不存在，請在 WSL 的樓層目錄中執行 git worktree remove --force，並在指令後加上該工作樹的路徑。其他情況請在同一目錄查看 git worktree list 的輸出。接著再次選取「修復」。"
     },
-    "title": "將樓層移至 {{distro}} 主機",
-    "loading": "正在檢查 {{distro}} 中的樓層…",
     "runningTitle": "正在移至 {{distro}} 主機",
     "preview": {
-      "counts": "樓層：{{projects}} · 工作區：{{workspaces}} · 終端機：{{terminals}} · 聊天：{{chats}}",
       "whatHappens": "你的檔案會留在原處。終端機會在同一個資料夾中重新啟動；其輸出、殼層歷程記錄和代理程式對話都會保留。",
-      "whyHost": "工作將在 Linux 中、緊鄰你的檔案執行，因此終端機、Git 和檔案變更會更快、更可靠。你的樓層不會改變。",
-      "projects": "{{distro}} 中的樓層",
       "folderBadge": "資料夾",
       "notMoving": "不移動",
-      "checking": "正在檢查所選樓層…",
       "checkAgain": "重新檢查",
-      "moveOne": "移動 1 個樓層",
-      "moveMany": "移動 {{n}} 個樓層",
       "heldByHost": "已在 {{distro}} 主機上。",
       "changed": "先前已移動，之後又被舊版 Orca 在這裡變更。不會再次移動。",
-      "chatsStay": "現有聊天會留在這台電腦上。此樓層中的新聊天會在 WSL 主機上開始。",
       "browserLoginsConflict": "瀏覽器登入狀態不會轉移，因為主機的瀏覽器設定檔已在使用中。移動後，請在主機的瀏覽器分頁中重新登入。",
-      "browserLoginsNotCarried": "瀏覽器登入狀態不會轉移到此主機。移動後，請在其瀏覽器分頁中重新登入。"
+      "browserLoginsNotCarried": "瀏覽器登入狀態不會轉移到此主機。移動後，請在其瀏覽器分頁中重新登入。",
+      "counts": "樓層：{{projects}} · 工作區：{{workspaces}} · 終端機：{{terminals}} · 聊天：{{chats}}",
+      "whyHost": "工作將在 Linux 中、緊鄰你的檔案執行，因此終端機、Git 和檔案變更會更快、更可靠。你的樓層不會改變。",
+      "projects": "{{distro}} 中的樓層",
+      "checking": "正在檢查所選樓層…",
+      "moveOne": "移動 1 個樓層",
+      "moveMany": "移動 {{n}} 個樓層",
+      "chatsStay": "現有聊天會留在這台電腦上。此樓層中的新聊天會在 WSL 主機上開始。"
     },
     "cancel": "取消",
     "progress": {
       "bytes": "{{sent}} / {{total}}",
       "tooLate": "已無法取消：主機正在切換。請保持 Orca 開啟，直到切換完成。",
       "switching": "切換無法取消。請保持 Orca 開啟，直到切換完成。",
-      "readOnly": "這些樓層在移動期間為唯讀。切換開始前你都可以取消。",
       "cancelUntilSwitch": "切換開始前你都可以取消。",
       "closeKeepsGoing": "關閉此對話方塊不會停止移動；移動結束時會再次開啟。",
       "cancelling": "正在取消…",
-      "cancel": "取消移動"
+      "cancel": "取消移動",
+      "readOnly": "這些樓層在移動期間為唯讀。切換開始前你都可以取消。"
     },
     "result": {
       "movedTitle": "已移至 {{distro}} 主機",
       "resetTitle": "未移動任何內容",
       "waitingTitle": "正在等待 {{distro}} 主機",
       "earlierMoveTitle": "先前的一次移動先完成了",
-      "refusedTitle": "樓層未移動",
       "reloadCheckpointRefused": "Orca 無法備份未儲存的檔案，因此視窗未重新載入。請關閉此對話方塊，儲存或關閉這些檔案，然後在持續顯示的通知中按一下「立即重新載入」。",
       "reloadVetoed": "有項目阻止了視窗重新載入。請關閉此對話方塊，儲存你的工作，然後在持續顯示的通知中按一下「立即重新載入」。",
       "reloadFailed": "視窗未重新載入。請再試一次。",
-      "moved": "重新載入此視窗，即可在 {{distro}} 主機下看到這些樓層。Orca 會在重新載入前備份未儲存的檔案。",
       "automationsPendingOne": "主機上有一個自動化暫時處於關閉狀態。Orca 會持續要求主機將其重新開啟。",
       "automationsPendingMany": "主機上有 {{n}} 個自動化暫時處於關閉狀態。Orca 會持續要求主機將其重新開啟。",
-      "reset": "移動已停止，所有內容都已還原。這些樓層會像之前一樣在這台電腦上運作；已暫停的終端機會在你開啟時重新啟動。",
       "resetReason": "停止原因：{{detail}}",
-      "waiting": "此次移動可能已到達 {{distro}} 主機，但主機沒有回應。在主機回應之前，這些樓層在這裡會保持唯讀。請在設定中連線該主機，然後再次開啟此對話方塊並開始移動：Orca 會先完成或復原這次移動。",
       "reloading": "正在重新載入…",
       "reload": "立即重新載入",
       "close": "關閉",
-      "review": "返回樓層",
       "browserLoginsHostUnknown": "瀏覽器登入狀態未複製，因為 Orca 無法識別主機的瀏覽器設定檔。請在主機的瀏覽器分頁中重新登入。",
       "browserLoginsConflict": "瀏覽器登入狀態未複製，因為主機的瀏覽器設定檔已在使用中。請在主機的瀏覽器分頁中重新登入。",
       "browserLoginsNotCopied": "瀏覽器登入狀態未複製到主機。請在主機的瀏覽器分頁中重新登入。",
-      "droppedForMappedDrives": "下列專案未移動，因為其磁碟機代號已不再指向 {{distro}}：{{names}}。請檢查磁碟機，然後再次移動。"
-    },
-    "runtime": {
-      "label": "樓層執行環境",
-      "description": "此樓層透過這台電腦在 {{distro}} 中執行。將其移至 {{distro}} 主機，即可在那裡執行。",
-      "move": "移動樓層"
+      "droppedForMappedDrives": "下列專案未移動，因為其磁碟機代號已不再指向 {{distro}}：{{names}}。請檢查磁碟機，然後再次移動。",
+      "refusedTitle": "樓層未移動",
+      "moved": "重新載入此視窗，即可在 {{distro}} 主機下看到這些樓層。Orca 會在重新載入前備份未儲存的檔案。",
+      "reset": "移動已停止，所有內容都已還原。這些樓層會像之前一樣在這台電腦上運作；已暫停的終端機會在你開啟時重新啟動。",
+      "waiting": "此次移動可能已到達 {{distro}} 主機，但主機沒有回應。在主機回應之前，這些樓層在這裡會保持唯讀。請在設定中連線該主機，然後再次開啟此對話方塊並開始移動：Orca 會先完成或復原這次移動。",
+      "review": "返回樓層"
     },
     "unfinished": {
       "one": "已移至 {{distro}} 主機的一個自動化仍處於關閉狀態。Orca 會持續要求主機將其重新開啟。",
       "many": "已移至 {{distro}} 主機的 {{n}} 個自動化仍處於關閉狀態。Orca 會持續要求主機將其重新開啟。"
     },
     "refusal": {
-      "previewFailed": "Orca 無法檢查這些樓層。請再試一次。",
       "startFailed": "Orca 與此次移動失去聯繫。請重新開啟此對話方塊查看目前進度。",
-      "unavailable": "此視窗無法將樓層移至 WSL 主機。",
       "alreadyRunning": "移至 {{distro}} 的操作已在進行中。請等待其完成，然後再試一次。",
-      "undoRunning": "有樓層正在從 {{distro}} 帶回。完成後請再試一次。",
       "alreadyInFlightPreview": "{{distro}} 的一次移動仍在收尾。開始此次移動時，Orca 會盡可能先完成或復原那次移動。",
       "alreadyInFlight": "{{distro}} 的一次移動仍在收尾，因此此次移動未開始。請保持 {{distro}} 主機連線，稍後再試一次。",
-      "nothingNew": "這些樓層已在 {{distro}} 主機上。",
-      "destinationChanged": "先前來自 {{distro}} 的樓層已移至另一個 WSL 主機。請連線該主機以移動更多樓層。",
       "hostUnavailable": "{{distro}} 主機未連線。請在設定中連線，然後再試一次。",
       "hostUpdateRequired": "{{distro}} 主機執行的是舊版 Orca。請在設定中更新，然後再試一次。",
+      "cancelled": "移動已取消。未移動任何內容。",
+      "finishedEarlierMove": "Orca 先完成了先前一次移至 {{distro}} 的操作。請重新載入視窗，然後重新開始此次移動。",
+      "previewFailed": "Orca 無法檢查這些樓層。請再試一次。",
+      "unavailable": "此視窗無法將樓層移至 WSL 主機。",
+      "undoRunning": "有樓層正在從 {{distro}} 帶回。完成後請再試一次。",
+      "nothingNew": "這些樓層已在 {{distro}} 主機上。",
+      "destinationChanged": "先前來自 {{distro}} 的樓層已移至另一個 WSL 主機。請連線該主機以移動更多樓層。",
       "hostLaunchUnproven": "{{distro}} 中的 Orca 伺服器與你目前使用的 Orca 版本相同，但無法接收這些樓層，因此更新也無法解決問題。它可能不是以 WSL 主機身分啟動，而是由 SSH 主機等其他方式啟動。請在設定中移除 {{distro}} 主機，再重新新增。",
       "hostNotWslLaunched": "{{distro}} 中的 Orca 伺服器並非以 WSL 主機身分啟動（通常是由此發行版的 SSH 主機啟動），因此無法接收這些樓層。更新也沒有幫助。請在設定中對 {{distro}} 主機選擇「以 WSL 主機身分重新啟動」，然後再試一次。",
       "terminalsBlocked": "這些樓層中的部分終端機、代理程式或自動化正在忙碌。未移動任何內容。",
@@ -29054,8 +29046,6 @@
       "tooLarge": "這些樓層的已儲存狀態過多，無法一次移動。請每次移動較少的樓層。",
       "pauseFailed": "Orca 無法暫停這些樓層中的終端機，因此未移動任何內容。已暫停的終端機會在你開啟時重新啟動。請再試一次。",
       "scopeChanged": "準備移動期間有樓層發生變更，因此未移動任何內容。請檢查樓層後再試一次。",
-      "cancelled": "移動已取消。未移動任何內容。",
-      "finishedEarlierMove": "Orca 先完成了先前一次移至 {{distro}} 的操作。請重新載入視窗，然後重新開始此次移動。",
       "mappedDriveUnverifiable": "Orca 無法檢查部分樓層所在的磁碟機代號。請確認該磁碟機已連線，然後再試一次。",
       "nothingMovable": "這些樓層目前都還無法移至 {{distro}} 主機。每個樓層都會說明原因。"
     },
@@ -29097,9 +29087,9 @@
       "notLocal": "它已在另一台主機上執行。",
       "other": "它無法移動。",
       "windowsGitWorktrees": "Git for Windows 留有此專案部分工作樹的記錄，WSL 主機上的 Git 無法使用這些記錄。選擇「Repair」可讓工作樹改為指向 Linux 路徑。畫面會列出無法修復的工作樹名稱。",
-      "windowsGitDir": "Git 資料夾是以 Windows 路徑連結，WSL 主機上的 Git 無法沿著這個路徑找到資料夾。這是 Git for Windows 為工作樹或獨立 Git 資料夾設定的連結。如果是工作樹，請在 WSL 中從其主樓層執行 git worktree repair，並將工作樹的資料夾指定為引數。如果是獨立 Git 資料夾，請將 .git 檔案內的路徑改為 Linux 路徑。接著重新檢查。",
       "gitUnreadable": "Orca 無法及時讀取其 Git 詳細資訊以進行檢查，因此它會留在這台電腦上。請稍後再檢查一次。",
-      "mappedDriveUnverifiable": "Orca 剛才無法確認此專案的磁碟機代號指向何處。請在 File Explorer 中開啟該磁碟機，讓 Windows 重新連線，再選擇「重新檢查」。"
+      "mappedDriveUnverifiable": "Orca 剛才無法確認此專案的磁碟機代號指向何處。請在 File Explorer 中開啟該磁碟機，讓 Windows 重新連線，再選擇「重新檢查」。",
+      "windowsGitDir": "Git 資料夾是以 Windows 路徑連結，WSL 主機上的 Git 無法沿著這個路徑找到資料夾。這是 Git for Windows 為工作樹或獨立 Git 資料夾設定的連結。如果是工作樹，請在 WSL 中從其主樓層執行 git worktree repair，並將工作樹的資料夾指定為引數。如果是獨立 Git 資料夾，請將 .git 檔案內的路徑改為 Linux 路徑。接著重新檢查。"
     },
     "reloadToast": {
       "title": "重新載入以完成移動"
@@ -29111,74 +29101,81 @@
       "checkAgain": "重新檢查",
       "moveToHost": "移到主機",
       "removeHost": "移除主機…",
-      "distroGone": "{{distro}} 已不再安裝，因此移到其主機的樓層無法開啟。移除該主機即可將它們從 Orca 中移除，或重新安裝 {{distro}} 以將它們移到新主機。",
-      "distroReplaced": "你的樓層移入後，{{distro}} 已被取代或還原。請將樓層移到其主機，或從 Orca 中移除該主機。發行版中的內容不會被刪除。",
       "distroReplacedConnectFailed": "無法連線到 {{distro}} 主機：{{error}}",
       "distroReplacedUnreachable": "無法連線到 {{distro}}。請啟動它，然後再次選擇「移到主機」。",
-      "notFoundOne": "在新的 {{distro}} 中找不到 1 個樓層：{{names}}",
-      "notFoundMany": "在新的 {{distro}} 中找不到 {{n}} 個樓層：{{names}}",
       "removeNotFound": "從 Orca 移除",
-      "notAddedOne": "1 個樓層在 {{distro}} 中，但尚未新增到其主機：{{names}}",
-      "notAddedMany": "{{n}} 個樓層在 {{distro}} 中，但尚未新增到其主機：{{names}}",
       "addOnHost": "在主機上新增",
-      "removeNotFoundTitle": "要從 Orca 移除這些樓層嗎？",
       "removeNotFoundBody": "{{names}} 將不再列出，其在此電腦上的唯讀聊天也會一併隱藏。{{distro}} 中與磁碟上的內容都不會刪除。",
       "cancel": "取消",
-      "distroReplacedFoldersUnreadable": "無法檢查 {{distro}} 中有哪些樓層資料夾，因此未移動任何內容。請再次選擇「移至主機」。",
       "distroReplacedRegistryUnreadable": "無法讀取 Windows 的 WSL 發行版清單，因此未移動任何內容。請再次選擇「移至主機」。",
       "distroReplacedMoveRunning": "移至 {{distro}} 主機的作業已在進行中。完成後請再次選擇「移至主機」。",
       "deferred": "正在完成移至 {{distro}} 主機的操作：部分終端機仍在忙碌。",
       "stuck": "先前一次移至 {{distro}} 主機的操作尚未完全結束。",
-      "declined": "移動已暫停，因為你已將這些樓層帶回這台電腦。",
-      "stateLost": "Orca 遺失了你先前為 {{distro}} 所做的選擇，因此不會自動移動這些樓層。",
-      "doneToast": "樓層已移至 {{distro}} 主機",
       "terminalGone": "該終端機已不在此視窗中開啟。請重新檢查以重新整理。",
       "blocker": "{{title}}。{{hint}}",
-      "paused": "將樓層移至 {{distro}} 主機的操作已暫停：{{reason}}。",
       "pausedReason": {
         "exportIncomplete": "部分已儲存狀態目前還無法轉移",
         "manifestTooLarge": "已儲存狀態超出單次移動的容量",
         "hostUpdate": "需要先更新主機",
         "attemptsExhausted": "多次嘗試後仍未完成"
       },
-      "finishPending": "先前一次移至 {{distro}} 主機的操作已在主機上完成。Orca 會在重新啟動時於這裡完成它，你也可以按一下「重新檢查」立即完成。"
+      "finishPending": "先前一次移至 {{distro}} 主機的操作已在主機上完成。Orca 會在重新啟動時於這裡完成它，你也可以按一下「重新檢查」立即完成。",
+      "distroGone": "{{distro}} 已不再安裝，因此移到其主機的樓層無法開啟。移除該主機即可將它們從 Orca 中移除，或重新安裝 {{distro}} 以將它們移到新主機。",
+      "distroReplaced": "你的樓層移入後，{{distro}} 已被取代或還原。請將樓層移到其主機，或從 Orca 中移除該主機。發行版中的內容不會被刪除。",
+      "notFoundOne": "在新的 {{distro}} 中找不到 1 個樓層：{{names}}",
+      "notFoundMany": "在新的 {{distro}} 中找不到 {{n}} 個樓層：{{names}}",
+      "notAddedOne": "1 個樓層在 {{distro}} 中，但尚未新增到其主機：{{names}}",
+      "notAddedMany": "{{n}} 個樓層在 {{distro}} 中，但尚未新增到其主機：{{names}}",
+      "removeNotFoundTitle": "要從 Orca 移除這些樓層嗎？",
+      "distroReplacedFoldersUnreadable": "無法檢查 {{distro}} 中有哪些樓層資料夾，因此未移動任何內容。請再次選擇「移至主機」。",
+      "declined": "移動已暫停，因為你已將這些樓層帶回這台電腦。",
+      "stateLost": "Orca 遺失了你先前為 {{distro}} 所做的選擇，因此不會自動移動這些樓層。",
+      "doneToast": "樓層已移至 {{distro}} 主機",
+      "paused": "將樓層移至 {{distro}} 主機的操作已暫停：{{reason}}。"
     },
     "bridgePrompt": {
-      "label": "將樓層移至 {{distro}} 主機",
-      "titleOne": "將 1 個樓層移至 {{distro}} 主機",
-      "titleMany": "將 {{n}} 個樓層移至 {{distro}} 主機",
       "why": "Git 和終端機會更快、更可靠。",
-      "waits": "樓層中有工作正在執行時，無法移動該樓層。Orca 不會替你停止這些工作。",
       "move": "移動…",
       "notNow": "稍後再說",
       "dontAskAgain": "不要再詢問",
       "choiceFailed": "無法儲存你的選擇。請再試一次。",
       "choiceBusy": "{{distro}} 忙碌中，無法儲存這個選擇。請稍後再試一次。",
-      "moveFailed": "無法設定 {{distro}} 主機。"
+      "moveFailed": "無法設定 {{distro}} 主機。",
+      "label": "將樓層移至 {{distro}} 主機",
+      "titleOne": "將 1 個樓層移至 {{distro}} 主機",
+      "titleMany": "將 {{n}} 個樓層移至 {{distro}} 主機",
+      "waits": "樓層中有工作正在執行時，無法移動該樓層。Orca 不會替你停止這些工作。"
     },
     "removalNotice": {
-      "label": "{{distro}} 中從 Windows 開啟的 WSL 樓層",
-      "titleOne": "{{distro}} 中有 1 個樓層是從 Windows 開啟的",
-      "titleMany": "{{distro}} 中有 {{n}} 個樓層是從 Windows 開啟的",
-      "why": "未來的更新將不再支援從 Windows 開啟 WSL 樓層。你的檔案會保留在原處。",
       "switchOff": "請開啟 WSL 主機，然後把它們移到 {{distro}} 主機。",
       "declined": "將它們移到 {{distro}} 主機，即可繼續在 Orca 中使用。",
       "copyCommand": "複製命令",
       "copied": "已複製命令",
       "turnOn": "開啟 WSL 主機",
       "dismiss": "關閉",
-      "wsl1": "{{distro}} 使用 WSL 1，無法執行 Orca 主機。請用 {{command}} 轉換，然後把樓層移到它的主機，或從 Orca 中移除。",
-      "checkAgain": "再次檢查"
+      "checkAgain": "再次檢查",
+      "label": "{{distro}} 中從 Windows 開啟的 WSL 樓層",
+      "titleOne": "{{distro}} 中有 1 個樓層是從 Windows 開啟的",
+      "titleMany": "{{distro}} 中有 {{n}} 個樓層是從 Windows 開啟的",
+      "why": "未來的更新將不再支援從 Windows 開啟 WSL 樓層。你的檔案會保留在原處。",
+      "wsl1": "{{distro}} 使用 WSL 1，無法執行 Orca 主機。請用 {{command}} 轉換，然後把樓層移到它的主機，或從 Orca 中移除。"
     },
     "offline": {
       "title": "離線：在 {{distro}} 中從 Windows 開啟",
-      "why": "Orca 不再從 Windows 開啟 WSL 樓層。若要繼續使用，請將此樓層移到 {{distro}} 主機，或將其從 Orca 中移除。你的檔案會保留在原處。",
       "folderWhy": "Orca 不再從 Windows 開啟 WSL 資料夾。若要繼續使用這些資料夾工作區，請將它們移到 {{distro}} 主機，或從 Orca 中移除。你的檔案會留在原處。",
-      "wsl1": "{{distro}} 使用 WSL 1，無法執行 Orca 主機。請先用 {{command}} 轉換，然後將此樓層移到其主機，或將其從 Orca 中移除。",
       "copyCommand": "複製 {{command}}",
       "move": "移到 {{distro}} 主機…",
       "remove": "從 Orca 中移除…",
+      "why": "Orca 不再從 Windows 開啟 WSL 樓層。若要繼續使用，請將此樓層移到 {{distro}} 主機，或將其從 Orca 中移除。你的檔案會保留在原處。",
+      "wsl1": "{{distro}} 使用 WSL 1，無法執行 Orca 主機。請先用 {{command}} 轉換，然後將此樓層移到其主機，或將其從 Orca 中移除。",
       "refusal": "從 Windows 開啟的 {{distro}} 樓層已離線。請將它們移到 {{distro}} 主機，或從 Orca 中移除。"
+    },
+    "title": "將樓層移至 {{distro}} 主機",
+    "loading": "正在檢查 {{distro}} 中的樓層…",
+    "runtime": {
+      "label": "樓層執行環境",
+      "description": "此樓層透過這台電腦在 {{distro}} 中執行。將其移至 {{distro}} 主機，即可在那裡執行。",
+      "move": "移動樓層"
     }
   },
   "automations": {
@@ -29186,21 +29183,15 @@
       "noDispatchHost": "沒有可用來啟動自動化的 Orca 視窗。",
       "unevaluableSchedule": "Orca 無法評估此自動化，已略過此次執行。",
       "noRunnableHost": "此自動化沒有可供執行的主機。",
-      "wslMoveInProgress": "此自動化的樓層正在移至其 WSL 主機，因此 Orca 略過了此次執行。移動完成後便會恢復執行。",
-      "wslMoveOwnedByHost": "此自動化的樓層現在在其 WSL 主機上執行，自動化本身也由該主機執行。Orca 不再執行這個本機副本。",
       "managedHostServer": "需要遷移到 {{host}}",
       "missedGraceWindow": "Orca 再次檢查時，此次執行的補執行寬限期已過。",
       "targetMissing": "自動化主機已不在註冊清單中，因此已無處執行此自動化。",
       "targetReplaced": "自動化主機已被移除並重新註冊，因此必須為此自動化重新建立關聯後才能執行。",
       "workspaceHostAmbiguous": "自動化工作區橫跨多個主機，因此 Orca 無法判斷應在哪個主機上執行。",
-      "legacyTwinHosts": "此自動化是在 Orca 開始記錄執行主機之前儲存的，且其樓層位於多個主機上。請開啟自動化，選擇應執行它的主機。",
       "targetUnavailable": "自動化執行目標已無法使用。",
       "remoteSchedulingUnavailable": "此 Orca 用戶端尚無法設定遠端伺服器上的自動化排程。請在遠端伺服器上執行此自動化，或等支援持久性遠端排程後再更新 Orca。",
-      "projectSetupMissing": "所選自動化主機上已沒有此樓層的設定。",
-      "targetSetupMismatch": "自動化執行目標與樓層所選主機的設定已不相符。",
       "repoUnavailable": "所選自動化主機的存放庫已無法使用。",
       "repoDetached": "存放庫已不再連結至所選自動化主機。",
-      "projectPathChanged": "所選自動化主機上的樓層路徑已變更。",
       "automationChanged": "此次執行啟動前，自動化已變更。",
       "destinationChanged": "此次執行啟動前，自動化的執行位置已變更。",
       "hooksReviewBlocked": "代理程式正在等待有人審查新增或變更的鉤子（「Hooks need review」）。請開啟此次執行，信任這些鉤子或將其移除。排定的執行會持續進行，等沒有需要審查的項目後便會成功。",
@@ -29209,13 +29200,6 @@
       "agentInterrupted": "代理程式在完成此次執行前被中斷。",
       "watchTimedOut": "6 小時內未收到完成訊號，Orca 已停止監看此次執行。",
       "wslDistroStopped": "WSL 發行版 {{distro}} 已停止，因此這次排程執行沒有啟動它。請啟動該發行版或使用「立即執行」；它執行期間，之後的排程會照常進行。",
-      "wslBridgeOffline": "從 Windows 開啟的 {{distro}} 樓層已離線。請將它們移到 {{distro}} 主機，或從 Orca 中移除。",
-      "projectSetupState": {
-        "notSetUp": "樓層尚未在所選自動化主機上完成設定。",
-        "settingUp": "樓層仍在所選自動化主機上進行設定。",
-        "error": "樓層在所選自動化主機上設定失敗。",
-        "unsupported": "所選自動化主機不支援此樓層。"
-      },
       "blocked": {
         "trustWorkspace": "代理程式正在等待你信任此資料夾。",
         "trustWorkspaceNamed": "{{agent}} 正在等待你信任此資料夾。",
@@ -29237,7 +29221,20 @@
       "newWorkspaceDidNotStart": "新工作區及其代理程式未在 {{seconds}} 秒內啟動。",
       "chatDidNotTakeRun": "代理程式的聊天未在 {{seconds}} 秒內接收此執行。",
       "terminalDidNotStart": "代理程式的終端機未在 {{seconds}} 秒內啟動。",
-      "runCancelled": "在 Orca 確認其完成之前已取消。"
+      "runCancelled": "在 Orca 確認其完成之前已取消。",
+      "wslMoveInProgress": "此自動化的樓層正在移至其 WSL 主機，因此 Orca 略過了此次執行。移動完成後便會恢復執行。",
+      "wslMoveOwnedByHost": "此自動化的樓層現在在其 WSL 主機上執行，自動化本身也由該主機執行。Orca 不再執行這個本機副本。",
+      "legacyTwinHosts": "此自動化是在 Orca 開始記錄執行主機之前儲存的，且其樓層位於多個主機上。請開啟自動化，選擇應執行它的主機。",
+      "projectSetupMissing": "所選自動化主機上已沒有此樓層的設定。",
+      "targetSetupMismatch": "自動化執行目標與樓層所選主機的設定已不相符。",
+      "projectPathChanged": "所選自動化主機上的樓層路徑已變更。",
+      "wslBridgeOffline": "從 Windows 開啟的 {{distro}} 樓層已離線。請將它們移到 {{distro}} 主機，或從 Orca 中移除。",
+      "projectSetupState": {
+        "notSetUp": "樓層尚未在所選自動化主機上完成設定。",
+        "settingUp": "樓層仍在所選自動化主機上進行設定。",
+        "error": "樓層在所選自動化主機上設定失敗。",
+        "unsupported": "所選自動化主機不支援此樓層。"
+      }
     },
     "extraAgentArgs": {
       "errors": {
@@ -29286,10 +29283,6 @@
       "hostNeedsUpdate": "更新 {host} 上的 Orca 伺服器，讓該主機上的機器人可以使用自動化。",
       "promptMissing": "請輸入它要做什麼。",
       "deletedBot": "已刪除的機器人",
-      "fieldLabel": "機器人或樓層",
-      "fieldPlaceholder": "選擇機器人或樓層",
-      "search": "搜尋機器人和樓層...",
-      "searchEmpty": "沒有符合搜尋的機器人或樓層。",
       "resultsToLinear": "Linear 議題",
       "resultsToLinearNeedsLinear": "Linear 議題（請先連線 Linear）",
       "linearIssuePlaceholder": "議題編號（例如 ENG-123）或 Linear 連結",
@@ -29305,7 +29298,11 @@
       "agentInChat": "此聊天的代理程式",
       "agentInChatHelp": "在聊天中執行時，會由該聊天的代理程式接續進行。",
       "agentSameAsBot": "與 {{name}} 相同",
-      "sessionInChat": "延續此聊天"
+      "sessionInChat": "延續此聊天",
+      "fieldLabel": "機器人或樓層",
+      "fieldPlaceholder": "選擇機器人或樓層",
+      "search": "搜尋機器人和樓層...",
+      "searchEmpty": "沒有符合搜尋的機器人或樓層。"
     },
     "botEvents": {
       "label": "事件",
@@ -29350,8 +29347,8 @@
       "editDraft": "修改自動化「{{name}}」： ",
       "nextRun": "由事件觸發執行",
       "except": "{{people}} 除外",
-      "project": "在樓層 {{projects}} 中",
-      "orMore_one": "{{names}} 或另外 {{count}} 人"
+      "orMore_one": "{{names}} 或另外 {{count}} 人",
+      "project": "在樓層 {{projects}} 中"
     },
     "wontFire": "不會執行：需要 {{connectors}} 連接器",
     "eventsWontFire": "僅依排程執行：需要 {{connectors}} 連接器",
@@ -29768,13 +29765,13 @@
       "showFewer": "顯示較少",
       "moreAgents_other": "另有 {{count}} 個代理程式",
       "hideBotWorkspaces": "隱藏機器人的工作區",
-      "hideBotWorkspacesAria": "機器人建立或接手的工作區只列在該機器人底下，不列在其樓層中",
       "madeBy": "由 {{name}} 建立",
       "botHeader": "機器人",
-      "moveToProject": "移至樓層",
       "moreAgents": "另有 {{count}} 個代理程式",
       "heading": "工作區 · {{total}}",
-      "moreAgents_one": "另有 {{count}} 個代理程式"
+      "moreAgents_one": "另有 {{count}} 個代理程式",
+      "hideBotWorkspacesAria": "機器人建立或接手的工作區只列在該機器人底下，不列在其樓層中",
+      "moveToProject": "移至樓層"
     },
     "connectorSetup": {
       "pill": {
@@ -30481,9 +30478,6 @@
         }
       },
       "briefing": {
-        "name": "樓層週報",
-        "line": "每週摘要你選的樓層。",
-        "firstChat": "整理你選的樓層有哪些變更、哪些事項受阻，以及哪些需要做決定。",
         "watches": "Linear 專案和 GitHub 存放庫",
         "does": "整理有什麼變更、哪些事項受阻，以及哪些需要做決定。",
         "reports": "在這裡，每週五下午 3 點",
@@ -30494,7 +30488,10 @@
             "when": "每週五下午 3 點",
             "what": "週報"
           }
-        }
+        },
+        "name": "樓層週報",
+        "line": "每週摘要你選的樓層。",
+        "firstChat": "整理你選的樓層有哪些變更、哪些事項受阻，以及哪些需要做決定。"
       },
       "docs-upkeep": {
         "name": "文件維護",
@@ -30783,17 +30780,17 @@
       "defaultHostAsleep": "你的預設主機 {{host}} 正在休眠。選取即可將其喚醒並在該處建立機器人。",
       "defaultHostNoBots": "你的預設主機 {{host}} 上的 Orca 尚不支援執行機器人。",
       "defaultHostNotConnected": "你的預設主機 {{host}} 尚未連線。請先連線，才能在該處建立機器人。",
+      "projectStandalone": "無（獨立）",
+      "agentAsked": "{{bot}} 要求使用 {{agent}}。",
+      "agentAskedUnavailable": "{{bot}} 要求使用 {{agent}}，但這台電腦無法執行。",
+      "offerUnavailable": "無法在 {{host}} 上接受此提議。請在該主機上檢查機器人的名稱、代理程式與帳戶。",
+      "staysBehind": "留在發起提議的主機上",
       "linkProject": "連結至樓層",
       "removeProject": "移除樓層",
       "searchProjects": "搜尋樓層…",
       "noProjectsMatch": "沒有符合的樓層",
-      "projectStandalone": "無（獨立）",
       "addProject": "新增樓層…",
-      "manageProjects": "管理樓層",
-      "agentAsked": "{{bot}} 要求使用 {{agent}}。",
-      "agentAskedUnavailable": "{{bot}} 要求使用 {{agent}}，但這台電腦無法執行。",
-      "offerUnavailable": "無法在 {{host}} 上接受此提議。請在該主機上檢查機器人的名稱、代理程式與帳戶。",
-      "staysBehind": "留在發起提議的主機上"
+      "manageProjects": "管理樓層"
     },
     "apps": {
       "close": "關閉",
@@ -30821,10 +30818,10 @@
         "coding": "程式開發",
         "chat": "聊天",
         "monitoring": "監控",
-        "docs": "文件與樓層",
         "mail": "郵件與會議",
         "sales": "銷售與支援",
-        "design": "設計"
+        "design": "設計",
+        "docs": "文件與樓層"
       },
       "composio": {
         "browseAll": "瀏覽 Composio 應用程式",
@@ -30885,7 +30882,6 @@
         "datadog": "搜尋記錄、指標和監控",
         "posthog": "查詢產品分析和功能旗標",
         "cloudflare": "管理 Workers、DNS 以及帳戶的其他內容",
-        "supabase": "查詢資料庫並管理專案",
         "neon": "執行 SQL 並管理 Postgres 分支",
         "netlify": "部署網站並檢查其建置",
         "gitlab": "讀取和更新議題與合併請求",
@@ -30905,7 +30901,8 @@
         "intercom": "搜尋對話、聯絡人和文章",
         "discord": "頻道、討論串與私訊",
         "telegram": "群組、主題與私訊",
-        "lark": "群組、討論串與私訊"
+        "lark": "群組、討論串與私訊",
+        "supabase": "查詢資料庫並管理專案"
       },
       "composioLine": {
         "outlook": "郵件、行事曆和聯絡人",
@@ -31410,22 +31407,22 @@
       "runsOn": "在 {{host}} 上執行",
       "disconnected": "已中斷連線",
       "projectRepoCount": "{{count}} 個存放庫",
-      "linkedProjectSubtitle": "已連結的樓層上下文",
       "contextRepos": "存放庫",
-      "contextNoRepos": "獨立樓層（尚無存放庫）",
       "contextEnvVars": "環境變數",
       "contextEnvCount": "已繼承 {{count}} 個",
       "contextNone": "無",
-      "contextSecrets": "樓層機密",
       "contextSecretsGranted": "已授權 {{granted}} / {{total}} 個",
-      "contextSkills": "樓層技能",
       "contextSkillsLinked": "已連結",
       "contextInstructions": "指示",
-      "contextMcp": "樓層 MCP 伺服器",
       "contextEnabled": "已啟用",
       "manageInBotSettings": "在機器人設定中管理",
-      "openProjectSettings": "開啟樓層設定",
       "showNeedYou_one": "顯示面板 · {{count}} 項需要你",
+      "linkedProjectSubtitle": "已連結的樓層上下文",
+      "contextNoRepos": "獨立樓層（尚無存放庫）",
+      "contextSecrets": "樓層機密",
+      "contextSkills": "樓層技能",
+      "contextMcp": "樓層 MCP 伺服器",
+      "openProjectSettings": "開啟樓層設定",
       "projectSection": "樓層"
     },
     "usageLimit": {
@@ -32013,11 +32010,6 @@
       "namesMore": "{{names}} 及另外 {{count}} 個",
       "stepCreate": "建立機器人",
       "stepReply": "第一則訊息",
-      "projectsReading": "樓層：正在檢視你在 Orca 中有什麼…",
-      "projectsDone": "已檢視你的樓層",
-      "projectsNone": "Orca 中還沒有樓層",
-      "projectsOne": "找到 1 個樓層：{{names}}",
-      "projectsMany": "找到 {{count}} 個樓層：{{names}}",
       "githubReading": "GitHub：正在讀取你未關閉的 PR…",
       "githubDone": "GitHub：已檢視你的工作",
       "githubOne": "GitHub：你有 1 個未關閉的 PR",
@@ -32046,7 +32038,12 @@
       "notSignedInOnHost": "{{agent}} 尚未在 {{host}} 上登入。",
       "notSignedInOnBotComputer": "{{agent}} 尚未在執行此機器人的電腦上登入。",
       "notSignedInOnWindows": "{{agent}} 尚未在 Windows 上登入。是在 WSL 內登入的嗎？請改在你的 WSL 主機上建立此機器人。",
-      "notSignedInHere": "{{agent}} 尚未在這台電腦上登入。"
+      "notSignedInHere": "{{agent}} 尚未在這台電腦上登入。",
+      "projectsReading": "樓層：正在檢視你在 Orca 中有什麼…",
+      "projectsDone": "已檢視你的樓層",
+      "projectsNone": "Orca 中還沒有樓層",
+      "projectsOne": "找到 1 個樓層：{{names}}",
+      "projectsMany": "找到 {{count}} 個樓層：{{names}}"
     },
     "lookSteps": {
       "slackThread": "一個 Slack 討論串",
@@ -32256,13 +32253,13 @@
         "yourTurn": "輪到你了：{{step}}。",
         "noKey": "Orca 需要先取得應用程式金鑰。",
         "keyGone": "此應用程式的金鑰已失效：它已在 Google Cloud 中被刪除。",
-        "keyOtherProject": "已儲存的金鑰屬於樓層 {{keyProject}}，而不是 {{project}}。",
         "otherAccount": "你以 {{signedIn}} 身分登入；但此設定針對的是 {{wanted}}。",
         "signedOut": "{{email}} 的登入已失效。",
         "needsPermission": "快完成了：請授權 {{services}}。Google 會為每項服務顯示一個核取方塊，請全部勾選。",
         "apiOff": "{{services}} 已在 Google Cloud 中停用。",
         "adminBlocked": "你公司的 Google 管理員已阻止 {{services}}。",
-        "checkFailed": "Orca 無法檢查 {{services}}。"
+        "checkFailed": "Orca 無法檢查 {{services}}。",
+        "keyOtherProject": "已儲存的金鑰屬於樓層 {{keyProject}}，而不是 {{project}}。"
       },
       "notNow": "暫時不要",
       "importSetupFile": "匯入設定檔",
@@ -32726,10 +32723,10 @@
       "deleteBot": "刪除機器人…",
       "openAsFile": "以檔案開啟",
       "backToSettings": "返回設定",
-      "project": "樓層",
-      "boundProject": "繫結的樓層",
       "boundProjectDetail": "選填。若不設定，此機器人將維持為獨立的資料夾機器人。",
       "standaloneBot": "無（獨立）",
+      "project": "樓層",
+      "boundProject": "繫結的樓層",
       "secretGrantDetail": "允許此機器人在擁有者核准的執行期間使用此樓層機密。"
     },
     "failures": {
@@ -32927,12 +32924,12 @@
         "signInButton": "重新登入"
       },
       "step": {
-        "project": "建立樓層",
         "apis": "啟用 {{services}}",
         "branding": "設定 Google 登入介面",
         "publish": "發布應用程式",
         "client": "建立應用程式金鑰",
-        "links": "新增應用程式連結"
+        "links": "新增應用程式連結",
+        "project": "建立樓層"
       },
       "signIn": "登入 Google",
       "waiting": "請在瀏覽器中完成 Google 連線。",
@@ -32994,8 +32991,8 @@
           "create": "點選<b>建立</b>。名稱不重要。"
         },
         "apis": {
-          "project": "確認頂部顯示的樓層是你剛剛建立的樓層。",
-          "enable": "點選<b>下一步</b>，然後點選<b>啟用</b>。"
+          "enable": "點選<b>下一步</b>，然後點選<b>啟用</b>。",
+          "project": "確認頂部顯示的樓層是你剛剛建立的樓層。"
         },
         "branding": {
           "start": "點選<b>開始</b>。",
@@ -33509,9 +33506,9 @@
       "change": "變更",
       "changeElevatedAutomationDetail": "此自動化會使用你選擇的額外設定（引數、權限模式或預先檢查命令）來執行代理程式。若你確認，外掛會變更：{{fields}}。",
       "newPrompt": "新提示詞：「{{prompt}}」",
-      "unknownProject": "未知樓層",
       "automationNewWorkspaces": "自動化 {{id}}：依 {{schedule}} 執行，每次在 {{project}} 的新工作區中執行。",
-      "automationInWorkspace": "自動化 {{id}}：在 {{project}} / {{workspace}} 中依 {{schedule}} 執行。"
+      "automationInWorkspace": "自動化 {{id}}：在 {{project}} / {{workspace}} 中依 {{schedule}} 執行。",
+      "unknownProject": "未知樓層"
     },
     "catalog": {
       "managedByTeam": "由你的團隊管理",
@@ -34088,8 +34085,8 @@
     "memberBaseBranches": {
       "title": "成員基礎分支（{{count}}）",
       "overrideCount": "已覆寫 {{count}} 個",
-      "usingDefaults": "樓層預設值",
-      "memberInputAria": "{{name}} 的基礎分支"
+      "memberInputAria": "{{name}} 的基礎分支",
+      "usingDefaults": "樓層預設值"
     }
   },
   "orchestration": {
@@ -34236,5 +34233,8 @@
     "arrowRight": "向右鍵（接受建議）",
     "keyboard": "顯示或隱藏鍵盤",
     "label": "終端機按鍵"
+  },
+  "projectField": {
+    "updateFailed": "無法更新樓層欄位"
   }
 }

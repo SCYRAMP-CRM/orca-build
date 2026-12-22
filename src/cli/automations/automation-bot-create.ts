@@ -145,7 +145,7 @@ function parseResultsTo(raw: string | undefined): AutomationBotResultsTo | undef
 
 // A run started only by Slack, GitHub or Linear events answers in that event's thread unless told
 // otherwise, where the host's Orca Cloud can bind the thread.
-function defaultResultsTo(
+export function defaultBotAutomationResultsTo(
   runsIn: AutomationBotRunsIn,
   on: readonly AutomationEventTrigger[] | undefined,
   schedule: { dtstart: number },
@@ -212,7 +212,8 @@ export async function getBotTargetFlags(
     throw new RuntimeClientError('invalid_argument', THREAD_REPLIES_UNSUPPORTED)
   }
   const resultsTo =
-    asked ?? (once ? 'chat' : defaultResultsTo(runsIn, on, schedule, bot.threadReplies))
+    asked ??
+    (once ? 'chat' : defaultBotAutomationResultsTo(runsIn, on, schedule, bot.threadReplies))
   return {
     bot,
     target: withAgentSetup({ botId: bot.id, ...runsInChoice, resultsTo }, agentEdit, bot)

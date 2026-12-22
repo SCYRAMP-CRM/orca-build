@@ -4,6 +4,7 @@ import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import type { AppState } from '@/store/types'
 import type { HeldDrawnTabs } from '@/store/workspace-layout/frames/workspace-layout-frame-held-tabs'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 
 const STORAGE_KEY = 'orca.desktop-created-server-tabs.v1'
 
@@ -22,7 +23,9 @@ function recordMap(): Map<string, Entry> {
   }
   records = new Map()
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(scopedCrmStorageKey(STORAGE_KEY)) ?? '[]'
+    )
     for (const entry of Array.isArray(saved) ? saved : []) {
       if (
         Array.isArray(entry) &&
@@ -56,9 +59,9 @@ function save(map: Map<string, Entry>): void {
   try {
     const entries = [...map.values()].map((e) => [e.environmentId, e.worktreeId, [...e.ids]])
     if (entries.length === 0) {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(scopedCrmStorageKey(STORAGE_KEY))
     } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
+      localStorage.setItem(scopedCrmStorageKey(STORAGE_KEY), JSON.stringify(entries))
     }
   } catch {}
 }

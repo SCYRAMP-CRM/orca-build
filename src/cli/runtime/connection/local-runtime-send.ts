@@ -22,6 +22,7 @@ import { isProcessRunning } from './runtime-pid-liveness'
 import type { RuntimeSourceFence } from './runtime-source-fence'
 import { sendRequest } from './transport'
 import { RuntimeClientError } from './types'
+import type { PersistentLocalRuntimeTransport } from './persistent-local-transport'
 
 export type LocalRuntimeRequest = {
   userDataPath: string
@@ -36,6 +37,7 @@ export type LocalRuntimeRequest = {
   pinnedRuntimeId?: string | null | undefined
   /** Attaches mutation recovery to a failure that may have reached the runtime. */
   recover: (error: unknown, runtimeId: string | null) => unknown
+  persistentTransport?: PersistentLocalRuntimeTransport
 }
 
 /** Sends to the local runtime, waiting out an announced restart while nothing has been sent. */
@@ -95,21 +97,33 @@ export async function sendLocalRuntimeRequest<TResult>(
     }
     let socketErrorCode: unknown
     try {
-      const response = await sendRequest<TResult>(
-        metadata,
-        request.method,
-        request.params,
-        request.timeoutMs,
-        request.envelope,
-        expectedRuntimeSource,
-        {
-          classifySocketError: (socketError) => {
-            socketErrorCode = 'code' in socketError ? socketError.code : undefined
-            return runtimeAccessDeniedError(socketError)
-          },
-          ...(request.requestSelection ? { requestSelection: request.requestSelection } : {})
-        }
-      )
+      const response = await (request.persistentTransport && !request.requestSelection
+        ? request.persistentTransport.send<TResult>(
+            metadata,
+            request.method,
+            request.params,
+            request.timeoutMs,
+            request.envelope,
+            expectedRuntimeSource,
+            (code) => {
+              socketErrorCode = code
+            }
+          )
+        : sendRequest<TResult>(
+            metadata,
+            request.method,
+            request.params,
+            request.timeoutMs,
+            request.envelope,
+            expectedRuntimeSource,
+            {
+              classifySocketError: (socketError) => {
+                socketErrorCode = 'code' in socketError ? socketError.code : undefined
+                return runtimeAccessDeniedError(socketError)
+              },
+              ...(request.requestSelection ? { requestSelection: request.requestSelection } : {})
+            }
+          ))
       if (request.method === 'status.get') {
         restartWait.noteAnsweredBy(metadata.runtimeId)
       } else {

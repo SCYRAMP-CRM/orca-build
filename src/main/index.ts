@@ -67,6 +67,7 @@ import {
   setBackgroundWindowOpener,
   setMobilePairingUiOpener
 } from './window/activation/background-window-open'
+import { registerSetupSettingsUi } from './window/activation/setup-settings-open'
 import { installFatalSignalListenerGuard } from './crash-reporting/fatal-signal-listener-guard'
 import { installStdioWriteErrorSink } from './startup/process-failure/main-process-error-guards'
 import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-diagnostics'
@@ -93,6 +94,8 @@ ipcMain.handle('ui:consumePendingOpenMobilePairing', (e) =>
 setMobilePairingUiOpener((envId) =>
   dispatchMobilePairingUiOpen(state.mainWindow, envId, focusExistingWindow)
 )
+
+registerSetupSettingsUi(ipcMain, () => state.mainWindow)
 
 function focusExistingWindow(request: DesktopActivationRequest = {}): void {
   focusExistingWindowAction(request)

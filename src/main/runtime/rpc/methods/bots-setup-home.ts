@@ -13,6 +13,7 @@ import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
 import { composioSetupHomes } from '../../../composio/composio-setup-homes'
 import { googleSetupRuns } from '../../../google/google-setup-runs'
+import { namedOrCallerBot } from './bots-caller-bot'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { InvalidArgumentError, type RpcContext } from '../core'
@@ -69,6 +70,23 @@ export async function tellSetupHome(
   return runtimeBotChats(runtime).sendToChat(botId, home, line, 'card-answer')
 }
 
+export function requireAuthenticatedSetupHome(
+  context: RpcContext,
+  kind: SetupKind,
+  params: { botToken?: string; callerSessionId?: string; botId?: string }
+): string {
+  if (!params.botToken || !params.callerSessionId) {
+    throw new InvalidArgumentError(OUTSIDE_AGENT_CHAT)
+  }
+  const { bot } = namedOrCallerBot(params, context)
+  const mine = callerSetupHome(context, bot.id, params.callerSessionId)
+  const home = setupHomeOf(kind, bot.id)
+  if (!mine || (home && !sameBotHome(mine, home))) {
+    throw new InvalidArgumentError(SETUP_HOME_NOT_YOURS)
+  }
+  return bot.id
+}
+
 /** Whose Home a call is from: the person making it (a teammate on any view acts as themselves), or
  *  the agent's chat it ran in. Null for an agent outside its own chats. */
 export function callerSetupHome(
@@ -97,13 +115,20 @@ export function callerSetupHome(
 export async function startComposioSetupHome(
   context: RpcContext,
   botId: string,
-  callerSessionId?: string
+  callerSessionId?: string,
+  preserveHome = false
 ): Promise<void> {
   const home = callerSetupHome(context, botId, callerSessionId)
   if (!home) {
     throw new InvalidArgumentError(OUTSIDE_AGENT_CHAT)
   }
-  await composioSetupHomes().set(botId, home)
+  const homes = composioSetupHomes()
+  await homes.load()
+  const active = homes.get(botId)
+  if (preserveHome && active && !sameBotHome(active, home)) {
+    throw new InvalidArgumentError(SETUP_HOME_NOT_YOURS)
+  }
+  await homes.set(botId, home)
 }
 
 /** A start on a running Google setup: only from its Home, so it never takes over someone else's.

@@ -81,6 +81,7 @@ export async function answerChatWorkerApproval(input: {
   decision: WorkerApprovalDecision
   /** An agent answers for the coordinator: the agent's person-only prompts stay with the person. */
   byAgent?: boolean
+  beforeAnswer?: () => void
   readPrompt?: ChatWorkerPromptReader
 }): Promise<ChatWorkerApprovalAnswer> {
   const { sessionId, approvalId, decision } = input
@@ -138,6 +139,7 @@ export async function answerChatWorkerApproval(input: {
     return notOpen
   }
   const fields = { itemId: approvalId, expectedRevision: prompt.revision, optionId: option.id }
+  input.beforeAnswer?.()
   const result = await host.respondToPrompt(
     { callerKey },
     {

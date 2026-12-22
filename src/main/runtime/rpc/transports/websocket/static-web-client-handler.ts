@@ -21,9 +21,29 @@ const STATIC_WEB_CONTENT_TYPES = new Map([
   ['.woff2', 'font/woff2']
 ])
 
+export type WebClientRequestHandler = (
+  request: IncomingMessage,
+  response: ServerResponse
+) => boolean
+
+export type WebClientService = { root: string; handleRequest?: WebClientRequestHandler }
+
 /** A server without a web client still answers plain HTTP, so callers fail fast instead of hanging. */
 export const answerWithoutWebClient: RequestListener = (_request, response) => {
   writeHttpStatus(response, 404)
+}
+
+export function createWebClientServiceHandler(service?: WebClientService): RequestListener {
+  if (!service) {
+    return answerWithoutWebClient
+  }
+  const serveStatic = createStaticWebClientHandler(service.root)
+  const handleRequest = service.handleRequest
+  return (request, response) => {
+    if (!handleRequest?.(request, response)) {
+      serveStatic(request, response)
+    }
+  }
 }
 
 export function createStaticWebClientHandler(staticRoot: string): RequestListener {

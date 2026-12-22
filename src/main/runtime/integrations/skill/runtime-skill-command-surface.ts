@@ -76,9 +76,12 @@ export class RuntimeSkillCommands
       const preparations = new SkillSharePreparationService(
         join(this.userDataPath(), 'agent-skill-share-operations'),
         {
-          findOwnedPackageId: (name, input) => cloud.findOwnedPackageId(name, input),
-          publishVersion: (input) => cloud.publishVersion(input),
-          createShare: (packageId, input) => cloud.createShare(packageId, input)
+          findOwnedPackageId: (name, input) =>
+            cloud.findOwnedPackageId(name, { ...input, expectedAccount: request.expectedAccount }),
+          publishVersion: (input) =>
+            cloud.publishVersion({ ...input, expectedAccount: request.expectedAccount }),
+          createShare: (packageId, input) =>
+            cloud.createShare(packageId, { ...input, expectedAccount: request.expectedAccount })
         },
         { installStateDirectory: join(this.userDataPath(), 'skill-installs') }
       )

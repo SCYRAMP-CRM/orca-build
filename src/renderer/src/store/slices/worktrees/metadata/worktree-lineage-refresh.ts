@@ -118,7 +118,8 @@ export function projectLocalWorktreeLineageUpdate(
   state: Pick<AppState, 'repos' | 'worktreesByRepo'>,
   hostId: ExecutionHostId,
   worktreeId: string,
-  lineage: WorktreeLineage | null
+  lineage: WorktreeLineage | null,
+  clearBotOwner = false
 ): Record<string, Worktree[]> {
   const { worktreesByRepo } = state
   let nextByRepo = worktreesByRepo
@@ -146,7 +147,8 @@ export function projectLocalWorktreeLineageUpdate(
         return {
           ...worktree,
           parentWorktreeId: lineage?.parentWorktreeId ?? null,
-          lineage
+          lineage,
+          ...(clearBotOwner ? { botOwner: undefined } : {})
         }
       }
       if (hadChild || isParent) {
@@ -168,7 +170,8 @@ export function projectLocalWorktreeLineageUpdate(
 export function applyWorktreeLineageUpdate(
   set: Parameters<StateCreator<AppState>>[0],
   worktreeId: string,
-  result: WorktreeLineageUpdateResult
+  result: WorktreeLineageUpdateResult,
+  clearBotOwner = false
 ): void {
   set((s) => {
     const next = { ...s.worktreeLineageById }
@@ -180,7 +183,13 @@ export function applyWorktreeLineageUpdate(
     // Why the result's host: focus can name the twin of a row another host just answered for.
     const worktreesByRepo =
       result.target.kind === 'local'
-        ? projectLocalWorktreeLineageUpdate(s, result.hostId, worktreeId, result.lineage)
+        ? projectLocalWorktreeLineageUpdate(
+            s,
+            result.hostId,
+            worktreeId,
+            result.lineage,
+            clearBotOwner
+          )
         : result.updatedRemoteWorktree
           ? replaceWorktreeInRepoLists(
               s,

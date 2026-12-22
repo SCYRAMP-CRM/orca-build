@@ -111,6 +111,7 @@ export function createClaudeSessionPublication(input: {
   prompts: ClaudePromptRegistry
   translator: ClaudeJournalTranslator | null
   delivery: ClaudeAcquisitionAttempt['delivery']
+  withdrawControlCaller?: () => void
   unbindReadingControl?: () => void
   process: AgentSessionAcquisition['process']
   initialization: Omit<
@@ -145,6 +146,7 @@ export function createClaudeSessionPublication(input: {
     },
     session: {
       connection: input.connection,
+      withdrawControlCaller: input.withdrawControlCaller,
       providerSessionId: input.launch.providerSessionId,
       leafUuid: input.leafUuid,
       turnEndLeafUuid: input.launch.resumeLeafUuid,

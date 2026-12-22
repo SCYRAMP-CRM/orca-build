@@ -325,7 +325,8 @@ import {
   BotSuggestionAct,
   BotTidyUpAct,
   BotTidyUpUndo,
-  BotUpNextSeen
+  BotUpNextSeen,
+  LookAroundMcpCall
 } from './bots-look-around-params'
 import {
   BotActivityRead,
@@ -479,6 +480,7 @@ import {
 import { UiSetWorkspaceNotificationMuted } from './client-ui/client-ui-notification-mute-params'
 import { FeatureInteractionIdParam, UiUpdate } from './client-ui/client-ui-params'
 import { ClientWorkspaceViewParams } from './client-ui/client-workspace-view-params'
+import { SetupSettingsParams } from './client-ui/setup-settings-params'
 import { SidebarSessionBeginParams } from './client-ui/sidebar-session-params'
 import {
   AbortImageUpload,
@@ -1643,6 +1645,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.list': null,
   'bots.lookAround.lookNow': BotLookNow,
   'bots.lookAround.set': BotLookAroundSet,
+  'bots.lookAround.tool': LookAroundMcpCall,
   'bots.memory.edit': BotMemoryEdit,
   'bots.memory.forget': BotMemoryForget,
   'bots.memory.history': BotChat,
@@ -2502,6 +2505,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'settings.getTerminalQuickCommands': null,
   'settings.mutateAgentLaunch': AgentLaunchSettingsMutation,
   'settings.mutateNativeChatSessionOptions': NativeChatSessionOptionsMutation,
+  'settings.openSetup': SetupSettingsParams,
   'settings.update': SettingsUpdate,
   'settings.updatePRBotAuthorOverride': PRBotAuthorOverrideUpdate,
   'settings.updateTerminalQuickCommands': TerminalQuickCommandsUpdate,

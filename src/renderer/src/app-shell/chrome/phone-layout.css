@@ -277,9 +277,15 @@ html[data-orca-window='wide'] [data-sidebar-resize-handle] {
   display: none;
 }
 html[data-orca-window='wide'] [data-web-view-divider] {
+  /* Keep the seam visible without covering the centers of narrow sidebar tools. */
+  translate: -25% -50%;
   touch-action: none;
   width: var(--orca-touch-size, 44px);
   height: calc(var(--orca-touch-size, 44px) * 1.35);
+}
+html[data-orca-window='wide'] [data-web-view-divider] > span {
+  position: relative;
+  left: -25%;
 }
 html[data-orca-window='wide'] [data-right-sidebar-open] {
   position: absolute;
@@ -350,7 +356,7 @@ html[data-orca-window] [data-app-left-column] [data-chat-list-view-option]::afte
 html[data-orca-window] [data-chat-list-view-switch] {
   flex-wrap: wrap;
 }
-html[data-orca-window] [data-chat-list-view-option] {
+html[data-orca-window] [data-chat-list-view-switch] [data-chat-list-view-option] {
   padding-inline: 2px;
   min-height: var(--orca-touch-size);
 }
@@ -385,6 +391,12 @@ html[data-orca-window] [data-sidebar-bots-split] > .flex:has([data-bot-sidebar-l
   min-height: max(3rem, var(--orca-touch-size, 44px));
 }
 
+/* Android's expanded hit areas can add a horizontal scroll range to the vertical list. */
+html[data-orca-window] [data-sidebar-content-viewport] {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
 /* The quarter-width column can be narrower than the title and the three tools together. */
 html[data-orca-window='wide'] [data-sidebar-section-header] {
   flex-wrap: wrap;
@@ -403,6 +415,13 @@ html[data-orca-window='wide'] [data-sidebar-section-header] > :last-child {
   flex-wrap: wrap;
   gap: 0;
 }
+html[data-orca-window='wide'] [data-sidebar-header-actions] {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  gap: 0;
+}
+html[data-orca-window='wide'] [data-sidebar-header-actions] > div:has(button),
 html[data-orca-window='wide'] [data-sidebar-section-header] span:has(> button) {
   width: auto;
 }
@@ -414,6 +433,165 @@ html[data-orca-window='wide']
 }
 html[data-orca-window='wide'] [data-sidebar-section-header] button::after {
   content: none !important;
+}
+
+/* Reserve the same last column in both headings, including while either section is folded. */
+html [data-app-left-column] [data-sidebar-content-viewport] [data-compact-header] {
+  --target: var(--orca-touch-size, 44px);
+  --heading-size: max(var(--text-xs), calc(12 * var(--orca-unit, 1px)));
+  --slot: var(--target);
+  container-type: inline-size;
+  flex-wrap: nowrap;
+  height: var(--target);
+  min-height: var(--target);
+  gap: 0;
+  margin-top: 0;
+  padding-inline: 0;
+
+  @media (pointer: fine) {
+    --target: var(--orca-touch-size, 28px);
+  }
+
+  &[data-compact-header='more'] {
+    --slot: min(var(--target), max(20cqw, calc((100cqw - 5.5 * var(--heading-size)) / 3)));
+    --heading-size: min(max(var(--text-xs), calc(12 * var(--orca-unit, 1px))), 7.55cqw);
+  }
+
+  & > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    gap: 0;
+  }
+
+  & [data-section-actions],
+  & [data-section-actions] > div,
+  & [data-sidebar-header-actions] {
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin-inline-start: 0;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  & [data-sidebar-header-actions] > div:has(button),
+  & [data-projects-collapse-toggle],
+  & [data-bots-collapse-toggle] {
+    width: auto;
+    height: auto;
+  }
+
+  & [data-section-actions] button,
+  & [data-sidebar-section-fold],
+  & [data-chat-list-view-trigger],
+  & :is([data-projects-collapse-toggle], [data-bots-collapse-toggle]) button {
+    min-height: var(--target) !important;
+    min-width: var(--slot) !important;
+    height: var(--target);
+    padding-inline: 0;
+  }
+
+  & [data-section-actions] button,
+  &[data-sidebar-title-control] [data-sidebar-section-fold] {
+    width: var(--slot);
+  }
+
+  & [data-sidebar-section='bots']:has([data-bots-collapse-toggle]) [data-sidebar-section-fold] {
+    inset-inline-end: var(--slot);
+  }
+
+  & button::after {
+    content: none !important;
+  }
+
+  & [data-sidebar-section='bots'] > span:has(> svg) {
+    order: -1;
+    width: var(--slot);
+  }
+
+  & [data-sidebar-section-title='bots'],
+  & [data-chat-list-view-trigger] {
+    font-size: var(--heading-size);
+    padding-inline: 0;
+    color: var(--worktree-sidebar-foreground);
+  }
+
+  & [data-chat-list-view-trigger] {
+    width: 5.8em;
+    max-width: calc(100% - var(--slot));
+    gap: 0.1em;
+    justify-content: flex-start;
+  }
+
+  & [data-chat-list-view-trigger] svg {
+    width: 0.9em;
+    height: auto;
+  }
+
+  & [data-sidebar-section-fold] > span {
+    width: var(--slot);
+    height: var(--target);
+  }
+
+  & [data-section-actions] button svg,
+  & [data-sidebar-section-fold] svg {
+    width: calc(1.15 * var(--heading-size));
+    height: auto;
+  }
+
+  & [data-sidebar-section='bots'] > span:has([data-bots-collapse-toggle]),
+  & [data-chat-list-view-trigger] + div {
+    margin-inline-start: auto;
+  }
+}
+
+[data-header-menu] {
+  padding: 0.25rem;
+  width: max(14rem, calc(218 * var(--orca-unit, 1px)));
+  max-width: var(--radix-popover-content-available-width);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+
+  & [role='menuitem'] {
+    width: 100%;
+    height: auto;
+    min-height: var(--orca-touch-size, 44px);
+    font-size: max(var(--text-sm), calc(14 * var(--orca-unit, 1px)));
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: start;
+    padding-inline: 0.75em;
+    gap: 0.65em;
+  }
+
+  & [role='menuitem'] svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  & [role='menuitem']::after {
+    content: none !important;
+  }
+}
+
+[data-chat-list-view-menu] {
+  min-width: max(9rem, calc(136 * var(--orca-unit, 1px)));
+
+  & [role='menuitemradio'] {
+    min-height: var(--orca-touch-size, 44px);
+    font-size: max(var(--text-sm), calc(14 * var(--orca-unit, 1px)));
+    padding-inline-start: 2.25em;
+  }
+
+  & [role='menuitemradio'] > span {
+    left: 0.65em;
+  }
+
+  & [role='menuitemradio'] :is(span, svg) {
+    width: 1em;
+    height: 1em;
+  }
 }
 
 /* The Android wrapper expands both the row and its nested actions with ::after.

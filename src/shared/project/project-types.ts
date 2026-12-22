@@ -162,6 +162,8 @@ export type FloorHostSetupCloneArgs = {
 }
 
 export type FloorHostSetupUpdateArgs = FloorHostSetupTarget & {
+  expectedProjectId?: string
+  expectedUpdatedAt?: number
   updates: Partial<
     Pick<
       FloorHostSetup,
@@ -177,6 +179,8 @@ export type FloorHostSetupUpdateArgs = FloorHostSetupTarget & {
 }
 
 export type FloorHostSetupDeleteArgs = FloorHostSetupTarget & {
+  expectedProjectId?: string
+  expectedUpdatedAt?: number
   /** `false` refuses while the project has live terminals or workspace metadata; absent skips the check. */
   force?: boolean
 }

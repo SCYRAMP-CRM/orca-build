@@ -10,6 +10,7 @@ import { DiscordSetupMount } from '@/components/bots/discord/DiscordSetupMount'
 import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { TelegramSetupMount } from '@/components/bots/telegram/TelegramSetupMount'
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
+import { WebViewButton } from './chrome/WebViewButton'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
@@ -304,6 +305,7 @@ export function AppWorkspaceShell(props: {
                       } as React.CSSProperties
                     }
                   >
+                    <WebViewButton />
                     <RightSidebarToggle />
                   </div>
                 )}

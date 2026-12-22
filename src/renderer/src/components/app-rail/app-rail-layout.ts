@@ -1,5 +1,6 @@
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
+import type { Translate } from '@/i18n/use-translate'
 
 /** Matches the right sidebar's side activity bar. */
 export const APP_RAIL_WIDTH = 40
@@ -35,6 +36,23 @@ export const APP_RAIL_DESTINATION_IDS = [
   'mobile'
 ] as const
 export type AppRailDestinationId = (typeof APP_RAIL_DESTINATION_IDS)[number]
+
+export function appRailDestinationLabel(t: Translate, id: AppRailDestinationId): string {
+  switch (id) {
+    case 'tasks':
+      return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
+    case 'automations':
+      return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
+    case 'artifacts':
+      return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
+    case 'skills':
+      return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
+    case 'plugins':
+      return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
+    case 'mobile':
+      return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
+  }
+}
 
 type AppRailPageState = AppRailSettingsState & Pick<UISlice, 'activeView'>
 

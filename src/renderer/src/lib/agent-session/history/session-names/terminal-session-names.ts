@@ -4,6 +4,7 @@ import {
   type AiVaultAgent
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 
 /**
  * Names the user gave terminal tabs, remembered per agent session so Session History keeps them
@@ -85,7 +86,7 @@ function readStored(): Entries {
   const next: Entries = new Map()
   let raw: string | null = null
   try {
-    raw = storage()?.getItem(TERMINAL_SESSION_NAMES_STORAGE_KEY) ?? null
+    raw = storage()?.getItem(scopedCrmStorageKey(TERMINAL_SESSION_NAMES_STORAGE_KEY)) ?? null
   } catch {
     return next
   }
@@ -211,7 +212,7 @@ function commit(mutations: readonly Mutation[], held = false): void {
   entries = current
   try {
     storage()?.setItem(
-      TERMINAL_SESSION_NAMES_STORAGE_KEY,
+      scopedCrmStorageKey(TERMINAL_SESSION_NAMES_STORAGE_KEY),
       JSON.stringify(Object.fromEntries(current))
     )
     unsaved = []
@@ -330,7 +331,7 @@ export function hasTerminalSessionNames(): boolean {
 }
 
 function onStorage(event: StorageEvent): void {
-  if (event.key !== null && event.key !== TERMINAL_SESSION_NAMES_STORAGE_KEY) {
+  if (event.key !== null && event.key !== scopedCrmStorageKey(TERMINAL_SESSION_NAMES_STORAGE_KEY)) {
     return
   }
   entries = readCurrent()

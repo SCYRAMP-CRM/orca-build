@@ -22,6 +22,7 @@ import {
 } from './bot-github-state'
 import type { HttpLinkDestination } from './browser/navigation/http-link-routing'
 import { cancelConnectorConnect, startConnectorConnect } from './connector-connect-state'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 
 export type GitHubInstallRecord = {
   bot: BotRef
@@ -54,9 +55,9 @@ function save(next: GitHubInstallRecord | null): void {
   try {
     // Only a pending wait is worth bringing back after a restart.
     if (next?.waiting) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      localStorage.setItem(scopedCrmStorageKey(STORAGE_KEY), JSON.stringify(next))
     } else {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(scopedCrmStorageKey(STORAGE_KEY))
     }
   } catch {
     // Storage full or unavailable: the record still lives for this session.
@@ -305,7 +306,7 @@ export function resumeGitHubInstall(): void {
   resumed = true
   let saved: unknown = null
   try {
-    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    saved = JSON.parse(localStorage.getItem(scopedCrmStorageKey(STORAGE_KEY)) ?? 'null')
   } catch {
     saved = null
   }
@@ -332,7 +333,7 @@ export function resetGitHubInstallForTests(): void {
   record = null
   resumed = false
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(scopedCrmStorageKey(STORAGE_KEY))
   } catch {
     // Nothing saved.
   }

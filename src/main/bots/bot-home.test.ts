@@ -13,6 +13,8 @@ import {
   writeBotHome
 } from './bot-home'
 import { connectorStateFolder } from './profile-state-root'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { botSessionPreamble } from './bot-preamble'
 
 function makeBot(overrides: Partial<Bot> = {}): Bot {
   return {
@@ -88,6 +90,43 @@ describe('bot home', () => {
     expect(await readFile(join(folder, 'memory', 'repos.md'), 'utf8')).toBe('notes\n')
     expect(await readFile(join(folder, 'AGENTS.md'), 'utf8')).toContain('You are Critic')
     expect(JSON.parse(await readFile(join(folder, 'bot.json'), 'utf8')).agent).toBe('codex')
+  })
+
+  it('migrates the startup instructions of an existing bot chat and preserves its own prompt and memory', async () => {
+    const folder = join(root, 'reviewer')
+    const bot = makeBot()
+    const soul = 'Check what this repo uses before calling orca bot list.\n'
+    const memory = '- 2026-10-27 used orca bot memory forget\n'
+    await writeBotHome(fs, folder, bot, soul)
+    await writeFile(join(folder, 'MEMORY.md'), memory)
+    const agentsPath = join(folder, 'AGENTS.md')
+    await writeFile(
+      agentsPath,
+      [
+        '# Reviewer',
+        '- Keep it current: date new lines, never store secrets. Remove or replace a line with `orca bot memory forget --fact <fact>` (old quoting notes); a line taken out any other way is put back.',
+        'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.',
+        ''
+      ].join('\r\n')
+    )
+
+    const prompt = await botSessionPreamble(
+      [bot],
+      { workspaceId: folderWorkspaceKey(bot.folderWorkspaceId), launchDirectory: folder },
+      fs
+    )
+
+    const agents = await readFile(agentsPath, 'utf8')
+    expect(agents).toContain('orca-control')
+    expect(agents).not.toContain('orca bot memory forget')
+    expect(await readFile(join(folder, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n')
+    expect(await readFile(join(folder, 'SOUL.md'), 'utf8')).toBe(soul)
+    expect(await readFile(join(folder, 'MEMORY.md'), 'utf8')).toBe(memory)
+    expect(prompt).toContain(soul.trim())
+    expect(prompt).toContain(memory.trim())
+    expect(prompt).toContain('Your name is Reviewer.')
+    expect(prompt).toContain('NO_REPLY')
+    expect(prompt).toContain('expectedVersion')
   })
 
   it('refuses only a home another bot owns', async () => {

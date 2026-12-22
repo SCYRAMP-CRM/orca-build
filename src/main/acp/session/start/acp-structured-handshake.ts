@@ -32,7 +32,7 @@ import type { AcpStructuredLaunch } from '../../launch/acp-structured-launch-res
 import type { AcpStructuredOptions } from '../../options/acp-structured-options'
 import type { AcpStructuredPrompts } from '../../requests/acp-structured-prompts'
 import { acpSessionStartMeta } from '../../launch/acp-session-meta'
-import { withAcpSessionOpen } from '../../launch/acp-instructions'
+import { openAcpSessionWithMcp } from '../../launch/acp-control-caller'
 import type { AcpStructuredSessionAdapterDeps } from '../acp-structured-session-adapter-deps'
 import { AcpStructuredTurns } from '../../turns/acp-structured-turns'
 import type { AcpStructuredTurnsDeps } from '../../turns/acp-turn-dispatch-contract'
@@ -143,8 +143,8 @@ export async function initializeAcpStructuredSession(
       ? null
       : acpBeforeResumeReplacement(deps.logger, launch, resume, sessionId, now())
   }
-  const openSession = <T>(openCwd: string, open: () => Promise<T>): Promise<T> =>
-    connection.kept ? open() : withAcpSessionOpen(launch, openCwd, open)
+  const openSession = <T>(cwd: string, open: Parameters<typeof openAcpSessionWithMcp<T>>[5]) =>
+    openAcpSessionWithMcp(launch, child, cwd, input.signal, assertStarting, open)
   if (resume && !takeover) {
     const reopenIn = (cwd: string) =>
       retryAcpRequest(
@@ -153,11 +153,11 @@ export async function initializeAcpStructuredSession(
           input.lanes.clear()
           const attaching = input.lanes.create(resume.sessionId, true)
           liveLane = attaching
-          const opened = await openSession(cwd, () =>
+          const opened = await openSession(cwd, (mcpServers) =>
             connection.start(
               {
                 cwd,
-                mcpServers: launch.mcpServers ?? [],
+                mcpServers,
                 sessionId: resume.sessionId,
                 ...acpSessionStartMeta(
                   spec,
@@ -200,11 +200,11 @@ export async function initializeAcpStructuredSession(
   if (!started || !liveLane) {
     liveLane?.dispose()
     input.lanes.clear()
-    started = await openSession(launch.cwd, () =>
+    started = await openSession(launch.cwd, (mcpServers) =>
       connection.start(
         {
           cwd: launch.cwd,
-          mcpServers: launch.mcpServers ?? [],
+          mcpServers,
           ...acpSessionStartMeta(spec, meta, sessionMeta),
           ...setup
         },

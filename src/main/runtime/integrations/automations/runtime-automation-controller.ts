@@ -1,5 +1,3 @@
-import { hostQualifiedRepoSelector } from '../../workspaces/catalog/runtime-repo-selector'
-import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { AutomationService } from '../../../automations/automation-service'
 import type {
   Automation,
@@ -157,7 +155,9 @@ export class RuntimeAutomationController {
     }
     const { on: rules, bot: botTarget } = await botAutomationCreateRules(this, bot, input)
     const chosen = destination ?? input.destination
+    beforeWrite?.()
     return await this.webhooks.save(bot && { botId: bot.id }, rules, async (on, id) => {
+      beforeWrite?.()
       assertAutomationBotAtWrite(store, botTarget, pendingOfferBotId)
       const automation = store.createAutomation!(
         {
@@ -198,7 +198,8 @@ export class RuntimeAutomationController {
   async update(
     id: string,
     updates: RuntimeAutomationUpdateInput,
-    options?: AutomationUpdatePreconditions
+    options?: AutomationUpdatePreconditions,
+    beforeWrite?: () => void
   ): Promise<Automation> {
     const store = this.store
     if (!store?.updateAutomation) {
@@ -209,7 +210,7 @@ export class RuntimeAutomationController {
     const [
       { copyRuntimeAutomationPatchValues, hasRuntimeAutomationUpdateValue },
       { assertAutomationBotAtWrite, assertThreadReplies, resolveRuntimeAutomationTarget },
-      { assertAutomationRunContextMatchesTarget },
+      { assertAutomationRunContextMatchesTarget, assertUnmovedAutomationRunContext },
       { assertBotPlacesUnchanged },
       { patchBotAutomationUpdate }
     ] = await Promise.all([
@@ -248,25 +249,14 @@ export class RuntimeAutomationController {
         patch.reuseSession = false
       }
     }
-    if (
-      !targetChanged &&
-      hasRuntimeAutomationUpdateValue(updates, 'runContext') &&
-      current.projectId
-    ) {
-      const host = parseExecutionHostId(updates.runContext?.hostId ?? current.runContext?.hostId)
-      const repo = await this.resolvers.showRepo(
-        hostQualifiedRepoSelector(
-          `id:${current.projectId}`,
-          host?.kind === 'runtime' ? 'local' : host?.id
-        )
-      )
-      assertAutomationRunContextMatchesTarget(updates.runContext, repo)
-    }
+    await assertUnmovedAutomationRunContext(this.resolvers, current, updates, targetChanged)
     if (!targetChanged && patch.reuseSession && current.workspaceMode !== 'existing') {
       throw new Error('Session reuse requires an existing workspace target.')
     }
     const owner = current.bot ? { botId: current.bot.botId, current } : null
+    beforeWrite?.()
     return await this.webhooks.save(owner, patch.on, async (on) => {
+      beforeWrite?.()
       // Checked with the write, so a pass that read it earlier never overwrites a newer edit.
       assertBotPlacesUnchanged(this.show(id), options?.unchangedSince)
       assertAutomationBotAtWrite(store, updates.bot)
@@ -286,18 +276,24 @@ export class RuntimeAutomationController {
 
   async delete(
     id: string,
-    expectedOwner?: AutomationOwnerPrecondition
+    expectedOwner?: AutomationOwnerPrecondition,
+    beforeWrite?: () => void
   ): Promise<{ removed: boolean; id: string }> {
     if (!this.store?.deleteAutomation) {
       throw new Error('runtime_unavailable')
     }
     this.show(id)
+    beforeWrite?.()
     this.store.deleteAutomation(id, expectedOwner ? { expectedOwner } : undefined)
     await this.store.flushPendingOrThrowAsync?.({ drainToStableGeneration: false })
     return { removed: true, id }
   }
 
-  async runNow(id: string, expectedOwner?: AutomationOwnerPrecondition): Promise<AutomationRun> {
+  async runNow(
+    id: string,
+    expectedOwner?: AutomationOwnerPrecondition,
+    beforeWrite?: () => void
+  ): Promise<AutomationRun> {
     if (!this.service) {
       throw new Error('runtime_unavailable')
     }
@@ -306,7 +302,10 @@ export class RuntimeAutomationController {
     return await runAutomationNowFenced({
       automationId: id,
       service: this.service,
-      fence: () => this.assertOwner(id, expectedOwner, 'execute')
+      fence: () => {
+        beforeWrite?.()
+        this.assertOwner(id, expectedOwner, 'execute')
+      }
     })
   }
 

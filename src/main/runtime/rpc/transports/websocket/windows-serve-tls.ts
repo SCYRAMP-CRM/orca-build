@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { createServer as http } from 'node:http'
 import { createServer as https } from 'node:https'
+import type { WebClientService } from './static-web-client-handler'
 import { createWebClientListener } from './web-client-listener'
 
-export async function createWebTransportServer(host: string, port: number, staticRoot?: string) {
-  const listener = createWebClientListener(staticRoot)
+export async function createWebTransportServer(host: string, port: number, webClient?: WebClientService) {
+  const listener = createWebClientListener(webClient)
   const cert = process.env.ORCA_WINDOWS_SERVE_CERT
   const key = process.env.ORCA_WINDOWS_SERVE_KEY
   if (!cert && !key) {

@@ -104,13 +104,14 @@ export type CodexAppServerRelayAs = Omit<ProviderRelayLaunch, 'markers' | 'passW
   /** Set for a shared server; a chat's own uses Codex's. */
   markers?: ProviderRelayLaunch['markers']
   toolsKey?: () => Promise<string>
+  appBoundControlCaller?: true
 }
 
 export function codexRelayLaunch(
   relayAs: CodexAppServerRelayAs,
   passWhileHeld: (line: string) => boolean
 ): ProviderRelayLaunch {
-  const { toolsKey: _toolsKey, ...rest } = relayAs
+  const { toolsKey: _toolsKey, appBoundControlCaller: _appBoundControlCaller, ...rest } = relayAs
   return { ...rest, markers: rest.markers ?? CODEX_RELAY_WORK_MARKERS, passWhileHeld }
 }
 
@@ -250,7 +251,7 @@ export async function openRelayedCodexAppServer(
       ? codexKeptLaunchOutgrown(
           relayed.child,
           currentToolsKey,
-          relayAs.only === 'reattach' ? true : undefined
+          relayAs.only === 'reattach' || relayAs.appBoundControlCaller ? true : undefined
         )
       : undefined
   return {

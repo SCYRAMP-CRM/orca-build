@@ -125,11 +125,32 @@ export function botHomeFolder(
 
 type BotHomeFile = { path: string; text: string }
 
-/** Apostrophes in single quotes, in the shells a bot's agent runs here; cmd.exe has none. */
-export const BOT_SHELL_QUOTING =
-  process.platform === 'win32'
-    ? "write an apostrophe as `''` in PowerShell or `'\\''` in Bash; cmd.exe has no single quotes, so use double quotes there"
-    : "write an apostrophe as `'\\''`"
+const BOT_HOME_MEMORY_RULE =
+  '- Keep it current: date new lines and never store secrets. Use Orca’s memory forget operation to remove or replace a line. Orca restores lines removed by other means.'
+const BOT_HOME_TOOLS_RULE =
+  '- Use the native Orca MCP server (`orca-control`) for Orca operations. Discover available tools and schemas through MCP `tools/list`.'
+const BOT_HOME_FILE_NOTICE =
+  'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.'
+
+/** Migrate the generated instructions before a provider reads an existing home. */
+export async function refreshBotHomeInstructions(
+  fs: Pick<BotHomeFilesystem, 'readText' | 'replaceText'>,
+  folder: string,
+  botId: string
+): Promise<void> {
+  const path = join(folder, 'AGENTS.md')
+  const current = await fs.readText(path)
+  if (!current?.includes(BOT_HOME_FILE_NOTICE)) {
+    return
+  }
+  const updated = current.replace(
+    /^- Keep it current: date new lines, never store secrets\. Remove or replace a line with `orca bot memory forget .*; a line taken out any other way is put back\.$/m,
+    `${BOT_HOME_MEMORY_RULE}${current.includes('\r\n') ? '\r\n' : '\n'}${BOT_HOME_TOOLS_RULE}`
+  )
+  if (updated !== current && (await readBotHomeOwner(fs, folder)) === botId) {
+    await fs.replaceText(path, current, updated)
+  }
+}
 
 /** Orca owns these and rewrites them whenever they differ. */
 export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
@@ -144,9 +165,10 @@ export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
         '',
         '- SOUL.md says who you are and how you work. Change it only when your owner asks.',
         '- MEMORY.md is your memory: one line per fact, details in memory/<topic>.md.',
-        `- Keep it current: date new lines, never store secrets. Remove or replace a line with \`orca bot memory forget --fact '<its words>'\` (single quotes, so the shell runs nothing in them; ${BOT_SHELL_QUOTING}); a line taken out any other way is put back.`,
+        BOT_HOME_MEMORY_RULE,
+        BOT_HOME_TOOLS_RULE,
         '',
-        'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.',
+        BOT_HOME_FILE_NOTICE,
         ''
       ].join('\n')
     },
@@ -216,15 +238,26 @@ export async function assertBotOwnsHome(
   folder: string,
   botId: string
 ): Promise<void> {
+  const id = await readBotHomeOwner(fs, folder)
+  if (id !== null && id !== botId) {
+    throw new Error('bot_folder_not_owned')
+  }
+}
+
+async function readBotHomeOwner(
+  fs: Pick<BotHomeFilesystem, 'readText'>,
+  folder: string
+): Promise<string | null> {
   const text = await fs.readText(join(folder, 'bot.json'))
-  let id: unknown
   try {
     const record: unknown = text === null ? null : JSON.parse(text)
-    id = typeof record === 'object' && record !== null && 'id' in record ? record.id : undefined
+    return typeof record === 'object' &&
+      record !== null &&
+      'id' in record &&
+      typeof record.id === 'string'
+      ? record.id
+      : null
   } catch {
-    id = undefined
-  }
-  if (typeof id === 'string' && id !== botId) {
-    throw new Error('bot_folder_not_owned')
+    return null
   }
 }

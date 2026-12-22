@@ -57,6 +57,7 @@ const SETTINGS_NAV_TARGETS = [
   'setup-guide',
   'servers',
   'devices',
+  'drive',
   'mobile',
   'mobile-emulator',
   'project-settings',

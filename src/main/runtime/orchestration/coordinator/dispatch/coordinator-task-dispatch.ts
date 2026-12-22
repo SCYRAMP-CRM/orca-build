@@ -2,7 +2,7 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { TaskRow } from '../../db/orchestration-records'
 import { buildDispatchPreamble } from '../../workers/launch/worker-dispatch-preamble'
 import {
-  buildWindowsDispatchBriefPointerForTarget,
+  buildWindowsDispatchBriefPointer,
   shouldUseWindowsDispatchBriefPointer
 } from '../../workers/launch/dispatch-brief-delivery'
 import { sendAgentTurn } from '../../turn-delivery/send-agent-turn'
@@ -100,8 +100,6 @@ export async function dispatchTaskToWorker(params: {
     maxDepth: params.nestedWorkerMaxDepth
   })
 
-  // Dev workers need orca-dev to reach the dev socket.
-  const devMode = process.env.ORCA_USER_DATA_PATH?.includes('orca-dev')
   const cliTarget = runtime.getTerminalOrchestrationCliTarget?.(targetHandle)
   const preamble = buildDispatchPreamble({
     taskId: task.id,
@@ -110,8 +108,6 @@ export async function dispatchTaskToWorker(params: {
     taskSpec: strippedSpec,
     coordinatorHandle: params.coordinatorHandle,
     workerHandle: targetHandle,
-    devMode,
-    ...cliTarget,
     ...(baseDrift ? { baseDrift } : {})
   })
 
@@ -130,9 +126,6 @@ export async function dispatchTaskToWorker(params: {
       ...(strippedSpec !== task.spec ? { taskSpecOverride: strippedSpec } : {}),
       ...(baseDrift ? { baseDrift } : {}),
       ...(gateContext ? { gateContext } : {}),
-      ...(cliTarget?.runsInAntigravity !== undefined
-        ? { runsInAntigravity: cliTarget.runsInAntigravity }
-        : {}),
       coordinatorHandle: params.coordinatorHandle
     })
   }
@@ -145,12 +138,7 @@ export async function dispatchTaskToWorker(params: {
       turn: usesBriefPointer
         ? {
             purpose: 'dispatch-brief-pointer',
-            body: buildWindowsDispatchBriefPointerForTarget(
-              dispatch.id,
-              cliTarget,
-              devMode,
-              runtime
-            ),
+            body: buildWindowsDispatchBriefPointer(dispatch.id),
             operationId: dispatch.id
           }
         : { purpose: 'dispatch-preamble', body: preamble + gateContext, operationId: dispatch.id }

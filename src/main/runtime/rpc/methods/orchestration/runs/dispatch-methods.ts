@@ -3,7 +3,7 @@ import { dispatchAccess } from '../access/run-access-rules'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { buildDispatchPreamble } from '../../../../orchestration/workers/launch/worker-dispatch-preamble'
 import {
-  buildWindowsDispatchBriefPointerForTarget,
+  buildWindowsDispatchBriefPointer,
   shouldUseWindowsDispatchBriefPointer
 } from '../../../../orchestration/workers/launch/dispatch-brief-delivery'
 import { ORCHESTRATION_BRIEF_METHOD } from './dispatch-brief-method'
@@ -77,9 +77,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           canDispatchSubWorkers: previewDepth < maxDepth,
           taskSpec: task.spec,
           coordinatorHandle: orcaSessionIdOrHandle(params.from ?? 'coordinator', db),
-          workerHandle: assignee ? orcaSessionIdOrHandle(assignee, db) : 'worker',
-          devMode: params.devMode,
-          ...(assignee ? runtime.getTerminalOrchestrationCliTarget(assignee) : {})
+          workerHandle: assignee ? orcaSessionIdOrHandle(assignee, db) : 'worker'
         })
         return { dispatch: null, injected: false, dryRun: true, preamble }
       }
@@ -178,9 +176,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
         canDispatchSubWorkers: ctx.depth < runtime.getNestedWorkerMaxDepth(),
         taskSpec: task.spec,
         coordinatorHandle: orcaSessionIdOrHandle(params.from ?? 'coordinator', db),
-        workerHandle: orcaSessionIdOrHandle(to, db),
-        devMode: params.devMode,
-        ...cliTarget
+        workerHandle: orcaSessionIdOrHandle(to, db)
       })
 
       let injected = false
@@ -200,20 +196,10 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
             const usesBriefPointer = shouldUseWindowsDispatchBriefPointer({
               runsOnNativeWindows: cliTarget.runsOnNativeWindows
             })
-            if (usesBriefPointer && cliTarget.runsInAntigravity !== undefined) {
-              db.recordDispatchBriefContext(ctx.id, {
-                runsInAntigravity: cliTarget.runsInAntigravity
-              })
-            }
             const turn = usesBriefPointer
               ? {
                   purpose: 'dispatch-brief-pointer' as const,
-                  body: buildWindowsDispatchBriefPointerForTarget(
-                    ctx.id,
-                    cliTarget,
-                    params.devMode,
-                    runtime
-                  ),
+                  body: buildWindowsDispatchBriefPointer(ctx.id),
                   operationId: orchestrationMutation?.requestId ?? ctx.id
                 }
               : {
@@ -282,9 +268,7 @@ export const ORCHESTRATION_DISPATCH_METHODS = [
           canDispatchSubWorkers: (ctx?.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
           taskSpec: task.spec,
           coordinatorHandle,
-          workerHandle: orcaSessionIdOrHandle(workerHandle, db),
-          devMode: params.devMode,
-          ...(ctx ? runtime.getTerminalOrchestrationCliTarget(workerHandle) : {})
+          workerHandle: orcaSessionIdOrHandle(workerHandle, db)
         })
         return { dispatch: ctx ?? null, preamble }
       }

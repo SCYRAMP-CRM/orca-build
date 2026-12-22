@@ -6,7 +6,6 @@ import {
   BOT_ITEM_STATUSES,
   botItemEventId,
   isOpenBotItemStatus,
-  parseBotItemEventId,
   type BotItemStatus
 } from '../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../shared/bot-types'
@@ -45,10 +44,10 @@ import {
 import { botChatAddress } from './orchestration/messaging/bot-chat-address'
 import {
   botItemCountsForClient,
-  botItemEventsForClient,
   botItemsForClient,
   botItemStatusesForClient
 } from './bots-items-waiting-compat'
+import { showBotItemPage } from './bots-items-show'
 
 const LIST = defineMethod({
   name: 'bots.items.list',
@@ -103,21 +102,16 @@ const SHOW = defineMethod({
     runtime.bots.assertEnabled()
     const store = runtime.botItems.store()
     const record = await resolveItem(store, params.item)
-    const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
-    if (after === null) {
-      throw new BotItemError('invalid_argument', '--after takes an event id such as e41.')
+    if (params.botToken !== undefined) {
+      const callerBot = itemsReader({ ...params, botId: undefined }, context)
+      if (callerBot.id !== record.ownerBotId && callerBot.id !== record.madeBy?.botId) {
+        fail('not_found', 'No item is available to this bot at that address.')
+      }
+      if (params.botId && params.botId !== record.ownerBotId) {
+        fail('invalid_argument', 'The item does not belong to the selected bot.')
+      }
     }
-    const limit = pageSize(params.limit, BOT_ITEM_LIMITS.eventsPage, BOT_ITEM_LIMITS.eventsPage)
-    const view = await runtime.botItems.showView(record, after, limit + 1)
-    const [item] = botItemsForClient([view.item], context)
-    const { events } = view
-    const page = events.slice(0, limit)
-    const last = page.at(-1)
-    return {
-      item: item!,
-      events: botItemEventsForClient(page, context),
-      ...(events.length > limit && last ? { nextCursor: last.id } : {})
-    }
+    return showBotItemPage(record, params, context)
   }
 })
 

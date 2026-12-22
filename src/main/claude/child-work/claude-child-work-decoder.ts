@@ -158,7 +158,7 @@ export class ClaudeChildWorkDecoder {
     }
     const invocation = selection.invocation
     const toolUseId = invocation.toolUseId
-    const orchestrationCommand = this.agentWaits.take(toolUseId)
+    const orchestrationCall = this.agentWaits.take(toolUseId)
     const existing = this.live.get(id)
     const ended = existing ? undefined : this.ended.get(id)
     const restart = ended !== undefined
@@ -187,7 +187,7 @@ export class ClaudeChildWorkDecoder {
         description: taskDescription(message.description) ?? carried?.description,
         toolUseId: toolUseId ?? carried?.toolUseId,
         parentTaskId: invocation.parentTaskId,
-        ...tf.claudeCarriedMarks(existing, toolUseId, orchestrationCommand)
+        ...tf.claudeCarriedMarks(existing, toolUseId, orchestrationCall)
       },
       {},
       restart,

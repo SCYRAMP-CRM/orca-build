@@ -1,5 +1,7 @@
 import { DeveloperPermissionsPane } from '../developer-permissions/DeveloperPermissionsPane'
 import { DevicesSettingsPane } from '../DevicesSettingsPane'
+import { DriveSettingsPane } from '../DriveSettingsPane'
+import { crmBrowserGateEnabled } from '@/web/routes/crm-profile-store'
 import { PrivacyPane } from '../privacy/PrivacyPane'
 import { RuntimeEnvironmentsPane } from '../runtime-environments/catalog/RuntimeEnvironmentsPane'
 import { RuntimeServersPageProvider } from '../runtime-environments/runtime-servers-page-context'
@@ -63,6 +65,27 @@ export function renderDevicesSettingsSection(
       fullWidthDescriptionOnNarrow
     >
       {view.isSectionMounted('devices') ? <DevicesSettingsPane /> : null}
+    </SettingsSection>
+  )
+}
+
+export function renderDriveSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  if (!model.isWebClient || !crmBrowserGateEnabled()) {
+    return null
+  }
+  return (
+    <SettingsSection
+      id="drive"
+      title={t('settings.drive.title', 'Drive')}
+      description={t('settings.drive.description', 'Manage your Google Drive connection.')}
+      searchEntries={navigation.getSectionSearchEntries('drive')}
+      fullWidthDescriptionOnNarrow
+    >
+      {view.isSectionMounted('drive') ? <DriveSettingsPane /> : null}
     </SettingsSection>
   )
 }

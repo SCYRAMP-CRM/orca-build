@@ -188,6 +188,7 @@
         "filesFound_other": "{{count}} files found"
       },
       "TaskPage": {
+        "1742eafc14": "No Floor",
         "changedFileCount_one": "{{count}} file",
         "changedFileCount_other": "{{count}} files",
         "labelCount_one": "{{count}} label",
@@ -4460,6 +4461,8 @@
   },
   "web": {
     "routes": {
+      "onlineCount_one": "{{count}} online",
+      "onlineCount_other": "{{count}} online",
       "searchCount_one": "{{count}} result",
       "searchCount_other": "{{count}} results"
     }

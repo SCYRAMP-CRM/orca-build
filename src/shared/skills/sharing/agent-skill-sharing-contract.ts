@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PublicationAccountSchema } from '../../orca-profiles/orca-publication-account'
 import type { SkillCloudOperation, SkillCloudPublishResult } from './skill-cloud-contract'
 import { SkillDiscoveryTargetSchema } from '../discovery/skills'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -17,7 +18,8 @@ export const AgentSkillShareRequestSchema = lazyZodSchema(() =>
       skillSelectors: z.array(z.string().trim().min(1).max(4_096)).min(1).max(512),
       bundleName: z.string().regex(/^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/),
       releaseNotes: z.string().max(10_000).default(''),
-      target: SkillDiscoveryTargetSchema.optional()
+      target: SkillDiscoveryTargetSchema.optional(),
+      expectedAccount: PublicationAccountSchema.optional()
     })
     .strict()
 )

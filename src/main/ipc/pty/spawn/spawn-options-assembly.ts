@@ -1,3 +1,4 @@
+import type { TerminalWorkerControlAuthority } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 import { withClaudeAgentViewPlugin } from '../../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view-launch'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import {
@@ -59,6 +60,10 @@ export type PtySpawnLaunchOptionsInput = {
   gitBashAvailable?: boolean
   paneKey: string | null | undefined
   sessionId: string | undefined
+  ownerTerminalHandle?: string
+  workerControlMcp?: TerminalWorkerControlAuthority
+  signal?: AbortSignal
+  onTerminalMcpPrepared?: (pane: TerminalMcpPaneLaunch | null) => void
   /** Each lane's own admission rule for which caller intents reach the provider. */
   spawnIntent: PtySpawnOptions['spawnIntent']
   /** Host history is sampled before preparation; otherwise read it after OpenCode preparation. */
@@ -73,8 +78,6 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   spawnOptions: PtySpawnOptions
   env: Record<string, string> | undefined
   launchCommand: string | undefined
-  /** What the host's MCP server list gave the pane; null when it was left as main leaves it. */
-  terminalMcp: TerminalMcpPaneLaunch | null
 }> {
   const { args } = input
   const connectionId = args.connectionId ?? undefined
@@ -130,6 +133,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     shell,
     connectionId
   })
+  input.onTerminalMcpPrepared?.(mcp.pane)
   const pluginDir = !connectionId ? env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
   const viewedCommand =
     pluginDir && mcp.command
@@ -250,7 +254,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
         : undefined
     }
   }
-  return { spawnOptions, env, launchCommand, terminalMcp: mcp.pane }
+  return { spawnOptions, env, launchCommand }
 }
 
 export type PtySpawnSizeSeed = {

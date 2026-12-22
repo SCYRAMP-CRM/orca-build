@@ -1,3 +1,4 @@
+import type { TerminalWorkerControlAuthority } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 import type { OrcaRuntimeWithScheduleMobileSessionTabsChanged as SessionTabsPublication } from '../../session-tabs/publication/session-tabs-change-publication'
 import { OrcaRuntimeWithFailedStartPanes } from './failed-start-pane'
 import type { WorktreeStartupLaunch } from '../../../../shared/worktree/creation/launch-types'
@@ -52,6 +53,7 @@ export type MobileTerminalCreateOptions = {
 }
 
 export type OwnedMobileTerminalCreateOptions = {
+  workerControlMcp?: TerminalWorkerControlAuthority
   /** A paired client's own create or tab open; without it a stopped WSL distro holds the start. */
   wslUserAct?: true
   command?: string

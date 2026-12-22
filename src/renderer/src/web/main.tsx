@@ -19,6 +19,7 @@ import {
 import { installWebPreloadApi } from './web-preload-api'
 import { initWebDeviceKeySupport } from './runtime/security/web-device-key-support'
 import { WebPairingSecurityNotice } from './pairing/WebPairingSecurityNotice'
+import { AddThisDevicePrompt } from './routes/AddThisDevicePrompt'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { useTranslate } from '@/i18n/use-translate'
 import { installOsFileDropCancellationGuard } from '../lib/files/drop/os-file-drop-cancellation-guard'
@@ -29,6 +30,9 @@ import { WebRouteShell } from './routes/WebRouteShell'
 import { WebAccessGate } from './routes/WebAccessGate'
 import { canonicalizeWebClientLocation } from './routes/web-route'
 import { WebDirectEntry } from './direct-entry/WebDirectEntry'
+import { CrmBrowserGuard } from './routes/CrmBrowserGuard'
+import { DevShareEntry } from './routes/DevShareEntry'
+import { crmBrowserGateEnabled } from './routes/crm-profile-store'
 import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
@@ -87,7 +91,11 @@ function WebRoot(): React.JSX.Element {
   // Why: an explicit link or a saved server always wins, so direct entry only fills the empty case.
   // A host without the bootstrap answers 404/405, which drops straight to the normal card below.
   const [directEntryDone, setDirectEntryDone] = useState(
-    () => startupDecision.kind !== 'show-connect' || initialPairingInput !== null
+    () =>
+      (crmBrowserGateEnabled() &&
+        document.querySelector('meta[name="orca-local-direct-entry"][content="dev"]') === null) ||
+      startupDecision.kind !== 'show-connect' ||
+      initialPairingInput !== null
   )
 
   if (!hasEnvironment && !directEntryDone) {
@@ -120,6 +128,7 @@ function WebRoot(): React.JSX.Element {
         <WebApp />
       </WebAccessGate>
       <WebPairingSecurityNotice />
+      <AddThisDevicePrompt />
     </>
   )
 }
@@ -137,7 +146,17 @@ function WebRootBoundary(): React.JSX.Element {
         'Retry the web client or reconnect to the paired runtime.'
       )}
     >
-      <WebRouteShell orca={IS_LOCAL_WEB_PREVIEW ? <WebApp /> : <WebRoot />} />
+      <WebRouteShell
+        orca={
+          IS_LOCAL_WEB_PREVIEW ? (
+            <WebApp />
+          ) : (
+            <DevShareEntry>
+              <WebRoot />
+            </DevShareEntry>
+          )
+        }
+      />
     </RecoverableRenderErrorBoundary>
   )
 }
@@ -149,7 +168,9 @@ void startup
   .finally(() => {
     ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <I18nProvider>
-        <WebRootBoundary />
+        <CrmBrowserGuard>
+          <WebRootBoundary />
+        </CrmBrowserGuard>
       </I18nProvider>
     )
   })

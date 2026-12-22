@@ -12,17 +12,19 @@ const Text = (max: number) => z.string().trim().min(1).max(max)
 const Values = lazyZodSchema(() => z.array(Text(320)).min(1).max(20))
 
 /** A bot names its run by its token and the chat it runs from; the owner names the bot. */
-const Who = {
+const who = () => ({
+  requireCallerHome: z.literal(true).optional(),
   botToken: Text(200).optional(),
   callerSessionId: Text(200).optional(),
   botId: Text(200).optional()
-}
+})
 
-export const GoogleSetupRead = lazyZodSchema(() => z.object(Who))
+export const GoogleSetupRead = lazyZodSchema(() => z.object(who()))
 
 export const GoogleSetupWrite = lazyZodSchema(() =>
   z.object({
-    ...Who,
+    ...who(),
+    expectedRevision: z.number().int().nonnegative().optional(),
     change: z.discriminatedUnion('action', [
       z.object({
         action: z.literal('start'),

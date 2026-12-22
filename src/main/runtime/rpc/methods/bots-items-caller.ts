@@ -3,8 +3,9 @@
 import type { Bot } from '../../../../shared/bot-types'
 import { isOrcaSessionId } from '../../../../shared/agent-session/identity/orca-session-address'
 import { isBotBackgroundRun } from '../../../bots/bot-background-run-records'
-import { botOfCaller } from '../../../bots/bot-of-caller'
+import { botOfCaller, botOfToken, BOT_TOKEN_ENDED } from '../../../bots/bot-of-caller'
 import { botOfSession } from '../../../bots/bot-session-tabs'
+import { botOfAuthenticatedLocalSession } from '../../../bots/bot-worker-principal'
 import { BotItemError } from '../../../bots/bot-item-error'
 import type { BotItemBotActor } from '../../../bots/bot-items-input'
 import type { BotItemSource } from '../../../bots/bot-items-schema'
@@ -75,10 +76,27 @@ function claimedSession(
 
 /** The bot whose items a read is for: `--bot` names one, else the calling chat's or run's bot. */
 export function itemsReader(
-  params: { botId?: string; callerSessionId?: string },
-  context: Pick<RpcContext, 'runtime' | 'pairedDeviceId'>
+  params: { botId?: string; callerSessionId?: string; botToken?: string },
+  context: RpcContext
 ): Bot {
   const { runtime } = context
+  if (params.botToken !== undefined) {
+    const session = sessionCallerOf(context.orchestrationCaller)?.sessionId
+    if (context.caller?.kind !== 'local-cli' || !session || session !== params.callerSessionId) {
+      throw new InvalidArgumentError('A bot can read items only from its local Orca session.')
+    }
+    const credential = botOfToken(runtime, params.botToken, context.pairedDeviceId)
+    if (credential.kind !== 'bot') {
+      throw new InvalidArgumentError(BOT_TOKEN_ENDED)
+    }
+    if (botOfAuthenticatedLocalSession(runtime, session) !== credential.bot.id) {
+      throw new InvalidArgumentError('This bot grant does not belong to the calling session.')
+    }
+    if (params.botId && params.botId !== credential.bot.id) {
+      throw new InvalidArgumentError('A bot can read only its own items.')
+    }
+    return credential.bot
+  }
   if (params.botId) {
     const named = runtime.bots.list().find((bot) => bot.id === params.botId)
     if (!named) {

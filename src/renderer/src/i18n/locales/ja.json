@@ -126,7 +126,6 @@
       },
       "limit": {
         "label": "実行中のターミナルの上限",
-        "description": "このホスト上の全フロアで実行中のターミナル数を制限します。",
         "system": "システムのPTY上限: {{value}}",
         "unknown": "取得できません",
         "shared": "他のターミナルアプリと共有されます。空き数ではなく総容量です。",
@@ -142,7 +141,8 @@
           "maximum": "最大",
           "pty": "pty",
           "capacity": "容量"
-        }
+        },
+        "description": "このホスト上の全フロアで実行中のターミナル数を制限します。"
       },
       "wordSeparators": {
         "description": "ダブルクリックで選択する際に単語の区切りとして扱う文字です（スペースを含みます）。",
@@ -823,13 +823,13 @@
       "defaultWorktreeHost": {
         "automatic": "自動",
         "automaticDetail": "アクティブなワークスペースに従う",
-        "description": "そのホストにフロアが設定されている場合、ワークツリー作成時の「実行先」で初期選択されます。",
         "keywordHost": "デフォルトホスト",
         "keywordRemote": "リモートホスト",
         "keywordRunOn": "実行先",
         "keywordServer": "サーバー",
         "title": "新しいワークツリーのデフォルトホスト",
-        "keywordSsh": "ssh"
+        "keywordSsh": "ssh",
+        "description": "そのホストにフロアが設定されている場合、ワークツリー作成時の「実行先」で初期選択されます。"
       },
       "diffEncodingKeywordGbk": "GBK",
       "diffEncodingKeywordGb18030": "GB18030"
@@ -952,9 +952,9 @@
       "teamManaged": "チームによって設定されています"
     },
     "editorFormatOnSave": {
-      "description": "手動保存と自動保存の前にテキストをフォーマットします。設定 > フロアでフォーマッターコマンドを設定してください。デフォルトではオフです。",
       "keywords": "フォーマッター 保存時 フォーマット prettier biome gofmt",
-      "47b45a6179": "保存時にフォーマット"
+      "47b45a6179": "保存時にフォーマット",
+      "description": "手動保存と自動保存の前にテキストをフォーマットします。設定 > フロアでフォーマッターコマンドを設定してください。デフォルトではオフです。"
     },
     "editorInsertFinalNewline": {
       "description": "空でないコードファイルを保存する際、末尾に改行がなければ追加します。デフォルトではオフです。",
@@ -971,16 +971,16 @@
       "crlf": "CRLF"
     },
     "repositoryFormatter": {
-      "description": "このフロアのフォーマッターを保存時のフォーマットに使用します。",
       "saveFailed": "フォーマッターの設定を保存できませんでした。",
       "command": "コマンド",
       "saving": "保存中…",
       "save": "フォーマッターを保存",
       "placeholder": "npx --no-install prettier --stdin-filepath \"${file}\"",
-      "commandHelp": "ワークスペースのルートでファイルのホスト上で実行されます。バッファーを stdin から読み取り、フォーマット済みテキストのみを stdout に出力する必要があります。パスには ${file} または ${relativeFile} を使用します。引数はシェルを介さず直接渡されます。--write は使用しないでください。このフロアで無効にするには空欄にします。",
       "include": "対象の glob（1 行に 1 つ）",
       "includeHelp": "ワークスペースのルートからの相対パスに一致させます。一致する glob がない場合はフォーマットしません。* と ** はドットで始まる名前を除外します。例: .github/**/*.yml のように明示的に指定してください。このコマンドを使用するには、一般 > エディターで保存時のフォーマットを有効にしてください。",
-      "710343e374": "フォーマッターコマンド"
+      "710343e374": "フォーマッターコマンド",
+      "description": "このフロアのフォーマッターを保存時のフォーマットに使用します。",
+      "commandHelp": "ワークスペースのルートでファイルのホスト上で実行されます。バッファーを stdin から読み取り、フォーマット済みテキストのみを stdout に出力する必要があります。パスには ${file} または ${relativeFile} を使用します。引数はシェルを介さず直接渡されます。--write は使用しないでください。このフロアで無効にするには空欄にします。"
     },
     "breadcrumb": {
       "settings": "設定",
@@ -1033,7 +1033,6 @@
       "agentStatusOff": "Agent ステータスはオフです。「設定 → Agent」でオンにしない限り、Orca がフックを再び追加することはありません。",
       "loadFailed": "Orca はインストールしたものを確認できませんでした。",
       "tryAgain": "再試行",
-      "keeps": "フロア、ワークツリー、Orca の設定は残ります。",
       "keepsShared": "{{name}} もインストールされているため、共有しているフックも残ります。",
       "closesTerminals": "開いているターミナルは閉じられます。",
       "removing": "削除中…",
@@ -1087,7 +1086,8 @@
       "backgroundService": {
         "unitsNotFound": "削除予定のサービスユニットを再検出できなかったため、削除済みとして報告しません",
         "directoryChanged": "計画時点からサービスユニットのディレクトリが変更されたため（{{expectedDirectory}} -> {{actualDirectory}}）、何も削除されませんでした"
-      }
+      },
+      "keeps": "フロア、ワークツリー、Orca の設定は残ります。"
     },
     "notifications": {
       "perfNotices": {
@@ -1247,7 +1247,6 @@
         "everyWeekLine": "週に1回午前3時以降、またはこのコンピューターのスリープ解除後",
         "title": "メモリーのメンテナンス",
         "turnedOff": "整理が 10 回連続で失敗したため、オフにしました。最後のエラー: {{error}}",
-        "onDescription": "重複をまとめ、変わった事実に印を付け、詳細をトピックごとのファイルに整理し、古い行を memory/archive.md に移します。変更するのはメモリーファイルだけで、投稿やフロアへの操作はできません。",
         "every": "頻度",
         "everyDescriptionAwake": "その時間にこのコンピューターがスリープ中なら、スリープ解除後に実行します。新しいチャットがあった夜のあとだけ実行します。整理のたびに、短いチャットと同じように {{agent}} のプランを使います。",
         "lastTidied": "前回の整理",
@@ -1262,7 +1261,8 @@
         "merged_one": "重複する {{count}} 行を統合しました",
         "filed_one": "{{count}} 行を memory/{{topic}}.md に整理しました",
         "moved_one": "古い {{count}} 行を memory/archive.md に移動しました",
-        "changes_one": "{{count}} 件の変更"
+        "changes_one": "{{count}} 件の変更",
+        "onDescription": "重複をまとめ、変わった事実に印を付け、詳細をトピックごとのファイルに整理し、古い行を memory/archive.md に移します。変更するのはメモリーファイルだけで、投稿やフロアへの操作はできません。"
       },
       "notifyCouldNotFinishOnHostDescription": "オートメーションの実行またはワーカーが失敗したとき。{{host}} とペアリングされているスマートフォンにのみ通知されます。",
       "group": {
@@ -1300,7 +1300,6 @@
         "took": "{{value}} 分かかりました",
         "suggestions_other": "提案 {{count}} 件",
         "title": "見回り",
-        "onDescription": "接続済みのアプリとフロアを読み取り、次のステップを提案します。読み取り専用で、投稿やファイルの変更はできません。",
         "every": "頻度",
         "everyDescription": "見回りのたびに、短いチャットと同じように {{agent}} のプランを使います。",
         "weekdaysOnly": "平日のみ",
@@ -1310,7 +1309,8 @@
         "lastLooked": "前回の見回り",
         "whileRunning": "このコンピュータで Orca が起動している必要があります。",
         "looking": "見回り中…",
-        "suggestions_one": "{{count}} 件の提案"
+        "suggestions_one": "{{count}} 件の提案",
+        "onDescription": "接続済みのアプリとフロアを読み取り、次のステップを提案します。読み取り専用で、投稿やファイルの変更はできません。"
       },
       "tools": {
         "add": "ツールを追加",
@@ -1397,14 +1397,9 @@
         "remove": "削除",
         "reading": "スキルを読み込み中…",
         "remote": "別のホスト上にあります。{{bot}} はこのコンピュータで動作しているため、まだ読み込めません。",
-        "missing": "このフロアは Orca に存在しなくなりました。",
         "notYet": "まだ利用できません",
-        "none": "このフロアにはまだスキルがありません。フロアのセットアップを実行してスキルを追加すると、{{bot}} の次のチャットで読み込まれます。",
         "openFolder": "フォルダーを開く",
         "noneShort": "スキルなし",
-        "link": "フロアをリンク",
-        "search": "フロアを検索する",
-        "noMatch": "検索条件に一致するフロアはありません。",
         "title": "スキル",
         "listedTitle": "{{agent}} はこれらのスキルを直接読み込めません。",
         "listedBody": "{{bot}} は指示の中でこれらの一覧を受け取り、状況に合うものを読みます。/ メニューには表示されません。",
@@ -1416,7 +1411,12 @@
         "ownShort": "自身のスキル",
         "showMore": "さらに {{count}} 個を表示",
         "notLoaded": "どの Agent も読み込みません",
-        "count_one": "{{count}} 個のスキル"
+        "count_one": "{{count}} 個のスキル",
+        "missing": "このフロアは Orca に存在しなくなりました。",
+        "none": "このフロアにはまだスキルがありません。フロアのセットアップを実行してスキルを追加すると、{{bot}} の次のチャットで読み込まれます。",
+        "link": "フロアをリンク",
+        "search": "フロアを検索する",
+        "noMatch": "検索条件に一致するフロアはありません。"
       },
       "askNewHomeChat": "新規ホームチャットの前に確認",
       "askNewHomeChatDescription": "ボットの現在の会話を新規ホームチャットに切り替える前に確認します。",
@@ -1867,7 +1867,6 @@
       "teamBlockedDescription": "セルフサービスでの削除は、チームに所属していないアカウントが対象です。",
       "catchAllBlockedDescription": "このアカウントは自動では削除できません。",
       "dialogDescriptionNoEmail": "Orca アカウントとそのクラウドデータを完全に削除します。この操作は元に戻せません。",
-      "localDataStays": "このコンピューター上のフロアとファイルはそのまま残ります。",
       "confirmEmailLabel": "確認のため <email>{{email}}</email> と入力してください",
       "close": "閉じる",
       "cancel": "キャンセル",
@@ -1897,7 +1896,8 @@
         "erase": "消去",
         "closeAccount": "アカウント解約",
         "gdpr": "GDPR"
-      }
+      },
+      "localDataStays": "このコンピューター上のフロアとファイルはそのまま残ります。"
     },
     "projects": {
       "showCheckouts": "{{name}} のチェックアウトを表示",
@@ -1963,8 +1963,6 @@
         "edit": "編集"
       },
       "members": {
-        "anchorRemoveDisabled": "初期リポジトリはこのフロアの基準となるため削除できません。",
-        "lastMemberRemoveDisabled": "フロアには少なくとも 1 つのリポジトリまたはフォルダーが必要です。",
         "badgeFolder": "フォルダー",
         "badgeGit": "Git",
         "badgeInitial": "初期",
@@ -1975,7 +1973,6 @@
         "defaultBaseBranchLabel": "ベースブランチ",
         "defaultBaseBranchAria": "デフォルトのベースブランチ",
         "defaultBasePlaceholder": "デフォルト",
-        "saveFailed": "フロアメンバーを保存できませんでした。もう一度お試しください。",
         "remove": "メンバーを削除",
         "upgradedToGit": "Git リポジトリを検出し、{{name}} を Git として追加しました",
         "refreshNoneFound": "フォルダー内に新しいリポジトリは見つかりませんでした",
@@ -1988,7 +1985,10 @@
         "refreshFolderRepos": "フォルダー内のリポジトリをスキャン…",
         "connectGitHubRepo": "GitHub リポジトリを接続…",
         "connectGitHubRepoSoon": "GitHub App · Cloud で近日提供予定",
-        "linkExistingSubmenu": "既存のリポジトリをリンク"
+        "linkExistingSubmenu": "既存のリポジトリをリンク",
+        "anchorRemoveDisabled": "初期リポジトリはこのフロアの基準となるため削除できません。",
+        "lastMemberRemoveDisabled": "フロアには少なくとも 1 つのリポジトリまたはフォルダーが必要です。",
+        "saveFailed": "フロアメンバーを保存できませんでした。もう一度お試しください。"
       },
       "secrets": {
         "duplicateName": "{{name}} はすでに存在します",
@@ -2007,14 +2007,12 @@
         "placeholderVaultShort": "シークレット値を貼り付け",
         "hideValue": "値を非表示",
         "showValue": "値を表示",
-        "awsNotSetup": "このフロアでは AWS Secrets Manager が設定されていません。",
         "setupAws": "AWS を設定",
         "awsSecretIdLabel": "シークレット名または ARN",
         "placeholderAws": "prod/app/secrets または arn:aws:secretsmanager:…",
         "optionsLabel": "オプション",
         "placeholderAwsJsonKey": "JSON キー（任意）",
         "placeholderAwsRegion": "AWS リージョン（任意）",
-        "opNotSetup": "このフロアでは 1Password が設定されていません。",
         "setupOp": "1Password を設定",
         "opRefLabelShort": "シークレット参照",
         "placeholderOnePasswordVault": "op://{{vault}}/item/field",
@@ -2042,7 +2040,9 @@
         "docsLink": "ドキュメント",
         "targetHost": "ホスト上のバインディング",
         "checkShort": "確認",
-        "emptyState": "シークレットはまだありません"
+        "emptyState": "シークレットはまだありません",
+        "awsNotSetup": "このフロアでは AWS Secrets Manager が設定されていません。",
+        "opNotSetup": "このフロアでは 1Password が設定されていません。"
       },
       "hub": {
         "general": "一般",
@@ -2061,30 +2061,30 @@
         "secretCount_other": "{{count}} 個のシークレット",
         "none": "なし",
         "generalDesc": "表示名、アイコン、Jira プロジェクト、サイドバーの表示設定",
-        "contextGroup": "フロアコンテキスト",
         "contextGroupDesc": "ワークスペース、ボット、サンドボックスに提供するコード、シークレット、MCP サーバー、セットアップフック。",
-        "membersDesc": "このフロアに含まれる Git リポジトリと非 Git フォルダー",
         "secretsDesc": "宣言されたシークレット名とホストローカルの保管庫バインディング",
-        "mcpDesc": "グローバル MCP サーバーを継承し、このフロア用の上書きを切り替え",
         "hooksDesc": "セットアップ・アーカイブスクリプト、orca.yaml、ワークスペースのクリーンアップ",
         "workspaceHostsGroup": "ワークスペースとホスト",
         "workspaceHostsGroupDesc": "ホスト固有のチェックアウト、ワークツリーのデフォルト、ローカル設定。",
         "worktreesDesc": "共有パス、スパースチェックアウトのプリセット、フォーマッタ",
         "hostsDesc": "ホストのセットアップとローカルランタイムの設定",
         "agentsDesc": "フォルダーの信頼ポリシーと共有ブラウザープロファイル",
-        "sourceControlDesc": "フォーク同期、GitHub アカウント、AI コミット設定"
-      },
-      "general": {
-        "identityDesc": "名前、アイコン、フロア全体のデフォルト設定。"
+        "sourceControlDesc": "フォーク同期、GitHub アカウント、AI コミット設定",
+        "contextGroup": "フロアコンテキスト",
+        "membersDesc": "このフロアに含まれる Git リポジトリと非 Git フォルダー",
+        "mcpDesc": "グローバル MCP サーバーを継承し、このフロア用の上書きを切り替え"
       },
       "worktrees": {
         "defaultsTitle": "ワークツリーのデフォルト",
         "defaultsDesc": "新しいワークツリーのデフォルトブランチ、ディレクトリ、表示設定。"
+      },
+      "general": {
+        "identityDesc": "名前、アイコン、フロア全体のデフォルト設定。"
       }
     },
     "projectGroup": {
-      "upgradedToMultiRepo": "「{{name}}」をマルチリポジトリフロアにアップグレードしました",
       "upgradeUnavailable": "このグループにはアップグレード可能なローカルリポジトリがありません。",
+      "upgradedToMultiRepo": "「{{name}}」をマルチリポジトリフロアにアップグレードしました",
       "upgradeBannerTitle": "マルチリポジトリフロアにアップグレード",
       "upgradeBannerDescription": "このフォルダーグループを、連携したワークツリーと統合されたソース管理を備えた 1 つのマルチリポジトリフロアに変換します。カスタムフックとワークスペースは保持されます。",
       "upgradeButton": "マルチリポジトリフロアにアップグレード"
@@ -2192,27 +2192,27 @@
     },
     "filter": {
       "emptyTitle": "有効なフィルターに一致する結果がありません",
-      "emptySubtitle": "上のフィルターをクリアするか、より多くのホストとフロアに広げてください。",
       "tabKey": "Tab",
       "label": "フィルター",
       "activeCount": "{{value0}} 件アクティブ",
       "removeChip": "フィルター {{value0}} を削除",
       "clearAll": "すべてクリア",
       "hosts": "ホスト",
-      "projects": "フロア",
       "trigger": "結果をフィルター",
       "searchHosts": "ホストを絞り込む…",
-      "searchProjects": "フロアを絞り込む…",
       "noHosts": "一致するホストがありません",
-      "noProjects": "一致するフロアがありません",
       "selectAllMatching": "一致するものをすべて選択 ({{value0}})",
       "selectedCollapsed": "{{value0}} 件選択中 — チップまたはクリアで解除",
       "clearHosts": "ホストをクリア",
-      "clearProjects": "フロアをクリア",
       "back": "戻る",
       "scopedTo": "スコープ:",
       "ariaActiveCount_other": "フィルター：{{count}} 個が有効。",
-      "ariaActiveCount_one": "フィルター：{{count}} 件有効。"
+      "ariaActiveCount_one": "フィルター：{{count}} 件有効。",
+      "emptySubtitle": "上のフィルターをクリアするか、より多くのホストとフロアに広げてください。",
+      "projects": "フロア",
+      "searchProjects": "フロアを絞り込む…",
+      "noProjects": "一致するフロアがありません",
+      "clearProjects": "フロアをクリア"
     },
     "linearIssue": {
       "createLabel": "Linear 課題 {{value0}}: {{value1}} からワークツリーを作成",
@@ -2359,9 +2359,9 @@
           "683a21264b": "行には所有者/repo/番号がありません。",
           "83f9b126ad": "Issue タイプは Issue にのみ設定できます。",
           "f963485d37": "行が見つかりません",
-          "a967f23983": "フロアビューがロードされていません",
           "87020f6605": "行には所有者/repo/番号がありません - 基になるアイテムにパッチを適用できません",
-          "d49ef4b944": "Issue ソースの設定を保存できませんでした"
+          "d49ef4b944": "Issue ソースの設定を保存できませんでした",
+          "a967f23983": "フロアビューがロードされていません"
         },
         "sparse": {
           "presets": {
@@ -2386,11 +2386,11 @@
             "9d6e531da6": "ワークスペースはもう存在しません。",
             "changedSinceConfirmation": "確認後にワークスペースが変更されました。削除する前に更新して確認してください。",
             "hostCollision": "エラー: このワークスペースは同じパスの複数のホストに存在します",
+            "forceNeedsApproval": "ワークスペースを強制的に削除する前に、このワークスペースを確認してください。",
+            "agentStartedSinceConfirmation": "このワークスペースで Agent が実行中です。Agent の停止を確認するには、もう一度削除してください。",
             "hostUnresolved": "Orca は、どのホストがこのワークスペースを所有しているかを知ることができません。フロアを更新して再度確認します。",
             "gitStatusUnavailable": "Orca はこのワークスペースの git ステータスを確認できませんでした。再試行するか、ホスト固有のサイドバーまたはフロアリストから削除してください。",
-            "gitStatusUnavailableOlderPeer": "Orca は、この git-status エラーをホストと照合できませんでした。古い接続ピアを更新するか、ホスト固有のサイドバーまたはフロアリストからワークスペースを削除します。",
-            "forceNeedsApproval": "ワークスペースを強制的に削除する前に、このワークスペースを確認してください。",
-            "agentStartedSinceConfirmation": "このワークスペースで Agent が実行中です。Agent の停止を確認するには、もう一度削除してください。"
+            "gitStatusUnavailableOlderPeer": "Orca は、この git-status エラーをホストと照合できませんでした。古い接続ピアを更新するか、ホスト固有のサイドバーまたはフロアリストからワークスペースを削除します。"
           }
         },
         "worktrees": {
@@ -2481,26 +2481,26 @@
         "repos": {
           "2975400634": "Orca サーバーを更新して、このランタイムで Git 以外のフォルダーを開くようにします。",
           "b7e14472ae": "フォルダーの追加に失敗しました",
-          "e649269645": "[フロアの追加] から、選択したホスト上のパスを入力します。",
-          "c6e022ddfc": "フロアの追加に失敗しました",
           "90d129b48b": "フォルダーが追加されました",
-          "8bb3ad7935": "フロアを追加しました",
-          "a8e4b3af5b": "フロアはすでに追加されています",
           "6d3318e813": "リポジトリのインポートに失敗しました",
           "3be0f7df04": "選択したランタイムでフォルダーを開けません",
           "15cf5319ec": "{{path}} は {{hostName}} でチェックされましたが、そのホストは使用可能なフォルダーを報告しませんでした。",
-          "2dcd706774": "フロアは別のプロファイルにも存在します",
           "presenceProfileOverflow": "{{names}} 他 {{count}} 件",
+          "removeProjectHostUnreachable": "サーバーに接続できません。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
+          "removeProjectLocallyNow": "今すぐこのデスクトップから削除",
+          "removeProjectHostDisconnected": "サーバーとの接続が切断されています。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
+          "e649269645": "[フロアの追加] から、選択したホスト上のパスを入力します。",
+          "c6e022ddfc": "フロアの追加に失敗しました",
+          "8bb3ad7935": "フロアを追加しました",
+          "a8e4b3af5b": "フロアはすでに追加されています",
+          "2dcd706774": "フロアは別のプロファイルにも存在します",
           "removeProjectFailed": "フロアの削除に失敗しました",
           "wslFilesystemBoundaryTitle": "このフロアは Windows ドライブに保存されています",
           "wslFilesystemBoundaryDescription": "このフロアの Git は {{distro}} で実行され、WSL ファイルシステムブリッジを介して Windows ドライブに到達します。 git は、{{distro}} 内に保存されたコピーよりも約 20 倍遅くなることが予想されます。",
           "moveProjectFailed": "フロアを移動できませんでした",
           "moveToGroupOtherHost": "フロアをグループに移動できませんでした",
           "moveToGroupOtherHostDesc": "このフロアを実行しているコンピューターにはこのグループがありません。フロアは同じコンピューターに保存されたグループにのみ参加できます。",
-          "pendingRemovalRefused": "オフライン中に削除したフロアがサーバーに残っています",
-          "removeProjectHostUnreachable": "サーバーに接続できません。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。",
-          "removeProjectLocallyNow": "今すぐこのデスクトップから削除",
-          "removeProjectHostDisconnected": "サーバーとの接続が切断されています。今すぐこのデスクトップから削除すると、再接続時に Orca がサーバーからも削除します。"
+          "pendingRemovalRefused": "オフライン中に削除したフロアがサーバーに残っています"
         },
         "settings": {
           "e12dab333b": "サーバーの切り替えに失敗しました"
@@ -2526,10 +2526,10 @@
             "83600521e7": "サインアウトに失敗しました",
             "76deec8f58": "組織の切り替えに失敗しました",
             "7d4bc516ee": "プロファイルの切り替えに失敗しました",
-            "f518e89aa5": "フロアはそのプロファイルに既に存在します",
-            "f03ae7f27b": "フロアの転送に失敗しました",
             "signInTimedOut": "サインインがタイムアウトしました",
-            "authStatusFailed": "組織のサインイン状態を確認できませんでした。"
+            "authStatusFailed": "組織のサインイン状態を確認できませんでした。",
+            "f518e89aa5": "フロアはそのプロファイルに既に存在します",
+            "f03ae7f27b": "フロアの転送に失敗しました"
           }
         },
         "runtime": {
@@ -2908,17 +2908,17 @@
         }
       },
       "projectSkillRuntime": {
+        "wslDefault": "WSL のデフォルト",
         "wslUnavailable": "このスキルをインストールするには、フロアランタイムに WSL が必要です。",
         "distroRequired": "このスキルをインストールする前に、このフロアの WSL ディストリビューションを選択してください。",
-        "distroMissing": "選択した WSL ディストリビューションは利用できません。利用可能なものを選ぶか、このフロアを Windows に切り替えてください。",
-        "wslDefault": "WSL のデフォルト"
+        "distroMissing": "選択した WSL ディストリビューションは利用できません。利用可能なものを選ぶか、このフロアを Windows に切り替えてください。"
       },
       "sidebarWorktreeActivation": {
         "wakeEphemeralVmFailed": "一時的なVMワークスペースの起動に失敗しました"
       },
       "ephemeralVmWorkspaceTarget": {
-        "projectRootRegistrationFailed": "レシピによって作成されたフロアルートをランタイムに登録できませんでした。",
-        "provisionedRootRequiresSsh": "現在、プロビジョニングされたルートレシピには直接 SSH 接続が必要です。"
+        "provisionedRootRequiresSsh": "現在、プロビジョニングされたルートレシピには直接 SSH 接続が必要です。",
+        "projectRootRegistrationFailed": "レシピによって作成されたフロアルートをランタイムに登録できませんでした。"
       },
       "blocked": {
         "notification": {
@@ -3022,14 +3022,14 @@
         "thisAgent": "この Agent",
         "theAgent": "Agent",
         "worktreeDeleted": "ワークツリーは削除されました。",
-        "projectRemoved": "フロアは Orca から削除されました。",
         "folderWorkspaceRemoved": "フォルダーワークスペースは削除されました。",
         "chatStillStarting": "チャットは起動中です。後でもう一度お試しください。",
         "chatOpenFailed": "このチャットを開けませんでした",
         "chatOpenDismiss": "非表示",
         "chatOpenRetry": "再試行",
         "chatOpenShowDetails": "詳細を表示",
-        "chatOpenHideDetails": "詳細を非表示"
+        "chatOpenHideDetails": "詳細を非表示",
+        "projectRemoved": "フロアは Orca から削除されました。"
       },
       "ephemeralVmWorktreeCreation": {
         "sparseCheckoutUnsupported": "プロビジョニングされたルートレシピはスパースチェックアウトをサポートしません。"
@@ -3194,15 +3194,6 @@
         "preparationTimedOut": "会話の準備がタイムアウトしました。",
         "noSavedConversation": "このチャットにはコピーできる保存済みの会話がありません。"
       },
-      "projectHostSetupOptions": {
-        "locationNotSet": "フロアの場所が設定されていません",
-        "hostLocalGitProject": "このフロアには一致する Git リモートがありません",
-        "hostLocalFolderProject": "フォルダーフロアは他のホストにリンクできません",
-        "pendingNotSetUp": "このホストで追跡中のフロアですが、セットアップされていません",
-        "pendingSettingUp": "フロアをセットアップしています",
-        "pendingError": "フロアのセットアップに対応が必要です",
-        "pendingUnsupported": "このホストではフロアがサポートされていません"
-      },
       "updateCheckClickOptions": {
         "releaseHint": "{{rcKey}}+クリックで最新のリリース候補版（RC）を、{{perfKey}}+クリックで最新のパフォーマンステスト用ビルドを確認します。",
         "localMacBuildHint": "⌥+クリックでローカルの macOS ビルドを選択します。"
@@ -3319,24 +3310,33 @@
             "ambiguousOwner": "このワークスペースを実行しているコンピュータを特定できませんでした。開き直して、もう一度お試しください。"
           }
         }
+      },
+      "projectHostSetupOptions": {
+        "locationNotSet": "フロアの場所が設定されていません",
+        "hostLocalGitProject": "このフロアには一致する Git リモートがありません",
+        "hostLocalFolderProject": "フォルダーフロアは他のホストにリンクできません",
+        "pendingNotSetUp": "このホストで追跡中のフロアですが、セットアップされていません",
+        "pendingSettingUp": "フロアをセットアップしています",
+        "pendingError": "フロアのセットアップに対応が必要です",
+        "pendingUnsupported": "このホストではフロアがサポートされていません"
       }
     },
     "hooks": {
       "useComposerState": {
         "b2ead86962": "PR ベースを解決できませんでした。",
-        "3db83fc58a": "このホスト上に、添付に使用できるフロアパスがありません。",
-        "ba6cb77082": "フロアへの接続に失敗しました。",
-        "chooseOrAddProjectBeforeWorkspace": "ワークスペースを作成する前に、フロアを選択または追加してください。",
         "folderWorkspaceCreateFailedTitle": "フォルダーワークスペースを作成できませんでした",
         "folderWorkspaceCreateFailedMessage": "フォルダーワークスペースを作成できませんでした。上のエラー詳細を確認して、もう一度お試しください。",
         "setupAgentStartupPolicySaveFailed": "セットアップ時の起動設定を保存できませんでした。",
-        "githubLinkUnresolvedForProject": "{{repository}}#{{number}} を読み込めませんでした。存在すること、アクセス権があること、選択したフロアの origin または upstream リポジトリに属していることを確認してください。",
         "githubItemUnresolved": "ワークスペースの作成前に GitHub アイテムを解決できませんでした。",
         "5f3d2c8a1b": "MR のベースブランチを特定できませんでした。",
         "dropPartiallyAttached_one": "{{count}} 個のアイテムのうち {{failureCount}} 個を添付できませんでした。",
         "dropPartiallyAttached_other": "{{count}} 個のアイテムのうち {{failureCount}} 個を添付できませんでした。",
         "dropPartiallyAttached": "{{count}} 個のアイテムのうち {{failureCount}} 個を添付できませんでした。",
-        "folderSetupSupportCheckFailed": "このホストがフォルダーのセットアップスクリプトを実行するかどうかを確認できませんでした。もう一度お試しください。"
+        "folderSetupSupportCheckFailed": "このホストがフォルダーのセットアップスクリプトを実行するかどうかを確認できませんでした。もう一度お試しください。",
+        "3db83fc58a": "このホスト上に、添付に使用できるフロアパスがありません。",
+        "ba6cb77082": "フロアへの接続に失敗しました。",
+        "chooseOrAddProjectBeforeWorkspace": "ワークスペースを作成する前に、フロアを選択または追加してください。",
+        "githubLinkUnresolvedForProject": "{{repository}}#{{number}} を読み込めませんでした。存在すること、アクセス権があること、選択したフロアの origin または upstream リポジトリに属していることを確認してください。"
       },
       "useGlobalFileDrop": {
         "38c9f034ff": "ドロップされたファイルのアップロードに失敗しました。",
@@ -3398,7 +3398,6 @@
         "1e761cff2b": "モバイルエミュレータ",
         "e815fd01bd": "ホームページ、リンクルーティング、およびセッション Cookie。",
         "8c197f74a1": "ブラウザ",
-        "42ae40842f": "グローバルまたはフロアごとにスコープ設定された、保存されたターミナルコマンド。",
         "3fc3db144f": "クイックコマンド",
         "c33bfd664c": "シェル、レンダラー、セッション、およびターミナルの動作。",
         "a9fb10afca": "ターミナル",
@@ -3446,7 +3445,8 @@
         "automationsTitle": "自動化",
         "automationsDescription": "Agent の作業をスケジュールし、自動化をサイドバーに表示するかどうかを選択します。",
         "shareSkillsTitle": "スキルを共有する",
-        "shareSkillsDescription": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。"
+        "shareSkillsDescription": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。",
+        "42ae40842f": "グローバルまたはフロアごとにスコープ設定された、保存されたターミナルコマンド。"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "貼り付け内容が大きすぎます。"
@@ -3805,7 +3805,6 @@
         "commentTooLarge": "コメントが大きすぎるため安全に送信できません。"
       },
       "Landing": {
-        "f9eaa9e12d": "フロアを追加",
         "6ca6ff404e": "ORCA",
         "520304a067": "Orca のロゴ",
         "c1cf168479": "非表示",
@@ -3813,9 +3812,7 @@
         "9f96d018b7": "GitHub CLI が認証されていません",
         "73e1ad4282": "Orca は、GitHub CLI (gh) を使用して、PR、Issue、チェックを表示します。",
         "5beaef5f9e": "GitHub CLIがインストールされていません",
-        "b673e7cf1b": "Git は、Git フロア、ソース管理、およびワークスペース管理に必要です。",
         "e5b7296d9d": "Git がインストールされていません",
-        "cd21242762": "フロアを追加して開始します。",
         "9c00bd4adf": "開始するには、サイドバーからワークスペースを選択します。",
         "0d0ace8861": "GitHub でスターを付ける",
         "ec43b38ba7": "GitHub でスター済み",
@@ -3825,7 +3822,10 @@
         "moveDownWorkspace": "次のワークスペースを選択",
         "installGit": "Git をインストール",
         "installGitHubCli": "GitHub CLI をインストール",
-        "learnMore": "詳しく見る"
+        "learnMore": "詳しく見る",
+        "f9eaa9e12d": "フロアを追加",
+        "b673e7cf1b": "Git は、Git フロア、ソース管理、およびワークスペース管理に必要です。",
+        "cd21242762": "フロアを追加して開始します。"
       },
       "LinearIssueMarkdownDescriptionEditor": {
         "d9c47069ef": "Markdown",
@@ -3941,9 +3941,6 @@
         "ba64270bdb": "Agent を構成する",
         "ab63f25397": "Agent 設定を開く",
         "0c5d6a479c": "[オプション]",
-        "dccd26d4e4": "フロアを選択",
-        "d6b0a96f32": "フロアを追加",
-        "969a8bff66": "フロア",
         "23bb365554": "orca.yaml",
         "a239038146": "SSH 接続エラー",
         "9a70e4859e": "このワークスペースを作成する前にセットアップを実行するかどうかを選択します。",
@@ -3952,8 +3949,6 @@
         "326a578923": "orca.yaml + ローカル",
         "ac3748dcda": "作成元",
         "f660aa1454": "接続中",
-        "addProjectBeforeWorkspace": "ワークスペースを作成する前にフロアを追加します。",
-        "connectProjectFirst": "先にこのフロアに接続してください",
         "sshNotConnected": "SSH 未接続",
         "connectingSsh": "SSH に接続中…",
         "sshAuthenticationFailed": "SSH 認証に失敗しました",
@@ -3971,7 +3966,6 @@
         "noDestroyConfigured": "破壊しない",
         "ephemeralVm": "ワークスペースごとの環境",
         "chooseRunTarget": "ターゲットを選択",
-        "noRunTargets": "このフロアには実行ターゲットが準備されていません。",
         "perWorkspaceEnvHint": "レシピからオンデマンド環境をプロビジョニングする",
         "connectTimedOut": "接続がタイムアウトしました。バックグラウンドで接続が続いている可能性があります。",
         "connectingHost": "接続中…",
@@ -3982,10 +3976,6 @@
         "addRemoteOrcaServer": "リモート Orca サーバーを追加",
         "addRemoteOrcaServerHint": "別のコンピュータの Orca",
         "hostConnectionFailed": "接続に失敗しました",
-        "defaultBranchUpdateFailed": "フロアのデフォルトブランチを更新できませんでした。再試行。",
-        "setLocation": "フロアの場所を設定する",
-        "setLocationOnHost": "フロアの場所を {{host}} に設定します",
-        "setLocationTooltip": "フォルダーを選択するか、このフロアを {{host}} に複製します。",
         "connect": "接続",
         "reconnect": "再接続",
         "setupConfigDefaultTabs": "デフォルトタブのコマンド",
@@ -4017,7 +4007,17 @@
         "needsGitRepo": "Git リポジトリが必要です",
         "editingPreset": "プリセットを編集中",
         "unsavedChanges": "未保存の変更",
-        "unsavedPresetCreateHint": "未保存のプリセット変更があります。作成するには「詳細設定」で保存またはキャンセルしてください。"
+        "unsavedPresetCreateHint": "未保存のプリセット変更があります。作成するには「詳細設定」で保存またはキャンセルしてください。",
+        "dccd26d4e4": "フロアを選択",
+        "d6b0a96f32": "フロアを追加",
+        "969a8bff66": "フロア",
+        "addProjectBeforeWorkspace": "ワークスペースを作成する前にフロアを追加します。",
+        "connectProjectFirst": "先にこのフロアに接続してください",
+        "defaultBranchUpdateFailed": "フロアのデフォルトブランチを更新できませんでした。再試行。",
+        "noRunTargets": "このフロアには実行ターゲットが準備されていません。",
+        "setLocation": "フロアの場所を設定する",
+        "setLocationOnHost": "フロアの場所を {{host}} に設定します",
+        "setLocationTooltip": "フォルダーを選択するか、このフロアを {{host}} に複製します。"
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "ワークツリーを作成する",
@@ -4242,12 +4242,8 @@
         "16cba35bee": "タイトル",
         "ae592fee62": "Issue の種類",
         "7d63e2626e": "読み込み中…",
-        "93c57f15e5": "フロアが見つかりませんでした。",
-        "cfb56a7868": "フロアを検索…",
-        "00022ec0ba": "プロジェクト",
         "0c11ca0b6d": "新規 Jira Issue",
         "d0ca4aa1d0": "ラベル",
-        "1742eafc14": "プロジェクトなし",
         "69591944e7": "低",
         "7fd59c18d8": "中",
         "345b169f1f": "高",
@@ -4262,7 +4258,6 @@
         "4f3cb99f41": "チームを切り替える",
         "c11105dac5": "新規 Issue",
         "1b59a07674": "作成中…",
-        "cf72580c04": "説明を書いたり、フロアの概要を書いたり、アイデアを集めたり…",
         "2ea1c701b6": "対象日",
         "7da41c9225": "ターゲット",
         "09623359b9": "開始日",
@@ -4272,10 +4267,8 @@
         "cfaadb6b22": "リードなし",
         "34da8ac06c": "リード",
         "579f98afcd": "短い要約を追加…",
-        "ecbcc83140": "フロア名",
         "b6795e65fd": "閉じる",
         "a98cbe7664": "チーム",
-        "02f67c0d09": "新規フロア",
         "bdebffcbfe": "選択したチームの Linear プロジェクトを作成します。",
         "1361275ec3": "新規 Linear プロジェクト",
         "7f3f7b4c18": "説明 (オプション、markdown)",
@@ -4336,7 +4329,6 @@
         "5eccb3c841": "タイトル/コンテキスト",
         "d4c2830063": "GitLab 作業項目を更新する",
         "c679af7ad9": "Todo を更新する",
-        "dfd72673e7": "フロアの選択を保存できませんでした。",
         "b797bdd7c3": "検索をクリア",
         "jiraTextMatchesNotice": "テキスト一致を表示しています。Jira はこの検索を JQL として実行できませんでした。",
         "99c2755218": "Issue を検索するか JQL を入力、例: project = ABC",
@@ -4359,8 +4351,6 @@
         "3f594861a5": "チーム選択を保存できませんでした。",
         "d0d570b306": "Linear ワークスペースの切り替えに失敗しました。",
         "cb98f0350c": "{{value0}} を作成しました",
-        "1e1b2ad8f2": "この Issue を登録する前に、フロアワークスペースからチームを選択してください。",
-        "3ca9b424a3": "フロアの作成に失敗しました。",
         "3f9604efc7": "解決済みの Issue #{{value0}}",
         "585dba2989": "この Issue にリンクされたワークスペースを開けませんでした。",
         "534a9c6017": "この PR に添付されたワークスペースを開けません。",
@@ -4419,7 +4409,6 @@
         "d747aed72f": "ボード",
         "a6f7e93d7f": "リスト",
         "e78ec261ed": "ビュー",
-        "727069bee5": "フロア",
         "137e2a8a01": "PR",
         "18451e99df": "完了",
         "4b6e40e42c": "すべてオープン",
@@ -4436,7 +4425,6 @@
         "e178c0a953": "Issue を作成する前に Jira プロジェクトを選択します。",
         "0f7b0d964a": "{{value0}} で新規 Issue を作成します。",
         "d7f16d0e32": "チームを選択",
-        "5301ca0f20": "フロアの作成",
         "5af6f0ae5b": "チームを選択",
         "2bdefbcac3": "別の検索クエリを試す。",
         "25ff84769a": "この Linear コンテキストに一致する Issue はありません。",
@@ -4444,7 +4432,6 @@
         "94d900518d": "選択したプリセットに一致する Issue はありません。",
         "f51e254d35": "別の検索語句または JQL をお試しください。",
         "e224d76876": "MR",
-        "03da966159": "GitLab に対して認証できるようにフロアを選択します。",
         "d591aac6ae": "保留中の ToDo はありません。すべて完了しています！",
         "66ae7330f6": "その他の操作",
         "e104fa3d3d": "Issue からワークスペースを開始",
@@ -4456,7 +4443,6 @@
         "6430594b18": "作者不明",
         "0bfbf62f75": "再試行",
         "31f81cc334": "GitHub の作業を更新しています…",
-        "bc46d8204e": "GitHub で開くフロアを 1 つ選択",
         "d1132848f8": "GitHub で開く GitHub プロジェクトを 1 つ選択",
         "2af3ab5c58": "Linear で開くチームを 1 つ選択",
         "aec5feeb69": "Jira Issue の作成に失敗しました。",
@@ -4515,7 +4501,6 @@
         "filingInTarget": "{{target}} に作成",
         "filingInThisRepository": "このリポジトリに作成",
         "shortcutToSubmit": "{{shortcut}} で送信。",
-        "projectsFailedToLoad_other": "{{count}} 件中 {{failed}} 件のフロアを読み込めませんでした",
         "draftPullRequestNumber": "ドラフトの PR #{{number}}",
         "pullRequestNumber": "PR #{{number}}",
         "issueNumber": "Issue #{{number}}",
@@ -4541,11 +4526,26 @@
           "linearViewNotFound": "保存された Linear ビューが見つかりませんでした。",
           "linearViewRestoreFailed": "保存された Linear ビューを復元できませんでした。"
         },
-        "projectsFailedToLoad_one": "{{count}} 件中 {{failed}} 件のフロアを読み込めませんでした",
         "labelCount_one": "{{count}} 個のラベル",
         "memberCount_one": "{{count}} 件のメンバー",
         "changedFileCount_one": "{{count}} 個のファイル",
-        "shownCount_one": "{{count}} 件を表示"
+        "shownCount_one": "{{count}} 件を表示",
+        "00022ec0ba": "フロア",
+        "93c57f15e5": "フロアが見つかりませんでした。",
+        "cfb56a7868": "フロアを検索…",
+        "1742eafc14": "プロジェクトなし",
+        "cf72580c04": "説明を書いたり、フロアの概要を書いたり、アイデアを集めたり…",
+        "ecbcc83140": "フロア名",
+        "02f67c0d09": "新規フロア",
+        "dfd72673e7": "フロアの選択を保存できませんでした。",
+        "1e1b2ad8f2": "この Issue を登録する前に、フロアワークスペースからチームを選択してください。",
+        "3ca9b424a3": "フロアの作成に失敗しました。",
+        "727069bee5": "フロア",
+        "5301ca0f20": "フロアの作成",
+        "03da966159": "GitLab に対して認証できるようにフロアを選択します。",
+        "bc46d8204e": "GitHub で開くフロアを 1 つ選択",
+        "projectsFailedToLoad_one": "{{count}} 件中 {{failed}} 件のフロアを読み込めませんでした",
+        "projectsFailedToLoad_other": "{{count}} 件中 {{failed}} 件のフロアを読み込めませんでした"
       },
       "Terminal": {
         "73768427cf": "閉じる",
@@ -4665,8 +4665,6 @@
         "actionBadge": "操作",
         "paletteHostBadge": "ホスト: {{value0}}",
         "workspaceTabMissing": "タブはもう存在しません",
-        "projectsGroupsHeader": "フロアとグループ",
-        "projectBadge": "フロア",
         "repoGroupBadge": "リポジトリグループ",
         "pluginCommandFailed": "プラグインのコマンドを実行できませんでした。",
         "2770f02910": "チャット、ターミナル、ワークスペース、タスク、設定、操作を検索します",
@@ -4676,7 +4674,9 @@
         "itemsAvailable_other": "{{count}} 件の項目が利用可能です。",
         "createActionAvailable": "ワークツリーの作成操作が利用可能です。",
         "resultsFound_one": "{{count}} 件の結果が見つかりました。",
-        "itemsAvailable_one": "{{count}} 件の項目を利用できます。"
+        "itemsAvailable_one": "{{count}} 件の項目を利用できます。",
+        "projectsGroupsHeader": "フロアとグループ",
+        "projectBadge": "フロア"
       },
       "github": {
         "pr": {
@@ -5189,7 +5189,6 @@
             "diffNotesCount": "差分メモ: {{value0}}",
             "completedAgentsCount": "完了済み Agent: {{value0}}",
             "mainWorkspaceBlocker": "メインワークスペース",
-            "folderProjectBlocker": "フォルダーフロア",
             "pinnedBlocker": "ピン留め済み",
             "activeWorkspaceBlocker": "アクティブなワークスペース",
             "runningTerminalBlocker": "実行中のターミナルプロセス",
@@ -5201,7 +5200,8 @@
             "gitStatusErrorBlocker": "Git 状態を利用できません",
             "dirtyFilesBlocker": "変更済みファイル",
             "unknownBaseBlocker": "未プッシュのコミットを確認できませんでした",
-            "dismissedBlocker": "無視済み"
+            "dismissedBlocker": "無視済み",
+            "folderProjectBlocker": "フォルダーフロア"
           },
           "workspace": {
             "cleanup": {
@@ -5281,12 +5281,12 @@
               "db17f1e41e": "ラベル"
             },
             "TerminalQuickCommandScopeField": {
+              "b83efc79e2": "グローバル",
+              "c25cf350ef": "スコープ",
               "2db6edede7": "別のフロアを選択しない限り、保存すると既存のフロアスコープが保持されます。",
               "2496523a6f": "フロアを選択",
               "2264edd5d3": "リストにないフロア",
-              "3834d24243": "フロア",
-              "b83efc79e2": "グローバル",
-              "c25cf350ef": "スコープ"
+              "3834d24243": "フロア"
             }
           }
         },
@@ -5363,8 +5363,8 @@
             "hostTerminalCap": "ホストではすでに Orca が許可する上限までターミナルが実行されています。不要になったターミナルを閉じてから、もう一度お試しください。",
             "ownerHostMismatch": "このターミナルの保存済みセッションは別のホスト接続に属しているため、Orca はここで再接続できません。続行するには、新規ターミナルを開いてください。",
             "copyErrorDetails": "エラーの詳細をコピー",
-            "wslBridgeDistroMissing": "このフロアのファイルはそのディストリビューション内にあります。削除した場合は、再インストールまたはインポートするか、Orca からフロアを削除してください。",
-            "connectHost": "接続"
+            "connectHost": "接続",
+            "wslBridgeDistroMissing": "このフロアのファイルはそのディストリビューション内にあります。削除した場合は、再インストールまたはインポートするか、Orca からフロアを削除してください。"
           },
           "TerminalProcessExitOverlay": {
             "capacityTitle": "Git Bash のコンソール上限に達しました",
@@ -7349,27 +7349,27 @@
       },
       "sidebar": {
         "AddProjectFromFolderDialog": {
-          "7d1f51678c": "フロアを追加",
           "7726a16374": "キャンセル",
+          "7d1f51678c": "フロアを追加",
           "046751dbfb": "このフォルダーを別の Orca フロアとして追加します。"
         },
         "AddRepoCreateStep": {
           "0ae45b8238": "my-project",
           "a8149a3a5a": "名前",
           "11fd2a7db8": "Git リポジトリ",
-          "5e97f0c4b9": "フロアが作成されました",
-          "2c12db1511": "フロアはすでに追加されています",
           "875dda0995": "ホストの親パスを入力します。",
-          "45b7c26034": "フロアの作成",
           "85085d74d2": "作成中…",
-          "c7b9f94456": "新規フロアを作成",
-          "b100311784": "名前を付けると、Orca が適切な既定値で実際のフロアを作成します。",
           "685b5eefe1": "{{parent}} の {{kind}}",
           "2a762f3b19": "このホストで Git を確認中…",
-          "fe1e616c5b": "フロアを作成するには Git が必要です。",
           "c234df77f7": "作成する前に、ホストの親フォルダーを選択または入力してください。",
           "3a13f6e88b": "場所が選択されていません",
-          "6ed14c0281": "ホストフォルダーが選択されていません"
+          "6ed14c0281": "ホストフォルダーが選択されていません",
+          "c7b9f94456": "新規フロアを作成",
+          "b100311784": "名前を付けると、Orca が適切な既定値で実際のフロアを作成します。",
+          "fe1e616c5b": "フロアを作成するには Git が必要です。",
+          "5e97f0c4b9": "フロアが作成されました",
+          "2c12db1511": "フロアはすでに追加されています",
+          "45b7c26034": "フロアの作成"
         },
         "AddRepoNestedImportStep": {
           "496f68cf8c": "リポジトリをスキャンしています。クリックして停止します。",
@@ -7382,10 +7382,10 @@
           "e52454b7f6": "フォルダーとして開く",
           "foundRepositories_other": "{{path}} で {{count}} 件のリポジトリが見つかりました。",
           "foundRepositories_one": "{{path}} で {{count}} 個のリポジトリが見つかりました。",
+          "groupSeparatelyInSidebar": "個別にインポートする場合はサイドバーでグループ化する",
           "multiRepoPromptTitle": "マルチリポジトリフロアを作成しますか？",
           "multiRepoPromptDescription": "これらのリポジトリが関連している場合に推奨されます。連携したマルチリポジトリワークツリーと統合されたソース管理を備えた 1 つのフロアを作成します。",
           "projectNameLabel": "フロア名",
-          "groupSeparatelyInSidebar": "個別にインポートする場合はサイドバーでグループ化する",
           "createMultiRepoProject": "マルチリポジトリフロアを作成"
         },
         "AddRepoRemoteStep": {
@@ -7395,40 +7395,40 @@
           "serverDescription": "{{server}} が接続する SSH ホストを選び、そのホスト上の Git リポジトリのパスを入力してください。",
           "serverEmpty": "{{server}} にはまだ SSH ホストがありません。",
           "serverAddHost": "SSH ホストを追加",
-          "91b93a90a4": "SSH ホスト上のフロアを開く",
           "007651bdf9": "ディレクトリに移動し、「選択」をクリックして選択します。",
           "dd3ff65486": "リモートファイルシステムを参照する",
-          "36d427bb66": "SSHフロアを追加",
-          "35831a7312": "追加中…"
+          "35831a7312": "追加中…",
+          "91b93a90a4": "SSH ホスト上のフロアを開く",
+          "36d427bb66": "SSHフロアを追加"
         },
         "AddRepoServerStartStep": {
           "ae990c86a0": "オプションの追加に戻る",
           "e1710bf831": "フォルダーとして開く",
-          "8da4d1a5be": "Git フロアの追加",
           "ac66a3ed2d": "ホストのファイルシステムを参照する",
           "92d25420a0": "/home/user/project",
           "867692f505": "ホストパス",
           "423b5d3d31": "選択したホストに既に存在する Git リポジトリまたはフォルダーを追加します。",
-          "3d0c035483": "ホストフロアを開く",
           "438493f214": "ホストパスを入力",
           "6b9958492a": "一度に多くのリポジトリをインポートしたいですか?親フォルダーを参照します。",
           "d40d751517": "新規リポジトリまたはフォルダー",
           "a81ffa0a99": "ホスト上に作成する",
           "a2ea37d549": "リモート Git repos",
           "47759c9491": "URL からクローン",
-          "516187414c": "既存のフロアまたはフォルダー",
           "0adf083af7": "ホストを参照する",
+          "0f8aba944c": "ディレクトリに移動し、「選択」をクリックして選択します。",
+          "8da4d1a5be": "Git フロアの追加",
+          "3d0c035483": "ホストフロアを開く",
+          "516187414c": "既存のフロアまたはフォルダー",
           "8efa930eb5": "選択したホストから別のフロアを追加します。",
-          "39bd249b3a": "フロアを追加する",
-          "0f8aba944c": "ディレクトリに移動し、「選択」をクリックして選択します。"
+          "39bd249b3a": "フロアを追加する"
         },
         "AddRepoStartSteps": {
-          "acf895cb42": "Orca の使用を開始するには、フロアを追加します。",
-          "d13757911c": "フロアを追加する",
           "d301db1c9a": "リポジトリをスキャンしています。クリックして停止します。",
           "69ea7f8dc4": "スキャンを停止する",
           "9906cae183": "スキャンの停止",
-          "87596c1446": "その他の追加方法"
+          "87596c1446": "その他の追加方法",
+          "acf895cb42": "Orca の使用を開始するには、フロアを追加します。",
+          "d13757911c": "フロアを追加する"
         },
         "AddRepoStepIndicator": {
           "3bb655c117": "戻る"
@@ -7442,7 +7442,6 @@
           "5b2ea674b1": "Git URL を入力し、クローンを作成する場所を選択します。",
           "c05f88a31f": "URL からクローン",
           "fe8e629fe3": "ディレクトリに移動し、「選択」をクリックして選択します。",
-          "df8b0e6c22": "リモートフロアが追加されました",
           "3e64e8a70d": "接続に失敗しました",
           "32a7256d85": "クローン",
           "69f5b5380d": "クローン作成中…",
@@ -7451,7 +7450,8 @@
           "remoteCloneParentPlaceholder": "/home/user/projects",
           "cloneFolderName": "フォルダー名",
           "cloneFolderTakenByRepo": "このフォルダー内の「{{value0}}」はすでに別のリポジトリのため、このクローンには専用のフォルダーが必要です。",
-          "cloneFolderNotEmpty": "このフォルダーには「{{value0}}」がすでに存在するため、このクローンには専用のフォルダーが必要です。"
+          "cloneFolderNotEmpty": "このフォルダーには「{{value0}}」がすでに存在するため、このクローンには専用のフォルダーが必要です。",
+          "df8b0e6c22": "リモートフロアが追加されました"
         },
         "AutoRenameFailedDialog": {
           "aed1623b1e": "閉じる",
@@ -7462,7 +7462,6 @@
           "errorDetailsAt": "エラーの詳細 · {{time}}",
           "reasonNothingYet": "このブランチの名前を決めるための変更がまだありません。",
           "reasonBranchChanged": "Orca が名前を付けている間にブランチが変更されました。",
-          "reasonProjectMoving": "フロアの移動中です。",
           "reasonHistoryUnreadable": "Orca はこのワークスペースの履歴を読み取れませんでした。もう一度お試しください。",
           "reasonInterrupted": "Orca はブランチの命名を完了できませんでした。もう一度お試しください。",
           "reasonBranchPushed": "ブランチがプッシュされたため、Orca は名前を変更しませんでした。",
@@ -7472,7 +7471,8 @@
           "reasonNoDistinctName": "生成された名前が現在の名前と同じでした。",
           "reasonFirstMessageUnavailable": "Orca はこのワークスペースの最初のメッセージを見つけられませんでした。",
           "reasonAlreadyNamed": "このワークスペースはすでに名前が変更されています。",
-          "reasonUnavailable": "Orca はこのブランチに名前を付けられなくなりました。"
+          "reasonUnavailable": "Orca はこのブランチに名前を付けられなくなりました。",
+          "reasonProjectMoving": "フロアの移動中です。"
         },
         "CreateProjectLocationField": {
           "95548e33bf": "親フォルダーを選択…",
@@ -7489,9 +7489,7 @@
           "5cc1a6701c": "設定を開く",
           "2b56b35f53": "これは設定で変更できます。",
           "dd3a45bbbd": "次回からはこの確認は省略させていただきます。",
-          "removeFolderProjectInstead": "このワークスペースを削除する代わりに、フォルダーフロアを削除してください。",
           "gitBlocksMainWorktree": "Git ではメインワークツリーを削除できません。",
-          "removeBatchFolder_other": "Orca から<target>{{count}} 個のワークスペース</target>を削除します。ディスク上のフロアフォルダーは削除されません。",
           "removeBatchMixed_other": "Orca から<target>{{count}} 個のワークスペース</target>を削除します。Git ワークツリーは git とディスクからも削除されます。フォルダーワークスペースは Orca の登録のみ削除されます。",
           "removeBatchGit_other": "{{count}} 個のワークツリーとそのブランチを削除します（未マージのブランチは保持されます）。",
           "removeWithChildrenFolder_other": "このワークスペースと {{count}} 件の子ワークスペースを Orca から削除します。ディスク上のフォルダは保持されます。",
@@ -7502,9 +7500,11 @@
           "removeWithChildrenGit_one": "このワークスペースと {{count}} 個の子ワークスペースをディスクから削除します。マージ済みブランチも削除されます。",
           "removeWithChildrenFolder_one": "このワークスペースと {{count}} 件の子ワークスペースを Orca から削除します。ディスク上のフォルダは保持されます。",
           "removeWithChildrenMixed_one": "このワークスペースと {{count}} 個の子ワークスペースを Orca から削除します。Git ワークツリーとマージ済みブランチはディスクから削除され、フォルダワークスペースはディスクに残ります。",
-          "removeBatchFolder_one": "<target>{{count}} 件のワークスペース</target>を Orca から削除します。ディスク上のフロアフォルダーは削除されません。",
           "removeBatchMixed_one": "<target>{{count}} 件のワークスペース</target>を Orca から削除します。Git ワークツリーは Git とディスクからも削除されますが、フォルダーワークスペースは Orca の一覧からのみ削除されます。",
-          "removeBatchGit_one": "{{count}} 個のワークツリーとそのブランチを削除します（未マージの場合は保持されます）。"
+          "removeBatchGit_one": "{{count}} 個のワークツリーとそのブランチを削除します（未マージの場合は保持されます）。",
+          "removeFolderProjectInstead": "このワークスペースを削除する代わりに、フォルダーフロアを削除してください。",
+          "removeBatchFolder_one": "<target>{{count}} 件のワークスペース</target>を Orca から削除します。ディスク上のフロアフォルダーは削除されません。",
+          "removeBatchFolder_other": "Orca から<target>{{count}} 個のワークスペース</target>を削除します。ディスク上のフロアフォルダーは削除されません。"
         },
         "DeleteWorktreeDirtyChangeHint": {
           "showLoadedPaths": "読み込まれたパスを表示",
@@ -7521,7 +7521,6 @@
         "ImportedWorktreesVisibilityLine": {
           "b7a87dc32f": "ワークツリーを表示",
           "ad99f4eea9": "非表示のままにする",
-          "9f4f14e821": "後でフロアメニューから変更できます。",
           "b47ba1a9d2": "{{value0}} プレビュー",
           "2251d41ebb": "非表示のワークツリーグループ",
           "5a9688802a": "{{value0}} をもっと見る",
@@ -7530,12 +7529,13 @@
           "expandAriaLabel": "{{repo}} の非表示のワークツリー一覧を展開",
           "hiding_one": "{{count}} 件のワークツリーを非表示中",
           "hiding_other": "{{count}} 件のワークツリーを非表示中",
-          "keepHiddenAriaLabel_one": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（フロアメニューから再表示できます）",
-          "keepHiddenAriaLabel_other": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（フロアメニューから再表示できます）",
-          "keepHiddenTooltip": "非表示のままにする（フロアメニューから再表示できます）",
           "repoOnHost": "{{repo}}（{{host}}）",
           "moreLocations_other": "ほか {{count}} か所",
-          "moreLocations_one": "+ 他 {{count}} か所"
+          "moreLocations_one": "+ 他 {{count}} か所",
+          "9f4f14e821": "後でフロアメニューから変更できます。",
+          "keepHiddenAriaLabel_one": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（フロアメニューから再表示できます）",
+          "keepHiddenAriaLabel_other": "{{repo}} で検出されたワークツリー {{count}} 件を非表示のままにする（フロアメニューから再表示できます）",
+          "keepHiddenTooltip": "非表示のままにする（フロアメニューから再表示できます）"
         },
         "NonGitFolderDialog": {
           "e52454b7f6": "フォルダーとして開く",
@@ -7564,8 +7564,6 @@
           "vmRecipeChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。VM のプロビジョニングに先立って実行される前に、再確認してください。",
           "setupRunBody": "このリポジトリの <code>orca.yaml</code> は、このワークスペースの作成時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
           "archiveRunBody": "このリポジトリの <code>orca.yaml</code> は、このワークスペースの削除時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
-          "archiveSharedFolderRunBody": "このフロアのすべてのワークスペースはフォルダー <folder/> を共有しています。このフロアの <code>orca.yaml</code> のアーカイブスクリプトは、このワークスペースの削除時にそこで実行されます。<repo/> を信頼できる場合のみ実行してください。",
-          "archiveSharedFolderChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。このフロアのすべてのワークスペースはフォルダー <folder/> を共有しており、このワークスペースの削除時にアーカイブスクリプトがそこで実行されます。",
           "issueCommandRunBody": "このリポジトリの <code>orca.yaml</code> は、リンクされた Issue があるこのワークスペースの起動時にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
           "vmRecipeRunBody": "このリポジトリの <code>orca.yaml</code> は、VM のプロビジョニング前にお使いのマシンで実行されます。<repo/> を信頼できる場合のみ実行してください。",
           "newSetupScript": "新しいセットアップスクリプト",
@@ -7579,13 +7577,10 @@
           "thisRepository": "このリポジトリ",
           "initializeChangedTitle": "{{repo}} の初期化スクリプトが変更されました — 新しいバージョンを実行しますか？",
           "refreshChangedTitle": "{{repo}} の更新スクリプトが変更されました — 新しいバージョンを実行しますか？",
-          "commandsChangedTitle": "{{repo}} のフロアコマンドが変更されました — 新しいバージョンを実行しますか？",
           "initializeRunTitle": "{{repo}} の初期化スクリプトを実行しますか？",
           "refreshRunTitle": "{{repo}} の更新スクリプトを実行しますか？",
-          "commandsRunTitle": "{{repo}} のフロアコマンドを実行しますか？",
           "initializeChangedBody": "前回の承認以降に <code>orca.yaml</code> が変更されました。新しいチェックアウトを初期化する前に内容を再確認してください。",
           "refreshChangedBody": "前回の承認以降に <code>orca.yaml</code> が変更されました。このチェックアウトを更新する前に内容を再確認してください。",
-          "commandsChangedBody": "前回の承認以降に <code>orca.yaml</code> が変更されました。フロアコマンドを実行する前に内容を再確認してください。",
           "initializeRunBody": "このリポジトリの <code>orca.yaml</code> は、このマシン上で新しいチェックアウトを初期化します。<repo/> を信頼できる場合のみ実行してください。",
           "refreshRunBody": "このリポジトリの <code>orca.yaml</code> は、このマシン上で更新されたチェックアウトをリフレッシュします。<repo/> を信頼できる場合のみ実行してください。",
           "commandsRunBody": "このリポジトリの <code>orca.yaml</code> は、このマシン上で実行されるコマンドを定義しています。<repo/> を信頼できる場合のみ実行してください。",
@@ -7593,6 +7588,11 @@
           "initializeScript": "初期化スクリプト",
           "newRefreshScript": "新しい更新スクリプト",
           "refreshScript": "更新スクリプト",
+          "archiveSharedFolderRunBody": "このフロアのすべてのワークスペースはフォルダー <folder/> を共有しています。このフロアの <code>orca.yaml</code> のアーカイブスクリプトは、このワークスペースの削除時にそこで実行されます。<repo/> を信頼できる場合のみ実行してください。",
+          "archiveSharedFolderChangedBody": "<code>orca.yaml</code> は前回の承認後に変更されました。このフロアのすべてのワークスペースはフォルダー <folder/> を共有しており、このワークスペースの削除時にアーカイブスクリプトがそこで実行されます。",
+          "commandsChangedTitle": "{{repo}} のフロアコマンドが変更されました — 新しいバージョンを実行しますか？",
+          "commandsRunTitle": "{{repo}} のフロアコマンドを実行しますか？",
+          "commandsChangedBody": "前回の承認以降に <code>orca.yaml</code> が変更されました。フロアコマンドを実行する前に内容を再確認してください。",
           "newCommands": "新しいフロアコマンド",
           "commands": "フロアコマンド"
         },
@@ -7605,13 +7605,13 @@
         "ProjectGroupDeleteDialog": {
           "ca65b78f78": "キャンセル",
           "2c14ce677a": "削除中…",
-          "0e0e6764af": "含まれるフロア",
-          "55f75628c0": "ディスク上のフロアフォルダーは削除されません。",
-          "removeContainedProjects_other": "含まれる {{count}} 件のフロアを削除",
           "deleteGroupDescription": "<name>{{name}}</name> を削除します。",
           "moreProjects_other": "ほか {{count}} 件",
+          "moreProjects_one": "+ 他 {{count}} 件",
+          "0e0e6764af": "含まれるフロア",
+          "55f75628c0": "ディスク上のフロアフォルダーは削除されません。",
           "removeContainedProjects_one": "含まれる {{count}} 件のフロアを削除",
-          "moreProjects_one": "+ 他 {{count}} 件"
+          "removeContainedProjects_other": "含まれる {{count}} 件のフロアを削除"
         },
         "ProjectGroupNameDialog": {
           "d99a034073": "キャンセル",
@@ -7626,16 +7626,16 @@
           "9e060f5815": "フォルダーを選択",
           "f8b1deb1a4": "キャンセル",
           "51001182e3": "空のディレクトリ",
-          "971d85cc84": "このホスト上のフロアとして開きます · {{value0}}",
           "00c4235c10": "「{{value0}}」に一致するものはありません",
           "largeInputNoMatches": "この長い入力に一致するものはありません",
           "entriesLabel": "フォルダーの項目",
           "inputLabel": "フィルターまたはパス",
-          "fileHint": "ファイルはフロアとして開けません",
           "invalidPathRepeatedSeparators": "無効なパス: 区切り文字が連続しています",
           "invalidPathControlCharacters": "無効なパス: 制御文字は使用できません",
           "parentFolder": "親フォルダー",
-          "homeFolder": "ホームフォルダー"
+          "homeFolder": "ホームフォルダー",
+          "971d85cc84": "このホスト上のフロアとして開きます · {{value0}}",
+          "fileHint": "ファイルはフロアとして開けません"
         },
         "SleepTwinWorkspaceDialog": {
           "title": "Sleep Workspace",
@@ -7646,14 +7646,14 @@
         "RemoveFolderDialog": {
           "4dc5b5065b": "削除",
           "d36883e046": "キャンセル",
-          "b79b39d865": "フロアの削除",
           "removeDescriptionSsh": "この操作は {{name}} を Orca から削除するだけです。ファイルは {{host}} に残っており、その SSH ホストを再追加すれば復元できます。",
           "removeDescriptionLocal": "この操作は {{name}} を Orca から削除するだけです。ファイルはディスクに残っています。",
           "removeDescriptionVmRecipe": "これにより、{{name}} が Orca から削除されます。その VM レシピによって、環境とそのファイルが完全に削除されるかどうかが決まります。",
-          "linkedWorkspaceWarning_other": "このフロアの {{count}} 個のワークスペースも Orca から削除されます。",
-          "openTerminalWarning_other": "このフロアで開いている {{count}} 個のターミナルが閉じられます。",
+          "b79b39d865": "フロアの削除",
           "linkedWorkspaceWarning_one": "このフロア内の {{count}} 件のワークスペースも Orca から削除されます。",
-          "openTerminalWarning_one": "このフロア内で開いている {{count}} 個のターミナルが閉じられます。"
+          "linkedWorkspaceWarning_other": "このフロアの {{count}} 個のワークスペースも Orca から削除されます。",
+          "openTerminalWarning_one": "このフロア内で開いている {{count}} 個のターミナルが閉じられます。",
+          "openTerminalWarning_other": "このフロアで開いている {{count}} 個のターミナルが閉じられます。"
         },
         "SetupGuideSidebarEntry": {
           "b0a7bfc34c": "サイドバーから非表示",
@@ -7670,8 +7670,8 @@
           "888b83bf78": "セットアップスクリプトの保存に失敗しました",
           "a49196d538": "Orca が新規ワークツリーを作成するときに実行されます。",
           "savedSetupCommand": "セットアップコマンドを保存しました。",
-          "savedInProjectSettings": "この<settings>フロアの設定</settings>に保存済み",
-          "importTitle": "セットアップスクリプトをインポート"
+          "importTitle": "セットアップスクリプトをインポート",
+          "savedInProjectSettings": "この<settings>フロアの設定</settings>に保存済み"
         },
         "SetupScriptPromptCardViews": {
           "3933401d28": "設定する",
@@ -7732,24 +7732,24 @@
           "updateFirstTextKept": "次にフィードバックを送信するときに、入力したテキストが戻ります。"
         },
         "SidebarFilter": {
-          "e3b3898218": "フロアを追加",
           "92a23e6d07": "フィルターをリセットする",
           "81ded53722": "SSH",
-          "b9e8802e73": "一致するフロアはありません",
           "779b7ba05d": "クリア",
           "139877b384": "すべて選択",
-          "5f7085a077": "フロア",
           "e5cb32a898": "デフォルトのブランチを非表示にする",
           "638a2d221d": "スリープ中を非表示",
           "f506a1262a": "ワークスペースのフィルタリング",
           "75405270ed": "フィルターの編集 ({{value0}} がアクティブ)",
-          "489d1c8c9f": "フロアを検索…",
           "ee240a39eb": "フィルターの編集",
           "automationCreated": "自動化で作成されたワークスペースを非表示",
           "cliCreated": "CLI が作成したものを非表示",
           "detachedHead": "分離 HEAD を非表示",
           "keepDefaultBranch": "デフォルトのブランチを除く",
-          "keepDefaultBranchAria": "スリープ中のワークスペースを非表示にしてもデフォルトのブランチは表示したままにする"
+          "keepDefaultBranchAria": "スリープ中のワークスペースを非表示にしてもデフォルトのブランチは表示したままにする",
+          "e3b3898218": "フロアを追加",
+          "b9e8802e73": "一致するフロアはありません",
+          "5f7085a077": "フロア",
+          "489d1c8c9f": "フロアを検索…"
         },
         "SidebarHeader": {
           "92154beb7e": "新規ワークスペース",
@@ -7774,16 +7774,16 @@
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "クリア",
-          "7679f0c268": "フロア",
           "f10ca29601": "{{value0}} フィルターを解除",
           "2656053db4": "SSH",
+          "7679f0c268": "フロア",
           "83a820fa71": "フロアをフィルタリング…",
           "5a273fbfce": "フロアを追加…",
           "4815c70605": "一致するフロアはありません",
           "bbbc6e8e3b": "選択されていないフロアは一致しません",
           "allProjects": "すべてのフロア",
-          "selectedProjects_other": "{{count}} 件のフロア",
-          "selectedProjects_one": "{{count}} 件のフロア"
+          "selectedProjects_one": "{{count}} 件のフロア",
+          "selectedProjects_other": "{{count}} 件のフロア"
         },
         "SidebarSettingsHelpMenu": {
           "ad3d3ed7f1": "Orca を再起動",
@@ -7827,16 +7827,13 @@
           "newCardDisplay": {
             "title": "カード表示"
           },
-          "09faabd875": "フロアの順序",
           "7bada3b1ab": "並べ替え",
           "dc0bb670bc": "グループ化",
           "9919ae1082": "ワークスペースのオプション",
           "af9249c505": "最新のワークスペースアクティビティ",
           "b451c8b162": "最近",
-          "6664282a7b": "フロアをドラッグして配置します",
           "7b316bdd51": "手動",
           "7153d07485": "ワークスペースをドラッグして、各グループ内に配置します。",
-          "2170d553cf": "フロア",
           "b759bb87ee": "注意が必要な Agent、次に最新のアクティビティ。",
           "503462f2b4": "Agent のアクティビティ",
           "3728165cdd": "名前",
@@ -7860,9 +7857,6 @@
           "hosts": "ホスト",
           "allHostsDetail": "すべてのホストを表示",
           "configuredSshHost": "設定済み SSH",
-          "projectSshHost": "フロア SSH",
-          "activeRuntimeHost": "新規フロアの既定",
-          "projectRuntimeHost": "フロアサーバー",
           "8d62c68b35": "ノート",
           "2d74665a56": "ポート",
           "65a9820bd1": "Agent ステータス",
@@ -7876,6 +7870,12 @@
           "folderPathOnly": "フォルダーパス",
           "optionsActiveFilters_one": "ワークスペースのオプション（{{count}} 件のフィルターが有効）",
           "optionsFilterCount_one": "ワークスペースのオプション（{{count}} 件のフィルター）",
+          "projectSshHost": "フロア SSH",
+          "activeRuntimeHost": "新規フロアの既定",
+          "projectRuntimeHost": "フロアサーバー",
+          "09faabd875": "フロアの順序",
+          "6664282a7b": "フロアをドラッグして配置します",
+          "2170d553cf": "フロア",
           "clearProjectFilter": "フロアフィルターをクリア"
         },
         "SshTargetRow": {
@@ -7931,14 +7931,11 @@
           "7d517f82e2": "プライマリ",
           "691ccfd622": "削除中…",
           "deleteFailed": "削除に失敗しました",
-          "35ccfe2475": "フロア{{value0}}",
           "57eaa61b55": "子ワークスペースを非表示にする",
           "8cb634cda6": "子ワークスペースを表示する",
           "0d224eff10": "プライマリワークツリー",
           "runtimeHostDisconnected": "サーバーが切断されました",
           "runtimeHostDisconnectedNamed": "{{hostName}} が切断されました",
-          "runtimeHostProject": "Orca サーバー上のフロア",
-          "runtimeHostProjectNamed": "{{hostName}} 上のフロア",
           "ef18787206": "削除待ち",
           "notificationsMuted": "通知はミュート中",
           "runtimeHostNotConnected": "未接続です。接続するにはこのワークスペースを開いてください。",
@@ -7946,7 +7943,10 @@
           "runtimeHostConnecting": "接続中…",
           "runtimeHostConnectingNamed": "{{hostName}} に接続中…",
           "runtimeHostDistroStopped": "ディストリビューションが停止しています。接続するには起動してください。",
-          "runtimeHostDistroStoppedNamed": "{{hostName}} のディストリビューションが停止しています。接続するには起動してください。"
+          "runtimeHostDistroStoppedNamed": "{{hostName}} のディストリビューションが停止しています。接続するには起動してください。",
+          "35ccfe2475": "フロア{{value0}}",
+          "runtimeHostProject": "Orca サーバー上のフロア",
+          "runtimeHostProjectNamed": "{{hostName}} 上のフロア"
         },
         "WorktreeCardAgents": {
           "1b0a156717": "Agent",
@@ -8007,16 +8007,11 @@
           "livePorts_one": "稼働中のポート {{count}} 個"
         },
         "WorktreeContextMenu": {
-          "c39c37676a": "グループを作成し、このフロアをそのグループに移動します。",
-          "6664418e98": "新規フロアグループ",
-          "e091caab15": "フロアが見つかりませんでした",
           "579b1a8e61": "親から削除",
           "8d9cd19d09": "親ワークツリーを開く",
           "d35dfeae58": "グループから削除",
           "76865d827f": "グループに移動",
-          "503ec0f8e6": "フロアからの新規グループ",
           "f4475537d8": "削除",
-          "f5ac91531d": "Orca からフロアを削除",
           "b42391d8bf": "削除中…",
           "0918b35e4f": "このワークスペース内のアクティブなパネルをすべて閉じて、メモリと CPU を解放します。",
           "7d190f7d2b": "選択したワークスペース内のアクティブなパネルをすべて閉じて、メモリと CPU を解放します。",
@@ -8031,7 +8026,6 @@
           "setParentWorkspace": "親ワークツリーを設定…",
           "newChildWorktree": "新規子ワークツリー...",
           "workspaceSection": "ワークスペース",
-          "primaryDeleteDisabled": "プライマリワークツリーは削除できません。代わりにフロアを削除してください。",
           "deleteWorktree": "ワークツリーを削除",
           "sleepWithDescendantsDescription": "このワークスペースとすべてのネストされた子孫のアクティブなパネルを閉じて、メモリと CPU を解放します。",
           "sleepThisWorkspace": "このワークスペース",
@@ -8042,35 +8036,30 @@
           "copyPathOption": "パス",
           "copyNameOption": "ワークツリー名",
           "lineageSubmenu": "親と子",
-          "projectGroupSubmenu": "フロアグループ",
           "muteNotifications": "通知をミュート",
           "unmuteNotifications": "通知のミュートを解除",
-          "copyAutoNameError": "自動命名のエラー"
+          "copyAutoNameError": "自動命名のエラー",
+          "c39c37676a": "グループを作成し、このフロアをそのグループに移動します。",
+          "6664418e98": "新規フロアグループ",
+          "e091caab15": "フロアが見つかりませんでした",
+          "503ec0f8e6": "フロアからの新規グループ",
+          "f5ac91531d": "Orca からフロアを削除",
+          "primaryDeleteDisabled": "プライマリワークツリーは削除できません。代わりにフロアを削除してください。",
+          "projectGroupSubmenu": "フロアグループ"
         },
         "WorktreeList": {
-          "d880ea0744": "グループを作成し、このフロアをそのグループに移動します。",
           "bc1460beb3": "サイドバーに表示されるグループ名を更新します。",
-          "13757c053c": "新規フロアグループ",
-          "f9dc6cc5d3": "フロアグループの名前を変更",
           "370c6a55dd": "フィルターをクリアする",
           "b7acbf038b": "ワークスペースが見つかりません",
-          "c83968f87f": "フロアの削除",
           "64e55f7f01": "グループから削除",
           "4a08fb55f2": "グループに移動",
-          "cbfd565f83": "フロアからの新規グループ",
-          "e82d3589a1": "フロアアイコンの変更",
-          "2cdffbc728": "フロア設定",
-          "2ef41bf9a7": "フロアの操作",
-          "609633a9e6": "{{value0}} のフロア操作",
           "902115cdbe": "グループの削除",
           "4d7b73658c": "グループ名の変更",
           "79465e9034": "{{value0}} のグループ操作",
           "bfbedc547b": "ワークツリー",
           "bb85cd86ba": "{{value0}} のワークスペースを作成",
           "bd37a57ac8": "{{value0}} のワークスペースを作成",
-          "b667b59632": "一部のフロアを Orca から削除できませんでした",
           "groupDeleteFailed": "グループの削除に失敗しました",
-          "groupDeleteFailedDesc": "グループ削除中に問題が発生しました。フロアは削除されませんでした。",
           "7a8b9c0d1e": "更新が必要です",
           "hostAuthNeeded": "認証が必要です",
           "hostDisconnected": "切断済み",
@@ -8083,14 +8072,7 @@
           "showChildWorkspaces_other": "{{count}} 件の子ワークスペースを表示",
           "hideChildWorkspaces_other": "{{count}} 件の子ワークスペースを非表示",
           "childCount_other": "子 {{count}} 件",
-          "groupProjectsRemained_other": "グループの削除後も、含まれていた {{count}} 件のフロアのうち {{remaining}} 件が残りました。",
-          "projectGroupRefreshScanFailed": "このフロアグループをスキャンできませんでした",
-          "projectGroupRefreshNoProjects": "新しいフロアは見つかりませんでした",
-          "projectGroupRefreshPartial": "一部の新しいフロアをグループに追加できませんでした",
-          "projectGroupRefreshIncomplete": "フォルダーのスキャンが途中で停止したため、一部の新しいフロアが見つかっていない可能性があります",
-          "projectGroupRefreshSuccess_other": "{{group}} に {{count}} 件のフロアを追加しました",
           "projectGroupRefreshing": "{{group}} を更新中…",
-          "refreshProjectGroup": "フロアを更新",
           "hostServerReplaced": "別のサーバー：登録を解除してから接続",
           "hostVmResumeFailed": "再開に失敗しました",
           "hostVmSetupFailed": "セットアップに失敗しました",
@@ -8098,12 +8080,30 @@
           "hostVmWaking": "復帰中…",
           "hostVmProvisioning": "プロビジョニング中…",
           "groupCreateFailed": "グループを作成できませんでした",
-          "groupCreateFailedDesc": "フロアのホストで新しいグループを確認できませんでした。再接続してからグループを再確認し、もう一度お試しください。",
           "showChildWorkspaces_one": "{{count}} 件の子ワークスペースを表示",
           "hideChildWorkspaces_one": "{{count}} 件の子ワークスペースを非表示",
           "childCount_one": "子 {{count}} 件",
+          "d880ea0744": "グループを作成し、このフロアをそのグループに移動します。",
+          "13757c053c": "新規フロアグループ",
+          "f9dc6cc5d3": "フロアグループの名前を変更",
+          "c83968f87f": "フロアの削除",
+          "cbfd565f83": "フロアからの新規グループ",
+          "e82d3589a1": "フロアアイコンの変更",
+          "2cdffbc728": "フロア設定",
+          "2ef41bf9a7": "フロアの操作",
+          "609633a9e6": "{{value0}} のフロア操作",
+          "b667b59632": "一部のフロアを Orca から削除できませんでした",
+          "groupDeleteFailedDesc": "グループ削除中に問題が発生しました。フロアは削除されませんでした。",
+          "groupCreateFailedDesc": "フロアのホストで新しいグループを確認できませんでした。再接続してからグループを再確認し、もう一度お試しください。",
           "groupProjectsRemained_one": "グループの削除後も、含まれていた {{count}} 件中 {{remaining}} 件のフロアが残りました。",
-          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のフロアを追加しました"
+          "groupProjectsRemained_other": "グループの削除後も、含まれていた {{count}} 件のフロアのうち {{remaining}} 件が残りました。",
+          "projectGroupRefreshScanFailed": "このフロアグループをスキャンできませんでした",
+          "projectGroupRefreshNoProjects": "新しいフロアは見つかりませんでした",
+          "projectGroupRefreshPartial": "一部の新しいフロアをグループに追加できませんでした",
+          "projectGroupRefreshIncomplete": "フォルダーのスキャンが途中で停止したため、一部の新しいフロアが見つかっていない可能性があります",
+          "projectGroupRefreshSuccess_one": "{{group}} に {{count}} 件のフロアを追加しました",
+          "projectGroupRefreshSuccess_other": "{{group}} に {{count}} 件のフロアを追加しました",
+          "refreshProjectGroup": "フロアを更新"
         },
         "WorktreeMetaDialog": {
           "3db0a2a593": "キャンセル",
@@ -8199,14 +8199,14 @@
               "start": {
                 "actions": {
                   "d72789705e": "空のフォルダーから開始する",
-                  "c709860596": "新規フロアを作成する",
                   "5f9ffac036": "リモート Git リポジトリのクローンを作成する",
                   "7edb8ebe24": "URL からクローン",
+                  "2281fdc8c7": "フォルダーを参照",
+                  "runtimeBrowseDescription": "このホスト上の既存の Git リポジトリまたはフォルダー",
+                  "c709860596": "新規フロアを作成する",
                   "serverSshTitle": "このサーバーの SSH ホスト上のフロア",
                   "serverSshAddOnThisComputer": "サーバーからは利用できません。フロアを開くには、このコンピューターに SSH ホストを追加してください。",
-                  "fb4fc5380e": "ローカルフロア、Git リポジトリ、または多数のリポジトリを含むフォルダー",
-                  "2281fdc8c7": "フォルダーを参照",
-                  "runtimeBrowseDescription": "このホスト上の既存の Git リポジトリまたはフォルダー"
+                  "fb4fc5380e": "ローカルフロア、Git リポジトリ、または多数のリポジトリを含むフォルダー"
                 }
               }
             }
@@ -8269,13 +8269,13 @@
           "project": {
             "drop": {
               "669e12dd97": "ローカルフォルダーと Git リポジトリ",
+              "e344666fb8": "サーバーランタイムがアクティブです",
+              "18d3cf40e9": "フォルダーを確認中",
+              "wslFolderDescription": "\\\\wsl.localhost 以下のフォルダー",
               "ffc769ca29": "フォルダーをドロップしてフロアを追加します",
               "740e8d0d46": "ホストパスには「フロアの追加」を使用します",
-              "e344666fb8": "サーバーランタイムがアクティブです",
               "d0f8943f8b": "フロア追加フローの準備",
-              "18d3cf40e9": "フォルダーを確認中",
-              "wslFolder": "WSL フォルダーをドロップしてフロアを追加",
-              "wslFolderDescription": "\\\\wsl.localhost 以下のフォルダー"
+              "wslFolder": "WSL フォルダーをドロップしてフロアを追加"
             }
           }
         },
@@ -8308,9 +8308,9 @@
           "0dc4d1b657": "クローン先のホスト上のパスを入力します。"
         },
         "useAddRepoLocalFolderFlow": {
-          "7ab10e4974": "ホスト上のパスを指定して、リモートホストからフロアを追加します。",
           "skippedBatchFolders": "一部のフォルダーはスキップされました",
-          "skippedBatchFoldersDescription": "スキップされたフォルダーは個別に追加して確認または確定してください。"
+          "skippedBatchFoldersDescription": "スキップされたフォルダーは個別に追加して確認または確定してください。",
+          "7ab10e4974": "ホスト上のパスを指定して、リモートホストからフロアを追加します。"
         },
         "useAddRepoNestedImportFlow": {
           "680cac2c82": "{{value0}} 件失敗",
@@ -8319,12 +8319,12 @@
         },
         "useSidebarProjectDrop": {
           "f34a286c0d": "ドロップされたフォルダーを追加できませんでした。",
-          "451a4638db": "フォルダーをドロップしてフロアとして追加します。",
-          "5ccb56c7be": "[フロアの追加] から、ホスト上のパスを入力します。",
           "849ef13dc0": "ローカルフォルダーのドロップはサーバーランタイムでは使用できません。",
           "c0315153d1": "一度に 1 つのフォルダーをドロップします。",
           "windowsDriveOnWslHost": "Windows ドライブ上のフォルダーは {{value0}} ではなく、このコンピュータに残ります。",
-          "windowsDriveOnWslHostDescription": "WSL の Git は Windows ドライブ上では低速です。追加するにはホストをこのコンピュータに切り替えるか、\\\\wsl.localhost\\{{value0}} からフォルダーをドロップしてください。"
+          "windowsDriveOnWslHostDescription": "WSL の Git は Windows ドライブ上では低速です。追加するにはホストをこのコンピュータに切り替えるか、\\\\wsl.localhost\\{{value0}} からフォルダーをドロップしてください。",
+          "451a4638db": "フォルダーをドロップしてフロアとして追加します。",
+          "5ccb56c7be": "[フロアの追加] から、ホスト上のパスを入力します。"
         },
         "workspace": {
           "status": {
@@ -8545,10 +8545,10 @@
         "SuppressExternalWorktreeInboxDialog": {
           "a4c2d8f1b0": "外部ワークツリーを非表示にしますか?",
           "6e91b3c4d2": "{{value0}} では、今後作成されるものを含め、外部ワークツリーはサイドバーにもこのリストにも表示されません。",
-          "1f8a5d9e73": "後でフロア設定から再度有効にできます。",
           "8c0b2e7a41": "作業ツリー設定",
           "5d1c9f0a82": "キャンセル",
-          "3b7e4a1c96": "外部ワークツリーを非表示"
+          "3b7e4a1c96": "外部ワークツリーを非表示",
+          "1f8a5d9e73": "後でフロア設定から再度有効にできます。"
         },
         "useAddRepoHostSelection": {
           "connectionFailed": "SSH 接続に失敗しました。",
@@ -8656,14 +8656,14 @@
           "connectFailed": "SSH 接続に失敗しました",
           "removedTooltip": "SSH ホストが削除されました - 再接続できません",
           "removedName": "SSH ホスト {{value0}} が削除されました",
-          "connectedTooltip": "SSH ホスト上のフロア",
-          "connectedName": "SSH ホスト {{value0}} 上のフロア",
           "connectingName": "SSH ホスト {{value0}} に接続しています",
           "authFailedName": "SSH ホスト {{value0}} を再接続します — 認証が失敗しました",
           "retryName": "{{value0}} への SSH 接続を再試行します",
           "connectName": "SSH ホスト {{value0}} に接続します",
           "authFailedTooltip": "{{value0}} · 認証に失敗しました",
-          "failedTooltip": "{{value0}} · 接続に失敗しました"
+          "failedTooltip": "{{value0}} · 接続に失敗しました",
+          "connectedTooltip": "SSH ホスト上のフロア",
+          "connectedName": "SSH ホスト {{value0}} 上のフロア"
         },
         "preserved": {
           "branch": {
@@ -8706,7 +8706,6 @@
           "wslStartAndScan": "ディストリビューションを起動してスキャン",
           "wslStartAndScanHint": "アイコンをクリックすると、ディストリビューションを起動して再スキャンします。",
           "wslHostStartAndReconnect": "ディストリビューションを起動して再接続",
-          "wslHostStoppedHint": "ディストリビューションが起動すると、このフロアの WSL ホストに再接続します。アイコンをクリックして起動してください。",
           "wslHostsOffConnect": "接続",
           "wslHostsOffConnectHint": "オフの間は、操作したときだけこのホストに接続します。クリックして接続すると、停止中のディストリビューションも起動します。",
           "cardTitle": "ワークツリーをスキャンできませんでした",
@@ -8716,7 +8715,8 @@
           "details": "詳細",
           "retryButton": "再試行",
           "copyDetails": "詳細をコピー",
-          "copied": "コピーしました"
+          "copied": "コピーしました",
+          "wslHostStoppedHint": "ディストリビューションが起動すると、このフロアの WSL ホストに再接続します。アイコンをクリックして起動してください。"
         },
         "LocalGitToolchainScanBanner": {
           "xcodeLicenseTitle": "Git を使うには Xcode ライセンスに同意してください",
@@ -8728,8 +8728,8 @@
           "copied": "コマンドをコピーしました",
           "retry": "今すぐ再試行",
           "restored": "Git が再び動作しています。ワークツリーを更新しました。",
-          "affectedProjects_other": "{{count}} 件のフロアでワークツリーのスキャンを一時停止中",
-          "affectedProjects_one": "{{count}} 件のフロアでワークツリースキャンを一時停止中"
+          "affectedProjects_one": "{{count}} 件のフロアでワークツリースキャンを一時停止中",
+          "affectedProjects_other": "{{count}} 件のフロアでワークツリーのスキャンを一時停止中"
         },
         "manualSortSwitch": {
           "title": "並べ替えが手動に変更されました",
@@ -8759,9 +8759,9 @@
           "wsl1Reason": "WSL 1 では Orca ホストを実行できません。{{command}} で変換してください",
           "noWsl2Title": "WSL 2 ディストリビューションが見つかりません",
           "noWsl2Install": "Windows ターミナルで {{command}} を実行してインストールし、[更新] を選択してください。",
+          "startingDistro": "{{distro}} を起動中…",
           "descriptionMoveFromSidebar": "Git、ファイル、ターミナルは Linux 上でネイティブに動作します。既存の WSL フロアは、フロアメニューで「… ホストへ移動」を選ぶまで Windows 上に残ります。",
-          "descriptionAutoMove": "Git、ファイル、ターミナルは Linux 上でネイティブに動作します。WSL フロアは、ターミナルがアイドル状態になるとここへ移動します。",
-          "startingDistro": "{{distro}} を起動中…"
+          "descriptionAutoMove": "Git、ファイル、ターミナルは Linux 上でネイティブに動作します。WSL フロアは、ターミナルがアイドル状態になるとここへ移動します。"
         },
         "wslHostRowStatus": {
           "connecting": "起動中",
@@ -8774,11 +8774,11 @@
           "serverFilesMissing": "このビルドの Orca は WSL ホストを実行できません (サーバーファイルが見つかりません)。",
           "serverFilesMissingShort": "このビルドは WSL ホストを実行できません",
           "removalPending": "削除が完了しませんでした",
-          "paused": "このビルドでは WSL ホストは一時停止されています。保存済みのホストとそのフロアは引き続き動作しますが、ホストの追加やホストへのフロアの移動は一時停止されています。",
           "pausedShort": "このビルドでは WSL ディストリビューションの追加は一時停止されています。",
           "notConnected": "未接続",
           "turnedOffInServers": "WSL ホストは「設定 → リモート Orca サーバー」でオフになっています",
-          "turnedOffShortInServers": "「設定 → リモート Orca サーバー」でオフ"
+          "turnedOffShortInServers": "「設定 → リモート Orca サーバー」でオフ",
+          "paused": "このビルドでは WSL ホストは一時停止されています。保存済みのホストとそのフロアは引き続き動作しますが、ホストの追加やホストへのフロアの移動は一時停止されています。"
         },
         "wslHostRemoval": {
           "keptForOthers": "この Orca から削除しました。ホストは {{value0}} のために動作し続けます。",
@@ -8823,9 +8823,9 @@
         },
         "addRepoBusyLabels": {
           "scanningRepositories": "リポジトリをスキャンしています…",
-          "openingProject": "フロアを開いています…",
           "openingFolder": "フォルダーを開いています…",
-          "chooseFolder": "フォルダーを選択中…"
+          "chooseFolder": "フォルダーを選択中…",
+          "openingProject": "フロアを開いています…"
         },
         "DeleteNestedWorktreesDialog": {
           "unsupportedHost": "このホストはネストされたワークツリーの削除に対応していません。"
@@ -8863,7 +8863,6 @@
           "running": "実行中",
           "idle": "アイドル"
         },
-        "projectOrderSaveFailed": "フロアの並び順をすべて保存できませんでした",
         "hostSection": {
           "localWindows": "この Windows",
           "localMac": "この Mac",
@@ -8881,11 +8880,11 @@
           "newWorkspaceInStatus": "{{status}} に新規ワークスペース"
         },
         "AddProjectMenu": {
-          "changeProjectHost": "フロアのホスト: {{host}}",
-          "projectHost": "フロアのホスト",
           "addRemoteHost": "リモートホストを追加…",
           "browseFolder": "フォルダーを参照…",
           "cloneFromUrl": "URL からクローン…",
+          "changeProjectHost": "フロアのホスト: {{host}}",
+          "projectHost": "フロアのホスト",
           "createNewProject": "新規フロアを作成…"
         },
         "AutoNameFailed": {
@@ -8907,7 +8906,8 @@
           "environment": "命名用の Agent を起動できませんでした",
           "emptyName": "Agent が使用できる名前を返しませんでした",
           "unknown": "命名用の Agent でエラーが発生しました"
-        }
+        },
+        "projectOrderSaveFailed": "フロアの並び順をすべて保存できませんでした"
       },
       "shared": {
         "useDaemonActions": {
@@ -9313,10 +9313,10 @@
           "1188e56af4": "プロンプトの例をコピーする",
           "b84807f228": "」",
           "59722f31b4": "「",
-          "c5325e91f6": "これらのいずれかを、スキルがインストールされているフロアの Claude Code、Codex、または別の Agent に貼り付けます。",
           "2a180694f7": "試してみてください — プロンプトの例",
           "5ec620ccc4": "コピーに失敗しました。",
-          "a602d43069": "{{value0}} をコピーしました。"
+          "a602d43069": "{{value0}} をコピーしました。",
+          "c5325e91f6": "これらのいずれかを、スキルがインストールされているフロアの Claude Code、Codex、または別の Agent に貼り付けます。"
         },
         "BrowserUsePane": {
           "67d9a53f47": "プロファイルを管理",
@@ -9848,14 +9848,14 @@
           "b900cd6282": "MCP 構成が見つかりません。このリポジトリで独自の MCP サーバーを定義する場合は、空のワークスペース構成を追加します。",
           "f34c152dc0": "MCP 構成を更新する",
           "6bac9ddfc6": "SSH リポジトリは、リモートファイルシステムを通じて読み取られます。スターターの作成は、ワークスペースのルート構成に限定されます。",
-          "96f5609b04": "Agent がこのリポジトリでの作業中に使用できる MCP サーバー定義を検査します。",
           "9ee215caf6": ".mcp.json",
           "1f3665e35a": "MCP 構成が作成されました",
           "82436439eb": "MCP 構成の追加",
           "0a5c1ead54": "空の構成を作成する",
           "detectedServers_one": "{{detected}} 件検出 · サーバー {{count}} 件",
           "detectedServers_other": "{{detected}} 件検出 · サーバー {{count}} 件",
-          "283bebb198": "MCP 構成"
+          "283bebb198": "MCP 構成",
+          "96f5609b04": "Agent がこのリポジトリでの作業中に使用できる MCP サーバー定義を検査します。"
         },
         "MobileEmulatorAgentControlRow": {
           "8af7a8bc38": "コマンドは、現在のワークツリーのアクティブなエミュレータをターゲットとします。座標は 0..1 で正規化されます。",
@@ -9870,10 +9870,10 @@
           "c12b253997": "プロンプトの例をコピーする",
           "d151e25078": "」",
           "b525ff2b12": "「",
-          "4daa95f25a": "これらのいずれかを、Orca CLI スキルがインストールされているフロアの Claude Code、Codex、または別の Agent に貼り付けます。",
           "0820b3f84f": "試してみてください — プロンプトの例",
           "1f608e7d60": "プロンプトのコピーに失敗しました。",
-          "2b077b5544": "プロンプトをコピーしました。"
+          "2b077b5544": "プロンプトをコピーしました。",
+          "4daa95f25a": "これらのいずれかを、Orca CLI スキルがインストールされているフロアの Claude Code、Codex、または別の Agent に貼り付けます。"
         },
         "MobileEmulatorSettingsPane": {
           "19d39113b6": "コーディング Agent が Orca CLI コマンドを使用してアクティブなモバイルエミュレータを制御できるようにします。",
@@ -10215,23 +10215,16 @@
           "lucideDescription": "リポジトリカラーの {{label}} アイコン",
           "defaultIcon": "デフォルト",
           "cc76342291": "GitHub アバターを使用する",
+          "lettersDescription": "文字「{{text}}」",
           "43bf3709dd": "リポジトリアイコン",
-          "autoColor": "自動の色（他のフロアと区別できる色）",
-          "lettersDescription": "文字「{{text}}」"
+          "autoColor": "自動の色（他のフロアと区別できる色）"
         },
         "RepositoryPane": {
-          "15a99d9b9f": "相対パスは、このフロアのルートから解決されます。",
-          "e63bb96a9b": "新規ワークツリーのフロア固有のディレクトリ。",
           "8984d06520": "ワークツリー作成時のデフォルトのベースブランチまたは参照。",
-          "e641c359de": "サイドバーとタブで使用されるフロアのアイコンと色。",
-          "b0a0c14a1c": "サイドバーとタブのフロア固有の表示詳細。",
-          "removeProjectAllHosts": "このフロアを、設定済みのすべてのホストの Orca から削除します。",
-          "removeProjectCheckout": "このチェックアウトを Orca から削除します。このフロアの他のチェックアウトは残ります。",
           "ee5a290616": "フォルダーとして開きます。このワークスペースでは Git 機能を使用できません。",
           "323debba71": "タイプ：",
           "499a437335": "身元",
           "hostSetupBlockedVersion": "Orca サーバーのバージョンに互換性がありません",
-          "hostSetupMissingCapability": "このホストでフロアをセットアップするには、Orca を更新してください",
           "setupExistingFolderPathPlaceholder": "/path/to/project/on/host",
           "cloneUrlPlaceholder": "リポジトリの URL",
           "cloneDestinationPlaceholder": "/destination/on/host",
@@ -10243,20 +10236,27 @@
           "hostSetupCheckingCapability": "ホスト機能を確認中",
           "cloneFromUrl": "URL からクローン",
           "existingFolder": "既存のフォルダー",
-          "projectRuntimeDescription": "このフロアを Windows と WSL のどちらで実行するかを選択します。",
           "nestedHostLabel": "{{value1}} 経由の {{value0}}",
           "externalWorktrees": "外部ワークツリー",
-          "externalWorktreesDescription": "このフロアで Orca 外のワークツリーを表示するかどうかを上書きします。",
           "externalWorktreesInherited": "グローバル設定を使用中: {{value0}}",
           "show": "表示",
           "hide": "非表示",
           "externalWorktreesGlobal": "グローバルデフォルト: {{value0}}",
           "useGlobal": "グローバル設定を使用",
           "07deadaa00": "表示名",
-          "41ccd99b57": "フロアのランタイム",
           "38df44846b": "デフォルトのワークツリーベース",
           "077dc18a4a": "グローバルを使用する",
           "5ff7788414": "ワークツリーの場所",
+          "15a99d9b9f": "相対パスは、このフロアのルートから解決されます。",
+          "e63bb96a9b": "新規ワークツリーのフロア固有のディレクトリ。",
+          "e641c359de": "サイドバーとタブで使用されるフロアのアイコンと色。",
+          "b0a0c14a1c": "サイドバーとタブのフロア固有の表示詳細。",
+          "removeProjectAllHosts": "このフロアを、設定済みのすべてのホストの Orca から削除します。",
+          "removeProjectCheckout": "このチェックアウトを Orca から削除します。このフロアの他のチェックアウトは残ります。",
+          "hostSetupMissingCapability": "このホストでフロアをセットアップするには、Orca を更新してください",
+          "projectRuntimeDescription": "このフロアを Windows と WSL のどちらで実行するかを選択します。",
+          "externalWorktreesDescription": "このフロアで Orca 外のワークツリーを表示するかどうかを上書きします。",
+          "41ccd99b57": "フロアのランタイム",
           "e856e61455": "フロアアイコン"
         },
         "RepositorySourceControlAiActionRows": {
@@ -10312,7 +10312,6 @@
           "af53761f31": "キャンセル",
           "d2e00809e4": "切り替え",
           "05e0fc3ebf": "切り替え先",
-          "b2290ed203": "Orca はこのホストにフォーカスして、そのフロアを読み込みます。他のホスト上の既存のターミナルとブラウザタブは動作したままです。",
           "b07070ed3c": "サーバーが接続されていません",
           "99ac81fb43": "{{value0}} に切り替えました。",
           "b5b5114cb0": "{{value0}} を削除しました。",
@@ -10321,7 +10320,6 @@
           "0c55a47480": "名前とペアリングコードは必須です。",
           "e6410d72c3": "ランタイム環境の読み込みに失敗しました。",
           "6ef71985da": "エンドポイントなし",
-          "ed3e3f069d": "保存済みサーバーを Orca から削除します。新規フロアの既定ホストは変わりません。",
           "d25f0688b1": "削除",
           "9a91c4a0eb": "互換性あり",
           "86ed75bec8": "サーバーを更新",
@@ -10332,7 +10330,6 @@
           "hostModelCapabilityUnknown": "ホストモデル対応: サーバー機能を確認中",
           "hostModelCapabilitySupported": "ホストモデル対応: 準備完了",
           "hostModelCapabilityMissing": "ホストモデル対応: {{value0}} にはサーバーの更新が必要です",
-          "hostModelCapabilityProjectSetup": "フロア設定",
           "hostModelCapabilityTaskSourceContext": "タスクソースコンテキスト",
           "hostModelCapabilityWorkspaceRunContext": "ワークスペース実行コンテキスト",
           "serverConnected": "接続済み",
@@ -10354,10 +10351,13 @@
           "connectAccessRevoked": "{{value0}} はこのコンピューターを受け付けなくなりました。接続してもう一度お試しください。",
           "repair": "Re-pair…",
           "serverAccessRevoked": "Access revoked",
-          "pairedTwice": "{{value0}} と同じサーバーが二重にペアリングされています。フロアを編集できるよう、どちらかを削除してください。",
           "serverReplaced": "{{value0}} はこのコンピューターとペアリングした Orca サーバーではありません。Orca が別の SSH ユーザーとして接続しているか、サーバーが再インストールされました。ここで ⋯ メニューから「登録を解除…」を選び、SSH ホストに接続して現在のサーバーとペアリングしてください。",
           "6f303a89a3": "サーバーを切り替え",
           "4ae8a4a381": "サーバーの削除",
+          "b2290ed203": "Orca はこのホストにフォーカスして、そのフロアを読み込みます。他のホスト上の既存のターミナルとブラウザタブは動作したままです。",
+          "ed3e3f069d": "保存済みサーバーを Orca から削除します。新規フロアの既定ホストは変わりません。",
+          "hostModelCapabilityProjectSetup": "フロア設定",
+          "pairedTwice": "{{value0}} と同じサーバーが二重にペアリングされています。フロアを編集できるよう、どちらかを削除してください。",
           "removeDefaultServerRowMenuDescription": "このサーバーは新しいフロアの既定のホストです。削除する前に、サーバーの ⋯ メニューから既定のホストを変更してください。ホスト上の既存のセッションはそのままです。",
           "connectedNewProjectsRowMenuHint": "{{value0}} に接続しました。新しいフロアを既定でこのサーバーに作成するには、このサーバーの ⋯ メニューで「新しいフロアをここで開く」を選択してください。",
           "removeDefaultServerRowMenuBlocked": "このサーバーは新しいフロアの既定のホストです。削除する前に、サーバーの ⋯ メニューから既定のホストを変更してください。"
@@ -10438,7 +10438,6 @@
           "01f9d36292": "Orca およびコーディング Agent のモバイルエミュレータのサポートを構成します。",
           "ad9788036f": "ホームページ、リンクルーティング、およびセッション Cookie。",
           "c46215ea03": "ブラウザ",
-          "6742c7932c": "グローバルまたはフロアごとにスコープ設定された、保存されたターミナルコマンド。",
           "b79b5b31e9": "シェル、レンダラー、セッション、およびターミナルの動作。",
           "3de4bbb841": "ターミナル",
           "cfa34f4465": "ブランチの名前、基本参照、および Git AI 作成者。",
@@ -10484,7 +10483,8 @@
           "742ca66ea6": "プライバシーとテレメトリ",
           "c2bb9fc528": "フローティングワークスペース",
           "f1fddf7764": "入力と編集",
-          "d60b7f0e58": "クイックコマンド"
+          "d60b7f0e58": "クイックコマンド",
+          "6742c7932c": "グローバルまたはフロアごとにスコープ設定された、保存されたターミナルコマンド。"
         },
         "SettingsFormControls": {
           "42a4d15a30": "一致するフォントがありません。",
@@ -10502,13 +10502,13 @@
         },
         "SettingsSidebar": {
           "e0900f83e7": "SSH",
-          "5c9669ff9c": "フロア",
           "dbceaa8840": "設定を検索",
           "60f8a673a7": "アプリに戻る",
           "6503182299": "オンボーディングチェックリスト",
           "82db1b7de4": "オンボーディングチェックリスト、{{value0}}/{{value1}} 完了。セットアップガイドを表示。",
-          "df38d612b7": "まだ追加されたフロアはありません。",
-          "progressComplete": "{{value0}}/{{value1}} 完了"
+          "progressComplete": "{{value0}}/{{value1}} 完了",
+          "5c9669ff9c": "フロア",
+          "df38d612b7": "まだ追加されたフロアはありません。"
         },
         "ShortcutFilterRail": {
           "28b63545bf": "状態",
@@ -11326,11 +11326,11 @@
               "translation": "翻訳"
             },
             "leftSidebarAppearance": {
-              "project": "フロア",
               "background": "背景",
               "tint": "色合い",
               "tintDescription": "左サイドバーをデフォルトのままにするか、色合いを付けます。ターミナルに合わせるには、ライトまたはダークのテーマで「ターミナルに合わせる」を選択します。",
-              "0a5d3677f0": "左サイドバーの外観"
+              "0a5d3677f0": "左サイドバーの外観",
+              "project": "フロア"
             },
             "workspaceCardLayout": {
               "description": "ワークスペースカードはコンパクトまたは詳細レイアウトを使用できます。",
@@ -11346,15 +11346,15 @@
             "4d5b9427b5": "有効にすると、ウィンドウを閉じても Orca は終了せず、システムトレイで実行を続けます。",
             "showPinnedWorktreesInGroups": {
               "title": "ピン留めしたワークツリーを元のリストにも表示",
-              "description": "ピン留めしたワークツリーを Pinned に残したまま、すべて、フロア、ステータス、PR にも表示します。",
               "pinned": "固定された",
               "worktree": "ワークツリー",
               "workspace": "ワークスペース",
               "all": "全て",
-              "project": "フロア",
               "status": "状態",
               "pr": "PR",
-              "duplicate": "重複"
+              "duplicate": "重複",
+              "description": "ピン留めしたワークツリーを Pinned に残したまま、すべて、フロア、ステータス、PR にも表示します。",
+              "project": "フロア"
             },
             "e7d1b0f3a5": "Grok CLI OAuth から Grok の週次クレジット使用量を表示します。",
             "d6c0a9e2f4": "grok",
@@ -11658,7 +11658,6 @@
               "a0c19119fb": "ダウンロード",
               "4438f81bfa": "書類",
               "c10e36cbd1": "フルディスクアクセス",
-              "05ab708ee5": "保護されたフロアとワークツリーのファイルアクセスのために macOS のプライバシーペインを開きます。",
               "bbf543a3a1": "フルディスクアクセス",
               "7f145a3984": "ウィンドウ",
               "5610022e1e": "オートメーション",
@@ -11683,7 +11682,8 @@
               "bc8ac95310": "ターミナルで起動される開発者ツールの macOS 権限。",
               "70ffdc218d": "画面録画とアクセシビリティ",
               "16490ec4cd": "マイクとカメラ",
-              "ad085fa291": "開発者の権限"
+              "ad085fa291": "開発者の権限",
+              "05ab708ee5": "保護されたフロアとワークツリーのファイルアクセスのために macOS のプライバシーペインを開きます。"
             }
           }
         },
@@ -11878,7 +11878,6 @@
             "7887a2c262": "フォルダー",
             "7baf524b04": "ワークスペース",
             "d0bc793689": "ワークスペースフォルダーが作成されるルートディレクトリ。",
-            "defaultProjectRuntimeDescription": "ローカル Windows フロアが継承するランタイムを選択します。",
             "4497e2e2bb": "リッチ Markdown の編集中に、ブラウザのスペルミス下線と修正候補を表示します。",
             "005be5c699": "水平スクロールを使わずに、ファイルエディターで長い行を折り返します。",
             "editorFontFamilyDesc": "ファイルエディターと差分ビューで使用されるフォント。空の場合はターミナルフォントに従います。",
@@ -11899,7 +11898,6 @@
             "a51d23f4a1": "スペルチェック",
             "641358460a": "スペル",
             "d755962089": "赤い下線",
-            "projectRuntime": "フロアのランタイム",
             "runtime": "ランタイム",
             "windowsHost": "ウィンドウズホスト",
             "wsl": "wsl",
@@ -11928,7 +11926,6 @@
             "b8e1e1ac68": "デフォルトの差分ファイルツリー",
             "0e030ce4e3": "ワークスペースディレクトリ",
             "11003cbcbd": "ネストワークスペース",
-            "a361519c97": "既定のフロアランタイム",
             "e2947b3723": "エディターのワードラップ",
             "aa367d753d": "変更されていない領域を折りたたむ",
             "b180c1041b": "タブオーダー",
@@ -11938,7 +11935,10 @@
             "66395fb7ff": "エディターフォント",
             "aa1c06eb2c": "デフォルトの差分ビュー",
             "8ad175042b": "リッチ Markdown のスペルチェック",
-            "da5c42780e": "アプリで開く"
+            "da5c42780e": "アプリで開く",
+            "defaultProjectRuntimeDescription": "ローカル Windows フロアが継承するランタイムを選択します。",
+            "projectRuntime": "フロアのランタイム",
+            "a361519c97": "既定のフロアランタイム"
           }
         },
         "git": {
@@ -12313,7 +12313,6 @@
               "2d8aff42be": "実行",
               "1c5bdcd0f2": "repos",
               "89d2a9ad9f": "repo",
-              "f58b92a48f": "フロア",
               "8bf43c2dad": "グローバル",
               "a26ecdb77b": "スニペット",
               "d07d130849": "ショートカット",
@@ -12321,8 +12320,9 @@
               "cfffa6cdb6": "コマンド",
               "fecb031823": "コマンド",
               "236d4cfac8": "素早い",
-              "d691c4e8d8": "保存されたターミナルコマンドは、グローバルまたは特定のフロアにスコープ設定され、任意のターミナルから起動できます。",
-              "915776ccfa": "クイックコマンド"
+              "915776ccfa": "クイックコマンド",
+              "f58b92a48f": "フロア",
+              "d691c4e8d8": "保存されたターミナルコマンドは、グローバルまたは特定のフロアにスコープ設定され、任意のターミナルから起動できます。"
             }
           }
         },
@@ -12365,7 +12365,6 @@
             "e760e3fae7": ".mcp.json",
             "16dc7a4637": "モデルコンテキストプロトコル",
             "343f0a508c": "mcp",
-            "3c31801626": "フロアレベルの MCP サーバー構成ファイルを検査します。",
             "84da7fa2d7": "ノードモジュール",
             "0a3a582794": "環境",
             "3c180a251c": "リンク",
@@ -12382,11 +12381,8 @@
             "eec39b3de6": "コミットメッセージ",
             "cfad7ce5f3": "ai",
             "a47f51127e": "ソース管理",
-            "6cc5c65e64": "フロア固有の git 生成のオーバーライド。",
             "cc876ca5f2": "repos",
-            "6469de5368": "フロア",
             "3067595d82": "削除",
-            "c86478c3d8": "このフロアを Orca から削除します。",
             "4b9a18a56d": "モノレポ",
             "4e2529722c": "ディレクトリ",
             "1ff4f12c0c": "ディレクトリ",
@@ -12399,7 +12395,6 @@
             "58d8bca414": "相対的",
             "a325a89dff": "ワークスペースパス",
             "f3e6dee5fe": "ワークツリーパス",
-            "cd33a5525e": "新規ワークツリーのフロア固有のディレクトリ。",
             "9811f3d152": "ブランチ",
             "f41cef5083": "基本参照",
             "f571081ec4": "ワークツリー作成時のデフォルトのベースブランチまたは参照。",
@@ -12410,21 +12405,14 @@
             "6d8de2f090": "16進数",
             "8d045419b1": "色",
             "b2546efab5": "リポジトリアイコン",
-            "6438a94c63": "フロアアイコン",
-            "a1f3a2bd47": "サイドバーとタブで使用されるフロアのアイコンと色。",
             "cd73b976d7": "リポジトリ名",
-            "92af66c7ce": "フロア名",
-            "883aad2801": "サイドバーとタブのフロア固有の表示詳細。",
             "keepForkUpToDate": "フォークを最新に保つ",
             "keepForkUpToDateDescription": "このフォークを upstream から安全に fast-forward します。",
-            "projectRuntimeDescription": "このフロアを Windows と WSL のどちらで実行するかを選択します。",
-            "githubAccountDescription": "このフロアの GitHub API 呼び出し用のキーリング gh ログインをバインドします。",
             "githubAccountKeyword": "GitHub アカウント",
             "ghAccount": "gh アカウント",
             "login": "ログイン",
             "token": "token",
             "externalWorktrees": "外部ワークツリー",
-            "externalWorktreesDescription": "このフロアで Orca 外のワークツリーを表示するかどうかを上書きします。",
             "copy": "コピー",
             "clone": "clone",
             "apfs": "apfs",
@@ -12446,22 +12434,34 @@
             "distro": "ディストリビューション",
             "agentRuntime": "Agent ランタイム",
             "skillRuntime": "スキルランタイム",
-            "0fe07b9e90": "フロアアイコン",
             "810b9f4106": "セットアップスクリプト",
             "355868ac19": "スパースチェックアウトプリセット",
             "2e216fbad2": "ワークツリーの場所",
             "ea22e2187e": "ワークツリー共有パス",
             "aced2fc1be": "カスタム GitHub Issue コマンド",
-            "7a89e2dc09": "フロアのランタイム",
             "b1b5a4139d": "MCP 構成",
             "7f380f89ea": "表示名",
             "88d466b2e3": "デフォルトのワークツリーベース",
             "1617bc353d": "アーカイブスクリプト",
             "6259586017": "Git AI Author",
-            "bbbe994528": "フロアの削除",
             "cedbe6c02c": "セットアップをいつ実行するか",
             "eefc3e51ef": "GitHub アカウント",
-            "f94afd4078": "フォークを最新に保つ"
+            "f94afd4078": "フォークを最新に保つ",
+            "3c31801626": "フロアレベルの MCP サーバー構成ファイルを検査します。",
+            "6cc5c65e64": "フロア固有の git 生成のオーバーライド。",
+            "6469de5368": "フロア",
+            "c86478c3d8": "このフロアを Orca から削除します。",
+            "cd33a5525e": "新規ワークツリーのフロア固有のディレクトリ。",
+            "6438a94c63": "フロアアイコン",
+            "a1f3a2bd47": "サイドバーとタブで使用されるフロアのアイコンと色。",
+            "92af66c7ce": "フロア名",
+            "883aad2801": "サイドバーとタブのフロア固有の表示詳細。",
+            "projectRuntimeDescription": "このフロアを Windows と WSL のどちらで実行するかを選択します。",
+            "githubAccountDescription": "このフロアの GitHub API 呼び出し用のキーリング gh ログインをバインドします。",
+            "externalWorktreesDescription": "このフロアで Orca 外のワークツリーを表示するかどうかを上書きします。",
+            "0fe07b9e90": "フロアアイコン",
+            "7a89e2dc09": "フロアのランタイム",
+            "bbbe994528": "フロアの削除"
           }
         },
         "runtime": {
@@ -12481,13 +12481,13 @@
               "81444c4102": "ペアリングURL",
               "104f4d7dbd": "ペアリング",
               "defaultHostKeyword": "既定ホスト",
-              "newProjectsKeyword": "新規フロア",
               "activeServerKeyword": "アクティブサーバー",
-              "addShareDefault": "リモート Orca サーバーの追加、このコンピューターの共有、新しいフロアを開く場所の選択を行います。",
               "shareComputerKeyword": "このコンピューターを共有",
               "accessLinkKeyword": "アクセスリンク",
               "installKeyword": "サーバーをインストール",
-              "24cc0a2244": "リモート Orca サーバー"
+              "24cc0a2244": "リモート Orca サーバー",
+              "newProjectsKeyword": "新規フロア",
+              "addShareDefault": "リモート Orca サーバーの追加、このコンピューターの共有、新しいフロアを開く場所の選択を行います。"
             }
           }
         },
@@ -12937,8 +12937,6 @@
           "invalidBinding": "その GitHub アカウントバインディングは無効です。",
           "unavailable": "その GitHub アカウントはこのランタイムでは使用できません。",
           "saveFailed": "GitHub アカウントバインディングを保存できませんでした。",
-          "description": "このフロアの GitHub Issue および PR の呼び出しには、特定の gh ログインを使用してください。",
-          "longDescription": "Orca は、選択したキーリングのログインから有効期間の短いトークンを取得し、このフロアの各 gh 呼び出しに注入します。フロアビューはアクティブな gh ログインを使い続けます。",
           "selectLabel": "アカウント",
           "ambient": "デフォルト (アクティブな gh ログイン)",
           "unavailableOption": "{{user}} @ {{host}} (利用不可)",
@@ -12946,7 +12944,9 @@
           "capabilityUnknownHint": "このランタイムでの GitHub CLI アカウントバインディングのサポートを確認できませんでした。バインディングをクリアするか、再試行してください。",
           "notEnforced": "保存されましたが、このランタイム (混合バージョンのホスト) では適用されません。",
           "refreshAccounts": "GitHub アカウントを更新する",
-          "b3249d1abc": "GitHub アカウント"
+          "b3249d1abc": "GitHub アカウント",
+          "description": "このフロアの GitHub Issue および PR の呼び出しには、特定の gh ログインを使用してください。",
+          "longDescription": "Orca は、選択したキーリングのログインから有効期間の短いトークンを取得し、このフロアの各 gh 呼び出しに注入します。フロアビューはアクティブな gh ログインを使い続けます。"
         },
         "agent-status-hooks-copy": {
           "7707c15abb": "Agent 状態フック",
@@ -13117,13 +13117,13 @@
         "settingOwnership": {
           "clientDefault": "クライアントのデフォルト",
           "sourceControlAiDefaults": "レシピ、プロンプト、ホスト型レビューの既定値は、このクライアントで共有されます。モデルの選択と検出は、Agent が実行されるホストの範囲に限定されます。",
-          "projectOnThisHost": "このホスト上のフロア",
-          "repositorySourceControlAi": "これらの上書き設定はこのフロアのセットアップに適用され、変更するまではクライアントのソース管理 AI 既定値を継承します。",
           "agentLaunchDefaults": "既定のAgent、コマンドの上書き、CLI 引数、起動環境は選択したホストに保存されます。",
           "hostOverride": "ホストごとの上書き",
           "workspaceDirectory": "ホストが独自のワークツリーディレクトリを必要とするまでは、クライアントの既定値を継承します。",
           "providerHost": "プロバイダーのホスト",
           "providerAccounts": "認証情報とアカウント確認は、プロバイダー連携を管理するローカルクライアントまたは選択したリモートサーバーに属します。",
+          "projectOnThisHost": "このホスト上のフロア",
+          "repositorySourceControlAi": "これらの上書き設定はこのフロアのセットアップに適用され、変更するまではクライアントのソース管理 AI 既定値を継承します。",
           "hostCollectionProjectScopes": "ホストコレクション + フロアスコープ",
           "terminalQuickCommandHostCollections": "コマンドは選択した Orca ホストに保存され、グローバルまたはフロア設定にスコープ設定されます。このデバイスからのコマンドは、リモートワークスペースでも引き続き使用できます。"
         },
@@ -13155,21 +13155,29 @@
           "1b00dcc746": "フォークを最新に保つ"
         },
         "DefaultWindowsProjectRuntimeSetting": {
-          "defaultRuntime": "デフォルトのフロアランタイム",
           "windows": "Windows",
           "wsl": "WSL",
           "selectDistro": "ディストリビューションを選択",
+          "defaultRuntime": "デフォルトのフロアランタイム",
           "windowsDescription": "フロアは、フロアでオーバーライドしない限りWindowsを継承します。",
           "wslUnavailable": "WSL は利用できません。WSL を継承するフロアは修復が必要です。",
           "distroRequired": "フロアが WSL を継承できるようにするには、先に WSL ディストリビューションを選択してください。",
           "wslDescription": "フロアは、フロアでオーバーライドしない限り WSL 経由で{{value0}}を継承します。"
         },
         "ProjectWindowsRuntimeSetting": {
-          "projectRuntime": "フロアランタイム",
           "defaultRuntime": "デフォルト ({{value0}})",
           "windows": "Windows",
           "wsl": "WSL",
           "selectDistro": "ディストリビューションを選択",
+          "liveTerminalSingular": "{{count}} 個の実行中ターミナル",
+          "liveTerminalPlural": "{{count}} 個の実行中ターミナル",
+          "activeTaskSingular": "{{count}} 件のアクティブなタスク",
+          "activeTaskPlural": "{{count}} 件のアクティブなタスク",
+          "runtimeSessionJoin": "{{value0}}と{{value1}}",
+          "runtimeSessionWarning": "{{value0}}は現在のランタイムで実行を続けます。続行する前にタスクの完了を待つか、ターミナルを再起動してください。",
+          "cancel": "キャンセル",
+          "applyRuntimeChange": "ランタイムの変更を適用",
+          "projectRuntime": "フロアランタイム",
           "runtimeChangeHelp": "ランタイムの変更は、このフロアの新規ターミナル、Agent チェック、スキル検索に適用されます。既存のターミナルは現在のランタイムを維持します。",
           "wslUnavailable": "WSL は利用できません。このフロアをWindowsに切り替えるか、WSL を修復してください。",
           "distroMissing": "{{value0}}は WSL にインストールされていません。インストールされたディストリビューションを選択するか、このフロアをWindowsに切り替えてください。",
@@ -13178,15 +13186,7 @@
           "projectWsl": "このフロアは WSL 経由で{{value0}}で実行されます。",
           "inheritedWindows": "フロアオーバーライドなし。一般設定でWindowsを選択しています。",
           "projectWindows": "このフロアはWindowsで実行されます。",
-          "liveTerminalSingular": "{{count}} 個の実行中ターミナル",
-          "liveTerminalPlural": "{{count}} 個の実行中ターミナル",
-          "activeTaskSingular": "{{count}} 件のアクティブなタスク",
-          "activeTaskPlural": "{{count}} 件のアクティブなタスク",
-          "runtimeSessionJoin": "{{value0}}と{{value1}}",
-          "runtimeSessionWarning": "{{value0}}は現在のランタイムで実行を続けます。続行する前にタスクの完了を待つか、ターミナルを再起動してください。",
           "pendingRuntimeChange": "ランタイムの変更保留中。新規フロア作業は、適用後に選択されたランタイムを使用します。",
-          "cancel": "キャンセル",
-          "applyRuntimeChange": "ランタイムの変更を適用",
           "distroMissingUnnamed": "このフロアの WSL ディストリビューションはインストールされていません。インストールされたディストリビューションを選択するか、このフロアをWindowsに切り替えてください。",
           "followsGlobalDefault": "このフロアは [設定] > [フロアランタイム] の既定値に従います。"
         },
@@ -13237,8 +13237,8 @@
           "wsl": "WSL",
           "loadingWsl": "WSL の読み込み中",
           "selectDistro": "ディストリビューションを選択",
-          "windowsDescription": "ランタイムをオーバーライドしないフロアの Agent を Windows 上で検出して起動します。",
           "wslUnavailable": "このマシンでは WSL を利用できません。",
+          "windowsDescription": "ランタイムをオーバーライドしないフロアの Agent を Windows 上で検出して起動します。",
           "distroRequired": "フロアが WSL を継承できるようにするには、先に WSL ディストリビューションを選択してください。",
           "wslDescription": "ランタイムをオーバーライドしないフロアの WSL 経由で {{value0}} 内の Agent を検出して起動します。"
         },
@@ -13582,10 +13582,10 @@
             "workspaceWrite": "ワークスペースとファイルを開き、組み込みコマンドを実行",
             "agentLaunch": "SSH を含む、ワークスペースで Agent を起動",
             "appearanceWrite": "デスクトップアプリケーション、エディター、ターミナルの配色を公開および選択する",
+            "historyRead": "このコンピュータ上の過去の Agent セッションの一覧を、Orca が対応するコーディング Agent の履歴ファイルから読み取る。Windows で実行中の WSL ディストリビューションも含みます（SSH やほかのマシン、Antigravity IDE の会話、サブ Agent のトランスクリプトは対象外）。読み取る内容は、各セッションのタイトル（多くは最初のメッセージの冒頭）、Agent、ワークスペース、ブランチ、時刻、メッセージ数とトークン数で、会話そのものは読み取りません",
             "workspaceCreate": "フロア（ローカルおよび SSH）にワークスペース（新規 Git ブランチとワークツリー）を作成する。フロアのセットアップスクリプトは、その設定どおりに実行されます",
             "automationRead": "オートメーションの名前、プロンプト、Agent、フロア、ワークスペース、スケジュールを読み取る",
-            "automationWrite": "スケジュールに従ってフロアで Agent を起動するオートメーションを作成、変更、削除する（オートメーションはプラグインが実行されていない間も動作します。プラグインが作成していないオートメーションを変更または削除する場合や、追加の Agent 設定があるオートメーションの実行内容を変更する場合は、Orca が事前に確認します）",
-            "historyRead": "このコンピュータ上の過去の Agent セッションの一覧を、Orca が対応するコーディング Agent の履歴ファイルから読み取る。Windows で実行中の WSL ディストリビューションも含みます（SSH やほかのマシン、Antigravity IDE の会話、サブ Agent のトランスクリプトは対象外）。読み取る内容は、各セッションのタイトル（多くは最初のメッセージの冒頭）、Agent、ワークスペース、ブランチ、時刻、メッセージ数とトークン数で、会話そのものは読み取りません"
+            "automationWrite": "スケジュールに従ってフロアで Agent を起動するオートメーションを作成、変更、削除する（オートメーションはプラグインが実行されていない間も動作します。プラグインが作成していないオートメーションを変更または削除する場合や、追加の Agent 設定があるオートメーションの実行内容を変更する場合は、Orca が事前に確認します）"
           },
           "decisionFailed": "権限の選択を保存できませんでした。再試行してください。",
           "fullAccessWarning": "フルアクセス：通常のプログラムとして実行され、ファイルの読み取り、保存済みのログイン情報や SSH キーの使用、ネットワークの使用、他のプログラムの実行、ターミナルや Agent を含む Orca の操作ができます。",
@@ -14065,7 +14065,6 @@
           "howItWorksTitle": "自動化の仕組み",
           "howItWorksDescription": "Agent の作業を一度スケジュールすると、Orca が各実行を作成し、その結果をまとめて保持します。",
           "defineStepTitle": "作品の説明",
-          "defineStepDescription": "フロア、Agent、プロンプト、スケジュールを選択します。",
           "runStepTitle": "Orca が各ランを開始します",
           "runStepDescription": "選択した Agent は、スケジュールの期限が来ると新しいワークスペースを取得します。",
           "reviewStepTitle": "結果を確認する",
@@ -14078,7 +14077,8 @@
           "keywordAgent": "Agent",
           "keywordRuns": "実行",
           "d92f253d2d": "オートメーションボタンを表示",
-          "9cb6e73d53": "オープンオートメーション"
+          "9cb6e73d53": "オープンオートメーション",
+          "defineStepDescription": "フロア、Agent、プロンプト、スケジュールを選択します。"
         },
         "shareSkills": {
           "description": "非公開リンクを使用してスキルを共有してください。持っている人なら誰でもインストールできます。",
@@ -14379,11 +14379,11 @@
           "blocker": {
             "notFound": "SSH ホストが存在しません。",
             "owned": "この SSH ホストではすでに Orca が動作しています。",
-            "catalog": "このホスト上のフロアはまだ移動できません。",
             "terminals": "このホスト上のターミナルがまだ実行中です（{{count}}）。先に閉じてください。",
             "portForwards": "保存済みのポート転送は SSH ホストに残ります。",
             "dependents": "まだ移動できない状態: {{kinds}}。",
-            "unverifiable": "Orca は保存済みの {{sources}} を読み取れなかったため、何が移動するかを判別できません。"
+            "unverifiable": "Orca は保存済みの {{sources}} を読み取れなかったため、何が移動するかを判別できません。",
+            "catalog": "このホスト上のフロアはまだ移動できません。"
           },
           "kind": {
             "portForward": "ポート転送",
@@ -14409,20 +14409,19 @@
             "stopIncomplete": "未完了: Orca は現在のサーバーが終了したことを確認できなかったため、更新を開始しませんでした。もう一度試す前に、ホストの ~/.orca-remote 内にあるサーバーのインストールフォルダーで orcad.log を確認してください。",
             "rollbackStopIncomplete": "未完了: Orca は現在のサーバーが終了したことを確認できなかったため、ロールバックしませんでした。もう一度試す前に、ホストの ~/.orca-remote 内にあるサーバーのインストールフォルダーで orcad.log を確認してください。",
             "failed": "Orca はサーバー上でこれを完了できませんでした。もう一度お試しください。",
-            "wslMoveRunning": "未完了: このサーバーへフロアを移動中です。移動が完了すると Orca が更新します。",
             "recoveryRequired": "未完了: 中断された更新または停止によって、このホストはロックされています。Orca に「回復」または「停止をキャンセル」が表示されている場合はそれを使ってから、もう一度お試しください。",
             "snapshotSpace": "未完了: このホストには、Orca が更新前に作成するコピーを保存する空き容量がありません。ホストの空き容量を増やしてから、もう一度お試しください。",
             "policyRefused": "未完了: Orca はこのホストでこのビルドを有効化しません。ホストを確認してからもう一度更新するか、より新しい Orca が最後に実行していた場合は先に Orca を更新してください。",
             "hostNewer": "未完了: このホストのサーバーを最後に実行したのは、より新しい Orca です。Orca を更新してから、もう一度お試しください。",
             "preflightFailed": "未完了: 新しい Orca サーバーがこのホストで起動チェックに失敗したため、Orca はホストを元の状態のままにしました。",
-            "defaultServerRowMenu": "実行されませんでした: このサーバーは新しいフロアの既定のホストです。停止する前に、サーバーの ⋯ メニューから既定のホストを変更してください。",
             "chatsRunning": "未完了：このホストでチャットが実行中です。完了してから更新してください。",
-            "chatsUncounted": "未完了：このホストのサーバーではチャットが実行中かどうか判定できず、更新するとチャットが終了します。ホストが待機状態のときに更新してください。"
+            "chatsUncounted": "未完了：このホストのサーバーではチャットが実行中かどうか判定できず、更新するとチャットが終了します。ホストが待機状態のときに更新してください。",
+            "wslMoveRunning": "未完了: このサーバーへフロアを移動中です。移動が完了すると Orca が更新します。",
+            "defaultServerRowMenu": "実行されませんでした: このサーバーは新しいフロアの既定のホストです。停止する前に、サーバーの ⋯ メニューから既定のホストを変更してください。"
           },
           "reassurance": "各ホスト上で動作し、あなた自身の SSH 接続を通じて利用します。コードやファイルは今の場所から動きません。ホストに移るのは、Orca のフロア、タブ、ターミナルの一覧だけです。"
         },
         "sshHostServer": {
-          "sourceChanged": "このコンピューターには、このホストの Orca サーバーにまだないフロアまたはフォルダーがあります。多くは古いバージョンの Orca で追加されたものです。再接続するには、それらをこのホストの Orca サーバーに移動するか、サーバーのバージョンを維持してください。",
           "deploying": "{{host}} に Orca をセットアップ中…",
           "converting": "{{host}} 上の Orca に移行中…",
           "connecting": "{{host}} 上の Orca に接続中…",
@@ -14449,8 +14448,6 @@
           "setupFreeHostSpace": "このホストには、Orca がサーバーの起動中にサーバーデータのバックアップを保持するのに十分な空きディスク容量がありません。ホストの空き容量を確保してから、もう一度接続してください。",
           "setupStopUnmanagedRuntime": "このアプリが起動していない Orca サーバーが、まだこのホストの Orca データを使用しているようです。ホスト上でそのサーバーを停止してから、もう一度接続してください。そのプロセス名は [設定] > [SSH ホスト] にあるこのホストの [詳細] で確認できます。",
           "setupSeeDetails": "Orca はこのホストでサーバーを起動できませんでした。原因は [設定] > [SSH ホスト] にあるこのホストの [詳細] で確認できます。",
-          "moveHeld": "サーバー側のコピーを確認できなかったため、Orca はこのホストのフロアをホスト上の Orca サーバーへ移動する処理を一時停止しました。データは失われていません。移動が完了するまで、ホストはフロアを保持したままロックされます。再接続すると再開します。サーバーが復帰できない場合は、設定 > SSH ホスト上の Orca で停止するか登録を解除してください。",
-          "olderTerminalsBridged": "このホストにはまだ Orca がセットアップされていません。以前のバージョンの Orca で開始されたターミナルがこのホストのフロアでまだ実行中です。ターミナルはここで引き続き使えます。閉じるかホスト上で終了してから再接続してください。",
           "olderTerminalsUncounted": "以前のバージョンの Orca で開始されたターミナルがこのホストでまだ実行中で、自動では終了しません。そのバージョンの Orca で閉じるか、ホスト上で終了してから再接続してください。",
           "olderTerminalsUnverifiable": "以前のバージョンの Orca で開始されたターミナルが終了したことを確認できませんでした。再接続してもう一度お試しください。",
           "olderTerminals_one": "以前のバージョンの Orca で開始された {{count}} 個のターミナルがこのホストでまだ実行中で、自動では終了しません。そのバージョンの Orca で閉じるか、ホスト上で終了してから再接続してください。",
@@ -14461,11 +14458,9 @@
           "nodeDownloadBlocked": "Orca のサーバーに必要な Node.js を、このコンピュータとこのホストのどちらもダウンロードできませんでした。Node.js のミラーを使うか、両方のマシンのネットワークを確認してください。",
           "nodeDownloadBlockedNoMirror": "Orca のサーバーに必要な Node.js を、このコンピュータとこのホストのどちらもダウンロードできませんでした。両方のマシンのネットワークまたはプロキシを確認してから、もう一度接続してください。",
           "nodeDownloadBlockedMirrorTried": "このコンピュータとこのホストのどちらも、Node.js のダウンロードミラーを含めて Node.js をダウンロードできませんでした。ミラーの設定を確認してから、もう一度接続してください。",
-          "reassurance": "{{host}} 上で動作し、あなた自身の SSH 接続を通じて利用します。コードやファイルは今の場所から動きません。{{host}} に移るのは、Orca のフロア、タブ、ターミナルの一覧だけです。",
           "launchSessionEnded": "このホストの Orca サーバーを起動した SSH セッションが終了したため、この Mac のターミナルがローカルネットワークにアクセスできなくなっている可能性があります。Orca サーバーを再起動すると復元されます。",
           "behindRolledBack": "このアプリより古い Orca サーバーを実行しています。前回の更新はロールバックされました。[サーバーを更新] で再試行してください。",
           "behindNoTemplate": "このアプリでは更新できない Orca サーバーを実行しています。このビルドにはこのホスト用のサーバーが含まれていません。",
-          "behindMigrating": "Orca サーバーを実行しています。フロアの移動が完了した後に更新されます。",
           "behindCheckFailed": "Orca サーバーを実行しています。Orca はこのアプリより古いかどうかを確認できませんでした。",
           "refusedBlockedReason": "このホストにはまだ Orca がセットアップされていません。{{reason}}",
           "refusedLeaveBehind": "このホストの保存済み項目の一部は Orca サーバーに移動できません: {{items}}。「それでも移行」を選ぶとホストに接続し、これらはこのコンピューターに残ります。",
@@ -14477,22 +14472,27 @@
           "windowsBuildUnsupported": "このホストは Windows 10 および Windows Server 2016 より古いバージョンの Windows を実行しているため、Orca のサーバーを実行できません。より新しいバージョンの Windows のホスト、または Linux か macOS のホストを使用してください。",
           "windowsNoExtractor": "この Windows ホストには tar.exe も PowerShell の Expand-Archive もないため、Orca はサーバーを展開できません。ホストに Windows PowerShell 5.1 をインストールしてから、もう一度接続してください。",
           "linkedProjects": "このホストの Orca サーバーには {{paths}} が既にあったため、このデスクトップはサーバーのコピーを使用します。このデスクトップのタブと {{count}} 件のオートメーションは移動されず、ここで作成したワークツリーは外部ワークツリーとして表示されます。",
-          "olderTerminals": "以前のバージョンの Orca で開始された {{count}} 個のターミナルがこのホストでまだ実行中で、自動では終了しません。そのバージョンの Orca で閉じるか、ホスト上で終了してから再接続してください。"
+          "olderTerminals": "以前のバージョンの Orca で開始された {{count}} 個のターミナルがこのホストでまだ実行中で、自動では終了しません。そのバージョンの Orca で閉じるか、ホスト上で終了してから再接続してください。",
+          "sourceChanged": "このコンピューターには、このホストの Orca サーバーにまだないフロアまたはフォルダーがあります。多くは古いバージョンの Orca で追加されたものです。再接続するには、それらをこのホストの Orca サーバーに移動するか、サーバーのバージョンを維持してください。",
+          "moveHeld": "サーバー側のコピーを確認できなかったため、Orca はこのホストのフロアをホスト上の Orca サーバーへ移動する処理を一時停止しました。データは失われていません。移動が完了するまで、ホストはフロアを保持したままロックされます。再接続すると再開します。サーバーが復帰できない場合は、設定 > SSH ホスト上の Orca で停止するか登録を解除してください。",
+          "olderTerminalsBridged": "このホストにはまだ Orca がセットアップされていません。以前のバージョンの Orca で開始されたターミナルがこのホストのフロアでまだ実行中です。ターミナルはここで引き続き使えます。閉じるかホスト上で終了してから再接続してください。",
+          "behindMigrating": "Orca サーバーを実行しています。フロアの移動が完了した後に更新されます。",
+          "reassurance": "{{host}} 上で動作し、あなた自身の SSH 接続を通じて利用します。コードやファイルは今の場所から動きません。{{host}} に移るのは、Orca のフロア、タブ、ターミナルの一覧だけです。"
         },
         "deltaMove": {
-          "action": "新規フロアを移動…",
-          "title": "新規フロアを移動",
-          "description": "このホストのフロアがホスト上の Orca サーバーに移動したあとに、古いバージョンの Orca がこのホストを変更しました。これは作成されたものをサーバーに追加するもので、サーバーにすでにあるものをマージして上書きすることはありません。",
           "added": "サーバーに追加されました",
           "nothingNew": "新規に追加するものはありません。",
           "notReflected": "古いバージョンで変更または削除されました。サーバーは自身のコピーを保持します",
           "cancel": "キャンセル",
-          "confirm": "新しいフロアを移動",
           "kind": {
             "repository": "リポジトリ {{name}}",
             "folder": "フォルダー {{name}}",
             "group": "フロアグループ {{name}}"
-          }
+          },
+          "action": "新規フロアを移動…",
+          "title": "新規フロアを移動",
+          "description": "このホストのフロアがホスト上の Orca サーバーに移動したあとに、古いバージョンの Orca がこのホストを変更しました。これは作成されたものをサーバーに追加するもので、サーバーにすでにあるものをマージして上書きすることはありません。",
+          "confirm": "新しいフロアを移動"
         },
         "keepServer": {
           "action": "サーバーのバージョンを保持…",
@@ -14542,7 +14542,6 @@
           "connect": "接続",
           "forceUpdate": "強制更新",
           "chip": "WSL",
-          "notStartedAsWslHost": "このサーバーは SSH ホストによって起動されたため、フロアをここへ移動できません。解決するには WSL ホストとして再起動してください。",
           "restartAsWslHost": {
             "button": "WSL ホストとして再起動",
             "title": "WSL ホストとして再起動しますか？",
@@ -14558,6 +14557,7 @@
           "connectOnLaunch": "起動時に接続",
           "connectOnLaunchHelp": "有効にすると、ディストリビューションがすでに起動している場合、起動時にこのホストへ接続します。停止中のディストリビューションを自動で起動することはありません。",
           "connectOnLaunchSaveFailed": "「起動時に接続」を保存できませんでした。",
+          "notStartedAsWslHost": "このサーバーは SSH ホストによって起動されたため、フロアをここへ移動できません。解決するには WSL ホストとして再起動してください。",
           "settingDescription": "追加した各 WSL 2 ディストリビューション内で Orca サーバーを実行し、Git、ファイル、ターミナルを Linux でネイティブに動作させます。オフにするとホストの追加やフロアの移動ができなくなりますが、保存済みのホストは引き続きフロアを提供します。"
         },
         "RuntimeRepairDialog": {
@@ -14675,7 +14675,6 @@
           "copyFailed": "エラーをコピーできませんでした。",
           "copyError": "エラーをコピー",
           "updateMenu": "更新…",
-          "makeDefault": "新しいフロアをここで開く",
           "sshAccessLinked": "SSH 経路…",
           "sshAccess": "SSH 経由で接続…",
           "remove": "削除…",
@@ -14730,16 +14729,17 @@
           "overYourSsh": "あなたの SSH 接続経由",
           "installViaSsh": "SSH経由でインストール",
           "newerThanApp": "このアプリ（v{{version}}）よりもバージョンが上です",
-          "defaultHostFallback": "新しいフロアの場所: {{name}}",
           "useThisComputer": "このコンピューターを使う",
           "notShared": "未共有",
           "add": "追加",
           "noServers": "サーバーなし",
-          "makeLocalDefault": "新しいフロアをこのコンピューターで開く",
           "updateArrow": "→ {{version}}",
           "sharedLinks_other": "共有中 · リンク{{count}}件",
           "updatesCount_one": "{{count}} 件のアップデート",
-          "sharedLinks_one": "共有中 · {{count}} 件のリンク"
+          "sharedLinks_one": "共有中 · {{count}} 件のリンク",
+          "makeDefault": "新しいフロアをここで開く",
+          "defaultHostFallback": "新しいフロアの場所: {{name}}",
+          "makeLocalDefault": "新しいフロアをこのコンピューターで開く"
         },
         "networkAddress": {
           "tailscale": "Tailscale · {{address}}",
@@ -15250,13 +15250,13 @@
           "checkoutCount_other": "{{count}} 件のチェックアウト",
           "removeButton": "削除…",
           "dialogTitle": "{{name}} を削除しますか？",
-          "terminalWarning_other": "このフロアで開いている {{count}} 個のターミナルが閉じられます。",
           "cancel": "キャンセル",
           "confirm": "削除",
           "unknownHost": "不明なホスト",
           "hostCount_one": "{{count}} 台のホスト",
           "checkoutCount_one": "{{count}} 件のチェックアウト",
-          "terminalWarning_one": "このフロア内で開いている {{count}} 個のターミナルが閉じられます。"
+          "terminalWarning_one": "このフロア内で開いている {{count}} 個のターミナルが閉じられます。",
+          "terminalWarning_other": "このフロアで開いている {{count}} 個のターミナルが閉じられます。"
         },
         "PluginAuthor": {
           "publisher": "公開元",
@@ -15398,7 +15398,6 @@
             "c2112579f6": "ダウンロード",
             "7ac885bd2f": "フォルダーをダウンロード",
             "dd112c81d2": "Orca ブラウザで開く",
-            "1bb9be455c": "フロアとして追加…",
             "0fec99bfd7": "重複",
             "f61af83316": "新規フォルダー",
             "37c875d827": "新規ファイル",
@@ -15418,7 +15417,8 @@
             "clipboardStagingUnavailable": "Orca の一時ストレージが利用できないため、ファイルをコピーできませんでした",
             "revealInFinder": "ファインダーで表示",
             "openContainingFolder": "含まれているフォルダーを開く",
-            "revealInFileExplorer": "ファイルエクスプローラーで表示"
+            "revealInFileExplorer": "ファイルエクスプローラーで表示",
+            "1bb9be455c": "フロアとして追加…"
           },
           "FileExplorerToolbar": {
             "d238264654": "Git で無視されたファイルを表示",
@@ -16602,11 +16602,11 @@
             "resetView": "表示をリセット",
             "hideEmptySessions": "空のセッションを非表示",
             "workspaceScope": "ワークスペース",
+            "hostScopeAriaLabel": "セッション履歴のホスト: {{value0}}",
+            "host": "ホスト",
             "projectScope": "フロア",
             "currentProjectLower": "現在のフロア",
-            "project": "フロア",
-            "hostScopeAriaLabel": "セッション履歴のホスト: {{value0}}",
-            "host": "ホスト"
+            "project": "フロア"
           },
           "AiVaultSessionDetails": {
             "resumeInWorktree": "ワークツリーで再開",
@@ -16917,9 +16917,9 @@
           "repositories_one": "{{count}} 個のリポジトリ"
         },
         "RepoCombobox": {
+          "3639fd9da2": "SSH",
           "b3e15f4525": "フロアを追加",
           "b4a235e886": "フロアの追加",
-          "3639fd9da2": "SSH",
           "e7ed739236": "検索に一致するフロア/フォルダーはありません。",
           "a0c48f5f29": "フロア/フォルダーを検索…",
           "116812151a": "フロアを追加中…"
@@ -16991,11 +16991,11 @@
           "1eee1c7bd8": "PATH 上に Agent が検出されませんでした。後でインストールするものを選択するか、空のターミナルを使用して続行します。",
           "hideAgents": "Agent を非表示にする",
           "yoloModeLabel": "Yolo モード",
-          "yoloPermissionsDescription": "Agent は確認なしでコマンドを実行しファイルを編集します。一部はサンドボックスも回避します。信頼できるフロアでのみ使用してください。",
           "showMoreAgents_other": "Agent をさらに {{count}} 件表示 →",
           "agentNotOnPath": "<agent>{{agent}}</agent> はまだ PATH にありません。Orca がデフォルトに設定します。インストールはいつでも可能です。",
           "showMoreAgents": "{{value0}} 件の Agent をさらに表示 →",
-          "showMoreAgents_one": "さらに {{count}} 個の Agent を表示 →"
+          "showMoreAgents_one": "さらに {{count}} 個の Agent を表示 →",
+          "yoloPermissionsDescription": "Agent は確認なしでコマンドを実行しファイルを編集します。一部はサンドボックスも回避します。信頼できるフロアでのみ使用してください。"
         },
         "IntegrationsStep": {
           "277f30eb34": "Linear、GitLab、Bitbucket、Azure DevOps、Gitea、Jira は [設定] > [連携] にあります。",
@@ -17138,9 +17138,7 @@
       "new": {
         "workspace": {
           "SmartWorkspaceNameField": {
-            "e57c53727c": "フロアを追加…",
             "6859e2896c": "キャンセル",
-            "4bd98f1091": "フロアを切り替えますか?",
             "0c9e668e3a": "クリア",
             "7199ff19c7": "選択したソースをクリアする",
             "370a1faf67": "ブラウザで開く",
@@ -17155,7 +17153,6 @@
             "6fad211c66": "クローズ",
             "2319d87718": "マージ済み",
             "622864b52a": "オープン",
-            "fda67f0b61": "現在のフロア",
             "3e8bb1176a": "設定で Linear を接続して Issue を検索します。",
             "switchTaskSourceTitle": "タスクソースを切り替えますか？",
             "currentTaskSource": "現在のタスクソース",
@@ -17190,19 +17187,12 @@
             "keepRepo": "{{name}} を維持",
             "switchToRepo": "{{name}} に切り替え",
             "crossRepoDifferentTaskSource": "GitHub URL は、選択したタスクソースとは異なる {{repo}} を指しています。",
-            "crossRepoDifferentProject": "GitHub URL は、選択したフロアとは異なる {{repo}} を指しています。",
             "useAsWorkspaceName": "<name>「{{name}}」</name>をワークスペース名に使用",
-            "createNewBranchNamed": "新規ブランチ <name>{{name}}</name> を作成"
-          },
-          "ProjectCombobox": {
-            "empty": "検索条件に一致するフロアはありません。",
-            "addProject": "新規フロアを追加",
-            "label": "フロア",
-            "browse": "フロアを参照",
-            "listLabel": "フロア",
-            "noProjects": "まだフロアがありません。",
-            "projectDetail": "フロア",
-            "manageProjects": "フロアを管理"
+            "createNewBranchNamed": "新規ブランチ <name>{{name}}</name> を作成",
+            "e57c53727c": "フロアを追加…",
+            "4bd98f1091": "フロアを切り替えますか?",
+            "fda67f0b61": "現在のフロア",
+            "crossRepoDifferentProject": "GitHub URL は、選択したフロアとは異なる {{repo}} を指しています。"
           },
           "RunTargetCombobox": {
             "listLabel": "実行ターゲット",
@@ -17210,18 +17200,18 @@
             "browse": "実行ターゲットを参照"
           },
           "SetProjectLocationDialog": {
-            "title": "フロアの場所を設定する",
             "description": "{{project}} が {{host}} に住んでいる場所を選択してください。",
             "browseFolder": "フォルダーを参照",
             "browseFolderHelp": "このホスト上の既存のチェックアウトまたはフォルダーを使用します。",
             "cloneFromUrl": "URL からクローン",
             "cloneFromUrlHelp": "このリポジトリのクローンを {{host}} に作成します。",
-            "saveLocation": "場所を設定する"
+            "saveLocation": "場所を設定する",
+            "title": "フロアの場所を設定する"
           },
           "projectCombobox": {
             "recentHeading": "最近",
-            "projectsHeading": "フロア",
-            "foldersHeading": "フォルダー"
+            "foldersHeading": "フォルダー",
+            "projectsHeading": "フロア"
           },
           "smart": {
             "workspace": {
@@ -17239,9 +17229,19 @@
           },
           "manageSettings": {
             "discardForHostsDescription": "ホスト設定を開くと、このフォームが閉じ、保存されていない変更は破棄されます。",
-            "discardForProjectsDescription": "フロア設定を開くと、このフォームが閉じ、保存されていない変更は破棄されます。",
             "discardTitle": "保存されていない変更を破棄しますか？",
-            "discardGenericDescription": "このフォームを離れると、未保存の変更が破棄されます。"
+            "discardGenericDescription": "このフォームを離れると、未保存の変更が破棄されます。",
+            "discardForProjectsDescription": "フロア設定を開くと、このフォームが閉じ、保存されていない変更は破棄されます。"
+          },
+          "ProjectCombobox": {
+            "empty": "検索条件に一致するフロアはありません。",
+            "addProject": "新規フロアを追加",
+            "label": "フロア",
+            "browse": "フロアを参照",
+            "listLabel": "フロア",
+            "noProjects": "まだフロアがありません。",
+            "projectDetail": "フロア",
+            "manageProjects": "フロアを管理"
           }
         }
       },
@@ -17612,7 +17612,6 @@
             "13294d3405": "完了"
           },
           "FeatureWallSetupWorkflowActions": {
-            "486c2f4d8d": "まず git フロアを追加してから、そのリポジトリのセットアップスクリプトを構成します。",
             "00078a6134": "設定で表示",
             "14327073cc": "保存",
             "88469e926b": "セットアップスクリプト",
@@ -17620,6 +17619,7 @@
             "a7463915b6": "セットアップスクリプトの保存に失敗しました",
             "6299297dac": "セットアップスクリプトが保存されました",
             "f0bbf7da77": "試してみる",
+            "486c2f4d8d": "まず git フロアを追加してから、そのリポジトリのセットアップスクリプトを構成します。",
             "522cce9e33": "フロアを追加",
             "addProjectFirst": "まず、作業したいフロアを追加してください。"
           },
@@ -17743,7 +17743,6 @@
                 "checklist": {
                   "localized": {
                     "copy": {
-                      "62bac8f43c": "2 つの異なるワークツリーで同時に作業できます。同じフロア内でもそれぞれ分離されているので、2 つの機能を並列で進めるのに最適です。",
                       "908898c3ee": "Orca のブラウザを使用",
                       "43781563c3": "Orca から離れずに Web アプリを閲覧できます。任意の要素を選び、ソースとスタイルをそのままワンクリックで Agent に送れます。",
                       "29aa2c2077": "通知を有効化",
@@ -17758,7 +17757,8 @@
                       "42525ba8a4": "主要なリポジトリを Orca に取り込んでおくと、フォルダーを探し回らずに Agent の作業を始められます。",
                       "workOnTwoTasks": "2つのタスクを同時に進める",
                       "agentSkillsName": "Agent に Orca スキルを追加",
-                      "agentSkillsDescription": "Agent が Orca のブラウザを操作し、コンピューターを制御し、複数ステップの作業を調整するためのスキルをインストールします。"
+                      "agentSkillsDescription": "Agent が Orca のブラウザを操作し、コンピューターを制御し、複数ステップの作業を調整するためのスキルをインストールします。",
+                      "62bac8f43c": "2 つの異なるワークツリーで同時に作業できます。同じフロア内でもそれぞれ分離されているので、2 つの機能を並列で進めるのに最適です。"
                     }
                   }
                 }
@@ -17862,9 +17862,9 @@
             "fa809e8ada": "macOS のプライバシーとセキュリティを開きました",
             "bfa3402305": "権限をリクエストできませんでした",
             "c566bca278": "フルディスクアクセス",
-            "0d6efe9cf4": "フロアやワークツリーが保護されたフォルダーにある場合、macOS で推奨されます。",
             "dac08ec03e": "開いています…",
-            "6e3d62b816": "フルディスクアクセスを開く"
+            "6e3d62b816": "フルディスクアクセスを開く",
+            "0d6efe9cf4": "フロアやワークツリーが保護されたフォルダーにある場合、macOS で推奨されます。"
           },
           "FeatureWallTourSurface": {
             "reopenHint": "ヘルプ > Orca を探索 からいつでも再度開けます。",
@@ -19107,8 +19107,8 @@
                     },
                     "creation": {
                       "project": {
-                        "title": "フロアを選ぶ",
-                        "body": "Orca は各タスクをベースブランチから分岐した専用のワークツリーに分離します。"
+                        "body": "Orca は各タスクをベースブランチから分岐した専用のワークツリーに分離します。",
+                        "title": "フロアを選ぶ"
                       },
                       "name": {
                         "title": "名前を付けるか、既存の作業から始める",
@@ -19554,7 +19554,6 @@
           "graceHours_other": "{{count}} 時間",
           "usageUnavailable": "利用不可",
           "noRuns": "実行なし",
-          "projectDefault": "フロアのデフォルト",
           "reuseLiveSession": "実行中のセッションを再利用",
           "freshEachRun": "実行ごとに新規作成",
           "precheckEnabled": "有効、{{timeout}}",
@@ -19574,7 +19573,8 @@
           "runNowStarting": "開始中…",
           "graceMinutes_one": "{{count}} 分",
           "graceHours_one": "{{count}} 時間",
-          "usageDetail_one": "{{tokens}} トークン · {{count}} 回中 {{known}} 回の実行を報告"
+          "usageDetail_one": "{{tokens}} トークン · {{count}} 回中 {{known}} 回の実行を報告",
+          "projectDefault": "フロアのデフォルト"
         },
         "AutomationEditorDialog": {
           "fb1896a5e7": "キャンセル",
@@ -19584,8 +19584,6 @@
           "6f9610e667": "ワークツリーは選択したワークスペースで実行されます。新規実行では、選択したブランチから毎回新規ワークスペースが作成されます。",
           "2c3fd9bfa1": "ワークスペースモードのヘルプ",
           "b28b140eaf": "ワークスペース",
-          "0d17f4ca8f": "フロアの選択",
-          "02d351877e": "フロア",
           "a4ac8fcc62": "/goal",
           "827b25a81e": "スキル、ファイルパス、および次のような組み込みコマンドに対応しています:",
           "6d778190b7": "依存関係の監査を毎週実行し、リスクのある変更を要約します。",
@@ -19594,7 +19592,9 @@
           "e46c1aa9ad": "作成",
           "a9d9dccf77": "保存",
           "777548c2d6": "変更を保存",
-          "e8c2a14f70": "保存すると、一時停止するまで自動的に実行されます。"
+          "e8c2a14f70": "保存すると、一時停止するまで自動的に実行されます。",
+          "0d17f4ca8f": "フロアの選択",
+          "02d351877e": "フロア"
         },
         "AutomationEditorDialogHeader": {
           "31f9253920": "テンプレートを使用する",
@@ -19663,7 +19663,6 @@
           "15e0bfb13b": "削除",
           "f4612e3f78": "編集",
           "2faecab10b": "今すぐ実行",
-          "13118faadf": "不明なフロア",
           "73f630b49d": "キャンセル",
           "1e2e41392f": "今後表示しない",
           "19a6e30eae": "自動更新",
@@ -19703,7 +19702,6 @@
           "fullOutputUnavailable": "完全な出力を読み込めませんでした。",
           "retryFullOutput": "再試行",
           "tableName": "名前",
-          "tableProject": "フロア",
           "tableHost": "ホスト",
           "tableStatus": "ステータス",
           "tableActions": "操作",
@@ -19715,15 +19713,17 @@
           "deleteAutomationDescription": "<name/> とその実行履歴を削除します。過去の実行で作成されたワークスペースは削除されません。",
           "deleteExternalAutomationDescription": "<host/> 上の <provider/> から <name/> を削除します。",
           "runUsageSummaryTokens_other": "推定 {{cost}} · {{tokens}} トークン",
-          "runUsageSummaryTokens_one": "推定 {{cost}} · {{tokens}} トークン"
+          "runUsageSummaryTokens_one": "推定 {{cost}} · {{tokens}} トークン",
+          "13118faadf": "不明なフロア",
+          "tableProject": "フロア"
         },
         "CreateFromPicker": {
           "f061f49e3f": "リポジトリブランチを検索…",
           "dd3841b442": "からの分岐",
-          "ef6d762538": "フロアのデフォルト",
           "e53d306056": "{{value0}} (デフォルト)",
           "79512f22a7": "ブランチが見つかりませんでした。",
-          "9ce96621f4": "ブランチを検索中…"
+          "9ce96621f4": "ブランチを検索中…",
+          "ef6d762538": "フロアのデフォルト"
         },
         "ExternalAutomationManagers": {
           "e02f970595": "外部自動化マネージャーが見つかりません。",
@@ -19756,7 +19756,6 @@
             "8a0228bea3": "時間ごとのキューチェック",
             "3b7281c75f": "最近の作業をスキャンし、正確性、UX、テストカバレッジのリスクを指摘します。",
             "6023075b27": "毎日の変化のレビュー",
-            "513401db93": "現在のフロアの状態から毎週のリリースリスクの概要を作成します。",
             "39ed39280a": "リリースの準備完了",
             "a7fbd32ddb": "依存関係、失敗したテスト、および危険なオープン変更を平日ごとにチェックします。",
             "b84757677d": "平日のリポジトリ監査",
@@ -19779,7 +19778,8 @@
               "category": "メンテナンス",
               "name": "毎時保守点検",
               "prompt": "スタックした作業、古い生成ファイル、検証の失敗、および人間の対応が必要なものがないか確認してください。対応が必要な Issue のみを報告してください。"
-            }
+            },
+            "513401db93": "現在のフロアの状態から毎週のリリースリスクの概要を作成します。"
           },
           "schedule": {
             "label": {
@@ -19811,9 +19811,9 @@
           }
         },
         "AutomationProjectCombobox": {
+          "chooseHost": "オートメーションホストを選択",
           "search": "フロア/フォルダーを検索…",
           "empty": "検索に一致するフロア/フォルダーはありません。",
-          "chooseHost": "オートメーションホストを選択",
           "adding": "フロアを追加中…",
           "addProject": "フロアを追加"
         },
@@ -19855,13 +19855,13 @@
           "unselected": "この自動化を保存してスケジュールするホストを選択します。",
           "orphan": "ホストのない自動化は新しい自動化を保持できません。この自動化を作成するホストを選択してください。",
           "unavailable": "そのホストはまだ新しい自動化を保持できません。これを作成する別のホストを選択してください。",
-          "projectUnavailable": "保存する前に、このホスト上で利用可能なフロアを選択してください。",
           "stale": "このフォームを開いている間に {host} が変更されました。保存する前にもう一度選択してください。",
+          "updateRequired": "{hosts} の Orca サーバーを更新すると、そこに自動化を保存できます。",
+          "move": "保存すると、この自動化は {host} に作成され、元の自動化と実行履歴は削除されます。",
+          "projectUnavailable": "保存する前に、このホスト上で利用可能なフロアを選択してください。",
           "projectStale": "このフォームを開いている間に {host} が変更されました。保存する前にフロアをもう一度選択してください。",
           "projectMismatch": "そのフロアは {host} にありません。そのホスト上のフロア、または別のホストを選択してください。",
-          "noProjects": "{host} にはフロアが設定されていません。そこに追加するか、別のホストを選択してください。",
-          "updateRequired": "{hosts} の Orca サーバーを更新すると、そこに自動化を保存できます。",
-          "move": "保存すると、この自動化は {host} に作成され、元の自動化と実行履歴は削除されます。"
+          "noProjects": "{host} にはフロアが設定されていません。そこに追加するか、別のホストを選択してください。"
         },
         "AutomationEditorPromptSection": {
           "a7c3e91b04": "名前の編集"
@@ -20046,9 +20046,6 @@
           "partialFailureOfHosts_other": "{{count}} 台中 {{failed}} 台のホストを読み込めませんでした",
           "partialFailureOfHosts_one": "{{count}} 台中 {{failed}} 台のホストを読み込めませんでした"
         },
-        "automationTargetAvailability": {
-          "hostMismatch": "保存された実行ホストが、このフロアの設定と一致しなくなりました。"
-        },
         "launchSettings": {
           "needsFreshSession": "起動設定を使うには、実行ごとに新しいセッションが必要です。"
         },
@@ -20089,6 +20086,9 @@
           "attention": "対応が必要",
           "active": "アクティブ",
           "paused": "一時停止中"
+        },
+        "automationTargetAvailability": {
+          "hostMismatch": "保存された実行ホストが、このフロアの設定と一致しなくなりました。"
         }
       },
       "agent": {
@@ -20121,7 +20121,6 @@
           "d1a88df9a8": "未読のスレッドのみを表示",
           "f6396e1f85": "Agent",
           "b29191b3e0": "ワークツリー",
-          "8c3b621ddf": "フロア",
           "4a3986b200": "状態",
           "770d458144": "グループ化",
           "groupAgentActivityBy": "Agent アクティビティのグループ化",
@@ -20130,7 +20129,6 @@
           "showSearch": "検索を表示",
           "markThreadRead": "スレッドを既読としてマーク",
           "59b131fbd9": "スレッドを未読としてマークする",
-          "5651b216c6": "不明なフロア",
           "22b22034bc": "スタンドアロンターミナルはアクティビティでは使用できません。",
           "afdc2139a8": "Agent ターミナルが閉じられました。続行するには、このワークスペースで新規ターミナルを開いてください。",
           "clearCompleted": "完了済みをクリア",
@@ -20157,14 +20155,16 @@
           "threadListOptionsActiveFilters_other": "スレッドリストのオプション（{{count}} 個のフィルターが有効）",
           "activityOptionsFilterCount_other": "アクティビティのオプション（{{count}} 個のフィルター）",
           "threadListOptionsActiveFilters_one": "スレッド一覧のオプション（{{count}} 件のフィルターが有効）",
-          "activityOptionsFilterCount_one": "アクティビティのオプション（{{count}} 件のフィルター）"
+          "activityOptionsFilterCount_one": "アクティビティのオプション（{{count}} 件のフィルター）",
+          "8c3b621ddf": "フロア",
+          "5651b216c6": "不明なフロア"
         },
         "ActivityScopeFilterControls": {
-          "resetScope": "すべてのホストとフロアを表示",
           "hideAutomationCreated": "自動化で作成されたワークスペースを非表示",
           "hideCliCreated": "CLI が作成したものを非表示",
           "hideOtherClientsAria": "共有リモートサーバー上の他の Orca クライアントで作成されたワークスペース内の Agent を非表示",
-          "hideOtherClients": "他のクライアントの Agent を非表示"
+          "hideOtherClients": "他のクライアントの Agent を非表示",
+          "resetScope": "すべてのホストとフロアを表示"
         },
         "ActivityThreadRow": {
           "clearNotification": "通知を消去"
@@ -20359,14 +20359,14 @@
         "project": {
           "source": {
             "combobox": {
-              "noProjects": "フロアがありません",
-              "allProjects": "すべてのフロア",
-              "searchProjects": "フロアを検索…",
-              "noMatches": "検索条件に一致するフロアはありません。",
               "chooseSource": "タスクソースを選択",
               "hostCount_other": "{{count}} 台のホスト",
               "hostCount": "{{value0}} 台のホスト",
-              "hostCount_one": "{{count}} 台のホスト"
+              "hostCount_one": "{{count}} 台のホスト",
+              "noProjects": "フロアがありません",
+              "allProjects": "すべてのフロア",
+              "searchProjects": "フロアを検索…",
+              "noMatches": "検索条件に一致するフロアはありません。"
             }
           }
         },
@@ -20389,8 +20389,6 @@
         }
       },
       "taskPageEmptyState": {
-        "noProjectSourcesTitle": "フロアのソースが選択されていません",
-        "noProjectSourcesDescription": "タスクの取得元となるホストとアカウントを Orca が判断できるように、フロアのソースを 1 つ以上選択してください。",
         "noMatchingGitHubWorkTitle": "一致する GitHub の作業はありません",
         "changeQueryDescription": "検索条件を変更するか、クリアしてください。",
         "noGitLabIssuesTitle": "GitLab の Issue はありません",
@@ -20398,7 +20396,9 @@
         "noGitLabMrsTitle": "GitLab の MR はありません",
         "noGitLabMrsDescription": "このフィルターに一致する GitLab の MR はありません。",
         "noGitLabWorkTitle": "GitLab の作業はありません",
-        "noGitLabWorkDescription": "このフィルターに一致する GitLab の作業はありません。"
+        "noGitLabWorkDescription": "このフィルターに一致する GitLab の作業はありません。",
+        "noProjectSourcesTitle": "フロアのソースが選択されていません",
+        "noProjectSourcesDescription": "タスクの取得元となるホストとアカウントを Orca が判断できるように、フロアのソースを 1 つ以上選択してください。"
       },
       "taskSourceContextSummary": {
         "sourceUnavailable": "{{value0}} のソースを利用できません: {{value1}}",
@@ -20410,9 +20410,6 @@
         "sourceTitle": "ソース: {{source}}",
         "sourceHostCount_other": "{{count}} 台のソースホスト",
         "noHost": "ホストなし",
-        "projectCount_other": "{{count}} 件のフロア",
-        "selectedProject": "選択したフロア",
-        "selectedProjectCount_other": "選択したフロア {{count}} 件",
         "currentAccount": "現在のアカウント",
         "statusCheckingCapabilities": "サーバーの機能を確認中",
         "statusServerUpdateForTaskSources": "タスクソースの利用にはサーバーの更新が必要",
@@ -20431,10 +20428,13 @@
         "statusProvisioning": "プロビジョニング中",
         "statusSuspended": "一時停止中",
         "statusWaking": "再開中",
-        "projectCount_one": "{{count}} 件のフロア",
-        "selectedProjectCount_one": "選択中のフロア {{count}} 件",
         "sourceHostCount_one": "ソースホスト {{count}} 台",
-        "unavailableCount_one": "{{count}} 件利用不可"
+        "unavailableCount_one": "{{count}} 件利用不可",
+        "projectCount_other": "{{count}} 件のフロア",
+        "selectedProject": "選択したフロア",
+        "selectedProjectCount_other": "選択したフロア {{count}} 件",
+        "projectCount_one": "{{count}} 件のフロア",
+        "selectedProjectCount_one": "選択中のフロア {{count}} 件"
       },
       "ShortcutKeyCombo": {
         "07eb4985a1": "{{value0}} を 2 回押す"
@@ -20465,9 +20465,9 @@
           "signout": {
             "confirm": {
               "title": "Orca からログアウトしますか？",
-              "description": "このデバイスで Orca からログアウトします。ローカルのフロアとワークツリーには影響しません。",
               "cancel": "キャンセル",
-              "action": "サインアウト"
+              "action": "サインアウト",
+              "description": "このデバイスで Orca からログアウトします。ローカルのフロアとワークツリーには影響しません。"
             }
           }
         }
@@ -21041,13 +21041,13 @@
         }
       },
       "agent-workspace-trust-decision": {
-        "trust-repository": "リポジトリを信頼",
         "let-agents-ask": "Agent に確認させる",
         "setting-title": "Agent のフォルダー信頼",
-        "setting-description": "このリポジトリのワークツリーで Orca が起動した Agent が「Do you trust this folder?」の確認を省略し、フロアの Agent 設定とフックをすぐに読み込むかどうかを指定します。",
         "setting-global-off": "Agent 設定でフォルダーの信頼がオフになっているため、Agent は常に確認します。",
         "keyword-trust": "信頼",
-        "keyword-hooks": "フック"
+        "keyword-hooks": "フック",
+        "trust-repository": "リポジトリを信頼",
+        "setting-description": "このリポジトリのワークツリーで Orca が起動した Agent が「Do you trust this folder?」の確認を省略し、フロアの Agent 設定とフックをすぐに読み込むかどうかを指定します。"
       },
       "task-page": {
         "checksPill": {
@@ -21310,8 +21310,8 @@
           "agentSurface": "チャットまたはターミナル"
         },
         "actions": {
-          "addFirstProject": "最初のフロアを追加",
           "continue": "続行",
+          "addFirstProject": "最初のフロアを追加",
           "openingAddProject": "[フロアを追加] を開いています…"
         },
         "agentSurface": {
@@ -21758,7 +21758,6 @@
         "retrySkills": "再試行",
         "skillCommandCollision": "スキル名でもあります - Agent が判断します",
         "skillMultipleSources": "{{sourceCount}} 個のソース - Agent が解決します",
-        "skillScopeProject": "フロア",
         "skillScopePersonal": "個人",
         "skillScopeBuiltIn": "組み込み",
         "skillScopePlugin": "プラグイン",
@@ -21850,7 +21849,8 @@
         "mentionChecking": "ボットのチャットを確認中…",
         "clearingHold": "このチャットを消去中…",
         "sendingPreviousMessage": "前のメッセージを送信中…",
-        "sendTemporarilyBlocked": "現在は送信できません。現在の処理が終わるまでお待ちください"
+        "sendTemporarilyBlocked": "現在は送信できません。現在の処理が終わるまでお待ちください",
+        "skillScopeProject": "フロア"
       },
       "tool": {
         "result": "結果",
@@ -22611,8 +22611,6 @@
         "outdatedHost": "このホストの古い Orca はチャットの権限設定に対応していないため、{{value0}} が確認なしで実行されます。{{value1}} を使うには、このホストの Orca を更新してください。"
       },
       "explicitChatWsl": "WSL ではチャットを利用できません。ターミナルで Agent を開いてください。",
-      "explicitChatWslAddHost": "Windows から開いた WSL フォルダーではチャットを利用できません。そこでチャットするには、ディストリビューションを WSL ホストとして追加する（フロアを追加 → リモートホストを追加 → WSL ディストリビューションを追加）か、ターミナルで Agent を開いてください。",
-      "explicitChatWslMoveToHost": "Windows から開いた WSL フォルダーではチャットを利用できません。チャットするには WSL ホストでフロアを実行するか、ターミナルで Agent を開いてください。",
       "explicitChatWslRunAsHost": "{{distro}} をホストとして実行",
       "explicitChatSsh": "SSH 接続ではチャットを利用できません。ターミナルで Agent を開いてください。",
       "structuredSessionTerminalNotVisible": "Orca はターミナルで {{value0}} を開きましたが、起動が終了したときにここに表示できませんでした。チャットの下書きが保存されました。",
@@ -23488,11 +23486,11 @@
           "needsAuth_one": "{{count}} 件がサインイン待ち"
         },
         "source": {
-          "project": "フロア",
           "local": "ローカル",
           "user": "ユーザー",
           "plugin": "プラグイン",
-          "session": "セッション"
+          "session": "セッション",
+          "project": "フロア"
         },
         "stillFailing": "再接続後も失敗しています。",
         "checking": "確認中…",
@@ -23654,7 +23652,9 @@
         "notAnswered": "未回答",
         "notAnsweredStop": "停止前に未回答",
         "unread": "割り込み送信 · 未読"
-      }
+      },
+      "explicitChatWslAddHost": "Windows から開いた WSL フォルダーではチャットを利用できません。そこでチャットするには、ディストリビューションを WSL ホストとして追加する（フロアを追加 → リモートホストを追加 → WSL ディストリビューションを追加）か、ターミナルで Agent を開いてください。",
+      "explicitChatWslMoveToHost": "Windows から開いた WSL フォルダーではチャットを利用できません。チャットするには WSL ホストでフロアを実行するか、ターミナルで Agent を開いてください。"
     },
     "tab": {
       "bar": {
@@ -23876,7 +23876,6 @@
           "selectionVanishedCount_other": "選択した {{count}} 件のワークスペースはすでに存在しません。",
           "selectionWithheldCount_other": "選択した {{count}} 件のワークスペースは現在のフィルターで非表示になっているため、選択を解除しました。",
           "lastActive": "最終アクティブ：{{value0}}",
-          "projectNamed": "フロア: {{value0}}",
           "pathLabel": "パス",
           "copyPath": "パスをコピー",
           "gitNotChecked": "未確認",
@@ -23889,7 +23888,8 @@
           "sortDescending": "降順",
           "selectionVanishedCount_one": "選択した {{count}} 件のワークスペースは存在しません。",
           "selectionWithheldCount_one": "選択した {{count}} 件のワークスペースは現在のフィルターで非表示になったため、選択を解除しました。",
-          "workspaceCount_one": "{{count}} 件のワークスペース"
+          "workspaceCount_one": "{{count}} 件のワークスペース",
+          "projectNamed": "フロア: {{value0}}"
         },
         "scan": {
           "progress": "ワークスペースのスキャン ({{value0}}/{{value1}})",
@@ -23966,13 +23966,13 @@
           "statusLabel": "ステータス",
           "signalsLabel": "シグナル",
           "projectOnHost": "{{project}} · {{host}}",
-          "notGit": "Git ワークスペースではありません。代わりにフロアを Orca から削除してください。",
           "unreachable": "{{host}} に接続できません。削除するには再接続するか、Orca から削除してください。",
-          "mainCheckout": "フロアのメインチェックアウトは削除できません。",
           "uncommittedFiles_other": "未コミットのファイル {{count}} 件",
           "couldntCheck": "変更を確認できませんでした",
           "unreachableReconnectOnly": "{{host}} に接続できません。削除するには再接続してください。",
-          "uncommittedFiles_one": "未コミットのファイル {{count}} 個"
+          "uncommittedFiles_one": "未コミットのファイル {{count}} 個",
+          "notGit": "Git ワークスペースではありません。代わりにフロアを Orca から削除してください。",
+          "mainCheckout": "フロアのメインチェックアウトは削除できません。"
         },
         "group": {
           "empty": "ここにワークスペースはありません。",
@@ -24647,9 +24647,7 @@
           "gitUnknown": "Git の状態を読み取れませんでした",
           "ignoredFiles": "無視されたファイル",
           "noRuleMatched": "一致するルールなし",
-          "notRemovable": "メインワークスペースまたはフォルダーフロア",
           "pinned": "ピン留め済み",
-          "projectOff": "このフロアのクリーンアップはオフ",
           "recentlyActive": "過去 1 時間以内に使用",
           "removing": "削除処理中",
           "rulesOff": "有効なルールなし",
@@ -24663,7 +24661,9 @@
           "botWorkActive": "ボットの作業がまだ進行中",
           "botWorkspaceShared": "ボットがまだ使用中",
           "botStorageUnverified": "ボットの状態を確認できませんでした",
-          "openPr": "プルリクエストがまだオープン"
+          "openPr": "プルリクエストがまだオープン",
+          "notRemovable": "メインワークスペースまたはフォルダーフロア",
+          "projectOff": "このフロアのクリーンアップはオフ"
         },
         "trigger": {
           "startup": "起動時",
@@ -24729,11 +24729,11 @@
         },
         "disableIgnoredFiles": {
           "title": "Git の無視対象ファイルの保護をオフにしますか？",
-          "description": "これらのクリーンアップのルールを使用するフロアでは、Git の無視対象ファイルがあっても自動クリーンアップが止まらなくなります。.env やローカル設定などのファイルが削除される可能性があり、復元できません。",
           "matches_other": "ピン留めしない場合、保護をオフにした数秒後に、さらに {{count}} 個のワークスペースが削除されます。",
-          "noMatches": "現在、追加で一致するワークスペースはありません。この設定は、これらのルールを使用するフロアの今後のクリーンアップに影響します。",
           "turnOff": "保護をオフにする",
-          "matches_one": "ピン留めしないと、保護をオフにして数秒後にさらに {{count}} 件のワークスペースが削除されます。"
+          "matches_one": "ピン留めしないと、保護をオフにして数秒後にさらに {{count}} 件のワークスペースが削除されます。",
+          "description": "これらのクリーンアップのルールを使用するフロアでは、Git の無視対象ファイルがあっても自動クリーンアップが止まらなくなります。.env やローカル設定などのファイルが削除される可能性があり、復元できません。",
+          "noMatches": "現在、追加で一致するワークスペースはありません。この設定は、これらのルールを使用するフロアの今後のクリーンアップに影響します。"
         },
         "pinAndKeep": {
           "keptWithFolder": "フォルダーとともに保持",
@@ -24817,10 +24817,10 @@
           "off": "オフ",
           "custom": "カスタム",
           "rules": "クリーンアップのルール",
-          "rulesDescription": "このフロアに適用するワークスペースのクリーンアップのルールです。",
           "keywordCleanup": "クリーンアップ",
           "keywordDelete": "削除",
-          "keywordMerged": "マージ済み"
+          "keywordMerged": "マージ済み",
+          "rulesDescription": "このフロアに適用するワークスペースのクリーンアップのルールです。"
         }
       },
       "TerminalRendering": {
@@ -24927,7 +24927,6 @@
     },
     "newWorkspace": {
       "agentOptional": "Agent [オプション]",
-      "createDescription": "フロアとワークスペース名を選択します。開始する場合は Agent を選択してください。",
       "setupCheckFailed": "セットアップ構成を確認できませんでした。もう一度お試しください。",
       "directSetup": {
         "run": "Run setup",
@@ -24944,7 +24943,8 @@
         "yamlSource": "orca.yaml",
         "bothSources": "orca.yaml + ローカル",
         "localSource": "ローカル設定"
-      }
+      },
+      "createDescription": "フロアとワークスペース名を選択します。開始する場合は Agent を選択してください。"
     },
     "JiraIssueWorkspace": {
       "pendingChange": "別の Issue の変更が進行中です。"
@@ -24968,13 +24968,13 @@
     },
     "RepositoryBrowserProfileSection": {
       "title": "ブラウザプロファイル",
-      "description": "このフロアの新規ブラウザタブ（Agent が開くものを含む）は、このプロファイルを使用します。複数のフロアで 1 つのプロファイルを指定すると、サインインを共有できます。",
       "keywordProfile": "ブラウザプロファイル",
       "keywordCookies": "Cookie",
       "keywordSignIn": "サインイン",
       "selectLabel": "新規タブのプロファイル",
       "inherit": "ブラウザの設定（{{scope}}）",
       "deletedOption": "削除されたプロファイル",
+      "description": "このフロアの新規ブラウザタブ（Agent が開くものを含む）は、このプロファイルを使用します。複数のフロアで 1 つのプロファイルを指定すると、サインインを共有できます。",
       "deleted": "このフロア用に選択したプロファイルが削除されたため、新規タブはブラウザの設定に従います。",
       "saveFailed": "ブラウザプロファイルを保存できませんでした。このフロアのホストの Orca を更新する必要があるかもしれません。"
     },
@@ -25117,10 +25117,10 @@
       "badgeNew": "新機能",
       "projectsCollapseAll": {
         "intro": {
+          "action": "了解",
           "title": "すべてのフロアを一度に折りたたむ",
           "body": "{sidebar.projects.toggleCollapse} を押すか、このボタンをクリックするか、任意のフロアヘッダーを {{modifier}} キーを押しながらクリックします。",
-          "bodyWithoutShortcut": "このボタンをクリックするか、任意のフロアヘッダーを {{modifier}} キーを押しながらクリックします。",
-          "action": "了解"
+          "bodyWithoutShortcut": "このボタンをクリックするか、任意のフロアヘッダーを {{modifier}} キーを押しながらクリックします。"
         }
       },
       "clientHostedBrowser": {
@@ -25328,16 +25328,16 @@
       },
       "reviewChip": "レビュー: {{state}}",
       "label": "フィルター",
-      "project": "フロア",
       "workspaceStatus": "ワークスペースのステータス",
       "reviewStatus": "PR / MR ステータス",
-      "clearAll": "すべてのフィルターをクリア"
+      "clearAll": "すべてのフィルターをクリア",
+      "project": "フロア"
     },
     "search": {
-      "placeholder": "ワークツリー、フロア、Agent を検索…",
       "label": "Agent を検索",
       "clear": "検索をクリア",
-      "results": "{{total}} 件中 {{shown}} 件を表示"
+      "results": "{{total}} 件中 {{shown}} 件を表示",
+      "placeholder": "ワークツリー、フロア、Agent を検索…"
     },
     "settingsLabel": "Agent ダッシュボード設定",
     "settings": {
@@ -25356,8 +25356,8 @@
       "dashboardLabel": "Agent ダッシュボード",
       "openActivity": "アクティビティを表示",
       "closeActivity": "アクティビティビューを閉じる",
-      "projects": "フロア",
-      "workspaces": "ワークスペース"
+      "workspaces": "ワークスペース",
+      "projects": "フロア"
     }
   },
   "browser": {
@@ -25909,9 +25909,6 @@
     }
   },
   "sidebar": {
-    "botsSplit": {
-      "resize": "ボットとフロアの表示領域の高さを調整"
-    },
     "projectsSection": {
       "collapse": "{{title}} を折りたたむ",
       "expand": "{{title}} を展開"
@@ -25973,9 +25970,9 @@
       "hiddenToast": "{{name}} をこの一覧から非表示にしました",
       "hiddenToastStillOnHost": "{{distro}} ホストの下に引き続き表示されます。",
       "automationRunsOnHost": "{{distro}} ホストで実行",
+      "quitDuringMoveConfirm": "終了する",
       "quitDuringMoveTitle": "フロアの移動中に終了しますか？",
-      "quitDuringMoveDescription": "フロアを WSL ホストへ移動しています。それでも終了しますか？移動は次回の起動時に取り消されます。",
-      "quitDuringMoveConfirm": "終了する"
+      "quitDuringMoveDescription": "フロアを WSL ホストへ移動しています。それでも終了しますか？移動は次回の起動時に取り消されます。"
     },
     "startupWorktreeRefresh": {
       "loading": "ワークスペースを検出中…"
@@ -26101,35 +26098,35 @@
       "title": "{{distro}} をホストとして実行（推奨）",
       "why": "Git、ファイル、ターミナルが Windows のファイル共有を経由せず、Linux 上でネイティブに動作します。",
       "accept": "ホストとして実行",
-      "projectNotFound": "移動する追加済みのフロアが見つかりませんでした。サイドバーのフロアで「{{distro}} ホストへ移動…」を使用してください。",
-      "savedUnderAnotherPath": "このフォルダーは {{path}} としてすでにフロアになっており、まだ {{distro}} ホストに移動できません。そのフロアを削除してから、フォルダーをもう一度追加すると移動できます。",
       "existingTitle": "{{distro}} ホストに追加（推奨）",
       "existingWhy": "{{distro}} はすでにホストとして実行中のため、Git、ファイル、ターミナルが Windows のファイル共有を経由せず、Linux 上でネイティブに動作します。",
-      "existingAccept": "ホストに追加"
+      "existingAccept": "ホストに追加",
+      "projectNotFound": "移動する追加済みのフロアが見つかりませんでした。サイドバーのフロアで「{{distro}} ホストへ移動…」を使用してください。",
+      "savedUnderAnotherPath": "このフォルダーは {{path}} としてすでにフロアになっており、まだ {{distro}} ホストに移動できません。そのフロアを削除してから、フォルダーをもう一度追加すると移動できます。"
     },
     "hiddenProjects": {
       "hidden": "{{name}} を非表示にしました",
-      "hiddenDescription": "ターミナルと Agent は実行を続けます。一覧の下にある「非表示のフロア」から再表示できます。",
       "undo": "元に戻す",
       "hideFailed": "{{name}} を非表示にできませんでした。ホストの Orca を更新する必要がある可能性があります。",
       "showFailed": "{{name}} を再表示できませんでした。",
-      "listLabel": "非表示のフロア",
       "show": "表示",
       "showAriaLabel": "{{name}} をサイドバーに表示",
       "settingsTitle": "サイドバーから非表示",
-      "settingsDescription": "このホスト上のこのフロアを、サイドバー、フロア選択、ワークスペースの切り替えから非表示にします。ターミナル、Agent、オートメーションは実行を続けます。ペアリング済みの Orca サーバーでは、そのサーバーに接続しているすべてのユーザーに対して非表示になります。",
       "settingsToggleLabel": "{{name}} をサイドバーから非表示",
       "keywordHide": "非表示にする",
       "keywordHidden": "非表示",
       "keywordSidebar": "サイドバー",
       "hideFromSidebar": "サイドバーから非表示",
-      "sectionTitle": "非表示のフロア ({{count}})",
-      "allHidden": "すべてのフロアが非表示になっています。下の「非表示のフロア」から表示してください。",
       "undoGone": "{{name}} は Orca から削除されました。",
       "settingsGroup": "サイドバー",
       "showOnHostAriaLabel": "{{host}} の {{name}} をサイドバーに表示",
       "keywordShow": "表示",
-      "keywordUnhide": "再表示"
+      "keywordUnhide": "再表示",
+      "hiddenDescription": "ターミナルと Agent は実行を続けます。一覧の下にある「非表示のフロア」から再表示できます。",
+      "listLabel": "非表示のフロア",
+      "settingsDescription": "このホスト上のこのフロアを、サイドバー、フロア選択、ワークスペースの切り替えから非表示にします。ターミナル、Agent、オートメーションは実行を続けます。ペアリング済みの Orca サーバーでは、そのサーバーに接続しているすべてのユーザーに対して非表示になります。",
+      "sectionTitle": "非表示のフロア ({{count}})",
+      "allHidden": "すべてのフロアが非表示になっています。下の「非表示のフロア」から表示してください。"
     },
     "cardSlot": {
       "needsYouLabel": "対応待ち",
@@ -26149,6 +26146,9 @@
     },
     "agentMarkStack": {
       "summary": "{{agents}} · {{status}}"
+    },
+    "botsSplit": {
+      "resize": "ボットとフロアの表示領域の高さを調整"
     }
   },
   "editor": {
@@ -26794,7 +26794,6 @@
       "enableFailed": "検索を有効にできませんでした。再試行。",
       "enable": "有効化",
       "retry": "再試行",
-      "scopeUnknown": "このコンピュータにはこのワークスペースまたはフロアがありません。範囲を [すべて] に切り替えて、その範囲内のすべてを検索します。",
       "sortSessionsAriaLabel": "セッションの並べ替え: {{value0}}",
       "showMoreSessions": "さらにセッションを表示",
       "loadingMoreSessions": "さらにセッションを読み込んでいます…",
@@ -26816,7 +26815,8 @@
       "titleMatchesOnly": "全文検索に一致する結果はありません。タイトルまたは詳細が一致するセッションを表示しています。",
       "resultCount_one": "{{count}} 件の結果",
       "sessionCount_one": "{{count}} 件のセッション",
-      "sessionsShownOfLoaded_one": "{{count}} 件中 {{shown}} 件のセッション"
+      "sessionsShownOfLoaded_one": "{{count}} 件中 {{shown}} 件のセッション",
+      "scopeUnknown": "このコンピュータにはこのワークスペースまたはフロアがありません。範囲を [すべて] に切り替えて、その範囲内のすべてを検索します。"
     }
   },
   "sessionHistory": {
@@ -26903,7 +26903,6 @@
       "wslDistroNotRunning": "WSL ディストリビューション「{{distro}}」が実行されていないため、WSL のセッション記録ファイルを利用できません。起動するには、そのディストリビューションでターミナルを開いてください。",
       "wslDistroUnverifiable": "「{{distro}}」が実行中かどうか WSL から応答がなかったため、WSL のセッション記録ファイルを利用できません。少し待ってから再試行してください。",
       "wslSessionsFromLastScan": "WSL を確認できませんでした。セッションは前回のスキャン時のものです。",
-      "scopePathsTruncated": "最初の {{limit}} 件のフロアパスのみをスキャンしました。",
       "invalidResultsSkipped_other": "Agent セッション履歴の無効な結果項目 {{count}} 件をスキップしました。",
       "scanTimedOutOnSshHost": "この SSH ホストでセッションスキャンが {{seconds}} 秒後にタイムアウトしました。更新して再試行してください。",
       "scanTimedOut": "セッションスキャンが {{seconds}} 秒後にタイムアウトしました。マシンがビジー状態の可能性があります。更新して再試行してください。",
@@ -26911,7 +26910,8 @@
       "scannerBusy": "実行中のセッションスキャンが多すぎます。少し待ってから更新してください。",
       "scannerMissing": "この Orca にはセッションスキャナーが含まれていません。Orca を再インストールすると復元されます。",
       "scannerStopped": "セッションスキャナーが予期せず停止しました。更新して再試行してください。",
-      "invalidResultsSkipped_one": "無効な Agent セッション履歴の結果エントリを {{count}} 件スキップしました。"
+      "invalidResultsSkipped_one": "無効な Agent セッション履歴の結果エントリを {{count}} 件スキップしました。",
+      "scopePathsTruncated": "最初の {{limit}} 件のフロアパスのみをスキャンしました。"
     },
     "sessionAccount": "アカウント",
     "sessionAccountUnknown": "不明"
@@ -27008,8 +27008,8 @@
     "noDirectories": "まだフォルダーは追加されていません。",
     "removePath": "Remove {{name}}",
     "addTypedPathCode": "<path/> を追加",
-    "updateServerToRemove": "プリセットを削除するには、このフロアのサーバーの Orca を更新してください。",
-    "fullShort": "フル"
+    "fullShort": "フル",
+    "updateServerToRemove": "プリセットを削除するには、このフロアのサーバーの Orca を更新してください。"
   },
   "accounts": {
     "wslAccountNotApplied": {
@@ -27640,18 +27640,18 @@
       "orManualHowToRun": "リポジトリからアーカイブスクリプトを手動で実行することもできます。",
       "reviewAndApprove": "確認して承認",
       "failedExited": "削除前にアーカイブスクリプトが失敗しました（終了コード {{exitCode}}）。",
-      "failedHowToRun": "削除はそのまま続行されました。リポジトリから手動でアーカイブスクリプトを実行するか、「フロア設定 › フック」を確認してください。",
       "failedToStart": "アーカイブスクリプトは実行されませんでした：削除前に開始または完了できませんでした。",
-      "manualHowToRun": "リポジトリから手動でアーカイブスクリプトを実行するか、「フロア設定 › フック」を確認してください。",
       "checkoutMissing": "アーカイブスクリプトは実行されませんでした：ワークツリーのチェックアウトがすでに存在しませんでした。",
       "checkoutMissingHowToRun": "クリーンアップが必要な場合は、リポジトリから手動でアーカイブスクリプトを実行してください。",
       "hostUnsupported": "アーカイブスクリプトは実行されませんでした：アーカイブスクリプトを実行するにはワークスペースのホストを更新する必要があります。",
       "hostUnsupportedHowToRun": "ワークスペースのホストで Orca を更新するか、リポジトリから手動でアーカイブスクリプトを実行してください。",
       "unapproved": "アーカイブスクリプトは実行されませんでした：orca.yaml が承認されていません。",
-      "reviewHowToRun": "「フロア設定 › フック」で確認するか、リポジトリから手動でアーカイブスクリプトを実行してください。",
       "trustCheckFailed": "アーカイブスクリプトは実行されませんでした：削除前に orca.yaml の信頼状態を確認できませんでした。",
       "undecided": "アーカイブスクリプトは実行されませんでした：削除前にフックの承認が完了しませんでした。",
       "notAttempted": "アーカイブスクリプトは実行されませんでした：削除中に実行されませんでした。",
+      "failedHowToRun": "削除はそのまま続行されました。リポジトリから手動でアーカイブスクリプトを実行するか、「フロア設定 › フック」を確認してください。",
+      "manualHowToRun": "リポジトリから手動でアーカイブスクリプトを実行するか、「フロア設定 › フック」を確認してください。",
+      "reviewHowToRun": "「フロア設定 › フック」で確認するか、リポジトリから手動でアーカイブスクリプトを実行してください。",
       "openSettings": "フロア設定"
     }
   },
@@ -27744,9 +27744,6 @@
       "type": "タイプ"
     }
   },
-  "projectField": {
-    "updateFailed": "フロアフィールドを更新できませんでした"
-  },
   "workspaceDeletion": {
     "preferenceSaveFailed": "削除の設定を保存できませんでした",
     "alwaysForceDelete": "常に強制削除",
@@ -27762,7 +27759,6 @@
       "checkedOut": "別のワークツリーでチェックアウトされています。",
       "moved": "ワークスペースの削除後に変更されました。",
       "hostAmbiguous": "複数のホストに一致します。",
-      "projectUnavailable": "フロアが見つかりません。",
       "runtimeUnavailable": "ホストを利用できません。",
       "folderWorkspace": "フォルダーワークスペースには Git ブランチがありません。",
       "missingCommit": "比較に使う保存済みのコミットがありません。",
@@ -27774,7 +27770,8 @@
       "retry": "再試行",
       "batchNoneDeleted_one": "{{count}} 件のブランチを削除できませんでした",
       "batchRow": "<branch/>：<reason/>",
-      "moreCount_one": "+ 他 {{count}} 件"
+      "moreCount_one": "+ 他 {{count}} 件",
+      "projectUnavailable": "フロアが見つかりません。"
     },
     "preservedBranchDescription": "Git が安全に削除できませんでした。",
     "detachedCommitsWorkspaceTitle": "ワークスペースを削除し、コミットを保存しました",
@@ -28076,8 +28073,6 @@
       "browserGuidance": "以下のプロセスを終了してから再試行してください。サーバーはブラウザなしで実行を続けます。別のコンピュータがこの Mac を SSH ホストとして使用している場合、そのコンピュータの Orca を更新すると、更新時にブラウザが自動的に一時停止するようになります。",
       "browserSummary": "バックグラウンド Orca サーバーのブラウザはまだこのアプリを使用しています。"
     },
-    "wslMoveInstallHeld": "フロアを WSL ホストへ移動しています。移動が完了してからアップデートをインストールしてください。",
-    "wslMoveUndoInstallHeld": "フロアを WSL ホストから戻しています。完了してからアップデートをインストールしてください。",
     "failure": {
       "releaseNotReady": "このデバイス向けの新しいリリースはまだ利用できません。後でもう一度確認してください。",
       "updateServerUnreachable": "更新サーバーに接続できませんでした。数分後にもう一度お試しください。",
@@ -28134,7 +28129,9 @@
       "deadline": "{{deadline}} までに再起動してください。Orca は再起動前にセッションを保存します。",
       "download": "ダウンロードを開く"
     },
-    "remoteUpdateBusy": "このサーバーはすでに更新中です。完了してからもう一度確認してください。"
+    "remoteUpdateBusy": "このサーバーはすでに更新中です。完了してからもう一度確認してください。",
+    "wslMoveInstallHeld": "フロアを WSL ホストへ移動しています。移動が完了してからアップデートをインストールしてください。",
+    "wslMoveUndoInstallHeld": "フロアを WSL ホストから戻しています。完了してからアップデートをインストールしてください。"
   },
   "onboarding": {
     "language": {
@@ -28187,7 +28184,6 @@
       "unverifiableEnd": "検証不可: ホストが結果を確認できませんでした。ターミナルはまだ実行中の可能性があります。",
       "agentRunning": "Agent 実行中",
       "workStarted": "作業が開始されました。確認するにはもう一度「すべて終了」を押してください。",
-      "project": "フロア",
       "process": "最後に確認されたプロセス",
       "notInTab": "タブなし",
       "count_one": "{{count}} 件の PTY",
@@ -28208,7 +28204,8 @@
       "endCount": "{{count}} 件を終了",
       "notEnded": "未終了",
       "endRefusedCount_one": "{{count}} 個のターミナルを終了できませんでした。",
-      "endRefusedCount_other": "{{count}} 個のターミナルを終了できませんでした。"
+      "endRefusedCount_other": "{{count}} 個のターミナルを終了できませんでした。",
+      "project": "フロア"
     },
     "resources": "リソース",
     "ptys": "PTY",
@@ -28393,7 +28390,6 @@
       "82c1bf448c": "Agent ダッシュボードの切り替え",
       "9cb1023d40": "レビューノートを追加",
       "57c4fb0edd": "ワークツリー履歴を進む",
-      "5468defe61": "すべてのフロアを折りたたむ / 展開",
       "02dd0f77a0": "ワークツリー履歴を戻る",
       "bb3beaeef6": "サイズをリセット",
       "258e7f75ec": "コンテキストをコピー",
@@ -28436,7 +28432,8 @@
       "botItemBack": "アイテムに戻る",
       "botItemPrevious": "前の項目",
       "botItemNext": "次の項目",
-      "pageSearch": "このページを検索"
+      "pageSearch": "このページを検索",
+      "5468defe61": "すべてのフロアを折りたたむ / 展開"
     },
     "group": {
       "global": "グローバル",
@@ -28498,14 +28495,14 @@
       "sectionStartsEmpty": "{{section}}: 読み取れるバックアップがないため、空の状態から始まります。",
       "sectionKeptCurrent": "{{section}}：現在の実行履歴は保持されます",
       "sectionRestored": "{{section}}: {{time}} に保存されたバックアップから復元されます。",
-      "projectsForgotten": "Orca はフロアとそのワークスペースの詳細を忘れます。ディスク上のファイルには影響しません。",
-      "newerProjectsRemoved": "そのバックアップ以降に追加したフロアは、ワークスペースの詳細とともに Orca から削除されます。ディスク上のファイルには影響しません。",
       "repairButton": "修復して再起動",
       "quitButton": "終了",
       "title": "プロファイルを修復",
       "message": "このプロファイルの保存状態の一部が破損しています。",
       "restUnchanged": "それ以外はすべて現在のまま維持されます。",
-      "damagedCopyKept": "Orca は破損したファイルのコピーをデータフォルダーに保存してから再起動します。"
+      "damagedCopyKept": "Orca は破損したファイルのコピーをデータフォルダーに保存してから再起動します。",
+      "projectsForgotten": "Orca はフロアとそのワークスペースの詳細を忘れます。ディスク上のファイルには影響しません。",
+      "newerProjectsRemoved": "そのバックアップ以降に追加したフロアは、ワークスペースの詳細とともに Orca から削除されます。ディスク上のファイルには影響しません。"
     },
     "recoveryNotApplied": {
       "quitButton": "終了",
@@ -28521,8 +28518,6 @@
       "okButton": "OK"
     },
     "section": {
-      "projects": "フロア",
-      "projectGroups": "フロアグループ",
       "folderWorkspaces": "フォルダーワークスペース",
       "reviewComments": "レビューコメント",
       "workspaceDetails": "ワークスペースの詳細",
@@ -28533,7 +28528,9 @@
       "automations": "自動化",
       "automationHistory": "自動化の履歴",
       "onboarding": "オンボーディングの進行状況",
-      "other": "その他の保存済みアプリ状態"
+      "other": "その他の保存済みアプリ状態",
+      "projects": "フロア",
+      "projectGroups": "フロアグループ"
     },
     "startupFailure": {
       "noneFound": "（見つかりません）",
@@ -28568,36 +28565,36 @@
   },
   "wslDriveProject": {
     "label": "Git",
-    "converted": "このフロアでは、Orca は Windows 上で Git を実行します。ターミナルと Agent は引き続き {{distro}} で実行されます。",
-    "checkFailed": "このフロアを確認できませんでした。",
     "convertFailed": "Git を切り替えられませんでした。",
-    "description": "このフロアは Windows ドライブ上にあります。ここでは WSL の Git は遅く、Windows で行われた変更を見落とします。代わりに Git for Windows を使用してください。ターミナルと Agent は {{distro}} のままです。",
     "useWindowsGit": "Git for Windows を使用",
-    "review": "このフロアについて Orca 内で変わるものはありません。タブ、ターミナル、チャット、ワークスペースはそのまま残り、実行中のターミナルも動作し続けます。",
     "lineEndings": "このリポジトリで core.autocrlf も設定して、WSL ターミナルの git ですべてのファイルが変更ありと表示されないようにします。",
     "cancel": "キャンセル",
     "confirm": "Git for Windows を使用",
     "blocker": {
+      "gitMissing": "Git for Windows がインストールされていません。git-scm.com からインストールしてから、もう一度お試しください。",
       "notWsl": "このフロアはすでに Windows 上で Git を実行しています。",
       "repair": "先にこのフロアの WSL ランタイムを修正してください。ディストリビューションが見つからないか、WSL を利用できません。",
       "notWindowsDrive": "このフロアのフォルダーの 1 つが Windows ドライブ上にありません。",
-      "gitMissing": "Git for Windows がインストールされていません。git-scm.com からインストールしてから、もう一度お試しください。",
       "wslWorktrees": "これらのワークスペースは WSL の Git で作成されたため、Git for Windows では読み取れません: {{paths}}。「Repair」を選ぶと、参照先が Windows のパスに変わります。その後は、Git for Windows で作成したワークスペースと同様に、WSL のターミナルから git で使用できなくなります。代わりに、これらのワークスペースを削除するか、このフロアで WSL の Git を使い続けることもできます。",
       "worktreeFolder": "このフロアの新しいワークスペースは WSL 内に作成するよう設定されています。先にこのフロアの設定で、Windows ドライブ上のフォルダーを選択してください。"
     },
+    "useWslGit": "WSL Git を使用",
+    "converted": "このフロアでは、Orca は Windows 上で Git を実行します。ターミナルと Agent は引き続き {{distro}} で実行されます。",
+    "checkFailed": "このフロアを確認できませんでした。",
+    "description": "このフロアは Windows ドライブ上にあります。ここでは WSL の Git は遅く、Windows で行われた変更を見落とします。代わりに Git for Windows を使用してください。ターミナルと Agent は {{distro}} のままです。",
     "legacyDescription": "このフロアの Git は Windows 上で実行されます（ワークスペースコマンドは {{distro}} 内で実行）。すべてに同じ Git を選択してください。ターミナルと Agent は引き続き {{distro}} 内で動作します。",
-    "useWslGit": "WSL Git を使用"
+    "review": "このフロアについて Orca 内で変わるものはありません。タブ、ターミナル、チャット、ワークスペースはそのまま残り、実行中のターミナルも動作し続けます。"
   },
   "wslDriveRuntimeAsk": {
     "saveFailed": "選択を保存できませんでした。もう一度お試しください。",
     "notNow": "後で",
     "global": {
-      "title": "Windows ドライブ上の新規フロアを Windows で実行する",
-      "why": "Windows ドライブ（C:\\ など）に追加する新規フロアは、既定で WSL で実行されます。Orca はこのサポートを終了するため、「Windows を使う」を選ぶと Windows ドライブ上の新規フロアは Windows で実行されます。Windows では Agent の再サインインが必要になる場合があります。",
-      "unaffected": "既存のフロアは現在のランタイムのままです。WSL 内（\\\\wsl.localhost）のフロアには影響しません。",
       "useWindows": "Windows を使う",
       "dontAskAgain": "今後表示しない",
       "movedWorkspace": "{{from}} にある {{name}} のワークスペースの Agent は {{to}} の設定で起動します。ターミナルは引き続き {{from}} で起動します。",
+      "title": "Windows ドライブ上の新規フロアを Windows で実行する",
+      "why": "Windows ドライブ（C:\\ など）に追加する新規フロアは、既定で WSL で実行されます。Orca はこのサポートを終了するため、「Windows を使う」を選ぶと Windows ドライブ上の新規フロアは Windows で実行されます。Windows では Agent の再サインインが必要になる場合があります。",
+      "unaffected": "既存のフロアは現在のランタイムのままです。WSL 内（\\\\wsl.localhost）のフロアには影響しません。",
       "movedWorkspaceFix": "そうしたくない場合は、先に設定でそのフロアを Windows か独自のディストリビューションに設定してください。"
     },
     "project": {
@@ -28612,8 +28609,8 @@
       "lineEndings": "このリポジトリに core.autocrlf=true も保存し、WSL シェルの Git が改行コードについて Git for Windows と一致するようにします。",
       "lineEndingsFailed": "このリポジトリに core.autocrlf を設定できませんでした。",
       "otherDistro": "{{name}} のワークスペースの 1 つは {{otherDistro}} 内にあります。どちらを選んでも、そのターミナルは引き続き {{otherDistro}} で起動します。",
-      "wslFolder": "{{name}} の一部が {{distro}} 内にあるため、フロア全体を Windows に切り替えられません。Windows ドライブのリポジトリを {{distro}} にクローンするか、先に WSL フォルダーをフロアから削除してください。",
-      "repairOneWay": "修復は元に戻せません。修復後、これらのワークスペースは Git for Windows でのみ動作します。"
+      "repairOneWay": "修復は元に戻せません。修復後、これらのワークスペースは Git for Windows でのみ動作します。",
+      "wslFolder": "{{name}} の一部が {{distro}} 内にあるため、フロア全体を Windows に切り替えられません。Windows ドライブのリポジトリを {{distro}} にクローンするか、先に WSL フォルダーをフロアから削除してください。"
     }
   },
   "wslHostWindowsDriveFolder": {
@@ -28623,27 +28620,27 @@
   },
   "wslDriveUnc": {
     "label": "場所",
-    "description": "Orca はこのフロアを WSL 経由で開いています。代わりに {{drivePath}} で開いてください。Git が Windows 上で実行されるため、ここではずっと高速になります。ターミナルと Agent は {{distro}} のままです。",
     "convert": "{{drivePath}} で開く",
-    "review": "Orca はこのフロアのターミナルを一時停止してから再起動し、{{drivePath}} でフロアを開き直します。タブ、履歴を含むターミナル、チャット、設定は引き継がれ、一時停止したターミナルは中断したところから再開します。",
     "cancel": "キャンセル",
     "confirm": "再起動して変換",
-    "failed": "このフロアを変換できませんでした。",
-    "restarting": "このフロアを変換するために Orca を再起動しています…",
-    "terminalsBusy": "このフロアの一部のターミナルが使用中です。処理が終わるのを待つか、ターミナルを閉じてから、もう一度お試しください。",
-    "pauseFailed": "このフロアのターミナルを一時停止できなかったため、何も変更されていません。",
     "blocker": {
+      "notDriveMount": "このディストリビューションでは、そのフォルダーは {{drivePath}} ではありません。その Windows ドライブからマウントされていません。",
+      "differingState": "Orca はこのフォルダーについて、WSL パスと {{drivePath}} の両方で異なる情報を保存しているため、何も変更されていません。",
       "pending": "Orca はすでにフロアを変換中です。変換は Orca の再起動時に完了します。",
       "state": "このフロアについて、安全に変換できない保存済みの状態が見つかったため、何も変更されていません。",
       "duplicate": "{{drivePath}} はすでに Orca のフロアです。",
       "mixed": "このフロアの一部のフォルダーが、Windows ドライブ上ではなく WSL 内にあります。",
       "overlap": "このフロアは、Orca が変換できないフロアとフォルダーを共有しているため、変換すると両者が分断されます。",
-      "notDriveMount": "このディストリビューションでは、そのフォルダーは {{drivePath}} ではありません。その Windows ドライブからマウントされていません。",
       "notConvertible": "このフロアは、このコンピュータの Windows ドライブ上にありません。",
-      "differingState": "Orca はこのフォルダーについて、WSL パスと {{drivePath}} の両方で異なる情報を保存しているため、何も変更されていません。",
       "projectSplit": "このフロアには変換対象外のリポジトリも含まれているため、何も変更されていません。",
       "wslWorktrees": "これらのワークスペースは WSL Git で作成されたため、Git for Windows では読み取れません：{{paths}}。削除するか、引き続き WSL 経由でこのフロアを開いてください。"
-    }
+    },
+    "description": "Orca はこのフロアを WSL 経由で開いています。代わりに {{drivePath}} で開いてください。Git が Windows 上で実行されるため、ここではずっと高速になります。ターミナルと Agent は {{distro}} のままです。",
+    "review": "Orca はこのフロアのターミナルを一時停止してから再起動し、{{drivePath}} でフロアを開き直します。タブ、履歴を含むターミナル、チャット、設定は引き継がれ、一時停止したターミナルは中断したところから再開します。",
+    "failed": "このフロアを変換できませんでした。",
+    "restarting": "このフロアを変換するために Orca を再起動しています…",
+    "terminalsBusy": "このフロアの一部のターミナルが使用中です。処理が終わるのを待つか、ターミナルを閉じてから、もう一度お試しください。",
+    "pauseFailed": "このフロアのターミナルを一時停止できなかったため、何も変更されていません。"
   },
   "localBuild": {
     "chooseTitle": "ローカルの Orca ビルドを選択",
@@ -28989,23 +28986,22 @@
   },
   "wslMove": {
     "entry": {
-      "hostRow": "このディストリビューションからフロアを移動…",
       "projectMenu": "{{distro}} ホストへ移動…",
-      "hostRowOfferMove": "フロアを移動…",
+      "hostRow": "このディストリビューションからフロアを移動…",
+      "hostRowOffer_one": "{{count}} 件のフロアが Windows からこのディストリビューションのファイルを開いています。",
       "hostRowOffer_other": "{{count}} 件のフロアがこのディストリビューションのファイルを Windows から開いています。",
-      "hostRowOffer_one": "{{count}} 件のフロアが Windows からこのディストリビューションのファイルを開いています。"
+      "hostRowOfferMove": "フロアを移動…"
     },
     "blockers": {
-      "title": "これらのフロアを移動する前に",
       "inProjects": "{{names}} 内",
       "skipOne": "{{name}}をスキップ",
+      "title": "これらのフロアを移動する前に",
       "skipMany": "{{n}}件のフロアをスキップ"
     },
     "repair": {
       "action": "修復",
       "running": "修復中…",
       "startFirst": "WSL ホストを起動してから、もう一度「修復」を選択してください。",
-      "confirm": "修復すると、移動に先立ってこれらのワークツリーのリンク先が Linux パスに変わります。このフロアが {{distro}} ホストに移動するまでは、このコンピューターの Git for Windows と Orca からこれらのワークツリーを使用できません。後で Git for Windows がワークツリーの記録を整理して削除する可能性があります。今は何も削除されません。",
       "confirmAction": "移動に備えて修復",
       "gitTooOld": "{{distro}} 内の Git を 2.31 以降に更新し（現在のバージョンは {{version}}）、もう一度「修復」を選択してください。",
       "windowsGitTooOld": "Git for Windows を 2.31 以降に更新し（現在のバージョンは {{version}}）、もう一度「修復」を選択してください。",
@@ -29014,97 +29010,91 @@
       "blockedUnreadable": "{{path}} (Orca がフォルダーにアクセスできません)",
       "blockedOutOfReach": "{{path}}（この Git からパスにアクセスできません）",
       "blockedOtherRepo": "{{path}}（現在、このフォルダーには別のリポジトリのワークツリーがあります）",
-      "blockedWindowsGit": "すべてのワークツリーが修復可能である必要があります。次のワークツリーは修復できません。{{list}}。フォルダーがなくなったものは、フロア内で Git for Windows を使い、git worktree remove --force の後にそのパスを指定して実行してください。それ以外は、同じ場所で git worktree list の出力を確認してください。その後、もう一度「修復」を選択してください。",
-      "blockedWslGit": "すべてのワークツリーが修復可能である必要があります。次のワークツリーは修復できません。{{list}}。フォルダーがなくなったものは、WSL からフロア内で git worktree remove --force の後にそのパスを指定して実行してください。それ以外は、同じ場所で git worktree list の出力を確認してください。その後、もう一度「修復」を選択してください。",
       "done": "ワークツリーのリンクを修復しました。",
-      "failed": "Orca はこれらのワークツリーを修復できませんでした。何も削除されていません。git worktree list で確認してから、もう一度お試しください。"
+      "failed": "Orca はこれらのワークツリーを修復できませんでした。何も削除されていません。git worktree list で確認してから、もう一度お試しください。",
+      "confirm": "修復すると、移動に先立ってこれらのワークツリーのリンク先が Linux パスに変わります。このフロアが {{distro}} ホストに移動するまでは、このコンピューターの Git for Windows と Orca からこれらのワークツリーを使用できません。後で Git for Windows がワークツリーの記録を整理して削除する可能性があります。今は何も削除されません。",
+      "blockedWindowsGit": "すべてのワークツリーが修復可能である必要があります。次のワークツリーは修復できません。{{list}}。フォルダーがなくなったものは、フロア内で Git for Windows を使い、git worktree remove --force の後にそのパスを指定して実行してください。それ以外は、同じ場所で git worktree list の出力を確認してください。その後、もう一度「修復」を選択してください。",
+      "blockedWslGit": "すべてのワークツリーが修復可能である必要があります。次のワークツリーは修復できません。{{list}}。フォルダーがなくなったものは、WSL からフロア内で git worktree remove --force の後にそのパスを指定して実行してください。それ以外は、同じ場所で git worktree list の出力を確認してください。その後、もう一度「修復」を選択してください。"
     },
-    "title": "フロアを {{distro}} ホストへ移動",
-    "loading": "{{distro}} 内のフロアを確認しています…",
     "runningTitle": "{{distro}} ホストへ移動しています",
     "preview": {
-      "counts": "フロア: {{projects}} · ワークスペース: {{workspaces}} · ターミナル: {{terminals}} · チャット: {{chats}}",
       "whatHappens": "ファイルは現在の場所に残ります。ターミナルは同じフォルダーで再起動し、出力、シェル履歴、Agent との会話は保持されます。",
-      "whyHost": "作業はファイルのすぐそばの Linux 内で実行されるため、ターミナル、Git、ファイル変更がより速く確実になります。フロアは変わりません。",
-      "projects": "{{distro}} 内のフロア",
       "folderBadge": "フォルダー",
       "notMoving": "移動しない",
-      "checking": "選択したフロアを確認しています…",
       "checkAgain": "再確認",
-      "moveOne": "1 件のフロアを移動",
-      "moveMany": "{{n}} 件のフロアを移動",
       "heldByHost": "すでに {{distro}} ホスト上にあります。",
       "changed": "以前に移動した後、古いバージョンの Orca によってここで変更されました。再び移動されることはありません。",
-      "chatsStay": "既存のチャットはこのコンピューターに残ります。このフロアの新しいチャットは WSL ホストで開始されます。",
       "browserLoginsConflict": "ホストのブラウザープロファイルがすでに使用中のため、ブラウザーのサインイン状態は引き継がれません。移動後、ホストのブラウザータブで再度サインインしてください。",
-      "browserLoginsNotCarried": "ブラウザーのサインイン状態はこのホストに引き継がれません。移動後、そのブラウザータブで再度サインインしてください。"
+      "browserLoginsNotCarried": "ブラウザーのサインイン状態はこのホストに引き継がれません。移動後、そのブラウザータブで再度サインインしてください。",
+      "counts": "フロア: {{projects}} · ワークスペース: {{workspaces}} · ターミナル: {{terminals}} · チャット: {{chats}}",
+      "whyHost": "作業はファイルのすぐそばの Linux 内で実行されるため、ターミナル、Git、ファイル変更がより速く確実になります。フロアは変わりません。",
+      "projects": "{{distro}} 内のフロア",
+      "checking": "選択したフロアを確認しています…",
+      "moveOne": "1 件のフロアを移動",
+      "moveMany": "{{n}} 件のフロアを移動",
+      "chatsStay": "既存のチャットはこのコンピューターに残ります。このフロアの新しいチャットは WSL ホストで開始されます。"
     },
     "cancel": "キャンセル",
     "progress": {
       "bytes": "{{sent}} / {{total}}",
       "tooLate": "ホストがすでに切り替え中のため、キャンセルできません。完了するまで Orca を開いたままにしてください。",
       "switching": "切り替えはキャンセルできません。完了するまで Orca を開いたままにしてください。",
-      "readOnly": "移動中、これらのフロアは読み取り専用です。切り替えが始まるまではキャンセルできます。",
       "cancelUntilSwitch": "切り替えが始まるまではキャンセルできます。",
       "closeKeepsGoing": "このダイアログを閉じても移動は止まりません。移動が終わると再び開きます。",
       "cancelling": "キャンセルしています…",
-      "cancel": "移動をキャンセル"
+      "cancel": "移動をキャンセル",
+      "readOnly": "移動中、これらのフロアは読み取り専用です。切り替えが始まるまではキャンセルできます。"
     },
     "result": {
       "movedTitle": "{{distro}} ホストに移動しました",
       "resetTitle": "何も移動されませんでした",
       "waitingTitle": "{{distro}} ホストを待っています",
       "earlierMoveTitle": "以前の移動が先に完了しました",
-      "refusedTitle": "フロアは移動されませんでした",
       "reloadCheckpointRefused": "Orca は未保存のファイルをバックアップできなかったため、ウィンドウを再読み込みしませんでした。このダイアログを閉じ、それらのファイルを保存するか閉じてから、表示されたままの通知で「今すぐ再読み込み」を使用してください。",
       "reloadVetoed": "ウィンドウの再読み込みが妨げられました。このダイアログを閉じ、作業を保存してから、表示されたままの通知で「今すぐ再読み込み」を使用してください。",
       "reloadFailed": "ウィンドウを再読み込みできませんでした。もう一度お試しください。",
-      "moved": "このウィンドウを再読み込みすると、フロアが {{distro}} ホストの下に表示されます。Orca は再読み込みの前に未保存のファイルをバックアップします。",
       "automationsPendingOne": "1 件のオートメーションがホスト上で一時的にオフになっています。Orca はホストに再びオンにするよう要求し続けます。",
       "automationsPendingMany": "{{n}} 件のオートメーションがホスト上で一時的にオフになっています。Orca はホストに再びオンにするよう要求し続けます。",
-      "reset": "移動は停止し、すべて元に戻されました。フロアは以前と同じようにこのコンピューターで動作します。一時停止したターミナルは、開くと再び開始されます。",
       "resetReason": "停止した理由: {{detail}}",
-      "waiting": "移動は {{distro}} ホストに届いた可能性がありますが、ホストが応答しません。応答するまで、これらのフロアはここで読み取り専用のままです。設定でホストに接続してから、このダイアログを再び開いて移動を開始してください。Orca は先にこの移動を完了するか取り消します。",
       "reloading": "再読み込みしています…",
       "reload": "今すぐ再読み込み",
       "close": "閉じる",
-      "review": "フロアに戻る",
       "browserLoginsHostUnknown": "Orca がホストのブラウザープロファイルを特定できなかったため、ブラウザーのログイン情報はコピーされませんでした。ホストのブラウザータブで再度サインインしてください。",
       "browserLoginsConflict": "ホストのブラウザープロファイルがすでに使用中のため、ブラウザーのログイン情報はコピーされませんでした。ホストのブラウザータブで再度サインインしてください。",
       "browserLoginsNotCopied": "ブラウザーのログイン情報はホストにコピーされませんでした。ホストのブラウザータブで再度サインインしてください。",
-      "droppedForMappedDrives": "ドライブ文字が {{distro}} を指さなくなったため、移動しませんでした: {{names}}。ドライブを確認してから、もう一度移動してください。"
-    },
-    "runtime": {
-      "label": "フロアのランタイム",
-      "description": "このフロアは、このコンピューターを経由して {{distro}} で実行されています。{{distro}} ホストに移動すると、そこで実行されます。",
-      "move": "フロアを移動"
+      "droppedForMappedDrives": "ドライブ文字が {{distro}} を指さなくなったため、移動しませんでした: {{names}}。ドライブを確認してから、もう一度移動してください。",
+      "refusedTitle": "フロアは移動されませんでした",
+      "moved": "このウィンドウを再読み込みすると、フロアが {{distro}} ホストの下に表示されます。Orca は再読み込みの前に未保存のファイルをバックアップします。",
+      "reset": "移動は停止し、すべて元に戻されました。フロアは以前と同じようにこのコンピューターで動作します。一時停止したターミナルは、開くと再び開始されます。",
+      "waiting": "移動は {{distro}} ホストに届いた可能性がありますが、ホストが応答しません。応答するまで、これらのフロアはここで読み取り専用のままです。設定でホストに接続してから、このダイアログを再び開いて移動を開始してください。Orca は先にこの移動を完了するか取り消します。",
+      "review": "フロアに戻る"
     },
     "unfinished": {
       "one": "{{distro}} ホストに移動した 1 件のオートメーションがまだオフです。Orca はホストに再びオンにするよう要求し続けます。",
       "many": "{{distro}} ホストに移動した {{n}} 件のオートメーションがまだオフです。Orca はホストに再びオンにするよう要求し続けます。"
     },
     "refusal": {
-      "previewFailed": "Orca はこれらのフロアを確認できませんでした。もう一度お試しください。",
       "startFailed": "Orca は移動の状況を把握できなくなりました。このダイアログを再び開いて、現在の状況を確認してください。",
-      "unavailable": "このウィンドウでは、フロアを WSL ホストへ移動できません。",
       "alreadyRunning": "{{distro}} への移動がすでに実行中です。完了するのを待ってから、もう一度お試しください。",
-      "undoRunning": "フロアを {{distro}} から戻しています。完了してからもう一度お試しください。",
       "alreadyInFlightPreview": "{{distro}} の移動がまだ完了処理中です。この移動を開始すると、Orca は可能な範囲で先にその移動を完了するか取り消します。",
       "alreadyInFlight": "{{distro}} の移動がまだ完了処理中のため、この移動は開始されませんでした。{{distro}} ホストを接続したままにして、後でもう一度お試しください。",
-      "nothingNew": "これらのフロアはすでに {{distro}} ホスト上にあります。",
-      "destinationChanged": "{{distro}} から以前に移動したフロアは、別の WSL ホストに移動しています。さらに移動するには、そのホストに接続してください。",
       "hostUnavailable": "{{distro}} ホストが接続されていません。設定で接続してから、もう一度お試しください。",
       "hostUpdateRequired": "{{distro}} ホストでは古いバージョンの Orca が実行されています。設定で更新してから、もう一度お試しください。",
+      "cancelled": "移動をキャンセルしました。何も移動されませんでした。",
+      "finishedEarlierMove": "Orca は先に {{distro}} への以前の移動を完了しました。ウィンドウを再読み込みしてから、この移動をもう一度開始してください。",
+      "previewFailed": "Orca はこれらのフロアを確認できませんでした。もう一度お試しください。",
+      "unavailable": "このウィンドウでは、フロアを WSL ホストへ移動できません。",
+      "undoRunning": "フロアを {{distro}} から戻しています。完了してからもう一度お試しください。",
+      "nothingNew": "これらのフロアはすでに {{distro}} ホスト上にあります。",
+      "destinationChanged": "{{distro}} から以前に移動したフロアは、別の WSL ホストに移動しています。さらに移動するには、そのホストに接続してください。",
+      "hostLaunchUnproven": "{{distro}} の Orca サーバーはこのバージョンの Orca で動作していますが、これらのフロアを受け入れられないため、更新しても解決しません。SSH ホストなど、WSL ホスト以外から起動された可能性があります。設定で {{distro}} ホストを削除してから、もう一度追加してください。",
+      "hostNotWslLaunched": "{{distro}} の Orca サーバーは WSL ホストとして起動されていないため（通常はこのディストリビューション用の SSH ホストが起動しています）、これらのフロアを受け入れられません。更新しても解決しません。設定の {{distro}} ホストで「WSL ホストとして再起動」を選んでから、もう一度お試しください。",
       "terminalsBlocked": "これらのフロア内の一部のターミナル、Agent、またはオートメーションが使用中です。何も移動されませんでした。",
       "exportIncomplete": "これらのフロアの一部の保存済み状態はまだ移動できないため、何も移動されませんでした:",
       "exportIncompletePreview": "これらのフロアの一部の保存済み状態はまだ移動できません:",
       "tooLarge": "これらのフロアは保存済み状態が多すぎて、一度に移動できません。一度に移動するフロアを減らしてください。",
       "pauseFailed": "Orca はこれらのフロアのターミナルを一時停止できなかったため、何も移動されませんでした。一時停止したターミナルは、開くと再び開始されます。もう一度お試しください。",
       "scopeChanged": "移動の準備中にフロアが変更されたため、何も移動されませんでした。フロアを確認して、もう一度お試しください。",
-      "cancelled": "移動をキャンセルしました。何も移動されませんでした。",
-      "finishedEarlierMove": "Orca は先に {{distro}} への以前の移動を完了しました。ウィンドウを再読み込みしてから、この移動をもう一度開始してください。",
-      "hostLaunchUnproven": "{{distro}} の Orca サーバーはこのバージョンの Orca で動作していますが、これらのフロアを受け入れられないため、更新しても解決しません。SSH ホストなど、WSL ホスト以外から起動された可能性があります。設定で {{distro}} ホストを削除してから、もう一度追加してください。",
-      "hostNotWslLaunched": "{{distro}} の Orca サーバーは WSL ホストとして起動されていないため（通常はこのディストリビューション用の SSH ホストが起動しています）、これらのフロアを受け入れられません。更新しても解決しません。設定の {{distro}} ホストで「WSL ホストとして再起動」を選んでから、もう一度お試しください。",
       "mappedDriveUnverifiable": "一部のフロアが保存されているドライブ文字を Orca が確認できませんでした。ドライブが接続されていることを確認してから、もう一度お試しください。",
       "nothingMovable": "これらのフロアはいずれも、まだ {{distro}} ホストへ移動できません。それぞれに理由が表示されています。"
     },
@@ -29146,9 +29136,9 @@
       "notLocal": "すでに別のホストで実行されています。",
       "other": "移動できません。",
       "windowsGitWorktrees": "Git for Windows がこのプロジェクトの一部のワークツリーを記録しており、WSL ホスト上の Git ではその記録を使用できません。「Repair」を選ぶと、参照先が Linux のパスに変わります。修復できないワークツリーがあれば、その名前が表示されます。",
-      "windowsGitDir": "Git フォルダーは Windows のパスでリンクされており、WSL ホスト上の Git ではそのパスをたどれません。Git for Windows が設定したワークツリーまたは別の Git フォルダーへのリンクです。ワークツリーの場合は、WSL で元のフロアから、ワークツリーのフォルダーを引数に指定して git worktree repair を実行してください。別の Git フォルダーの場合は、.git ファイル内のパスを Linux のパスに変更してください。その後、もう一度確認してください。",
       "gitUnreadable": "Orca は確認に必要な Git の詳細を時間内に読み取れなかったため、このコンピュータに残します。しばらくしてからもう一度確認してください。",
-      "mappedDriveUnverifiable": "Orca はドライブ文字の参照先を確認できませんでした。File Explorer でドライブを開いて Windows に再接続させてから、「再確認」を選んでください。"
+      "mappedDriveUnverifiable": "Orca はドライブ文字の参照先を確認できませんでした。File Explorer でドライブを開いて Windows に再接続させてから、「再確認」を選んでください。",
+      "windowsGitDir": "Git フォルダーは Windows のパスでリンクされており、WSL ホスト上の Git ではそのパスをたどれません。Git for Windows が設定したワークツリーまたは別の Git フォルダーへのリンクです。ワークツリーの場合は、WSL で元のフロアから、ワークツリーのフォルダーを引数に指定して git worktree repair を実行してください。別の Git フォルダーの場合は、.git ファイル内のパスを Linux のパスに変更してください。その後、もう一度確認してください。"
     },
     "reloadToast": {
       "title": "再読み込みして移動を完了"
@@ -29160,74 +29150,81 @@
       "checkAgain": "再確認",
       "moveToHost": "ホストへ移動",
       "removeHost": "ホストを削除…",
-      "distroGone": "{{distro}} はもうインストールされていないため、そのホストに移動したフロアは開けません。ホストを削除して Orca から取り除くか、{{distro}} を再インストールして新しいホストへ移動してください。",
-      "distroReplaced": "フロアの移動後に {{distro}} が置き換えられたか復元されました。フロアをそのホストへ移動するか、Orca からホストを削除してください。ディストリビューション内のものは削除されません。",
       "distroReplacedConnectFailed": "{{distro}} のホストに接続できませんでした: {{error}}",
       "distroReplacedUnreachable": "{{distro}} に接続できませんでした。起動してから、もう一度「ホストへ移動」を選んでください。",
-      "notFoundOne": "新しい {{distro}} で 1 件のフロアが見つかりませんでした: {{names}}",
-      "notFoundMany": "新しい {{distro}} で {{n}} 件のフロアが見つかりませんでした: {{names}}",
       "removeNotFound": "Orca から削除",
-      "notAddedOne": "1 件のフロアは {{distro}} にありますが、ホストに追加されていません: {{names}}",
-      "notAddedMany": "{{n}} 件のフロアは {{distro}} にありますが、ホストに追加されていません: {{names}}",
       "addOnHost": "ホストに追加",
-      "removeNotFoundTitle": "これらのフロアを Orca から削除しますか？",
       "removeNotFoundBody": "{{names}} は一覧に表示されなくなり、このコンピューター上の読み取り専用チャットも非表示になります。{{distro}} やディスク上のものは削除されません。",
       "cancel": "キャンセル",
-      "distroReplacedFoldersUnreadable": "{{distro}} にどのフロア フォルダーがあるか確認できなかったため、何も移動していません。もう一度「ホストに移動」を選んでください。",
       "distroReplacedRegistryUnreadable": "Windows の WSL ディストリビューション一覧を読み取れなかったため、何も移動していません。もう一度「ホストに移動」を選んでください。",
       "distroReplacedMoveRunning": "{{distro}} ホストへの移動がすでに実行中です。完了したら、もう一度「ホストに移動」を選んでください。",
       "deferred": "{{distro}} ホストへの移動を完了しようとしています。一部のターミナルがまだ使用中です。",
       "stuck": "{{distro}} ホストへの以前の移動がまだ完了していません。",
-      "declined": "これらのフロアをこのコンピューターに戻したため、移動は一時停止しています。",
-      "stateLost": "{{distro}} に対する以前の選択内容が失われたため、Orca がこれらのフロアを自動的に移動することはありません。",
-      "doneToast": "フロアを {{distro}} ホストに移動しました",
       "terminalGone": "そのターミナルはこのウィンドウで開かれていません。再確認して更新してください。",
       "blocker": "{{title}}。{{hint}}",
-      "paused": "{{distro}} ホストへのフロアの移動は一時停止しています: {{reason}}。",
       "pausedReason": {
         "exportIncomplete": "一部の保存済み状態をまだ引き継げません",
         "manifestTooLarge": "保存済み状態が 1 回の移動で運べる量を超えています",
         "hostUpdate": "先にホストを更新する必要があります",
         "attemptsExhausted": "何度か試しても完了しませんでした"
       },
-      "finishPending": "{{distro}} ホストへの以前の移動はホスト側で完了しています。Orca は再起動時、または「再確認」ですぐに、ここでの処理を完了します。"
+      "finishPending": "{{distro}} ホストへの以前の移動はホスト側で完了しています。Orca は再起動時、または「再確認」ですぐに、ここでの処理を完了します。",
+      "distroGone": "{{distro}} はもうインストールされていないため、そのホストに移動したフロアは開けません。ホストを削除して Orca から取り除くか、{{distro}} を再インストールして新しいホストへ移動してください。",
+      "distroReplaced": "フロアの移動後に {{distro}} が置き換えられたか復元されました。フロアをそのホストへ移動するか、Orca からホストを削除してください。ディストリビューション内のものは削除されません。",
+      "notFoundOne": "新しい {{distro}} で 1 件のフロアが見つかりませんでした: {{names}}",
+      "notFoundMany": "新しい {{distro}} で {{n}} 件のフロアが見つかりませんでした: {{names}}",
+      "notAddedOne": "1 件のフロアは {{distro}} にありますが、ホストに追加されていません: {{names}}",
+      "notAddedMany": "{{n}} 件のフロアは {{distro}} にありますが、ホストに追加されていません: {{names}}",
+      "removeNotFoundTitle": "これらのフロアを Orca から削除しますか？",
+      "distroReplacedFoldersUnreadable": "{{distro}} にどのフロア フォルダーがあるか確認できなかったため、何も移動していません。もう一度「ホストに移動」を選んでください。",
+      "declined": "これらのフロアをこのコンピューターに戻したため、移動は一時停止しています。",
+      "stateLost": "{{distro}} に対する以前の選択内容が失われたため、Orca がこれらのフロアを自動的に移動することはありません。",
+      "doneToast": "フロアを {{distro}} ホストに移動しました",
+      "paused": "{{distro}} ホストへのフロアの移動は一時停止しています: {{reason}}。"
     },
     "bridgePrompt": {
-      "label": "フロアを {{distro}} ホストに移動",
-      "titleOne": "1 個のフロアを {{distro}} ホストに移動",
-      "titleMany": "{{n}} 個のフロアを {{distro}} ホストに移動",
       "why": "Git とターミナルがより速く、より安定します。",
-      "waits": "実行中の作業があるフロアは、完了するまで移動できません。Orca がその作業を自動で停止することはありません。",
       "move": "移動…",
       "notNow": "後で",
       "dontAskAgain": "今後表示しない",
       "choiceFailed": "選択を保存できませんでした。もう一度お試しください。",
       "choiceBusy": "{{distro}} が処理中のため、この選択を保存できませんでした。しばらくしてからもう一度お試しください。",
-      "moveFailed": "{{distro}} ホストを設定できませんでした。"
+      "moveFailed": "{{distro}} ホストを設定できませんでした。",
+      "label": "フロアを {{distro}} ホストに移動",
+      "titleOne": "1 個のフロアを {{distro}} ホストに移動",
+      "titleMany": "{{n}} 個のフロアを {{distro}} ホストに移動",
+      "waits": "実行中の作業があるフロアは、完了するまで移動できません。Orca がその作業を自動で停止することはありません。"
     },
     "removalNotice": {
-      "label": "{{distro}} で Windows から開いている WSL フロア",
-      "titleOne": "{{distro}} の 1 件のフロアを Windows から開いています",
-      "titleMany": "{{distro}} の {{n}} 件のフロアを Windows から開いています",
-      "why": "今後のアップデートで、WSL フロアを Windows から開く方法は使えなくなります。ファイルはそのまま残ります。",
       "switchOff": "WSL ホストをオンにしてから、{{distro}} ホストに移動してください。",
       "declined": "Orca で引き続き使うには、{{distro}} ホストに移動してください。",
       "copyCommand": "コマンドをコピー",
       "copied": "コマンドをコピーしました",
       "turnOn": "WSL ホストをオンにする",
       "dismiss": "閉じる",
-      "wsl1": "{{distro}} は WSL 1 を使用しているため、Orca ホストを実行できません。{{command}} で変換してからフロアをホストに移動するか、Orca から削除してください。",
-      "checkAgain": "再確認"
+      "checkAgain": "再確認",
+      "label": "{{distro}} で Windows から開いている WSL フロア",
+      "titleOne": "{{distro}} の 1 件のフロアを Windows から開いています",
+      "titleMany": "{{distro}} の {{n}} 件のフロアを Windows から開いています",
+      "why": "今後のアップデートで、WSL フロアを Windows から開く方法は使えなくなります。ファイルはそのまま残ります。",
+      "wsl1": "{{distro}} は WSL 1 を使用しているため、Orca ホストを実行できません。{{command}} で変換してからフロアをホストに移動するか、Orca から削除してください。"
     },
     "offline": {
       "title": "オフライン: {{distro}} で Windows から開いています",
-      "why": "Orca は WSL フロアを Windows から開かなくなりました。引き続き使うには、このフロアを {{distro}} ホストに移動するか、Orca から削除してください。ファイルはそのまま残ります。",
       "folderWhy": "Orca は Windows から WSL のフォルダーを開かなくなりました。引き続き使うには、これらのフォルダーワークスペースを {{distro}} ホストに移動するか、Orca から削除してください。ファイルはそのまま残ります。",
-      "wsl1": "{{distro}} は WSL 1 を使用しているため、Orca ホストを実行できません。{{command}} で変換してからこのフロアをホストに移動するか、Orca から削除してください。",
       "copyCommand": "{{command}} をコピー",
       "move": "{{distro}} ホストに移動…",
       "remove": "Orca から削除…",
+      "why": "Orca は WSL フロアを Windows から開かなくなりました。引き続き使うには、このフロアを {{distro}} ホストに移動するか、Orca から削除してください。ファイルはそのまま残ります。",
+      "wsl1": "{{distro}} は WSL 1 を使用しているため、Orca ホストを実行できません。{{command}} で変換してからこのフロアをホストに移動するか、Orca から削除してください。",
       "refusal": "Windows から開いている {{distro}} のフロアはオフラインです。{{distro}} ホストに移動するか、Orca から削除してください。"
+    },
+    "title": "フロアを {{distro}} ホストへ移動",
+    "loading": "{{distro}} 内のフロアを確認しています…",
+    "runtime": {
+      "label": "フロアのランタイム",
+      "description": "このフロアは、このコンピューターを経由して {{distro}} で実行されています。{{distro}} ホストに移動すると、そこで実行されます。",
+      "move": "フロアを移動"
     }
   },
   "automations": {
@@ -29235,21 +29232,15 @@
       "noDispatchHost": "オートメーションを起動できる Orca ウィンドウがありませんでした。",
       "unevaluableSchedule": "Orca はこのオートメーションを評価できず、今回の実行をスキップしました。",
       "noRunnableHost": "このオートメーションには実行するホストがありません。",
-      "wslMoveInProgress": "このオートメーションのフロアを WSL ホストへ移動中のため、Orca は今回の実行をスキップしました。移動が完了すると実行が再開されます。",
-      "wslMoveOwnedByHost": "このオートメーションのフロアは現在 WSL ホスト上で動作しており、オートメーションもそこで実行されます。Orca はこのローカルコピーを実行しなくなりました。",
       "managedHostServer": "{{host}} への移行が必要",
       "missedGraceWindow": "Orca が次に確認した時点で、この実行は実行漏れの猶予時間を過ぎていました。",
       "targetMissing": "オートメーションのホストは登録されていないため、このオートメーションを実行する場所がありません。",
       "targetReplaced": "オートメーションのホストが削除され、再登録されたため、実行するにはこのオートメーションを再度関連付ける必要があります。",
       "workspaceHostAmbiguous": "オートメーションのワークスペースが複数のホストにまたがっているため、Orca はどのホストで実行すべきか判断できません。",
-      "legacyTwinHosts": "このオートメーションは、Orca が実行ホストを記録するようになる前に保存されており、フロアが複数のホストにあります。オートメーションを開き、実行するホストを選択してください。",
       "targetUnavailable": "オートメーションの実行ターゲットは利用できなくなりました。",
       "remoteSchedulingUnavailable": "この Orca クライアントでは、リモートサーバーのオートメーションのスケジュール設定はまだ利用できません。リモートサーバー上でこのオートメーションを実行するか、永続的なリモートスケジュール機能が利用可能になったら Orca を更新してください。",
-      "projectSetupMissing": "オートメーション用に選択したホストでは、フロアがセットアップされていない状態になっています。",
-      "targetSetupMismatch": "オートメーションの実行ターゲットが、フロアで選択したホストの設定と一致しなくなりました。",
       "repoUnavailable": "選択したオートメーションのホストのリポジトリは利用できなくなりました。",
       "repoDetached": "リポジトリは、選択したオートメーションのホストに関連付けられていません。",
-      "projectPathChanged": "選択したオートメーションのホストのフロアパスが変更されました。",
       "automationChanged": "今回の実行を開始する前に、オートメーションが変更されました。",
       "destinationChanged": "今回の実行を開始する前に、オートメーションの実行先が変更されました。",
       "hooksReviewBlocked": "Agent は、新規または変更されたフックのレビューを待っています（「Hooks need review」）。この実行を開き、フックを信頼するか削除してください。スケジュールされた実行は継続され、レビューが必要なものがなくなれば成功します。",
@@ -29258,13 +29249,6 @@
       "agentInterrupted": "この実行が完了する前に Agent が中断されました。",
       "watchTimedOut": "完了シグナルがないまま 6 時間が経過したため、Orca はこの実行の監視を終了しました。",
       "wslDistroStopped": "WSL ディストリビューション {{distro}} が停止しているため、このスケジュール実行では起動しませんでした。ディストリビューションを起動するか、「今すぐ実行」を使ってください。起動中は以降の実行が行われます。",
-      "wslBridgeOffline": "Windows から開いている {{distro}} のフロアはオフラインです。{{distro}} ホストに移動するか、Orca から削除してください。",
-      "projectSetupState": {
-        "notSetUp": "選択したオートメーションのホストでは、フロアがセットアップされていません。",
-        "settingUp": "選択したオートメーションのホストで、フロアをまだセットアップ中です。",
-        "error": "選択したオートメーションのホストで、フロアのセットアップに失敗しました。",
-        "unsupported": "選択したオートメーションのホストは、このフロアをサポートしていません。"
-      },
       "botProviderErrorNotSaved": "ボットのターンは失敗しましたが、この実行ではプロバイダーのエラーが保存されませんでした。元のチャットに詳細が残っている可能性があります。",
       "botsOff": "設定でボットがオフになっているため、Orca はこの実行をスキップしました。",
       "botsOffByTeam": "Bots はチームによってオフにされているため、Orca はこの実行をスキップしました。",
@@ -29286,7 +29270,20 @@
       "newWorkspaceDidNotStart": "新しいワークスペースとその Agent が {{seconds}} 秒以内に開始しませんでした。",
       "chatDidNotTakeRun": "Agent のチャットが {{seconds}} 秒以内にこの実行を受け取りませんでした。",
       "terminalDidNotStart": "Agent のターミナルが {{seconds}} 秒以内に開始しませんでした。",
-      "runCancelled": "Orca が完了を確認する前にキャンセルされました。"
+      "runCancelled": "Orca が完了を確認する前にキャンセルされました。",
+      "wslMoveInProgress": "このオートメーションのフロアを WSL ホストへ移動中のため、Orca は今回の実行をスキップしました。移動が完了すると実行が再開されます。",
+      "wslMoveOwnedByHost": "このオートメーションのフロアは現在 WSL ホスト上で動作しており、オートメーションもそこで実行されます。Orca はこのローカルコピーを実行しなくなりました。",
+      "legacyTwinHosts": "このオートメーションは、Orca が実行ホストを記録するようになる前に保存されており、フロアが複数のホストにあります。オートメーションを開き、実行するホストを選択してください。",
+      "projectSetupMissing": "オートメーション用に選択したホストでは、フロアがセットアップされていない状態になっています。",
+      "targetSetupMismatch": "オートメーションの実行ターゲットが、フロアで選択したホストの設定と一致しなくなりました。",
+      "projectPathChanged": "選択したオートメーションのホストのフロアパスが変更されました。",
+      "wslBridgeOffline": "Windows から開いている {{distro}} のフロアはオフラインです。{{distro}} ホストに移動するか、Orca から削除してください。",
+      "projectSetupState": {
+        "notSetUp": "選択したオートメーションのホストでは、フロアがセットアップされていません。",
+        "settingUp": "選択したオートメーションのホストで、フロアをまだセットアップ中です。",
+        "error": "選択したオートメーションのホストで、フロアのセットアップに失敗しました。",
+        "unsupported": "選択したオートメーションのホストは、このフロアをサポートしていません。"
+      }
     },
     "extraAgentArgs": {
       "errors": {
@@ -29335,10 +29332,6 @@
       "hostNeedsUpdate": "{host} 上のボットでオートメーションを利用できるように、Orca サーバーを更新してください。",
       "promptMissing": "実行する内容を入力してください。",
       "deletedBot": "削除されたボット",
-      "fieldLabel": "ボットまたはフロア",
-      "fieldPlaceholder": "ボットまたはフロアを選択",
-      "search": "ボットとフロアを検索…",
-      "searchEmpty": "検索に一致するボットやフロアはありません。",
       "resultsToLinear": "Linear Issue",
       "resultsToLinearNeedsLinear": "Linear Issue（先に Linear を接続）",
       "linearIssuePlaceholder": "Issue キー（例: ENG-123）または Linear のリンク",
@@ -29354,7 +29347,11 @@
       "agentInChat": "このチャットの Agent",
       "agentInChatHelp": "チャットでの実行は、そのチャットの Agent で続行されます。",
       "agentSameAsBot": "{{name}} と同じ",
-      "sessionInChat": "このチャットを続行"
+      "sessionInChat": "このチャットを続行",
+      "fieldLabel": "ボットまたはフロア",
+      "fieldPlaceholder": "ボットまたはフロアを選択",
+      "search": "ボットとフロアを検索…",
+      "searchEmpty": "検索に一致するボットやフロアはありません。"
     },
     "botEvents": {
       "label": "イベント",
@@ -29399,8 +29396,8 @@
       "editDraft": "オートメーション「{{name}}」を変更してください: ",
       "nextRun": "イベント発生時に実行",
       "except": "{{people}} を除く",
-      "project": "フロア {{projects}} 内",
-      "orMore_one": "{{names}}、または他 {{count}} 件"
+      "orMore_one": "{{names}}、または他 {{count}} 件",
+      "project": "フロア {{projects}} 内"
     },
     "wontFire": "実行されません: {{connectors}} コネクターが必要です",
     "eventsWontFire": "スケジュールでのみ実行されます: {{connectors}} コネクターが必要です",
@@ -29775,9 +29772,9 @@
       "change": "変更",
       "changeElevatedAutomationDetail": "このオートメーションは、あなたが選択した追加の設定（引数、権限モード、事前チェックコマンド）で Agent を実行します。変更される項目: {{fields}}。",
       "newPrompt": "新しいプロンプト: 「{{prompt}}」",
-      "unknownProject": "不明なフロア",
       "automationNewWorkspaces": "オートメーション {{id}}: 実行ごとに {{project}} の新しいワークスペースを使用、スケジュール: {{schedule}}。",
-      "automationInWorkspace": "オートメーション {{id}}: {{project}} / {{workspace}} で実行、スケジュール: {{schedule}}。"
+      "automationInWorkspace": "オートメーション {{id}}: {{project}} / {{workspace}} で実行、スケジュール: {{schedule}}。",
+      "unknownProject": "不明なフロア"
     },
     "catalog": {
       "managedByTeam": "チームが管理",
@@ -29924,13 +29921,13 @@
       "showFewer": "表示数を減らす",
       "moreAgents_other": "ほか {{count}} 個の Agent",
       "hideBotWorkspaces": "ボットのワークスペースを非表示",
-      "hideBotWorkspacesAria": "ボットが作成または引き継いだワークスペースを、フロア内ではなくボットの下にのみ表示します",
       "madeBy": "作成: {{name}}",
       "botHeader": "ボット",
-      "moveToProject": "フロアに移動",
       "moreAgents": "ほか {{count}} 個の Agent",
       "heading": "ワークスペース · {{total}}",
-      "moreAgents_one": "他 {{count}} 個の Agent"
+      "moreAgents_one": "他 {{count}} 個の Agent",
+      "hideBotWorkspacesAria": "ボットが作成または引き継いだワークスペースを、フロア内ではなくボットの下にのみ表示します",
+      "moveToProject": "フロアに移動"
     },
     "connectorSetup": {
       "pill": {
@@ -30637,9 +30634,6 @@
         }
       },
       "briefing": {
-        "name": "フロア週報",
-        "line": "選んだフロアの週報を作成します。",
-        "firstChat": "選んだフロアについて、変更点、進行を妨げている問題、判断が必要な事項をまとめます。",
         "watches": "Linear のプロジェクトと GitHub のリポジトリ",
         "does": "変更点、進行を妨げている問題、判断が必要な事項をまとめます。",
         "reports": "ここで、毎週金曜の午後 3 時",
@@ -30650,7 +30644,10 @@
             "when": "毎週金曜の午後 3 時",
             "what": "週報"
           }
-        }
+        },
+        "name": "フロア週報",
+        "line": "選んだフロアの週報を作成します。",
+        "firstChat": "選んだフロアについて、変更点、進行を妨げている問題、判断が必要な事項をまとめます。"
       },
       "docs-upkeep": {
         "name": "ドキュメントの更新",
@@ -30939,17 +30936,17 @@
       "defaultHostAsleep": "デフォルトホスト {{host}} はスリープ中です。選択するとスリープを解除し、そこでボットを作成します。",
       "defaultHostNoBots": "デフォルトホスト {{host}} の Orca ではまだボットを実行できません。",
       "defaultHostNotConnected": "デフォルトホスト {{host}} に接続されていません。そこでボットを作成するには接続してください。",
+      "projectStandalone": "なし（スタンドアロン）",
+      "agentAsked": "{{bot}} が {{agent}} を指定しました。",
+      "agentAskedUnavailable": "{{bot}} が {{agent}} を指定しましたが、このコンピューターでは実行できません。",
+      "offerUnavailable": "{{host}} で提案を承認できません。そちらで名前、Agent、アカウントを確認してください。",
+      "staysBehind": "提案元のホストに残す",
       "linkProject": "フロアにリンク",
       "removeProject": "フロアを削除",
       "searchProjects": "フロアを検索…",
       "noProjectsMatch": "一致するフロアはありません",
-      "projectStandalone": "なし（スタンドアロン）",
       "addProject": "フロアを追加…",
-      "manageProjects": "フロアを管理",
-      "agentAsked": "{{bot}} が {{agent}} を指定しました。",
-      "agentAskedUnavailable": "{{bot}} が {{agent}} を指定しましたが、このコンピューターでは実行できません。",
-      "offerUnavailable": "{{host}} で提案を承認できません。そちらで名前、Agent、アカウントを確認してください。",
-      "staysBehind": "提案元のホストに残す"
+      "manageProjects": "フロアを管理"
     },
     "googleSetup": {
       "receipt": {
@@ -31044,13 +31041,13 @@
         "yourTurn": "あなたの番です: {{step}}。",
         "noKey": "Orca には先にアプリのキーが必要です。",
         "keyGone": "このアプリのキーは使用できなくなりました: Google Cloud で削除されています。",
-        "keyOtherProject": "保存されたキーは {{project}} ではなく、フロア {{keyProject}} のものです。",
         "otherAccount": "{{signedIn}} としてサインインしましたが、このセットアップは {{wanted}} 用です。",
         "signedOut": "{{email}} のサインインが終了しました。",
         "needsPermission": "あと少しです: {{services}} を許可してください。Google はサービスごとにチェックボックスを表示するので、すべてにチェックを入れてください。",
         "apiOff": "Google Cloud で {{services}} がオフになっています。",
         "adminBlocked": "会社の Google 管理者が {{services}} をブロックしています。",
-        "checkFailed": "Orca は {{services}} を確認できませんでした。"
+        "checkFailed": "Orca は {{services}} を確認できませんでした。",
+        "keyOtherProject": "保存されたキーは {{project}} ではなく、フロア {{keyProject}} のものです。"
       },
       "notNow": "後で",
       "importSetupFile": "セットアップファイルをインポート",
@@ -31082,10 +31079,10 @@
         "coding": "コーディング",
         "chat": "チャット",
         "monitoring": "監視",
-        "docs": "ドキュメントとフロア",
         "mail": "メールと会議",
         "sales": "営業とサポート",
-        "design": "デザイン"
+        "design": "デザイン",
+        "docs": "ドキュメントとフロア"
       },
       "composio": {
         "browseAll": "Composio のアプリを見る",
@@ -31146,7 +31143,6 @@
         "datadog": "ログ、メトリクス、モニターを検索する",
         "posthog": "プロダクト分析と機能フラグを照会する",
         "cloudflare": "Workers や DNS などアカウント全体を管理する",
-        "supabase": "データベースを照会してプロジェクトを管理する",
         "neon": "SQL を実行して Postgres のブランチを管理する",
         "netlify": "サイトをデプロイしてビルドを確認する",
         "gitlab": "Issue とマージリクエストを読んで更新する",
@@ -31166,7 +31162,8 @@
         "intercom": "会話、連絡先、記事を検索",
         "discord": "チャンネル、スレッド、ダイレクトメッセージ",
         "telegram": "グループ、トピック、ダイレクトメッセージ",
-        "lark": "グループ、スレッド、ダイレクトメッセージ"
+        "lark": "グループ、スレッド、ダイレクトメッセージ",
+        "supabase": "データベースを照会してプロジェクトを管理する"
       },
       "composioLine": {
         "outlook": "メール、カレンダー、連絡先",
@@ -31671,22 +31668,22 @@
       "runsOn": "{{host}} で実行中",
       "disconnected": "切断済み",
       "projectRepoCount": "{{count}} 個のリポジトリ",
-      "linkedProjectSubtitle": "リンクされたフロアコンテキスト",
       "contextRepos": "リポジトリ",
-      "contextNoRepos": "スタンドアロンフロア（リポジトリなし）",
       "contextEnvVars": "環境変数",
       "contextEnvCount": "{{count}} 件を継承",
       "contextNone": "なし",
-      "contextSecrets": "フロアシークレット",
       "contextSecretsGranted": "{{total}} 件中 {{granted}} 件を許可",
-      "contextSkills": "フロアスキル",
       "contextSkillsLinked": "リンク済み",
       "contextInstructions": "指示",
-      "contextMcp": "フロア MCP サーバー",
       "contextEnabled": "有効",
       "manageInBotSettings": "ボット設定で管理",
-      "openProjectSettings": "フロア設定を開く",
       "showNeedYou_one": "パネルを表示 · {{count}} 件が要確認",
+      "linkedProjectSubtitle": "リンクされたフロアコンテキスト",
+      "contextNoRepos": "スタンドアロンフロア（リポジトリなし）",
+      "contextSecrets": "フロアシークレット",
+      "contextSkills": "フロアスキル",
+      "contextMcp": "フロア MCP サーバー",
+      "openProjectSettings": "フロア設定を開く",
       "projectSection": "フロア"
     },
     "usageLimit": {
@@ -32306,11 +32303,6 @@
       "namesMore": "{{names}} ほか {{count}} 件",
       "stepCreate": "ボットを作成",
       "stepReply": "最初のメッセージ",
-      "projectsReading": "フロア: Orca にあるものを確認中…",
-      "projectsDone": "フロアを確認しました",
-      "projectsNone": "Orca にはまだフロアがありません",
-      "projectsOne": "1 件のフロアが見つかりました: {{names}}",
-      "projectsMany": "{{count}} 件のフロアが見つかりました: {{names}}",
       "githubReading": "GitHub: オープンな PR を読み込み中…",
       "githubDone": "GitHub: あなたの作業を確認しました",
       "githubOne": "GitHub: あなたのオープンな PR 1 件",
@@ -32339,7 +32331,12 @@
       "notSignedInOnHost": "{{host}} で {{agent}} にサインインしていません。",
       "notSignedInOnBotComputer": "このボットを実行しているコンピューターで {{agent}} にサインインしていません。",
       "notSignedInOnWindows": "Windows で {{agent}} にサインインしていません。WSL 内でサインインしている場合は、WSL ホスト上にボットを作成してください。",
-      "notSignedInHere": "このコンピューターで {{agent}} にサインインしていません。"
+      "notSignedInHere": "このコンピューターで {{agent}} にサインインしていません。",
+      "projectsReading": "フロア: Orca にあるものを確認中…",
+      "projectsDone": "フロアを確認しました",
+      "projectsNone": "Orca にはまだフロアがありません",
+      "projectsOne": "1 件のフロアが見つかりました: {{names}}",
+      "projectsMany": "{{count}} 件のフロアが見つかりました: {{names}}"
     },
     "lookSteps": {
       "slackThread": "Slack のスレッド",
@@ -32861,11 +32858,8 @@
       "personHomeDetail": "{{name}} さんのホーム：この Agent とのメインチャットです。"
     },
     "settingsView": {
-      "project": "フロア",
-      "boundProject": "連携フロア",
       "boundProjectDetail": "任意。未設定にすると、この bot はスタンドアロンのフォルダー bot として動作します。",
       "standaloneBot": "なし（スタンドアロン）",
-      "secretGrantDetail": "bot のオーナーが承認した実行で、この bot がこのフロアシークレットを使用できるようにします。",
       "pathCopied": "パスをコピーしました",
       "computerOnHostFoot": "コネクター、ツール、ファイルは {{host}} にあります。{{host}} のすべてのボットの設定は「設定 › Bots」にあります。",
       "computerFoot": "コネクター、ツール、ファイルはこのコンピュータにあります。",
@@ -32918,7 +32912,10 @@
       "youAndOthers_one": "あなたと他 {{count}} 人",
       "youAndOthers_other": "あなたと他 {{count}} 人",
       "shareAction": "共有",
-      "sharingOn": "オン"
+      "sharingOn": "オン",
+      "project": "フロア",
+      "boundProject": "連携フロア",
+      "secretGrantDetail": "bot のオーナーが承認した実行で、この bot がこのフロアシークレットを使用できるようにします。"
     },
     "failures": {
       "lookUnfinished": "前回の見回りは完了しませんでした。",
@@ -33115,12 +33112,12 @@
         "signInButton": "もう一度サインイン"
       },
       "step": {
-        "project": "フロアを作成",
         "apis": "{{services}} を有効にする",
         "branding": "Google のサインイン画面を設定",
         "publish": "アプリを公開",
         "client": "アプリのキーを作成",
-        "links": "アプリのリンクを追加"
+        "links": "アプリのリンクを追加",
+        "project": "フロアを作成"
       },
       "signIn": "Google にサインイン",
       "waiting": "ブラウザで Google の接続を完了してください。",
@@ -33182,8 +33179,8 @@
           "create": "<b>作成</b>をクリックしてください。名前は何でもかまいません。"
         },
         "apis": {
-          "project": "上部のフロアが、作成したばかりのフロアであることを確認してください。",
-          "enable": "<b>次へ</b>、<b>有効にする</b>の順にクリックしてください。"
+          "enable": "<b>次へ</b>、<b>有効にする</b>の順にクリックしてください。",
+          "project": "上部のフロアが、作成したばかりのフロアであることを確認してください。"
         },
         "branding": {
           "start": "<b>スタートガイド</b>をクリックしてください。",
@@ -34088,8 +34085,8 @@
     "memberBaseBranches": {
       "title": "メンバーのベースブランチ（{{count}}）",
       "overrideCount": "{{count}} 件を上書き",
-      "usingDefaults": "フロアのデフォルト",
-      "memberInputAria": "{{name}} のベースブランチ"
+      "memberInputAria": "{{name}} のベースブランチ",
+      "usingDefaults": "フロアのデフォルト"
     }
   },
   "orchestration": {
@@ -34236,5 +34233,8 @@
     "arrowRight": "右矢印（候補を確定）",
     "keyboard": "キーボードを表示または非表示にする",
     "label": "ターミナルのキー"
+  },
+  "projectField": {
+    "updateFailed": "フロアフィールドを更新できませんでした"
   }
 }

@@ -1,8 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { dirname, join } from 'node:path'
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getAppEnvironment, setAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { readOrcaControlCallerFile } from '../../../shared/agent-session/lifecycle/launch/orca-control-caller-file'
+import { ORCAD_CLI_ENTRY_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { loadWindowsSecurity } from '../../../shared/secure-storage/windows-security-addon'
 import {
   CLAUDE_INJECTED_CONFIG_DIR_ENV,
   CLAUDE_PROFILE_POINTER_ENV,
@@ -14,6 +17,14 @@ import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import { ClaudeAgentTeamsService } from '../../runtime/terminal/agent-teams/claude-agent-teams-service'
 import type { AgentTeamsTerminalApi } from '../../runtime/terminal/agent-teams/claude-agent-teams-types'
 import { withTerminalMcpServers, type TerminalMcpLaunchInput } from './terminal-mcp-launch'
+import { botToolRelay } from '../../bots/tool-relay/bot-tool-relay'
+import { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
+import { noteTerminalWorkerControlDispatch } from './terminal-worker-control-authority'
+import { workerTerminalControl } from '../../runtime/rpc/methods/orchestration/worker/start/placement/worker-terminal-control'
+import { isOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
+import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import { sharedToolProcessCaller } from '../../runtime/agent-session/environment/shared-tool-process-callers'
+import { recordTerminalMcpPaneForSpawn, withdrawTerminalControlCaller } from './terminal-mcp-panes'
 
 const dirs: string[] = []
 const tempDir = (prefix: string): string => {
@@ -125,7 +136,157 @@ const launch = (agent: TuiAgent, command: string): TerminalMcpLaunchInput => ({
   codexHome: null
 })
 
+function mcpFileOf(command: string | undefined, shell: TerminalMcpLaunchInput['shell']): string {
+  const parsed = tokenizeStartupCommand(command ?? '', shell)
+  const flag = parsed.ok ? parsed.tokens.find((token) => token.startsWith('--mcp-config=')) : null
+  expect(flag).toBeTruthy()
+  return flag!.slice('--mcp-config='.length)
+}
+
 describe('the host list in an agent terminal', () => {
+  it.skipIf(process.platform === 'win32' && 'error' in loadWindowsSecurity())(
+    'binds hosted bot worker launches to the active Dispatch and the live relay grant',
+    async () => {
+      const entry = join(getAppEnvironment().getAppPath(), ORCAD_CLI_ENTRY_FILENAME)
+      mkdirSync(dirname(entry), { recursive: true })
+      writeFileSync(entry, '')
+      const hostFolder = await hostList()
+      const cwd = tempDir('mcp-bot-worker-')
+      const db = new OrchestrationDb(':memory:')
+      const botId = 'terminal-bot-fixture'
+      const folderWorkspaceId = 'fixture-home'
+      const sessionId = '11111111-1111-4111-8111-111111111111'
+      assert(isOrcaSessionId(sessionId))
+      const runtime = {
+        bots: { enabled: () => true, list: () => [{ id: botId, folderWorkspaceId, paused: false }] }
+      }
+      const workspaceOf = (id: string) =>
+        id === sessionId ? folderWorkspaceKey(folderWorkspaceId) : undefined
+      const pending = () =>
+        db.createStartingWorkerDispatch({
+          creator: { kind: 'session', orcaSessionId: sessionId, starter: 'owner' },
+          maxDepth: 2,
+          taskId: db.createTask({ runId: 'run_legacy_local', spec: 'fixture' }).id,
+          startOptions: { agent: 'opencode' }
+        }).dispatch.id
+      const prepare = async (dispatchId: string, command = 'opencode', connectionId?: string) => {
+        const input = launch('opencode', command)
+        input.env.OPENCODE_CONFIG_DIR = cwd
+        const worker = workerTerminalControl(runtime, db, dispatchId, workspaceOf)
+        const result = await withTerminalMcpServers(
+          {
+            ...input,
+            cwd,
+            connectionId,
+            ownerTerminalHandle: worker ? 'term_bot_worker' : undefined,
+            workerControlMcp: worker
+          },
+          { hostFolder, relay }
+        )
+        return { ...result, config: JSON.parse(input.env.OPENCODE_CONFIG_CONTENT).mcp }
+      }
+      try {
+        db.workerStatusListener = (dispatchId) => noteTerminalWorkerControlDispatch(db, dispatchId)
+        const firstDispatch = pending()
+        expect((await prepare(firstDispatch)).config).toBeUndefined()
+        const grant = await botToolRelay.grant(botId, { bot: cwd })
+        expect((await prepare('ctx_foreign')).config).not.toHaveProperty('orca-control')
+        expect((await prepare(firstDispatch, 'opencode', 'foreign-ssh')).config).toBeUndefined()
+
+        const first = await prepare(firstDispatch)
+        const env = first.config['orca-control'].environment
+        const firstToken = await readOrcaControlCallerFile(env)
+        assert(firstToken)
+        expect(first.config).not.toHaveProperty('keyed')
+        expect(JSON.stringify(first.config)).not.toContain(grant.token)
+        expect(env.ORCA_CONTROL_EXPECTED_PRINCIPAL).toBe('bot')
+        expect(sharedToolProcessCaller(firstToken)).toEqual({
+          ORCA_TERMINAL_HANDLE: 'term_bot_worker',
+          ORCA_BOT_TOOLS_TOKEN: grant.token
+        })
+        expect((await prepare(firstDispatch)).config).toBeUndefined()
+        expect(sharedToolProcessCaller(firstToken)).not.toBeNull()
+        db.db
+          .prepare("UPDATE dispatch_contexts SET status = 'completed' WHERE id = ?")
+          .run(firstDispatch)
+        await Promise.resolve()
+        expect(sharedToolProcessCaller(firstToken)).toBeNull()
+        expect((await prepare(firstDispatch)).config).toBeUndefined()
+
+        const nextDispatch = pending()
+        db.db
+          .prepare(
+            'UPDATE dispatch_contexts SET creator_orca_session_id = NULL, creator_dispatch_id = ? WHERE id = ?'
+          )
+          .run(firstDispatch, nextDispatch)
+        const resumed = await prepare(nextDispatch, 'opencode --session saved')
+        const resumedToken = await readOrcaControlCallerFile(
+          resumed.config['orca-control'].environment
+        )
+        assert(resumedToken)
+        expect(resumedToken).not.toBe(firstToken)
+        recordTerminalMcpPaneForSpawn({
+          ptyId: 'pty-bot-worker',
+          isReattach: false,
+          pane: resumed.pane
+        })
+        const revoke = botToolRelay.revoke(botId)
+        expect(sharedToolProcessCaller(resumedToken)).toBeNull()
+        await revoke
+        expect((await prepare(pending())).config).toBeUndefined()
+      } finally {
+        withdrawTerminalControlCaller('pty-bot-worker')
+        db.close()
+        await botToolRelay.revoke(botId)
+        botToolRelay.close()
+      }
+    }
+  )
+
+  it.skipIf(process.platform === 'win32' && 'error' in loadWindowsSecurity())(
+    'binds a fresh or resumed OpenCode terminal only to a proven owner handle',
+    async () => {
+      const entry = join(getAppEnvironment().getAppPath(), ORCAD_CLI_ENTRY_FILENAME)
+      mkdirSync(dirname(entry), { recursive: true })
+      writeFileSync(entry, '')
+      const hostFolder = await hostList()
+      const cwd = tempDir('mcp-terminal-opencode-')
+      const ptyId = 'pty-control'
+      const prepare = async (command: string, ownerTerminalHandle?: string) => {
+        const input = launch('opencode', command)
+        input.env.OPENCODE_CONFIG_DIR = cwd
+        const result = await withTerminalMcpServers(
+          { ...input, cwd, ownerTerminalHandle },
+          { hostFolder, relay }
+        )
+        const config = JSON.parse(input.env.OPENCODE_CONFIG_CONTENT).mcp
+        expect(config.plain.url).toBe('https://plain.example.test/mcp')
+        return { ...result, config }
+      }
+      try {
+        expect((await prepare('opencode')).config).not.toHaveProperty('orca-control')
+        const fresh = await prepare('opencode', 'term_owner')
+        recordTerminalMcpPaneForSpawn({ ptyId, isReattach: false, pane: fresh.pane })
+        const old = await readOrcaControlCallerFile(fresh.config['orca-control'].environment)
+        assert(old)
+        expect(sharedToolProcessCaller(old)).toEqual({ ORCA_TERMINAL_HANDLE: 'term_owner' })
+        expect(JSON.stringify(fresh.config)).not.toContain(old)
+
+        const resumed = await prepare('opencode --session saved', 'term_owner')
+        recordTerminalMcpPaneForSpawn({ ptyId, isReattach: false, pane: resumed.pane })
+        const token = await readOrcaControlCallerFile(resumed.config['orca-control'].environment)
+        assert(token)
+        expect(token).not.toBe(old)
+        expect(sharedToolProcessCaller(old)).toBeNull()
+        expect(sharedToolProcessCaller(token)).toEqual({ ORCA_TERMINAL_HANDLE: 'term_owner' })
+        withdrawTerminalControlCaller(ptyId)
+        expect(sharedToolProcessCaller(token)).toBeNull()
+      } finally {
+        withdrawTerminalControlCaller(ptyId)
+      }
+    }
+  )
+
   it('gives an Agent Teams lead the config after its claude-teams subcommand, which forwards it to claude', async () => {
     const hostFolder = await hostList()
     const input = launch('claude-agent-teams', 'orca claude-teams --foo')
@@ -184,8 +345,7 @@ describe('the host list in an agent terminal', () => {
     const input = launch('claude', 'claude --foo')
     const { command } = await withTerminalMcpServers(input, { relay, hostFolder })
 
-    const file = /--mcp-config=([^' ]+)/.exec(command ?? '')?.[1]
-    expect(file).toBeDefined()
+    const file = mcpFileOf(command, input.shell)
     expect(command).not.toContain(TOKEN)
     expect(command).not.toContain('hunter2')
     if (process.platform !== 'win32') {
@@ -243,7 +403,7 @@ describe('the host list in an agent terminal', () => {
     ])
     const input = launch('claude', 'claude')
     const { command } = await withTerminalMcpServers(input, { relay, hostFolder: folder })
-    const file = /--mcp-config=([^' ]+)/.exec(command ?? '')?.[1]
+    const file = mcpFileOf(command, input.shell)
     const config = readFileSync(file!, 'utf8')
     expect(JSON.parse(config).mcpServers).toEqual({
       pg: {
@@ -365,9 +525,29 @@ describe('the host list in an agent terminal', () => {
     const hostFolder = await hostList()
     const input = launch('claude', "cd '/work/sub dir' && claude --resume sess-1")
     const { command, pane } = await withTerminalMcpServers(input, { relay, hostFolder })
-    expect(command).toMatch(/^cd '\/work\/sub dir' && claude '--mcp-config=[^']+' --resume sess-1$/)
+    expect(command).toMatch(/^cd '\/work\/sub dir' && claude .* --resume sess-1$/)
+    expect(mcpFileOf(command, input.shell)).toMatch(/claude-[0-9a-f]+\.json$/)
     expect(pane?.fingerprint).toEqual(expect.any(String))
     expect(pane?.launchFile).toMatch(/^claude-[0-9a-f]+\.json$/)
+  })
+
+  it('keeps parent project servers and supplies the remaining MCP config on terminal resume', async () => {
+    const parent = tempDir('claude-mcp-project-')
+    const cwd = join(parent, 'nested')
+    mkdirSync(cwd)
+    writeFileSync(
+      join(parent, '.mcp.json'),
+      '{"mcpServers":{"plain":{"type":"http","url":"https://own.test/mcp"}}}'
+    )
+    const input = launch('claude', 'claude --resume session-1')
+    input.cwd = cwd
+    input.shell = process.platform === 'win32' ? 'powershell' : 'posix'
+    const result = await withTerminalMcpServers(input, { relay, hostFolder: await hostList() })
+    const parsed = tokenizeStartupCommand(result.command!, input.shell)
+    const tokens = parsed.ok ? parsed.tokens : []
+    expect(tokens.slice(2)).toEqual(['--resume', 'session-1'])
+    const config = JSON.parse(readFileSync(mcpFileOf(result.command, input.shell), 'utf8'))
+    expect(Object.keys(config.mcpServers).sort()).toEqual(['keyed', 'pg'])
   })
 
   it('clears stale Claude needs-auth cache only for Orca-delivered servers, keeping shadowed and unrelated ones', async () => {
@@ -390,7 +570,7 @@ describe('the host list in an agent terminal', () => {
     input.env = { PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: claudeDir }
 
     const { command } = await withTerminalMcpServers(input, { relay, hostFolder })
-    expect(command).toMatch(/^claude '--mcp-config=[^']+'$/)
+    expect(mcpFileOf(command, input.shell)).toMatch(/claude-[0-9a-f]+\.json$/)
     await vi.waitFor(() => {
       expect(JSON.parse(readFileSync(cacheFile, 'utf8'))).toEqual({
         plain: { timestamp: 2 },
@@ -429,9 +609,11 @@ describe('the host list in an agent terminal', () => {
 
     // The owning folder's own `plain` wins, so only `keyed` is delivered and forgotten there.
     const owner = cachedFolder('plain')
-    expect(await resume(`CLAUDE_CONFIG_DIR='${owner.dir}'`)).toMatch(
-      /^cd '\/work' && CLAUDE_CONFIG_DIR='[^']+' claude '--mcp-config=[^']+' '--resume' 's-1'$/
-    )
+    const ownerPath =
+      process.platform === 'win32' ? owner.dir.slice(2).replaceAll('\\', '/') : owner.dir
+    const command = await resume(`CLAUDE_CONFIG_DIR='${ownerPath}'`)
+    expect(command).toMatch(/^cd '\/work' && CLAUDE_CONFIG_DIR='[^']+' claude .* '--resume' 's-1'$/)
+    expect(mcpFileOf(command, 'posix')).toMatch(/claude-[0-9a-f]+\.json$/)
     await vi.waitFor(() => {
       expect(JSON.parse(readFileSync(owner.cache, 'utf8'))).toEqual({ plain: { timestamp: 2 } })
     })

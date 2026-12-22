@@ -175,7 +175,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     const wsTransport = new WebSocketTransport({
       host: options.host,
       port: options.port,
-      staticRoot: this.webClientRoot,
+      webClient: this.webClient,
       ...this.webSocketSourceGuardOption(),
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),

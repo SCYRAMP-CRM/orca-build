@@ -20,6 +20,7 @@ import { botWorkerLineRowKey } from '../../../../shared/sidebar-list/sidebar-rev
 import { botLineLanes, lanesNeedingYouFirst } from '../../../../shared/bots/bot-line-lanes'
 import { useWorktreeActivityStatuses } from './workspace-card/activity/use-worktree-activity-statuses'
 import { lineageChildRef } from '../../../../shared/sidebar-list/sections/row-builders'
+import { RemoveFromBotAttachedCardAction } from '@/components/bots/hand-to-bot/RemoveFromBotAction'
 
 const COMPACT_LINES = { compactLine: true }
 const CHILDREN_INLINE_STYLE = getLineageChildrenInlineStyle(LINEAGE_CHILDREN_INLINE_OFFSET)
@@ -192,39 +193,41 @@ export function AttachedWorktreeCards({
     const collapsed = collapsedGroups.has(groupKey)
     const hasChildren = children.length > 0
     const card = (
-      <WorktreeCard
-        key={worktree.id}
-        worktree={worktree}
-        repo={repoById.get(worktree.repoId)}
-        isActive={isActive(worktree)}
-        isActiveSurface={!affiliateListMode && isActive(worktree)}
-        onWorktreeCardClick={onOpen}
-        hideRepoBadge={false}
-        showProjectName={showProjectName}
-        nativeDragEnabled={false}
-        // A regular nested child row's geometry, so a selected row's glyph clears its border.
-        flushSurface
-        contentIndent={0}
-        affiliateListMode={affiliateListMode}
-        lineageChildCount={children.length}
-        lineageCollapsed={collapsed}
-        lineageChildren={
-          hasChildren && !collapsed
-            ? children.map((child) => (
-                <div
-                  key={child.id}
-                  onClick={stopNestedWorktreeCardBubble}
-                  onDoubleClick={stopNestedWorktreeCardBubble}
-                  onDragStart={stopNestedWorktreeCardBubble}
-                >
-                  {renderCard(child)}
-                </div>
-              ))
-            : undefined
-        }
-        lineageChildrenStyle={hasChildren ? CHILDREN_INLINE_STYLE : undefined}
-        onLineageToggle={hasChildren ? lineageToggle(groupKey) : undefined}
-      />
+      <React.Fragment key={identity}>
+        <WorktreeCard
+          worktree={worktree}
+          repo={repoById.get(worktree.repoId)}
+          isActive={isActive(worktree)}
+          isActiveSurface={!affiliateListMode && isActive(worktree)}
+          onWorktreeCardClick={onOpen}
+          hideRepoBadge={false}
+          showProjectName={showProjectName}
+          nativeDragEnabled={false}
+          // A regular nested child row's geometry, so a selected row's glyph clears its border.
+          flushSurface
+          contentIndent={0}
+          affiliateListMode={affiliateListMode}
+          lineageChildCount={children.length}
+          lineageCollapsed={collapsed}
+          lineageChildren={
+            hasChildren && !collapsed
+              ? children.map((child) => (
+                  <div
+                    key={child.id}
+                    onClick={stopNestedWorktreeCardBubble}
+                    onDoubleClick={stopNestedWorktreeCardBubble}
+                    onDragStart={stopNestedWorktreeCardBubble}
+                  >
+                    {renderCard(child)}
+                  </div>
+                ))
+              : undefined
+          }
+          lineageChildrenStyle={hasChildren ? CHILDREN_INLINE_STYLE : undefined}
+          onLineageToggle={hasChildren ? lineageToggle(groupKey) : undefined}
+        />
+        {affiliateListMode ? <RemoveFromBotAttachedCardAction worktree={worktree} /> : null}
+      </React.Fragment>
     )
     ancestors.delete(identity)
     return card

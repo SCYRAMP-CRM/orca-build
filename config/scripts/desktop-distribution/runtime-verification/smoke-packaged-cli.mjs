@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import assert from 'node:assert/strict'
+import { smokeOrcaControlMcp } from './smoke-orca-control-mcp.mjs'
 
 const execFileAsync = promisify(execFile)
 
@@ -32,15 +33,23 @@ function getPackagedCliPath(appDir) {
 }
 
 const appDir = resolve(readAppDirArg(process.argv.slice(2)))
-const tempRoot = await mkdtemp(join(tmpdir(), 'orca-packaged-cli-smoke-'))
+const tempRoot = await mkdtemp(join(tmpdir(), 'Orca packaged CLI smoke '))
 const copiedAppDir = join(tempRoot, basename(appDir))
 
 let smokeFailure = null
 try {
   await cp(appDir, copiedAppDir, { recursive: true, verbatimSymlinks: true })
   const cliPath = getPackagedCliPath(copiedAppDir)
-  const env = { ...process.env, NODE_PATH: '' }
-  delete env.ORCA_CLI_CWD
+  const userDataPath = join(tempRoot, 'MCP user data')
+  const env = {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([name]) => !/^(?:ORCA_|ELECTRON_|NODE_(?:PATH|OPTIONS$|REPL_EXTERNAL_MODULE$))/i.test(name)
+      )
+    ),
+    ORCA_BACKGROUND_LAUNCH: '1',
+    ORCA_USER_DATA_PATH: userDataPath
+  }
   const run = (args) =>
     execFileAsync(cliPath, args, {
       env,
@@ -75,7 +84,8 @@ try {
   const update = JSON.parse(updateResult.stdout)
   assert.equal(install.executed, false)
   assert.equal(update.executed, false)
-  console.log(`[packaged-cli-smoke] help and skills commands passed via ${cliPath}`)
+  await smokeOrcaControlMcp(cliPath, [], tempRoot, userDataPath)
+  console.log(`[packaged-cli-smoke] help, skills, and Control MCP passed via ${cliPath}`)
 } catch (error) {
   smokeFailure = error
 }

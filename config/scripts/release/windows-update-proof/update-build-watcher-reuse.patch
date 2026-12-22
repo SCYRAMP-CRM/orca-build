@@ -1,0 +1,39 @@
+diff --git a/support/release/update-build.ps1 b/support/release/update-build.ps1
+index 826e1af..6fb2a2c 100644
+--- a/support/release/update-build.ps1
++++ b/support/release/update-build.ps1
+@@ -762,10 +762,15 @@ function Invoke-Stage {
+         if (-not (Test-Path -LiteralPath (Join-Path $seed 'out\orcad-prebuilds\manifest.json') -PathType Leaf)) { $seed = $script:Link }
+         $cachedPrebuild = Join-Path $seed 'out\orcad-prebuilds'
+         if (Test-Path -LiteralPath (Join-Path $cachedPrebuild 'manifest.json') -PathType Leaf) {
+-            $baseline = Invoke-Git @('rev-parse','HEAD') $seed
+-            if ($baseline.ExitCode -eq 0) {
++            # A downloaded release has no .git, so its RELEASE.json names the commit it was built from.
++            $baseSha = [string](Get-Prop (Read-JsonFile (Join-Path $seed 'RELEASE.json')) 'commit' '')
++            if ($baseSha -notmatch '^[0-9a-f]{40}$') {
++                $head = Invoke-Git @('rev-parse','HEAD') $seed
++                $baseSha = $(if ($head.ExitCode -eq 0) { $head.Out.Trim() } else { '' })
++            }
++            if ($baseSha) {
+                 $inputs = @('pnpm-lock.yaml','config/patches','config/scripts/orcad-distribution/prebuilds','config/scripts/native-build','native','src/shared/node-runtime')
+-                $comparison = Invoke-Git (@('diff','--quiet',$baseline.Out.Trim(),$res.Sha,'--') + $inputs) $relDir
++                $comparison = Invoke-Git (@('diff','--quiet',$baseSha,$res.Sha,'--') + $inputs) $relDir
+                 if ($comparison.ExitCode -eq 0) {
+                     Say '         [CACHE] native inputs match the existing Build prebuild; the orcad builder verifies its manifest and hashes'
+                     if ($script:Live) {
+@@ -784,6 +789,15 @@ function Invoke-Stage {
+                 }
+             }
+         }
++        # Reuse the file watcher archive already downloaded for the current Build, so an update does not depend on the npm
++        # registry. The orcad builder checks it against the release lock and downloads only when it does not match.
++        $watcherCache = Join-Path $seed 'out\.orcad-watchers'
++        if ($script:Live -and (Test-Path -LiteralPath $watcherCache -PathType Container)) {
++            $destOut = Join-Path $relDir 'out'
++            New-Item -ItemType Directory -Force -Path $destOut | Out-Null
++            Copy-Item -LiteralPath $watcherCache -Destination $destOut -Recurse -Force
++            Say '         [CACHE] reusing the file watcher package of the current Build (the orcad builder verifies it)'
++        }
+         Invoke-StageCmd 'BACKEND pnpm run build:orcad' $pnpmExe @('run', 'build:orcad') $relDir
+         if ($script:Live) {
+             $server = Join-Path $relDir 'out\orcad\orcad-server.js'

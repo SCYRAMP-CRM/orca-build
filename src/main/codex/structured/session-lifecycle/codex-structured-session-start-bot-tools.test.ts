@@ -94,6 +94,7 @@ function context(
     acquisitions: { assertCurrent: vi.fn(), deleteIfCurrent: vi.fn() },
     attempt: {
       acquisitionGeneration: 'g7',
+      controlCallerLifetime: new AbortController(),
       exitError: null,
       window: { appliedSettings: { observe: vi.fn() }, prompts: {}, drain: () => [] }
     },

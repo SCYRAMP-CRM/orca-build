@@ -10,6 +10,7 @@ import { getRepoMainWorktreeId } from '../../../../../shared/worktree/id'
 import { readJson, writeJson } from '../web-storage'
 import { WEB_PREVIEW_PROJECTS_PATH } from '../../web-local-preview'
 import { translate } from '@/i18n/i18n'
+import { crmAccountStorageScope, scopedCrmStorageKey } from '../../routes/crm-account-storage'
 
 const PROJECTS_DIRECTORY = 'orca-preview-projects'
 const PROJECTS_KEY = 'orca.web.previewProjects.v1'
@@ -25,11 +26,14 @@ function saveFloors(repos: Repo[]): void {
 
 async function projectsDirectory(): Promise<FileSystemDirectoryHandle> {
   const storage = await navigator.storage.getDirectory()
-  return storage.getDirectoryHandle(PROJECTS_DIRECTORY, { create: true })
+  const scope = crmAccountStorageScope()
+  return storage.getDirectoryHandle(scope ? `${PROJECTS_DIRECTORY}-${scope}` : PROJECTS_DIRECTORY, {
+    create: true
+  })
 }
 
 function withFloorCatalogLock<T>(action: () => Promise<T>): Promise<T> {
-  return navigator.locks.request(PROJECTS_KEY, action)
+  return navigator.locks.request(scopedCrmStorageKey(PROJECTS_KEY), action)
 }
 
 export const webPreviewFloorsApi: Pick<
@@ -97,7 +101,7 @@ export const webPreviewFloorsApi: Pick<
   },
   onChanged: (callback) => {
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === PROJECTS_KEY) {
+      if (event.key === scopedCrmStorageKey(PROJECTS_KEY)) {
         callback()
       }
     }

@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { isAbsolute, join } from 'node:path'
@@ -16,6 +17,8 @@ const readJson = async (path) => JSON.parse((await readFile(path, 'utf8')).repla
 async function main(configFile) {
   const config = await readJson(configFile)
   const { root, checkout, gitExe, ghExe, powershellExe, bootstrapConfig, port, ownerLogin } = config
+  // Both set: Update downloads the published build. Unset: it compiles here, as before.
+  const { artifactCli, artifactSource } = config
   if (
     process.platform !== 'win32' ||
     ![root, checkout, gitExe, ghExe, powershellExe, bootstrapConfig].every(
@@ -25,7 +28,8 @@ async function main(configFile) {
     port < 1024 ||
     port > 65535 ||
     typeof ownerLogin !== 'string' ||
-    !ownerLogin.includes('@')
+    !ownerLogin.includes('@') ||
+    (artifactCli !== undefined && !(isAbsolute(artifactCli) && typeof artifactSource === 'string'))
   ) {
     throw new Error('Invalid Windows Build update configuration')
   }
@@ -138,8 +142,8 @@ async function main(configFile) {
       join(support, 'release', 'update-build.ps1'),
       '-Action',
       action,
-      '-Commit',
-      commit,
+      // A rollback without a commit returns to the version that was running before.
+      ...(commit ? ['-Commit', commit] : []),
       '-Source',
       checkout,
       '-Mode',
@@ -165,14 +169,65 @@ async function main(configFile) {
     }
   }
 
+  const runArtifact = (...args) =>
+    exec(process.execPath, [artifactCli, ...args], {
+      windowsHide: true,
+      timeout: 30 * 60 * 1_000,
+      maxBuffer: 2 * 1024 * 1024
+    })
+
+  /** False when this commit was published without a prebuilt release, so it still has to be compiled. */
+  async function download(commit) {
+    if (!artifactCli) {
+      return false
+    }
+    try {
+      const { stdout } = await runArtifact(
+        'install',
+        '--from',
+        artifactSource,
+        '--commit',
+        commit,
+        '--releases',
+        join(root, 'build-releases')
+      )
+      process.stdout.write(stdout)
+      return true
+    } catch (error) {
+      // Only "nothing was published" may fall back. A damaged download stops the update.
+      if (error.code === 3) {
+        return false
+      }
+      process.stderr.write(error.stderr ?? '')
+      throw error
+    }
+  }
+
+  /** A downloaded build is checked again where it now runs; a mismatch puts the previous version back. */
+  async function confirmInstalled() {
+    const releaseDir = join(root, 'build-current')
+    if (!artifactCli || !existsSync(join(releaseDir, 'release-manifest.json'))) {
+      return
+    }
+    try {
+      await runArtifact('verify', '--release', releaseDir)
+    } catch (error) {
+      await runUpdate('rollback')
+      throw Object.assign(error, { code: 5 })
+    }
+  }
+
   async function install(commit) {
     phase = 'staging'
     message = 'Preparing the release. Orca remains available during this step.'
     try {
-      await runUpdate('stage', commit)
+      if (!(await download(commit))) {
+        await runUpdate('stage', commit)
+      }
       phase = 'restarting'
       message = 'Restarting the shared Orca server.'
       await runUpdate('publish', commit)
+      await confirmInstalled()
       if ((await installed()) !== commit) {
         throw new Error('The active release does not match the requested revision')
       }
@@ -181,7 +236,11 @@ async function main(configFile) {
     } catch (error) {
       console.error('Release installation failed', error.code ?? error.message)
       phase = 'failed'
-      message = 'The update failed. See the Build update log on the server.'
+      // update-build.ps1 exits 5 after it has put the previous version back.
+      message =
+        error.code === 5
+          ? 'The update failed. Build is back on the previous version.'
+          : 'The update failed. See the Build update log on the server.'
     }
   }
 

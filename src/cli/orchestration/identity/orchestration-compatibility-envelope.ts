@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { readInjectedAgentSessionId } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { AUTOMATION_BOT_CALLER_METHODS } from '../../../shared/automations/automation-runtime-capabilities'
+import {
+  readInjectedAgentSessionId,
+  readInjectedBotToken
+} from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { readOrchestrationCompatibilityEvidence } from '../../../shared/orchestration/orchestration-compatibility-evidence'
 import {
   BOT_ITEM_READ_METHOD_NAMES,
@@ -32,19 +36,36 @@ export function createChatCallerEvidence(
   return { agentSessionId }
 }
 
-/** Methods whose calling agent session the host verifies: a launch, which it records in the caller's
- *  chat (older hosts ignore the evidence), and automation, item and connector post writes, which act
- *  for that session. */
+/** Methods whose calling agent session the host verifies for launch, bot inventory, automation,
+ *  item and connector actions. Older hosts ignore evidence they do not recognize. */
 const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   'agent.launch',
   'agent.launchReplay',
   'automation.create',
   'automation.update',
+  'bots.roster',
+  'bots.work.list',
+  'bots.chat.reset',
+  'bots.chats',
+  'bots.chats.open',
+  'bots.memory.forget',
+  'bots.connectors',
+  'bots.connector.offer',
+  'bots.import.sources',
+  'bots.import.plan',
+  'bots.import.done',
+  'bots.googleSetup.read',
+  'bots.googleSetup.write',
+  'bots.composio.setup',
+  'bots.composio.events',
+  'bots.tools.add',
   ...BOT_ITEM_WRITE_METHOD_NAMES,
   ...CONNECTOR_POST_METHOD_NAMES
 ])
 
 const BOT_ITEM_READS: ReadonlySet<string> = new Set(BOT_ITEM_READ_METHOD_NAMES)
+
+const BOT_AUTOMATION_METHODS: ReadonlySet<string> = new Set(AUTOMATION_BOT_CALLER_METHODS)
 
 function namesChatCaller(method: string): boolean {
   return SESSION_EVIDENCE_METHODS.has(method) || method.startsWith('browser.')
@@ -57,7 +78,10 @@ export class OrchestrationRequestEvidence {
   private readonly remoteRead: RuntimeOrchestrationEnvelope
   private readonly chatCaller: RuntimeOrchestrationEnvelope['orchestrationCompatibilityEvidence']
 
+  private readonly bot: boolean
+
   constructor(env: NodeJS.ProcessEnv) {
+    this.bot = Boolean(readInjectedBotToken(env))
     this.orchestration = createOrchestrationCompatibilityEnvelope(env)
     const { agentSessionId: _session, ...shell } =
       this.orchestration.orchestrationCompatibilityEvidence ?? {}
@@ -92,7 +116,9 @@ export class OrchestrationRequestEvidence {
         ? { orchestrationCompatibilityEvidence: evidence }
         : {}
     }
-    return namesChatCaller(method) && !request.remote && this.chatCaller
+    return (namesChatCaller(method) || (this.bot && BOT_AUTOMATION_METHODS.has(method))) &&
+      !request.remote &&
+      this.chatCaller
       ? { orchestrationCompatibilityEvidence: this.chatCaller }
       : {}
   }

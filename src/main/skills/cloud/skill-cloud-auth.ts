@@ -1,3 +1,4 @@
+import { assertPublicationAccount } from '../../../shared/orca-profiles/orca-publication-account'
 import type {
   SkillCloudOperation,
   SkillCloudOptions
@@ -17,6 +18,7 @@ export async function runSkillCloudOperation<T>(input: {
 }): Promise<SkillCloudOperation<T>> {
   const apiUrl = resolveArtifactCloudApiUrl(input.options.apiUrl)
   const active = ensureActiveOrcaProfile(input.userDataPath)
+  assertPublicationAccount(input.options.expectedAccount, active.profile.cloud)
   const stamp = {
     profileId: active.profile.id,
     userId: active.profile.cloud?.userId,
@@ -34,7 +36,9 @@ export async function runSkillCloudOperation<T>(input: {
       throw new Error('The signed-in Orca account changed during the skill request.')
     }
   }
-  const override = input.options.authToken?.trim() || process.env.ORCA_CLOUD_AUTH_TOKEN?.trim()
+  const override = input.options.expectedAccount
+    ? undefined
+    : input.options.authToken?.trim() || process.env.ORCA_CLOUD_AUTH_TOKEN?.trim()
   if (override) {
     if (!allowsArtifactCloudAuthOverride()) {
       throw new Error('Skill authentication overrides are available only in development builds.')
@@ -52,6 +56,7 @@ export async function runSkillCloudOperation<T>(input: {
     active,
     input.userDataPath,
     async (session) => {
+      assertCurrent()
       const value = await input.operation(session.accessToken, apiUrl)
       assertCurrent()
       return value

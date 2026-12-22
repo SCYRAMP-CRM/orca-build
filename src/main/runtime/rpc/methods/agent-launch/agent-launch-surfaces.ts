@@ -171,6 +171,9 @@ export function agentLaunchSurfaceFactory(
       const holder = await context.runtime.tabListHolderOf(`id:${worktreeId}`, context.callerScope)
       const created = context.runtime.createTerminal(`id:${worktreeId}`, {
         ...(holder ? { holder } : {}),
+        ...(context.caller?.kind === 'desktop' && (context.callerScope?.kind ?? 'owner') === 'owner'
+          ? { ownerControlMcp: true as const }
+          : {}),
         // An agent launch the caller asked for (CLI, window or paired client) is the user's act.
         wslUserAct: true,
         ...(signal ? { signal } : {}),

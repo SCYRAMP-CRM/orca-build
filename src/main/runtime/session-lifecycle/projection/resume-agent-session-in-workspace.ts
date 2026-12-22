@@ -17,6 +17,7 @@ import { isUnclaimedRunningSleepRecord } from './sleep-record-pane-claim'
 import type { ResumedAgentSession } from './agent-session-resume-claims'
 import { worktreeIdsEqual } from '../../../../shared/worktree/id'
 import { WslHostWindowsOnlyAgentError } from '../../terminal/launch/wsl-host-agent-terminal-launch'
+import type { TerminalWorkerControlAuthority } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 
 export type AgentSessionResumeRefusal =
   | 'window_owns_wake'
@@ -49,6 +50,7 @@ export abstract class OrcaRuntimeWithResumeAgentSessionInWorkspace extends OrcaR
       mutationId: string
       /** The caller's complete recipe; without one, the conversation's own pane record supplies it. */
       launchConfig?: SleepingAgentLaunchConfig
+      workerControlMcp?: TerminalWorkerControlAuthority
       signal?: AbortSignal
     }
   ): Promise<AgentSessionResumeResult> {
@@ -98,6 +100,7 @@ export abstract class OrcaRuntimeWithResumeAgentSessionInWorkspace extends OrcaR
       captureHostId: ExecutionHostId
       mutationId: string
       launchConfig?: SleepingAgentLaunchConfig
+      workerControlMcp?: TerminalWorkerControlAuthority
       signal?: AbortSignal
     },
     create: {
@@ -188,6 +191,7 @@ export abstract class OrcaRuntimeWithResumeAgentSessionInWorkspace extends OrcaR
         startupCommandDelivery: resume.startupCommandDelivery,
         launchConfig: resume.launchConfig,
         launchAgent: resume.launchAgent,
+        workerControlMcp: request.workerControlMcp,
         launchRuntime: resume.launchRuntime,
         resumeProviderSession: resume.resumeProviderSession,
         spawnIntent: 'user-resume',

@@ -100,7 +100,8 @@ export function createUpdateWorktreeLineage(
       applyWorktreeLineageUpdate(
         set,
         worktreeId,
-        await setWorktreeLineageForRuntime(ownerRoute, worktreeId, args)
+        await setWorktreeLineageForRuntime(ownerRoute, worktreeId, args),
+        args.noParent === true
       )
     } catch (err) {
       console.error('Failed to update worktree lineage:', err)

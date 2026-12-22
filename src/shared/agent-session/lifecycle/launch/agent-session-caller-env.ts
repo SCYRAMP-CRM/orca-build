@@ -17,6 +17,9 @@ export const ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV = 'ORCA_AGENT_SESSION_SPAWN_TOKE
  *  Orca's CLI trades it with this host for that session's identity once per command. */
 export const ORCA_AGENT_SESSION_TOOL_TOKEN_ENV = 'ORCA_AGENT_SESSION_TOOL_TOKEN'
 
+/** A non-secret launch assertion; the live tool-caller grant must confirm it. */
+export const ORCA_CONTROL_EXPECTED_PRINCIPAL_ENV = 'ORCA_CONTROL_EXPECTED_PRINCIPAL'
+
 /** Set on a shared ACP server process whose tools read their per-session token from disk. */
 export const ORCA_SHARED_TOOL_PROCESS_PROVIDER_ENV = 'ORCA_SHARED_TOOL_PROCESS_PROVIDER'
 

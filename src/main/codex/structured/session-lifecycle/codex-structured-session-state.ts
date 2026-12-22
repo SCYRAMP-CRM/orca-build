@@ -30,6 +30,7 @@ import type { CodexSessionCatalogAccess } from '../catalog/codex-session-catalog
 import type { StructuredAgentSessionProviderOpen } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
 import type { NativeChatVisualsLaunch } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import type { BotToolServer } from '../../../../shared/bot-tools'
 import type { CodexSandboxPolicy } from '../launch/codex-structured-sandbox-policy'
 import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink'
 
@@ -50,6 +51,7 @@ export type CodexStructuredLaunch = CodexBotLaunchOptions & {
   envToDelete?: readonly string[]
   /** Command values that must survive the user's shell environment policy. */
   commandEnv?: Record<string, string>
+  orcaControl?: { server: Extract<BotToolServer, { command: string }>; botId: string | null }
   visuals?: NativeChatVisualsLaunch
   /** What this launch's `codex --version` reported, when it could be read. */
   codexVersion?: string
@@ -252,6 +254,7 @@ export type CodexAcquisitionAttempt = {
   requestedClose?: boolean
   exitProven: boolean
   exitError?: Error
+  controlCallerLifetime: AbortController
   historyCatchUp?: AbortController
   finished: Promise<void>
   finish: () => void
@@ -266,6 +269,7 @@ export function createCodexAcquisitionAttempt(): CodexAcquisitionAttempt {
     window: new CodexAcquisitionWindow(),
     cancelled: false,
     exitProven: false,
+    controlCallerLifetime: new AbortController(),
     finished,
     finish
   }

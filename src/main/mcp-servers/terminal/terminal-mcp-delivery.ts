@@ -30,6 +30,8 @@ import {
 } from './terminal-mcp-cli-support'
 import { writeTerminalMcpLaunchFile, wslGuestDrivePath } from './terminal-mcp-launch-files'
 import { resolveWslDistroName } from './terminal-mcp-wsl-servers'
+import { MCP_TOKEN_ENV } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { type SessionMcpTools, withSessionMcpToolsEnv } from '../session-mcp-tools'
 
 /** One terminal launch, with the servers it gets already shaped for a terminal. */
 export type TerminalMcpLaunch = {
@@ -179,6 +181,29 @@ export function withArgs(
 }
 
 export const NOT_PLAIN = 'its launch command isn’t a plain call of the CLI'
+
+/** Proxied agent CLIs need loopback access while retaining the user's own exclusions. */
+export function terminalMcpRelayEnv(
+  env: Readonly<Record<string, string>>,
+  envToDelete: readonly string[],
+  tools: SessionMcpTools,
+  tokenInEnv: boolean
+): Record<string, string> {
+  if (!tools.relayed) {
+    return {}
+  }
+  const given = (key: 'NO_PROXY' | 'no_proxy'): Record<string, string> => {
+    const value = env[key] ?? (envToDelete.includes(key) ? undefined : process.env[key])
+    return value === undefined ? {} : { [key]: value }
+  }
+  const merged = withSessionMcpToolsEnv({ ...given('NO_PROXY'), ...given('no_proxy') }, tools)
+  const token = tools.env[MCP_TOKEN_ENV]
+  return {
+    NO_PROXY: merged.NO_PROXY!,
+    no_proxy: merged.no_proxy!,
+    ...(tokenInEnv && token ? { [MCP_TOKEN_ENV]: token } : {})
+  }
+}
 
 /** The env the CLI will run with: process env overlaid by launch env, with `envToDelete` removed,
  *  then the resume folder its command gives `claude`. */

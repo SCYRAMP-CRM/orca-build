@@ -2,6 +2,7 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import { dispatchReportMailbox } from '../reports/dispatch-report-mailbox'
 import { hasOutboundCoordinatorReport } from '../../db/messages/dispatch-outbound-coordinator-report'
 import { rejectedReportInTurn } from '../../db/messages/rejected-worker-report'
+import { stopReportId } from '../../../../../shared/orchestration/approvals/worker-approval-report-wire'
 import { shortHash } from '../../db/messages/short-hash'
 import type {
   DispatchContextRow,
@@ -321,10 +322,7 @@ export function isFailedLeadTurnFence(fence: string | null): fence is string {
   return fence?.startsWith(FAILED_LEAD_FENCE_PREFIX) === true
 }
 
-/** A stable message id: writing the same report twice is a no-op. */
-export function stopReportId(dispatchId: string, stopKey: string): string {
-  return `msg_stop_${shortHash([dispatchId, stopKey])}`
-}
+export { stopReportId }
 
 /** One stable id per rest: writing it twice, here or at a Run home, is a no-op. */
 export function presenceReportId(dispatchId: string, generation: number): string {

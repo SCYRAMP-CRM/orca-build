@@ -1,13 +1,25 @@
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './web-route-shell.css'
+import { applyDocumentTheme } from '@/app-shell/appearance/document-theme'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { DriveSettingsPane } from '@/components/settings/DriveSettingsPane'
+import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
+import {
+  selectRailPageHidesWorkspaceList,
+  selectWorkspaceListOpen
+} from '@/components/app-rail/app-rail-layout'
+import { CrmAccountCompact } from '@/components/sidebar/chrome/CrmAccountRow'
+import { useNotesShortcut } from './web-notes-shortcut'
 import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-web-view'
 import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
 import { useWebOpenChatMemory } from './web-open-chat-memory'
-import { useNotesShortcut } from './web-notes-shortcut'
+import { SamCrmApp } from './SamCrmApp'
+import { samCrmEnabled } from './sam-crm-route'
+import { WebCrm, isCrmToolsSection } from './WebCrm'
 import { WebHome } from './WebHome'
 import { WebRouteSearch } from './WebRouteSearch'
 import { useWebRoute } from './use-web-route'
@@ -18,8 +30,10 @@ import {
   webAccessAllowsOrca,
   webAccessIsRestricted
 } from './web-access'
-import type { WebRoute } from './web-route'
+import { crmBrowserGateEnabled } from './crm-profile-store'
+import { matchesWebDevDestination, type WebRoute } from './web-route'
 
+const WebFeaturePage = lazyWithRetry(() => import('./WebFeaturePage'))
 const WebChatNames = lazyWithRetry(() => import('./WebChatNames'))
 const WebAgents = lazyWithRetry(() => import('./WebAgents'))
 const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default: m.WebNotes })))
@@ -54,13 +68,41 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
     }
   }, [restricted, requestedRoute])
   const embedded = useAndroidWebView()
-  // Alt+N opens the CRM notes (a native screen).
+  const workspaceListOpen = useAppStore(selectWorkspaceListOpen)
+  const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
+  // Alt+N opens the CRM notes (a native screen); the CRM tools page opens only from its own button.
   const { open: notesOpen, setOpen: setNotesOpen } = useNotesShortcut()
+  const [crmToolsOpen, setCrmToolsOpen] = useState(false)
   useEffect(() => {
     if (!privileged) {
       setNotesOpen(false)
+      setCrmToolsOpen(false)
     }
   }, [privileged, setNotesOpen])
+  const crmTools = useRef<HTMLDivElement>(null)
+  const query = new URLSearchParams(window.location.search)
+  const showSamCrm = route === 'crm' && samCrmEnabled() && !isCrmToolsSection(query.get('section'))
+  const [keepChat, setKeepChat] = useState(false)
+  const showDrive =
+    route === 'orca' && crmBrowserGateEnabled() && matchesWebDevDestination(query, 'drive')
+  function openSamCrm(): void {
+    if (showSamCrm) {
+      if (keepChat) {
+        window.history.back()
+      } else {
+        navigate('orca')
+      }
+      return
+    }
+    setKeepChat(route === 'orca' && !showDrive)
+    navigate('crm')
+  }
+  const coverChat = keepChat && showSamCrm && Boolean(embedded)
+  const showCrmOverlay = privileged && crmToolsOpen && (route !== 'crm' || showSamCrm)
+  const toggleCrmTools = useCallback(() => {
+    setCrmToolsOpen((open) => !open)
+  }, [setCrmToolsOpen])
+
   // Going to the Agents page from the Orca screen and Back must return to the same conversation, draft and panes:
   // the Orca screen stays mounted (hidden) while Agents shows, and only then. Any other page, a device that may
   // only use Agents, and a cold load of the Agents page mount no Orca screen, as before.
@@ -73,36 +115,118 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
     }
   }, [route])
   const keepOrcaBehindAgents = privileged && route === 'agents' && orcaShown
+  const mountOrca =
+    privileged && ((route === 'orca' && !showDrive) || keepOrcaBehindAgents || coverChat)
+
+  useEffect(() => {
+    if (!document.documentElement.matches('.dark, .light')) {
+      applyDocumentTheme('system', { disableTransitions: false })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showCrmOverlay) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        setCrmToolsOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [showCrmOverlay])
+
+  useLayoutEffect(() => {
+    if (!showCrmOverlay) {
+      return
+    }
+    const previous = document.activeElement
+    crmTools.current?.focus()
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus()
+      }
+    }
+  }, [showCrmOverlay])
+
+  const crmPage = showSamCrm ? (
+    <SamCrmApp toggleTools={toggleCrmTools} />
+  ) : (
+    <WebCrm directRoute onBack={() => navigate('orca')} />
+  )
+
+  function page(): React.ReactNode {
+    if (showAgents) {
+      return (
+        <Suspense fallback={null}>
+          <WebAgents navigate={navigate} />
+        </Suspense>
+      )
+    }
+    if (!privileged) {
+      return <WebAccessPending access={access} />
+    }
+    if (showDrive) {
+      return (
+        <section className="settings-view-shell mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-8">
+          <Button asChild size="sm" variant="ghost">
+            <a href="/orca">{t('web.routes.crmBack', 'Back to Orca')}</a>
+          </Button>
+          <h1 className="text-2xl font-semibold">{t('settings.drive.title', 'Drive')}</h1>
+          <DriveSettingsPane failed={query.get('driveResult') === 'failed'} />
+        </section>
+      )
+    }
+    if (coverChat) {
+      return <div className="absolute inset-0 z-50 bg-background">{crmPage}</div>
+    }
+    switch (route) {
+      case 'crm':
+        return crmPage
+      case 'features':
+        return (
+          <Suspense fallback={null}>
+            <WebFeaturePage navigate={navigate} />
+          </Suspense>
+        )
+      case 'chats':
+        return (
+          <Suspense fallback={null}>
+            <WebChatNames />
+          </Suspense>
+        )
+      case 'home':
+        return <WebHome />
+      default:
+        return null
+    }
+  }
+
   return (
     <TooltipProvider>
       <div className="flex h-full w-full flex-col">
         <main
           data-web-route-main=""
-          className="relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek"
+          className={
+            showSamCrm
+              ? 'relative min-h-0 flex-1 overflow-hidden'
+              : 'relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek'
+          }
         >
-          {privileged && (route === 'orca' || keepOrcaBehindAgents) ? (
+          {mountOrca ? (
             <div
               data-web-view-chat=""
               className="h-full min-w-0"
               hidden={route === 'agents'}
-              inert={route === 'agents'}
+              inert={route === 'agents' || coverChat}
             >
               {orca}
             </div>
           ) : null}
-          {showAgents ? (
-            <Suspense fallback={null}>
-              <WebAgents navigate={navigate} />
-            </Suspense>
-          ) : !privileged ? (
-            <WebAccessPending access={access} />
-          ) : route === 'chats' ? (
-            <Suspense fallback={null}>
-              <WebChatNames />
-            </Suspense>
-          ) : route === 'home' ? (
-            <WebHome />
-          ) : null}
+          {page()}
         </main>
         <nav
           aria-label={t('web.routes.navLabel', 'Main')}
@@ -112,6 +236,9 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             data-web-view-bar={embedded ? '' : undefined}
             className="flex h-16 items-center gap-3 px-3 sm:h-14"
           >
+            {privileged && (route !== 'orca' || !workspaceListOpen || hiddenByRailPage) ? (
+              <CrmAccountCompact />
+            ) : null}
             <WebRouteSearch
               route={route}
               onNavigate={navigate}
@@ -121,12 +248,38 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             {embedded && privileged ? (
               <WebViewActions
                 onNotes={() => setNotesOpen(true)}
-                onCrm={embedded === 'actions' ? openAndroidCrm : undefined}
+                back={showSamCrm}
+                onCrm={
+                  samCrmEnabled() ? openSamCrm : embedded === 'actions' ? openAndroidCrm : undefined
+                }
               />
+            ) : null}
+            {showSamCrm ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={toggleCrmTools}
+                aria-expanded={showCrmOverlay}
+              >
+                {t('web.routes.crmTools', 'CRM tools')}
+              </Button>
             ) : null}
             {paired && privileged ? <WebBuildButton /> : null}
           </div>
         </nav>
+        {showCrmOverlay ? (
+          <div
+            ref={crmTools}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('web.routes.crmOverlay', 'CRM')}
+            data-crm-overlay=""
+            className="fixed inset-0 z-[1000] overflow-y-auto bg-background scrollbar-sleek"
+          >
+            <WebCrm onBack={() => setCrmToolsOpen(false)} />
+          </div>
+        ) : null}
         {privileged && notesOpen ? (
           <Suspense fallback={null}>
             <WebNotes onClose={() => setNotesOpen(false)} />

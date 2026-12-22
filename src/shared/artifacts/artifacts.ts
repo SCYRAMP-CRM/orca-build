@@ -1,3 +1,5 @@
+import type { PublicationAccount } from '../orca-profiles/orca-publication-account'
+
 /** Maximum UTF-8 bytes accepted for a manually shared artifact. */
 export const ARTIFACT_MAX_CONTENT_BYTES = 10 * 1024 * 1024
 
@@ -73,6 +75,7 @@ export type ArtifactWriteRequest = {
   title?: string
   apiUrl?: string
   authToken?: string
+  expectedAccount?: PublicationAccount
 }
 
 export type ArtifactPublishResult = {
@@ -87,6 +90,7 @@ export type ArtifactPublishedLink = {
 export type ArtifactCloudOptions = {
   apiUrl?: string
   authToken?: string
+  expectedAccount?: PublicationAccount
 }
 
 export type ArtifactListOptions = ArtifactCloudOptions & {

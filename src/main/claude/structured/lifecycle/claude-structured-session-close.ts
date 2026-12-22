@@ -120,6 +120,7 @@ async function finalizeClaudePublishedSession(
   input: CloseClaudePublishedSessionInput,
   session: ClaudeSession
 ): Promise<boolean> {
+  session.withdrawControlCaller?.()
   session.historyCatchUp?.abort()
   session.delivery.dispose()
   settleClaudeTurnEndWaiters(session)

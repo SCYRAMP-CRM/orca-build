@@ -67,7 +67,7 @@ export function RemoteFileBrowserEntryList({
         id={listboxId}
         role="listbox"
         aria-label={t('auto.components.sidebar.RemoteFileBrowser.entriesLabel', 'Folder entries')}
-        className="h-[240px] overflow-y-auto scrollbar-sleek"
+        className="h-[clamp(5rem,100dvh-22rem,15rem)] overflow-y-auto scrollbar-sleek"
       >
         {loading ? (
           <div className="flex items-center justify-center h-full">

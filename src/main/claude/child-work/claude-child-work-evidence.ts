@@ -11,6 +11,7 @@ import { taskText, taskUsageTotalTokens } from '../background-tasks/claude-backg
 import type { ClaudeSession } from '../structured/claude-structured-session-state'
 import type { ClaudeStructuredSessionEvent } from '../structured/lifecycle/claude-structured-session-event'
 import { deriveToolInputPreview } from '../../../shared/agent-hook-listener/tool-input-preview'
+import { claudeOrchestrationCall, type ClaudeOrchestrationCall } from './claude-agent-wait-calls'
 import {
   claudeRecord,
   claudeToolResultId,
@@ -37,7 +38,7 @@ export type DecodedClaudeTask = {
   toolUseId?: string
   parentTaskId?: string
   /** Canonical `orca orchestration` wait or worker-start command, when known from its tool call. */
-  orchestrationCommand?: string
+  orchestrationCall?: ClaudeOrchestrationCall
   /** A foreground command still live after the call that waited on it ended: maybe running, maybe
    *  its ending was lost. A later live frame from the provider clears it. */
   uncertain?: true
@@ -54,13 +55,8 @@ export function claudeChildWorkObservation(
 ): AgentChildWorkLiveObservation {
   const operation: AgentChildWorkOperation | undefined = facts.toolName
     ? { toolName: facts.toolName, basis: 'reported', observedAt }
-    : task.orchestrationCommand
-      ? {
-          toolName: 'Bash',
-          input: task.orchestrationCommand,
-          basis: 'reported',
-          observedAt
-        }
+    : task.orchestrationCall
+      ? { ...task.orchestrationCall, basis: 'reported', observedAt }
       : undefined
   return {
     handle: {
@@ -169,7 +165,10 @@ export function claudeChildOperation(
   if (!openTool && !model) {
     return []
   }
-  const input = openTool ? deriveToolInputPreview(openTool.name, openTool.input) : undefined
+  const input = openTool
+    ? (claudeOrchestrationCall(openTool)?.input ??
+      deriveToolInputPreview(openTool.name, openTool.input))
+    : undefined
   return [
     {
       type: 'operation',

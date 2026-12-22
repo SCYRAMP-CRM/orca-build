@@ -6,6 +6,7 @@ import type { AgentLaunchSurfaceFactory } from '../../../../../../../agent-launc
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import type { CoordinatorChatPermission } from '../worker-chat-permission'
+import { workerTerminalControl } from './worker-terminal-control'
 import {
   createExistingWorktreeWorkerTerminal,
   createStructuredWorkerSessionForWorktree,
@@ -75,6 +76,7 @@ export function workerSurfaceFactory(
         ...(startupPrompt ? { startupPrompt } : {}),
         ...(onStartupPromptCarry ? { onStartupPromptCarry } : {}),
         taskId: args.taskId,
+        workerControlMcp: workerTerminalControl(args.runtime, args.db, args.dispatchId),
         effects: args.effects,
         person: workerTabPerson(args.runtime.bots.list(), dispatch, worktreeId)
       })

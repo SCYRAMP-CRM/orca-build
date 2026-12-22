@@ -22,6 +22,7 @@ export type OrchestrationEnvironmentCallOptions = {
   prepareRequest?: RuntimeRequestPreparation
   prepareGuard?: RuntimeRequestGuard
   contractVerified?: boolean
+  expectedRuntimeId?: string
   expectedEnvironmentPairingRevision?: number
   /** Probe a server for a read without making it an active status/connection owner. */
   observeOnly?: true

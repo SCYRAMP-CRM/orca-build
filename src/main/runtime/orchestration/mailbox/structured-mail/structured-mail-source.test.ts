@@ -9,7 +9,6 @@ import {
   structuredMailMessage,
   structuredMailSource
 } from './structured-mail-source'
-import { AGENT_STATUS_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
@@ -206,9 +205,9 @@ describe('structured mail wake notes', () => {
   const peerHandle = `orca_session_id:${testOrcaSessionId('44444444-4444-4444-8444-444444444444')}`
   const threadPlace = 'Slack #release-check'
   const itemAnswer =
-    "if this needs an answer, give it on the item with `orca bot item comment <n> --text '...'`, attaching any files with `--file <path>` on that comment."
+    'if this needs an answer, use the native Orca item comment tool. Attach any files to that comment.'
   const staysInOrca = `this mail did not come from ${threadPlace}, so your final message stays in Orca.`
-  const threadReply = `[Orca: your final message and \`orca bot reply\` (with any files) go to ${threadPlace}.]`
+  const threadReply = `[Orca: your final message and native Orca conversation replies (with any files) go to ${threadPlace}.]`
 
   afterEach(() => db?.close())
 
@@ -334,21 +333,21 @@ describe('structured mail wake notes', () => {
       () => workerReport(),
       true,
       false,
-      `[Agent mail. ${AGENT_STATUS_RULE}]\n[Orca: ${staysInOrca}]`
+      `[Agent mail. Status never wakes.\n[Orca: ${staysInOrca}]`
     ],
     [
       'peer agent mail on a bound chat',
       peerQuestion,
       true,
       false,
-      `[Agent mail. ${AGENT_STATUS_RULE}]\n[Orca: ${staysInOrca}]`
+      `[Agent mail. Status never wakes.\n[Orca: ${staysInOrca}]`
     ],
     [
       'peer agent mail on an unbound chat',
       peerQuestion,
       false,
       false,
-      `[Agent mail. ${AGENT_STATUS_RULE}]`
+      `[Agent mail. Status never wakes.`
     ]
   ])('pins note and routing for %s', (_name, setup, bound, answersThere, note) => {
     db = new OrchestrationDb(':memory:')
@@ -373,6 +372,14 @@ describe('structured mail wake notes', () => {
     const marker = `\n${'─'.repeat(60)}\n\n`
     const at = text.lastIndexOf(marker)
     expect(isConversationReport(body)).toBe(answersThere)
-    expect(at === -1 ? '' : text.slice(at + marker.length)).toBe(note)
+    const guidance = at === -1 ? '' : text.slice(at + marker.length)
+    if (note.startsWith('[Agent mail.')) {
+      expect(guidance).toContain('[Agent mail. Status never wakes.')
+      const route = note.split('\n')[1]
+      expect(guidance.split('\n')[1]).toBe(route)
+    } else {
+      expect(guidance).toBe(note)
+    }
+    expect(guidance).not.toMatch(/orca (?:orchestration|bot)/)
   })
 })

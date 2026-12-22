@@ -50,7 +50,7 @@ Some limits are built into Orca. Others are rules every bot is given, which a mo
 **Enforced by Orca:**
 
 - **Who can ask.** Orca Cloud checks every Slack, GitHub and Linear request against the bot's **Who can ask** list before it reaches your computer.
-- **Looking around is read-only.** The scheduled run where a bot looks at your projects and suggests next steps can only read; anything that would write, run or send is refused.
+- **Looking around is read-only.** The scheduled run where a bot looks at your floors and suggests next steps can only read; anything that would write, run or send is refused.
 - **Memory tidy-up has no tools.** The nightly memory tidy-up only replies; it can't run commands.
 - **Import skips key files.** Orca's import reader refuses key, login, session and database files, and leaves out lines that look like secrets. The importing bot is instructed to read only through that reader; the check is best effort, and a reply you paste from the old bot is saved as is.
 - **New bots need you.** A bot can propose another bot, but nothing is created until you press **Create bot**.

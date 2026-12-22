@@ -1,16 +1,11 @@
+import { forwardedChatLineage, serverSupports } from './remote-owned-worker-capabilities'
+export { forwardedChatLineage, serverOwnsPlacedWorkers } from './remote-owned-worker-capabilities'
 import { coordinatorKeepOpenByDefault } from '../../../rpc/methods/orchestration/worker/start/worker-keep-open-default'
 import { botOfSession } from '../../../../bots/bot-session-tabs'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { WorkerStartParams } from '../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
-import {
-  ORCHESTRATION_CHAT_LINEAGE_RUNTIME_CAPABILITY,
-  ORCHESTRATION_REMOTE_OWNED_WORKERS_RUNTIME_CAPABILITY,
-  ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY
-} from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
-import { startsInChatLineage } from '../../../rpc/methods/orchestration/worker/start/worker-chat-lineage'
-import { ORCHESTRATION_CONTRACT_PREFLIGHT_TIMEOUT_MS } from '../../../../../shared/orchestration/orchestration-timing-budgets'
-import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { ORCHESTRATION_WORKER_LAUNCH_PREFERENCES_RUNTIME_CAPABILITY } from '../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { RpcContext } from '../../../rpc/core'
 import { prepareWorkerStart } from '../../../rpc/methods/orchestration/worker/worker-start-method'
@@ -25,8 +20,6 @@ import { OrchestrationError } from '../../orchestration-error'
 import { nameRefusingComputer } from '../../../rpc/methods/orchestration/worker/start/launch/worker-agent-host-preflight'
 import { prepareWorkerStartCard } from '../../workers/launch/worker-start-card'
 import { workerLaunchAgent } from '../../workers/launch/worker-launch-observation'
-import { getOrchestrationPeerCapabilityCache } from '../orchestration-peer-capability-cache'
-import type { OrchestrationWorkerServer } from '../environment-transport'
 import {
   recordRemoteStart,
   releaseRemotePlacement,
@@ -40,6 +33,10 @@ import { openRemoteRunLink } from '../../db/remote-owned/remote-run-links'
 import { attemptHereRetriedOnServer, withQuestionLeftHere } from './remote-owned-local-retry'
 import { callRemoteOwnedServer } from './remote-owned-calls'
 import { resolveRemoteOwnedWorktreeLinkage } from '../cross-machine-child-parent'
+import {
+  requirePairedTerminalReuseLink,
+  verifyPairedTerminalReuseRuntime
+} from './remote-owned-terminal-reuse'
 import { remoteForwardKey } from './remote-forward-caller'
 import { resolveDispatchCreator } from '../../../rpc/methods/orchestration/runs/dispatch-creator'
 import {
@@ -56,52 +53,6 @@ type StartContext = Pick<
   RpcContext,
   'runtime' | 'orchestrationCompatibilityEvidence' | 'orchestrationCaller'
 >
-
-/** Whether the server runs the workers placed on it as its own; an older one keeps today's remote attachments. */
-export async function serverOwnsPlacedWorkers(
-  runtime: OrcaRuntimeService,
-  server: OrchestrationWorkerServer
-): Promise<boolean> {
-  return serverSupports(runtime, server, ORCHESTRATION_REMOTE_OWNED_WORKERS_RUNTIME_CAPABILITY)
-}
-
-async function serverSupports(
-  runtime: OrcaRuntimeService,
-  server: OrchestrationWorkerServer,
-  capability: string
-): Promise<boolean> {
-  const decision = await getOrchestrationPeerCapabilityCache(runtime).resolve({
-    peerFingerprint: server.peerFingerprint,
-    expectedRuntimeEpoch: null,
-    capability,
-    probe: async () =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: status.get answers RuntimeStatus; the cache reads only its capabilities and runtime ID.
-      (await runtime.callOrchestrationWorkerServer(
-        server.environmentId,
-        'status.get',
-        undefined,
-        ORCHESTRATION_CONTRACT_PREFLIGHT_TIMEOUT_MS,
-        undefined,
-        { expectedEnvironmentPairingRevision: server.pairingRevision }
-      )) as RuntimeStatus
-  })
-  return decision.supported
-}
-
-/** The lineage a start carries to the server: only when its caller is in one and the server takes it.
- *  An older server would ignore it and keep its own settings, as before. */
-export async function forwardedChatLineage(
-  runtime: OrcaRuntimeService,
-  db: ReturnType<OrcaRuntimeService['getOrchestrationDb']>,
-  params: StartParams,
-  caller: StartContext['orchestrationCaller'],
-  server: OrchestrationWorkerServer
-): Promise<{ chatLineage?: true }> {
-  return startsInChatLineage(runtime, db, params, caller) &&
-    (await serverSupports(runtime, server, ORCHESTRATION_CHAT_LINEAGE_RUNTIME_CAPABILITY))
-    ? { chatLineage: true }
-    : {}
-}
 
 /** The caller's options a server's start takes; this Orca's own fields, and a lineage claim the
  *  caller made itself, stay here. */
@@ -147,7 +98,7 @@ export async function startRemoteOwnedWorker(
   ctx: StartContext,
   callerRequestId: string | undefined
 ): Promise<unknown> {
-  if (startParams.terminal) {
+  if (startParams.terminal && !startParams.reuseDispatch) {
     throw new OrchestrationError(
       'invalid_argument',
       '--on starts a fresh worker and cannot reuse a session; omit --terminal to start one with the Task and its brief. No effects were applied.',
@@ -170,6 +121,18 @@ export async function startRemoteOwnedWorker(
     ctx.orchestrationCaller
   )
   const lineage = await forwardedChatLineage(runtime, db, params, ctx.orchestrationCaller, server)
+  const expectedRuntimeId = params.reuseDispatch
+    ? await verifyPairedTerminalReuseRuntime(runtime, server)
+    : undefined
+  const reuseLink = params.reuseDispatch
+    ? requirePairedTerminalReuseLink(
+        db,
+        server,
+        coordinator,
+        params.run ?? '',
+        params.reuseDispatch
+      )
+    : undefined
   const { run } = bindRun()
   // An older CLI sends no request ID; the start still runs, but a retry cannot find it.
   const forward = remoteForwardKey(runtime, ctx, params.from, callerRequestId ?? randomUUID())!
@@ -177,9 +140,11 @@ export async function startRemoteOwnedWorker(
   const budgets = resolveFederatedWorkerStartBudgets(params.timeoutMs)
   // Before any link is written: a Task an earlier pairing with this server placed is not reused there.
   refuseTaskOfClosedPairing(db, taskId, server)
-  const link = openRemoteRunLink(db, run.id, server, (handle, type) =>
-    runtime.notifyMessageArrived(handle, type)
-  )
+  const link =
+    reuseLink ??
+    openRemoteRunLink(db, run.id, server, (handle, type) =>
+      runtime.notifyMessageArrived(handle, type)
+    )
   const { task, nothingSent, sendAttempt } = reserveRemotePlacement(db, {
     link,
     taskId,
@@ -238,6 +203,7 @@ export async function startRemoteOwnedWorker(
           params: { ...baseParams, model, effort },
           timeoutMs: budgets.attachDeadlineMs,
           requestId: forward.key,
+          ...(expectedRuntimeId ? { expectedRuntimeId } : {}),
           whileLink: ['open']
         })
     })

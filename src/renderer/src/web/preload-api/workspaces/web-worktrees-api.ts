@@ -250,7 +250,7 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
         crossStoreLineage?: Record<string, unknown>
         installationId?: string
       }>('worktree.lineageList'),
-    updateLineage: async ({ worktreeId, parentWorktreeId, noParent }) => {
+    updateLineage: async ({ worktreeId, parentWorktreeId, noParent, ifParentWorkspace }) => {
       invalidateRuntimeWorktreeCaches()
       const result = await callRuntimeResult<{
         worktree: Worktree & {
@@ -260,7 +260,8 @@ export function createWorktreesApi(): NonNullable<Partial<PreloadApi>['worktrees
       }>('worktree.set', {
         worktree: toRuntimeWorktreeSelector(worktreeId),
         parentWorktree: parentWorktreeId,
-        noParent
+        noParent,
+        ifParentWorkspace
       })
       return {
         lineage: result.worktree.lineage ?? null,

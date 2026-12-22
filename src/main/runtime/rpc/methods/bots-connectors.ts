@@ -10,9 +10,9 @@ import { readGhSignIn } from '../../../bots/bot-local-sign-ins'
 import { orcaSignInServer } from '../../../bots/orca-sign-in-server'
 import { resolveGoogleConnect } from '../../../google/google-connect-slot'
 import { readGoogleDefaultAccount } from '../../../google/google-credential-store'
-import { botOfSession } from '../../../bots/bot-session-tabs'
-import { defineMethod, InvalidArgumentError } from '../core'
-import { CONNECTOR_ACT_METHOD } from './connector-act'
+import { defineMethod } from '../core'
+import { requireBotConnectorCaller } from './bots-connector-caller'
+import { actAsBot } from './connector-act'
 
 type Workspaces = Pick<BotConnectorsView, 'workspaces' | 'workspacesNote'>
 
@@ -39,17 +39,13 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
   permission: 'workspace',
   share: 'not-shared',
   params: BotConnectors,
-  handler: async ({ callerSessionId }, context): Promise<BotConnectorsView> => {
-    const { runtime, pairedDeviceId } = context
-    runtime.bots.assertEnabled()
-    // A session id names a chat only on its own host.
-    const bot = pairedDeviceId === undefined ? botOfSession(runtime.bots, callerSessionId) : null
-    if (!bot) {
-      throw new InvalidArgumentError("Run this from a bot's chat.")
-    }
+  handler: async (params, context): Promise<BotConnectorsView> => {
+    const { runtime } = context
+    const { callerSessionId } = params
+    const bot = requireBotConnectorCaller(params, context)
     // The cloud's own words when it can't answer: signed out, not connected yet, or an older cloud.
     const act = (verb: 'capabilities' | 'places') =>
-      CONNECTOR_ACT_METHOD.handler({ sessionId: callerSessionId, verb, args: {} }, context)
+      actAsBot({ sessionId: callerSessionId, verb, args: {} }, context, undefined, bot)
     const [gh, capabilities, places] = await Promise.all([
       readGhSignIn(),
       act('capabilities').catch((error: unknown) => (error instanceof Error ? error : null)),

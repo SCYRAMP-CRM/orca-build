@@ -11,6 +11,7 @@ import {
 } from './metadata/runtime-managed-worktree-metadata'
 import { releaseBotHomeOwners } from './metadata/release-bot-home-owners'
 import type { CrossStoreParentRef } from '../../../shared/worktree/lineage-types'
+import { LINEAGE_PARENT_CHANGED } from '../../../shared/worktree/lineage-parent-changed'
 import { RuntimeWorktreeReviewBase } from './metadata/runtime-worktree-review-base'
 import type { WorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import {
@@ -99,6 +100,7 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
         crossStoreParent?: CrossStoreParentRef
         crossStoreParentIsBotHome?: true
         noParent?: boolean
+        ifParentWorkspace?: string
       }
     },
     writer: RpcCallerScope | undefined
@@ -117,6 +119,16 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     if (folder) {
       if (lineage?.noParent === true) {
         const folderKey = folderWorkspaceKey(folder.id)
+        const currentParent =
+          this.store.getCrossStoreWorkspaceLineage?.(folderKey)?.parent.workspaceKey ??
+          this.store.getWorkspaceLineage?.(folderKey)?.parentWorkspaceKey ??
+          null
+        if (
+          lineage.ifParentWorkspace !== undefined &&
+          currentParent !== lineage.ifParentWorkspace
+        ) {
+          throw new Error(`${LINEAGE_PARENT_CHANGED}: the workspace was moved since.`)
+        }
         this.store.removeWorkspaceLineage?.((link) => link.childWorkspaceKey === folderKey)
         this.store.removeCrossStoreWorkspaceLineage?.(
           (link) => link.childWorkspaceKey === folderKey

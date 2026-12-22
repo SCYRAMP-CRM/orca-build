@@ -3,6 +3,11 @@ import { codexPooledRunOf } from '../../app-server/shared-servers/codex-shared-s
 import { pinProviderRelayFront } from '../../../provider-relay/provider-relay-front-pins'
 import { agentOwnMcpServerNames } from '../../../mcp-servers/agent-own-mcp-server-names'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
+import {
+  isFirstPartyOrcaControlServer,
+  isLookAroundControlServer
+} from '../../../mcp-servers/orca-control-server'
+import { ORCA_CONTROL_CALLER_FILE_ENV } from '../../../../shared/agent-session/lifecycle/launch/orca-control-caller-file'
 import { pathEnvRelativeTo } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import {
@@ -198,14 +203,26 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const threadConfig = basis.readOnly
-      ? codexReadOnlyThreadConfig(basis.readOnly)
-      : tools.servers.length > 0
+    const control = tools.servers.find(isFirstPartyOrcaControlServer)
+    const orcaControl =
+      control && 'command' in control ? { server: control, botId: tools.botId } : undefined
+    const lookAround = basis.readOnly === 'look-around'
+    if (lookAround && orcaControl && !isLookAroundControlServer(orcaControl.server)) {
+      throw new Error('Look around could not start its restricted MCP server.')
+    }
+    const toolConfig =
+      tools.servers.length > 0
         ? await import('../../../bots/bot-tools-codex').then(
             async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
-              codexBotToolsThreadConfig(tools, await readCodexStdioToolNames(codexHome))
+              codexBotToolsThreadConfig(
+                tools,
+                lookAround ? new Set() : await readCodexStdioToolNames(codexHome)
+              )
           )
         : null
+    const threadConfig = basis.readOnly
+      ? { ...codexReadOnlyThreadConfig(), ...(lookAround ? toolConfig : null) }
+      : toolConfig
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Tool-free ephemeral threads are never saved to disk, so a cold retry always replaces them.
@@ -226,7 +243,8 @@ export function codexStructuredLaunchPart(
         // A custom command may be a wrapper that depends on its folder; it never shares a server.
         ...(configuredProgram ? { customCommand: true } : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(tools.appBound ? { appBoundGrants: true as const } : {}),
+        ...(tools.appBound || lookAround ? { appBoundGrants: true as const } : {}),
+        ...(orcaControl ? { orcaControl } : {}),
         // Before the user's args: a later -c table replaces this one, so their hooks.state wins.
         args: [...prefixArgs, ...codexOrcaHooksOffArgs(codexHome), ...args, 'app-server'],
         codexHome: accountHome.path,
@@ -263,6 +281,7 @@ export function codexStructuredLaunchPart(
       commandEnv: tools.commandEnv,
       // Clear inherited scratch paths that may belong to another chat.
       inheritedEnvToDelete: [
+        ORCA_CONTROL_CALLER_FILE_ENV,
         ...(visuals ? [] : [NATIVE_CHAT_SCRATCH_DIR_ENV]),
         LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV
       ],

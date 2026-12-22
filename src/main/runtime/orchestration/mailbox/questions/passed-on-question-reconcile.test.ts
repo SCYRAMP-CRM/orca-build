@@ -266,11 +266,9 @@ describe('question passed to another chat of the same agent', () => {
 
     const forward = harness.db.getMessageById(forwardId)!
     const banner = formatMessageBanner(forward, { peerMail: harness.db })
-    expect(banner).toContain(
-      `[Reply: orca orchestration reply --id ${questionId} --from ${OTHER_MAILBOX} --body '...']`
-    )
-    expect(forward.payload).toContain(
-      `orca orchestration reply --id ${questionId} --body '<your answer>'`
+    expect(banner).toContain(`[Reply: Use the Orca MCP reply operation for message ${questionId}.]`)
+    expect(JSON.parse(forward.payload!).botRequest.answer).toBe(
+      `Use the Orca MCP reply operation for message ${questionId} with "<your answer>".`
     )
     expect(forward.payload).toContain(
       "the asking agent's conversation, waking it to finish the job"
@@ -284,16 +282,16 @@ describe('question passed to another chat of the same agent', () => {
     const sideBanner = formatMessageBanner(harness.db.getMessageById(sideQuestionId)!, {
       peerMail: harness.db
     })
-    expect(sideBanner).toContain(`--id ${sideQuestionId}`)
-    expect(sideBanner).not.toContain(`--id ${questionId}`)
+    expect(sideBanner).toContain(`reply operation for message ${sideQuestionId}`)
+    expect(sideBanner).not.toContain(`reply operation for message ${questionId}`)
 
     const handoffId = harness.askQuestion('Original handoff', 'handoff')
     const forwardedHandoffId = await harness.passOnAndEndHome(handoffId, 'handoff')
     const handoffBanner = formatMessageBanner(harness.db.getMessageById(forwardedHandoffId)!, {
       peerMail: harness.db
     })
-    expect(handoffBanner).toContain(`--id ${forwardedHandoffId}`)
-    expect(handoffBanner).not.toContain(`--id ${handoffId}`)
+    expect(handoffBanner).toContain(`reply operation for message ${forwardedHandoffId}`)
+    expect(handoffBanner).not.toContain(`reply operation for message ${handoffId}`)
   })
 
   it('settles a question-purpose pass-on when the other chat answers Q so Home gets no false fallback', async () => {

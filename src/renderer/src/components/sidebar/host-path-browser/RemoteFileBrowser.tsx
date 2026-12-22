@@ -11,6 +11,7 @@ import { cn } from '@/lib/class-names'
 import { filterEntries, type DirEntry } from './remote-file-browser-entry-actions'
 import { RemoteFileBrowserBreadcrumbs } from './RemoteFileBrowserBreadcrumbs'
 import { RemoteFileBrowserEntryList } from './RemoteFileBrowserEntryList'
+import { NewProjectFolderButton, type NewProjectFolderAction } from './NewProjectFolderButton'
 import { initialRemoteFileBrowserHighlight } from './remote-file-browser-highlight'
 import type { PreviewState } from './remote-file-browser-path-preview-resolver'
 import { useRemoteFileBrowserFilterKeyCommands } from './use-remote-file-browser-filter-key-commands'
@@ -26,6 +27,7 @@ type RemoteFileBrowserProps = (
   | { runtimeEnvironmentId: string; targetId?: never }
 ) & {
   initialPath?: string
+  newFolder?: NewProjectFolderAction
   onSelect: (path: string) => void
   onCancel: () => void
 }
@@ -37,6 +39,7 @@ export function RemoteFileBrowser({
   targetId,
   runtimeEnvironmentId,
   initialPath = '~',
+  newFolder,
   onSelect,
   onCancel
 }: RemoteFileBrowserProps): React.JSX.Element {
@@ -277,7 +280,9 @@ export function RemoteFileBrowser({
   const showPreviewLoading = isPreviewActive && preview!.loading
 
   // Disable Select while previewing another path so visible and selected directories cannot disagree.
-  const selectDisabled = loading || (isPreviewActive && filter !== '')
+  const driveList = pathFlavor === 'win32' && resolvedPath === '/'
+  const selectDisabled =
+    loading || !resolvedPath || !!error || driveList || (isPreviewActive && filter !== '')
 
   return (
     <div ref={setBrowserRootRef} className="flex flex-col gap-2 min-w-0 w-full">
@@ -362,19 +367,40 @@ export function RemoteFileBrowser({
               { value0: resolvedPath }
             )}
       </p>
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onCancel}>
-          {t('auto.components.sidebar.RemoteFileBrowser.f8b1deb1a4', 'Cancel')}
-        </Button>
-        <Button
-          size="sm"
-          className="h-7 text-xs"
-          onClick={handleSelect}
-          disabled={selectDisabled}
-          title={resolvedPath}
-        >
-          {t('auto.components.sidebar.RemoteFileBrowser.9e060f5815', 'Select folder')}
-        </Button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {newFolder && runtimeEnvironmentId && !targetId ? (
+          <div className="mr-auto">
+            <NewProjectFolderButton
+              key={resolvedPath}
+              action={newFolder}
+              parentPath={resolvedPath}
+              pathFlavor={pathFlavor}
+              entries={entries}
+              disabled={selectDisabled || isPreviewActive}
+              onBegin={() => {
+                if (clickTimerRef.current) {
+                  clearTimeout(clickTimerRef.current)
+                  clickTimerRef.current = null
+                }
+                cancelPreviewWork()
+              }}
+            />
+          </div>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onCancel}>
+            {t('auto.components.sidebar.RemoteFileBrowser.f8b1deb1a4', 'Cancel')}
+          </Button>
+          <Button
+            size="sm"
+            className="h-7 text-xs"
+            onClick={handleSelect}
+            disabled={selectDisabled}
+            title={resolvedPath}
+          >
+            {t('auto.components.sidebar.RemoteFileBrowser.9e060f5815', 'Select folder')}
+          </Button>
+        </div>
       </div>
     </div>
   )

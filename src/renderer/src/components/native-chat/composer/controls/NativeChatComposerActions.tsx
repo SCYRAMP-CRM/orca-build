@@ -24,6 +24,8 @@ import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
+import { NativeChatVoiceModeButton } from './NativeChatVoiceModeButton'
+import { useVoiceSessionLive } from '../../../voice-mode/ui/voice-mode-sources'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
@@ -117,6 +119,8 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
+  // One microphone: live voice mode and dictation each wait for the other.
+  const voiceModeLive = useVoiceSessionLive()
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -212,7 +216,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
     <NativeChatDictationButton
-      disabled={dictationDisabled}
+      disabled={dictationDisabled || (voiceModeLive && !isDictating)}
       isDictating={isDictating}
       isHoldMode={isDictationHoldMode}
       onToggle={onDictationToggle}
@@ -298,6 +302,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         ]
       : []),
     { id: 'dictation', priority: 2, content: dictation },
+    ...(editSession
+      ? []
+      : [
+          {
+            id: 'voice',
+            content: <NativeChatVoiceModeButton disabled={isDictating} />
+          }
+        ]),
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]
       : []),

@@ -143,6 +143,9 @@ const BOT_CHATS_OPEN_METHOD = defineMethod({
   params: BotChatOpen,
   handler: async (params, context) => {
     const { runtime } = context
+    if (params.botToken !== undefined && params.bot) {
+      throw new InvalidArgumentError('A bot cannot open a named bot’s chat by owner selector.')
+    }
     const { bot, caller } = params.bot
       ? { bot: botNamed(runtime, params.bot), caller: undefined }
       : namedOrCallerBot(params, context)

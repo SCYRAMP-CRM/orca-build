@@ -1,13 +1,11 @@
 # Orca Computer Use
 
-This discovery stub loads the version-matched guide from the Orca executable used for this session.
+Read the guide before controlling a visible application. Inspect permissions and the exact app or window before sending input.
 
-<!-- shared: resolver -->
+<!-- shared: access -->
 
-## Load the version-matched guide before running Orca commands
+Call `get_skill_guide` with `name: "orca-computer-use"` for the full workflow. If the guide
+names a reference for the current action, call the same tool with the same name
+and the reference's identifier in `reference`.
 
-```text
-ORCA skills get computer-use
-```
-
-<!-- shared: no-guessing -->
+<!-- shared: recovery -->

@@ -1,6 +1,4 @@
-// Which MCP servers a new chat session gets from Orca, decided on the host that runs it: a bot's own
-// tools in its home folder, and the host's list for every session (a bot only when it opts in),
-// filtered by the session's agent and workspace.
+// Per-session MCP servers: a bot's own tools plus the host list scoped to agent and workspace.
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import { mcpServerWorkspaceKeyOf } from '../../shared/mcp-servers/mcp-servers'
 import type { Bot } from '../../shared/bot-types'
@@ -21,6 +19,8 @@ import {
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { botHostMcpAccess } from './bot-host-mcp-access'
 import { SessionMcpTools, type SessionHostMcpServers } from './session-mcp-tools'
+import { orcaControlServer } from './orca-control-server'
+import { controlOnlyHost, withoutCustomControl } from './orca-control-name-reservation'
 
 // An Orca sign-in to a host-list server is a list change its chats compare: only one whose server
 // it is restarts (its digest names the grant, never a token refresh or a lost-login probe).
@@ -106,6 +106,8 @@ export async function sessionMcpLaunchTools(
     isHostMcpEnabled?: () => boolean
     /** Optional override workspace key (e.g., bound Project primary repo ID for project-bound bots). */
     workspaceKey?: string | null
+    /** A bot worker uses its bot's home tools even when it runs in a separate worktree. */
+    botToolsFolder?: string
   } = {}
 ): Promise<{ tools: SessionMcpTools; launched: SessionLaunchedTools | null }> {
   const relay = deps.relay ?? botToolRelay
@@ -121,9 +123,12 @@ export async function sessionMcpLaunchTools(
         }
       : {}
   const defaultKey = mcpServerWorkspaceKeyOf(record.location.workspaceId)
+  const principal = bot ? 'bot' : 'owner'
+  const control = record.sessionId ? await orcaControlServer(record.sessionId, principal) : null
   if (bot) {
     const hostGen = relay.hostRevocationGeneration?.(bot.id)
-    const own = await readBotLaunchServers(launchDirectory)
+    const botToolsFolder = deps.botToolsFolder ?? launchDirectory
+    const own = await readBotLaunchServers(botToolsFolder)
     const botWorkspace: HostWorkspace = {
       key: deps.workspaceKey !== undefined ? deps.workspaceKey : defaultKey
     }
@@ -137,15 +142,19 @@ export async function sessionMcpLaunchTools(
       (hostGen === undefined || relay.hostRevocationGeneration?.(bot.id) === hostGen)
     // A list it can't read keeps the token's reach, so the bot's running chats keep theirs.
     const host = stillEnabled ? (read?.host ?? botHostMcpAccess(true, deps.hostFolder)) : undefined
+    if (host && control) {
+      host.servers = withoutCustomControl(host.servers, control, (server) => server.name)
+    }
+    const ownServers = withoutCustomControl(own.servers, control, (server) => server.name)
     const tools = await SessionMcpTools.for(
       relay,
       {
-        bot: { botId: bot.id, folder: launchDirectory },
+        bot: { botId: bot.id, folder: botToolsFolder },
         agent: record.provider,
         ...keep,
         ...(hostGen === undefined ? {} : { hostRevocationGeneration: hostGen })
       },
-      { own: own.servers, ...(host ? { host } : {}) }
+      { own: control ? [...ownServers, control] : ownServers, ...(host ? { host } : {}) }
     )
     return {
       tools,
@@ -153,12 +162,19 @@ export async function sessionMcpLaunchTools(
     }
   }
   const read = await hostServersFor(record.provider, { key: defaultKey }, deps.hostFolder)
-  if (!read) {
+  if (!read && !control) {
     return { tools: SessionMcpTools.none, launched: null }
   }
+  if (control && read) {
+    read.host.servers = [
+      ...withoutCustomControl(read.host.servers, control, (server) => server.name),
+      control
+    ]
+  }
+  const host = read?.host ?? controlOnlyHost(control, deps.hostFolder ?? mcpHostListFolder())
   // Recorded even with no server on, so turning one on reaches the session's next turn.
   const tools =
-    read.host.servers.length > 0
+    host.servers.length > 0
       ? await SessionMcpTools.for(
           relay,
           {
@@ -166,14 +182,15 @@ export async function sessionMcpLaunchTools(
             agent: record.provider,
             ...keep
           },
-          { host: read.host }
+          { host }
         )
-      : record.provider === 'antigravity' &&
+      : read &&
+          record.provider === 'antigravity' &&
           read.configFileMissing &&
-          (await isHostMcpConfigDirAbsent(read.host.folder, launchDirectory))
+          (await isHostMcpConfigDirAbsent(host.folder, launchDirectory))
         ? SessionMcpTools.noneWithAbsentHostConfig
         : SessionMcpTools.none
-  return { tools, launched: { bot: null, host: read.launched } }
+  return { tools, launched: read ? { bot: null, host: read.launched } : null }
 }
 
 /**

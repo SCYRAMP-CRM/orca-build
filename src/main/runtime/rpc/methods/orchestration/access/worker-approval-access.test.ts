@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { RpcContext } from '../../../core'
 import type { RpcCallerIdentity } from '../../../callers/rpc-caller-identity'
+import {
+  parseOrcaSessionAddress,
+  formatOrcaSessionAddress
+} from '../../../../../../shared/agent-session/identity/orca-session-address'
+import { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { workerApprovalAccess } from './worker-approval-access'
 
 const PERSON_CLIENT = ['orchestration.person-approvals.v1']
@@ -82,4 +87,61 @@ describe('worker approval access', () => {
       )
     ).toThrow(/Only a person can allow apr_1/)
   })
+})
+
+it('allows scoped coordinator approvals only while that session owns the Run and its setting permits allow', () => {
+  const db = new OrchestrationDb(':memory:')
+  const owner = parseOrcaSessionAddress('orca_session_id:11111111-1111-4111-8111-111111111111')
+  const outsider = parseOrcaSessionAddress('orca_session_id:22222222-2222-4222-8222-222222222222')
+  if (!owner || !outsider) {
+    throw new Error('Invalid fixture session')
+  }
+  try {
+    const run = db.createRun({
+      objective: 'Approval fixture',
+      coordinatorHandle: 'term_owner',
+      coordinatorPaneKey: null,
+      coordinatorOrcaSessionId: owner
+    })
+    const task = db.createTask({ runId: run.id, spec: 'Test scoped approval' })
+    const dispatch = db.createDispatchContext({
+      taskId: task.id,
+      assigneeHandle: 'term_worker',
+      creator: { kind: 'session', orcaSessionId: owner },
+      maxDepth: 4
+    })
+    let enabled = true
+    const access = (sessionId: typeof owner) => {
+      const address = formatOrcaSessionAddress(sessionId)
+      return workerApprovalAccess({
+        params: {
+          dispatch: dispatch.id,
+          prompt: 'apr_fixture',
+          decision: 'allow',
+          reason: 'Authorized',
+          requireCoordinator: true
+        },
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Access uses the real Run database and the caller's injected session identity.
+        ctx: {
+          runtime: { getOrchestrationDb: () => db, coordinatorApprovalsEnabled: () => enabled },
+          caller: { kind: 'local-cli' },
+          orchestrationCaller: {
+            address,
+            terminalHandle: null,
+            orcaSessionId: sessionId,
+            sessionId,
+            paneKey: null,
+            workspaceId: 'fixture'
+          }
+        } as unknown as RpcContext,
+        caller: address
+      })
+    }
+    expect(access(owner)).toEqual({ answeredBy: 'coordinator', reason: 'Authorized' })
+    expect(() => access(outsider)).toThrow()
+    enabled = false
+    expect(() => access(owner)).toThrow(/Only a person can allow/)
+  } finally {
+    db.close()
+  }
 })

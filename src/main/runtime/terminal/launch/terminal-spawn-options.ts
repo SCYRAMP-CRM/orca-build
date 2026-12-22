@@ -59,6 +59,8 @@ export function terminalSpawnOptions({
 }) {
   return {
     ...spawnShellInputs(launchOpts),
+    ...(launchOpts.ownerControlMcp ? { ownerControlMcp: true as const } : {}),
+    ...(launchOpts.workerControlMcp ? { workerControlMcp: launchOpts.workerControlMcp } : {}),
     ...(terminalColorQueryReplies ? { terminalColorQueryReplies } : {}),
     ...launcherSpawnArgs,
     terminalKittyKeyboardProtocol: launchOpts.terminalKittyKeyboardProtocol,

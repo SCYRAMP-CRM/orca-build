@@ -16,11 +16,13 @@ export function createOrcadRuntimeRpcServer(
   onRemoteRuntimeClientReady?: () => void
 ): OrcaRuntimeRpcServer {
   clearDesktopRuntimeFallbackPort(userDataPath)
+  const webClientRoot = resolveOrcadWebClientRoot(options.webClientRoot)
+  const candidateFenced = orcadCandidateUncommitted()
   return new OrcaRuntimeRpcServer({
     runtime,
     userDataPath,
     enableWebSocket: true,
-    fenceUntilCommitted: orcadCandidateUncommitted(),
+    fenceUntilCommitted: candidateFenced,
     // Pin operator exposure across restarts; pairing must not silently widen a loopback bind.
     pinnedBindHost: bindHost,
     onRemoteRuntimeClientReady: onRemoteRuntimeClientReady && {
@@ -32,7 +34,15 @@ export function createOrcadRuntimeRpcServer(
       refusePublic: options.refusePublic === true,
       pairingAddress: options.pairingAddress ?? null
     },
-    webClientRoot: resolveOrcadWebClientRoot(options.webClientRoot),
+    webClient: webClientRoot
+      ? {
+          root: webClientRoot,
+          handleRequest:
+            !candidateFenced && bindHost === '127.0.0.1'
+              ? options.laptopUpdateRequestHandler
+              : undefined
+        }
+      : undefined,
     ...orcadWsPortOptions(options.port)
   })
 }

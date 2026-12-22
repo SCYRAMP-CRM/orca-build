@@ -37,7 +37,7 @@ export async function botSessionInstructions(
   launchDirectory: string,
   /** How to use its linked projects' skills; a resumed agent gets it on its next turn. */
   linkedSkills: string | null = null,
-  fs: Pick<BotHomeFilesystem, 'readText'> = localBotHomeFilesystem
+  fs: Pick<BotHomeFilesystem, 'readText' | 'replaceText'> = localBotHomeFilesystem
 ): Promise<string | null> {
   let neverLinked = false
   const preamble = await botSessionPreamble(

@@ -1,3 +1,4 @@
+import { assertPublicationAccount } from '../../shared/orca-profiles/orca-publication-account'
 import { randomUUID } from 'node:crypto'
 import type {
   ArtifactCloudOperation,
@@ -223,11 +224,12 @@ export class ArtifactCloudService {
   ): Promise<ArtifactCloudOperation<T>> {
     const apiUrl = resolveArtifactCloudApiUrl(options.apiUrl)
     const active = ensureActiveOrcaProfile(this.userDataPath)
+    assertPublicationAccount(options.expectedAccount, active.profile.cloud)
     prepareArtifactCloudUse(active.profile, this.userDataPath)
     // Outlives the 401 re-run below, so the whole operation gets one rate-limit wait.
     const rateLimitAllowance = createArtifactRateLimitAllowance()
     if (options.authToken?.trim()) {
-      if (!allowsArtifactCloudAuthOverride()) {
+      if (options.expectedAccount || !allowsArtifactCloudAuthOverride()) {
         throw new Error(
           'Artifact authentication overrides are available only in development builds.'
         )

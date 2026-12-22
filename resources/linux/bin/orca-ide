@@ -22,15 +22,9 @@ fi
 unset ORCA_CLI_HANDOFF
 
 # Installed commands are symlinks; locate resources relative to their target.
-SOURCE="${BASH_SOURCE[0]}"
-while [ -h "$SOURCE" ]; do
-	DIR="$(cd "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
-	SOURCE="$(readlink "$SOURCE")"
-	[[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
-done
-SCRIPT_DIR="$(cd "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
-RESOURCES_DIR="$(cd "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
-APP_DIR="$(cd "$RESOURCES_DIR/.." >/dev/null 2>&1 && pwd)"
+LAUNCHER="$(real_file "${BASH_SOURCE[0]}")"
+RESOURCES_DIR="$(dirname "$(dirname "$LAUNCHER")")"
+APP_DIR="$(dirname "$RESOURCES_DIR")"
 
 # orca-ide avoids the GNOME Orca name; -f excludes executable directories.
 ELECTRON=""

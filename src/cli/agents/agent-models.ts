@@ -34,7 +34,9 @@ const CatalogHostStatus = z.object({
   capabilities: z.array(z.string()).optional()
 })
 
-async function modelWorkspace({ flags, client, cwd }: HandlerContext) {
+type ModelContext = Pick<HandlerContext, 'flags' | 'client' | 'cwd'>
+
+async function modelWorkspace({ flags, client, cwd }: ModelContext) {
   let selector: string | undefined
   let callerHost: string | undefined
   if (flags.has('worktree')) {
@@ -81,7 +83,7 @@ async function modelWorkspace({ flags, client, cwd }: HandlerContext) {
   return response
 }
 
-async function modelCatalogRequest(ctx: HandlerContext, agent: TuiAgent) {
+async function modelCatalogRequest(ctx: ModelContext, agent: TuiAgent) {
   const workspace = await modelWorkspace(ctx)
   if (workspace) {
     const { worktree } = workspace.result
@@ -192,39 +194,42 @@ async function readModelCatalogResponse(
   return response
 }
 
+/** The launchable model IDs for `agent models` and its MCP tool; `flags` may hold `worktree`. */
+export async function readAgentModels(ctx: ModelContext, agentName: string) {
+  const { client } = ctx
+  const agent = parseCliAgent(agentName)
+  if (!getAgentSessionOptionLaunchCatalog(agent)?.supportsWorkerLaunchPreferences) {
+    throw new RuntimeClientError(
+      'capability_unsupported',
+      `Agent ${agent} does not support --model at launch.`
+    )
+  }
+  if (!isNativeChatAgent(agent)) {
+    throw new RuntimeClientError(
+      'capability_unsupported',
+      `The host model catalog does not support discovery for ${agent}.`
+    )
+  }
+  try {
+    const { method, params, runtimeId } = await modelCatalogRequest(ctx, agent)
+    const response = await readModelCatalogResponse(client, method, params, runtimeId)
+    return { ...response, result: listedCatalog(agent, response.result) }
+  } catch (error) {
+    if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
+      throw new RuntimeClientError(
+        'incompatible_runtime',
+        'Update Orca on the connected host and the workspace host to list agent models.'
+      )
+    }
+    throw error
+  }
+}
+
 export const AGENT_MODEL_HANDLERS: Record<string, CommandHandler> = {
   'agent models': async (ctx) => {
-    const { flags, client, json } = ctx
-    const agent = parseCliAgent(getRequiredStringFlag(flags, 'agent'))
-    if (!getAgentSessionOptionLaunchCatalog(agent)?.supportsWorkerLaunchPreferences) {
-      throw new RuntimeClientError(
-        'capability_unsupported',
-        `Agent ${agent} does not support --model at launch.`
-      )
-    }
-    if (!isNativeChatAgent(agent)) {
-      throw new RuntimeClientError(
-        'capability_unsupported',
-        `The host model catalog does not support discovery for ${agent}.`
-      )
-    }
-    try {
-      const { method, params, runtimeId } = await modelCatalogRequest(ctx, agent)
-      const response = await readModelCatalogResponse(client, method, params, runtimeId)
-      const result = listedCatalog(agent, response.result)
-      printResult({ ...response, result }, json, ({ models }) =>
-        models
-          .map((row) => `${row.id}\t${row.label}${row.isDefault ? ' (default)' : ''}`)
-          .join('\n')
-      )
-    } catch (error) {
-      if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
-        throw new RuntimeClientError(
-          'incompatible_runtime',
-          'Update Orca on the connected host and the workspace host to list agent models.'
-        )
-      }
-      throw error
-    }
+    const response = await readAgentModels(ctx, getRequiredStringFlag(ctx.flags, 'agent'))
+    printResult(response, ctx.json, ({ models }) =>
+      models.map((row) => `${row.id}\t${row.label}${row.isDefault ? ' (default)' : ''}`).join('\n')
+    )
   }
 }

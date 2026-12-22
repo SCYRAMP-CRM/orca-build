@@ -19,6 +19,7 @@ import type {
   RelayRevokeOutboxItem
 } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { PairingOfferUnavailableReason } from '../../../../shared/remote-runtime/orcad-distribution/orcad-health-types'
+import type { WebClientService } from '../transports/websocket/static-web-client-handler'
 
 export const DEFAULT_WS_PORT = 6768
 
@@ -52,7 +53,7 @@ export type OrcaRuntimeRpcServerOptions = {
     notify: () => void
     includeForwardedPairings: boolean
   }
-  webClientRoot?: string
+  webClient?: WebClientService
   // Test-only timing overrides; production keeps design §3.1 defaults.
   keepaliveIntervalMs?: number
   longPollCap?: number

@@ -38,6 +38,7 @@ export async function callRemoteOwnedServer(
     timeoutMs: number
     requestId?: string
     asPerson?: boolean
+    expectedRuntimeId?: string
     whileLink: readonly RemoteRunLinkRow['state'][]
   }
 ): Promise<unknown> {
@@ -127,6 +128,9 @@ export async function callRemoteOwnedServer(
     },
     {
       expectedEnvironmentPairingRevision: link.pairing_revision ?? undefined,
+      ...(call.expectedRuntimeId
+        ? { expectedRuntimeId: call.expectedRuntimeId, contractVerified: true }
+        : {}),
       prepareGuard
     }
   )

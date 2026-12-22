@@ -10,12 +10,9 @@ Use plain text for routine replies, short status updates, simple lists and brief
 
 ## Sending a card
 
-Generate a fresh UUID for each card you send and use it in the filename `slack-card-UUID.json`. Replace `UUID` with the value you generated before saving one JSON object with your file-writing tool. Threads share the bot's folder, so choose a new UUID if the path already exists.
+Use `reply_as_bot` with `card` for the Slack thread that woke you, or `post_slack_card` with the exact Slack destination ref and `card` for an authorized DM, channel or thread post. Confirm the exact place before sending. If card delivery is unavailable, report that or use an authorized plain-text reply when it fits the user's request.
 
-- In the Slack thread that woke you, run `ORCA bot reply --card-file '<your unique card path>'` on its own. Give the takeaway in your final message or use `NO_REPLY` if the card answers everything.
-- To send proactively to a Slack DM, channel or thread, run `ORCA slack post '<place|@person>' --card-file '<your unique card path>'`. Optional text becomes the first text block and counts toward the card limits. Send the card immediately because `--at` supports text only.
-
-Validation reports up to 20 issues at a time. If it prints issues, shorten or downsample the data, keep the planned visuals, and retry with your draft. Remove your draft once the card posts.
+When the tool asks for a local card file, use a fresh UUID in its name. Send text and the card together only when the tool supports it. Optional text becomes the first block and counts toward limits. Orca's scheduled Slack delivery supports text only. If validation fails, shorten or downsample the data and revalidate before sending. Delete only the temporary card draft after confirmation. Give the takeaway in your final response, or use `NO_REPLY` after a complete source reply to avoid a duplicate.
 
 The card has a `title` (up to 150 characters), an optional `subtitle` (up to 3,000), and an ordered `blocks` array with at least one block. The title, optional subtitle and each entry in `blocks` count toward the 50-block limit. The estimated fallback text can be at most 39,000 characters. Use only the keys below. Strings are trimmed and measured in Unicode code points, and must be non-empty except for table cell strings. Numbers must be finite. Use ordinary Markdown in `subtitle`, `text` and field `value`, just as in text replies.
 

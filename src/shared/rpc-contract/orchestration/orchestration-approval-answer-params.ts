@@ -11,6 +11,17 @@ export const ApprovalAnswerParams = lazyZodSchema(() =>
     prompt: requiredString('Missing --prompt'),
     decision: z.enum(['allow', 'deny']),
     reason: z.string().max(APPROVAL_REASON_MAX_CHARS).optional(),
+    requireCoordinator: z.literal(true).optional(),
     from: OptionalString
   })
 )
+
+export type WorkerApprovalAnswerReceipt = {
+  approvalId: string
+  dispatchId: string
+  decision: 'allow' | 'deny'
+  /** The worker's own label for the option Orca picked. */
+  option: string
+  /** The agent's answer could not carry the reason, so Orca queued it on the original dispatch. */
+  reasonMessageId: string | null
+}

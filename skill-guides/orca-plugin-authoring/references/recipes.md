@@ -6,7 +6,7 @@ Hand-written companion to the `orca-plugin-authoring` guide.
 
 A plugin's panels and its worker are one program. Use this when a panel needs Node, long work,
 secrets or state the worker also uses; a panel alone needs none of it. It needs `main`, so the
-plugin is `trusted-worker`. `ORCA plugin create <dir> --template worker-panel` scaffolds one
+plugin is `trusted-worker`. The worker-panel template scaffolds one
 (protocol, worker, panel and tests for both); example `hello-worker-panel` adds settings and events.
 
 - Declare the contract once in a file both include (`src/protocol.ts`):
@@ -23,7 +23,7 @@ plugin is `trusted-worker`. `ORCA plugin create <dir> --template worker-panel` s
   `export function activate` is never called. It runs once when the worker starts; an optional
   `export function deactivate()` is awaited before it stops. An idle worker stops and restarts on
   its next command, event or panel request.
-- `ORCA plugin dev request <dir|plugin-key> <name> --data '<json>'` calls a handler the way
+- An authorized dev request action with the exact plugin, handler name and JSON data calls a handler the way
   `plugin.request` does and prints its answer, with no panel open.
 
 ## Storage, settings and secrets
@@ -58,7 +58,7 @@ agent events with `on(...)` (frames: `orca.on`) without `contributes.events`.
 
 List each in `contributes.events` (`{ "on": "<event>" }`) with the capability `references/events.md`
 shows, then `orca.events.on(event, handler)` in `activate(orca)`. Fire one at the dev plugin with
-`ORCA plugin dev emit . <event> --data '<json>'`, or unit-test it with `mountWorker` (see
+the authorized dev event action with the event name and JSON payload, or unit-test it with `mountWorker` (see
 `references/workflow.md`).
 
 ## A status bar item a worker updates
@@ -71,13 +71,13 @@ meters. From a worker, change it with
 `orca.host.call('statusBar.update', { id, text, tone, tooltip, visible })`; fields you leave out
 keep their value and `visible: false` hides it. Bind a key to the same command with
 `contributes.keybindings` (`{ "command", "key": "Mod+Shift+K" }`).
-`ORCA plugin shot <plugin-key> --status-bar` saves a PNG of the status bar with the item drawn.
+A supported plugin screenshot of the status bar saves a PNG of the status bar with the item drawn.
 
 ## Changing or refusing what Orca does (hooks)
 
 `trusted-worker` with `main`; list each hook in `contributes.hooks` (`{ "event": "terminal.send" }`)
 and set `engines.orca` to at least `>=1.4.248`. Events, results and what `next` may change are in
-`references/host-api.md` (Hooks). Start from `ORCA plugin create <dir> --template hook`.
+`references/host-api.md` (Hooks). Start from the hook template.
 
 ```ts
 export default function activate(orca: OrcaWorkerApi) {
@@ -103,18 +103,18 @@ lookup finds nothing, leave the launch unchanged. A Windows-drive project whose 
 can't be detected yet.
 
 Return `{ deny }` to stop, nothing (or `next(event)`) to pass. Past 2 s or on a throw Orca carries
-on as if the hook passed and logs it (`ORCA plugin logs`); a guard that must fail closed lists the
+on as if the hook passed and logs it (inspect the plugin logs with the authorized tool); a guard that must fail closed lists the
 hook as `{ "event": "terminal.send", "onError": "deny" }`. Decide before any other awaited call:
 `await orca.host.call('notifications.show', …)` ahead of `return { deny }` can throw or time out and
 let the action through, so count blocks after deciding (`void orca.host.call(...)`). Unit-test with
 `(await mountWorker(worker)).hooks.fire('terminal.send', event)`, which returns
 `{ kind: 'continue', event }` or `{ kind: 'deny', reason }`; against the loaded dev plugin,
-`ORCA plugin dev hook . terminal.send --data '<json>'` prints the same decision.
+An authorized test-hook invocation for terminal.send with the sample payload returns the same decision.
 
 ## A rich editor with a library
 
 A `sandboxed-ui` custom editor around a canvas or diagram library; start from
-`ORCA plugin create <dir> --template editor`. Set `"frame": "isolated"` on the editor
+Use the editor template. Set `"frame": "isolated"` on the editor
 (`engines.orca` `>=1.4.248`) so browser clients open the file in Source instead of a fallback.
 There is no bundler or network: copy the library's ESM build into the plugin and map it,
 `<script type="importmap">{ "imports": { "lib": "./vendor/lib.js" } }</script>` (16 MiB a script,
@@ -135,7 +135,7 @@ export const start = () =>
 // editor/main.ts: `const doc = await start()`, then library.load(doc.value),
 // library.onChange((scene) => doc.change(scene)), doc.onReplace((scene) => library.load(scene)).
 
-// editor/sync.test.ts, run by `ORCA plugin test`:
+// editor/sync.test.ts, run by the plugin test runner:
 import { assert, mockEditorHost, test } from 'orca/testing'
 test('merges an agent write that lands while an edit waits', async () => {
   const host = mockEditorHost({ text: '{"elements":[]}' })
@@ -154,15 +154,15 @@ value), and one made on disk while the tab has unsaved edits (base: the disk tex
 started from; the tab stays unsaved with the result and Orca shows no banner, for a local file
 in one editor view). Without `merge` an
 outside write wins and the draft is dropped, and a disk write under unsaved edits gets Orca's
-Reload/Overwrite banner. `ORCA plugin check <dir> --json`
+Reload/Overwrite banner. A supported plugin check
 then reads every file the entry loads without running it, and
-`ORCA plugin open <plugin-key> --editor <file>` shows it on a real file.
-`ORCA plugin shot <plugin-key> --editor <file> --theme dark` saves a PNG of the editor on that
+The authorized editor opening tool shows it on a real file.
+A supported editor screenshot using the dark theme saves a PNG of the editor on that
 file, without changing it; read the image to check what you built.
 
 ## Driving workspaces, terminals and agents from a worker
 
-A `trusted-worker` can act as the `orca` CLI does, on whichever host owns the workspace:
+A `trusted-worker` can act through its granted host methods, on whichever host owns the workspace:
 `host.call('workspace.list')` (`workspace:read`) for ids, kinds, paths and branches;
 `terminal.create({ workspaceId, command })` (`terminal:send`) then `terminal.read({ terminalId,
 maxLines })` (`terminal:read`) for its output; `agent.launch({ workspaceId, agent: 'claude', prompt })`

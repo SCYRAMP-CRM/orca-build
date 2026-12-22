@@ -13,6 +13,8 @@ import {
   type McpLaunchEntry
 } from '../mcp-host-list-launch'
 import { mcpHostListFolder } from '../mcp-host-list-folder'
+import { orcaControlServer, orcaControlWslServer } from '../orca-control-server'
+import { withoutCustomControl } from '../orca-control-name-reservation'
 import {
   settleWslMountRoot,
   wslConnectServer,
@@ -83,7 +85,7 @@ export async function terminalServers(
   agent: string,
   workspaceId: string | null,
   wsl: WslLaunch,
-  deps: { hostFolder?: string; hostListRead?: McpHostListRead }
+  deps: { hostFolder?: string; hostListRead?: McpHostListRead; controlOnly?: boolean }
 ): Promise<{
   folder: string
   servers: BotToolServer[]
@@ -92,29 +94,32 @@ export async function terminalServers(
 }> {
   const folder = deps.hostFolder ?? mcpHostListFolder()
   const key = workspaceId ? mcpServerWorkspaceKeyOf(workspaceId) : null
-  const { entries, sharedProcesses } = await mcpServerEntriesForLaunch(
-    agent,
-    { key },
-    folder,
-    deps.hostListRead
-  )
+  // A bot terminal cannot use the owner-side saved-env wrappers or host relay grants.
+  const { entries, sharedProcesses } = deps.controlOnly
+    ? { entries: [], sharedProcesses: new Map<string, string>() }
+    : await mcpServerEntriesForLaunch(agent, { key }, folder, deps.hostListRead)
   const shared = (server: BotToolServer): boolean => sharedProcesses.has(server.name)
   const savedEnv = (server: BotToolServer): boolean =>
     !('url' in server) && !shared(server) && Object.keys(server.env ?? {}).length > 0
   const relayed = (server: BotToolServer): boolean =>
     'url' in server ? server.credential !== undefined : shared(server)
   const needsOrca = entries.some(({ server }) => savedEnv(server) || (wsl && relayed(server)))
+  const offerControl = workspaceId && hasAppEnvironment() && process.env.ORCA_CONTROL_MCP !== '0'
   const cli = wsl || !needsOrca ? null : await orcaCliLauncher()
   let resolvedWslDistro = wsl?.distro ?? null
-  if (wsl && entries.length > 0) {
+  if (wsl && (entries.length > 0 || offerControl)) {
     // Guest paths (the launcher's here, the launch files' later) follow where this distro mounts
     // Windows drives, which it reports once per start.
     resolvedWslDistro = await settleWslMountRoot(wsl.distro)
   }
-  const guest = wsl && needsOrca ? wslGuestOrcaLauncher(resolvedWslDistro) : null
+  const guest = wsl && (needsOrca || offerControl) ? wslGuestOrcaLauncher(resolvedWslDistro) : null
+  const control = offerControl
+    ? await (wsl ? orcaControlWslServer(guest) : orcaControlServer())
+    : null
+  const activeEntries = withoutCustomControl(entries, control, (entry) => entry.server.name)
   const wslLaunch = { agent, workspaceId, launcher: guest }
   const bridged: BotToolServer[] = []
-  const servers = entries.flatMap((entry) => {
+  const servers = activeEntries.flatMap((entry) => {
     const { server } = entry
     const shaped = !wsl
       ? shared(server)
@@ -130,6 +135,19 @@ export async function terminalServers(
     }
     return shaped ? [shaped] : []
   })
+  if (control) {
+    servers.push(control)
+    if (wsl) {
+      bridged.push(control)
+    }
+  }
   // In WSL a shared server is already an `orca mcp connect` entry, not a relay address.
-  return { folder, servers, sharedProcesses: wsl ? new Map() : sharedProcesses, bridged }
+  return {
+    folder,
+    servers,
+    sharedProcesses: wsl
+      ? new Map()
+      : new Map([...sharedProcesses].filter(([name]) => !control || name !== control.name)),
+    bridged
+  }
 }

@@ -6,7 +6,8 @@ import { OptionalString, requiredString } from './rpc-param-primitives'
 export const BotWorkList = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,
-    callerSessionId: OptionalString
+    callerSessionId: OptionalString,
+    botToken: OptionalString
   })
 )
 

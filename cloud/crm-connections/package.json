@@ -1,0 +1,8 @@
+{
+  "name": "@orca-cloud/crm-connections",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test handler.test.mjs"
+  }
+}

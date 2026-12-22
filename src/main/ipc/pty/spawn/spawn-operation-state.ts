@@ -33,6 +33,7 @@ export type PtySpawnOperationState = Pick<
   | 'provisionalPtySize'
   | 'ownsNewIncarnation'
   | 'resumeAdmission'
+  | 'terminalMcp'
 > & {
   deps: Pick<
     PtyRuntimeControllerDeps,

@@ -22,6 +22,9 @@ export function openCodexStart(
           new Error(`no spawned codex child for session ${input.sessionId}`)
       )
   return opening.catch((error: unknown) => {
+    if (attempt?.acquisitionGeneration === input.acquisitionGeneration) {
+      attempt.controlCallerLifetime.abort()
+    }
     const exited = attempt?.exitProven === true && !attempt.cancelled
     throw codexStartFailure([error, exited ? attempt?.exitError : undefined], exited)
   })

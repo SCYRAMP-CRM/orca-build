@@ -1,0 +1,9528 @@
+[
+  {
+    "path": "open",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "port",
+      "bind",
+      "pairing-address",
+      "allow-public",
+      "refuse-public",
+      "mobile-pairing",
+      "no-pairing",
+      "grant-desktop-control",
+      "project-root",
+      "recipe-json",
+      "supervise",
+      "force",
+      "reclaim-stale-lock",
+      "data-root",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve restore resume",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve reset-identity",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve service install",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "port",
+      "bind",
+      "pairing-address",
+      "allow-public",
+      "refuse-public",
+      "command",
+      "dry-run"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve service status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "serve service uninstall",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "claude-teams",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "path",
+      "kind"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "external-worktree-visibility",
+      "browser-profile"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo hide",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "host"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo unhide",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "host"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo set-base-ref",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "ref"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "repo search-refs",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "query",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree activate",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree current",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "repo",
+      "project",
+      "host",
+      "project-host-setup",
+      "name",
+      "agent",
+      "prompt",
+      "model",
+      "effort",
+      "surface",
+      "retry-launch",
+      "retry-request",
+      "base-branch",
+      "branch",
+      "reference",
+      "reference-site",
+      "issue",
+      "pr",
+      "linear-issue",
+      "gitlab-issue",
+      "gitlab-mr",
+      "comment",
+      "setup",
+      "parent-worktree",
+      "parent-environment",
+      "no-parent",
+      "run-hooks",
+      "activate"
+    ],
+    "repeatable": [
+      "reference"
+    ],
+    "boolean": [
+      "no-parent"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "display-name",
+      "issue",
+      "pr",
+      "linear-issue",
+      "gitlab-issue",
+      "gitlab-mr",
+      "comment",
+      "workspace-status",
+      "unread",
+      "read",
+      "parent-worktree",
+      "parent-environment",
+      "no-parent"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "no-parent"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "worktree rm",
+    "aliases": [
+      "worktree remove",
+      "worktree delete"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "force",
+      "delete-branch",
+      "run-hooks",
+      "allow-failed-archive-hook"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "worktree ps",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "since",
+      "limit",
+      "agent-wait"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "limit",
+      "include-visual-layouts"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "cursor",
+      "limit",
+      "screen"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal send",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "text",
+      "enter",
+      "interrupt",
+      "wait-submit",
+      "retry-request"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal wait",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "for",
+      "timeout-ms"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "command",
+      "shell",
+      "title",
+      "focus",
+      "keep-open"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal switch",
+    "aliases": [
+      "terminal focus"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal close",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "tab",
+      "worktree",
+      "all"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "terminal rename",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "title"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal set-pane-title",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "title"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal split",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "direction",
+      "command",
+      "retry-split",
+      "keep-open"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "reference list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "reference add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "url",
+      "reference-site"
+    ],
+    "repeatable": [
+      "url"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "url"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "reference remove",
+    "aliases": [
+      "reference rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "url",
+      "key"
+    ],
+    "repeatable": [
+      "url",
+      "key"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "url"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "reference find",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "worktree",
+      "repo",
+      "include-archived",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "artifacts share",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "api-url",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "file"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "artifacts update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "api-url",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "file"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "artifacts unshare",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "api-url",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "file"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "artifacts list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "api-url",
+      "cursor"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "artifacts delete",
+    "aliases": [
+      "artifacts rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "api-url",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "account add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "agent",
+      "label",
+      "integration",
+      "method",
+      "answer"
+    ],
+    "repeatable": [
+      "answer"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "account list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "agent"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "account select",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "agent",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "account rm",
+    "aliases": [
+      "account remove"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "agent",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "auth login",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "org",
+      "switch"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "auth status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "auth logout",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setups",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "project",
+      "host"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setup-existing-folder",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "project",
+      "host",
+      "path",
+      "kind",
+      "display-name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setup-clone",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "project",
+      "host",
+      "url",
+      "destination",
+      "folder-name",
+      "display-name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setup-create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "project",
+      "host",
+      "setup-id",
+      "path",
+      "kind",
+      "display-name",
+      "worktree-base-path",
+      "git-username",
+      "state",
+      "method"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setup-update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "setup",
+      "host",
+      "display-name",
+      "path",
+      "worktree-base-path",
+      "git-username",
+      "kind",
+      "state",
+      "method"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "project setup-delete",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "setup",
+      "host",
+      "force"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "file open",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "path",
+      "line",
+      "column",
+      "worktree",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "file diff",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "path",
+      "staged",
+      "worktree",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "file open-changed",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "mode",
+      "worktree",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "item",
+      "name",
+      "prompt",
+      "provider",
+      "extra-agent-args",
+      "bot",
+      "agent",
+      "model",
+      "effort",
+      "runs-in",
+      "results-to",
+      "on",
+      "once",
+      "by",
+      "precheck",
+      "precheck-timeout",
+      "repo",
+      "workspace",
+      "project",
+      "host",
+      "project-host-setup",
+      "source-context",
+      "workspace-mode",
+      "base-branch",
+      "setup",
+      "trigger",
+      "schedule",
+      "time",
+      "day",
+      "timezone",
+      "enabled",
+      "disabled",
+      "reuse-session",
+      "fresh-session",
+      "missed-run-grace-minutes"
+    ],
+    "repeatable": [
+      "on"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations watch-pr",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "pr",
+      "by",
+      "for",
+      "prompt",
+      "name",
+      "bot",
+      "agent",
+      "model",
+      "effort",
+      "runs-in",
+      "results-to"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "pr"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations edit",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "name",
+      "prompt",
+      "provider",
+      "extra-agent-args",
+      "on",
+      "agent",
+      "model",
+      "effort",
+      "runs-in",
+      "results-to",
+      "once",
+      "by",
+      "precheck",
+      "precheck-timeout",
+      "repo",
+      "workspace",
+      "project",
+      "host",
+      "project-host-setup",
+      "source-context",
+      "workspace-mode",
+      "base-branch",
+      "setup",
+      "trigger",
+      "schedule",
+      "time",
+      "day",
+      "timezone",
+      "enabled",
+      "disabled",
+      "reuse-session",
+      "fresh-session",
+      "missed-run-grace-minutes"
+    ],
+    "repeatable": [
+      "on"
+    ],
+    "boolean": [
+      "once",
+      "enabled",
+      "disabled",
+      "reuse-session",
+      "fresh-session"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations trigger-options",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "source",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations remove",
+    "aliases": [
+      "automations delete"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "automations run",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations cancel-run",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "run"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "automations runs",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "limit",
+      "cursor"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "workspace cleanup preview",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "workspace cleanup run",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "workspace cleanup report",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "browser identity get",
+    "aliases": [
+      "browser identity show"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "browser identity set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "mode",
+      "reset"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "reset"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "open-url",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "url",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "snapshot",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "interactive",
+      "compact",
+      "depth",
+      "selector",
+      "urls",
+      "delta",
+      "full",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "screenshot",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "format",
+      "if-changed",
+      "annotate",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "click",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "fill",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "value",
+      "value-stdin",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "type",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "input",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "select",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "value",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "scroll",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "direction",
+      "amount",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "goto",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "url",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "back",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "reload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "eval",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "expression",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "wait",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "selector",
+      "timeout",
+      "text",
+      "url",
+      "load",
+      "fn",
+      "state",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "check",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "uncheck",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "focus",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "select-all",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "keypress",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "key",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "pdf",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "full-screenshot",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "format",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "hover",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drag",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "from",
+      "to",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "upload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "files",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "show-profile"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab annotations",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab current",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab switch",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "index",
+      "page",
+      "worktree",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "url",
+      "worktree",
+      "profile",
+      "split",
+      "headless",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "headless"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab close",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "index",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "exec",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "command",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "label",
+      "scope"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile delete",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "profile"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "tab profile set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "profile",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile use-default",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "tab profile clone",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "profile",
+      "page",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "extension list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "profile"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "extension reload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "extension-id",
+      "path"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "extension-id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "cookie get",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "url",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "cookie set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "value",
+      "domain",
+      "path",
+      "secure",
+      "httpOnly",
+      "sameSite",
+      "expires",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "cookie delete",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "domain",
+      "url",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "viewport",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "width",
+      "height",
+      "scale",
+      "mobile",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "geolocation",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "latitude",
+      "longitude",
+      "accuracy",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "intercept enable",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "patterns",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "intercept disable",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "intercept list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "capture start",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "capture stop",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "console",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "network",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "dblclick",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "forward",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "scrollintoview",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "element",
+      "selector",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "get",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "what",
+      "element",
+      "selector",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "is",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "what",
+      "element",
+      "selector",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "inserttext",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "text",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "find",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "locator",
+      "value",
+      "action",
+      "text",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "set device",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "set offline",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "state",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "set headers",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "headers",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "set credentials",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "user",
+      "pass",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "set media",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "color-scheme",
+      "reduced-motion",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "clipboard read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "clipboard write",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "text",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "dialog accept",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "text",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "dialog dismiss",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "storage local get",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "key",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "storage local set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "key",
+      "value",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "storage local clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "storage session get",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "key",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "storage session set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "key",
+      "value",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "storage session clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "download",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "selector",
+      "path",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "highlight",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "selector",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mouse click",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "x",
+      "y",
+      "button",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mouse move",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "x",
+      "y",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mouse down",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "x",
+      "y",
+      "button",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mouse up",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "x",
+      "y",
+      "button",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mouse wheel",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dy",
+      "dx",
+      "worktree",
+      "expect-url"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration run-create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "objective",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration run-use",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "from",
+      "takeover-legacy",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration run-current",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "from",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration run-list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "cursor",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration run-show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "removed",
+      "cursor",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration send",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "to",
+      "chat",
+      "item",
+      "for",
+      "file",
+      "on",
+      "on-client",
+      "run",
+      "from",
+      "subject",
+      "body",
+      "body-file",
+      "type",
+      "priority",
+      "thread-id",
+      "payload",
+      "task-id",
+      "dispatch-id",
+      "dispatch-capability",
+      "retry-request",
+      "outcome",
+      "files-modified",
+      "report-path",
+      "phase",
+      "interrupt",
+      "delivery",
+      "full"
+    ],
+    "repeatable": [
+      "file"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration check",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "terminal",
+      "run",
+      "ack",
+      "unread",
+      "peek",
+      "all",
+      "types",
+      "format",
+      "wait",
+      "timeout-ms",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration reply",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "body",
+      "body-file",
+      "run",
+      "from",
+      "on",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration inbox",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "terminal",
+      "run",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration task-create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "spec",
+      "spec-file",
+      "task-title",
+      "display-name",
+      "deps",
+      "parent",
+      "run",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration task-list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "status",
+      "ready",
+      "brief",
+      "run",
+      "from",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration task-update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "status",
+      "result",
+      "note",
+      "note-file",
+      "run",
+      "from",
+      "dispatch-capability",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-start",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "task",
+      "spec",
+      "spec-file",
+      "keep-open",
+      "task-title",
+      "deps",
+      "parent",
+      "on",
+      "worktree",
+      "name",
+      "repo",
+      "base-branch",
+      "display-name",
+      "comment",
+      "setup",
+      "agent",
+      "model",
+      "effort",
+      "terminal",
+      "retry-of",
+      "timeout-ms",
+      "run",
+      "from",
+      "retry-request",
+      "item",
+      "for",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "source",
+      "cursor",
+      "limit",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-stop",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "orchestration approve",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "prompt",
+      "reason",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "orchestration deny",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "prompt",
+      "reason",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-abandon",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-release",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "orchestration worker-keep-open",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-retain",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "orchestration worker-list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "run",
+      "terminal-state",
+      "include-remote",
+      "on",
+      "cursor",
+      "limit",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration dispatch",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "task",
+      "to",
+      "from",
+      "run",
+      "inject",
+      "dry-run",
+      "return-preamble",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration request-show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "request",
+      "on",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration dispatch-show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "task",
+      "preamble",
+      "from",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration brief",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dispatch",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration ask",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "to",
+      "run",
+      "question",
+      "resume",
+      "dispatch-capability",
+      "options",
+      "wait",
+      "timeout-ms",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration gate-create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "task",
+      "question",
+      "options",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration gate-resolve",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "resolution",
+      "from",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration gate-list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "task",
+      "status",
+      "run",
+      "from",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "orchestration reset",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "all",
+      "tasks",
+      "messages",
+      "retry-request",
+      "full"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "computer capabilities",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer list-apps",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer permissions",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer launch-app",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "app",
+      "activate"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "app"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer list-windows",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "app"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer get-app-state",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "element-index",
+      "query",
+      "max-elements"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer wait",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "text",
+      "enabled",
+      "window-title",
+      "timeout"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer click",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "element-index",
+      "x",
+      "y",
+      "click-count",
+      "mouse-button",
+      "modifiers"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer perform-secondary-action",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "element-index",
+      "action"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer scroll",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "element-index",
+      "x",
+      "y",
+      "direction",
+      "pages"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer drag",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "from-element-index",
+      "to-element-index",
+      "from-x",
+      "from-y",
+      "to-x",
+      "to-y"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer type-text",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "element-index",
+      "text",
+      "text-stdin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer press-key",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "key",
+      "allow-system-shortcut"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer hotkey",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "key",
+      "allow-system-shortcut"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer paste-text",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "text",
+      "text-stdin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "computer set-value",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "session",
+      "app",
+      "window-id",
+      "window-index",
+      "restore-window",
+      "no-screenshot",
+      "screenshot-format",
+      "screenshot-scale",
+      "screenshot-max-edge",
+      "full-tree",
+      "element-index",
+      "value",
+      "value-stdin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent hooks prepare-codex",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent hooks status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent hooks off",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent hooks on",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mcp control",
+    "aliases": [],
+    "flags": [],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mcp list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "mcp connect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "id",
+      "agent",
+      "workspace",
+      "outside-workspace"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "outside-workspace"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "mcp exec",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "id",
+      "agent",
+      "workspace",
+      "outside-workspace"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "outside-workspace"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "mcp env",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "id",
+      "agent",
+      "workspace",
+      "outside-workspace"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "outside-workspace"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "agent launch",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "agent",
+      "worktree",
+      "prompt",
+      "model",
+      "effort",
+      "surface",
+      "focus",
+      "retry-launch"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent installed",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent models",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "agent",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "state"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent send",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "text",
+      "now",
+      "retry-request"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "now"
+    ],
+    "value": [],
+    "positional": [
+      "id",
+      "text"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "agent wait",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "request-id",
+      "timeout"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "request-id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "chat rename",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "session",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack find",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "workspace",
+      "search",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack check",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "join"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "limit",
+      "before",
+      "download",
+      "out"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack post",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "text",
+      "text-file",
+      "card-file",
+      "at"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref",
+      "text"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack attach",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "file",
+      "text",
+      "text-file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack react",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "emoji",
+      "remove"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref",
+      "emoji"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack pin",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "remove"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack canvas",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "title",
+      "text",
+      "text-file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref",
+      "text"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "title",
+      "item"
+    ],
+    "repeatable": [
+      "item"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack scheduled",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "cancel"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack edit",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "text",
+      "text-file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref",
+      "text"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "slack delete",
+    "aliases": [
+      "slack rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "google status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "check"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google client import",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "file"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google client export",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "out"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google connect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "services"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google disconnect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "revoke"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "revoke"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google default",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "account"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "google bot",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "on",
+      "off",
+      "accounts"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "on",
+      "off"
+    ],
+    "value": [],
+    "positional": [
+      "bot"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail search",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "limit",
+      "page",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "offset",
+      "download",
+      "out",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "from",
+      "to",
+      "calendar",
+      "calendars",
+      "page",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "calendars"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar get",
+    "aliases": [
+      "calendar show"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "calendar",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "contacts find",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive search",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "query",
+      "in",
+      "limit",
+      "page"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "folder",
+      "limit",
+      "page"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "folder"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "offset",
+      "download",
+      "out"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive upload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "path",
+      "folder",
+      "convert"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "convert"
+    ],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive mkdir",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "name",
+      "in"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "name"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive move",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "folder"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref",
+      "folder"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "drive share",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "with",
+      "role",
+      "no-notify"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "no-notify"
+    ],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "docs read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "offset"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "docs create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "title",
+      "body",
+      "body-file",
+      "folder"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "title"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "docs append",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "body",
+      "body-file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "docs replace",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "old",
+      "new",
+      "pairs-file",
+      "suggest",
+      "all",
+      "match-case"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "suggest",
+      "match-case"
+    ],
+    "value": [],
+    "positional": [
+      "ref",
+      "old",
+      "new"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "docs comment",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "body",
+      "body-file",
+      "on"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "sheets create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "title"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "title"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "sheets read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "tab",
+      "range"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [
+      "tab"
+    ],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "sheets write",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "tab",
+      "range",
+      "values",
+      "values-file",
+      "formulas"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "formulas"
+    ],
+    "value": [
+      "tab"
+    ],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "sheets append",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "tab",
+      "values",
+      "values-file",
+      "formulas"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "formulas"
+    ],
+    "value": [
+      "tab"
+    ],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "sheets upsert",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "ref",
+      "key",
+      "tab",
+      "values",
+      "values-file",
+      "formulas"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "formulas"
+    ],
+    "value": [
+      "tab"
+    ],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail draft",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "to",
+      "cc",
+      "bcc",
+      "subject",
+      "body",
+      "body-file",
+      "reply-to",
+      "reply-all",
+      "forward",
+      "draft",
+      "attach",
+      "account"
+    ],
+    "repeatable": [
+      "to",
+      "cc",
+      "bcc",
+      "attach"
+    ],
+    "boolean": [
+      "reply-all"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail send",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail archive",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "account"
+    ],
+    "repeatable": [
+      "ref"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail label",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "add",
+      "remove",
+      "account"
+    ],
+    "repeatable": [
+      "ref",
+      "add",
+      "remove"
+    ],
+    "boolean": [],
+    "value": [
+      "remove"
+    ],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "gmail mark-read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "account"
+    ],
+    "repeatable": [
+      "ref"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "title",
+      "start",
+      "end",
+      "duration",
+      "all-day",
+      "tz",
+      "with",
+      "where",
+      "body",
+      "body-file",
+      "repeat",
+      "meet",
+      "no-notify",
+      "calendar",
+      "account"
+    ],
+    "repeatable": [
+      "with"
+    ],
+    "boolean": [
+      "all-day",
+      "meet",
+      "no-notify"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "title",
+      "start",
+      "end",
+      "duration",
+      "all-day",
+      "tz",
+      "where",
+      "body",
+      "body-file",
+      "with",
+      "without",
+      "meet",
+      "series",
+      "no-notify",
+      "calendar",
+      "account"
+    ],
+    "repeatable": [
+      "with",
+      "without"
+    ],
+    "boolean": [
+      "all-day",
+      "meet",
+      "series",
+      "no-notify"
+    ],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar delete",
+    "aliases": [
+      "calendar rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "series",
+      "no-notify",
+      "calendar",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "series",
+      "no-notify"
+    ],
+    "value": [],
+    "positional": [
+      "ref"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "calendar respond",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "ref",
+      "answer",
+      "series",
+      "calendar",
+      "account"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "series"
+    ],
+    "value": [],
+    "positional": [
+      "ref",
+      "answer"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "calendar suggest-time",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "with",
+      "duration",
+      "hours",
+      "from",
+      "to",
+      "account"
+    ],
+    "repeatable": [
+      "with"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "offer",
+      "on",
+      "purpose",
+      "template",
+      "agent",
+      "model",
+      "effort",
+      "watches",
+      "does",
+      "reports",
+      "worktree"
+    ],
+    "repeatable": [
+      "worktree"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "model",
+      "effort"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot chats",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "all"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot asks",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot chats open",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "chat",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "chat"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot new-chat",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot memory forget",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "fact",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot suggest",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "title",
+      "why",
+      "ask",
+      "link"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot reply",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "text",
+      "text-file",
+      "note",
+      "file",
+      "choice",
+      "card-file",
+      "react",
+      "leave-thread"
+    ],
+    "repeatable": [
+      "note",
+      "file",
+      "choice"
+    ],
+    "boolean": [
+      "leave-thread"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot connectors",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "offer",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot import sources",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot import read",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "path"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot import plan",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot import done",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot tools",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot tools add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "source",
+      "name",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "source"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot tools rm",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "name"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot tools connect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name",
+      "bot",
+      "finish"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "name"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot work list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot work forget",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot look-around set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "on",
+      "off",
+      "every",
+      "weekdays-only",
+      "every-day",
+      "focus"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "on",
+      "off",
+      "weekdays-only",
+      "every-day"
+    ],
+    "value": [
+      "focus"
+    ],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "title",
+      "description",
+      "description-file",
+      "done-means",
+      "done-means-file",
+      "status",
+      "link",
+      "for",
+      "chat"
+    ],
+    "repeatable": [
+      "link"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "expected-version",
+      "title",
+      "description",
+      "description-file",
+      "done-means",
+      "done-means-file",
+      "status",
+      "note",
+      "note-file",
+      "reason",
+      "reason-file",
+      "force",
+      "comment",
+      "comment-file",
+      "ask",
+      "option",
+      "recommended",
+      "multi",
+      "file"
+    ],
+    "repeatable": [
+      "ask",
+      "option",
+      "recommended",
+      "file"
+    ],
+    "boolean": [
+      "multi",
+      "force"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item comment",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "text",
+      "text-file",
+      "file"
+    ],
+    "repeatable": [
+      "file"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item done",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "note",
+      "note-file",
+      "force",
+      "reason",
+      "reason-file"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "force"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item cancel",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "reason",
+      "reason-file",
+      "force"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "force"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item link",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "ref"
+    ],
+    "repeatable": [
+      "ref"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id",
+      "ref"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item reassign",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "to",
+      "chat",
+      "note",
+      "note-file",
+      "expected-version"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot",
+      "status",
+      "all",
+      "chat",
+      "here",
+      "link",
+      "everyone",
+      "limit",
+      "cursor"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot item show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "id",
+      "after"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup start",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "mode",
+      "page",
+      "new-app"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "new-app"
+    ],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup step",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "step",
+      "status",
+      "note"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "step"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup need-user",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "step",
+      "note"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "step"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "account",
+      "accounts",
+      "kind",
+      "project",
+      "services",
+      "page"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup answer",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "card",
+      "values"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "card"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup done",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot google-setup fail",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "error"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot composio setup",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "app",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "bot composio events",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "hook",
+      "trigger",
+      "config"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "webhooks list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "bot"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "webhooks show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "hook"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "webhooks calls",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "hook",
+      "call"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "webhooks check",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "hook",
+      "on"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": true,
+    "destructive": false
+  },
+  {
+    "path": "diagnostics memory",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "speech openai-key status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "speech openai-key set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "speech openai-key clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal-daemon status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "terminal-daemon restart",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "agent-context",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "host name",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "host list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "host rm",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "host"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "environment add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment rm",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "environment status",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment",
+      "force",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment rollback",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "environment recover",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment",
+      "accept-changed-state",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "environment stop",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "environment forget",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment",
+      "yes"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "environment cancel-stop",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira connection",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira issue",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "filter",
+      "limit"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira search",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "limit",
+      "jql"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "jql"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "project",
+      "type",
+      "title",
+      "body",
+      "body-file",
+      "fields-json",
+      "user-field"
+    ],
+    "repeatable": [
+      "user-field"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira project list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira project types",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "project"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira project fields",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "project",
+      "type"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira comment list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira comment add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "body",
+      "body-file"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira status list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira status set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "to",
+      "to-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira assignee list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "query"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira assignee set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "to-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira assignee clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira priority list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira priority set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "to-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira priority clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira label set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "label"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira label add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "label"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "jira label rm",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "site",
+      "key",
+      "label"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "key"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear save-issue",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "team",
+      "title",
+      "description",
+      "body",
+      "body-file",
+      "state",
+      "assignee",
+      "priority",
+      "estimate",
+      "due-date",
+      "label",
+      "project",
+      "parent-id",
+      "write-id",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear list-issues",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "team",
+      "cycle",
+      "label",
+      "limit",
+      "query",
+      "state",
+      "cursor",
+      "order-by",
+      "project",
+      "release",
+      "assignee",
+      "delegate",
+      "parent-id",
+      "priority",
+      "created-at",
+      "updated-at",
+      "include-archived",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear relation add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "related",
+      "type",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear relation remove",
+    "aliases": [
+      "linear relation rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "related",
+      "type",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "linear view list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "model",
+      "limit",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear view show",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "model",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear view issues",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear view projects",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear connect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear issue",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "comments",
+      "children",
+      "depth",
+      "attachments",
+      "relations",
+      "activity",
+      "full",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "activity"
+    ],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear search",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "limit",
+      "workspace",
+      "query"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear team list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear team members",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "team",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear team states",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "team",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear team labels",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "team",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear project list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "limit",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "filter",
+      "team",
+      "limit",
+      "workspace"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear status set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "to",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear assignee set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "me",
+      "to-id",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear assignee clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear priority set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "to",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear priority clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear estimate set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "to",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear estimate clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear due-date set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "to",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear due-date clear",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear label add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "label",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear label remove",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "label",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear label set",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "label",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear comment add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "body",
+      "body-file",
+      "reply-to",
+      "write-id",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear comment edit",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "body",
+      "body-file",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear comment delete",
+    "aliases": [
+      "linear comment rm"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "linear attach",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "current",
+      "url",
+      "title",
+      "write-id",
+      "workspace",
+      "id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "linear create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "title",
+      "body",
+      "body-file",
+      "team",
+      "project",
+      "state",
+      "assignee",
+      "priority",
+      "estimate",
+      "due-date",
+      "label",
+      "parent",
+      "parent-current",
+      "write-id",
+      "workspace"
+    ],
+    "repeatable": [
+      "label"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "vm recipe doctor",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "recipe-id",
+      "repo-path",
+      "provision",
+      "connect"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "recipe-id"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "vm env doctor",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "path",
+      "run-setup"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator devices",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator attach",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "focus",
+      "device"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "device"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator tap",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "x",
+      "y"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "x",
+      "y"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator type",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "text",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "text"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator gesture",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "points",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "points"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator button",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "name"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator rotate",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "orientation"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "orientation"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator exec",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "command",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator kill",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "emulator shutdown",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "emulator install",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "path",
+      "reinstall"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator launch",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "package",
+      "activity"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "package"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator permissions",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "op",
+      "package",
+      "permission"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "op",
+      "package",
+      "permission"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator ax",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "emulator logcat",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device",
+      "emulator",
+      "worktree",
+      "lines"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills installed",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills share",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "skill",
+      "bundle-name",
+      "release-notes"
+    ],
+    "repeatable": [
+      "skill"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills get",
+    "aliases": [
+      "skills show"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "topic",
+      "full",
+      "reference",
+      "references"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "topic"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills install",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "skill",
+      "all",
+      "agent",
+      "local",
+      "force",
+      "dry-run"
+    ],
+    "repeatable": [
+      "skill"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "skills update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "skill",
+      "all",
+      "agent",
+      "local",
+      "force",
+      "dry-run"
+    ],
+    "repeatable": [
+      "skill"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "search",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "query",
+      "scope",
+      "fresh",
+      "limit",
+      "cursor",
+      "agent",
+      "path",
+      "since",
+      "sort",
+      "debug",
+      "index-status"
+    ],
+    "repeatable": [
+      "agent",
+      "path"
+    ],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "query"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "profile state exports",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "profile-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "profile state rollback",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "repair",
+      "revision",
+      "backup",
+      "current-json",
+      "current-sqlite",
+      "latest-json",
+      "profile-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "ports",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "worktree",
+      "all"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin create",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "dir",
+      "template",
+      "publisher",
+      "id",
+      "name"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin types",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "dir"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin test",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "dir"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin check",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "dir"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin validate",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "path"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin inspect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "path"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin release-entry",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "path"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "path"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin logs",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin enable",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin disable",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin system on",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin system off",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin restart",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev watch",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dir",
+      "approve",
+      "check",
+      "shot",
+      "shot-panel"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev load",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dir",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev reload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "dir",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "dir"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev inspect",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev emit",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "target",
+      "event",
+      "data"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "target",
+      "event"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev hook",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "target",
+      "event",
+      "data"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "target",
+      "event"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev request",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "target",
+      "name",
+      "data",
+      "panel",
+      "timeout-ms"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "target",
+      "name"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin dev unload",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "target"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "target"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin open",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin",
+      "panel",
+      "editor"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin shot",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin",
+      "panel",
+      "editor",
+      "theme",
+      "width",
+      "height",
+      "act",
+      "in-place",
+      "out",
+      "scenario",
+      "status-bar",
+      "window"
+    ],
+    "repeatable": [],
+    "boolean": [
+      "in-place",
+      "status-bar",
+      "window"
+    ],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin install",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "source",
+      "ref",
+      "catalog",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "source"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin update",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin",
+      "all",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin uninstall",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "plugin"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "plugin"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin catalog list",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin catalog add",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "source",
+      "ref",
+      "approve"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "source"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "plugin catalog rm",
+    "aliases": [
+      "plugin catalog remove"
+    ],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "catalog"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "catalog"
+    ],
+    "hidden": false,
+    "destructive": true
+  },
+  {
+    "path": "pair",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "mobile",
+      "relay",
+      "address",
+      "grant-desktop-control",
+      "rotate"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "pair mobile",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "target-host"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "target-host"
+    ],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "pair devices",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [],
+    "hidden": false,
+    "destructive": false
+  },
+  {
+    "path": "pair revoke",
+    "aliases": [],
+    "flags": [
+      "help",
+      "json",
+      "pairing-code",
+      "environment",
+      "device-id"
+    ],
+    "repeatable": [],
+    "boolean": [],
+    "value": [],
+    "positional": [
+      "device-id"
+    ],
+    "hidden": false,
+    "destructive": true
+  }
+]

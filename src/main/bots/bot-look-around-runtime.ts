@@ -17,6 +17,7 @@ import {
   supersededLimitedLooks
 } from './bot-look-around-failures'
 import { BotLookAroundRunner } from './bot-look-around-runner'
+import { continuable } from './bot-look-around-state'
 import { watchContinuedLooks } from './bot-look-around-continued'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from './bot-run-turn-watch'
@@ -24,13 +25,28 @@ import { watchBotTurnEnds } from './bot-run-turn-watch'
 const runners = new WeakMap<object, BotLookAroundRunner>()
 const continuedLookWatches = new WeakSet<object>()
 
+export function canAuthorizeLookAroundMcp(
+  runtime: Pick<OrcaRuntimeService, 'lookAround'>,
+  botId: string,
+  sessionId: string
+): boolean {
+  const state = runtime.lookAround.get(botId)
+  const run = state.runs.find((entry) => entry.sessionId === sessionId)
+  return (
+    !!run &&
+    (run.endedAt === undefined
+      ? runners.get(runtime)?.ownsRun(botId, sessionId) === true
+      : continuable(state, run))
+  )
+}
+
 export function isRegisteredLookOpening(
   runtime: OrcaRuntimeService,
   botId: string,
   sessionId: string,
   clientMessageId: string
 ): boolean {
-  return runners.get(runtime)?.ownsOpening(botId, sessionId, clientMessageId) ?? false
+  return runners.get(runtime)?.ownsRun(botId, sessionId, clientMessageId) ?? false
 }
 
 export function runtimeLookAroundRunner(runtime: OrcaRuntimeService): BotLookAroundRunner {

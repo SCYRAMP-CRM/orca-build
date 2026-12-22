@@ -6,6 +6,7 @@ import {
 } from './structured-agent-session-launch-record'
 
 import { parseStructuredLaunchSeedOptions } from '../../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
@@ -31,7 +32,7 @@ function load(): void {
     return
   }
   try {
-    const stored = JSON.parse(localStorage.getItem(LAUNCH_STORAGE_KEY) ?? '[]')
+    const stored = JSON.parse(localStorage.getItem(scopedCrmStorageKey(LAUNCH_STORAGE_KEY)) ?? '[]')
     if (Array.isArray(stored)) {
       for (const value of stored) {
         if (validRecord(value)) {
@@ -54,7 +55,9 @@ function load(): void {
         }
       }
     }
-    const storedTombstones = JSON.parse(localStorage.getItem(TOMBSTONE_STORAGE_KEY) ?? '[]')
+    const storedTombstones = JSON.parse(
+      localStorage.getItem(scopedCrmStorageKey(TOMBSTONE_STORAGE_KEY)) ?? '[]'
+    )
     if (Array.isArray(storedTombstones)) {
       for (const value of storedTombstones) {
         loadTombstone(value)
@@ -114,9 +117,12 @@ function writeRecords(): void {
   }
   try {
     if (records.size === 0) {
-      localStorage.removeItem(LAUNCH_STORAGE_KEY)
+      localStorage.removeItem(scopedCrmStorageKey(LAUNCH_STORAGE_KEY))
     } else {
-      localStorage.setItem(LAUNCH_STORAGE_KEY, JSON.stringify([...records.values()]))
+      localStorage.setItem(
+        scopedCrmStorageKey(LAUNCH_STORAGE_KEY),
+        JSON.stringify([...records.values()])
+      )
     }
   } catch {
     // Recovery bookkeeping must never prevent launch.
@@ -130,10 +136,10 @@ function writeTombstones(): void {
   }
   try {
     if (tombstones.size === 0) {
-      localStorage.removeItem(TOMBSTONE_STORAGE_KEY)
+      localStorage.removeItem(scopedCrmStorageKey(TOMBSTONE_STORAGE_KEY))
     } else {
       localStorage.setItem(
-        TOMBSTONE_STORAGE_KEY,
+        scopedCrmStorageKey(TOMBSTONE_STORAGE_KEY),
         JSON.stringify(
           [...tombstones].map(([sessionId, executionHostId]) =>
             serializeTombstone(sessionId, executionHostId)

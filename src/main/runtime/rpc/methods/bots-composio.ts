@@ -1,3 +1,4 @@
+import { setupBot } from './bots-composio-setup-target'
 import { botShareScopedView } from '../../../bots/team-share/bot-share-scoped-view'
 // `bots.composio.*`: a bot's Composio apps. Orca reads the app list and the bot's sign-ins with the
 // owner's key on the bot's host; the key itself is set only from a person's Orca (the owner's or a
@@ -17,9 +18,7 @@ import {
   ComposioSetupCard,
   ComposioStartSetup
 } from '../../../../shared/rpc-contract/bots-composio-params'
-import { botOfCaller } from '../../../bots/bot-of-caller'
 import { noteInChat, writeInChat } from '../../../bots/bot-chat-status-line'
-import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
 import { ComposioBots } from '../../../composio/composio-bots'
 import {
   clearComposioKey,
@@ -124,26 +123,6 @@ export function composio(context: RpcContext, botId?: string): ComposioBots {
     botOf(context.runtime, botId)
   }
   return composioBotsOf(context.runtime)
-}
-
-/** The bot a setup card is for: the chat the command ran from, or the bot named. */
-export function setupBot(
-  params: { callerSessionId?: string; botId?: string },
-  context: RpcContext
-) {
-  const { runtime } = context
-  runtime.bots.assertEnabled()
-  const bot = botOfCaller(runtime, params.callerSessionId, context.pairedDeviceId)
-  if (bot) {
-    if (params.callerSessionId && runtime.lookAround.botOfLook(params.callerSessionId)) {
-      throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
-    }
-    return bot
-  }
-  if (!params.botId) {
-    throw new InvalidArgumentError("Run this from a bot's chat, or name the bot.")
-  }
-  return botOf(runtime, params.botId)
 }
 
 export const BOT_COMPOSIO_METHODS = [
@@ -295,7 +274,12 @@ export const BOT_COMPOSIO_METHODS = [
     params: ComposioSetupCard,
     handler: async (params, context) => {
       const bot = setupBot(params, context)
-      await startComposioSetupHome(context, bot.id, params.callerSessionId)
+      await startComposioSetupHome(
+        context,
+        bot.id,
+        params.callerSessionId,
+        Boolean(params.botToken)
+      )
       composio(context)
       const app = params.app
         ? { slug: params.app, name: params.name ?? composioAppName(params.app) }

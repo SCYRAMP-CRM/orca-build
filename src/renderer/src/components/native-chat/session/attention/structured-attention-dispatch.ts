@@ -24,6 +24,7 @@ import {
   readAgentAttentionNotificationSound
 } from '@/attention/agent-attention-notification-delivery'
 import { useAppStore } from '@/store'
+import { voiceLayerSessionMatch } from '@/components/voice-mode/brain/subscription/voice-layer-auxiliary-sessions'
 import { noteWorktreeAgentActivity } from '@/store/slices/worktrees/session/worktree-agent-activity'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { readBots } from '@/lib/bot-catalog'
@@ -96,6 +97,12 @@ function dispatchStructuredAttention(
   const sessionId = edge.type === 'prompt' ? edge.prompt.sessionId : edge.completion.sessionId
   // Recheck session ownership where the pane key is minted so old news cannot mark a rebound tab.
   if (sessionId !== tab.entityId) {
+    return
+  }
+  // A voice layer's own auxiliary session: its every reply is a finished turn, never news. A chat
+  // matched by its name alone keeps its prompts (a person may have named it so).
+  const voiceLayer = voiceLayerSessionMatch(sessionId, subscriptionTarget ?? null)
+  if (voiceLayer === 'owned' || (voiceLayer === 'named' && edge.type !== 'prompt')) {
     return
   }
   const origin = structuredAttentionOrigin(edge)

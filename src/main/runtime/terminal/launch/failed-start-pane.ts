@@ -252,7 +252,8 @@ export abstract class OrcaRuntimeWithFailedStartPanes extends OrcaRuntimeWithCre
             presentation: 'background',
             keepPaneOnStartFailure: true,
             // The window's own new tab: a user act, as New Terminal is for a window spawn.
-            wslUserAct: true
+            wslUserAct: true,
+            ownerControlMcp: true
           })
       )
     const paneKey = `${pane.tabId}:${pane.leafId}`

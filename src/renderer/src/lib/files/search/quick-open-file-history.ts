@@ -4,6 +4,7 @@ import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
 import { resolveWorktreeOperationRoute } from '../../workspace/ownership/worktree-operation-route'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 
 const STORAGE_KEY = 'orca.quick-open-history.v1'
 const EMPTY_HISTORY: readonly string[] = []
@@ -18,7 +19,9 @@ function historyMap(): Map<string, readonly string[]> {
   }
   histories = new Map()
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(scopedCrmStorageKey(STORAGE_KEY)) ?? '[]'
+    )
     if (Array.isArray(saved)) {
       for (const entry of saved.slice(-MAX_HISTORY_SCOPES)) {
         if (Array.isArray(entry) && typeof entry[0] === 'string' && Array.isArray(entry[1])) {
@@ -151,7 +154,7 @@ function saveHistories(map: Map<string, readonly string[]>): boolean {
   }
   let saved = true
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...map]))
+    localStorage.setItem(scopedCrmStorageKey(STORAGE_KEY), JSON.stringify([...map]))
   } catch {
     saved = false
   }

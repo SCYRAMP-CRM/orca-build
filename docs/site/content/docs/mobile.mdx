@@ -25,7 +25,7 @@ If you have the legacy Android app, install the new `dev.orca.app` separately; i
 
 - Use the **Agents** tab to see agents across connected desktops, mark them read, or clear them from the list. Activity status comes from each desktop.
 - See every worktree, its agent, and its current status (working / done / waiting on input). Mobile lists worktrees from every host you're connected to (local desktops and remote Orca servers) in a single view, so switching between them doesn't need a device change. A workspace on an SSH host shows that host's health on its row badge — the same wording the desktop uses — so a machine that dropped is visible at a glance.
-- See desktop project groups in the workspace list.
+- See desktop floor groups in the workspace list.
 - Browse the workspace's full file tree from mobile — including deeply nested paths — so you can jump into any file without waiting for the desktop. Video and music files play in previews on the phone.
 - Open supported agent sessions in **Chat UI** (a chat-style transcript) or the raw terminal. Set the device default under Settings → Chat UI, or long-press a session tab to switch that tab only.
 - Hydrate recent terminal scrollback so you can read what an agent did or asked. After a terminal stream ends, the view accepts a fresh snapshot instead of staying stale. Markdown in chat-style views can render **Mermaid** diagrams when the message includes them, and native chat shows the same inline visuals and subagent rows as the desktop.
@@ -48,11 +48,11 @@ If you have the legacy Android app, install the new `dev.orca.app` separately; i
 
 The mobile app is a companion to the desktop or server that owns your sessions. Some actions require a matching mobile build and an updated host.
 
-## Files and projects
+## Files and floors
 
 Open **Files** from the session sidebar to search workspace files, preview them, or edit and save text files. Use the Files menu to create a file or folder at the workspace root. Long-press a file or folder for actions such as rename or delete; files can also be duplicated or shared, and folders can contain new files or folders. Deletion on the host is permanent and asks for confirmation. You can also upload files from your phone into a workspace folder.
 
-On supported paired computers, open **New workspace** and choose **Add project…** to open an existing folder, clone a repository from a URL, or create a Git repository. Choose the computer when more than one eligible host is available. A plain folder is added as a folder project without worktrees or source control. See [File explorer](/docs/editing/file-explorer) for the desktop view.
+On supported paired computers, open **New workspace** and choose **Add floor…** to open an existing folder, clone a repository from a URL, or create a Git repository. Choose the computer when more than one eligible host is available. A plain folder is added as a folder floor without worktrees or source control. See [File explorer](/docs/editing/file-explorer) for the desktop view.
 
 ## Pairing
 
@@ -107,7 +107,7 @@ Quick Commands use the same saved list as desktop and sync both ways.
 - **Terminal Command** — paste or run a shell command in a new tab (optionally without pressing Enter so you can edit first).
 - **Agent Prompt** — open a chosen agent with a saved prompt body.
 - Copy a command body to the clipboard from the row's copy control (disabled when the body is empty).
-- Scope commands globally or to the current project. Add, edit, and delete from the sheet; the desktop host enforces the shared list cap.
+- Scope commands globally or to the current floor. Add, edit, and delete from the sheet; the desktop host enforces the shared list cap.
 
 If the paired desktop is too old, the launcher is disabled until you update desktop.
 

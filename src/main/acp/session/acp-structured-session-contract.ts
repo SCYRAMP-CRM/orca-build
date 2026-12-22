@@ -49,6 +49,7 @@ export type AcpStructuredSession = {
   ended: boolean
   exitObservedAt: number | null
   unbindReadingControl?: () => void
+  withdrawControlCaller?: () => void
   dispose: () => void
   open: (signal: AbortSignal) => Promise<StructuredAgentSessionProviderOpenResult>
 }

@@ -1,5 +1,8 @@
 import {
+  ContactRoundIcon,
   HomeIcon,
+  LaptopIcon,
+  ListChecksIcon,
   BotIcon,
   MessagesSquareIcon,
   StickyNoteIcon,
@@ -7,17 +10,26 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
+import { samCrmEnabled } from './sam-crm-route'
 import { WEB_ROUTES, type WebRoute } from './web-route'
 
 /** `aliases`: older or looser names a person may still type for this page (Agents used to be called bots). */
 type PageDetails = { label: string; hint: string; icon: LucideIcon; aliases?: readonly string[] }
 export type WebRouteChoice = PageDetails & { route: WebRoute }
 /** A Search pages entry: a page of the web app, or an action such as the CRM notes. */
-export type WebSearchChoice = PageDetails & { id: string; route?: WebRoute; action?: 'notes' }
+export type WebSearchChoice = PageDetails & {
+  id: string
+  route?: WebRoute
+  action?: 'notes' | 'devices'
+}
 
+/**
+ * Every page, then the CRM notes (the touch way to Alt+N), then — with a CRM sign-in in this browser — the CRM
+ * page User-wise devices.
+ */
 export function webSearchChoices(
   t: Translate,
-  _crmSignedIn = false,
+  crmSignedIn = false,
   agentsOnly = false
 ): WebSearchChoice[] {
   const choices: WebSearchChoice[] = [
@@ -28,7 +40,18 @@ export function webSearchChoices(
       label: t('web.routes.notes', 'Notes'),
       hint: t('web.routes.notesHint', 'Your private CRM notebook (Alt+N)'),
       icon: StickyNoteIcon
-    }
+    },
+    ...(crmSignedIn
+      ? [
+          {
+            id: 'crm-devices',
+            action: 'devices' as const,
+            label: t('web.features.crmDevices', 'User-wise devices'),
+            hint: t('web.routes.devicesHint', 'The devices each person has added to the CRM'),
+            icon: LaptopIcon
+          }
+        ]
+      : [])
   ]
   // A device that may only use Agents is offered nothing else: no host Home, terminals or other screens.
   return agentsOnly ? choices.filter((choice) => choice.route === 'agents') : choices
@@ -48,6 +71,21 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
       label: t('web.routes.orca', 'Orca'),
       hint: t('web.routes.orcaHint', 'Floors, terminals and agents'),
       icon: TerminalSquareIcon
+    },
+    crm: {
+      label: t('web.routes.crm', 'CRM'),
+      hint: samCrmEnabled()
+        ? t('web.routes.samCrmHint', 'SamCRM workspace for contacts, projects and operations')
+        : t('web.routes.crmHint', 'CRM service and provider connections'),
+      icon: ContactRoundIcon
+    },
+    features: {
+      label: t('web.routes.features', 'Features'),
+      hint: t(
+        'web.routes.featureWorkspaceHint',
+        'Feature logs and Moving Parts for Shubham and Company'
+      ),
+      icon: ListChecksIcon
     },
     chats: {
       label: t('web.routes.chats', 'All chats'),

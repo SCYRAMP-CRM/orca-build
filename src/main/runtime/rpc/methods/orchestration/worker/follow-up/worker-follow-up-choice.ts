@@ -34,6 +34,7 @@ import {
   observeChatAssignee
 } from '../../../../../orchestration/workers/lifecycle/chat-assignee'
 import { completeWorkerTerminalRelease } from '../release/worker-release-completion'
+import { workerTerminalControl } from '../start/placement/worker-terminal-control'
 
 const RELEASE_SETTLE_WAIT_MS = 15_000
 
@@ -133,7 +134,14 @@ export async function chooseWorkerFollowUpPlacement(
           worktreeId,
           agent: session.agent,
           earlierWork: earlierWork(db, latest),
-          reopen: (dispatchId) => reopenWorkerTerminal(runtime, worktreeId, session, dispatchId)
+          reopen: (dispatchId) =>
+            reopenWorkerTerminal(
+              runtime,
+              worktreeId,
+              session,
+              dispatchId,
+              workerTerminalControl(runtime, db, dispatchId)
+            )
         }
   }
   if (!options.agent) {

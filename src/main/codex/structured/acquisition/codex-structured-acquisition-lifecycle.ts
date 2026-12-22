@@ -17,6 +17,14 @@ import type {
   CodexAcquisitionRegistry
 } from '../session-lifecycle/codex-structured-session-state'
 
+export function codexAcquisitionConnectionClosed(
+  attempt: CodexAcquisitionAttempt,
+  error: Error
+): void {
+  attempt.controlCallerLifetime.abort()
+  attempt.historyCatchUp?.abort(error)
+}
+
 export async function stopSupersededCodexAcquisition(input: {
   sessionId: string
   registry: CodexAcquisitionRegistry
@@ -78,6 +86,7 @@ export async function cancelCodexAcquisitionAttempt(
   }
   const closed = await cancelProcessAcquisition({
     cancel: () => {
+      attempt.controlCallerLifetime.abort()
       attempt.historyCatchUp?.abort()
       attempt.cancelled = true
       attempt.requestedClose = requestedClose

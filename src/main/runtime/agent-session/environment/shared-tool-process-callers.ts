@@ -58,6 +58,21 @@ export function sharedToolProcessCaller(token: string): Readonly<Record<string, 
   return callers.get(hashToken(token)) ?? null
 }
 
+export function issueOrcaControlToolCaller(caller: Readonly<Record<string, string>>): {
+  token: string
+  revoke: () => void
+} {
+  const token = randomBytes(32).toString('base64url')
+  const key = hashToken(token)
+  callers.set(key, Object.freeze({ ...caller }))
+  return {
+    token,
+    revoke: () => {
+      callers.delete(key)
+    }
+  }
+}
+
 /** One launched child's token, from spawn until its process exits (`end`). */
 export class SharedToolProcessSession {
   private withdraw: Promise<(() => Promise<void>) | null> | null = null

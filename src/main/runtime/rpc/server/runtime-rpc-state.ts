@@ -77,7 +77,7 @@ export class RuntimeRpcState {
   protected readonly serveNetworkSources: ServeNetworkSourceOptions | null
   protected readonly onRemoteRuntimeClientReady: OrcaRuntimeRpcServerOptions['onRemoteRuntimeClientReady']
   protected webSocketSourceGuard: WebSocketSourceGuard | null = null
-  protected readonly webClientRoot: string | undefined
+  protected readonly webClient: OrcaRuntimeRpcServerOptions['webClient']
   // Track actual WS bind host for pairing exposure transitions (STA-2370).
   protected wsBoundHost: string | null = null
   // Share one pending rebind across concurrent pairing offers (STA-2370).
@@ -174,7 +174,7 @@ export class RuntimeRpcState {
     pinnedBindHost,
     serveNetworkSources,
     onRemoteRuntimeClientReady,
-    webClientRoot,
+    webClient,
     keepaliveIntervalMs = KEEPALIVE_INTERVAL_MS,
     longPollCap = LONG_POLL_CAP,
     metadataOwnershipPollMs = RUNTIME_METADATA_OWNERSHIP_POLL_MS,
@@ -204,7 +204,7 @@ export class RuntimeRpcState {
     this.pinnedBindHost = pinnedBindHost ?? null
     this.serveNetworkSources = serveNetworkSources ?? null
     this.onRemoteRuntimeClientReady = onRemoteRuntimeClientReady
-    this.webClientRoot = webClientRoot
+    this.webClient = webClient
     this.keepaliveIntervalMs = keepaliveIntervalMs
     this.longPollCap = longPollCap
     this.agentWaitLongPollCap = AGENT_WAIT_LONG_POLL_CAP

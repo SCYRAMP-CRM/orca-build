@@ -11,6 +11,7 @@ import type {
 import { launchPreparationFailure } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import {
   closeFailedCodexAcquisition,
+  codexAcquisitionConnectionClosed,
   codexAcquisitionExitFailure,
   codexAcquisitionOutcomeLost,
   stopSupersededCodexAcquisition
@@ -175,9 +176,9 @@ export async function acquireCodexStructuredSession(input: {
             Buffer.byteLength(JSON.stringify(payload ?? null), 'utf8')
           ),
         onSpawned: spawnIdentity.onSpawned,
-        onClose: (error) => attempt.historyCatchUp?.abort(error),
+        onClose: (error) => codexAcquisitionConnectionClosed(attempt, error),
         onExit: (error, exit) => {
-          attempt.historyCatchUp?.abort()
+          codexAcquisitionConnectionClosed(attempt, error)
           acquisition.appliedSettings.end()
           try {
             // Orca's own close or cancel ends no start; Codex ending on its own does, from the

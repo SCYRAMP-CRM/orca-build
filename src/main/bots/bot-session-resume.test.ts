@@ -96,6 +96,20 @@ function bot(
   return chat
 }
 
+it('replaces a saved pre-migration rules receipt on the next resumed chat turn', async () => {
+  const chat = bot('Be brief.', '- 2026-11-01 ships on Fridays')
+  await chat.resumed()
+
+  const update = await chat.send(true, 'person', 'pre-migration-rules-receipt')
+  expect(update?.text).toContain('[Orca rules update:')
+  expect(update?.text).toContain('orca-control')
+  expect(update?.text).toContain('expectedVersion')
+  expect(update?.text).not.toMatch(/orca (?:bot|orchestration|automations) /)
+  expect((await chat.send(true, 'person', update?.instructionsKey))?.text ?? '').not.toContain(
+    '[Orca rules update:'
+  )
+})
+
 it.each(['person', 'mail'] as const)(
   'a resumed agent is sent its files again on a %s turn, and the row names only a file that changed',
   async (kind) => {

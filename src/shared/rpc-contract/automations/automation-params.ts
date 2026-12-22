@@ -17,6 +17,7 @@ import {
 } from '../rpc-param-primitives'
 import { refuseUnknownNamedZone } from './automation-timezone-param'
 import {
+  AutomationBotToken,
   AutomationPrecheck,
   AutomationSchedule,
   AutomationWorkspaceMode,
@@ -133,6 +134,7 @@ export const AutomationCreate = lazyZodSchema(() =>
       destination: Destination,
       // The native chat whose agent ran the command, to show the saved automation there.
       callerSessionId: OptionalString,
+      botToken: AutomationBotToken,
       // The default target (also a wait's plain `chat`) can bind to the bot's calling chat.
       runsInDefault: z.literal(true).optional(),
       // What a CLI from before runsInDefault sends for a wait given no --runs-in.
@@ -180,6 +182,7 @@ export const AutomationUpdate = lazyZodSchema(() =>
     expectedOwner: ExpectedOwner,
     destination: Destination,
     callerSessionId: OptionalString,
+    botToken: AutomationBotToken,
     // An edit relying on the current new-per-run mode is refused if the stored mode changed first.
     expectedWorkspaceMode: z.literal('new_per_run').optional()
   })

@@ -1,0 +1,37 @@
+diff --git a/support/release/update-build.ps1 b/support/release/update-build.ps1
+index 55689c8..ce71511 100644
+--- a/support/release/update-build.ps1
++++ b/support/release/update-build.ps1
+@@ -762,11 +762,28 @@ function Invoke-Stage {
+         if (-not (Test-Path -LiteralPath (Join-Path $seed 'out\orcad-prebuilds\manifest.json') -PathType Leaf)) { $seed = $script:Link }
+         $cachedPrebuild = Join-Path $seed 'out\orcad-prebuilds'
+         if (Test-Path -LiteralPath (Join-Path $cachedPrebuild 'manifest.json') -PathType Leaf) {
+-            $baseline = Invoke-Git @('rev-parse','HEAD') $seed
+-            if ($baseline.ExitCode -eq 0) {
+-                $inputs = @('pnpm-lock.yaml','config/patches','config/scripts/orcad-distribution/prebuilds','config/scripts/native-build','native','src/shared/node-runtime')
+-                $comparison = Invoke-Git (@('diff','--quiet',$baseline.Out.Trim(),$res.Sha,'--') + $inputs) $relDir
++            # A downloaded release has no .git, so its RELEASE.json names the commit it was built from.
++            $baseSha = [string](Get-Prop (Read-JsonFile (Join-Path $seed 'RELEASE.json')) 'commit' '')
++            if ($baseSha -notmatch '^[0-9a-f]{40}$') {
++                $head = Invoke-Git @('rev-parse','HEAD') $seed
++                $baseSha = $(if ($head.ExitCode -eq 0) { $head.Out.Trim() } else { '' })
++            }
++            if ($baseSha) {
++                # The lock file is compared by what pnpm installs (the packages and snapshots), not by which section of
++                # package.json lists a dependency: moving one between sections must not force a native compile.
++                $inputs = @('config/patches','config/scripts/orcad-distribution/prebuilds','config/scripts/native-build','native','src/shared/node-runtime')
++                $comparison = Invoke-Git (@('diff','--quiet',$baseSha,$res.Sha,'--') + $inputs) $relDir
++                $lockSame = $false
+                 if ($comparison.ExitCode -eq 0) {
++                    $withoutImporters = { param($t) $i = $t.LastIndexOf("`nimporters:`n"); $j = $(if ($i -ge 0) { $t.IndexOf("`npackages:`n", $i) } else { -1 }); if ($j -lt 0) { $null } else { $t.Substring(0, $i) + $t.Substring($j) } }
++                    $oldLock = Invoke-Git @('show', ($baseSha + ':pnpm-lock.yaml')) $relDir
++                    $newLock = Invoke-Git @('show', ($res.Sha + ':pnpm-lock.yaml')) $relDir
++                    if ($oldLock.ExitCode -eq 0 -and $newLock.ExitCode -eq 0) {
++                        $oldKey = & $withoutImporters $oldLock.Out
++                        $lockSame = ($null -ne $oldKey -and $oldKey -ceq (& $withoutImporters $newLock.Out))
++                    }
++                }
++                if ($comparison.ExitCode -eq 0 -and $lockSame) {
+                     Say '         [CACHE] native inputs match the existing Build prebuild; the orcad builder verifies its manifest and hashes'
+                     if ($script:Live) {
+                         $destOut = Join-Path $relDir 'out'

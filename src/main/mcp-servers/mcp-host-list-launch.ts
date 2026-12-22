@@ -22,6 +22,7 @@ import {
 import type { BotToolEntry } from '../bots/bot-tool-entry-extras'
 import { mcpHostListFolder } from './mcp-host-list-folder'
 import { sharedIds, type McpLaunchServers } from './mcp-shared-process-servers'
+import { ORCA_CONTROL_NAME } from './orca-control-server'
 
 // An entry whose workspaces Orca can't read is on nowhere, never everywhere.
 const NO_WORKSPACES: McpServerWorkspaces = { later: false, on: [], off: [] }
@@ -109,7 +110,13 @@ export async function mcpServersWithDigestsForLaunch(
   workspace: LaunchWorkspace,
   folder = mcpHostListFolder(),
   read: McpHostListRead = readBotToolsSnapshot
-): Promise<McpLaunchServers & { digests: Record<string, string>; configFileMissing: boolean }> {
+): Promise<
+  McpLaunchServers & {
+    digests: Record<string, string>
+    configFileMissing: boolean
+    hasControlEntry: boolean
+  }
+> {
   const entries = await launchEntries(agent, workspace, folder, read)
   const { servers, sharedProcesses } = launchServersIn(entries)
   const known = digestsOf(entries.snapshot)
@@ -124,6 +131,7 @@ export async function mcpServersWithDigestsForLaunch(
     servers,
     sharedProcesses,
     digests,
+    hasControlEntry: entries.all.some(({ server }) => server.name === ORCA_CONTROL_NAME),
     configFileMissing: entries.snapshot.text === null
   }
 }
@@ -195,7 +203,11 @@ export async function mcpServerEntriesForLaunch(
   workspace: LaunchWorkspace,
   folder = mcpHostListFolder(),
   read?: McpHostListRead
-): Promise<{ entries: McpLaunchEntry[]; sharedProcesses: ReadonlyMap<string, string> }> {
+): Promise<{
+  entries: McpLaunchEntry[]
+  sharedProcesses: ReadonlyMap<string, string>
+  hasControlEntry: boolean
+}> {
   const { all, on } = await launchEntries(agent, workspace, folder, read)
   const seen = new Set<string>()
   const entries = on.map(({ server, extras }) => {
@@ -210,6 +222,7 @@ export async function mcpServerEntriesForLaunch(
   const names = new Set(on.map(({ server }) => server.name))
   return {
     entries,
+    hasControlEntry: all.some(({ server }) => server.name === ORCA_CONTROL_NAME),
     sharedProcesses: new Map([...sharedIds(all)].filter(([name]) => names.has(name)))
   }
 }

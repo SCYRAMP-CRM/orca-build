@@ -56,6 +56,32 @@ function observe(
   return decoder.drain(Date.now())
 }
 
+it.each([
+  ['mcp__orca-control__start_worker', {}, 'orca orchestration worker-start'],
+  ['mcp__orca-control__check_mail', { wait: true }, 'orca orchestration check --wait'],
+  ['mcp__orca-control__check_mail', {}, undefined],
+  ['mcp__other__check_mail', { wait: true }, undefined]
+] as const)('correlates a provider task with the matching %s call', (name, input, command) => {
+  const decoder = new ClaudeChildWorkDecoder()
+  const toolUseId = 'toolu_orchestration'
+  decoder.observe({
+    type: 'assistant',
+    session_id: 'claude-session',
+    uuid: 'assistant-event',
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: toolUseId, name, input }]
+    }
+  })
+  const observed = observe(decoder, start('orchestration-task', toolUseId))
+  const live = observed.find((edge) => edge.type === 'live')
+  expect(live?.child.operation).toEqual(
+    command
+      ? { toolName: name, input: command, basis: 'reported', observedAt: expect.any(Number) }
+      : undefined
+  )
+})
+
 /** The owner subagent finishes its turn; its child keeps running and ends afterwards. */
 function finishOwnerThenChildEnds(decoder: ClaudeChildWorkDecoder): AgentChildWorkEvidence[] {
   observe(decoder, start(OWNER, PARENT))

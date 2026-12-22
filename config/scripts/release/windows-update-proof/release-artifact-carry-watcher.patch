@@ -1,0 +1,17 @@
+diff --git a/config/scripts/release/artifact/release-artifact.mjs b/config/scripts/release/artifact/release-artifact.mjs
+index a2074ae..33b6ff9 100644
+--- a/config/scripts/release/artifact/release-artifact.mjs
++++ b/config/scripts/release/artifact/release-artifact.mjs
+@@ -15,6 +15,12 @@ export const RELEASE_INPUTS = [
+   { path: 'out/orcad', must: ['orcad-server.js', '.runtime-node'] },
+   { path: 'out/runtimes' },
+   { path: 'out/orcad-prebuilds', must: ['manifest.json'] },
++  // Carried so the next compile on top of a downloaded release needs no download or C++ tools.
++  { path: 'out/.orcad-watchers', optional: true },
++  { path: '.build/windows-cli-launcher', optional: true },
++  { path: '.build/windows-process-tree', optional: true },
++  { path: '.build/windows-registry', optional: true },
++  { path: '.build/windows-security', optional: true },
+   { path: 'out/engram', optional: true },
+   // Owner requirement (item 3): once the source has the Orca MCP server, Build must receive its folder.
+   {

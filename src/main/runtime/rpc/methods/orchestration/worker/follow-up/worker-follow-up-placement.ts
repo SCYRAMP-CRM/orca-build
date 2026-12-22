@@ -18,6 +18,7 @@ import type {
   RetainedWorkerTerminal
 } from '../../../../../orchestration/db/worker-terminal/worker-terminal-transfer'
 import type { RunningStructuredSession } from '../../../../../orchestration/addressing/session-lineage/structured-session-lineage'
+import type { TerminalWorkerControlAuthority } from '../../../../../../mcp-servers/terminal/terminal-worker-control-authority'
 
 /** What a follow-up continues, and for a closed worker how it comes back once the follow-up holds its Dispatch. */
 export type WorkerFollowUp = {
@@ -54,7 +55,8 @@ export async function reopenWorkerTerminal(
   runtime: Pick<OrcaRuntimeService, 'resumeAgentSessionInWorkspace'>,
   worktreeId: string,
   session: WorkerResumeSession,
-  dispatchId: string
+  dispatchId: string,
+  workerControlMcp?: TerminalWorkerControlAuthority
 ): Promise<ReopenedWorker | null> {
   const resumed = await runtime.resumeAgentSessionInWorkspace(worktreeId, {
     ...session,
@@ -65,7 +67,8 @@ export async function reopenWorkerTerminal(
       session.providerSession
     ),
     // A retry of this follow-up reconciles the pane it may have started.
-    mutationId: dispatchId
+    mutationId: dispatchId,
+    workerControlMcp
   })
   if (resumed.ok) {
     return { handle: resumed.handle, chat: false, userOpened: false }

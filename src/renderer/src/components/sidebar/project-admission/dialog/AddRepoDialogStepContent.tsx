@@ -82,7 +82,7 @@ type AddRepoDialogStepContentProps = {
   onCreateNameChange: (name: string) => void
   onCreateParentChange: (parent: string) => void
   onPickCreateParent: () => void
-  onCreate: () => void
+  onCreate: (newFolderParent?: string) => void
 }
 
 export function AddRepoDialogStepContent({
@@ -191,6 +191,13 @@ export function AddRepoDialogStepContent({
         addProjectBusyLabel={addProjectBusyLabel}
         hostSelector={hostSelector}
         initialBrowsing={!(serverPathPrefilled && serverPath.trim())}
+        newFolder={{
+          name: createName,
+          error: createError,
+          busy: isCreating || isAddingServerPath || actionsDisabled,
+          onChange: onCreateNameChange,
+          onCreate
+        }}
         directEntry={directEntry}
         onServerPathChange={onServerPathChange}
         onAddServerPath={onAddServerPath}
@@ -273,7 +280,7 @@ export function AddRepoDialogStepContent({
         onNameChange={onCreateNameChange}
         onParentChange={onCreateParentChange}
         onPickParent={onPickCreateParent}
-        onCreate={onCreate}
+        onCreate={() => onCreate()}
         submitDisabled={actionsDisabled}
         notice={windowsDriveNotice}
       />

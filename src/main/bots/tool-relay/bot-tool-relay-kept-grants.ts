@@ -124,6 +124,10 @@ export class KeptRelayGrants {
     return this.grants.of(token)
   }
 
+  terminalCaller(owner: string): ReturnType<RelayGrants['terminalCaller']> {
+    return this.revoked.has(owner) ? null : this.grants.terminalCaller(owner)
+  }
+
   /** Removes host MCP reach from existing tokens for `owner` without minting a new token. */
   dropHost(owner: string): void {
     this.grants.dropHost(owner)

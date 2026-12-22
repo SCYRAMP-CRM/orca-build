@@ -1,5 +1,5 @@
-// Keep executable resolution and command-discovery guidance consistent across stubs.
-const SHARED_STUB_SOURCE = 'skill-stubs/_shared/cli-resolution.md'
+// Keep MCP access and recovery guidance consistent across stubs.
+const SHARED_STUB_SOURCE = 'skill-stubs/_shared/mcp-access.md'
 const BLOCK_DEFINITION_PATTERN = /^<!-- block: (?<id>[a-z][a-z0-9-]*) -->$/u
 // `shared-omit` takes a block's place for a stub whose own text replaces it.
 const INSERTION_MARKER_PATTERN = /^<!-- shared(?<omit>-omit)?: (?<id>\S+) -->$/u
@@ -40,7 +40,7 @@ function parseSharedStubBlocks(markdown, sourcePath) {
   return blocks
 }
 
-// Throw on unknown marker or missing/duplicate insertion: silent drop could remove safety ladder while generator stays green.
+// Throw on unknown marker or missing/duplicate insertion: silent omission could remove access or recovery guidance while generator stays green.
 function renderSharedStubBody(stubBody, { blocks, sourcePath }) {
   const insertions = new Map()
   const composed = stubBody

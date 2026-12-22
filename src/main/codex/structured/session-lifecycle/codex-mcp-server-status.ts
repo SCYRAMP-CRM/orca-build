@@ -45,7 +45,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** `threadId` reads the running thread's connections; without one Codex probes each server itself. */
 export async function listCodexMcpServers(
   request: CodexMcpRequest,
-  scope: { threadId: string | null; cwd: string | null }
+  scope: { threadId: string | null; cwd: string | null; includeOrcaControlTools?: true }
 ): Promise<AgentSessionMcpServer[]> {
   const config = await readCodexMcpConfig(request, scope.cwd)
   const entries: CodexMcpServerStatusEntry[] = []
@@ -72,7 +72,9 @@ export async function listCodexMcpServers(
       break
     }
   }
-  const rows = entries.map((entry) => codexMcpServerRow(entry, config, scope.threadId !== null))
+  const rows = entries.map((entry) =>
+    codexMcpServerRow(entry, config, scope.threadId !== null, scope.includeOrcaControlTools)
+  )
   const seen = new Set(rows.map((row) => row.name))
   // A threadless status read skips the project's config, so its servers come from config/read.
   for (const name of config.configured) {
@@ -132,7 +134,8 @@ function configuredCodexMcpServer(name: string, config: CodexMcpConfig): AgentSe
 function codexMcpServerRow(
   entry: CodexMcpServerStatusEntry,
   config: CodexMcpConfig,
-  live: boolean
+  live: boolean,
+  includeOrcaControlTools?: true
 ): AgentSessionMcpServer {
   // Config decides disabled: a thread may still report the connection a toggle just closed.
   const status: AgentSessionMcpServerStatus = config.disabled.has(entry.name)
@@ -144,11 +147,24 @@ function codexMcpServerRow(
         : entry.toolsError
           ? 'failed'
           : 'connected'
+  const tools = entry.tools ?? {}
+  const keys = status === 'connected' ? Object.keys(tools) : null
+  const names =
+    live && includeOrcaControlTools && entry.name === 'orca-control' && keys && keys.length <= 256
+      ? keys.map((key) => {
+          const tool = tools[key]
+          return isRecord(tool) && typeof tool.name === 'string' ? tool.name : key
+        })
+      : null
+  const toolNames = names?.every((name) => /^[a-zA-Z0-9_.-]{1,128}$/.test(name))
+    ? names.sort()
+    : undefined
   return {
     name: entry.name,
     status,
     source: entry.pluginId ? 'plugin' : null,
-    toolCount: status === 'connected' ? Object.keys(entry.tools ?? {}).length : null,
+    toolCount: keys?.length ?? null,
+    ...(toolNames ? { toolNames } : {}),
     error: status === 'failed' ? readableCodexMcpError(entry.toolsError) : null,
     // Codex's OAuth callback listener lives in the app-server, which only a running chat keeps up.
     canSignIn:

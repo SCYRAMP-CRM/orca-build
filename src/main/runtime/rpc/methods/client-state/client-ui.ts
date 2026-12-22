@@ -17,6 +17,8 @@ import { PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS } from '../../../../../shared/set
 import { keepSessionPicksOnBot } from '../../../../bots/bot-session-option-picks'
 import { assertTeamAllowsBots, botsBlockedByTeam } from '../../../../bots/bot-team-policy'
 import { withoutSendCheckedEffortPicks } from '../../../../native-chat/agent-session-wire/options/send-checked-effort-picks'
+import { SetupSettingsParams } from '../../../../../shared/rpc-contract/client-ui/setup-settings-params'
+import { requestSetupSettingsOpen } from '../../../../window/activation/setup-settings-open'
 import { isHostOwnPhone } from '../../callers/host-own-phone'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
 import {
@@ -50,6 +52,18 @@ function uiForCaller(
 }
 
 export const CLIENT_UI_METHODS = [
+  defineMethod({
+    name: 'settings.openSetup',
+    permission: 'settings-write',
+    share: 'not-shared',
+    params: SetupSettingsParams,
+    handler: (target, { caller, pairedDeviceId }) => {
+      if (caller?.kind !== 'local-cli' || pairedDeviceId !== undefined) {
+        throw new InvalidArgumentError('Use the local Orca desktop to open setup Settings.')
+      }
+      return { opened: requestSetupSettingsOpen(target) }
+    }
+  }),
   defineMethod({
     name: 'ui.getJiraQuickFilters',
     permission: 'workspace',

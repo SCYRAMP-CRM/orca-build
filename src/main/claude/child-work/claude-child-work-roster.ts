@@ -1,4 +1,5 @@
 import { record, taskAliasId, taskId } from '../background-tasks/claude-background-task-frames'
+import type { ClaudeOrchestrationCall } from './claude-agent-wait-calls'
 import type { DecodedClaudeTask } from './claude-child-work-evidence'
 
 /** The roster entries a background-tasks frame starts or refreshes: a subagent's task, or one already
@@ -116,11 +117,12 @@ export function claudeTaskSeenAgain(task: DecodedClaudeTask): DecodedClaudeTask 
 export function claudeCarriedMarks(
   existing: DecodedClaudeTask | undefined,
   toolUseId: string | undefined,
-  orchestrationCommand?: string
-): Pick<DecodedClaudeTask, 'orchestrationCommand' | 'answered'> {
-  const command = orchestrationCommand ?? existing?.orchestrationCommand
+  orchestrationCall?: ClaudeOrchestrationCall
+): Pick<DecodedClaudeTask, 'orchestrationCall' | 'answered'> {
+  const sameRun = toolUseId === undefined || existing?.toolUseId === toolUseId
+  const call = orchestrationCall ?? (sameRun ? existing?.orchestrationCall : undefined)
   return {
-    ...(command !== undefined ? { orchestrationCommand: command } : {}),
+    ...(call !== undefined ? { orchestrationCall: call } : {}),
     ...(existing?.answered && existing.toolUseId === toolUseId ? { answered: true as const } : {})
   }
 }

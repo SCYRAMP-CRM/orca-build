@@ -12,6 +12,7 @@ import {
   running
 } from '../tools/tasks/dock/worker-dock-stack-fixture'
 import { NativeChatUsageLimitDock } from '../usage/NativeChatUsageLimitDock'
+import { VoiceModeStandInScope } from '../../voice-mode/ui/dev-stand-ins/VoiceModeStandInScope'
 import {
   UsageLimitFixtureProviders,
   usageLimitFixtureMessages,
@@ -164,7 +165,12 @@ function scene(
                   hosted: true,
                   dockTranscript: true,
                   promptReplacesComposer: true,
-                  composer: <RealComposer />,
+                  // A structured chat's tab, so the voice-mode button shows beside the mic.
+                  composer: (
+                    <VoiceModeStandInScope>
+                      <RealComposer />
+                    </VoiceModeStandInScope>
+                  ),
                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
                 }
               )}

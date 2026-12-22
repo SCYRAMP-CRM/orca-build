@@ -23,7 +23,7 @@ import { showBotSessionTab } from '../../../bots/bot-session-tab-show'
 import { readPairedBotRosters, withPairedBotRosters } from '../../../bots/paired-bot-rosters'
 import { connectedClientRosters } from '../../orchestration/federation/client-asks/client-ask-listeners'
 import { clientAskCallerBotId } from '../../orchestration/federation/client-asks/client-ask-root-session'
-import { botOfSession } from '../../../bots/bot-session-tabs'
+import { botRosterCaller } from './bots-roster-caller'
 import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { BOT_CREATE_METHOD } from './bots-create'
 import { updateBot } from './bots-update'
@@ -131,13 +131,11 @@ export const BOT_METHODS = [
     params: BotRoster,
     handler: async (params, context) => {
       const { runtime } = context
+      const { sessionId: sid, bot: caller } = botRosterCaller(params, context)
       const share = botShareScopedView(context)
       if (share) {
         return { bots: share['bots.roster']() }
       }
-      // A session id names a chat only on its own host, so a paired client's claim names none.
-      const sid = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
-      const caller = sid ? botOfSession(runtime.bots, sid) : null
       const records = runtime.bots.list()
       // A paired client reads each server itself, so only a host's own callers fan out.
       const paired =
@@ -173,7 +171,11 @@ export const BOT_METHODS = [
       const listed = paired ? withPairedBotRosters(own, await paired) : { bots: own }
       // Computers paired to this one, connected now, and the bots each lets this Orca's agents ask:
       // only for this host's own callers, so a paired computer reading it never lists itself.
-      const id = paired ? clientAskCallerBotId(runtime, sid ?? params.callerTerminalHandle) : null
+      const id = paired
+        ? params.botToken
+          ? caller?.id
+          : clientAskCallerBotId(runtime, sid ?? params.callerTerminalHandle)
+        : null
       const clients = paired ? connectedClientRosters(runtime, id) : []
       return clients.length > 0 ? { ...listed, clients } : listed
     }

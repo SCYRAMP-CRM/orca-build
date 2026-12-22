@@ -57,6 +57,7 @@ function installRuntimeRpc(
     serveOptions
   })
   const installRemoteHooks = state.core.installRemoteManagedAgentHooks
+  const webClientRoot = findBundledWebClientRoot(app.getAppPath())
   const runtimeRpc = new OrcaRuntimeRpcServer({
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.
@@ -89,7 +90,7 @@ function installRuntimeRpc(
           requirePinnedWsPort: true
         }
       : {}),
-    webClientRoot: findBundledWebClientRoot(app.getAppPath())
+    webClient: webClientRoot ? { root: webClientRoot } : undefined
   })
   state.core.runtimeRpc = runtimeRpc
   runtime.setAgentSenderPeerKey(() => runtimeRpc.getE2EEPublicKey())

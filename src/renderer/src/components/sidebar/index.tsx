@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/index'
 import { useAndroidWebView } from '@/lib/phone-layout/android-web-view'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
+import { HeaderLayoutContext } from './SidebarHeaderMore'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
 import { setSidebarLiveWidth } from './chrome/sidebar-live-width'
@@ -20,7 +21,12 @@ import WorktreeList from './worktree-list/listing/WorktreeList'
 import WslMovedFloorsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenFloorsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
-import { ChatListViewHead, ChatListViewTail } from './other-computers/ChatListViews'
+import { CrmAccountRow } from './chrome/CrmAccountRow'
+import {
+  ChatListViewHead,
+  ChatListViewTail,
+  useSidebarHeaderLayout
+} from './other-computers/ChatListViews'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/class-names'
@@ -202,6 +208,7 @@ function Sidebar({
     onDraftWidthChange: setSidebarLiveWidth
   })
 
+  const headerLayout = useSidebarHeaderLayout(containerRef)
   const drawerCoversSeam =
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
@@ -244,6 +251,7 @@ function Sidebar({
         activityOptionsTarget={setAgentOptionsTarget}
         activityCountTarget={setActivityCountTarget}
         collapsible={botsShown}
+        compactChatList={headerLayout !== 'desktop' && sidebarBody !== 'agents'}
         projectsCollapseTarget={setFloorsCollapseTarget}
       />
       <SeveredTerminalDaemonBanner />
@@ -279,7 +287,7 @@ function Sidebar({
               <WorktreeCardsIntroNotice />
             </>
           )}
-          {floorsCollapsed ? null : <ChatListViewHead />}
+          {floorsCollapsed ? null : <ChatListViewHead compact={headerLayout !== 'desktop'} />}
           <SidebarFloorsListSlot botsShown={botsShown} collapsed={floorsCollapsed}>
             <WorktreeList
               scrollOffsetRef={worktreeScrollOffsetRef}
@@ -346,11 +354,15 @@ function Sidebar({
                   }
                 }}
               >
-                <SidebarContentViewport>
-                  {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
-                  {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
-                  {floorsFirst ? [floorsSection, botsSection] : [botsSection, floorsSection]}
-                </SidebarContentViewport>
+                <HeaderLayoutContext value={sidebarBody === 'agents' ? 'desktop' : headerLayout}>
+                  <SidebarContentViewport>
+                    {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
+                    {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
+                    {floorsFirst
+                      ? [floorsSection, botsSection]
+                      : [botsSection, floorsSection]}
+                  </SidebarContentViewport>
+                </HeaderLayoutContext>
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />
               </DndContext>
 
@@ -364,6 +376,7 @@ function Sidebar({
                   workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
                   onWorkspaceBoardToggle={toggleWorkspaceBoard}
                 />
+                <CrmAccountRow />
               </div>
             </>
           )}

@@ -1,6 +1,6 @@
 import type { ChatMailPlace } from '../../../../../shared/connectors/external-conversation-link'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
-import { AGENT_STATUS_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
+import { AGENT_MAIL_ANSWER_RULE } from '../../../../../shared/orchestration/mailbox/agent-status-rule'
 import type { AgentMessageSource } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { MessageRow } from '../../db/orchestration-records'
@@ -99,14 +99,9 @@ export function structuredMailMessage(input: {
       }
     }
   }
-  const pointer = formatMessagePointer(
-    1,
-    input.mailboxHandle,
-    input.cliCommand,
-    undefined,
-    undefined,
-    [input.message.id]
-  ).trim()
+  const pointer = formatMessagePointer(1, input.mailboxHandle, undefined, undefined, [
+    input.message.id
+  ]).trim()
   return {
     body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: pointer }], from },
     whole: false
@@ -123,17 +118,15 @@ export function withConversationNotes(
   text: string,
   from: ReturnType<typeof structuredMailSource>,
   {
-    cliCommand,
     conversationPlace
   }: {
-    cliCommand: OrchestrationCliCommand
     conversationPlace?: (from: AgentMessageSource) => ChatMailPlace | null
   },
   sender: string
 ): { type: 'text'; text: string }[][] {
   const bound = conversationPlace?.(from)
   const itemMail = sender === BOT_ITEM_MAIL_SENDER
-  const itemAnswer = `if this needs an answer, give it on the item with \`${cliCommand} bot item comment <n> --text '...'\`, attaching any files with \`--file <path>\` on that comment.`
+  const itemAnswer = `if this needs an answer, use the native Orca item comment tool. Attach any files to that comment.`
   const place = itemMail
     ? `[Orca: ${itemAnswer}${
         !bound
@@ -145,12 +138,12 @@ export function withConversationNotes(
     : !bound
       ? null
       : bound.answersThere
-        ? `[Orca: your final message and \`${cliCommand} bot reply\` (with any files) go to ${bound.place}.]`
+        ? `[Orca: your final message and native Orca conversation replies (with any files) go to ${bound.place}.]`
         : `[Orca: this mail did not come from ${bound.place}, so your final message stays in Orca.]`
   const placed = [{ type: 'text' as const, text: place ? `${text}\n\n${place}` : text }]
   if (itemMail || bound?.answersThere) {
     return [placed]
   }
-  const rule = `[Agent mail. ${AGENT_STATUS_RULE}]`
+  const rule = `[Agent mail. Status never wakes. Record progress on the bot's item or the worker's task. Reply through Orca by message ID when an agent is waiting. To request action, send a question or handoff and link the recipient's item if it applies. ${AGENT_MAIL_ANSWER_RULE}]`
   return [[{ type: 'text', text: `${text}\n\n${place ? `${rule}\n${place}` : rule}` }], placed]
 }

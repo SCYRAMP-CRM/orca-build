@@ -1,5 +1,6 @@
 import React from 'react'
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { useHeaderOverflow } from '../../SidebarHeaderMore'
 import { Button } from '@/components/ui/button'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
@@ -32,7 +33,24 @@ export function SectionCollapseAllButton({
   toggleAttributes?: Record<`data-${string}`, string>
 }): React.JSX.Element {
   const label = allCollapsed ? expandLabel : collapseLabel
+  const overflow = useHeaderOverflow()
   const Icon = allCollapsed ? ChevronsUpDown : ChevronsDownUp
+
+  if (overflow) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        role="menuitem"
+        {...toggleAttributes}
+        onClick={onToggle}
+      >
+        <Icon aria-hidden className="size-3.5" />
+        {label}
+      </Button>
+    )
+  }
 
   // Own provider so a tooltip open on a neighbor can't skip this delay; clicks are the common case.
   return (

@@ -1,5 +1,6 @@
-import { claudeBotSessionOptions } from './claude-bot-session-options'
+import { claudeMcpRegistration } from './claude-structured-mcp-registration'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
+import { ORCA_CONTROL_CALLER_FILE_ENV } from '../../../../shared/agent-session/lifecycle/launch/orca-control-caller-file'
 import {
   followsDesktopClaudeSelection,
   prepareClaudeLaunchAccount,
@@ -28,12 +29,7 @@ import { withClaudeArtifactDefault } from './claude-artifact-env'
 import { CLAUDE_DEFAULT_SETTING_SOURCES, claudeDiscoveryOptions } from './claude-discovery-options'
 import { claudeInChromeDefaultArgs } from '../../configuration/claude-in-chrome-default'
 import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
-import { claudeOwnServerNames } from '../../../bots/bot-tools-claude'
-import { forgetClaudeNeedsAuth } from '../../configuration/claude-needs-auth-cache'
-import {
-  deliverHostMcpServers,
-  noteSessionIgnoresHostMcp
-} from '../../../mcp-servers/session-host-mcp-delivery'
+import { noteSessionIgnoresHostMcp } from '../../../mcp-servers/session-host-mcp-delivery'
 import { noteClaudeMcpConfigRefused } from '../../../mcp-servers/mcp-agent-problems'
 import type { ClaudeCliFlagSupport } from '../../cli-capabilities/claude-cli-flag-support'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
@@ -174,7 +170,7 @@ export function claudeStructuredLaunchPart(
     noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
     const linked = await basis.linkedSkills()
     const discovery = claudeDiscoveryOptions({
-      configuredArgs: launchArgs,
+      configuredArgs: basis.readOnly === 'look-around' ? [] : launchArgs,
       ...(deps.attachmentDirectory ? { attachmentDirectory: deps.attachmentDirectory } : {}),
       visuals: visuals && {
         pluginDir: visuals.pluginDir,
@@ -234,8 +230,14 @@ export function claudeStructuredLaunchPart(
     )
     const launchHome = accountRecipe.home
     // Read the config of the account directory the spawn pins, as session acquisition does.
-    const launchEnv = { ...baseEnv, ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv }) }
-    const chromeArgs = await claudeInChromeDefaultArgs(launchEnv, [...prefixArgs, ...launchArgs])
+    const launchEnv: Record<string, string | undefined> = {
+      ...baseEnv,
+      ...claudeConfigDirEnvPatch(launchHome, { env: baseEnv })
+    }
+    const chromeEnv = Object.fromEntries(
+      Object.entries(launchEnv).filter((entry): entry is [string, string] => entry[1] !== undefined)
+    )
+    const chromeArgs = await claudeInChromeDefaultArgs(chromeEnv, [...prefixArgs, ...launchArgs])
     const resumesTranscript = resumedWithoutRouter ?? (await resumes(launchHome))
     if (fork?.throughEntryId && !resumesTranscript) {
       // Fork sources must pass the same account-history check as resumes.
@@ -246,13 +248,16 @@ export function claudeStructuredLaunchPart(
         claudeConfigDir: launchHome
       })
     }
-    // Refused, no host server reaches Claude, so none is recorded as Orca's or leaks its token.
-    const offered = refused.mcpConfig ? tools.beside(tools.hostNames).tools : tools
-    // The host list's servers the launch account's own Claude config doesn't already name.
-    const delivered = await deliverHostMcpServers(record.sessionId, 'Claude Code', offered, () =>
-      claudeOwnServerNames(launchEnv.CLAUDE_CONFIG_DIR?.trim() || null, cwd)
-    )
-    void forgetClaudeNeedsAuth(launchHome, delivered.hostNames)
+    const { delivered, botOptions, orcaControl } = await claudeMcpRegistration({
+      basis,
+      linked: linked.projects,
+      tools,
+      flags,
+      cwd,
+      launchHome,
+      env: launchEnv,
+      config: discovery.extraArgs['mcp-config']
+    })
     return {
       launch: {
         pathToClaudeCodeExecutable: command,
@@ -263,7 +268,7 @@ export function claudeStructuredLaunchPart(
           ...CLAUDE_STRUCTURED_BASE_OPTIONS,
           ...permission,
           ...discovery,
-          ...(await claudeBotSessionOptions(basis, linked.projects, delivered, flags)),
+          ...botOptions,
           ...(promptSuggestions ? { promptSuggestions } : {}),
           extraArgs: {
             ...discovery.extraArgs,
@@ -286,14 +291,15 @@ export function claudeStructuredLaunchPart(
         continuesChain,
         readOnly: basis.readOnly,
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
+        ...(delivered.appBound || orcaControl ? { appBoundGrants: true as const } : {}),
+        ...(orcaControl ? { orcaControl } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),
         ...(fork && head && !continuesChain
           ? { forkedFromKey: agentSessionProviderHandleKey(head) }
           : {})
       },
       env: withSessionMcpToolsEnv(baseEnv, delivered),
-      inheritedEnvToDelete: refused.envToDelete,
+      inheritedEnvToDelete: [...refused.envToDelete, ORCA_CONTROL_CALLER_FILE_ENV],
       // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.
       cliRuntimeCommand: command
     }

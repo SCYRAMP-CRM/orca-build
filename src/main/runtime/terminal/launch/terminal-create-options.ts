@@ -1,3 +1,4 @@
+import type { TerminalWorkerControlAuthority } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 import type { WorktreeStartupLaunch } from '../../../../shared/worktree/creation/launch-types'
 import type { TeammateTabListKey } from '../../../bots/team-share/teammate-rules'
 import type {
@@ -103,6 +104,9 @@ export type TerminalCreateOptions = {
   isNewSession?: boolean
   historySeed?: PtyHistorySeed
   preAllocatedHandle?: string
+  /** Transport-proven owner desktop launch, supplied only by main. */
+  ownerControlMcp?: true
+  workerControlMcp?: TerminalWorkerControlAuthority
   persistHostSessionBinding?: boolean
   /** A teammate's own terminal in a shared agent's Home (teammate-rules.ts, rule 4): no pane in any
    *  host layout, and its PTY record stamped with them as it registers. */

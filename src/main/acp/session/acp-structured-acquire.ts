@@ -267,8 +267,13 @@ export async function acquireAcpStructuredSession(input: {
         })
         // Before the first turn, so no tool of this session runs without its identity.
         .then((opened) => sharedTools?.publishFor(opened) ?? opened)
-        .then((opened) => carryOnKeptAcpAgent(opened, child, deps, signal)),
+        .then((opened) => carryOnKeptAcpAgent(opened, child, deps, signal))
+        .catch((error: unknown) => {
+          child.withdrawControlCaller?.()
+          throw error
+        }),
     dispose: () => {
+      child.withdrawControlCaller?.()
       disposeAcpPermissionMode(child)
       child.historyCatchUp?.abort()
       slot.dispose()

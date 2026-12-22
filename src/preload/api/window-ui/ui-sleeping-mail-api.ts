@@ -1,8 +1,11 @@
 import { ipcRenderer } from 'electron'
+import type { SetupSettingsTarget } from '../../../shared/rpc-contract/client-ui/setup-settings-params'
 import type { SleepingAgentWakeRequest } from '../../../shared/workspace/lifecycle/workspace-sleep'
 import type { SleepingMailChange } from '../../../shared/workspace/lifecycle/sleeping-mail-change'
 
 export type SleepingMailUiApi = {
+  onOpenSetupSettings?: (callback: () => void) => () => void
+  consumePendingSetupSettings?: () => Promise<SetupSettingsTarget | null>
   onOpenMobilePairing?: (callback: (payload: { environmentId?: string }) => void) => () => void
   consumePendingOpenMobilePairing?: () => Promise<{ environmentId?: string } | null>
   onSleepingMailChanged: (callback: (change: SleepingMailChange) => void) => () => void

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RemoteFileBrowser } from '../../host-path-browser/RemoteFileBrowser'
+import type { NewProjectFolderAction } from '../../host-path-browser/NewProjectFolderButton'
 import { useTranslate } from '@/i18n/use-translate'
 
 type AddRepoServerPathStartStepProps = {
@@ -15,6 +16,7 @@ type AddRepoServerPathStartStepProps = {
   hostSelector?: ReactNode
   notice?: ReactNode
   initialBrowsing?: boolean
+  newFolder?: NewProjectFolderAction
   directEntry?: boolean
   onServerPathChange: (path: string) => void
   onAddServerPath: (kind: 'git' | 'folder') => void
@@ -30,6 +32,7 @@ export function AddRepoServerPathStartStep({
   hostSelector,
   notice,
   initialBrowsing = false,
+  newFolder,
   directEntry = false,
   onServerPathChange,
   onAddServerPath,
@@ -59,7 +62,9 @@ export function AddRepoServerPathStartStep({
           </DialogDescription>
         </DialogHeader>
         <RemoteFileBrowser
+          key={runtimeEnvironmentId}
           runtimeEnvironmentId={runtimeEnvironmentId}
+          newFolder={newFolder}
           initialPath={serverPath || '~'}
           onSelect={(path) => {
             onServerPathChange(path)

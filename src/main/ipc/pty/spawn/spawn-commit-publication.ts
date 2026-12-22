@@ -56,11 +56,6 @@ export function publishCommittedPtySpawn(input: PtySpawnCommitInput): PtySpawnOu
     target: state.codexSelectionTarget,
     settings: deps.getSettings?.()
   })
-  recordTerminalMcpPaneForSpawn({
-    ptyId: result.id,
-    isReattach: result.isReattach === true,
-    pane: state.terminalMcp
-  })
   if (input.hiddenDelivery === 'renderer-scoped' && input.initiallyHidden) {
     markRendererScopedHiddenAtCommit(state)
   }
@@ -159,6 +154,11 @@ export function publishCommittedPtySpawn(input: PtySpawnCommitInput): PtySpawnOu
       : input.codexLaunchEnv
         ? { launchEnv: input.codexLaunchEnv }
         : {})
+  })
+  recordTerminalMcpPaneForSpawn({
+    ptyId: result.id,
+    isReattach: result.isReattach === true,
+    pane: state.terminalMcp
   })
   return { kind: 'committed', result: input.response }
 }

@@ -160,7 +160,7 @@ function renderTesting({ testing }) {
   return document(
     'Test kit (`orca/testing`)',
     [
-      '`ORCA plugin test` runs `*.test.ts(x)` files in Node with `orca` and `orca/testing` resolved to what this Orca ships, and plugin sources (panels and the worker `main`) loaded as Orca loads them. Every act resolves once the panel or worker has settled: `await` it and never add sleeps.',
+      'The plugin test runner runs `*.test.ts(x)` files in Node with `orca` and `orca/testing` resolved to what this Orca ships, and plugin sources (panels and the worker `main`) loaded as Orca loads them. Every act resolves once the panel or worker has settled: `await` it and never add sleeps.',
       ''
     ],
     [
@@ -409,35 +409,19 @@ function renderManifest({ schema, fieldDocs }) {
   )
 }
 
-function renderCli({ cli, cliView }) {
+function renderOperations({ cli, cliView }) {
   const specs = [
     ...cli.PLUGIN_AUTHORING_COMMAND_SPECS,
     ...cli.PLUGIN_RUNTIME_COMMAND_SPECS,
     ...cliView.PLUGIN_VIEW_COMMAND_SPECS
   ]
-  const exitCodes = specs
-    .flatMap((spec) => spec.notes ?? [])
-    .find((note) => note.startsWith('Exit codes'))
-  // Why: commands whose exit codes differ (such as check's plugin_check_failed) would otherwise be invisible here.
-  const otherExitCodes = specs.flatMap((spec) =>
-    (spec.notes ?? [])
-      .filter((note) => note.startsWith('Exit codes') && note !== exitCodes)
-      .map((note) => `\`${spec.path.join(' ')}\`: ${note.replace(/^Exit codes: /u, '')}`)
-  )
   return document(
-    'Plugin CLI commands',
+    'Orca plugin operations',
     [
-      [
-        '`ORCA` is the Orca executable you resolved. Every command takes `--json`; branch on `error.code`.',
-        exitCodes,
-        ...otherExitCodes.map((note) => `Except ${note}`),
-        "Run `ORCA <command> --help` for a command's notes."
-      ]
-        .filter(Boolean)
-        .join(' '),
+      'Use the authorized plugin MCP tool that exposes the requested operation. Consult its argument schema for target, access and approval. Report the operation that is unavailable when the session lacks support.',
       ''
     ],
-    [specs.map((spec) => `- ${code(spec.usage.replace(/^orca /u, 'ORCA '))}: ${spec.summary}`)]
+    [specs.map((spec) => `- ${spec.summary} (${spec.path.slice(1).join(' ')})`)]
   )
 }
 
@@ -446,7 +430,7 @@ export async function buildPluginAuthoringReferences(repoRoot = REPO_ROOT) {
   const sources = loadSources()
   const typings = await readTypings(repoRoot)
   const files = {
-    'cli.md': renderCli(sources),
+    'cli.md': renderOperations(sources),
     'components.md': renderComponents(sources, typings),
     'events.md': renderEvents(sources, typings),
     'host-api.md': renderHostApi(sources, typings),

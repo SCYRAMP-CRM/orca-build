@@ -1,3 +1,4 @@
+import type { TerminalWorkerControlAuthority } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 import type { ReplacedPaneOwner } from '../pane/replaced-pane-owner'
 import type { TerminalViewAttributes } from '../../../../shared/terminal/protocol/queries/terminal-view-attributes'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
@@ -152,6 +153,9 @@ export type RuntimePtySpawnArgs = {
   connectionId?: string | null
   worktreeId?: string
   preAllocatedHandle?: string
+  /** Transport-proven owner desktop launch, supplied only by main. */
+  ownerControlMcp?: true
+  workerControlMcp?: TerminalWorkerControlAuthority
   tabId?: string
   leafId?: string
   sessionId?: string

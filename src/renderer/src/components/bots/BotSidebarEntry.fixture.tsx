@@ -1,4 +1,6 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
+import { useAppStore } from '@/store'
+import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import { worktreeWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -113,6 +115,55 @@ function normalDay(homeWorkers: BotChatTreeWorker[]): BotChatTreeChat[] {
 
 /** v3: only the open tabs, each chat's live lines then its last 2 finished; the new threads stay off the list. */
 export const normal = fixtureFor(normalDay(HOME_WORKERS))
+
+export const removeFromBotMenu = defineFixture({
+  ...normal,
+  width: 380,
+  interact: async (frame) => {
+    frame
+      .querySelector<HTMLButtonElement>(
+        '[data-bot-sidebar-chat="home"] button[aria-label^="Unfold"]'
+      )
+      ?.click()
+    let card: HTMLElement | undefined
+    for (let attempt = 0; attempt < 40 && !card; attempt += 1) {
+      card = [...frame.querySelectorAll<HTMLElement>('[data-worktree-card-surface]')].find(
+        (entry) => entry.textContent?.includes('paired-bots-relay-auth')
+      )
+      if (!card) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+    }
+    if (!card) {
+      throw new Error('Fixture workspace card missing')
+    }
+    card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 170, clientY: 250 }))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    if (!document.body.textContent?.includes('Remove from bot')) {
+      throw new Error(`Remove from bot action missing: ${document.body.innerText.slice(-900)}`)
+    }
+  }
+})
+
+export const removeFromBotAttachedCard = defineFixture({
+  ...normal,
+  width: 380,
+  render: () => <AttachedCardPreview />
+})
+
+function AttachedCardPreview() {
+  const worktrees = useAppStore((state) => state.worktreesByRepo['repo-1'])
+  const roots = worktrees?.[0] ? [worktrees[0]] : []
+  return (
+    <div className="bg-background p-3">
+      <AttachedWorktreeCards
+        roots={roots}
+        lineageChildrenByParentIdentity={new Map()}
+        affiliateListMode
+      />
+    </div>
+  )
+}
 
 function parallelRows(floorName: string | undefined, count: number): BotChatTreeChat[] {
   return Array.from({ length: count }, (_, index) => {

@@ -22,7 +22,7 @@ Orca does **not** sell managed VPS hosting. Remote modes always use machines and
 
 ## 1. Local desktop
 
-Install Orca, open a project, create worktrees. Agents, terminals, and the browser run on the same machine as the UI.
+Install Orca, open a floor, create worktrees. Agents, terminals, and the browser run on the same machine as the UI.
 
 <ImagePlaceholder
   src="/docs/ways-to-run-local-sidebar.png"
@@ -46,13 +46,13 @@ Point Orca at any SSH host — a beefier Mac mini, a Linux VPS, a GPU box, a clo
 
 1. Add the host under [Settings → SSH](/docs/settings).
 1. Test the connection (git must be available on the host for repo worktrees).
-1. Create a worktree and select the SSH target under **Run on**. The type-ahead lists ready hosts and, for hosts that are connected but not yet set up for this project, non-selectable **setup-needed** rows.
+1. Create a worktree and select the SSH target under **Run on**. The type-ahead lists ready hosts and, for hosts that are connected but not yet set up for this floor, non-selectable **setup-needed** rows.
 
 SSH worktrees can open in VS Code, Cursor, or Zed over Remote SSH, download remote folders when SFTP allows it, and stay usable for files/git even when the remote cannot compile terminal natives. Orca sets up its own managed server on the host on first connect, so a wrong Node version or missing build tools no longer blocks the connection. Details: [SSH worktrees](/docs/ssh) and the recipe [Work on a remote machine over SSH](/docs/recipes/remote-worktrees).
 
 ## 3. Remote Orca Servers
 
-Keep Orca running on a machine you control—an old laptop, Mac mini, home server, cloud VPS, or team box. Pair your laptop, browser client, or phone to that runtime. The **server** owns projects, worktrees, terminals, and agent processes; clients are the UI.
+Keep Orca running on a machine you control—an old laptop, Mac mini, home server, cloud VPS, or team box. Pair your laptop, browser client, or phone to that runtime. The **server** owns floors, worktrees, terminals, and agent processes; clients are the UI.
 
 **Good fit when:**
 
@@ -111,7 +111,7 @@ Providers people wire today include Vercel Sandbox, Fly, Modal, plain SSH hosts,
 
 The sidebar shows recipe-backed VM lifecycle states, including setup and resume failures. Right-click the workspace to **Suspend VM** or **Resume VM**; suspending first sleeps its open panels.
 
-Recipes only show up for workspace create once the `environmentRecipes` entry is on the project's **primary** checkout of `orca.yaml` (not only a feature branch). Doctor and live provision can still run from any branch while you iterate on scripts.
+Recipes only show up for workspace create once the `environmentRecipes` entry is on the floor's **primary** checkout of `orca.yaml` (not only a feature branch). Doctor and live provision can still run from any branch while you iterate on scripts.
 
 <Callout title="BYO cloud — not an Orca VPS">
   Cloud VMs do not give you an Orca-hosted VPS. You bring the provider (and pay that provider). Orca

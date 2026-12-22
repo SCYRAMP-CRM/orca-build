@@ -4,6 +4,7 @@ import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { ClaudeCliFlagCheck } from '../../cli-capabilities/claude-cli-flag-support'
 import type { claudeBotSessionOptions } from './claude-bot-session-options'
 import type { ClaudePermissionOptions } from './claude-structured-permission-options'
+import type { BotToolServer } from '../../../../shared/bot-tools'
 
 export type ClaudeStructuredSdkOptions = Pick<
   ClaudeAgentSdkOptions,
@@ -32,6 +33,11 @@ export type ClaudeStructuredLaunch = {
   prefixArgs?: readonly string[]
   /** The launch carries grants this run issued; it keeps today's launch and is never relayed. */
   appBoundGrants?: true
+  orcaControl?: {
+    server: Extract<BotToolServer, { command: string }>
+    botId: string | null
+    callerEnv: Readonly<Record<string, string>>
+  }
   account?: ClaudeStructuredInvocation['account']
   options: ClaudeStructuredSdkOptions
   cwd: string

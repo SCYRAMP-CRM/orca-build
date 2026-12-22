@@ -24,6 +24,7 @@ export function closeAcpSessionJournal(
   if (session.journalClosed !== null) {
     return
   }
+  session.withdrawControlCaller?.()
   session.events?.observeExit?.(session.turns.heldSends)
   disposeAcpPermissionMode(session)
   session.historyCatchUp?.abort()

@@ -77,7 +77,7 @@ export function botImportKickoff(from: BotImportedFrom, botName: string): string
       : `It is ${from.agent ? `"${from.agent}" ` : ''}in ${from.path}.`
   return [
     `${BOT_CREATED_KICKOFF} Your owner made you to take over "${from.name ?? botName}" from ${app}. ${where}`,
-    'Bring it over instead of the usual setup: run `orca skills get orca-cli --reference bot-import` first.'
+    'Consult Orca’s bot-import skill guidance first, then bring the bot over as your setup.'
   ].join('\n\n')
 }
 

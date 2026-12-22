@@ -16,23 +16,23 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
-import {
-  assertReferenceWritesSupported,
-  parseReferenceInputs,
-  parseReferenceUrls,
-  resolveReferenceInputs
-} from './reference-input'
-import { RuntimeClientError } from '../runtime/connection/types'
+import { parseReferenceInputs, parseReferenceUrls, resolveReferenceInputs } from './reference-input'
+import { RuntimeClientError, type RuntimeCallOptions } from '../runtime/connection/types'
+import { selectTargetRequest } from '../runtime/connection/target-request-selection'
+import { WORKTREE_LINKED_ITEMS_DELTA_RUNTIME_CAPABILITY } from '../../shared/workspace-attachments/workspace-attachment-capabilities'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
 // Older hosts may advertise linked-item deltas without supporting reference.*.
 async function callReference<TResult>(
   client: HandlerContext['client'],
   method: 'reference.list' | 'reference.find',
-  params: unknown
+  params: unknown,
+  options?: RuntimeCallOptions
 ): Promise<RuntimeRpcSuccess<TResult>> {
   try {
-    return await client.call<TResult>(method, params)
+    return options
+      ? await client.call<TResult>(method, params, options)
+      : await client.call<TResult>(method, params)
   } catch (error) {
     if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
       throw new RuntimeClientError(
@@ -108,8 +108,29 @@ async function mutateReferences(context: HandlerContext, operation: 'add' | 'rem
         : 'Pass at least one full URL or --key.'
     )
   }
-  await assertReferenceWritesSupported(client)
-  const before = await callReference<RuntimeReferenceListResult>(client, 'reference.list', target)
+  const result = await updateStoredWorkspaceReferences(client, target, operation, input, keys)
+  printResult(result, json, (value) =>
+    value.changes
+      .map(({ key, changed, reason }) => `${operation}\t${changed ? 'changed' : reason}\t${key}`)
+      .join('\n')
+  )
+}
+
+export function listStoredWorkspaceReferences(client: HandlerContext['client'], worktree: string) {
+  return callReference<RuntimeReferenceListResult>(client, 'reference.list', { worktree })
+}
+
+export async function updateStoredWorkspaceReferences(
+  client: HandlerContext['client'],
+  target: { worktree?: string; cwd?: string },
+  operation: 'add' | 'remove',
+  input: WorkspaceAttachment[],
+  keys: string[],
+  signal?: AbortSignal
+) {
+  const before = await callReference<RuntimeReferenceListResult>(client, 'reference.list', target, {
+    signal
+  })
   const workspace = before.result.worktree
   const workspaceSelector = workspace.identity
     ? `identity:${workspace.identity.key}`
@@ -144,24 +165,27 @@ async function mutateReferences(context: HandlerContext, operation: 'add' | 'rem
       linkedItems,
       linkedItemsSelectionChanged: false
     }
-    await (workspace.kind === 'folder'
-      ? client.call('folderWorkspace.update', {
-          folderWorkspaceId: workspace.id.slice('folder:'.length),
-          updates
-        })
-      : client.call('worktree.set', {
-          worktree: workspaceSelector,
-          ...updates
-        }))
+    const [method, params] =
+      workspace.kind === 'folder'
+        ? [
+            'folderWorkspace.update',
+            { folderWorkspaceId: workspace.id.slice('folder:'.length), updates }
+          ]
+        : ['worktree.set', { worktree: workspaceSelector, ...updates }]
+    await client.call(method, params, {
+      signal,
+      requestSelection: selectTargetRequest(params, {
+        runtimeId: before._meta.runtimeId,
+        capability: WORKTREE_LINKED_ITEMS_DELTA_RUNTIME_CAPABILITY
+      })
+    })
   }
-  const result = await callReference<RuntimeReferenceListResult>(client, 'reference.list', {
-    worktree: workspaceSelector
+  const params = { worktree: workspaceSelector }
+  const result = await callReference<RuntimeReferenceListResult>(client, 'reference.list', params, {
+    signal,
+    requestSelection: selectTargetRequest(params, { runtimeId: before._meta.runtimeId })
   })
-  printResult({ ...result, result: { ...result.result, changes } }, json, () =>
-    changes
-      .map(({ key, changed, reason }) => `${operation}\t${changed ? 'changed' : reason}\t${key}`)
-      .join('\n')
-  )
+  return { ...result, result: { ...result.result, changes } }
 }
 
 export const REFERENCE_HANDLERS: Record<string, CommandHandler> = {

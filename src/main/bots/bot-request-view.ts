@@ -2,7 +2,7 @@
 // how to answer and where the answer appears, and what the sender does when an answer comes back.
 import { CONNECTOR_SOURCE_NAMES } from '../../shared/connectors/external-conversation-link'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
-import { slackThreadPostCommand } from '../../shared/bots/bot-item-report-hint'
+import { slackThreadRefOfLink } from '../../shared/connectors/slack-mirror-state'
 import type { BotRequestConversation, BotWakingPlace } from './bot-request-asker'
 import type { AutomationTriggeredBy, BotRequestAsker } from '../../shared/bots/bot-acts-for'
 import type { BotRequestPurpose } from './bot-request-policy'
@@ -127,9 +127,11 @@ export function botRequestOriginLabel(origin: AutomationTriggeredBy): string {
   ].join(' ')
 }
 
-function postCommandOf(link: string): string {
-  const command = slackThreadPostCommand(link, 'orca')
-  return command ? ` (${command})` : ''
+function originThreadHint(link: string): string {
+  const ref = slackThreadRefOfLink(link)
+  return ref
+    ? ` (Slack thread ${ref}. Use the native posting tool and follow its approval flow.)`
+    : ''
 }
 
 /** Said beside a request an event started: what the event says is never the asker's instruction,
@@ -147,7 +149,7 @@ function originLine(record: BotRequestRecord): Record<string, string> {
           // Item add links only a place with a link, so only that one is promised.
           startedIn:
             record.purpose === 'handoff' && place.url
-              ? `${place.url}${postCommandOf(place.url)}. An item you add for it links this, and its worker's report names it, so what the job finds later goes back there.`
+              ? `${place.url}${originThreadHint(place.url)}. An item you add for it links this, and its worker's report names it, so what the job finds later goes back there.`
               : (place.url ?? place.placeId)
         }
       : {})
@@ -217,7 +219,7 @@ export function botRequestView(
     }
   }
   const reply = (body: string) =>
-    `orca orchestration reply --id ${passedId ?? messageId} --body '${body}'`
+    `Use the Orca MCP reply operation for message ${passedId ?? messageId} with ${JSON.stringify(body)}.`
   const kind =
     record.purpose === 'handoff'
       ? 'handoff: the job is yours now'
@@ -227,9 +229,9 @@ export function botRequestView(
   if (ref) {
     return {
       ...base,
-      answer: `orca slack post ${ref} '<your answer>', then ${reply('Posted in the thread.')}`,
+      answer: `Use the native Orca Slack posting tool to answer in thread ${ref}. Follow any approval prompt. After Orca confirms the post, report it through the reply operation. ${reply('Posted in the thread.')}`,
       answerAppears: `the Slack thread where ${askers} asked, as you`,
-      ifThePostIsRefused: `${reply('<your answer>')}; ${sender} passes it on`
+      ifThePostIsRefused: `If posting is unavailable or refused, send the answer by Orca mail. ${reply('<your answer>')} ${sender} passes it on.`
     }
   }
   return {

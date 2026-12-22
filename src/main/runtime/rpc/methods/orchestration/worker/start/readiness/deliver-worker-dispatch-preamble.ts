@@ -12,7 +12,7 @@ import {
 } from '../../../../../../orchestration/addressing/orchestration-party'
 import { buildDispatchPreamble } from '../../../../../../orchestration/workers/launch/worker-dispatch-preamble'
 import {
-  buildWindowsDispatchBriefPointerForTarget,
+  buildWindowsDispatchBriefPointer,
   shouldUseWindowsDispatchBriefPointer
 } from '../../../../../../orchestration/workers/launch/dispatch-brief-delivery'
 import { resolveDeliveryDispatchCliTarget } from '../../../../../../orchestration/workers/launch/orchestration-cli-command'
@@ -48,6 +48,7 @@ export async function deliverWorkerDispatchPreamble(args: {
   requestId: string
   /** The agent this worker start launched into `terminalHandle`; absent for a caller's terminal. */
   launchedAgent?: string | null
+  beforeTerminalWrite?: () => void
   /** The caller's readiness budget; a structured worker's start counts against it. */
   readinessTimeoutMs?: number
 }): Promise<{
@@ -78,8 +79,6 @@ export async function deliverWorkerDispatchPreamble(args: {
         : chat
           ? formatOrcaSessionAddress(chat)
           : terminalHandle,
-    devMode: args.devMode,
-    ...cliTarget,
     unreadMail: args.db.getLatestUnreadMessageSequence(`dispatch:${args.dispatchId}`) !== undefined
   })
   if (chat) {
@@ -142,24 +141,15 @@ export async function deliverWorkerDispatchPreamble(args: {
     await briefGuard?.beforeWrite(ptyId)
     // The foreground read awaits, and a stop can land meanwhile.
     assertStarting()
+    args.beforeTerminalWrite?.()
   }
   const usesBriefPointer = shouldUseWindowsDispatchBriefPointer({
     runsOnNativeWindows: cliTarget.runsOnNativeWindows
   })
-  if (usesBriefPointer && cliTarget.runsInAntigravity !== undefined) {
-    args.db.recordDispatchBriefContext(args.dispatchId, {
-      runsInAntigravity: cliTarget.runsInAntigravity
-    })
-  }
   const turn = usesBriefPointer
     ? {
         purpose: 'dispatch-brief-pointer' as const,
-        body: buildWindowsDispatchBriefPointerForTarget(
-          args.dispatchId,
-          cliTarget,
-          args.devMode,
-          runtime
-        ),
+        body: buildWindowsDispatchBriefPointer(args.dispatchId),
         operationId: args.requestId
       }
     : {

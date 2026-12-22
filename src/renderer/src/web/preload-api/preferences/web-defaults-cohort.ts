@@ -8,6 +8,7 @@ import {
   SESSION_STORAGE_KEY,
   UI_STORAGE_KEY
 } from '../web-storage'
+import { scopedCrmStorageKey } from '../../routes/crm-account-storage'
 
 /** Frozen on first read so later first-run writes cannot make a fresh browser look existing. */
 export const WEB_DEFAULTS_COHORT_STORAGE_KEY = 'orca.web.defaultsCohort.v1'
@@ -32,7 +33,7 @@ const isFrozen = (value: string | null): boolean => value === 'existing' || valu
 
 function freezeCohort(key: string, existing: boolean): boolean {
   try {
-    window.localStorage.setItem(key, existing ? 'existing' : 'new')
+    window.localStorage.setItem(scopedCrmStorageKey(key), existing ? 'existing' : 'new')
     return true
   } catch {
     // Full or denied storage: readWebCohorts keeps the answer for this page and retries on the next read.
@@ -50,16 +51,16 @@ export function resetUnsavedWebCohortsForTests(): void {
 
 function readWebCohorts(rawStoredSettings: string | null): WebCohorts {
   const storage = window.localStorage
-  const frozen = storage.getItem(WEB_DEFAULTS_COHORT_STORAGE_KEY)
-  const frozenRail = storage.getItem(WEB_APP_RAIL_COHORT_STORAGE_KEY)
+  const frozen = storage.getItem(scopedCrmStorageKey(WEB_DEFAULTS_COHORT_STORAGE_KEY))
+  const frozenRail = storage.getItem(scopedCrmStorageKey(WEB_APP_RAIL_COHORT_STORAGE_KEY))
   if (isFrozen(frozen) && isFrozen(frozenRail)) {
     unsavedCohorts = null
     return { existing: frozen === 'existing', railExisting: frozenRail === 'existing' }
   }
   const earlierState = (): boolean =>
     rawStoredSettings !== null ||
-    EARLIER_STATE_STORAGE_KEYS.some((key) => storage.getItem(key) !== null) ||
-    SEARCH_SEED_STORAGE_KEYS.some((key) => storage.getItem(key) === 'legacy')
+    EARLIER_STATE_STORAGE_KEYS.some((key) => storage.getItem(scopedCrmStorageKey(key)) !== null) ||
+    SEARCH_SEED_STORAGE_KEYS.some((key) => storage.getItem(scopedCrmStorageKey(key)) === 'legacy')
   // A v1 marker frozen as new still means an earlier release ran here, possibly without saving settings.
   const derived = unsavedCohorts ?? {
     existing: earlierState(),

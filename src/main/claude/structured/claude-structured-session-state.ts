@@ -94,6 +94,7 @@ export type ClaudeStructuredSessionAdapterDeps = {
 export type ClaudeSession = {
   historyCatchUp?: AbortController
   connection: ClaudeStreamJsonConnection
+  withdrawControlCaller?: () => void
   providerSessionId: string
   /** Latest main-chain message seen on the live stream, mid-turn included. */
   leafUuid: string | null
@@ -237,6 +238,7 @@ export type ClaudeSessionExit = {
 
 export type ClaudeAcquisitionAttempt = {
   connection: ClaudeStreamJsonConnection | null
+  withdrawControlCaller?: () => void
   prompts: ClaudePromptRegistry
   delivery: ClaudeJournalBoundDelivery
   published: boolean
@@ -339,6 +341,7 @@ export async function cancelClaudeAcquisitionAttempt(
   return cancelProcessAcquisition({
     cancel: () => {
       attempt.cancelled = true
+      attempt.withdrawControlCaller?.()
       attempt.delivery.dispose()
     },
     connection: () => attempt.connection,

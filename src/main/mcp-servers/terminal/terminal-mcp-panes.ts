@@ -141,6 +141,12 @@ class TerminalMcpPanes {
 }
 
 export const terminalMcpPanes = new TerminalMcpPanes()
+const liveControlCallers = new Map<string, () => void>()
+
+export function withdrawTerminalControlCaller(ptyId: string): void {
+  liveControlCallers.get(ptyId)?.()
+  liveControlCallers.delete(ptyId)
+}
 
 /** At spawn commit: a fresh launch the host list decided for is recorded; a reattach keeps its own. */
 export function recordTerminalMcpPaneForSpawn(args: {
@@ -148,7 +154,16 @@ export function recordTerminalMcpPaneForSpawn(args: {
   isReattach: boolean
   pane: TerminalMcpPaneLaunch | null | undefined
 }): void {
-  if (args.ptyId && !args.isReattach && args.pane) {
-    terminalMcpPanes.record(args.ptyId, args.pane)
+  if (args.ptyId && !args.isReattach) {
+    withdrawTerminalControlCaller(args.ptyId)
+    if (!args.pane) {
+      return
+    }
+    const { withdrawControlCaller, ...record } = args.pane
+    if (withdrawControlCaller) {
+      liveControlCallers.set(args.ptyId, withdrawControlCaller)
+      delete args.pane.withdrawControlCaller
+    }
+    terminalMcpPanes.record(args.ptyId, record)
   }
 }

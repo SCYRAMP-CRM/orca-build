@@ -1,6 +1,7 @@
 import { advertisedUrlWatcher } from '../../../ports/advertised-url-watcher'
 import { unregisterPty } from '../../../memory/pty-registry'
 import { forgetCodexPaneAccount } from '../../../codex/configuration/homes/codex-pane-account-registry'
+import { withdrawTerminalControlCaller } from '../../../mcp-servers/terminal/terminal-mcp-panes'
 import { openCodeHookService } from '../../../opencode/status-hooks/hook-service'
 import { piTitlebarExtensionService } from '../../../pi/managed-extensions/titlebar-extension-service'
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
@@ -48,6 +49,7 @@ export function clearProviderPtyState(
   )
   if (!opts.preserveAgentSessionOwners) {
     agentSessionOwners.release(id)
+    withdrawTerminalControlCaller(id)
     // Persisted launch-account identity survives reconnectable disconnects, but real teardown must prevent reuse.
     forgetCodexPaneAccount(id)
   }

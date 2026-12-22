@@ -9,7 +9,10 @@ import { noopUnsubscribe } from './web-storage'
 export function createRuntimeNamespaceApi(prefix: string): never {
   return createFallbackProxy([prefix], (path, args) => {
     const name = path.at(-1) ?? ''
-    if (IS_LOCAL_WEB_PREVIEW && name.startsWith('on')) {
+    if (
+      (IS_LOCAL_WEB_PREVIEW && name.startsWith('on')) ||
+      (prefix === 'linear' && name === 'onLinkedIssueUpdated')
+    ) {
       return noopUnsubscribe
     }
     const method = `${prefix}.${name}`

@@ -4,6 +4,8 @@ import { OrchestrationError } from '../../../../orchestration/orchestration-erro
 import { isAgentRpcCaller } from '../../../callers/rpc-caller-identity'
 import { ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY } from '../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { OrchestrationAccessRuleInput } from './orchestration-method-access'
+import { coordinatedRunAccess } from './run-access-rules'
+import { getRemoteDispatch } from '../../../../orchestration/db/remote-owned/remote-dispatch-records'
 import type { RpcContext } from '../../../core'
 
 /** A person, proven by the transport: the desktop app's own IPC, a phone's pairing, or a paired
@@ -32,8 +34,23 @@ export type WorkerApprovalAccess = { answeredBy: 'person' | 'coordinator'; reaso
  *  forwarded call are agents. */
 export function workerApprovalAccess({
   params,
-  ctx
+  ctx,
+  caller
 }: OrchestrationAccessRuleInput<z.infer<typeof ApprovalAnswerParams>>): WorkerApprovalAccess {
+  if (params.requireCoordinator && ctx.orchestrationCaller?.kind !== 'peer') {
+    const db = ctx.runtime.getOrchestrationDb()
+    const run =
+      db.getDispatchContextById(params.dispatch)?.run_id ??
+      getRemoteDispatch(db, params.dispatch)?.run_id
+    if (!run) {
+      throw new OrchestrationError(
+        'dispatch_inactive',
+        'No active worker dispatch belongs to that approval.',
+        { effectsApplied: false }
+      )
+    }
+    coordinatedRunAccess({ params: { run }, ctx, caller })
+  }
   const person = isPersonCaller(ctx)
   const reason = params.reason?.trim() || null
   const coordinatorAllowed =

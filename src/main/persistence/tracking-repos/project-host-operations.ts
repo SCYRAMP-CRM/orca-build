@@ -219,7 +219,11 @@ export class FloorHostPersistenceOperations {
 
   updateProjectHostSetup(args: FloorHostSetupUpdateArgs): FloorHostSetupUpdateResult | null {
     const setup = findFloorHostSetup(this.state.projectHostSetups, args)
-    if (!setup) {
+    if (
+      !setup ||
+      (args.expectedProjectId !== undefined && setup.projectId !== args.expectedProjectId) ||
+      (args.expectedUpdatedAt !== undefined && setup.updatedAt !== args.expectedUpdatedAt)
+    ) {
       return null
     }
     const floor = this.state.projects.find((entry) => entry.id === setup.projectId)
@@ -255,7 +259,11 @@ export class FloorHostPersistenceOperations {
 
   deleteProjectHostSetup(args: FloorHostSetupDeleteArgs): FloorHostSetupDeleteResult | null {
     const setup = findFloorHostSetup(this.state.projectHostSetups, args)
-    if (!setup) {
+    if (
+      !setup ||
+      (args.expectedProjectId !== undefined && setup.projectId !== args.expectedProjectId) ||
+      (args.expectedUpdatedAt !== undefined && setup.updatedAt !== args.expectedUpdatedAt)
+    ) {
       return null
     }
     const floor = this.state.projects.find((entry) => entry.id === setup.projectId)

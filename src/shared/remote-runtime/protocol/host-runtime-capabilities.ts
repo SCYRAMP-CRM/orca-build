@@ -1,3 +1,4 @@
+import { BOT_SETUP_SCOPED_MCP_CAPABILITY } from '../../bots/bot-setup-runtime-capability'
 import {
   MANAGED_RUNTIME_INSTALL_RUNTIME_CAPABILITY,
   MANAGED_RUNTIME_REMOVE_RUNTIME_CAPABILITY
@@ -39,6 +40,7 @@ export const HOST_NOTIFICATION_SETTINGS_RUNTIME_CAPABILITY =
 // The paired host itself: status, environments, control, updates and the servers it manages.
 export const HOST_RUNTIME_CAPABILITIES = [
   'runtime.status.compat.v1',
+  BOT_SETUP_SCOPED_MCP_CAPABILITY,
   'runtime.environments.v1',
   REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY,
   RUNTIME_AUTOMATIC_WORK_RUNTIME_CAPABILITY,

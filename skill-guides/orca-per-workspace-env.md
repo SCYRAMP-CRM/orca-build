@@ -5,22 +5,20 @@ description: >-
   on-demand, disposable runtime (cloud sandbox, VM, SSH host, or local container)
   Orca creates fresh for each workspace. Use to stand up a new recipe end to end,
   fix an `environmentRecipes` entry in `orca.yaml`, scaffold provider lifecycle
-  scripts, or resolve an `orca vm recipe doctor` failure. Use `orca-cli` for
+  scripts, or resolve a recipe validation failure. Use `orca-cli` for
   ordinary worktree and workspace creation with no recipe involved.
 ---
 
 # Per-Workspace Environments
 
-`ORCA` is a placeholder for the executable you resolved in the stub; substitute it before running.
-Inside the lifecycle scripts the placeholder does not apply: `orca serve` written there runs on
-the remote machine's own binary.
+Use the Orca MCP tools registered for recipe checks and provisioning. The server entrypoint described below runs only as part of the lifecycle script on the provisioned host.
 
 ## Autonomy envelope
 
 Without asking again you may read the repo and its `orca.yaml`, detect provider CLIs and their
-login state, scaffold and edit files under `scripts/orca-vm/`, and run `ORCA vm recipe doctor`
-without `--provision`. Get an explicit OK before each paid step: the base snapshot, the auth
-snapshot, and `--provision`. One OK covers the whole `--provision` fix-and-rerun loop. Stop for
+login state, scaffold and edit files under `scripts/orca-vm/`, and run an authorized static recipe validation
+without provisioning. Get explicit approval before each paid step: the base snapshot, the auth
+snapshot, and the provisioning check. One approval covers fixing and rerunning that provisioning check. Stop for
 the interactive agent login, which you cannot drive; the user runs it and tells you when it is
 done. Never create an Orca workspace except for the step-10 test the user asked for. Do not create
 Git commits unless asked. Never choose a plan or region, invent a scope, project, or billing id, or
@@ -76,7 +74,7 @@ snapshot (step 5), and `create` boots from the authenticated snapshot they produ
    a recipe that lives only on a branch never appears as a "Run on" option. The doctor works on
    any branch; the picker needs `orca.yaml` on the primary branch.
 8. **Dry-run the doctor** — free and static.
-9. **[CHECKPOINT] Live self-test** — run the `--provision` loop until it passes.
+9. **[CHECKPOINT] Live self-test** — run the the provisioning check loop until it passes.
 10. **[CHECKPOINT] Optional workspace test** — only if asked: create a workspace via the picker,
     then verify sleep, wake, and delete.
 
@@ -367,29 +365,23 @@ address there and never hand-edit the code. Tunneling and port mapping are the s
 `--recipe-json` the server keeps running, so redirect its stdout to a file and poll until the file
 parses as JSON; if the process dies first, dump its stderr log and fail.
 
-## 9. Doctor and the `--provision` loop
+## 9. Validate and provision
 
-`ORCA vm recipe doctor <recipe-id> --repo-path <repo> --json` validates static wiring only; it boots
-nothing. It checks local-host execution, the repo path, that the recipe id exists, that the create,
+Use an authorized Orca recipe-validation tool with the exact recipe ID and repo path. Its static check boots nothing. It checks local-host execution, the repo path, that the recipe id exists, that the create,
 destroy, suspend, and resume command paths resolve, that suspend and resume are paired, and that
 each script is executable (the POSIX exec bit, skipped on Windows).
 
 **The free gate is clear only with no `fail` and no `warn`.** A `warn` keeps `ok: true`, so `ok`
-alone proves nothing. Resolve each `warn`, or say why you accept it, before spending money on
-`--provision`.
+alone proves nothing. Resolve each `warn`, or say why you accept it, before spending money on the provisioning check.
 
-`--provision` (or its synonym `--connect`) runs the recipe end to end: `create`, validation of the
+The provisioning check runs the recipe end to end: `create`, validation of the
 returned JSON, then `destroy`. Nothing is left running as long as `destroy` works.
 
-Run it as a loop: read the `provisionTranscript` in the failed result, fix the script, re-run, until
+After the user authorizes the provisioning check: read the `provisionTranscript` in the failed result, fix the script, re-run, until
 `ok` is `true`. Do not wait for the user to paste errors. How to read the transcript is in
 `references/failure-modes.md`.
 
-Once a workspace runs on the environment, check the environment itself from a terminal inside it:
-`ORCA vm env doctor --json` reports required CLIs (git plus what the repo manifests imply), agent
-CLIs and their sign-in, Git fetch and a dry-run push, the `orca.yaml` setup script, and free disk.
-Add `--run-setup` to re-run `scripts.setup` and gate on its exit code. Loop on it the same way: fix
-`orca.yaml` or the image, re-run, until no check fails and every `warn` is resolved or explained.
+Once a workspace runs on the environment, use the authorized environment diagnostic for that exact host. It reports required CLIs, agent sign-in, Git fetch and dry-run push, setup and disk. Run scripts.setup only when the diagnostic supports that request and the setup scope is authorized. Fix failures and explain unresolved warnings. If static validation, provisioning, or diagnostic tools are absent, report exactly which check cannot be run.
 
 The self-test sees only what the scripts print, so confirm separately that state holds an
 **authenticated** `snapshotId` and that `destroy` is implemented and tested. With `destroy: none`
@@ -397,17 +389,12 @@ the self-test tears nothing down and you must clean up by hand.
 
 ## Conditional references
 
-This guide covers the interview, the phase order, and the doctor loop on its own. At a gate below,
-run `ORCA skills get orca-per-workspace-env --reference references/<file>.md` and read only that
-document; `--references` lists the names. Read the reference at the gate, not before. If the CLI
-rejects `--reference`, run `ORCA skills get orca-per-workspace-env --full` once instead: it returns
-this guide plus every reference from the same CLI build, so read only the named one. If `--full` is
-rejected too, keep these rules, use the command's `--help`, and do not guess flags.
+Use `get_skill_guide` with `name: "orca-per-workspace-env"` and the listed `reference` when the condition applies.
 
-| Action gate                                                                               | Bundled reference               |
-| ----------------------------------------------------------------------------------------- | ------------------------------- |
-| Writing the base-snapshot, auth, or create script for a snapshot-capable cloud provider   | `references/provider-vercel.md` |
-| The recipe connects over SSH instead of starting `orca serve`, including provisioned root | `references/ssh-host.md`        |
-| The environment is a local Docker container reached over SSH                              | `references/docker-ssh.md`      |
-| The user's desktop is Windows and you are scaffolding local-side scripts                  | `references/windows-scripts.md` |
-| A doctor, provision, clone, login, or snapshot step failed                                | `references/failure-modes.md`   |
+| Action gate                                                                               | Bundled reference |
+| ----------------------------------------------------------------------------------------- | ----------------- |
+| Writing the base-snapshot, auth, or create script for a snapshot-capable cloud provider   | `provider-vercel` |
+| The recipe connects over SSH instead of starting `orca serve`, including provisioned root | `ssh-host`        |
+| The environment is a local Docker container reached over SSH                              | `docker-ssh`      |
+| The user's desktop is Windows and you are scaffolding local-side scripts                  | `windows-scripts` |
+| A doctor, provision, clone, login, or snapshot step failed                                | `failure-modes`   |

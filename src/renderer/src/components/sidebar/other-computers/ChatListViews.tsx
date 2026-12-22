@@ -1,5 +1,16 @@
 import React, { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, Monitor } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import type { HeaderLayout } from '../SidebarHeaderMore'
+import { useTouchKeyDevice } from '@/lib/phone-layout/phone-layout'
+import { onWebViewWindowChange } from '@/lib/phone-layout/web-view-window'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -15,22 +26,133 @@ import { useChatNamesStatus, useThisComputerName } from './chat-names-store'
 import { setChatListView, useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
 
-/** The two-state switch at the top of the web list: Projects (project, then threads, with the device
- *  under each thread) or Devices (device, then project, then thread). The same chats either way. */
-export function ChatListViewSwitch(): React.JSX.Element | null {
+export function useSidebarHeaderLayout(ref: React.RefObject<HTMLElement | null>): HeaderLayout {
+  const touch = useTouchKeyDevice()
+  const [layout, setLayout] = useState<HeaderLayout>('desktop')
+  const restoreFocus = React.useRef(false)
+  React.useLayoutEffect(() => {
+    const sidebar = ref.current
+    if (!sidebar || !isWebClientLocation()) {
+      return
+    }
+    if (restoreFocus.current) {
+      restoreFocus.current = false
+      sidebar
+        .querySelector<HTMLElement>(
+          '[data-chat-list-view-trigger], [data-chat-list-view-option][aria-checked="true"]'
+        )
+        ?.focus({ preventScroll: true })
+    }
+    const measure = () => {
+      // Desktop mode can lay out a phone drawer at over 800 CSS pixels.
+      const width = sidebar.getBoundingClientRect().width
+      const scale = touch ? window.visualViewport?.scale || 1 : 1
+      const available = width * scale
+      const metrics = getComputedStyle(sidebar)
+      const target =
+        Number.parseFloat(metrics.getPropertyValue('--orca-touch-size')) || (touch ? 44 : 28)
+      // The 5.8em selector uses the larger of the 12px caption and the scaled phone size.
+      const unit = Number.parseFloat(metrics.getPropertyValue('--orca-unit')) || 1
+      const caption = Math.ceil(5.8 * 12 * Math.max(1, unit))
+      const next = (touch ? available > 400 : width >= 240)
+        ? 'desktop'
+        : width >= caption + 5 * target
+          ? 'full'
+          : width >= caption + 3 * target
+            ? 'search'
+            : 'more'
+      if (width && layout !== next) {
+        restoreFocus.current =
+          (layout === 'desktop' || next === 'desktop') &&
+          Boolean(
+            document.activeElement?.closest(
+              '[data-chat-list-view-trigger], [data-chat-list-view-switch], [data-chat-list-view-menu]'
+            )
+          )
+        setLayout(next)
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(sidebar)
+    const stop = onWebViewWindowChange(measure)
+    return () => {
+      observer.disconnect()
+      stop()
+    }
+  }, [ref, touch, layout])
+  return layout
+}
+
+function useViewLabels(): Record<ChatListView, string> {
+  const t = useTranslate()
+  return {
+    projects: t('web.chatListView.projects', 'Floors'),
+    devices: t('web.chatListView.devices', 'Devices')
+  }
+}
+
+export function useChatListViewLabel(): string {
+  const labels = useViewLabels()
+  const view = useChatListView()
+  return labels[view]
+}
+
+export function ChatListViewSwitch({
+  compact = false
+}: {
+  compact?: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const view = useChatListView()
+  const labels = useViewLabels()
   if (!isWebClientLocation()) {
     return null
   }
   const options: { value: ChatListView; label: string }[] = [
-    { value: 'projects', label: t('web.chatListView.projects', 'Floors') },
-    { value: 'devices', label: t('web.chatListView.devices', 'Devices') }
+    { value: 'projects', label: labels.projects },
+    { value: 'devices', label: labels.devices }
   ]
+  const label = t('web.chatListView.label', 'Arrange the chat list by')
+  if (compact) {
+    return (
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost-inset"
+            size="sm"
+            data-chat-list-view-trigger=""
+            data-view={view}
+            aria-label={`${label} ${labels[view]}`}
+            className="min-w-0"
+          >
+            <span className="truncate font-semibold">{labels[view]}</span>
+            <ChevronDown aria-hidden className="size-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" collisionPadding={8} data-chat-list-view-menu="">
+          <DropdownMenuRadioGroup value={view} aria-label={label}>
+            {options.map((option) => (
+              <DropdownMenuRadioItem
+                key={option.value}
+                value={option.value}
+                indicator="check"
+                data-chat-list-view-option={option.value}
+                onSelect={() => setChatListView(option.value)}
+              >
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
   return (
     <div
       role="radiogroup"
-      aria-label={t('web.chatListView.label', 'Arrange the chat list by')}
+      aria-label={label}
       data-chat-list-view-switch=""
       data-view={view}
       className="mx-2 mb-1 mt-1 flex shrink-0 gap-0.5 rounded-lg bg-worktree-sidebar-foreground/10 p-0.5"
@@ -82,12 +204,12 @@ function ThisPcHeader(): React.JSX.Element | null {
 /** Above the project list: the switch, then (Devices only) this computer's device header. Projects has no
  *  block of its own: the other computers' threads are in the list. The list below it is the same component in both views, so what is open,
  *  selected or scrolled stays. */
-export function ChatListViewHead(): React.JSX.Element {
+export function ChatListViewHead({ compact = false }: { compact?: boolean }): React.JSX.Element {
   const view = useChatListView()
   const web = isWebClientLocation()
   return (
     <>
-      <ChatListViewSwitch />
+      {compact ? null : <ChatListViewSwitch />}
       {web && view === 'devices' ? <ThisPcHeader /> : null}
     </>
   )

@@ -1,5 +1,5 @@
 import { WithOrderGrip } from '@/components/sidebar/SidebarOrder'
-import React, { useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
@@ -80,6 +80,13 @@ export function BotSidebarEntry({
   const groupKey = getLineageGroupKey(folderWorkspaceKey(home.id))
   const folded = useAppStore((s) => s.collapsedGroups.has(groupKey))
   const toggleCollapsedGroup = useAppStore((s) => s.toggleCollapsedGroup)
+  // A reconnect or a failed status check reads as the host being down. A row already seen live keeps
+  // its lines and fold toggle then, so only a tap folds or unfolds it.
+  const [seenLive, setSeenLive] = useState(false)
+  if (!seenLive && !offline) {
+    setSeenLive(true)
+  }
+  const rowAlone = offline && !seenLive
   const newCardStyle = useAppStore(selectDrawsNewWorktreeCards)
   // Full-page Tasks/Activity views have no open workspace line, as in AttachedWorktreeCards.
   const activeWorktreeId = useAppStore((s) =>
@@ -126,8 +133,8 @@ export function BotSidebarEntry({
   )
   const entryKey = botSidebarEntryKey(bot)
   useEffect(() => {
-    setBotSidebarChildren(entryKey, { workspaces: workspaces.length > 0, available: !offline })
-  }, [entryKey, workspaces.length, offline])
+    setBotSidebarChildren(entryKey, { workspaces: workspaces.length > 0, available: !rowAlone })
+  }, [entryKey, workspaces.length, rowAlone])
   const statuses = useLiveWorkspaceStatuses(workspaceIds)
   const activeLineId = activeLine?.id ?? null
   // Its project lists the line too while Hide bot workspaces is off, so only unfold when the bot is its sole listing.
@@ -155,9 +162,9 @@ export function BotSidebarEntry({
           dragHandle={drag !== undefined && !offline}
           beginRename={beginRename}
           onBeginRenameConsumed={onBeginRenameConsumed}
-          // A down host's bot is its row alone, so it has nothing to fold.
+          // A row that is alone has nothing to fold.
           fold={
-            offline
+            rowAlone
               ? null
               : {
                   folded,
@@ -169,7 +176,7 @@ export function BotSidebarEntry({
         />
       </WithOrderGrip>
       {/* Folded, the bot reads nothing from its host. */}
-      {!botListsUnderRow({ folded, hostDown: offline }) ? null : (
+      {!botListsUnderRow({ folded, hostDown: rowAlone }) ? null : (
         <div
           data-agent-chat-list=""
           className={cn(

@@ -7,11 +7,7 @@ import {
   CODEX_USER_INPUT_METHOD,
   CodexPromptRegistry
 } from './codex-prompt-registry'
-import {
-  codexReadOnlyMcpOff,
-  codexReadOnlyThreadConfig,
-  withCodexReadOnlyMcpOff
-} from './codex-structured-read-only'
+import { codexReadOnlyMcpOff, withCodexReadOnlyMcpOff } from './codex-structured-read-only'
 import { CodexAppServerTimeoutError } from '../../app-server/codex-app-server-request-error'
 import { codexStartFailure } from '../../app-server/codex-startup-outcome'
 import { withProviderRequestTimeout } from '../../../provider-process/provider-request-timeout'
@@ -41,109 +37,15 @@ describe('a read-only Codex session', () => {
   beforeEach(() => Object.defineProperty(process, 'platform', { value: 'linux' }))
   afterEach(() => hostPlatform && Object.defineProperty(process, 'platform', hostPlatform))
 
-  it('approves a read on the allow-list without asking anyone', () => {
-    const { disposition, connection } = answer(CODEX_COMMAND_APPROVAL_METHOD, {
-      command: `/bin/zsh -lc '"\${ORCA_CLI_COMMAND:-orca}" slack read slack:T1:C1'`
-    })
-    expect(disposition).toEqual({ kind: 'responded', method: CODEX_COMMAND_APPROVAL_METHOD })
-    expect(connection.respond).toHaveBeenCalledWith(7, { decision: 'accept' })
-  })
-
-  it("refuses a tidy-up even a look's allowed read", () => {
-    const { connection } = answer(
+  it.each(['look-around', 'reply-only'] as const)('denies shell access in %s', (mode) => {
+    const { disposition, connection } = answer(
       CODEX_COMMAND_APPROVAL_METHOD,
-      { command: `/bin/zsh -lc 'orca slack read slack:T1:C1'` },
-      'reply-only'
+      { command: 'git status' },
+      mode
     )
+    expect(disposition).toEqual({ kind: 'responded', method: CODEX_COMMAND_APPROVAL_METHOD })
     expect(connection.respond).toHaveBeenCalledWith(7, { decision: 'decline' })
   })
-
-  it('declines a disallowed command in look-around mode', () => {
-    const { connection } = answer(CODEX_COMMAND_APPROVAL_METHOD, {
-      command: "/bin/zsh -lc 'gh pr merge 12'"
-    })
-    expect(connection.respond).toHaveBeenCalledWith(7, { decision: 'decline' })
-  })
-
-  it.each([
-    "{touch,/tmp/pwned};/bin/sh -c 'git status'",
-    "/tmp/evil/bash -c 'git status'",
-    "./sh -c 'git status'"
-  ])('declines %s, whose prefix is no shell path', (command) => {
-    expect(
-      answer(CODEX_COMMAND_APPROVAL_METHOD, { command }).connection.respond
-    ).toHaveBeenCalledWith(7, { decision: 'decline' })
-  })
-
-  describe('on Windows, where the command may run in PowerShell', () => {
-    beforeEach(() => Object.defineProperty(process, 'platform', { value: 'win32' }))
-
-    it.each([
-      'git log x,--output=f',
-      'gh pr view 12,--web',
-      'gh pr view @args',
-      `gh pr view 'x" --web "y'`,
-      "gh pr view 'x\\' 'y'",
-      "gh pr view '' 12"
-    ])('declines %s', (command) => {
-      expect(
-        answer(CODEX_COMMAND_APPROVAL_METHOD, { command }).connection.respond
-      ).toHaveBeenCalledWith(7, { decision: 'decline' })
-    })
-
-    it('still accepts a plain read', () => {
-      expect(
-        answer(CODEX_COMMAND_APPROVAL_METHOD, { command: 'gh pr view 12' }).connection.respond
-      ).toHaveBeenCalledWith(7, { decision: 'accept' })
-    })
-
-    // Codex shlex-joins its PowerShell argv: a path with backslashes is double-quoted (#56562).
-    it.each([
-      String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command 'orca bot chats'`,
-      String.raw`"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -Command 'orca bot chats 2>&1'`,
-      String.raw`"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -Command "orca bot suggest --title 'Review it' --why 'It waits' --ask 'Review it'"`
-    ])('accepts an escalated read in Codex PowerShell wrapper %s', (command) => {
-      expect(
-        answer(CODEX_COMMAND_APPROVAL_METHOD, { command }).connection.respond
-      ).toHaveBeenCalledWith(7, { decision: 'accept' })
-    })
-
-    it.each([
-      String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command 'orca bot chats'`,
-      String.raw`"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -Command 'orca bot chats'`,
-      String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command 'gh pr merge 12'`,
-      String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command 'gh pr view @args'`,
-      String.raw`"C:\\repo\\tools\\powershell.exe" -NoProfile -Command 'orca bot chats'`,
-      String.raw`"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -Command 'orca bot chats' -File x.ps1`,
-      String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -EncodedCommand 'b3JjYQ=='`,
-      String.raw`"C:\\WINDOWS\\system32\\cmd.exe" /c 'orca bot chats'`
-    ])('declines %s', (command) => {
-      expect(
-        answer(CODEX_COMMAND_APPROVAL_METHOD, { command }).connection.respond
-      ).toHaveBeenCalledWith(7, { decision: 'decline' })
-    })
-
-    it('disables login shells in thread config so Codex passes -NoProfile on Windows', () => {
-      expect(codexReadOnlyThreadConfig('look-around')).toMatchObject({ allow_login_shell: false })
-    })
-  })
-
-  it('leaves the Codex PowerShell wrapper wrapped off Windows', () => {
-    Object.defineProperty(process, 'platform', { value: 'darwin' })
-    const command = String.raw`"C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -Command 'orca bot chats'`
-    expect(
-      answer(CODEX_COMMAND_APPROVAL_METHOD, { command }).connection.respond
-    ).toHaveBeenCalledWith(7, { decision: 'decline' })
-    expect(codexReadOnlyThreadConfig('look-around')).not.toHaveProperty('allow_login_shell')
-  })
-
-  it('declines an argv array, whose words could hide a flag inside one argument', () => {
-    const { connection } = answer(CODEX_COMMAND_APPROVAL_METHOD, {
-      command: ['git', 'log', 'x --output=/tmp/leak']
-    })
-    expect(connection.respond).toHaveBeenCalledWith(7, { decision: 'decline' })
-  })
-
   it('refuses file changes, MCP asks and questions instead of making prompts', () => {
     expect(answer(CODEX_FILE_CHANGE_APPROVAL_METHOD, {}).connection.respond).toHaveBeenCalledWith(
       7,

@@ -1,13 +1,11 @@
 # Orca Linear
 
-This discovery stub loads the version-matched guide from the Orca executable used for this session.
+Resolve the Linear workspace and the linked issue before mutating it. Use the Linear connector for issue data and the Orca tools for connection discovery.
 
-<!-- shared: resolver -->
+<!-- shared: access -->
 
-## Load the version-matched guide before running Orca commands
+Call `get_skill_guide` with `name: "orca-linear"` for the full workflow. If the guide
+names a reference for the current action, call the same tool with the same name
+and the reference's identifier in `reference`.
 
-```text
-ORCA skills get orca-linear
-```
-
-<!-- shared: no-guessing -->
+<!-- shared: recovery -->

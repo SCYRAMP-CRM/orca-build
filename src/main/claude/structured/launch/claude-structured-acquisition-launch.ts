@@ -37,9 +37,67 @@ import {
   claudeCloseReport,
   closeClaudePublishedSessionForDeps
 } from '../lifecycle/claude-structured-session-close'
+import {
+  openClaudeStreamJsonConnection,
+  type ClaudeStreamJsonConnectionHandlers
+} from '../../claude-stream-json-connection'
+import { claudeChatConnectionOpener } from '../../relay/claude-kept-agent-connection'
+import { claudeControlCallerOptions } from './claude-control-caller'
+import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
 
 export type ClaudeAcquisitionLaunch = ClaudeStructuredLaunch & {
   savedOptions: Omit<ClaudeStructuredSpawnOptions, 'sdkOptions'>
+}
+
+export function openClaudeAcquisitionConnection(input: {
+  launch: ClaudeAcquisitionLaunch
+  sessionId: string
+  attempt: ClaudeAcquisitionAttempt
+  acquisitions: ClaudeAcquisitionRegistry
+  openConnection?: ClaudeStructuredSessionAdapterDeps['openConnection']
+  handlers: ClaudeStreamJsonConnectionHandlers
+}) {
+  const { launch, sessionId, attempt, acquisitions } = input
+  const open = input.openConnection ?? openClaudeStreamJsonConnection
+  const openChat = claudeChatConnectionOpener(
+    sessionId,
+    async (connectionLaunch, handlers) => {
+      acquisitions.assertCurrent(sessionId, attempt)
+      const { options, withdraw } = await claudeControlCallerOptions(
+        connectionLaunch.options,
+        launch.orcaControl,
+        sessionId
+      )
+      try {
+        acquisitions.assertCurrent(sessionId, attempt)
+        if (attempt.cancelled) {
+          throw new Error('Claude acquisition was cancelled before MCP caller publication.')
+        }
+        attempt.withdrawControlCaller = withdraw
+        launch.options = options
+        return await open({ ...connectionLaunch, options }, handlers)
+      } catch (error) {
+        withdraw?.()
+        attempt.withdrawControlCaller = undefined
+        throw error
+      }
+    },
+    launch
+  )
+  return openChat(
+    {
+      pathToClaudeCodeExecutable: launch.pathToClaudeCodeExecutable,
+      prefixArgs: launch.prefixArgs,
+      options: launch.options,
+      cwd: launch.cwd,
+      env: {
+        ...launch.env,
+        ...claudeConfigDirEnvPatch(launch.claudeConfigDir, { env: launch.env })
+      },
+      ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
+    },
+    input.handlers
+  )
 }
 
 export async function resolveClaudeAcquisitionLaunch(args: {

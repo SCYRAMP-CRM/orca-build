@@ -14,6 +14,7 @@ import { MIGRATED_DEVICE_TOKEN_PREFIX } from '../runtime/security/web-runtime-cr
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
 import { IS_LOCAL_WEB_PREVIEW } from '../web-local-preview'
+import { scopedCrmStorageKey } from '../routes/crm-account-storage'
 
 export type StoredWebRuntimeEnvironment = Omit<PublicKnownRuntimeEnvironment, 'endpoints'> & {
   /** Ids minted by re-pairs before re-pairing kept the id; read-only, never extended. */
@@ -59,7 +60,7 @@ export function readStoredWebRuntimeEnvironment(): StoredWebRuntimeEnvironment |
   if (sessionEnvironment) {
     return sessionEnvironment
   }
-  const raw = window.localStorage.getItem(ENVIRONMENT_STORAGE_KEY)
+  const raw = window.localStorage.getItem(scopedCrmStorageKey(ENVIRONMENT_STORAGE_KEY))
   if (!raw) {
     return null
   }
@@ -104,7 +105,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
   if (environment.sessionOnly) {
     sessionEnvironment = environment
     // Why: a new session pairing replaces whatever older pairing (and its code) was stored.
-    window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+    window.localStorage.removeItem(scopedCrmStorageKey(ENVIRONMENT_STORAGE_KEY))
     notifyEnvironmentListeners()
     return
   }
@@ -115,7 +116,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     return
   }
   window.localStorage.setItem(
-    ENVIRONMENT_STORAGE_KEY,
+    scopedCrmStorageKey(ENVIRONMENT_STORAGE_KEY),
     JSON.stringify(keepMigratedPlaceholders(environment, stored))
   )
   notifyEnvironmentListeners()
@@ -146,7 +147,7 @@ function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
 
 export function clearStoredWebRuntimeEnvironment(): void {
   sessionEnvironment = null
-  window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+  window.localStorage.removeItem(scopedCrmStorageKey(ENVIRONMENT_STORAGE_KEY))
   notifyEnvironmentListeners()
 }
 

@@ -43,6 +43,10 @@ import { BotShareMark, useBotShareLine } from './sharing/BotShareMark'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
 import { useBotPanelSharing } from './team-share/use-bot-panel-sharing'
+import { useVoiceSnapshot, isVoiceSessionLive } from '@/components/voice-mode/ui/voice-mode-sources'
+import { getVoiceModeController } from '@/components/voice-mode/session/voice-mode-controller'
+import { leadFleetBot } from '@/components/voice-mode/session/voice-fleet-port'
+import { sameFleetBot } from '../../../../shared/bots/bot-fleet-routing'
 
 type BotRowFold = {
   folded: boolean
@@ -83,6 +87,9 @@ export function BotRow({
   const age = offline ? null : botRowLineAge(line, now, intlLocale)
   const shareLine = useBotShareLine(bot)
   const pendingOpen = useSharedBotPendingOpen()
+  const voice = useVoiceSnapshot()
+  const inCall = isVoiceSessionLive(voice.phase) && sameFleetBot(voice.chat?.bot ?? null, bot)
+  const lead = sameFleetBot(leadFleetBot(), bot)
   const opening = pendingOpen?.hostId === bot.hostId && pendingOpen.botId === bot.id
   // A teammate's agent: its owner's computer runs it, named by the share mark, and only the owner manages it.
   const shared = useSharedBotHostOf(bot.hostId) !== null
@@ -97,10 +104,53 @@ export function BotRow({
   // Opening never unfolds; only the chevron folds. A double-click's second click renames, a held key repeats.
   const open = (event: { detail: number; repeat?: boolean }): void => {
     if (!(event.detail > 1 || event.repeat)) {
+      if (isVoiceSessionLive(voice.phase) && !inCall && !offline && !bot.paused) {
+        void getVoiceModeController()
+          .switchToBot(bot)
+          .then((outcome) => {
+            if (outcome.ok) {
+              void openBotHomeTab(bot)
+                .then((opened) => {
+                  if (opened) {
+                    onOpen()
+                  }
+                })
+                .catch((error: unknown) => toast.error(botErrorMessage(error)))
+            } else {
+              toast.error(outcome.reason)
+            }
+          })
+        return
+      }
       openBotFromSidebar(bot, onOpen, 'home')
     }
   }
   const { sharing, setSharing, sharingOffered } = useBotPanelSharing()
+  const fleetMarks =
+    lead || inCall ? (
+      <span className="flex shrink-0 items-center gap-1 text-3xs text-muted-foreground">
+        {lead ? (
+          <span
+            className="rounded-sm border border-border px-1 leading-4"
+            aria-label={t('bots.fleet.leadBot', 'Lead Bot')}
+          >
+            {t('bots.fleet.lead', 'Lead')}
+          </span>
+        ) : null}
+        {inCall ? (
+          <span
+            className="rounded-sm bg-accent px-1 leading-4 text-foreground"
+            aria-label={t('bots.fleet.voiceCallState', 'Voice call: {{state}}', {
+              state: voice.phase
+            })}
+          >
+            {voice.phase === 'listening'
+              ? t('bots.fleet.listening', 'Listening')
+              : t('bots.fleet.inCall', 'In call')}
+          </span>
+        ) : null}
+      </span>
+    ) : null
   return (
     <>
       <BotSidebarRow
@@ -131,14 +181,19 @@ export function BotRow({
         age={age}
         line={
           // Time by the name, Up next count under it; both end where the fold strip starts.
-          line || description || fold || upNextNew > 0 || hostPill || offline ? (
+          line || description || fold || upNextNew > 0 || hostPill || offline || fleetMarks ? (
             <BotRowLineView
               line={line}
               fallback={description}
               unread={isUnread}
               now={now}
               down={down}
-              leading={hostPill}
+              leading={
+                <>
+                  {fleetMarks}
+                  {hostPill}
+                </>
+              }
               trailing={
                 upNextNew > 0 && !offline ? (
                   <BotUpNextCount

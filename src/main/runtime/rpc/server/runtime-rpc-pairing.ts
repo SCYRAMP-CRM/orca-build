@@ -310,7 +310,7 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
       endpoint,
       deviceId: device.deviceId,
       webClientUrl:
-        this.webClientRoot && scope === 'runtime' ? createWebClientUrl(endpoint, pairingUrl) : null,
+        this.webClient && scope === 'runtime' ? createWebClientUrl(endpoint, pairingUrl) : null,
       offerExpiresAt: device.offerExpiresAt ?? null
     }
   }

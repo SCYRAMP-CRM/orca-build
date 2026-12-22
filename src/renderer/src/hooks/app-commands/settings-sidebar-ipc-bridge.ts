@@ -31,6 +31,21 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       useAppStore.getState().openSettingsPage()
     })
   )
+  const openSetupSettings = async () => {
+    const target = await window.api.ui.consumePendingSetupSettings?.()
+    if (target?.pane === 'plugins' && target.plugin) {
+      openPluginInstallLink(`orca://plugins/${target.plugin.key}?catalog=${target.plugin.catalog}`)
+    } else if (target) {
+      const state = useAppStore.getState()
+      state.openSettingsTarget({ pane: target.pane, repoId: null })
+      state.openSettingsPage()
+    }
+  }
+  unsubs.push(
+    window.api.ui.onOpenSetupSettings?.(() => void openSetupSettings().catch(() => {})) ??
+      (() => {})
+  )
+  void openSetupSettings().catch(() => {})
   registerMobilePairingIpcBridge(unsubs)
 
   const unsubscribeOpenSkillShare = window.api.ui.onOpenSkillShare?.((shareId) => {

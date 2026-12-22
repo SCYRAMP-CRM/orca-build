@@ -30,6 +30,7 @@ import {
   OUTSIDE_AGENT_CHAT,
   requireSetupCaller,
   requireSetupHome,
+  requireAuthenticatedSetupHome,
   setupChatOf,
   tellSetupHome
 } from './bots-setup-home'
@@ -58,19 +59,22 @@ export function googleSetupAnswerLine(card: GoogleSetupCard, values: readonly st
 /** The line the bot reads when its owner starts a setup from Orca. */
 export function googleSetupStartLine(from: string, newApp?: true): string {
   const what = newApp ? 'Setup of a new Google app' : 'Google setup'
-  return `${what} started by your owner (from ${from}). Run \`orca bot google-setup show\` and carry on from there.`
+  return `${what} started by your owner (from ${from}). Call \`get_google_setup\` and continue from the current step.`
 }
 
 /** The run's bot, named by its run's token, and who is asking. A bot reaches only its own; anything a
  *  CLI sends counts as a bot, since an agent can leave its token off. */
 export function whose(
-  params: { botToken?: string; callerSessionId?: string; botId?: string },
+  params: { botToken?: string; callerSessionId?: string; botId?: string; requireCallerHome?: true },
   context: RpcContext
 ): { botId: string; actor: GoogleSetupActor } {
   const { runtime } = context
   runtime.bots.assertEnabled()
   if (params.callerSessionId && runtime.lookAround.botOfLook(params.callerSessionId)) {
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
+  }
+  if (params.requireCallerHome) {
+    return { botId: requireAuthenticatedSetupHome(context, 'google', params), actor: 'bot' }
   }
   const caller = botOfToken(runtime, params.botToken, context.pairedDeviceId)
   if (caller.kind === 'ended') {
@@ -229,6 +233,19 @@ export const GOOGLE_SETUP_METHODS = [
     params: GoogleSetupWrite,
     handler: async (params, context) => {
       const { botId, actor } = whose(params, context)
+      const verifyRevision = () => {
+        if (
+          params.requireCallerHome &&
+          params.change.action !== 'start' &&
+          (params.expectedRevision === undefined ||
+            googleSetupRuns().get(botId)?.revision !== params.expectedRevision)
+        ) {
+          throw new InvalidArgumentError(
+            'Google setup changed. Read the current run before trying again.'
+          )
+        }
+      }
+      verifyRevision()
       if (actor === 'bot' && params.change.action === 'start' && !params.change.newApp) {
         const routed = await routeBotStart(context, botId, params.callerSessionId)
         if (routed) {
@@ -253,7 +270,12 @@ export const GOOGLE_SETUP_METHODS = [
         requireUnchangedRun(botId, checked)
       }
       requireSetupPageInAgentWorkspace(context.runtime, botId, params.change)
-      const { prev, run } = applied(botId, actor, await startedIn(context, botId, params))
+      const change = await startedIn(context, botId, params)
+      if (params.requireCallerHome) {
+        whose(params, context)
+        verifyRevision()
+      }
+      const { prev, run } = applied(botId, actor, change)
       writeGoogleSetupCards(chatOf(context.runtime, botId), prev, run)
       return withBlocker(context, botId, run)
     }

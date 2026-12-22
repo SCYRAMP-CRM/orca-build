@@ -4,6 +4,7 @@
 // every session. A bot's token also names the bot to the runtime.
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import type { BotToolServer } from '../../shared/bot-tools'
+import { isLookAroundControlServer } from './orca-control-server'
 import {
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV
@@ -47,6 +48,12 @@ export class SessionMcpTools {
     null,
     true
   )
+  static forLookAround(server: BotToolServer, botId: string): SessionMcpTools {
+    if (!isLookAroundControlServer(server)) {
+      throw new Error('Look around needs its restricted MCP server.')
+    }
+    return new SessionMcpTools([server], {}, {}, false, new Set(), null, botId)
+  }
   // A private member makes the type nominal: a plain object with the same fields isn't one.
   declare private readonly nominal: true
 

@@ -4,6 +4,15 @@ import { LOCAL_COMMAND_FLAGS } from '../arguments/args'
 
 export const MCP_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['mcp', 'control'],
+    summary: 'Serve Orca workspace and agent tools over standard input and output',
+    usage: 'orca mcp control',
+    allowedFlags: [],
+    notes: [
+      'Start this as an MCP command server on the Orca host. It runs until the client disconnects.'
+    ]
+  },
+  {
     path: ['mcp', 'list'],
     summary: 'List the MCP servers configured in Orca on the selected host',
     usage: 'orca mcp list [--json]',

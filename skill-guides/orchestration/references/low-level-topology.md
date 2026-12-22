@@ -1,13 +1,9 @@
 # Low-level topology
 
-```text
-ORCA terminal create --worktree active --title <task_name> --command "<agent_command>" --json
-ORCA terminal wait --terminal <handle> --for tui-idle --timeout-ms 60000 --json
-ORCA orchestration dispatch --task <task_id> --to <handle> --inject
-```
-
-To give a Task to a terminal or chat Orca did not start:
-
-```text
-ORCA orchestration worker-start --task <task_id> --terminal <handle> --json
-```
+Custom agent process arguments or terminal layouts need an authorized Orca
+terminal creation and readiness tool, followed by a supervised attach
+operation. Create the terminal in the exact workspace, wait with a bounded
+timeout until its agent is ready, then use `dispatch_task` from an authorized user coordinator session with its Task, Run and exact terminal handle. For supervised adoption of a pre-existing agent, require a tool that supports that mode. If the
+terminal or chat already exists, attach the exact Task and existing handle.
+Do not launch a second agent in its place or send a raw terminal prompt to
+simulate an attached Dispatch. Report any missing attach or readiness tool.

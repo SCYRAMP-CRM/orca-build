@@ -69,7 +69,12 @@ export type WorkerListResult = {
     agentTerminalHandle: string | null
     terminalState: string | null
     coordinatedFrom?: string | null
-    resource?: { worktreeId?: string | null; autoReleaseAt?: string | null } | null
+    resource?: {
+      worktreeId?: string | null
+      autoReleaseAt?: string | null
+      ownershipState?: string
+      retainedReason?: string | null
+    } | null
     projection?: WorkerProjection
     /** Only on a worker a paired server runs, listed from this Orca's record of it. */
     server?: RemoteWorkerServer

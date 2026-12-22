@@ -86,6 +86,11 @@ export class BotToolRelay {
     return owner === grants.MCP_HOST_LIST_RELAY_OWNER ? null : owner
   }
 
+  /** Reuse an already published bot grant without changing its tool reach. */
+  terminalCaller(botId: string): { token: string; live: AbortSignal } | null {
+    return botId === grants.MCP_HOST_LIST_RELAY_OWNER ? null : this.kept.terminalCaller(botId)
+  }
+
   /** A deleted bot's token stops working and its calls are cut at once; daemons then drop its kept grants. */
   async revoke(botId: string): Promise<void> {
     const dropped = this.kept.revoke(botId)

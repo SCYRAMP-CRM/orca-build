@@ -7,6 +7,7 @@ import type { AgentActivityOrchestrationResult } from '../../../../shared/rpc-co
 import { createAgentOrchestrationChangeNotice } from './agent-orchestration-change-notice'
 import { AgentOrchestrationSnapshotRevision } from './agent-orchestration-snapshot-revision'
 import { retireStrandedWorkerMailMonitor } from '../../orchestration/workers/reports/unread-worker-mail-bounce'
+import { noteTerminalWorkerControlDispatch } from '../../../mcp-servers/terminal/terminal-worker-control-authority'
 
 // Keyed by runtime, not a field: the database can open while the runtime is still constructing.
 const runtimesWatchingAutoReleaseSetting = new WeakSet<object>()
@@ -50,6 +51,7 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
         }
         return
       }
+      noteTerminalWorkerControlDispatch(db, dispatchId)
       this.workerTurnStopReportDeps.usageLimitStall?.retire(dispatchId)
       retireStrandedWorkerMailMonitor(this, () => this._orchestrationDb, dispatchId)
       this.botDispatchChanged(dispatchId, change)

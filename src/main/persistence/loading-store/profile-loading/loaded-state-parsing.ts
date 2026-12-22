@@ -117,6 +117,10 @@ export class LoadedStateParsingOperations {
         if (parsed === undefined) {
           throw new Error('Profile state startup snapshot is missing')
         }
+        // Why: a profile migrated to Floor names must still load; every reader below speaks the legacy names.
+        if (profileUsesFloorShape(parsed)) {
+          parsed = toLegacyProfileShape(parsed) as LoadedProfileState
+        }
         rawSavedProfile = parsed
         parsed = this.cohorts.migrateCohortSeeds(parsed, true)
         // Freeze audience before defaults or migrations alter the saved Chat UI state.

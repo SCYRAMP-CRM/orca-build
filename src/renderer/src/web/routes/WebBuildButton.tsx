@@ -4,12 +4,14 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
+import { ReleaseToProdButton } from './ReleaseToProdButton'
 
 const buildStatusSchema = z.object({
   current: z.string().nullable(),
   latest: z.string().nullable(),
   phase: z.enum(['idle', 'staging', 'restarting', 'failed']),
-  message: z.string().optional()
+  message: z.string().optional(),
+  source: z.literal('laptop').optional()
 })
 type BuildStatus = z.infer<typeof buildStatusSchema>
 
@@ -36,19 +38,11 @@ async function requestBuildStatus(
 }
 
 export function WebBuildButton(): React.JSX.Element {
-  const t = useTranslate()
   // The Dev connector serves the same navigation, but only Build hosts the updater.
   if (window.location.port === '16789' && window.location.hostname.endsWith('.ts.net')) {
     const build = new URL('/', window.location.origin)
     build.port = '16787'
-    return (
-      <Button asChild variant="web-nav" size="web-nav">
-        <a href={build.href} target="_blank" rel="noopener noreferrer">
-          <Package aria-hidden className="size-5" />
-          {t('auto.buildUpdate.build', 'Build')}
-        </a>
-      </Button>
-    )
+    return <ReleaseToProdButton buildHref={build.href} />
   }
   return <BuildUpdateMenu />
 }
@@ -59,6 +53,7 @@ function BuildUpdateMenu(): React.JSX.Element {
   const [working, setWorking] = useState(true)
   const [requestFailed, setRequestFailed] = useState(false)
   const request = useRef<AbortController | null>(null)
+  const laptop = status?.source === 'laptop'
   const installing = status?.phase === 'staging' || status?.phase === 'restarting'
   const available =
     !requestFailed && status?.latest && status.latest !== status.current ? status.latest : null
@@ -72,7 +67,9 @@ function BuildUpdateMenu(): React.JSX.Element {
     const next = await requestBuildStatus(action, controller.signal, commit).catch(() => null)
     if (!controller.signal.aborted) {
       setRequestFailed(!next)
-      setStatus(next)
+      if (next) {
+        setStatus(next)
+      }
       setWorking(false)
     }
   }, [])
@@ -144,7 +141,7 @@ function BuildUpdateMenu(): React.JSX.Element {
           ) : (
             <Package aria-hidden className="size-5" />
           )}
-          {t('auto.buildUpdate.build', 'Build')}
+          {laptop ? t('auto.buildUpdate.update', 'Update') : t('auto.buildUpdate.build', 'Build')}
         </Button>
       </PopoverTrigger>
       <PopoverContent side="top" align="end" sideOffset={10} collisionPadding={12} className="w-72">
@@ -165,10 +162,15 @@ function BuildUpdateMenu(): React.JSX.Element {
             )}
             {available && !installing ? (
               <p className="text-xs text-muted-foreground">
-                {t(
-                  'auto.buildUpdate.restart',
-                  'Installing restarts the shared Orca server and may interrupt active agent sessions.'
-                )}
+                {laptop
+                  ? t(
+                      'auto.buildUpdate.localRestart',
+                      'Updating restarts Orca on this computer and may interrupt active sessions.'
+                    )
+                  : t(
+                      'auto.buildUpdate.restart',
+                      'Installing restarts the shared Orca server and may interrupt active agent sessions.'
+                    )}
               </p>
             ) : null}
           </div>
@@ -190,7 +192,9 @@ function BuildUpdateMenu(): React.JSX.Element {
                   disabled={working}
                   onClick={() => void run('apply', available)}
                 >
-                  {t('auto.buildUpdate.install', 'Install update')}
+                  {laptop
+                    ? t('auto.buildUpdate.update', 'Update')
+                    : t('auto.buildUpdate.install', 'Install update')}
                 </Button>
               ) : null}
             </div>

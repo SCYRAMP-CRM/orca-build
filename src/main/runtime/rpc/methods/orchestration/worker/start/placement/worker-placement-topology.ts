@@ -21,6 +21,7 @@ import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
 import { createStructuredWorkerSession } from '../../../structured-workers/orchestration-structured-worker-session'
 import { dispatchReportMailbox } from '../../../../../../orchestration/workers/reports/dispatch-report-mailbox'
+import type { TerminalWorkerControlAuthority } from '../../../../../../../mcp-servers/terminal/terminal-worker-control-authority'
 
 export type WorkerEffect = {
   kind: 'worktree' | 'terminal' | 'setup' | 'dispatch_input'
@@ -89,6 +90,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
   onStartupPromptCarry?: (carried: boolean) => void
   taskId: string
   effects: WorkerEffect[]
+  workerControlMcp?: TerminalWorkerControlAuthority
   /** Whom the worker's tab is for (`workerTabPerson`): a teammate's joins their own workspace. */
   person: NewChatTabPerson
 }): Promise<RuntimeTerminalCreate> {
@@ -105,6 +107,7 @@ export async function createExistingWorktreeWorkerTerminal(args: {
     ...(list !== 'host' ? { holder: list } : {}),
     // Resolve ids through agent config; cursor alone opens the desktop app, its CLI is cursor-agent.
     startupAgent: args.agent,
+    workerControlMcp: args.workerControlMcp,
     launchSource: 'orchestration',
     suppressStartupUpdatePrompt: true,
     ...(args.startupPrompt ? { startupPrompt: args.startupPrompt } : {}),
@@ -274,6 +277,7 @@ export function createWorkerTerminalBinder(args: {
       }
     | undefined
   external: boolean
+  beforeBind?: () => void
   sleptProcessIncarnation: string | null | undefined
   retained: { assertStarting: (dispatchId: string) => void } | undefined
 }): () => void {
@@ -283,6 +287,7 @@ export function createWorkerTerminalBinder(args: {
     if (bound) {
       return
     }
+    args.beforeBind?.()
     if (args.retained) {
       args.retained.assertStarting(dispatchId)
     } else {

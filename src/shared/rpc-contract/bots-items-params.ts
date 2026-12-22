@@ -130,6 +130,7 @@ export const BotItemsList = lazyZodSchema(() =>
   z.object({
     callerSessionId: OptionalString,
     botId: OptionalString,
+    botToken: OptionalString,
     statuses: z.array(z.enum(BOT_ITEM_STATUSES)).optional(),
     all: OptionalBoolean,
     chat: OptionalString,
@@ -147,6 +148,7 @@ export const BotItemsShow = lazyZodSchema(() =>
   z.object({
     callerSessionId: OptionalString,
     botId: OptionalString,
+    botToken: OptionalString,
     item: Item,
     after: OptionalString,
     limit: OptionalPositiveInt

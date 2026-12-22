@@ -88,11 +88,6 @@ describe('orchestration.brief RPC and CLI command', () => {
       setupState: 'not_applicable',
       terminalOwnership: 'created'
     })
-    vi.spyOn(runtime, 'getTerminalOrchestrationCliTarget').mockReturnValue({
-      cliCommand: 'orca',
-      runsOnNativeWindows: true,
-      runsInAntigravity: false
-    })
     vi.spyOn(runtime, 'getTerminalPaneKey').mockImplementation((handle) => {
       if (handle === 'term_worker') {
         return 'tab_w:leaf_w'
@@ -108,7 +103,7 @@ describe('orchestration.brief RPC and CLI command', () => {
     return { db, runtime, run, task, dispatch }
   }
 
-  it('prints the exact same text the old path pasted and stamps brief_fetched_at for the assigned worker', async () => {
+  it('returns the dispatched task with native reporting guidance and stamps brief_fetched_at for its worker', async () => {
     const { db, runtime, task, dispatch } = setupFixture()
     const extraSpec = 'Earlier worker left partial notes in NOTES.md.'
     const baseDrift = {
@@ -128,10 +123,6 @@ describe('orchestration.brief RPC and CLI command', () => {
         taskSpec: `${task.spec}\n\n${extraSpec}`,
         coordinatorHandle: 'term_coord',
         workerHandle: 'term_worker',
-        devMode: false,
-        cliCommand: 'orca',
-        runsOnNativeWindows: true,
-        runsInAntigravity: false,
         baseDrift,
         unreadMail: false
       }) + gateContext
@@ -150,8 +141,11 @@ describe('orchestration.brief RPC and CLI command', () => {
     expect(result.dispatchId).toBe(dispatch.id)
     expect(result.taskId).toBe(task.id)
     expect(result.preamble).toBe(expectedPreamble)
-    expect(result.preamble).toMatch(/unthreaded status[^.]*does not wake it/u)
-    expect(result.preamble).toContain('Use task-update --note for progress')
+    expect(result.preamble).toContain('native Orca MCP tools')
+    expect(result.preamble).not.toMatch(/orca(?:-dev|-ide)? orchestration |BypassSandbox/)
+    expect(result.preamble).toContain(
+      'Record progress as a task note. It does not wake the coordinator.'
+    )
     expect(result.fetchedAt).toEqual(expect.any(String))
     expect(db.getDispatchContextById(dispatch.id)?.brief_fetched_at).toBe(result.fetchedAt)
 
@@ -354,37 +348,5 @@ describe('orchestration.brief RPC and CLI command', () => {
       }
     )
     expect(assigneeRead.fetchedAt).toEqual(expect.any(String))
-  })
-
-  it('preserves Antigravity sandbox guidance on existing Windows terminals when cached PTY agent fields are empty', async () => {
-    const { db, runtime, run } = setupFixture()
-    const existingTask = db.createTask({
-      runId: run.id,
-      spec: 'Existing Antigravity terminal task'
-    })
-    const existingDispatch = db.createDispatchContext({
-      taskId: existingTask.id,
-      assigneeHandle: 'term_existing_agy',
-      assigneePaneKey: 'tab_a:leaf_a',
-      creator: { kind: 'terminal', handle: 'term_coord', paneKey: COORDINATOR_PANE_KEY },
-      maxDepth: 4
-    })
-    db.recordDispatchBriefContext(existingDispatch.id, { runsInAntigravity: true })
-    vi.spyOn(runtime, 'getTerminalOrchestrationCliTarget').mockReturnValue({
-      cliCommand: 'orca',
-      runsOnNativeWindows: true
-    })
-
-    const result = await callBrief(
-      { dispatch: existingDispatch.id },
-      {
-        runtime,
-        orchestrationCompatibilityEvidence: {
-          terminalHandle: 'term_existing_agy',
-          paneKey: 'tab_a:leaf_a'
-        }
-      }
-    )
-    expect(result.preamble).toContain('BypassSandbox: true')
   })
 })

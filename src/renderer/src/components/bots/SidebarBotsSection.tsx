@@ -30,6 +30,7 @@ import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotSidebarNewMenu } from './BotSidebarNewMenu'
 import { BotSidebarHeaderTools } from './BotSidebarHeaderTools'
+import { FleetCallButton } from './FleetCallButton'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { useBotHomeWorkers, useBotSidebarArrangement } from './use-bot-sidebar-arrangement'
 
@@ -48,6 +49,7 @@ import { useBotCollapseAll } from './use-bot-collapse-all'
 import { useBotSidebarSearch } from './use-bot-sidebar-search'
 import { BotsCollapseAllButton } from './BotsCollapseAllButton'
 import { useBotsSidebarReveal } from './bots-sidebar-reveal'
+import { HeaderLayoutContext } from '@/components/sidebar/SidebarHeaderMore'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
 import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
@@ -63,6 +65,7 @@ export function SidebarBotsSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const touchOrder = useTouchOrderEnabled()
+  const compactHeader = React.useContext(HeaderLayoutContext) !== 'desktop'
   const hasRequests = useSharedBotRequests().length > 0
   const bots = useBots()
   const savedCollapsed = useAppStore((s) => s.collapsedGroups.has(BOTS_GROUP_KEY))
@@ -156,7 +159,7 @@ export function SidebarBotsSection({
   // (another writer) still leaves the results showing until the search ends.
   const collapsed = savedCollapsed && !searchOpen
   // The + menu unmounts with the folded header's controls; a fold it didn't see must not reopen it on unfold.
-  if (collapsed && newMenuOpen) {
+  if (!compactHeader && collapsed && newMenuOpen) {
     setNewMenuOpen(false)
   }
   const collapseAll = useBotCollapseAll(entries, savedEntries)
@@ -266,7 +269,7 @@ export function SidebarBotsSection({
           ) : null
         }
         actions={
-          collapsed ? null : (
+          collapsed && !compactHeader ? null : (
             <>
               {hasEntries ? (
                 <BotSidebarHeaderTools
@@ -288,6 +291,7 @@ export function SidebarBotsSection({
           )
         }
       />
+      {hasEntries && !collapsed && !searchOpen ? <FleetCallButton /> : null}
       <BotSidebarSearchHost
         open={searchOpen}
         regionRef={search.regionRef}

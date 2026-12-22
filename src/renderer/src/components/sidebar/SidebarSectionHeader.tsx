@@ -1,6 +1,7 @@
 import React from 'react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useCombinedRefs } from '@dnd-kit/utilities'
+import { HeaderToolsContext, HeaderLayoutContext, useHeaderOverflow } from './SidebarHeaderMore'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { animateSidebarSectionFold, SidebarSectionFoldChevron } from './sidebar-section-fold'
@@ -18,6 +19,8 @@ export type SidebarSectionFold = {
 
 type SidebarSectionHeaderProps = {
   title: string
+  /** An interactive title needs a separate leading fold button. */
+  titleControl?: React.ReactNode
   /** Names the section for tests and tours, e.g. `projects`. */
   sectionId: string
   /** The section's controls on the right; null leaves the row to the title and its summary. */
@@ -35,6 +38,7 @@ type SidebarSectionHeaderProps = {
 /** A top-level sidebar section's header row: its title on the left, its controls on the right. */
 export function SidebarSectionHeader({
   title,
+  titleControl,
   sectionId,
   actions,
   fold,
@@ -52,11 +56,16 @@ export function SidebarSectionHeader({
     disabled: !reorderable
   })
   const headerRef = useCombinedRefs(setNodeRef, setDropRef)
+  const layout = React.useContext(HeaderLayoutContext)
+  const overflow = useHeaderOverflow()
+  const foldPreview = layout !== 'desktop' && sectionId === 'bots' && fold?.collapsed
   const showChevron = fold !== undefined && !fold.disabled
   return (
     <div
       ref={headerRef}
-      data-sidebar-section-header={fold ? sectionId : undefined}
+      data-compact-header={layout === 'desktop' ? undefined : layout}
+      data-sidebar-title-control={titleControl ? '' : undefined}
+      data-sidebar-section-header={fold || titleControl ? sectionId : undefined}
       className={cn(
         'group/sidebar-header mt-2 flex h-8 min-w-0 shrink-0 items-center justify-between gap-1.5 px-2',
         isDragging && 'pointer-events-none opacity-0',
@@ -81,7 +90,12 @@ export function SidebarSectionHeader({
                 ref={setActivatorNodeRef}
                 {...listeners}
                 type="button"
-                className="peer absolute inset-0 rounded-md enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                className={cn(
+                  'peer rounded-md enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                  titleControl
+                    ? 'flex items-center justify-center hover:bg-accent focus-visible:ring-inset'
+                    : 'absolute inset-0'
+                )}
                 aria-label={fold.label}
                 aria-expanded={!fold.collapsed}
                 disabled={fold.disabled}
@@ -93,28 +107,48 @@ export function SidebarSectionHeader({
                     event.currentTarget.blur()
                   }
                 }}
-              />
+              >
+                {titleControl && showChevron ? (
+                  <SidebarSectionFoldChevron collapsed={fold.collapsed} />
+                ) : null}
+              </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="start" sideOffset={6}>
               {fold.tooltip ?? fold.label}
             </TooltipContent>
           </Tooltip>
         ) : null}
-        <span
-          // Truncate localized titles because fixed-width actions cannot shrink inside the short header row.
-          className={cn(
-            'min-w-0 truncate select-none pr-0.5 pl-2 text-xs font-semibold text-muted-foreground/80',
-            fold && 'pointer-events-none'
-          )}
-          data-sidebar-section-title={sectionId}
-        >
-          {title}
-        </span>
-        {showChevron ? <SidebarSectionFoldChevron collapsed={fold.collapsed} /> : null}
-        {titleAccessory}
-        {summary}
+        {titleControl ?? (
+          <>
+            <span
+              // Truncate localized titles because fixed-width actions cannot shrink inside the short header row.
+              className={cn(
+                'min-w-0 truncate select-none pr-0.5 pl-2 text-xs font-semibold text-muted-foreground/80',
+                fold && 'pointer-events-none'
+              )}
+              data-sidebar-section-title={sectionId}
+            >
+              {title}
+            </span>
+            {showChevron ? <SidebarSectionFoldChevron collapsed={fold.collapsed} /> : null}
+          </>
+        )}
+        {overflow ? null : titleAccessory}
+        {foldPreview ? null : summary}
       </div>
-      {actions == null ? null : <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {actions == null ? null : (
+        <div data-section-actions="" className="flex shrink-0 items-center gap-1">
+          <HeaderToolsContext
+            value={{
+              title,
+              accessory: overflow ? titleAccessory : null,
+              preview: foldPreview ? summary : null
+            }}
+          >
+            {actions}
+          </HeaderToolsContext>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { selectTargetRequest } from '../runtime/connection/target-request-selection'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { WORKTREE_CREATE_REPLAY_ONLY_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import type { RuntimeWorktreeCreateResult } from '../../shared/worktree/catalog/runtime-worktree-contracts'
@@ -58,6 +59,7 @@ export async function createWorktreeIdempotently(args: {
   flags: ReadonlyMap<string, string | boolean>
   rawArgs?: readonly string[]
   retryRequestId?: string
+  targetGuard?: { runtimeId?: string; capability?: string }
 }): Promise<RuntimeRpcSuccess<RuntimeWorktreeCreateResult>> {
   const clientMutationId = args.retryRequestId ?? randomUUID()
   const payload = {
@@ -66,11 +68,15 @@ export async function createWorktreeIdempotently(args: {
     ...(args.retryRequestId ? { clientMutationReplayOnly: true as const } : {})
   }
   let dispatched = args.retryRequestId === undefined
+  const targetSelection = args.targetGuard
+    ? selectTargetRequest(payload, args.targetGuard)
+    : undefined
   const callOptions = args.retryRequestId
     ? {
         // Gate replay-only support on the same socket/WebSocket so a restarted or older host never runs a fresh create.
         requestSelection: {
           paramsForStatus: (raw: unknown) => {
+            targetSelection?.paramsForStatus(raw)
             const capabilities = readStatusCapabilities(raw)
             if (capabilities === null) {
               throw new RuntimeClientError(
@@ -102,7 +108,9 @@ export async function createWorktreeIdempotently(args: {
           }
         }
       }
-    : undefined
+    : targetSelection
+      ? { requestSelection: targetSelection }
+      : undefined
   return withSetupDecisionRecovery(
     callNamingParentEnvironment<RuntimeWorktreeCreateResult>(
       args.client,

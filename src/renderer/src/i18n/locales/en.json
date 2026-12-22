@@ -923,6 +923,19 @@
     "refreshingDetails": "Refreshing check details…"
   },
   "settings": {
+    "drive": {
+      "checking": "Checking connection…",
+      "connect": "Connect Google Drive",
+      "connectFailed": "Google Drive connection was not completed.",
+      "connected": "Connected for this CRM session",
+      "description": "Manage your Google Drive connection.",
+      "disconnected": "Not connected",
+      "google": "Google Drive",
+      "link": "Drive settings",
+      "title": "Drive",
+      "unavailable": "Connection status unavailable",
+      "unconfigured": "Google Drive is not configured on this Dev server."
+    },
     "chat": {
       "permissionsAgentsLink": "Settings → Provider engines",
       "permissionsTitle": "Permissions for new chats",
@@ -3025,7 +3038,37 @@
       "online": "Online",
       "title": "Devices",
       "description": "Online Tailscale devices visible to this Orca host.",
-      "searchDescription": "Online Tailscale devices"
+      "searchDescription": "Online Tailscale devices",
+      "skipPairing": {
+        "title": "Skip pairing on Tailscale",
+        "viewOnly": "Only the Orca host owner can change this setting.",
+        "on": "On for approved shares",
+        "off": "Off · Manual pairing required",
+        "description": "Host-owner policy for CRM users on the private Dev address. Manual pairing stays available.",
+        "loading": "Checking device access policy…",
+        "unavailable": "Device access policy is unavailable.",
+        "toggle": "Skip pairing on Tailscale",
+        "ready": "Only approved CRM and Tailscale accounts can use configured grants.",
+        "manual": "The isolated Dev server is unavailable. Manual pairing is required.",
+        "identityMethod": "Device identity method",
+        "tailscaleAccount": "Tailscale account from private Serve ingress",
+        "grantStore": "Grant store",
+        "saveError": "The host refused that policy change.",
+        "grantControls": "Grant store controls",
+        "grantHint": "Match a CRM account and tenant to one Tailscale login and one accepted share. Access works across PCs signed in to that account.",
+        "revoked": "Revoked",
+        "expires": "Expires {{date}}",
+        "revoke": "Revoke",
+        "noGrants": "No grants configured.",
+        "subject": "CRM subject ID",
+        "tenant": "CRM tenant ID",
+        "login": "Tailscale login",
+        "workspace": "Accepted bot share",
+        "choose": "Choose a shared agent",
+        "operation": "Operation",
+        "duration": "Duration in days",
+        "addGrant": "Add grant"
+      }
     }
   },
   "menu": {
@@ -5185,7 +5228,7 @@
         "00022ec0ba": "Project",
         "0c11ca0b6d": "New Jira issue",
         "d0ca4aa1d0": "Labels",
-        "1742eafc14": "No Project",
+        "1742eafc14": "No Floor",
         "69591944e7": "Low",
         "7fd59c18d8": "Medium",
         "345b169f1f": "High",
@@ -8596,6 +8639,13 @@
         },
         "RemoteFileBrowser": {
           "2300612806": "Type to filter or enter a path…",
+          "newFolder": "New folder",
+          "folderName": "Folder name",
+          "newFolderHint": "Create a folder here and open it as a floor.",
+          "createAndOpen": "Create and open",
+          "invalidName": "Enter a valid folder name without a path.",
+          "nameTaken": "That name is already in use here.",
+          "parentChanged": "The location changed. Choose the parent folder again.",
           "9e060f5815": "Select folder",
           "f8b1deb1a4": "Cancel",
           "51001182e3": "Empty directory",
@@ -22220,6 +22270,19 @@
         "retry": "Try again"
       }
     },
+    "releaseToProd": {
+      "checking": "Checking…",
+      "compiling": "Compiling the release…",
+      "confirm": "Confirm: publish {{revision}}",
+      "openBuild": "Open Build",
+      "publishing": "Publishing…",
+      "ready": "Dev revision {{revision}} is ready to release.",
+      "scanning": "Checking the release for private files…",
+      "title": "Release to Prod",
+      "unavailable": "Release to Prod is not available.",
+      "uncommitted": "{{count}} uncommitted files in Dev are not included.",
+      "upToDate": "Everything committed in Dev is released."
+    },
     "buildUpdate": {
       "build": "Build",
       "check": "Check for updates",
@@ -22228,10 +22291,12 @@
       "install": "Install update",
       "installing": "Updating Build…",
       "legacy": "Original Build installation",
+      "localRestart": "Updating restarts Orca on this computer and may interrupt active sessions.",
       "requestFailed": "Could not reach the update service. Try again.",
       "restart": "Installing restarts the shared Orca server and may interrupt active agent sessions.",
       "title": "Orca Build",
       "available": "Update available",
+      "update": "Update",
       "upToDate": "Build is up to date."
     }
   },
@@ -22888,7 +22953,12 @@
         "mentionChecking": "Checking the agent's chat…",
         "clearingHold": "Clearing this chat…",
         "sendingPreviousMessage": "Sending your previous message…",
-        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish"
+        "sendTemporarilyBlocked": "Can't send right now — wait for the current action to finish",
+        "voiceModeAfterDictation": "Finish dictation to use voice mode",
+        "endVoiceMode": "End call",
+        "moveCall": "Move call",
+        "moveVoiceMode": "Move call to this chat",
+        "startVoiceMode": "Call"
       },
       "tool": {
         "exitCode": "exit {{value0}}",
@@ -26212,6 +26282,239 @@
     "mobile": {
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
+      }
+    },
+    "voiceMode": {
+      "layer": {
+        "orcaComputer": "the Orca computer",
+        "checking": "Checking…",
+        "ready": "Ready",
+        "badgeApi": "API",
+        "badgeSubscription": "Subscription",
+        "title": "Voice layer",
+        "choose": "Choose a layer to start. Nothing is sent until you do.",
+        "apiAnthropic": {
+          "name": "Anthropic API key",
+          "destination": "Anthropic, billed to your API key"
+        },
+        "subscriptionClaude": {
+          "name": "Claude subscription",
+          "destination": "Anthropic, through the Claude login on {{host}}"
+        },
+        "subscriptionCodex": {
+          "name": "Codex subscription",
+          "destination": "OpenAI, through the Codex login on {{host}}"
+        },
+        "needsKey": "Needs an API key (below)",
+        "notSetUp": "Not set up on {{host}}"
+      },
+      "apiKey": {
+        "label": "Anthropic API key",
+        "saved": "Saved",
+        "replacePlaceholder": "Paste a new key to replace it",
+        "placeholder": "sk-ant-…",
+        "save": "Save key",
+        "remove": "Remove",
+        "rejected": "That doesn't look like an Anthropic API key. Nothing was saved.",
+        "storageNote": "Saved unencrypted in this browser, for this address only, not on the Orca computer. Sent only to api.anthropic.com, together with a summary of the chat, each time you speak. Anyone who can use this browser profile can read it. Use a separate key with a spending limit, and remove it on shared devices."
+      },
+      "speed": {
+        "firstWord": "first word {{time}}",
+        "firstRun": "first run {{time}}",
+        "firstSentence": "First sentence after {{time}}",
+        "failed": "Couldn't measure: {{reason}}",
+        "faster": "Faster",
+        "measuring": "Measuring…",
+        "compare": "Compare speed",
+        "progress": "Measuring {{name}} ({{index}} of {{total}})",
+        "whileLive": "Available when voice mode is off",
+        "nothingReady": "Accept a ready layer to compare"
+      },
+      "notice": {
+        "layerSummary": "Each time you speak, a summary of this chat goes to {{destination}}.",
+        "subscriptionChat": "Opens a temporary chat named \"Orca voice layer\" in this workspace while voice mode is on, and uses that plan's limits.",
+        "layerTitle": "Before you use {{name}}",
+        "crossProviderTitle": "Another provider",
+        "crossProvider": "This chat runs {{agent}}, but {{name}} sends its summary to {{provider}}. Accept to use {{name}} for chats of other providers too.",
+        "accept": "Accept",
+        "cloudTitle": "Speech runs in a cloud",
+        "cloudListen": "Your voice is sent to your browser's speech service (Google in Chrome, Microsoft in Edge) to be turned into text.",
+        "cloudSpeak": "What the assistant says about this chat is sent to that service to be spoken."
+      },
+      "error": {
+        "insecureContext": "Voice mode needs a secure page: open Orca over https or on this computer.",
+        "micDenied": "Microphone access is blocked. Allow it in this site's browser settings.",
+        "micMissing": "No microphone found. Connect one and try again.",
+        "micBusy": "The microphone is busy. Finish dictation or close what is using it.",
+        "sttUnavailable": "This browser can't turn speech into text. Pick another engine or browser.",
+        "sttFailed": "Speech recognition hit a problem.",
+        "ttsUnavailable": "This browser can't speak replies. Pick another voice engine.",
+        "ttsFailed": "Couldn't play the reply, so it shows as text.",
+        "layerNotConfigured": "Choose and set up a voice layer first.",
+        "layerNoticeRequired": "Accept the voice layer's notice first.",
+        "crossProviderNoticeRequired": "This chat's agent is from another provider. Accept that first.",
+        "cloudSpeechNoticeRequired": "Accept the cloud speech notice first.",
+        "layerAuth": "The voice layer couldn't sign in. Check the key or the login.",
+        "layerRateLimited": "The voice layer is busy. Try again in a moment.",
+        "layerFailed": "The voice layer didn't answer.",
+        "activeElsewhere": "Voice mode is running in another tab",
+        "chatUnavailable": "This chat isn't available for voice mode.",
+        "chatNotStarted": "Send this chat a first message, then try again.",
+        "unknown": "Voice mode hit a problem.",
+        "localSttNotInstalled": "Local transcription isn't installed on this PC's Orca. Choose Browser speech recognition.",
+        "localSttModelMissing": "The local Whisper model isn't downloaded on this PC yet. Choose Browser speech recognition for now.",
+        "localSttVoiceOff": "Voice input is off in Orca settings on this PC. Turn it on, or choose Browser speech recognition.",
+        "localSttUnreachable": "Couldn't reach local transcription on this PC. Try again, or choose Browser speech recognition.",
+        "localSttNotLocal": "This PC didn't confirm its local model, so no audio was sent. Choose Browser speech recognition."
+      },
+      "hint": {
+        "allowMicrophone": "Allow the browser's microphone prompt",
+        "gettingReady": "Getting ready…",
+        "notHeard": "Didn't catch that",
+        "requestSent": "Done. Sent",
+        "pausedForDictation": "Paused while you dictate",
+        "reconnecting": "Reconnecting to Orca…",
+        "endingSoon": "Ending soon. Speak to keep going."
+      },
+      "end": {
+        "user": "Voice mode ended",
+        "moved": "Voice mode moved to another chat",
+        "idle": "Voice mode ended after a quiet while",
+        "maxDuration": "Voice mode ended after an hour",
+        "pageHidden": "Voice mode ended when the page was hidden"
+      },
+      "phase": {
+        "muted": "Muted",
+        "off": "Voice mode off",
+        "starting": "Starting",
+        "listening": "Listening",
+        "hearing": "Hearing you",
+        "thinking": "Thinking",
+        "speaking": "Speaking",
+        "error": "Voice mode stopped"
+      },
+      "agent": {
+        "working": "Agent is working",
+        "needsApproval": "Agent needs your approval",
+        "needsAnswer": "Agent asked a question"
+      },
+      "seconds": "{{seconds}} s",
+      "speech": {
+        "cloud": "Cloud",
+        "onDevice": "On this device",
+        "engine": {
+          "webSpeech": "Browser speech recognition",
+          "scripted": "Test input",
+          "speechSynthesis": "Browser voices",
+          "neural": "Natural voice",
+          "silent": "Captions only",
+          "localHost": "Local transcription (this PC)"
+        },
+        "lang": {
+          "enIN": "English (India)",
+          "enUS": "English (US)",
+          "enGB": "English (UK)",
+          "hiIN": "Hindi",
+          "browser": "Browser default"
+        },
+        "sample": "This is how replies will sound.",
+        "listen": "Listening",
+        "listenDone": "Hey Ryan and Done",
+        "listenDoneNote": "Say “Hey Ryan”, speak, then say “Done” as its own sentence to send. “Hey Ryan” also stops a reply. Anyone near the mic can do this.",
+        "sayListen": "Say “Hey Ryan” to start",
+        "sayDone": "Say “Done” to send",
+        "discardRequest": "Discard voice request",
+        "none": "None available",
+        "speak": "Speaking",
+        "voice": "Voice",
+        "bestVoice": "Best voice on this device",
+        "googleUkFallback": "Google UK English Male is unavailable here. Using {{voice}}.",
+        "rate": "Speed",
+        "rateValue": "{{rate}}×",
+        "englishFallback": "No voice speaks this language here, so replies will be spoken in English.",
+        "test": "Test voice",
+        "testFailed": "Couldn't play the test voice.",
+        "headphones": "I am wearing headphones",
+        "headphonesNote": "Talking over the assistant then interrupts it.",
+        "language": "Language",
+        "sectionTitle": "Listening and speaking",
+        "preparingPack": "Setting up speech recognition…",
+        "setupPack": "Use on-device recognition ({{lang}})",
+        "packFailed": "Could not set up the language pack. Try again or choose a different language.",
+        "packHelp": "Your browser may download a language pack. The voice layer still receives your transcript and chat summary.",
+        "localReady": "Speech recognition runs on this device ({{lang}}).",
+        "localNotReady": "Not ready on this PC",
+        "onThisPc": "On this PC"
+      },
+      "pill": {
+        "inChat": "Voice mode in {{title}}",
+        "inOtherChat": "Voice mode in another chat",
+        "escToInterrupt": "Press Esc to interrupt",
+        "testInput": "Test input",
+        "end": "End voice mode",
+        "interrupt": "Interrupt",
+        "unmute": "Turn microphone on",
+        "mute": "Turn microphone off",
+        "settings": "Voice mode settings",
+        "dismiss": "Dismiss",
+        "move": "Drag voice panel",
+        "resetPosition": "Reset panel position",
+        "hearing": "Hearing you"
+      },
+      "settings": {
+        "title": "Voice mode settings",
+        "start": "Start voice mode"
+      },
+      "owner": {
+        "required": "Enroll your voice in this browser before starting.",
+        "unavailable": "Voice verification is unavailable. Check the model download, desktop browser and microphone noise suppression.",
+        "language": "Choose English to use voice verification.",
+        "failed": "Could not confirm one clear voice. Try again in a quiet place and speak for the full recording.",
+        "storage": "Could not update the voice profile. Check browser storage permissions.",
+        "loading": "Loading local speech models…",
+        "checking": "Checking voice on this device…",
+        "skipped": "Skipped unclear or unmatched speech",
+        "enrolled": "Voice profile saved in this browser",
+        "setup": "Enroll your voice",
+        "tips": "Speak alone for 2–8 seconds, then pause. Uncertain speech is skipped. Use the button to interrupt and approve requests on screen.",
+        "privacy": "Download about 156 MB and speak alone for 8 seconds. Only a voice profile stays in this browser. No enrollment audio is saved or uploaded.",
+        "prompt": "Read aloud when recording starts. “This is my voice. I am working on a new floor today and would like to hear the latest updates.”",
+        "limit": "The voice layer receives accepted transcripts. This experimental filter may miss your voice or accept quiet background voices and recordings. Do not rely on it for authentication.",
+        "recording": "Recording… {{seconds}} s left",
+        "preparing": "Get ready to speak…",
+        "cancel": "Cancel",
+        "enroll": "Load models and record my voice",
+        "delete": "Delete voice profile",
+        "name": "My voice filter (English)",
+        "pill": "My voice filter"
+      },
+      "localStt": {
+        "liveChoice": "{{name}} · Live",
+        "afterChoice": "{{name}} · After I finish",
+        "afterSpeechNote": "Transcription starts after about 0.7 seconds of quiet. You see only the final text.",
+        "notReady": "Local transcription (this PC) needs set-up first.",
+        "enableVoice": "Turn on voice input on this PC",
+        "setupFailed": "Couldn't change it on this PC.",
+        "state": {
+          "ready": "downloaded",
+          "downloading": "downloading",
+          "notDownloaded": "not downloaded"
+        },
+        "untested": "Not tested yet for this file.",
+        "results": "Tested on this PC: {{exact}}/{{clips}} commands exact · word error rate {{wer}} ({{edits}}/{{words}} words, 10 clips) · typically {{time}} per command on the CPU",
+        "resultsDetail": "Commands {{cEdits}}/{{cWords}} words wrong ({{cTime}}, {{cLo}}–{{cHi}}) · read speech {{rEdits}}/{{rWords}} ({{rTime}})",
+        "resultsSample": "Small sample, one speaker: 8 desktop commands and 2 read clips (CC-BY-4.0), 8 CPU threads, warm.",
+        "downloaded": "Downloaded on this PC.",
+        "downloadingModel": "Downloading to this PC… {{percent}}%",
+        "checkAgain": "Check again",
+        "downloadFailed": "The download couldn't start on this PC.",
+        "downloadUnfinished": "The download didn't finish on this PC. Try again.",
+        "disclosure": "{{label}} is a {{size}} download ({{bytes}} bytes) to this PC. Nothing downloads until you press Download.",
+        "downloadModel": "Download {{label}} ({{size}})",
+        "model": "Model",
+        "modelMissing": "This model isn't available in this PC's Orca. Choose another model or Browser speech recognition.",
+        "resultsLive": "Tested on this PC (live, stream setting R={{r}}): {{exact}}/{{clips}} commands exact · word error rate {{wer}} ({{edits}}/{{words}} words, 10 clips)",
+        "resultsLiveDetail": "First words about {{first}} after speech starts (before it ended on {{before}}/{{clips}} commands) · final text about {{final}} after it ends"
       }
     }
   },
@@ -29841,6 +30144,32 @@
     "terminalUnverifiable": "Orca couldn't check whether the WSL distro {{distro}} is running, so it didn't start this terminal. Start the distro, then try again."
   },
   "bots": {
+    "fleet": {
+      "callLead": "Call {{name}}",
+      "finishDictation": "Finish dictation to call",
+      "unavailable": "Lead Bot unavailable",
+      "leadBot": "Lead Bot",
+      "lead": "Lead",
+      "voiceCallState": "Voice call: {{state}}",
+      "listening": "Listening",
+      "inCall": "In call",
+      "history": {
+        "open": "Voice call history",
+        "title": "Voice calls",
+        "description": "Reopen a call with its last available bot. Your microphone starts only when you choose Resume.",
+        "search": "Search voice calls",
+        "noMatches": "No matching calls",
+        "chat": "Chat",
+        "reopenFailed": "This call cannot be reopened right now.",
+        "resume": "Resume",
+        "delete": "Delete",
+        "confirmDelete": "Delete this call history?",
+        "cancel": "Cancel",
+        "switchedTo": "Switched to {{name}}",
+        "you": "You",
+        "voice": "Voice"
+      }
+    },
     "connectorBrowser": {
       "openIn": "Open in…",
       "regularBrowser": "Regular browser on this computer",
@@ -30293,7 +30622,12 @@
       "botHeader": "Agent",
       "moveToProject": "Move to Floor",
       "moreAgents": "{{count}} more agents",
-      "heading": "Workspaces · {{total}}"
+      "heading": "Workspaces · {{total}}",
+      "removedFromBot": "Workspace returned to its floor. Chat history is preserved.",
+      "removeMovedSince": "Workspace moved since this menu opened. Open it again to check its parent.",
+      "removeFailed": "Could not remove workspace from bot.",
+      "removeFromBot": "Remove from bot",
+      "removeFromBotHint": "Return to floor; keep chat history"
     },
     "connectorSetup": {
       "pill": {
@@ -34223,19 +34557,1249 @@
     }
   },
   "web": {
-    "ports": {
-      "keyboard": "App keyboard",
-      "field": "Type into the focused field",
-      "type": "Type in app",
-      "title": "Ports",
-      "refresh": "Refresh",
-      "checking": "Checking access and web previews...",
-      "empty": "No eligible web previews are running on this computer.",
-      "return": "Return to Orca"
+    "devShare": {
+      "title": "Shared workspaces",
+      "unavailable": "Workspace unavailable. Check your access and try again.",
+      "retry": "Try again",
+      "loading": "Opening workspace…",
+      "empty": "No chats are shared with this account.",
+      "chats": "Chats",
+      "untitled": "Untitled chat",
+      "connecting": "Connecting to chat…",
+      "replying": "Replying…",
+      "ready": "Connected",
+      "messages": "Messages",
+      "you": "You",
+      "failed": "Send was not confirmed. Check the chat before retrying.",
+      "message": "Message",
+      "send": "Send",
+      "readOnly": "Read only",
+      "connected": "Connected through Tailscale",
+      "unverified": "Tailscale account unavailable",
+      "back": "Back to Orca",
+      "settings": "Settings · Devices",
+      "account": "Account and sign out"
+    },
+    "crm": {
+      "account": {
+        "signedInAs": "Signed in as {{name}}"
+      },
+      "files": {
+        "download": "Download",
+        "empty": "This folder is empty.",
+        "loading": "Loading CRM files…",
+        "noProjects": "No accessible CRM projects.",
+        "noVersions": "No versions were recorded.",
+        "path": "File path",
+        "project": "CRM project",
+        "title": "Files",
+        "versionNumber": "Version {{number}}",
+        "versionTitle": "Versions of {{name}}",
+        "versions": "Versions"
+      },
+      "guard": {
+        "checking": "Checking CRM sign-in…"
+      }
     },
     "directEntry": {
       "busy": "This Orca server is busy. Trying again in {{seconds}} s…",
       "connecting": "Connecting to this Orca server…"
+    },
+    "features": {
+      "allGroups": "All categories",
+      "clearFilters": "Clear filters",
+      "connectorDescription": "Connect this service to a bot.",
+      "samCrm": {
+        "contacts": "Contacts and clients",
+        "contactsDescription": "Manage contacts, clients, leads, deals, companies and vendors.",
+        "projects": "Projects and tasks",
+        "projectsDescription": "Track projects, tasks, subtasks, milestones, shares and attachments.",
+        "goals": "Goals and reports",
+        "goalsDescription": "Plan goals and review team, weekly and monthly reports.",
+        "services": "Products and services",
+        "servicesDescription": "Manage services, service teams, scope of work and business models.",
+        "finance": "Finance and banking",
+        "financeDescription": "Review transactions, bank statements, ledgers, expenses and recurring payments.",
+        "invoices": "Invoices",
+        "invoicesDescription": "Create invoices and export them to PDF.",
+        "sops": "Procedures and SOP runs",
+        "sopsDescription": "Browse, maintain and track standard operating procedures.",
+        "knowledge": "Knowledge and documents",
+        "knowledgeDescription": "Open the knowledge bank, wiki pages, drawings and Source of Truth.",
+        "members": "Organization and access",
+        "membersDescription": "Review members, departments, branches, hierarchy and project access.",
+        "discussions": "Discussions and notes",
+        "discussionsDescription": "Read and contribute to CRM discussions, questions and notes.",
+        "mcp": "MCP run library",
+        "mcpDescription": "Browse definitions, execution reports, usage and tutorials.",
+        "attendance": "Attendance",
+        "attendanceDescription": "Review attendance, check in and request attendance corrections."
+      },
+      "crmFiles": "CRM Files",
+      "crmDevices": "User-wise devices",
+      "crmDevicesDescription": "See the devices each person has added to the CRM, and rename or remove them.",
+      "crmFilesDescription": "Browse allowed CRM projects and folders, inspect versions, and download files.",
+      "entries": {
+        "activity": {
+          "description": "Follow agent attention, unread sessions, and activity from the workspace list.",
+          "location": "Orca · Activity",
+          "title": "Activity inbox"
+        },
+        "automation-schedule": {
+          "description": "Run supported agent jobs on a schedule and inspect the results of past runs.",
+          "location": "Orca · Automations",
+          "title": "Scheduled automations",
+          "keyword1": "recurring",
+          "keyword2": "cron",
+          "keyword3": "run history"
+        },
+        "automation-webhook": {
+          "description": "Configure a bot webhook to wake a run from a supported external event.",
+          "location": "Bot Home · Webhooks",
+          "title": "Webhook triggers",
+          "keyword1": "event trigger",
+          "keyword2": "HTTP"
+        },
+        "bot-control": {
+          "description": "Hand work to bots and follow their updates. Hosts and integrations determine which tools each bot can use.",
+          "location": "Bot Home",
+          "title": "Bot runs and collaboration"
+        },
+        "bot-home": {
+          "description": "Create and manage bots, organize the fleet, and open a bot’s chat, work, and settings.",
+          "location": "Orca · Bots",
+          "title": "Bot Home and fleet"
+        },
+        "bot-items": {
+          "description": "Open the work items a bot is tracking, review their status, and continue a conversation on an item.",
+          "location": "Bot Home · Items",
+          "title": "Bot Items",
+          "keyword1": "tasks",
+          "keyword2": "triage",
+          "keyword3": "queue",
+          "keyword4": "work items"
+        },
+        "bot-memory": {
+          "description": "Give a bot reusable instructions and skills. Review the memory it carries between runs.",
+          "location": "Bot Home · Settings",
+          "title": "Bot memory and skills"
+        },
+        "bot-sharing": {
+          "description": "Grant access to selected bot chats and choose who can send messages through the Dev CRM access policy.",
+          "location": "Orca Dev · CRM access",
+          "title": "Scoped bot chat sharing"
+        },
+        "bot-workspace": {
+          "description": "Attach work to a bot, open its workspaces, and remove a workspace from the bot when no longer needed.",
+          "location": "Bot Home · Workspaces",
+          "title": "Bot workspaces",
+          "keyword1": "hand to bot",
+          "keyword2": "remove from bot"
+        },
+        "browser-use": {
+          "description": "Open pages in supported browser tabs and share selected elements or screenshots with an agent.",
+          "location": "Orca · Workspace browser",
+          "title": "Browser tabs and agent browser use",
+          "keyword1": "browser annotations",
+          "keyword2": "design mode"
+        },
+        "chat-composer": {
+          "description": "Add files, images and context from the workspace, paste longer text, and queue messages when the host supports it.",
+          "location": "Orca · Chat composer",
+          "title": "Chat composer and context",
+          "keyword1": "attachment",
+          "keyword2": "prompt",
+          "keyword3": "paste",
+          "keyword4": "queue"
+        },
+        "chat-history": {
+          "description": "Reopen supported sessions from workspace history and continue a conversation after reconnecting.",
+          "location": "Orca · Workspace chat",
+          "title": "Resume chat sessions"
+        },
+        "chat-permissions": {
+          "description": "Review permission requests and control which supported tools a chat can use.",
+          "location": "Orca · Chat",
+          "title": "Agent tool approvals"
+        },
+        "chat-rail": {
+          "description": "Jump between messages and expand the conversation rail to inspect message context.",
+          "location": "Orca · Chat",
+          "title": "Message rail",
+          "keyword1": "Alt+P",
+          "keyword2": "timeline",
+          "keyword3": "message navigation"
+        },
+        "crm-access": {
+          "description": "Sign in through CRM and open the workspace or bot chats allowed by the Orca Dev access policy.",
+          "location": "Orca Dev · CRM",
+          "title": "CRM browser access",
+          "keyword1": "session",
+          "keyword2": "direct entry",
+          "keyword3": "sign in"
+        },
+        "google-hosted": {
+          "description": "Orca-hosted sign-in for bot Google tools is listed as coming soon in the connection picker.",
+          "location": "Bot Home · Connect Google",
+          "title": "Orca-hosted Google connection"
+        },
+        "native-chat": {
+          "description": "Start a structured chat in a workspace, choose a supported model and review responses, tool calls and approvals.",
+          "location": "Orca · Workspace tabs",
+          "title": "Claude and Codex chat",
+          "keyword1": "Claude Code",
+          "keyword2": "Codex",
+          "keyword3": "native chat",
+          "keyword4": "agent session"
+        },
+        "orchestration-runs": {
+          "description": "Dispatch and follow workers, record task progress, and collect results in one orchestration run.",
+          "location": "Orca · Agent orchestration",
+          "title": "Multi-agent runs",
+          "keyword1": "coordination",
+          "keyword2": "worker",
+          "keyword3": "dispatch"
+        },
+        "projects": {
+          "description": "Add an existing folder or repository, create a folder from the Add Floor browser, and open isolated Git worktrees.",
+          "location": "Orca · Workspace list",
+          "title": "Floors, folders and Git worktrees",
+          "keyword1": "clone",
+          "keyword2": "new folder",
+          "keyword3": "floor setup"
+        },
+        "source-control": {
+          "description": "Inspect, stage, diff and commit changes from a Git worktree. Open linked reviews and follow checks.",
+          "location": "Orca · Source control",
+          "title": "Git changes and commits"
+        },
+        "spaces": {
+          "description": "Open shared Spaces where a connected account or host supports them.",
+          "location": "Orca · Space",
+          "title": "Spaces"
+        },
+        "voice-call": {
+          "description": "Talk to a chat or bot and hear replies. Microphone access and speech settings are required.",
+          "location": "Orca Dev · Chat composer",
+          "title": "Live voice calls",
+          "keyword1": "speech",
+          "keyword2": "microphone",
+          "keyword3": "call",
+          "keyword4": "read aloud"
+        },
+        "voice-confirm": {
+          "description": "Review an action as it is read back, then approve or cancel it in voice mode.",
+          "location": "Orca Dev · Voice call",
+          "title": "Spoken approval and cancellation"
+        },
+        "voice-context": {
+          "description": "Give the selected target context from the current chat so it can follow the request.",
+          "location": "Orca Dev · Voice call",
+          "title": "Voice chat context"
+        },
+        "voice-engines": {
+          "description": "Choose browser speech or supported on-host recognition with Whisper or Nemotron. Local models need to be ready first.",
+          "location": "Orca Dev · Voice call settings",
+          "title": "Speech recognition & playback",
+          "keyword1": "STT",
+          "keyword2": "TTS",
+          "keyword3": "transcription",
+          "keyword4": "model",
+          "keyword5": "local"
+        },
+        "voice-fleet": {
+          "description": "Start a voice call from the bot fleet and transfer the conversation to another available bot.",
+          "location": "Orca Dev · Bot fleet",
+          "title": "Fleet calls and transfers"
+        },
+        "voice-history": {
+          "description": "Reopen recent calls from the bot fleet.",
+          "location": "Orca Dev · Bot fleet",
+          "title": "Voice call history"
+        },
+        "voice-push": {
+          "description": "Use Listen and Done or Hey Ryan and Done to start and finish a request. You can interrupt playback to speak again.",
+          "location": "Orca Dev · Voice call settings",
+          "title": "Voice cues and hands-free turns",
+          "keyword1": "barge-in",
+          "keyword2": "wake word",
+          "keyword3": "dun dun done"
+        },
+        "voice-speaker": {
+          "description": "Enroll your voice before using the optional local speaker filter.",
+          "location": "Orca Dev · Voice call settings",
+          "title": "Speaker verification",
+          "keyword1": "speaker enrollment",
+          "keyword2": "owner filter"
+        },
+        "workbench-files": {
+          "description": "Browse, search and edit workspace files, including hidden files and Markdown.",
+          "location": "Orca · Workspace files",
+          "title": "File explorer and quick open",
+          "keyword1": "Monaco",
+          "keyword2": "file tree",
+          "keyword3": "search"
+        },
+        "workspace-board": {
+          "description": "See workspace and agent status in a board on profiles where the feature is enabled.",
+          "location": "Orca · Workspace list",
+          "title": "Workspace board"
+        },
+        "workspace-cleanup": {
+          "description": "Review the workspaces that match cleanup rules before running cleanup.",
+          "location": "Settings · Workspace cleanup",
+          "title": "Workspace cleanup rules"
+        },
+        "workspace-layout": {
+          "description": "Group terminal, chat, browser, editor and diff tabs. Split views to work side by side.",
+          "location": "Orca · Workspace tabs",
+          "title": "Workspace tabs and pane splits"
+        },
+        "workspace-ports": {
+          "description": "Inspect listening services and open forwarded ports when the host supports forwarding.",
+          "location": "Orca · Workspace ports",
+          "title": "Workspace ports",
+          "keyword1": "forward",
+          "keyword2": "preview service"
+        }
+      },
+      "groupLabel": "Category",
+      "groups": {
+        "automations": "Automations",
+        "bots": "Bots & items",
+        "chat": "Agent chat",
+        "commands": "Commands",
+        "crm": "CRM & Drive",
+        "integrations": "Integrations",
+        "pages": "Pages",
+        "settings": "Settings",
+        "voice": "Voice",
+        "workbench": "Workbench",
+        "workspaces": "Floors & workspaces"
+      },
+      "locations": {
+        "botApps": "Bot Home · Add an app",
+        "botConnectors": "Bot Home · Add a connector",
+        "commandPalette": "Command palette",
+        "composio": "Bot Home · Composio",
+        "desktopNavigation": "Desktop navigation",
+        "desktopSettings": "Desktop Settings",
+        "orcaNavigation": "Orca navigation",
+        "orcaTour": "Orca product tour",
+        "settings": "Settings"
+      },
+      "noResults": "No features match your search and filters.",
+      "open": "Open",
+      "openFeature": "Open {{feature}}",
+      "resultCount": "{{shown}} of {{total}} features",
+      "searchLabel": "Search features",
+      "searchPlaceholder": "Search features…",
+      "statuses": {
+        "available": "Available",
+        "planned": "Planned",
+        "preview": "Preview",
+        "setup": "Setup required"
+      },
+      "all": "All",
+      "executed": "Executed",
+      "toBeExecuted": "To be executed",
+      "companyLogIntro": "Company has its own feature log. The Company Dev and Build releases and their connection are planned.",
+      "shubhamLogIntro": "Search your requests, updates, source files and commits alongside the Orca catalog.",
+      "progressLabel": "Features executed",
+      "executedCount": "{{executed}} of {{total}} executed",
+      "executionStatus": "Execution status",
+      "companyParts": "Company moving parts",
+      "companyPlan": "This is the plan for a separate Company environment. Switching tabs leaves the active connection unchanged.",
+      "compareModes": "Christopher vs Agentic",
+      "modeDifference": "Christopher keeps chats and floors on one PC. Agentic would let you see your other devices and use a chat on its original PC. Content sync would remain optional.",
+      "networkComparison": "Compare Serverless and Headscale",
+      "excluded": "Excluded",
+      "undecided": "Undecided",
+      "compareTeams": "Shubham vs Company",
+      "compareTeamsHint": "Shubham runs on the current Orca Dev. Company is planned. Undecided means the feature has no Company decision yet.",
+      "hideUndecided": "Hide undecided",
+      "shubham": "Shubham",
+      "company": "Company",
+      "youSaid": "You said",
+      "addedLater": "Added later",
+      "askedOn": "Asked {{date}}",
+      "builtOn": "Built {{date}}",
+      "implementation": "Implementation",
+      "sourceFiles": "Source files",
+      "verification": "Verification",
+      "release": "Release",
+      "limits": "Limits",
+      "commits": "Commits",
+      "githubCommit": "GitHub",
+      "localCommit": "Local commit",
+      "unconfirmedCommit": "Unconfirmed private commit",
+      "differences": "Differences",
+      "view": "View",
+      "environment": "Environment"
+    },
+    "movingParts": {
+      "quickConversation150": "Planned for item 150. On desktop and in the Android WebView, Quick above Home will open in the main chat area. The conversation will reuse the history, routing and access checks of the Quick dialog from item 137. Back will restore the previous chat and draft. Reconnecting will recheck access and restore the Quick draft. Opening Quick or reconnecting will not focus the composer or send anything. The dedicated Quick page is in public Windows Build 8a3779e7. Earlier private desktop and simulated Fold checks preserved the draft and delivered once to the original Home using a simulated provider. This PC installed 8a3779e7 at 5:10 PM IST on 21 December. Quick needs a browser set up as the owner in Agents. Two Quick questions were saved at 6:23 PM IST, but the screen used and its layout have not been checked, so this stays Planned.",
+      "persistentQuick137": "Planned Quick conversation. The host keeps questions, answers and request IDs separate for each organization, user and agent. It checks Floor access on each read and sends only the current topic to the selected chat. A retry checks the existing delivery before sending. Windows Build ba64b555 is installed and healthy. Quick history, routing and retries passed isolated tests. Live checks are pending.",
+      "merge139": "Planned merge review. The host checks the protected main Home or same-Floor lead and records the selected chat IDs in SQLite. A queued merge pauses new source messages across devices while approvals and running work finish. The host resumes after restart and checks access and membership again. One transaction links the history, moves responsibilities on quit, records the result and releases the source. A failed review never changes the destination.",
+      "quick126": "Quick appears above Home Chat and linked Floors. It routes questions to an authorized idle chat and returns the answer in Quick. In Build 9d7e4f6d, Check access verifies the current device before opening the composer. It never grants permission or sends a question.",
+      "originals136": "Planned for item 136. The host checks the owner, organization, agent instance and Floor before reading visible messages from the local journal. It quotes relevant excerpts on each turn and checks access again for every source and page. Engram keeps saved decisions. Quick, worker conversations and drafts stay separate. Windows Build ba64b555 is installed and healthy. Shared recall and access to original messages passed isolated tests. Live checks are pending.",
+      "homeActions134": "Build 6d8ecdea uses the same operation to add a Home chat from either menu. It verifies the agent and chat, refreshes the sidebar and opens the new conversation. A retry reuses the original request.",
+      "botTransfer152": "Planned for item 152. The owner will review the exact identities, access and record inventory. Pause writers and callbacks, test a consistent restore and require every enrolled device to confirm its draft routes before and after the move. Verify both Homes and the selected conversation after restart. Preserve chat IDs, attachments, provider history, author and reply routing, tasks and dispatches without copying credentials or granting access. Two paired devices acknowledged the draft handoff in private testing. The destination Home stays separate. Live retry is on hold. Any later template name change requires a separate review. Test reversible removal from the active list independently of transfer. Receive a background reply, reload, reopen the same quotations session beside Architecture Home and switch back. Preserve the original ID, history, separate drafts, attachments and all nine Pascal items. Check OpenCode availability for Architecture and keep the Codex Home of Design Bot separate. No live Home was created. No conversation was closed or moved on this PC. Corrected v2 at 71bc0f7e passed 45 of 46 checks. Six Windows fixtures reported EBUSY during cleanup in the unit test group. The file holder is unconfirmed. The focused rerun at 56ccbd15 passed all 15 tests. One of six suites still reported EBUSY during cleanup of the temporary user profile, so the run exited with code 1. The paired fixture dea1890f reopened the original conversation after a synthetic background reply. Guarded rollback passed. The later private test 33719dea included the missing linked-worker reader. All nine Pascal items survived. Eight worker references matched while visible, in the background and after reopening. All nine matched after synthetic transfer and restore, including the test successor. All three backups reopened independently (e2921). Drafts and six protected links stayed intact. The separate 094e9eb1 witness passed once without reproducing EBUSY. A checkpoint worker exited late and a mail import outlasted teardown. The original lock holder is unknown. Test-only cleanup and stock startup checks remain pending. No live conversation was closed or moved.",
+      "isolatedAws47": "The isolated AWS check still needs test credentials, a separate database and a cost review.",
+      "deviceLabels79": "Use the CRM device name as a fallback. Native labels on paired devices still need verification.",
+      "parkedPwa80": "The PWA remains parked. Use the existing Android Web view.",
+      "mobileRelease88": "Mobile source stays in Dev and APKs stay in local release folders. Publish the actual mobile Web build and verification results with each offer. The phone terminal trial remains parked.",
+      "pcCrm92": "The PC-hosted CRM rollout is on hold for authentication and embedded browser checks. Scoped CRM sign-in remains planned.",
+      "deviceControl93": "Administrators should see devices in their own organization. Only device owners should edit their devices. Refresh on changes without polling.",
+      "resumeAgent96": "Reopen the last authorized agent for this device and account. Fall back to Orca Bot only when access is confirmed.",
+      "prewarm102": "Keep existing Web view prewarming and reconnect behavior. A foreground service is deferred.",
+      "storage113": "Storage controls are still private. Availability depends on installation and verification on this computer. On this PC, route new runs to orca-dev/Testing Environment or orca-build/Testing Environment under Desktop/Transfer One/bholeshubham92. Preserve the path relative to AppData/Local under the matching project’s destination. Leave former test roots unused. Use only shallow directory names and existing records to identify the project. Only Home 2 may rename an owner-released test directory on the same volume. Keep mixed or active trees reserved until the exact child is released and its jobs and references are retargeted. Keep Source Code, unmerged work, evidence, real data, deliverables, live profiles, the runtime and rollback assets separate. Each project’s Final Files/Move Records/Layout and recovery.md documents earlier batches. Per-user setup, clean recreation and cleanup across Windows Build remain Planned.",
+      "windowsRuntimeProfile156": "Planned for item 156. The shared Windows runtime profile would change from dev to main. The project’s main checkout, worktrees, Dev source and URLs stay in place. Resolve each Windows user’s own profile. Fresh installs default to main. Preserve explicit profiles, including christopher. The retry used synthetic Windows profiles only. It checked user isolation, refusal of other users’ paths and database restoration and reversal. It did not switch this PC’s live profile. Verify the supported launcher with separate user roots and a path with spaces. Test upgrades from dev alone, an existing main and an empty main beside populated dev. Stop on two populated stores or any ambiguity. Check that the launcher, both frontends and updater use one store. Verify stored paths, bot homes, settings, startup, restore, interrupted upgrade and rollback. Reopen the same chats, history, attachments, memory, items, bots and workspaces in both versions. Only this PC is authorized for a future switch. Require an independent coordinator outside the profile, an idle process and writer check, a fresh three-minute warning before restart and no interruption of active turns.",
+      "helper153": "The existing signed 0.0.94 helper still needs separate clearance.",
+      "updateContinuity148": "Planned continuity for compatible Windows releases. A separate session host keeps the running provider, worker and terminal. The replacement verifies ownership, resumes after the saved event number and accepts each message or approval once. A missing session, uncertain delivery or incompatible release requires a protected idle window.",
+      "windowsNativeMcp3": "Planned for item 3. Check Windows CLI command and option parity, persistent native MCP calls, manual compatibility and Codex and Claude discovery. A private build on 21 December gives agents MCP routes for every Orca command they should run, measured 3 to 40 ms per call against 250 to 600 ms per command, and builds the server to its own mcp folder. Release is pending and nothing is live. Keep the item 31 cancellations in effect.",
+      "ownerHome155": "Planned for item 155. Add Home comes first. Check the current session, owner, organization, runtime and device on each request. Reuse the same request key on retry. Quick needs an authenticated host with read-only lookup. Missing or revoked access must stay visible. Public Windows Build 8a3779e7 includes Add Home and host identity checks. Private sign-in tests used a simulated CRM account. The actual CRM connector, Windows startup and local owner binding still require their own approval and rehearsal. Verify live Add Home and Quick after installation. Template setup is a separate operation.",
+      "agentPages151": "Planned for item 151. The sidebar will show each agent once. Overview will show the instances you can access. Old Instances links will open Overview, with no separate Instances tab. Template creation will include the first instance and reuse the same request on retry. 1Cal, Content Creation and Lead Bot are linked in place. Architechture and Design Bot remain separate during transfer review. Until registration, Design Bot will appear as pending with its existing Home. Show a loading state during brief access refresh, restore authorized chats automatically, and keep real failures and revoked access visible. The first isolated check passed 26 targeted tests. With links already in place, all 18 paired views passed on isolated 1bc6a009. In e2726 and e2727 the owner approved ongoing protection for Orca Bot only. Index only items 151 through 154. Keep 155, 156 and every later unlisted task private and unindexed. Preserve the original creator, chat, instance and template attribution, including an empty template reference. The original setup stopped when an extra item was present. Both versions kept the unlisted tasks private in isolation with the rule enabled. Public Build 8a3779e7 includes the Agents page and supports the protected setup. All six links were verified only with synthetic data. Publishing the update did not change the three existing links on this PC. Live template setup is separate from updater recovery. After a verified installation, check the profile, backup, existing IDs and scoped dry run. Register the existing Design Bot only if its registry entry is missing. Verify six in-place links and unchanged permissions. Index only Orca Bot items 151 through 154. Keep 155, 156 and every later unlisted task private and unindexed. Item 112 proposes Memory/Raw and Memory/Consolidated for each instance on its user’s Windows PC. Templates would hold Memory/Consolidated only. Record only authorized conversations and observable events, excluding private reasoning. Proposed timing is immediate local recording, local consolidation every 30 minutes and a template refresh daily at 03:00 IST or on manual request. Process only changes, deduplicate, catch up after offline periods and retain versions for recovery. Trusted owner instances could contribute within existing access and sharing limits without per-memory prompts or a separate privacy filter. Unfiltered summaries can contain personal data. A disclosed one-time opt-in for other users remains undecided. All memory features and schedules remain Planned. No collection or transfer is authorized.",
+      "ownerTemplates141": "Planned for item 141. The owner selects existing Agent Instances by ID. Each gets a private version 1 template with its provider engine and fresh instructions. The original keeps its chats, Floors, settings and permissions. The host checks access before counting or showing rows and keeps unused built-in suggestions out of search and lists. Windows Build ba64b555 is installed and healthy. On this PC, 1Cal, Content Creation and Lead Bot now link to private templates. Their original IDs, settings, chats, access and Floor links stayed the same. The full roster is still pending.",
+      "firstHome138": "Planned. The host checks access and opens the owner's registered Home. It creates a Home only when it confirms none exists. It reserves one ID so simultaneous taps and retries open the same chat. If Home is unavailable, you can retry without creating a replacement. After 1e1b308e failed to prepare, this PC updated from 6d8ecdea to ba64b555 at 1:19 PM IST on 20 December. The Web health check passed. First Home has only been tested in isolation. On installed Build ba64b555, the owner reports that tapping the Architecture name still opens the ordinary conversation. A read-only check found no registered Home. The separate Home Chat action and a potential fix are under private investigation. In private tests, tapping an agent name opened its main Home on paired desktop and simulated Fold screens at 344 and 882 dp. The original conversation kept its history, draft and pending work. The private Web build passed rapid switching between chat rows at 344 and 882 dp and keyboard selection on desktop. Checks on the installed Build and a physical phone remain pending. Architecture navigation remains Planned. Verify that the agent name and Home Chat open the same independent Home. Switch back to the original quotations conversation after a reload and check both drafts, attachments and the original session ID. No live Home was created. No conversation was closed or moved on this PC. Corrected v2 at 71bc0f7e passed 45 of 46 checks. The unit test group failed during cleanup in six fixtures. In the modified paired fixture at dea1890f, the standard close action preserved the background route. After a synthetic reply, bots.chats.open reopened the exact original conversation ID beside Home and preserved drafts. The stock host and live navigation remain unverified. The live conversations are intact. In the modified private test 33719dea, the original bot reopened the same ordinary chat beside its independent Home. A different bot was refused. Two simulated clients retained all six drafts across four browser restarts, and linked work stayed readable in the background (e2922). Stock startup, real provider continuity and physical phone use remain unverified. No live chat changed. Build 8a3779e7, installed on 21 December, opens the main Home from the agent name and from Home Chat. Architecture had no Home in a read-only check that evening, and creating one there has not been tested.",
+      "homePrefix140": "Planned for item 140. The host checks access before reading or saving a personal Home prefix. The same account sees it across devices. Chat IDs and numbers stay fixed when you reorder or merge chats. Build ba64b555 did not include the rename command. A separate private update passed Windows installation and rollback checks. Public Windows Build 8a3779e7 includes Rename Home Chat. This PC installed 8a3779e7 on 21 December. The command shows only on a browser set up as the owner in Agents. Live renaming and a physical phone check remain pending.",
+      "floorWorkers133": "One ORCA lead coordinates Android, CRM and Orca. The workspace hierarchy is saved on this PC. In Build 9d7e4f6d, Home can identify the matching lead, new workers are grouped by topic within their Floor and earlier work opens from History.",
+      "webViewKeyboard147": "Planned for item 147. In the Android Web view, Tab will update the draft and caret without asking the keyboard to open. Send will keep a closed keyboard closed, even if the message field still has focus. Tap the field or keyboard icon to type. The Tab and Send fix passed private browser tests. A check on 21 December found that installed Build 8a3779e7 does not include it. It still needs release and a physical phone check.",
+      "voice145": "Planned for item 145. In a private voice session, Orca sends only a recognized test question and matching sample notes to Claude Haiku 5.5. The page shows the sources and measures when you hear the first words and the answer. An interruption stops playback while each question keeps its own result. For item 149, the stock default CPU run and documented CPU retry both failed at the one-second Qwen3.5-4B warmup timeout. Separate diagnostics saw the first output at 1,575 ms and 1,488 ms with no worker error reported. The rebuilt Windows shared libraries at the same pinned revision, 6fae929, loaded and initialized warning-level logging without a model. The local WebSocket transcribed both synthetic questions correctly. The first utterance cancelled the startup greeting (R1) before playback. R2 and R3 completed, but neither answered the question. From speech end to the first rendered browser audio, R2 took 16.587 seconds and R3 took 28.699 seconds. In the quiet-start test, interrupting cleared old playback. The arithmetic question was recognized correctly, but the new reply still described clouds. The later local acoustic test reconnected successfully. Echo and nearby speech triggered false turns. No reply audio was rendered in the five 55-second observations. Item 146 used a separate six-pipeline comparison. The authenticated Haiku request returned HTTP 403 after an acknowledgment and before a spoken answer (e2914). No Fold gateway opened for that test. The owner selected the Galaxy Z Fold7 for item 149. The temporary challenge expired without admitting a phone page or verifying a secure WebSocket. At 15:06 IST only the dedicated mapping and gateway were removed (e2923). The old link expired. Physical verification needs a fresh coordinated window.",
+      "handsFreeDesktop158": "Planned for item 158. First, reuse the existing desktop voice path. Start once, detect turns automatically and resume listening after replies. Retain mute and explicit end, keep the model replaceable and measure response and interruption delays. Save ordered user and assistant turns in the same authorized chat, agent and Floor. Keep partial transcripts separate. Verify follow-ups, interruption, reconnect and reopen without duplicate turns. Only then add API support for multiple authorized read-only lookups per request. Acknowledge once, match results by turn and speak one combined answer. Prevent stale or duplicate replies after cancellation, correction or a slow or failed lookup. Hands-free desktop voice comes first. Implementation and private preview verification remain pending. The Fold7 selection for item 149 is separate. The Android APK or WebView decision comes later. Windows updater approval is independent.",
+      "voicePipeline170": "Planned for item 170. Bring the best voice setup into Orca: speech detection, transcription and voice run on this PC, and Claude Haiku or Codex writes the reply through your signed-in subscription, with no API key. Nothing is built into Orca yet. A private trial runs the Hugging Face speech-to-speech setup outside Orca. On 22 December its baseline, Parakeet transcription and the Kokoro voice with Claude Haiku, answered all 10 synthetic test questions with every word correct and typically began speaking 1.96 seconds after speech ended. Other transcription and voice choices still need timing and ranking.",
+      "releaseToProd163": "Planned for item 163. The owner said yes: Release to Prod publishes all Dev-only features, including the CRM pages, Features and Moving Parts, but never private data. In Dev it compiles once, searches the source and the compiled release for private data, adds one commit to orca-build on top of GitHub main without any Dev history, and lets Build download it under Update, returning to the previous version if it fails. Tried end to end on a private copy against a local stand-in: about 8 to 10 minutes to release, 17 seconds to switch, 20 seconds to install a download without compiling. Turned on at 14:56 IST on 22 December and checked live: the release service answers, shows the Dev revision and refuses requests with no owner, another person, an old revision or a bad action; the private-data check blocked a made-up token and this computer’s name in a private copy; Build kept running. Nothing is published and the owner has not clicked it. It is not Executed until the owner clicks the button in Dev and a live Update installs the result. A click through the signed-in Dev screen was not checked. It is a desktop screen; Dev crashes on the owner’s phone.",
+      "updateWatcher163": "Planned for item 163. The owner said yes. The update script reuses the file watcher package already on this PC, so an update no longer needs the npm registry for it. It is in the Dev source and in the live update script, and passed on a private copy with npm blocked (update 202 seconds, rollback 29 seconds). Not Executed: no live Update has used it yet.",
+      "fastCheck163": "Built privately for item 163, not in use yet. A fast check command runs the same checks on a release candidate in one kept checkout, so packages, native modules and the test cache are reused, and a run that already passed on identical inputs is not repeated.",
+      "updateProof163": "Planned for item 163. Built privately, not installed. One command runs the Windows update and rollback on a disposable copy of Build with its own ports, folders and mock release source. It passed with the installed updater on f8a4e0a0. Both prepared fixes are now in the live update script, which no live Update has used yet.",
+      "levelDev163": "Item 163. Live on Dev screens since 22 December, 01:16 IST. Dev now holds everything in the Build source as well as its own work, so a new feature starts from one place. Dev runs on Build's server, so server changes, including the Orca MCP server, work only after a Build release. Releases come from Dev; after each one the release is recorded in Dev, and a fix made straight on Build is merged into Dev before the next one.",
+      "callHelperChat163": "Planned. Claude and Codex calls open a hidden helper chat beside yours, and the rule of one chat in a workspace refuses it, so Call does not connect. The fix would exempt only that helper chat and needs a Build release. It waits for the owner's decision.",
+      "reopenChat162": "Planned for item 162. After a long idle the web app and the Android Web view keep the open chat when the connection is not back yet, retry by themselves, and reopen the last chat if the page is rebuilt. The change is offered in Build as f8a4e0a08 (21 December, 23:30 IST) for the owner to install with Update. Tests and a browser check on a private test server passed. It is not installed and not checked on a phone.",
+      "sidebarLists165": "Planned for item 165. In Dev, fix proven on a private copy, not yet in Build, not Executed. Agent chat lists in the sidebar stay open or folded through a short reconnect and live updates. On a private copy of Dev with a private server, a simulated Fold at 344 and 884 wide passed 11 of 11 checks (the unfixed code failed 5 of 11), and the web type check, build and 50 sidebar and web tests passed. It reaches Build only when the owner clicks Release to Prod. It is not checked on a phone.",
+      "windowsUpdate148": "Planned for item 148. The Windows publisher stages the reviewed commit with a copy of the previous updater, rebuilds and verifies mobile web, tests startup and rollback, then checks the exact revision and file hashes again before sending it. The Web menu shows the failed step and checks the release again before retrying. Private revision 2294166 blocks stale checkouts. Tests verified the checkout identity even when the directory stayed the same and withdrew outdated update offers. Adopting the helper is a separate step. The private 43247c6 rehearsal verified the real daemon under copied adapters. A cold switch from the installed Windows predecessor still needs an idle window. Windows Build 8a3779e7 was published at 01:21:31 IST on 21 December 2026. At 01:23:37 IST the same-origin Chrome status check returned HTTP 200. The updater was idle. This PC still had ba64b555 installed and was offered 8a3779e7. Clean staging and a repeat stage passed. The owner approved an exception for this release alone. The upgrade from ba64b555, activation retry and rollback were untested. Installation or recovery may fail. Only the owner may authorize the installation. No automatic installation or restart. Windows servicing interrupted staging during the restart that began at 01:59:04 IST on 21 December. Installed ba64b555 is an ancestor of public 8a3779e7. No new push occurred. Protect the incomplete stage. Updater status returned HTTP 502 at 13:15:42 IST and port 16793 still had no listener at 13:46:57 IST. Item 142 e2845 covers guarded recovery only on this PC. The live operator depends on Build, so the review stopped before any attempt (e2852). The stock updater has no Check-only mode that leaves state untouched. It writes PID and log files, fetches updates and exposes Apply. At 14:02 IST the synthetic controller held real Windows process handles. It refused a wrong owner, stale process identity, boot or listener mismatch, active turn, held SQLite writer and competing successor. All test processes exited voluntarily. A simulated readiness failure triggered a graceful fallback. All eight synthetic files were restored and reopened, including three databases with committed write-ahead log changes. Actual PID reuse and packaged startup remain untested. Item 142 e2878 authorized private work only. Standalone Check and intercepted tests of the unchanged widget passed on desktop and both simulated Fold sizes. A separate isolated Check using public GitHub data reported 8a3779e7 at 14:52:39 IST with installation disabled. The private contract passed 38 denial cases, one-use owner admission and checks before and after delivery. The widget retains historical wording until the next status response. Live authenticated Check has not run. Install and Apply remain held. The incomplete stage is protected. A supported independent controller, graceful startup and recovery without forced termination, tested restore, a fresh warning and an idle window remain required. The earlier offer is historical. For item 148 the private guard rechecked state after taking the lock. It passed 57 refusal cases, committed one synthetic preparation claim and independently reopened the interrupted and preparing states. No retry ran. Permanent integration, the actual first cold transition, startup and rollback remain unverified. Installed: the owner pressed Update and this PC moved to Build 8a3779e7 at 17:10 IST on 21 December, with 14 recorded steps and no warnings. The served page was checked at 17:14 IST. An earlier attempt at 16:42 IST stopped at step 13 because the Windows file watcher download could not be verified. This replaces the earlier holds for this release. Retry after a failed switch and rollback remain untested. Planned: a private repair of the Windows updater checks the file watcher package against the release lock before anything changes, keeps an unfinished stage and keeps the failed step visible in the Build menu after a new check or restart. Small offline tests passed at 18:47 IST. The stage script has had a syntax check only and the new menu text has not been rendered. It is not installed.",
+      "androidPorts143": "Planned for item 143. The main Android app keeps the chat open while a separate Orca page checks access on the selected computer. The computer scans workspace ports, verifies the web page and checks the device again before streaming an isolated browser session. Only the image and input travel between screens. A computer without this stream shows an unavailable message. Build 8a3779e7 on this PC includes the Ports web page, but its server cannot stream previews. Android 0.0.95 (59) with the Ports menu is offered and not checked on the phone. Native streaming remains unverified.",
+      "androidSocket164": "Offered for item 164, not checked on the phone. With Socket on under Ports, an Android service with a notification keeps the app connected while the screen is off. It uses more battery. Turn it off in Ports or on the notification.",
+      "webViewFit132": "Build 42b36f54 fits the workspace above the bottom bar. The divider stays outside both scrolling sections. The two lists and chat scroll independently as the keyboard opens and closes.",
+      "ownComputerIdentity59": "Cloudflare would serve static files. Orca would start and render in the viewing browser without a cloud workspace or an online target PC. Step 5 would verify the CRM user and organization. Sign-in and offline status can appear before authorization. Withhold protected content until access is verified. A read-only device list grants no terminal control.",
+      "ownComputerTarget93": "Route desktop and phone connections to the registered computer the signed-in user selects. Check authorization for that computer. Show offline when it is unreachable and keep the selection. Handle reachability changes without polling or silently falling back to another computer.",
+      "ownComputerRun113": "Install the proposed connector once with explicit consent. The selected PC would check each capability and run agents, terminals and permitted file operations locally. History and caches stay there. External AI providers may process model requests. Sync and sharing each require an explicit choice. After the host browser closes, only separately approved background work could continue while the PC stays reachable. Remote desktop requires its own permission. Transport remains undecided. Test two users on separate selected PCs while the Orca owner PC is off. Consider WebAssembly only for a measured browser bottleneck.",
+      "phoneDivider131": "The divider stayed steady in 160 simulated layouts on historical Build 42b36f54. A physical Fold check is pending. The sidebar height and fixed controls set the divider limits. Opening the keyboard preserved the saved split in simulation. On 20 December, ba64b555 was public and installed. Keep search above the Agents and Floors tabs. Search agents and Search floors should each keep their own query, clear action and scroll position. Filtering out the active conversation must preserve it and its draft. Search pages stays separate. Test overlapping names and two queries on desktop and simulated Fold widths of 344 and 882 dp. Switch both ways, clear each query separately and check empty results, rapid typing and keyboard behavior. Private source c1adf784 on public Build 8a3779e7 retains Quick, Devices, Search pages and both search drafts. In the next measured test window, check both saved orders on desktop and at 344 and 882 dp. Inspect every painted frame and the final position with no added delay and a two-pixel tolerance.",
+      "christopherStep1": "Orca Dev and Build on this PC, the Update button, and local Codex and Claude chats signed in with your email.",
+      "christopherStep1State": "In use on this PC.",
+      "christopherStep2": "The SamCRM frontend inside Orca, used with your CRM sign-in.",
+      "christopherStep2State": "Live on Dev and checked with disposable accounts. The Build on this PC does not have it yet.",
+      "christopherStep3": "Claude and Codex access assigned in CRM and picked by your CRM identity.",
+      "christopherStep3State": "Only rehearsed privately with stand-in identities. The new usage page is built and tested privately, not on AWS or released.",
+      "christopherStep4": "Install the Build on Shubham Alter, sign in to CRM and test chats with the assigned subscriptions.",
+      "updateLockBaseline163": "Planned for item 163. The owner said yes. The update script compares the lock file by the packages it installs, not by the section that lists a dependency, and reads a downloaded release’s base commit from its release file, so Dev’s first release does not try to compile node-pty. Applied to the live update script at 14:52 IST on 22 December after a backup; it parses without errors. Not Executed: the live script has not been run since, and no live Update has used it.",
+      "christopherStep4State": "No test on that PC is confirmed.",
+      "christopherStep5": "The chat name and workspace name are kept in the database.",
+      "christopherStep5State": "Built and tested privately. Not on AWS or released.",
+      "christopherStep6": "Object storage on Google Drive, with each chat shown as local and synced, or local only.",
+      "christopherStep6State": "Planned, not built.",
+      "christopherStep7": "Fork anyone’s chat from its synced JSONL file on Drive.",
+      "christopherStep7State": "Planned, not built.",
+      "christopherStepsTitle": "Christopher mode: Steps 1 to 7",
+      "christopherStepName": "Step {{number}}: {{title}}",
+      "botDatabase": "In the database",
+      "botDatabaseDescription": "Bot names, owners, which skills each bot has, versions and who may use them. Each record points to its file.",
+      "botDrive": "On Google Drive",
+      "botDriveDescription": "Skill files, bot memory notes and attachments.",
+      "botLocalCopy": "When Drive is down",
+      "botLocalCopyDescription": "A local copy of the files keeps a chat working.",
+      "botLocalFiles": "Local copy",
+      "botLocalFilesDetail": "Used if Drive is down",
+      "statusChristopher": "Christopher mode switch",
+      "statusChristopherState": "Removed from Dev and published out of the laptop Build. Your laptop needs Update to get that, and this is not confirmed there. The Christopher steps here stay as the plan.",
+      "statusOneChat": "One chat per workspace",
+      "statusOneChatState": "Live on this PC: every extra chat has its own workspace, and a second chat is refused or gets a new workspace. Published for the laptop, which needs Update; not confirmed there.",
+      "statusSteps": "Steps 8 and 9",
+      "statusAgents": "Agents page",
+      "statusAgentsState": "Built and tested privately with made-up people and Floors. Not on Dev, Build or the laptop; needs your yes to release.",
+      "statusStepsState": "Planned, not built.",
+      "statusBots": "Step 10: bot and skill storage",
+      "statusBotsState": "Decided, not built.",
+      "statusTitle": "Where things stand on 16 Dec 2026",
+      "overviewBotDrive": "On Drive, local copy",
+      "namesTitle": "Chat and workspace names in the database",
+      "storageStepTitle": "Add object storage and show what is synced",
+      "forkTitle": "Fork anyone’s chat from its synced copy",
+      "computersTitle": "Find your computers running Orca",
+      "continueTitle": "Continue a chat from a different machine",
+      "botsTitle": "Bots and skill injection into chats",
+      "namesShort": "Names in database",
+      "objectStorage": "Object storage",
+      "forkShort": "Fork a chat",
+      "computersShort": "Your computers",
+      "continueShort": "Continue a chat",
+      "botsShort": "Bots and skills",
+      "chatName": "Chat name",
+      "chatNameDescription": "The database keeps the name of each chat.",
+      "workspaceName": "Workspace name",
+      "workspaceNameDescription": "The database keeps the name of the workspace that holds the chat.",
+      "devicesUnderName": "Devices under your name",
+      "devicesUnderNameDetail": "To be executed. No online or offline.",
+      "devicesUnderNameDescription": "To be executed: the device name is saved with each chat. The computer is registered under the CRM user when the person presses “Add this device” in Orca web after signing in, and again whenever a chat of that computer is created. The User-wise devices page in Orca’s own CRM tab lists them by person; the same page is also planned inside SamCRM itself (its own sidebar option, built and tested privately, not live). No polling, no online or offline state (that stays in Step 8), and no SamCRM front-end change. The earlier plan of a grant that each computer asked for every 10 seconds is dropped.",
+      "namesOnly": "Names only",
+      "namesOnlyDescription": "The database keeps the two names, with the chat’s ID, its computer and when it was last active. Chat messages do not go in the database.",
+      "objectStorageDescription": "Google Drive holds the JSONL file of each synced chat.",
+      "localAndSynced": "Local and synced",
+      "localAndSyncedDescription": "The chat is on this computer and its JSONL file is also on Drive.",
+      "localOnly": "Local only",
+      "localOnlyDescription": "The chat is on this computer and has no copy on Drive.",
+      "stillOpen": "Still to decide",
+      "syncOpenDescription": "Which chats sync, and when.",
+      "syncedSource": "Synced copy",
+      "syncedSourceDescription": "Forking reads the JSONL file on Drive, so the chat has to be synced first.",
+      "anyonesChat": "Anyone’s chat",
+      "anyonesChatDescription": "You can fork another person’s synced chat, not only your own.",
+      "yourFork": "Your fork",
+      "yourForkDescription": "You get your own copy to continue. The original chat is not changed.",
+      "registrationDescription": "Each Orca installation registers under the signed-in CRM user with its own installation ID.",
+      "orcaRunningDescription": "Orca sends a heartbeat while it runs. A computer can be online while Orca is closed, so being online is not enough.",
+      "disconnectDescription": "Old heartbeats expire, so a computer that drops off stops showing as running.",
+      "readyForChatDescription": "Running does not mean ready. Check access and that chats can run before offering a computer.",
+      "findChat": "Find the chat",
+      "findChatDescription": "Pick it by the chat name and workspace name from Step 5.",
+      "originalComputer": "Original computer",
+      "originalComputerDescription": "You continue the same chat where it already runs, so Orca must be running there. A Step 7 fork makes a separate copy instead.",
+      "stillOpenDescription": "How the two computers connect: Serverless or Headscale.",
+      "bots": "Bots",
+      "botsDescription": "Different bots, each with its own things, can be used from a chat.",
+      "skillInjection": "Skill injection",
+      "skillInjectionDescription": "A new chat looks up its bot, fetches that bot’s files and adds its skills into the chat.",
+      "pageSearchTypography": "Search pages and Space Grotesk are live on local Dev and PC Build 7de1ee21. Navigation and chat load the bundled font. Code and terminal fonts stay independent. The main Android channel offers 0.0.94 (58). Physical Fold checks are pending.",
+      "androidWebView": "Executed and checked on this PC. Build f2febce8 keeps the Web view header and controls steady while scrolling. The stable Android channel offers 0.0.93 (57), verified by downloading it over HTTPS and checking its signature and contents. Screen and touch interactions were simulated. Installation and real phone checks are pending. On wide windows the chat list stays beside the conversation. One grip changes the list width and another divides the space between Bots and Floors. Those preferences and both Scale settings stay on the phone. CRM uses the existing Dev page or Android’s SamCRM screen. Notes uses the private notebook and its own sign-in. Android now reserves the status area above the page, turns off page stretch and avoids rebuilding touch styles as chat messages appear. In browser tests the page stopped at both ends and the transcript stayed visible during fast swipes. A completely black screen was not reproduced. Fold checks are pending.",
+      "androidRowOrder": "Workspace and bot grips are live on local Dev only. Each computer stores the order in its existing workspace and bot ranks. A saved workspace move switches sorting to Manual. Sessions and CRM links have no grip. Browser checks used the Android Web view scripts. Build rollout and a physical Fold check are pending.",
+      "namesCaption": "The chat name and workspace name are kept in the CRM database (Neon), reached through the SamCRM backend on AWS (Lambda, Mumbai). The backend is live and checked. The All chats page is released on Dev and Build. Connecting two computers with a real CRM sign-in is still to be checked. Executed and checked: the normal /orca list shows every computer’s chats, with the device name next to each thread (live on Dev and Build on 17 Dec 2026; your real two-computer and phone check is still pending). Executed and checked: another computer’s chats sit inside the project of the same name, with their own device name; the CRM table has one new column for the project name, and Build release 0445c50d sends it (the laptop needs Update; your real two-computer check is still pending). Executed and checked: a Projects / Devices switch at the top of the web chat list (live on Build release 0a3af757 as a first version). Executed and checked on Dev on 18 Dec: the sidebar rework, with one Projects list (no Other computers block; other computers’ threads inside projects or in groups of their own that fold like projects; same-named projects never merged), Devices grouping by computer, then project, then thread, the device name on every thread, and the phone fold buttons working in the Android Web view (app 0.0.90 and 0.0.91 unchanged). The sidebar is live on this PC in Build 6986f92b. Isolated checks kept a project called no-project-name separate from unassigned threads in both views. To be executed: the device for every bot, including Lead Bot; pressing another computer’s chat opens it in the same tab (built privately); one page holding both computers at once is a large change, not started. Executed and checked: the Android Preview app (0.0.89-preview.11, live on the private channel) has a Projects | Devices switch with the device name below every thread, for the computers the phone is paired with (your update and phone check are still pending). To be executed: the computers the phone is not paired with need a small server change (the phone cannot read the CRM chat names yet). To be executed: Devices under your name. The device name is saved with each chat; a computer is registered under the CRM user when the person presses “Add this device” in Orca web and when a chat is created; the User-wise devices page in Orca’s own CRM tab lists them by person. No polling, and no online or offline state (that stays in Step 8); continuing a chat on another computer stays in Step 9; forking from the JSONL file stays in Step 7. Built and tested privately; nothing is live yet.",
+      "storageCaption": "Add object storage on Google Drive, and show each chat as local and synced, or local only. This is planned, not built yet.",
+      "forkCaption": "Fork anyone’s chat from its synced JSONL file on Drive. This comes after the device list in Step 5. It is planned, not built yet.",
+      "computersCaption": "Agentic mode starts here. Orca detects which of the signed-in user’s computers are running Orca, online or offline. The device list in Step 5 only records which computers a person has; it says nothing about online or offline. This is planned, not built yet.",
+      "continueCaption": "Continue a chat from a different machine. You pick it by name, and the computer where it runs does the work. This is planned, not built yet.",
+      "botsCaption": "Use different bots and add their skills into chats. Storage is decided: records in the database, files on Drive, with a local copy. None of this step is built yet.",
+      "plannedStatus": "Planned",
+      "chatNames": "Chat and workspace names",
+      "database": "Database",
+      "namesStatus": "Names only. Backend live; two-computer check pending.",
+      "syncedChats": "Synced chats",
+      "driveStorage": "Object storage (Google Drive)",
+      "alsoOnDrive": "Also on Drive",
+      "thisComputerOnly": "This computer only",
+      "syncedJsonl": "Synced JSONL file",
+      "syncedOnDrive": "Synced on Drive",
+      "separateCopy": "A separate copy",
+      "yourComputers": "Your computers",
+      "sameUserPlanned": "Same signed-in user. Planned.",
+      "thisComputer": "This computer",
+      "differentMachine": "A different machine",
+      "oneChat": "One chat, two computers",
+      "chatRunsHere": "The chat runs here",
+      "continueHere": "You continue it here",
+      "skillsIntoChats": "Skills into chats",
+      "botsStatus": "Storage decided, not built.",
+      "botRecords": "Bot records",
+      "skillFiles": "Skill, memory and attachment files",
+      "agenticDiagram": "Agentic mode diagram",
+      "compareDetection": "Compare detection options",
+      "christopherModeNotReached": "Not reached yet: Christopher mode completed. Steps 3 to 7 are not delivered.",
+      "overviewChatSync": "Local, or local and synced",
+      "addedLayer": "Added",
+      "agenticHeadscale": "Headscale",
+      "agenticHeadscaleDescription": "Each PC would run a client on a self-hosted private network. Compatible tools could handle file transfers and Remote Desktop.",
+      "agenticOptions": "Agentic options",
+      "agenticOptionsNote": "Either option would still need Orca presence, CRM permissions, and chat routing.",
+      "agenticServerless": "Serverless",
+      "agenticServerlessDescription": "AWS would handle presence and messaging. Peer transfers and remote control would require custom implementation if added.",
+      "alterLocalChats": "Local chats on this PC",
+      "appDescription": "Orca Dev and Build run on this PC. The in-app Update button updates the installed Orca app.",
+      "assignedSubscriptions": "Subscription assignments",
+      "assignmentChangesDescription": "Your CRM administrator can change which Claude and Codex subscriptions you can use. Ask them to check any missing assignment.",
+      "authorizedCrmAccess": "Authorized CRM access",
+      "build": "Build",
+      "buildDescription": "A new Orca build is published to the GitHub repository SCYRAMP-CRM/orca-build. Press Update in Orca to install it on this PC.",
+      "buildTestDescription": "Install the Build on Shubham Alter, sign in to CRM, and test chats with the assigned Claude and Codex subscriptions.",
+      "buildTestShort": "Build test",
+      "buildTestTitle": "Install and test the Build on Shubham Alter",
+      "chatDescription": "Orca manages chats that run on this PC. Sign in manually with your email in each provider’s sign-in flow on this computer. Codex and Claude chats use their respective connected subscriptions.",
+      "christopherMode": "Christopher mode",
+      "claude": "Claude",
+      "claudeSubscription": "Claude subscription",
+      "client": "Client",
+      "codex": "Codex",
+      "codexSubscription": "Codex subscription",
+      "crmAccessRequests": "SamCRM access requests",
+      "crmBackend": "CRM backend",
+      "crmDescription": "Bring the full SamCRM frontend into Orca so people can use SamCRM pages and tools from the same app with their CRM sign-in.",
+      "crmSessionDescription": "Sign in again if your CRM session expires. If the workspace stays locked, check that your CRM account has access.",
+      "crmSignIn": "CRM sign-in",
+      "crmSubscriptionsDescription": "Assign access to Claude and Codex in CRM. Use the signed-in CRM identity to determine which subscriptions each person can use in Orca.",
+      "crmSubscriptionsShort": "CRM subscriptions",
+      "crmSubscriptionsTitle": "CRM-managed subscription access",
+      "crmTitle": "SamCRM inside Orca",
+      "dev": "Dev",
+      "diagram": "Diagram",
+      "hideSteps": "Hide steps",
+      "integratedInOrca": "Integrated in Orca",
+      "linkedHistoryDescription": "Claude and Codex histories would stay in their native locations and be linked initially. Resuming a chat still needs its provider history and launch context.",
+      "localChatTesting": "Local chat testing",
+      "localChatTestingDescription": "Sign in with an authorized CRM account. Test local chats on Shubham Alter using the Claude and Codex provider accounts assigned in CRM.",
+      "localChats": "Local chat sessions",
+      "localPc": "Local PC",
+      "localPcDiagram": "Local PC diagram",
+      "main": "Main",
+      "manualSignIn": "Manual email sign-in",
+      "modeDiagram": "Christopher mode diagram",
+      "next": "Next",
+      "orcaApp": "Orca app",
+      "orcaBuild": "Orca Build",
+      "overviewAgentic": "Agentic",
+      "overviewAppUpdates": "App updates",
+      "overviewBotMemory": "Bot memory",
+      "overviewChatHistory": "Chat history",
+      "overviewChristopher": "Christopher",
+      "overviewCrmLogin": "CRM login",
+      "overviewCrossComputerChat": "Cross-computer chat",
+      "overviewDevices": "Multiple devices",
+      "overviewDeviceStatus": "Device online status",
+      "overviewDocuments": "Documents",
+      "overviewFeature": "Feature",
+      "overviewGoogleDrive": "Google Drive",
+      "overviewLaterSteps": "8 onwards",
+      "overviewLocal": "Local",
+      "overviewManagedSubscriptions": "CRM-managed AI subscriptions",
+      "overviewNeverSynced": "Never synced",
+      "overviewNo": "No",
+      "overviewNote": "This comparison describes the plan. Chat sync to Drive is not built yet. Both modes can use online CRM and provider services.",
+      "overviewOptionalSync": "Optional sync",
+      "overviewOrcaApplication": "Orca application",
+      "overviewProjects": "Floors",
+      "overviewProviderCredentials": "Provider credentials",
+      "overviewSharedDirectory": "Shared directory",
+      "overviewStepRange": "1–7",
+      "overviewTitle": "Operating modes",
+      "overviewYes": "Yes",
+      "plannedBuildActionDescription": "Install the released Orca Build on Shubham Alter or update the copy already on that PC before testing.",
+      "plannedInstallTest": "Planned installation and testing",
+      "previous": "Previous",
+      "proposedStorageDescription": "The proposed local folder would hold chats, bots and memory, attachments, settings, and terminal history on this PC.",
+      "providerAvailability": "Provider availability",
+      "providerAvailabilityDescription": "If an assigned provider cannot start a chat, check whether the provider is available and the subscription is active.",
+      "samCrmAvailabilityDescription": "If SamCRM does not load, check that your Orca build includes the SamCRM frontend and that the CRM service is reachable.",
+      "samCrmFrontend": "SamCRM frontend",
+      "showSteps": "Show steps",
+      "shubhamAlterBuild": "Build on Shubham Alter",
+      "shubhamAlterPc": "Shubham Alter",
+      "stepNavigation": "Step navigation",
+      "stepTabs": "Step {{number}} — {{title}}",
+      "steps": "Steps",
+      "storageAttachments": "Attachments",
+      "storageBots": "Bots and memory",
+      "storageChats": "Chats",
+      "storageContext": "Dev and Build share the host’s Orca chat journal. Resuming a provider session uses its native history and launch context.",
+      "storageFolder": "Orca Data",
+      "storageLocation": "One local folder",
+      "storageProposed": "Proposed",
+      "storageProviderHistories": "Native provider histories",
+      "storageProviderPlan": "Linked initially, with optional migration later.",
+      "storageSettings": "Settings",
+      "storageTerminalHistory": "Terminal history",
+      "storageTitle": "Centralized Storage",
+      "subscription": "Subscription",
+      "subscriptionDescription": "If you sign out of the account you use for Claude or Codex, that provider loses access to its subscription on this PC until you sign back in with your email.",
+      "updateButton": "Update button",
+      "updateEffect": "Updates the installed Orca app",
+      "walkthroughDescription": "Start with the local PC setup. Steps 2–7 are the rest of Christopher mode. Agentic mode is Steps 8–10.",
+      "walkthroughStep": "Step {{number}}",
+      "compare": {
+        "network": {
+          "title": "Serverless vs Headscale",
+          "note": "Both options can use the same AWS CRM backend. The main difference is how Orca reaches another computer.",
+          "privateNetwork": {
+            "name": "Private network",
+            "serverless": "Orca connects its own apps",
+            "headscale": "Enrolled devices share a private network"
+          },
+          "softwareOnEachPc": {
+            "name": "Software on each PC",
+            "serverless": "Orca only",
+            "headscale": "Orca and a Tailscale client"
+          },
+          "serverToOperate": {
+            "name": "Server to operate",
+            "serverless": "AWS manages messaging",
+            "headscale": "Host the Headscale controller"
+          },
+          "deviceDiscovery": {
+            "name": "Device discovery",
+            "serverless": "Orca registers each installation",
+            "headscale": "Match enrolled devices to CRM users"
+          },
+          "orcaOnlineStatus": {
+            "name": "Orca online status",
+            "serverless": "Orca reports activity",
+            "headscale": "Orca reports activity even on a connected PC"
+          },
+          "crossComputerChat": {
+            "name": "Cross-computer chat",
+            "serverless": "Route messages through AWS",
+            "headscale": "Route messages over the private network"
+          },
+          "fileTransfers": {
+            "name": "File transfers",
+            "serverless": "WebRTC or temporary S3 storage",
+            "headscale": "Compatible file tools or an Orca transfer"
+          },
+          "directConnection": {
+            "name": "Direct connection",
+            "serverless": "Possible with WebRTC",
+            "headscale": "Possible between peers"
+          },
+          "privateAddresses": {
+            "name": "Private addresses",
+            "serverless": "No VPN address required",
+            "headscale": "Private address per device"
+          },
+          "accessRules": {
+            "name": "Access rules",
+            "serverless": "Orca and CRM permissions",
+            "headscale": "Network policy plus Orca and CRM permissions"
+          },
+          "bestFit": {
+            "name": "Best fit",
+            "serverless": "Users who only need Orca",
+            "headscale": "PCs that also share other services"
+          }
+        },
+        "columns": {
+          "capability": "Capability",
+          "serverless": "Serverless",
+          "headscale": "Headscale",
+          "signal": "Signal",
+          "requirement": "Requirement",
+          "webrtc": "WebRTC",
+          "amazonS3": "Amazon S3",
+          "nativeRdpOverHeadscale": "Native RDP over Headscale",
+          "serverlessWithWebrtc": "Serverless with WebRTC",
+          "task": "Task",
+          "layer": "Layer",
+          "technology": "Technology",
+          "purpose": "Purpose",
+          "responsibility": "Responsibility",
+          "proposedOwner": "Proposed owner",
+          "data": "Data",
+          "christopher": "Christopher",
+          "agentic": "Agentic",
+          "projectsView": "Floors view",
+          "devicesView": "Devices view",
+          "template": "Template",
+          "crmUser": "CRM user",
+          "personalInstance": "Personal instance",
+          "linkedProjects": "Linked floors",
+          "table": "Table",
+          "oneRecord": "One record",
+          "keyDetails": "Key details",
+          "howItWouldWork": "How it would work",
+          "movingPart": "Moving part"
+        },
+        "presence": {
+          "title": "Device detection",
+          "note": "A PC may be online while Orca is closed. Count each installation once, even with several windows open.",
+          "registration": {
+            "name": "Registration",
+            "serverless": "CRM user and installation ID",
+            "headscale": "CRM user, installation and network device"
+          },
+          "orcaRunning": {
+            "name": "Orca running",
+            "serverless": "App heartbeat via AWS",
+            "headscale": "App heartbeat over a private connection"
+          },
+          "statusUpdates": {
+            "name": "Status updates",
+            "serverless": "Push changes over WebSockets",
+            "headscale": "Send app events over the private link"
+          },
+          "readyForChat": {
+            "name": "Ready for chat",
+            "serverless": "Check access and runtime availability",
+            "headscale": "Check access and runtime availability"
+          },
+          "unexpectedDisconnect": {
+            "name": "Unexpected disconnect",
+            "serverless": "Expire stale heartbeats",
+            "headscale": "Expire stale heartbeats even if the VPN stays up"
+          },
+          "firstPilot": {
+            "name": "First pilot",
+            "serverless": "Test status and reconnection",
+            "headscale": "Test reachability and Orca activity separately"
+          }
+        },
+        "transfers": {
+          "title": "File transfers",
+          "note": "A one-time transfer copies the chosen file. Continuous folder sync stays off. Only temporary storage supports delivery after the sender disconnects.",
+          "transferMethod": {
+            "name": "Transfer method",
+            "headscale": "Private network tools",
+            "webrtc": "Orca data channel",
+            "amazonS3": "Upload and download"
+          },
+          "directPcToPc": {
+            "name": "Direct PC to PC",
+            "headscale": "When reachable",
+            "webrtc": "When reachable",
+            "amazonS3": "Via S3"
+          },
+          "cloudFileStorage": {
+            "name": "Cloud file storage",
+            "headscale": "Unnecessary",
+            "webrtc": "Unnecessary",
+            "amazonS3": "Temporary object"
+          },
+          "bothPcsOnlineTogether": {
+            "name": "Both PCs online together",
+            "headscale": "Required for a live transfer",
+            "webrtc": "Required",
+            "amazonS3": "Optional"
+          },
+          "fallback": {
+            "name": "Fallback",
+            "headscale": "DERP relay",
+            "webrtc": "TURN relay",
+            "amazonS3": "Retry download"
+          },
+          "hosting": {
+            "name": "Hosting",
+            "headscale": "Self-hosted controller",
+            "webrtc": "Managed signaling and relay",
+            "amazonS3": "Managed AWS storage"
+          },
+          "privateNetwork": {
+            "name": "Private network",
+            "headscale": "Included",
+            "webrtc": "Optional",
+            "amazonS3": "Optional"
+          },
+          "bestFit": {
+            "name": "Best fit",
+            "headscale": "Existing tools on enrolled PCs",
+            "webrtc": "Live transfer inside Orca",
+            "amazonS3": "Recipient is offline"
+          }
+        },
+        "desktop": {
+          "title": "Remote desktop",
+          "note": "Native RDP uses Windows Remote Desktop. A WebRTC viewer would require screen capture and authorized input handling in Orca.",
+          "viewTheDesktop": {
+            "name": "View the desktop",
+            "nativeRdpOverHeadscale": "Use an RDP client",
+            "serverlessWithWebrtc": "Stream the screen"
+          },
+          "keyboardAndMouse": {
+            "name": "Keyboard and mouse",
+            "nativeRdpOverHeadscale": "Handled by RDP",
+            "serverlessWithWebrtc": "Build native input controls"
+          },
+          "fileTransfer": {
+            "name": "File transfer",
+            "nativeRdpOverHeadscale": "Client and policy dependent",
+            "serverlessWithWebrtc": "Build a data channel transfer"
+          },
+          "windowsHomeAsHost": {
+            "name": "Windows Home as host",
+            "nativeRdpOverHeadscale": "Unsupported by Windows RDP",
+            "serverlessWithWebrtc": "Possible with a native host"
+          },
+          "otherPlatforms": {
+            "name": "Other platforms",
+            "nativeRdpOverHeadscale": "Depends on host and client",
+            "serverlessWithWebrtc": "Implement each host platform"
+          },
+          "serverOperations": {
+            "name": "Server operations",
+            "nativeRdpOverHeadscale": "Run a network controller",
+            "serverlessWithWebrtc": "Use managed signaling and relay"
+          },
+          "embedInOrca": {
+            "name": "Embed in Orca",
+            "nativeRdpOverHeadscale": "Separate integration",
+            "serverlessWithWebrtc": "Custom viewer"
+          },
+          "effortForWindowsPcs": {
+            "name": "Effort for Windows PCs",
+            "nativeRdpOverHeadscale": "Lower with an existing client",
+            "serverlessWithWebrtc": "Higher for a complete viewer"
+          }
+        },
+        "services": {
+          "title": "Remote tools and services",
+          "note": "A network connection lets clients reach a service. The service must be running, and the user still needs permission.",
+          "terminal": {
+            "name": "Terminal",
+            "serverless": "Integrate a remote terminal",
+            "headscale": "Use an existing SSH service"
+          },
+          "developmentServer": {
+            "name": "Development server",
+            "serverless": "Build an app preview or proxy",
+            "headscale": "Open the permitted private address"
+          },
+          "sharedFolder": {
+            "name": "Shared folder",
+            "serverless": "Add file browsing and transfers",
+            "headscale": "Use an existing network share"
+          },
+          "remoteGpuOrModel": {
+            "name": "Remote GPU or model",
+            "serverless": "Integrate an authorized job runner",
+            "headscale": "Reach a permitted model endpoint"
+          },
+          "remoteAgent": {
+            "name": "Remote agent",
+            "serverless": "Build agent dispatch and results",
+            "headscale": "Use Orca dispatch over the private link"
+          },
+          "typicalUser": {
+            "name": "Typical user",
+            "serverless": "CRM user with Orca only",
+            "headscale": "Developer with several enrolled PCs"
+          }
+        },
+        "layers": {
+          "title": "Application layers",
+          "note": "The application and CRM can stay the same when the connection method changes.",
+          "application": {
+            "name": "Application",
+            "technology": "Orca",
+            "purpose": "Chats, floors, bots and execution"
+          },
+          "communication": {
+            "name": "Communication",
+            "technology": "AWS messaging and WebRTC",
+            "purpose": "Presence, messages and peer transfers for Serverless"
+          },
+          "privateNetworking": {
+            "name": "Private networking",
+            "technology": "Headscale and clients",
+            "purpose": "Existing services and private connections for the Headscale option"
+          }
+        },
+        "roles": {
+          "title": "Responsibilities",
+          "note": "This example shows how a Headscale deployment could divide the work. The network choice remains open.",
+          "authentication": {
+            "name": "Authentication",
+            "proposedOwner": "Existing AWS CRM"
+          },
+          "aiSubscriptions": {
+            "name": "AI subscriptions",
+            "proposedOwner": "CRM assignments and provider sign-in"
+          },
+          "deviceOwnership": {
+            "name": "Device ownership",
+            "proposedOwner": "CRM user and device registry"
+          },
+          "privateNetworking": {
+            "name": "Private networking",
+            "proposedOwner": "Headscale and enrolled clients"
+          },
+          "applicationPresence": {
+            "name": "Application presence",
+            "proposedOwner": "Orca heartbeat"
+          },
+          "chatsAndAgents": {
+            "name": "Chats and agents",
+            "proposedOwner": "Orca on the selected computer"
+          },
+          "remoteDesktop": {
+            "name": "Remote desktop",
+            "proposedOwner": "Native RDP on supported hosts"
+          },
+          "fileTransfers": {
+            "name": "File transfers",
+            "proposedOwner": "Permitted network tools"
+          },
+          "storage": {
+            "name": "Storage",
+            "proposedOwner": "Local on the execution PC initially"
+          },
+          "synchronization": {
+            "name": "Synchronization",
+            "proposedOwner": "Chat sync in Christopher Step 6; other sync optional later, with consent"
+          }
+        },
+        "sync": {
+          "devicePresence": {
+            "name": "Device presence",
+            "christopher": "This PC only",
+            "agentic": "Status for permitted devices"
+          },
+          "projectList": {
+            "name": "Floor list",
+            "christopher": "Local",
+            "agentic": "Shared directory of references"
+          },
+          "chatHistory": {
+            "name": "Chat history",
+            "christopher": "Local, or local and synced",
+            "agentic": "Local, or local and synced"
+          },
+          "botMemory": {
+            "name": "Bot memory",
+            "christopher": "Local",
+            "agentic": "On Drive, with a local copy"
+          },
+          "documents": {
+            "name": "Documents",
+            "christopher": "Local",
+            "agentic": "Optional sync later"
+          },
+          "attachments": {
+            "name": "Attachments",
+            "christopher": "Local",
+            "agentic": "Selected files only"
+          },
+          "settings": {
+            "name": "Settings",
+            "christopher": "Local",
+            "agentic": "Optional sync later"
+          },
+          "providerCredentials": {
+            "name": "Provider credentials",
+            "christopher": "Never synced",
+            "agentic": "Never synced"
+          }
+        },
+        "projects": {
+          "title": "Floors and devices",
+          "note": "Both views open the same conversations. One floor can span devices and one device can run several floors.",
+          "project1Chat1Device1": {
+            "name": "Floor 1 → Chat 1 · Device 1",
+            "devicesView": "Device 1 → Floor 1 → Chat 1"
+          },
+          "project1Chat2Device2": {
+            "name": "Floor 1 → Chat 2 · Device 2",
+            "devicesView": "Device 2 → Floor 1 → Chat 2"
+          },
+          "project2Chat3Device1": {
+            "name": "Floor 2 → Chat 3 · Device 1",
+            "devicesView": "Device 1 → Floor 2 → Chat 3"
+          }
+        },
+        "bots": {
+          "title": "Bots across floors",
+          "note": "One template, two personal instances, three distinct floors and four links. Each person has their own conversation for Site B.",
+          "asha": {
+            "name": "Feasibility Bot",
+            "crmUser": "Asha",
+            "personalInstance": "Asha’s Feasibility Bot",
+            "linkedProjects": "Site A, Site B"
+          },
+          "ravi": {
+            "name": "Feasibility Bot",
+            "crmUser": "Ravi",
+            "personalInstance": "Ravi’s Feasibility Bot",
+            "linkedProjects": "Site B, Site C"
+          }
+        },
+        "botModel": {
+          "title": "Bot relationships",
+          "note": "The proposed PostgreSQL model counts active instances, distinct projects and project links separately for each template.",
+          "botTemplates": {
+            "oneRecord": "A reusable definition",
+            "keyDetails": "Organization, creator, visibility and published version"
+          },
+          "botInstances": {
+            "oneRecord": "A personal installation",
+            "keyDetails": "CRM user, template and pinned version. Reopening reuses the active instance."
+          },
+          "botProjects": {
+            "oneRecord": "A project link",
+            "keyDetails": "Instance, project, memory reference and creator of the link. One active link per pair."
+          }
+        },
+        "sessions": {
+          "title": "Versions and sessions",
+          "note": "The proposed records link a chat to its runs. Drive segments apply only to synced chats.",
+          "botTemplateVersions": {
+            "purpose": "Keep each published revision of instructions, capabilities and defaults."
+          },
+          "agentSessions": {
+            "purpose": "Identify one conversation and its owner, project and bot instance."
+          },
+          "agentRuns": {
+            "purpose": "Link each Claude or Codex run and its native session to the conversation."
+          },
+          "sessionSegments": {
+            "purpose": "Track optional ordered JSONL batches, file references and checksums without duplicating history."
+          }
+        },
+        "serverless": {
+          "title": "Without Headscale",
+          "note": "This Agentic option would use managed AWS services. Cross-device features still need work in Orca.",
+          "multipleDevices": {
+            "name": "Multiple devices",
+            "howItWouldWork": "Register each installation for the signed-in CRM user."
+          },
+          "onlineAndOfflineStatus": {
+            "name": "Online and offline status",
+            "howItWouldWork": "Update the last active time and push status changes to authorized devices."
+          },
+          "chatAcrossComputers": {
+            "name": "Chat across computers",
+            "howItWouldWork": "Use API Gateway WebSockets and Lambda to route messages."
+          },
+          "runChatOnAnotherPc": {
+            "name": "Run chat on another PC",
+            "howItWouldWork": "An authorized Orca runtime on the selected PC runs the request."
+          },
+          "keepHistoryLocal": {
+            "name": "Keep history local",
+            "howItWouldWork": "Save chat history on the PC running the conversation."
+          },
+          "keepProjectFilesLocal": {
+            "name": "Keep project files local",
+            "howItWouldWork": "Share project references and transfer only chosen files."
+          },
+          "dedicatedServer": {
+            "name": "Dedicated server",
+            "howItWouldWork": "AWS manages the connections. A relay may carry peer traffic when needed."
+          },
+          "continuousPolling": {
+            "name": "Continuous polling",
+            "howItWouldWork": "Clients receive events. Small heartbeats detect lost connections."
+          }
+        },
+        "movingParts": {
+          "title": "Development and upkeep",
+          "note": "Serverless is a smaller first step for chat. Headscale can save integration work when several existing network tools must work together.",
+          "crmLogin": {
+            "name": "CRM login",
+            "serverless": "Reuse the CRM backend",
+            "headscale": "Reuse the CRM backend"
+          },
+          "deviceIdentity": {
+            "name": "Device identity",
+            "serverless": "Register installations in Orca",
+            "headscale": "Enroll clients and match them to Orca"
+          },
+          "appPresence": {
+            "name": "App presence",
+            "serverless": "Build activity reporting",
+            "headscale": "Build activity reporting"
+          },
+          "chatRouting": {
+            "name": "Chat routing",
+            "serverless": "Build message delivery",
+            "headscale": "Build message delivery"
+          },
+          "networkSetup": {
+            "name": "Network setup",
+            "serverless": "Connect through AWS",
+            "headscale": "Enroll each network client"
+          },
+          "peerConnections": {
+            "name": "Peer connections",
+            "serverless": "Integrate WebRTC signaling",
+            "headscale": "Use the client connection"
+          },
+          "relayFallback": {
+            "name": "Relay fallback",
+            "serverless": "Provision a managed TURN relay",
+            "headscale": "Use a DERP relay"
+          },
+          "fileDelivery": {
+            "name": "File delivery",
+            "serverless": "Build transfers or integrate S3",
+            "headscale": "Reuse file tools where suitable"
+          },
+          "remoteDesktop": {
+            "name": "Remote desktop",
+            "serverless": "Build screen and input support",
+            "headscale": "Launch a compatible RDP client"
+          },
+          "maintenance": {
+            "name": "Maintenance",
+            "serverless": "Manage AWS services and app logic",
+            "headscale": "Maintain policies, upgrades and backups"
+          },
+          "developmentEffort": {
+            "name": "Development effort",
+            "serverless": "Higher for a full remote workspace",
+            "headscale": "Lower when existing tools fit"
+          },
+          "operatingEffort": {
+            "name": "Operating effort",
+            "serverless": "Fewer servers to manage",
+            "headscale": "Maintain a controller and device clients"
+          }
+        },
+        "floorsCrm": {
+          "title": "Floors and CRM Projects",
+          "note": "A Floor groups chats and the bots assigned to it in Orca. A CRM Project is a business record in SamCRM. They are two kinds of record with their own ids, and Orca never matches them by name.",
+          "columns": {
+            "question": "Question",
+            "floor": "Floor",
+            "crmProject": "CRM Project"
+          },
+          "what": {
+            "name": "What it is",
+            "floor": "Groups chats and assigned bots in Orca. Older versions call it a Project.",
+            "crm": "A business project in SamCRM, with tasks, files and members."
+          },
+          "stored": {
+            "name": "Where it is stored",
+            "floor": "In the Orca profile on each computer, with its chats.",
+            "crm": "In the CRM database, through the SamCRM backend."
+          },
+          "id": {
+            "name": "Id",
+            "floor": "Keeps its old Project id. Renaming creates no new id.",
+            "crm": "The CRM Project id, not changed."
+          },
+          "link": {
+            "name": "How they connect",
+            "floor": "Planned as a stored pair of ids. Today the CRM chat-name record carries only the Floor’s name text.",
+            "crm": "The same pair, kept on the CRM side. No change to SamCRM is made by the rename."
+          },
+          "older": {
+            "name": "Older versions",
+            "floor": "Older Orca versions and phones still say Project. The Floor name is accepted next to it.",
+            "crm": "Not affected."
+          }
+        }
+      },
+      "groupNetwork": "Networking",
+      "groupAccess": "Files and access",
+      "groupArchitecture": "Architecture",
+      "groupProjects": "Floors and data",
+      "agenticMode": "Agentic mode",
+      "comparisonIndex": "Proposed design · {{index}} of {{count}}",
+      "compareOptions": "Compare Agentic options",
+      "usagePage": "Usage page",
+      "usagePageDescription": "To be executed: pick a person and choose where they may use Claude or Codex, on any computer where they sign in or only on ticked computers; others are refused. It shows usage per person, computer, subscription and project. It also hands out a Claude or Codex sign-in token from CRM, by person or by computer, with a plain notice of the provider-terms risk next to the switch (off until you switch it on), and moves to the next subscription when one runs out. Built and tested privately, not on AWS or released.",
+      "awsTitle": "Where AWS sits",
+      "awsIntro": "The CRM backend runs on AWS Lambda.",
+      "awsLiveTitle": "In use now",
+      "awsLive": "Orca Dev uses that AWS API for CRM sign-in, records and CRM documents. The CRM database is Neon.",
+      "awsPlannedTitle": "Not on AWS yet",
+      "awsSubscriptions": "Checking subscriptions and the usage page (Step 3): built and tested privately. Handing one out is waiting for your decision.",
+      "awsNames": "Chat and workspace names (Step 5): the two tables are in Neon and the backend part is live on AWS, checked on 17 Dec. Connecting two computers with a real CRM sign-in is not checked yet.",
+      "awsRule": "Code goes to AWS only after it is tested separately and you approve it.",
+      "namesPath": "Computer to CRM",
+      "namesPathDescription": "To be executed: each computer connects with a one-time code and sends its list to the CRM on AWS. It keeps a copy and sends changes when it is back online.",
+      "usagePath": "Usage page: computer to CRM",
+      "usagePathDescription": "To be executed: the Orca computer registers itself and keeps a CRM device key protected by Windows.",
+      "usageRecords": "Usage page: CRM records",
+      "usageRecordsDescription": "To be executed: orca_devices, orca_access, orca_access_devices and orca_usage; for hand-out also orca_handout_subscriptions, orca_handout_choices and orca_handout_log. A token is never in these; it stays in the AWS secret store.",
+      "usageConnector": "Usage page: Orca connector",
+      "usageConnectorDescription": "To be executed: /orca-crm/access, /orca-crm/usage and /orca-crm/handout. A token passes only from CRM to the one chat that starts.",
+      "usageRuntime": "Usage page: what Orca reads",
+      "usageRuntimeDescription": "To be executed: Orca reads the Claude and Codex chat logs and sends token totals only.",
+      "sidebarGroupingTrial": "Executed and checked on local Dev only. Narrow chat lists use the current Floors or Devices heading as a menu. The two choices and device names stay the same. Wide desktop lists keep both buttons. A separate fix keeps the list from moving sideways on reversing swipes and makes room for the Bots controls. Bots and Floors each use one line with the plus buttons aligned. More keeps options and collapse all available. Search stays visible when it fits. The folded section stays above the bottom bar. Touch simulations with Android 0.0.93 (57) saved 88 dp across both headings in the 34% Desktop pane versus Build f2febce8. This trial is outside the phone release. A physical Fold check is pending.",
+      "floorsRename": "Floors, the new name for Projects: the wording is live on local Dev only. Build, the laptop and the phone are to be executed. The compatibility code is tested on synthetic profiles with old and new clients, and also on real test servers in a private copy (new server, released server, old and new command-line clients: create, read, edit, restart and roll back agreed). The deeper internal rename, its combination with the Agents work and a debug-signed Android test package are planned and exist only in private copies. No profile was migrated. A Floor keeps its Project id, and a CRM Project stays a CRM Project; Orca never links the two by name.",
+      "crmOnThisPc": "To be executed, not live: the CRM served from this PC. A private service on the PC runs the SamCRM front end built from your local folder and talks to the AWS CRM backend with your own CRM sign-in; the Orca web app and the Android Web view open it in place, framed from its own address (a second port of this PC, so it is a different browser origin from Orca). No Vercel and no Orca Dev. Nothing is released yet.",
+      "agentStorage": "Planned agent storage keeps tests, temporary files and rebuildable caches on the user’s computer. Only selected finished files belong in OVH object storage. The user chooses where to save local results."
     },
     "composer": {
       "tab": "Tab",
@@ -34301,11 +35865,14 @@
     "routes": {
       "back": "Back",
       "crm": "CRM",
-      "crmBack": "Back to Orca",
+      "crmOpenApp": "Open SamCRM",
+      "crmTools": "CRM tools",
       "escape": "Esc",
+      "features": "Features",
       "home": "Home",
       "homeHint": "Use Search below to open Orca.",
       "homeTitle": "Home",
+      "movingParts": "Moving Parts",
       "navLabel": "Main",
       "orca": "Orca",
       "orcaHint": "Floors, terminals and agents",
@@ -34320,13 +35887,119 @@
       "searchOpen": "open",
       "searchPlaceholder": "Search pages…",
       "searchResults": "Results",
+      "samCrmHint": "SamCRM workspace for contacts, projects and operations",
       "startPage": "Start page",
+      "crmBack": "Back to Orca",
+      "crmOverlay": "CRM",
+      "crmHint": "CRM service and provider connections",
+      "featureWorkspaceHint": "Feature logs and Moving Parts for Shubham and Company",
       "chats": "All chats",
       "chatsHint": "Chat names from all your computers",
       "agents": "Agents",
       "agentsHint": "Agent Templates, Agent Instances, Floors and issues",
+      "devicesHint": "The devices each person has added to the CRM",
+      "crmConnections": "Connections",
+      "crmModels": "Models",
+      "crmUsage": "Usage",
+      "crmReload": "Reload",
+      "crmNativeDescription": "Manage provider connections, model access and usage for your CRM projects.",
+      "crmSections": "CRM sections",
+      "crmConnectionsHint": "Authorized Claude and OpenAI API connections for your projects.",
+      "crmModelsHint": "Your CRM model setting and models supplied by authorized connections.",
+      "crmUsageHint": "Usage and reset information supplied by each provider connection.",
+      "crmProjectFilter": "Filter by project",
+      "crmAllProjects": "All projects",
+      "crmProviderFilter": "Filter by provider",
+      "crmAllProviders": "All providers",
+      "crmProtectedConnections": "Connect an authorized CRM identity to view provider connections.",
+      "crmCurrentModel": "Current model",
+      "crmUserSetting": "Your setting",
+      "crmOrgSetting": "Organization setting",
+      "crmBuiltinSetting": "CRM default",
+      "crmSwitchAllowed": "Model switching permitted",
+      "crmManagedModel": "Model managed by CRM",
+      "crmReadOnlySettings": "Model settings are read-only here until an authorized CRM write connection is configured.",
+      "crmNoModelSetting": "No model setting was supplied for your CRM identity.",
+      "crmProtectedModels": "Connect an authorized CRM identity to view model settings.",
+      "crmNoUsage": "No connection usage or reset data was supplied.",
+      "crmProtectedUsage": "Connect an authorized CRM identity to view connection usage.",
+      "crmServiceHealth": "CRM service status",
+      "crmRateLimited": "Rate limited",
+      "crmQuotaExhausted": "Quota exhausted",
+      "crmUnavailable": "Unavailable",
+      "crmConfigured": "Configured",
+      "crmAuthRequired": "Provider authorization is required.",
+      "crmProviderUnavailable": "The provider is unavailable.",
+      "crmQuotaError": "The provider quota is exhausted. Wait until reset.",
+      "crmRateError": "The provider reported a rate limit. Wait until reset.",
+      "crmNoProviders": "No provider connections are available in this view.",
+      "crmModelsLabel": "Models",
+      "crmReset": "Resets {{time}}",
+      "crmSetupTitle": "CRM connection needs setup",
+      "crmSetupDetail": "This Orca host needs a trusted CRM sign-in connection before it can show organization and project data.",
+      "crmSignedOutTitle": "Sign in to CRM",
+      "crmSignedOutDetail": "Use your organization’s approved CRM sign-in flow, then reload this page.",
+      "crmForbiddenTitle": "CRM access is unavailable",
+      "crmForbiddenDetail": "Your CRM identity does not have access to this organization or project.",
+      "crmLoadErrorTitle": "CRM data could not load",
+      "crmLoadErrorDetail": "Reload this page after the CRM connection is available.",
       "notes": "Notes",
       "notesHint": "Your private CRM notebook (Alt+N)"
+    },
+    "storage": {
+      "title": "Storage",
+      "manualLabel": "Manual, chat sync planned",
+      "agenticLabel": "Chat sync, other sync optional later",
+      "christopherSetup": "Christopher uses serverless automatically. Both modes include Google Drive. Chats stay on this PC today; Steps 6 and 7 plan syncing them to Drive and forking them.",
+      "manualDiagram": "Manual file access. Chat sync comes in Step 6.",
+      "view": "View Google Drive storage",
+      "syncNote": "Both modes include Google Drive. Christopher plans chat sync to Drive in Steps 6 and 7. Agentic would add device status and floor references. Other file sync is optional and off by default.",
+      "manual": "Open Google Drive in a new tab to browse, upload and download files with your Google account.",
+      "open": "Open Google Drive",
+      "settings": "Drive settings",
+      "syncOff": "Automatic sync is off",
+      "agentic": "Agentic includes manual Drive access and the chat sync planned in Steps 6 and 7. Syncing other selected files across devices is a future option that would require your approval.",
+      "christopher": "Today Orca only uses Drive when you open it. Step 6 plans chat sync to Drive, and Step 7 plans forking a synced chat from its JSONL file. Provider credentials are never synced.",
+      "syncTitle": "Google Drive and sync"
+    },
+    "devices": {
+      "title": "Add this device",
+      "doneTitle": "This device is added",
+      "doneBody": "{{name}} is on your CRM device list. You can rename it on the CRM page User-wise devices.",
+      "body": "List the computer that runs this Orca under your CRM account, so its chats show with its name.",
+      "bodyCode": "List this computer under your CRM account. Make a one-time code on a computer where you are signed in to the CRM (Orca, All chats, Make a code for another computer) and paste it here.",
+      "listedAs": "It will be listed as {{name}}.",
+      "codeLabel": "One-time code",
+      "nameLabel": "Device name",
+      "codeFailed": "Could not add this device. Check the code.",
+      "signedOut": "Your CRM sign-in has ended. Sign in again.",
+      "failed": "Could not add this device. Try again.",
+      "notNow": "Not now",
+      "add": "Add",
+      "close": "Close",
+      "page": {
+        "loading": "Loading devices…",
+        "notOn": "User-wise devices are not switched on yet.",
+        "signedOut": "Your CRM sign-in has ended. Sign in again.",
+        "failed": "Could not load the devices.",
+        "tryAgain": "Try again",
+        "changeFailed": "That change did not go through. The list shows what the CRM holds now.",
+        "noneAll": "Nobody has added a device yet.",
+        "noneOwn": "You have not added a device yet.",
+        "noneHint": "Open Orca web on a computer and press “Add this device”. A computer that sends its chat names is added by itself.",
+        "you": "You",
+        "oneDevice": "1 device",
+        "manyDevices": "{{count}} devices",
+        "added": "Added {{date}}",
+        "oneChat": "1 chat",
+        "manyChats": "{{count}} chats",
+        "rename": "Rename {{name}}",
+        "remove": "Remove {{name}}",
+        "cancel": "Cancel",
+        "save": "Save",
+        "removeAsk": "Remove “{{name}}” from the list? Its chat names are kept. It comes back only when someone presses “Add this device” on that computer.",
+        "removeConfirm": "Remove"
+      }
     },
     "chatNames": {
       "thisComputer": "This computer",
@@ -34357,6 +36030,7 @@
       "devices": "Devices",
       "expandProject": "Expand {{name}}",
       "label": "Arrange the chat list by",
+      "moreActions": "More actions for {{title}}",
       "noProject": "No floor name",
       "noThreads": "No threads from this computer yet.",
       "otherDevices": "Other devices",
@@ -34393,6 +36067,16 @@
       "error": "Could not check what this device may open.",
       "retry": "Try again",
       "unsupported": "This computer no longer answers what this device may open. Ask the owner to update Orca on it."
+    },
+    "ports": {
+      "keyboard": "App keyboard",
+      "field": "Type into the focused field",
+      "type": "Type in app",
+      "title": "Ports",
+      "refresh": "Refresh",
+      "checking": "Checking access and web previews...",
+      "empty": "No eligible web previews are running on this computer.",
+      "return": "Return to Orca"
     }
   },
   "phoneLayout": {
@@ -34958,5 +36642,10 @@
       "cancel": "Cancel",
       "save": "Save"
     }
+  },
+  "webView": {
+    "title": "Web View",
+    "devices": "Devices",
+    "close": "Close Web View"
   }
 }

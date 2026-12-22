@@ -11,6 +11,7 @@ import {
 } from '../turn-stops/worker-turn-stop-report'
 import {
   closedApproval,
+  type WorkerApprovalDecision,
   type WorkerApprovalOutcome,
   type WorkerApprovalPayload
 } from '../../../../../shared/orchestration/approvals/worker-approval-payload'
@@ -204,4 +205,12 @@ export function reportHoldClosed(
     deps,
     refines
   )
+}
+
+export type TerminalWorkerApprovalInput = {
+  dispatchId: string
+  approvalId: string
+  decision: WorkerApprovalDecision
+  message: string
+  beforeAnswer?: () => void
 }

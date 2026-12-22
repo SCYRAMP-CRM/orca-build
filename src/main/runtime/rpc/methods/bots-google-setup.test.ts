@@ -224,7 +224,7 @@ describe('bots.googleSetup.start from Orca with newApp', () => {
       kind: 'no-key'
     })
     expect(state.lines).toEqual([
-      'Setup of a new Google app started by your owner (from settings). Run `orca bot google-setup show` and carry on from there.'
+      'Setup of a new Google app started by your owner (from settings). Call `get_google_setup` and continue from the current step.'
     ])
   })
 

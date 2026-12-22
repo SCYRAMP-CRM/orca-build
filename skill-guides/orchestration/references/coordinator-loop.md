@@ -1,21 +1,12 @@
 # Coordinator loop
 
-## Task DAGs
+Use `get_current_run` or `create_run` on the coordinator's host. Keep its ID. Use `create_dispatch_task` with `spec`, `run` and `deps` for explicit Task dependencies. Keep concurrent
+editors in separate workspaces when they could modify the same files. On a wake, use `list_dispatch_tasks` with `status: "ready"` and use `start_worker` with the task ID,
+worktree and agent. A succeeded investigation can report a failing check.
+When a later task needs a passing result, inspect the evidence before
+starting it.
 
-A Task needs a Run, so create one first. Workers editing the same files at once
-need separate workspaces.
-
-```text
-ORCA orchestration run-create --environment local --objective "<goal>"
-ORCA orchestration task-create --environment local --spec "<dependent work>" --deps <json_array>
-ORCA orchestration task-list --environment local --ready --brief
-ORCA orchestration worker-start --environment local --task <task_id> --worktree current --agent <agent>
-```
-
-On every wake, start the Tasks `task-list --ready` shows.
-
-## Several Runs
-
-A later `run-create` keeps your earlier Runs: their mail still wakes you, but
-commands without `--run` use the newest Run, so pass `--run <id>` for an earlier
-one. `run-use` keeps only the Run it names.
+Changing saved dependencies or switching the bound Run requires the corresponding authorized action. Workers with inline specs do not
+replace a requested dependency graph. With several Runs, keep the owning
+Run ID attached to each Task and use explicit Run targeting. Orca can wake
+you for an older Run while an implicit operation targets the latest one.

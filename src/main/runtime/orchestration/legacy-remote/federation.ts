@@ -254,7 +254,6 @@ export const ORCHESTRATION_FEDERATION_ATTACH_METHODS = [
               taskSpec: params.taskSpec,
               coordinatorHandle: 'Run home (relayed by Orca)',
               workerHandle: terminalHandle,
-              devMode: params.devMode,
               // Enforce the execution host's nesting cap using its own setting.
               canDispatchSubWorkers: (params.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
               subWorkersInOwnRun: true,

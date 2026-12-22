@@ -15,12 +15,13 @@ import {
   type BotLookAround
 } from '../../../../shared/bots/bot-look-around'
 import type { Bot } from '../../../../shared/bot-types'
-import { resolve, suggest } from '../../../bots/bot-look-around-state'
+import { resolve } from '../../../bots/bot-look-around-state'
 import { markUpNextSeen, upNextUnseenByBot } from '../../../bots/bot-look-around-seen'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { runtimeLookAroundRunner } from '../../../bots/bot-look-around-runtime'
 import { noteInChat } from '../../../bots/bot-chat-status-line'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
+import { submitLookAroundSuggestion } from './look-around-suggestion'
 
 /** A session id names a chat only on its own host, so a paired client's claim names none. */
 function callerOf(
@@ -100,14 +101,7 @@ export const BOT_LOOK_AROUND_METHODS = [
         throw new InvalidArgumentError('Only a look-around run can suggest next steps.')
       }
       const { callerSessionId: _caller, ...input } = params
-      const outcome = runtime.lookAround.update(botId, (state) => {
-        const next = suggest(state, caller, input, Date.now())
-        return { state: next.state, result: next.outcome }
-      })
-      if (!outcome.ok) {
-        throw new InvalidArgumentError(outcome.refusal)
-      }
-      return { suggestion: { id: outcome.suggestion.id, title: outcome.suggestion.title } }
+      return submitLookAroundSuggestion(runtime.lookAround, botId, caller, input)
     }
   }),
   defineMethod({

@@ -1,3 +1,5 @@
+import { sameBotHome } from '../../../../shared/bots/bot-home-of'
+import { automationHome } from '../../../bots/bot-conversation-acts-for'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 // `bots.composio.events*`: the card that sends a Composio trigger's events to one of the bot's
 // webhooks. The bot asks for it; only the owner's click sets it up.
@@ -13,9 +15,10 @@ import type { Automation } from '../../../../shared/automations/automation-defin
 import type { WebhookWhere } from '../../../../shared/connector-webhook-contract'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod, InvalidArgumentError } from '../core'
-import { composio, instanceOf, setupBot } from './bots-composio'
+import { composio, instanceOf } from './bots-composio'
+import { setupBot } from './bots-composio-setup-target'
 import { webhooksOf } from './bots-composio-ingress'
-import { requireSetupCaller, startComposioSetupHome } from './bots-setup-home'
+import { callerSetupHome, requireSetupCaller, startComposioSetupHome } from './bots-setup-home'
 import { ownerOnly } from './bots-caller-gates'
 
 // Every bot's events in one Composio project reach the same address; this keeps this bot's own.
@@ -37,9 +40,20 @@ export const BOT_COMPOSIO_EVENTS_METHODS = [
           'That webhook isn’t one of yours. `orca webhooks list` lists them.'
         )
       }
+      if (params.botToken) {
+        const mine = callerSetupHome(context, bot.id, params.callerSessionId)
+        if (!mine || !sameBotHome(mine, automationHome(context.runtime, bot, automation.bot))) {
+          throw new InvalidArgumentError('That webhook does not belong to this bot Home.')
+        }
+      }
       const type = await bots.withKey((api) => api.triggerType(params.trigger))
+      await startComposioSetupHome(
+        context,
+        bot.id,
+        params.callerSessionId,
+        Boolean(params.botToken)
+      )
       const added = await keepToBotsOwnEvents(context.runtime, automation, bot.id)
-      await startComposioSetupHome(context, bot.id, params.callerSessionId)
       return setup.eventsCard(
         bot.id,
         params.hookId,

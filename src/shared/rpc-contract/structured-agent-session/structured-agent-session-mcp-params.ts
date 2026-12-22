@@ -15,7 +15,12 @@ export const AgentSessionMcpParams = lazyZodSchema(() =>
     .object({
       sessionId: SessionId,
       operation: z.discriminatedUnion('action', [
-        z.object({ action: z.literal('status') }).strict(),
+        z
+          .object({
+            action: z.literal('status'),
+            includeOrcaControlTools: z.literal(true).optional()
+          })
+          .strict(),
         z.object({ action: z.literal('signIn'), server: ServerName }).strict(),
         z
           .object({

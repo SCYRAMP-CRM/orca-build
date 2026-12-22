@@ -20,6 +20,7 @@ import { join, resolve } from 'node:path'
 import process from 'node:process'
 import { gzipSync } from 'node:zlib'
 import { verifyNativeBinaryFormat } from '../native-build/native-binary-format.mjs'
+import { smokeOrcaControlMcp } from '../desktop-distribution/runtime-verification/smoke-orca-control-mcp.mjs'
 
 const ROOT = join(import.meta.dirname, '../../..')
 const argv = process.argv.slice(2)
@@ -137,6 +138,14 @@ if (shouldSmoke) {
         `internal cli --version mismatch: expected ${cliVersion}, got ${cliVer.res.stdout.trim()}`
       )
     }
+    const mcpUserData = join(isolatedCwd, 'mcp-user-data')
+    await smokeOrcaControlMcp(runtimeBinPath, [], isolatedCwd, mcpUserData)
+    await smokeOrcaControlMcp(
+      runtimeBinPath,
+      ['--orca-internal-child', 'cli'],
+      isolatedCwd,
+      mcpUserData
+    )
     const daemonCheck = runProbe(
       'orca-runtime --orca-internal-child daemon-entry (load-check)',
       ['--orca-internal-child', 'daemon-entry'],

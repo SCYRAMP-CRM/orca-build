@@ -29,6 +29,7 @@ export type AcpStructuredChild = Pick<
   | 'syncResumeCursor'
   | 'ended'
   | 'exitObservedAt'
+  | 'withdrawControlCaller'
 > & {
   lane: AcpStructuredSession['lane'] | null
   turns: AcpStructuredSession['turns'] | null

@@ -8,9 +8,11 @@ import type { OrcadHandle, OrcadOptions } from '../serve-startup/orcad-start-con
 import { stampRuntimeSourceEnv } from '../../../shared/remote-runtime/host-catalog/runtime-source-env'
 import { ORCA_SERVE_SUPERVISED_ENV } from '../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 import { trackManagedProviderRelayOwnership } from '../../provider-relay/provider-relay-ownership'
+import { takeLaptopUpdateRequestHandler } from './orcad-laptop-update-http'
 
 /** Resolve after transport readiness publishes the desktop-compatible serve payload. */
 export async function startOrcad(options: OrcadOptions = {}): Promise<OrcadHandle> {
+  const laptopUpdateRequestHandler = takeLaptopUpdateRequestHandler(options.bind)
   await installOrcadHostAdapters()
   trackManagedProviderRelayOwnership()
   // Worker-row writers read the boot id synchronously; prime it before any worker starts.
@@ -23,7 +25,7 @@ export async function startOrcad(options: OrcadOptions = {}): Promise<OrcadHandl
   return startBackendCore({
     userDataPath,
     supervised: process.env[ORCA_SERVE_SUPERVISED_ENV] === '1',
-    options,
+    options: { ...options, laptopUpdateRequestHandler },
     prepareCliLauncher: prepareOrcadCliLauncher,
     prepareSecrets: prepareOrcadSecretStoreAndMigrate,
     runQuitHandlers: runOrcadQuitHandlers

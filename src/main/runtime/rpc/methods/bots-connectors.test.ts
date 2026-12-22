@@ -2,6 +2,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import {
+  createOrcaSessionId,
+  formatOrcaSessionAddress
+} from '../../../../shared/agent-session/identity/orca-session-address'
 import { formatBotConnectors } from '../../../../shared/bots/bot-connectors-view'
 import { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import { hostNeedsConnector } from '../../../connector-cloud/connector-connection-need'
@@ -34,7 +38,8 @@ vi.mock('../../../google/google-connect-slot', () => ({ resolveGoogleConnect: as
 async function connectorsText(
   servesWithoutWindow: boolean,
   account: string | null = 'owner',
-  linked = true
+  linked = true,
+  botToken?: string
 ): Promise<string> {
   const bots = [
     { name: 'Ada', folderWorkspaceId: 'ada', slack: null, linear: null, github: linked ? {} : null }
@@ -58,9 +63,18 @@ async function connectorsText(
     }
   })
   cloud.connect()
+  const sessionId = createOrcaSessionId(() => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the method reads only these runtime members.
   const context = {
-    caller: { kind: 'desktop' },
+    caller: { kind: 'local-cli' },
+    orchestrationCaller: {
+      address: formatOrcaSessionAddress(sessionId),
+      terminalHandle: null,
+      paneKey: null,
+      sessionId,
+      orcaSessionId: sessionId,
+      workspaceId: 'folder:ada'
+    },
     runtime: {
       bots: { assertEnabled: () => {}, enabled: () => true, list: () => bots },
       getConnectorCloud: () => cloud,
@@ -69,7 +83,10 @@ async function connectorsText(
       servesWithoutWindow: () => servesWithoutWindow
     }
   } as unknown as RpcContext
-  const view = await BOT_CONNECTORS_METHOD.handler({ callerSessionId: 'chat-1' }, context)
+  const view = await BOT_CONNECTORS_METHOD.handler(
+    { callerSessionId: sessionId, botToken },
+    context
+  )
   return formatBotConnectors(view)
 }
 
@@ -82,6 +99,12 @@ afterEach(() => {
 })
 
 describe('orca bot connectors', () => {
+  it('refuses an ended bot grant even when the caller session still resolves', async () => {
+    await expect(connectorsText(false, 'owner', true, 'ended-grant')).rejects.toThrow(
+      'Orca token has ended'
+    )
+  })
+
   it.each([
     {
       state: 'a signed-in host with no linked bots',

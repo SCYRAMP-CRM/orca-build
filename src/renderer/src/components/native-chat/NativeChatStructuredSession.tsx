@@ -153,8 +153,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     (prompt === null || promptsUnanswerable) && readFailure?.final !== true && !botServerDown
   // An owned prompt keeps its card; otherwise a missing program leaves the composer disabled.
   const sessionActive = hostExecution.phase === 'ready' || controller.turnId !== null
-  const installLayout = viewState.kind === 'empty' ? 'hero' : 'strip'
-  const install = useNativeChatInstallSlot(activeProps, agentLabel, installLayout, sessionActive)
+  // oxfmt-ignore
+  const install = useNativeChatInstallSlot(activeProps, agentLabel, viewState.kind === 'empty' ? 'hero' : 'strip', sessionActive)
   const surface = useNativeChatSurface({
     tabId: props.tabId,
     sessionId: props.sessionId,
@@ -262,6 +262,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               surface.appearance.colorScheme,
               handOff
             )}
+            {props.isVisible && <div data-voice-mode-slot={props.tabId} className="shrink-0" />}
             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
             <NativeChatDockTranscript>
               <NativeChatWorkerChipHost chip={subagents.chip}>

@@ -158,6 +158,7 @@ export async function spawnAcpStructuredConnection(input: {
           onClose: (error: Error) => {
             slot.disposeChildObserver?.()
             const session = input.getSession()
+            session?.withdrawControlCaller?.()
             session?.historyCatchUp?.abort()
             input.onConnectionLost(session, error)
           },
@@ -167,6 +168,7 @@ export async function spawnAcpStructuredConnection(input: {
             releaseWindow()
             sharedTools?.end()
             const session = input.getSession()
+            session?.withdrawControlCaller?.()
             session?.historyCatchUp?.abort()
             input.onExit(session)
           }

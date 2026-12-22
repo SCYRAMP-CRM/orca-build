@@ -1,5 +1,3 @@
-import { orchestrationCheckRunFlag } from '../formatting/message-formatting'
-import type { OrchestrationCliCommand } from '../../workers/launch/orchestration-cli-command'
 import type { AgentSessionUsageLimitContinue } from '../../../../../shared/agent-session/lifecycle/stopping/agent-session-usage-limit-continue-wire'
 import { TERMINAL_TURN_STOP_HOLD_MS } from '../../../terminal/stop/terminal-turn-stops'
 import { formatUsageLimitResetClock } from '../../../../../shared/agent-session/failures/agent-session-usage-limit'
@@ -112,11 +110,7 @@ export async function readMailboxDeliveryHold(
   return readers.readTerminalHold(mailbox)
 }
 
-export function describeMailboxDeliveryHold(
-  recipient: string,
-  hold: MailboxDeliveryHold,
-  receiverCli: OrchestrationCliCommand = 'orca'
-): string {
+export function describeMailboxDeliveryHold(recipient: string, hold: MailboxDeliveryHold): string {
   switch (hold.kind) {
     case 'asleep':
       if (hold.waking || hold.resuming) {
@@ -147,7 +141,7 @@ export function describeMailboxDeliveryHold(
     case 'unsettled':
       return `Queued. ${recipient} has not settled at its prompt (an open request or question, or output still arriving); delivery waits until it does.`
     case 'unverified':
-      return `Queued. Orca can't notify the agent in ${hold.terminal} right now with the evidence it has. The agent in ${hold.terminal} can read it by running \`${receiverCli} orchestration check${orchestrationCheckRunFlag(recipient)} --terminal ${hold.terminal}\` in its own terminal; don't run this yourself or type into its terminal. Orca will notify it once it can verify the agent accepts input; if it needs the message sooner, tell the user.`
+      return `Queued. Orca can't notify the agent in ${hold.terminal} right now with the evidence it has. The agent in ${hold.terminal} can read it with the native Orca mailbox tool from its own terminal. Leave the mail for that agent to read. Orca will notify it once it can verify the agent accepts input; if it needs the message sooner, tell the user.`
     case 'unreachable':
       return `Queued for ${hold.terminal}, but it can't be read in that terminal: it only reads its Task's mail. Message its coordinator instead.`
     case 'not-read':

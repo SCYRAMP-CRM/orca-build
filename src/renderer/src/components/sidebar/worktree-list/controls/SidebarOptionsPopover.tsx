@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react'
+import { InHeaderMenu } from '../../SidebarHeaderMore'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,6 +34,7 @@ export function SidebarOptionsPopover({
   hint?: SidebarOptionsHint
   children: React.ReactNode
 }): React.JSX.Element {
+  const inMenu = React.useContext(InHeaderMenu)
   const [open, setOpen] = useState(false)
   const hasOpened = useLatchedOpen(open)
   const hintOpen = hint?.open === true
@@ -58,7 +60,7 @@ export function SidebarOptionsPopover({
       }}
     >
       <DropdownMenu modal={false} open={open} onOpenChange={handleOpenChange}>
-        <Tooltip>
+        <Tooltip open={inMenu ? false : undefined}>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <PopoverAnchor asChild>
@@ -66,10 +68,12 @@ export function SidebarOptionsPopover({
                   variant="ghost-muted"
                   size="icon-xs"
                   type="button"
+                  role={inMenu ? 'menuitem' : undefined}
                   aria-label={ariaLabel}
                   data-workspace-board-preserve-open={preserveOpen}
                 >
                   <SlidersHorizontal className="size-3.5" strokeWidth={2.25} />
+                  {inMenu ? ariaLabel : null}
                 </Button>
               </PopoverAnchor>
             </DropdownMenuTrigger>
@@ -80,7 +84,7 @@ export function SidebarOptionsPopover({
         </Tooltip>
         {hasOpened ? (
           <DropdownMenuContent
-            side="right"
+            side={inMenu ? 'bottom' : 'right'}
             align="start"
             sideOffset={8}
             className="w-72 pb-2"

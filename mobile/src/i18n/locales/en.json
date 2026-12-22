@@ -6613,9 +6613,9 @@
         }
       },
       "briefing": {
-        "name": "Project briefing",
-        "line": "A weekly brief on the projects you pick.",
-        "firstChat": "Writes what changed, what’s blocked and what needs a decision for the projects you pick.",
+        "name": "Floor briefing",
+        "line": "A weekly brief on the floors you pick.",
+        "firstChat": "Writes what changed, what’s blocked and what needs a decision for the floors you pick.",
         "watches": "Linear projects and GitHub repos",
         "does": "Writes what changed, what’s blocked and what needs a decision.",
         "reports": "Here, Fridays at 3 PM",

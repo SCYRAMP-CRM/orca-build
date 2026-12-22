@@ -1,8 +1,32 @@
 import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 import { quotePowerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
+import { ORCA_STRUCTURED_SESSION_ENV } from '../../../shared/agent-launch/environment/structured-session-marker'
+import {
+  ORCA_AGENT_SESSION_ID_ENV,
+  ORCA_CONTROL_EXPECTED_PRINCIPAL_ENV,
+  REMOTE_RUNTIME_SELECTOR_ENV_KEYS
+} from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import { ORCA_CONTROL_CALLER_FILE_ENV } from '../../../shared/agent-session/lifecycle/launch/orca-control-caller-file'
+import {
+  RUNTIME_SOURCE_ID_ENV,
+  RUNTIME_SOURCE_INCARNATION_ENV,
+  RUNTIME_SOURCE_PROFILE_PATH_ENV
+} from '../../../shared/remote-runtime/host-catalog/runtime-source-env'
 
 const MANAGED_MARKER = '# Orca managed WSL CLI launcher'
 const BRIDGE_MANAGED_MARKER = '# Orca managed WSL CLI PowerShell bridge'
+
+/** Guest caller variables that the managed Control launcher carries back to Windows. */
+export const WSL_CONTROL_MCP_ENV = [
+  ORCA_CONTROL_CALLER_FILE_ENV,
+  ORCA_CONTROL_EXPECTED_PRINCIPAL_ENV,
+  ORCA_STRUCTURED_SESSION_ENV,
+  ORCA_AGENT_SESSION_ID_ENV,
+  'ORCA_TERMINAL_HANDLE',
+  RUNTIME_SOURCE_ID_ENV,
+  RUNTIME_SOURCE_INCARNATION_ENV,
+  RUNTIME_SOURCE_PROFILE_PATH_ENV
+] as const
 
 const FIND_INTEROP_POWERSHELL = `if command -v powershell.exe >/dev/null 2>&1; then
   ORCA_POWERSHELL=powershell.exe
@@ -36,16 +60,25 @@ export function buildColocatedWslLauncher(
 if [ ! -x "$ORCA_POWERSHELL" ]; then
   echo "Orca WSL CLI requires Windows interop and access to $ORCA_POWERSHELL." >&2
   exit 1
-fi`
+fi`,
+    true
   )
 }
 
 function buildLauncher(
   windowsLauncherPath: string,
   bridgePathExpression: string,
-  resolvePowerShell: string
+  resolvePowerShell: string,
+  managed = false
 ): string {
   const encodedTarget = Buffer.from(windowsLauncherPath, 'utf8').toString('base64')
+  const controlCaller = managed
+    ? `
+if [ "$#" -eq 2 ] && [ "$1" = mcp ] && [ "$2" = control ]; then
+  # The caller stamp belongs to the Windows profile. Forward its path without /p translation.
+  export WSLENV=${WSL_CONTROL_MCP_ENV.map((name) => `${name}/w`).join(':')}
+fi`
+    : ''
   return `#!/usr/bin/env bash
 set -euo pipefail
 ${MANAGED_MARKER}
@@ -73,7 +106,7 @@ ORCA_WSL_CWD=$(pwd -P 2>/dev/null) || {
   cd /
 }
 ORCA_BRIDGE_PS1_WIN=$(wslpath -w "$ORCA_BRIDGE_PS1")
-ORCA_WSL_CWD_WIN=$(wslpath -w "$ORCA_WSL_CWD")
+ORCA_WSL_CWD_WIN=$(wslpath -w "$ORCA_WSL_CWD")${controlCaller}
 if [ -n "\${WSL_DISTRO_NAME:-}" ]; then
   set -- -WslDistro "$WSL_DISTRO_NAME" "$@"
 fi
@@ -91,6 +124,11 @@ export function buildWslBridgeScript(app?: {
         `$env:ORCA_USER_DATA_PATH = ${quotePowerShellLiteral(app.userDataPath)}`,
         // Why: WSLENV /p maps this guest-only dir back; an app the CLI starts must not inherit it.
         'Remove-Item Env:ORCA_WSL_CLI_DIR -ErrorAction SilentlyContinue',
+        "if ($ForwardArgs.Count -eq 2 -and $ForwardArgs[0] -ceq 'mcp' -and $ForwardArgs[1] -ceq 'control') {",
+        ...REMOTE_RUNTIME_SELECTOR_ENV_KEYS.map(
+          (key) => `  Remove-Item Env:${key} -ErrorAction SilentlyContinue`
+        ),
+        '}',
         ...(app.cliEntryPath ? buildDevCliEnv(app.cliEntryPath) : [])
       ]
     : []

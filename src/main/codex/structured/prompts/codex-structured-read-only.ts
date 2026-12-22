@@ -1,13 +1,7 @@
-// A read-only Codex session (a bot's look-around or tidy-up): no MCP servers, plugins or web search, and every
-// approval answered by the host from Orca's allow-list instead of asking a person nobody is watching.
+// Background Codex sessions disable built-in tools and inherited MCP servers.
 import { isPlainObject } from '../../../agent-hooks/installation/configuration/hooks-json-read'
-import {
-  codexCommandShells,
-  lookAroundShellDecision,
-  type ReadOnlySessionMode,
-  REPLY_ONLY_REFUSAL
-} from '../../../bots/bot-look-around-policy'
-import { unwrapCodexPowerShell } from '../../../bots/bot-look-around-shell-syntax'
+import { type ReadOnlySessionMode, REPLY_ONLY_REFUSAL } from '../../../bots/bot-look-around-policy'
+import { LOOK_AROUND_MCP_NAME } from '../../../../shared/bots/bot-look-around-mcp'
 import type {
   CodexAppServerConnection,
   CodexAppServerServerRequest
@@ -19,8 +13,7 @@ import {
   CODEX_USER_INPUT_METHOD
 } from './codex-prompt-registry'
 
-/** A reply-only run's tools and configured hooks, off for its thread. */
-const REPLY_ONLY_FEATURES_OFF = Object.fromEntries(
+const BACKGROUND_FEATURES_OFF = Object.fromEntries(
   [
     'hooks',
     'shell_tool',
@@ -36,17 +29,13 @@ const REPLY_ONLY_FEATURES_OFF = Object.fromEntries(
   ].map((feature) => [`features.${feature}`, false])
 )
 
-/** Plugins, web search and, for a reply-only run, every tool off. MCP servers are turned off once
- *  the app-server says which it has (`codexReadOnlyMcpOff`). */
-export function codexReadOnlyThreadConfig(
-  mode: ReadOnlySessionMode = 'look-around'
-): Record<string, unknown> {
+export function codexReadOnlyThreadConfig(): Record<string, unknown> {
   return {
     'features.plugins': false,
     web_search: 'disabled',
     // On Windows, disable login shells so Codex wraps PowerShell commands with -NoProfile.
     ...(process.platform === 'win32' ? { allow_login_shell: false } : {}),
-    ...(mode === 'reply-only' ? REPLY_ONLY_FEATURES_OFF : {})
+    ...BACKGROUND_FEATURES_OFF
   }
 }
 
@@ -77,7 +66,8 @@ function layerType(origin: unknown): string | null {
 export async function codexReadOnlyMcpOff(
   connection: Pick<CodexAppServerConnection, 'request'>,
   cwd: string,
-  timeoutMs?: number
+  timeoutMs?: number,
+  reserved?: string
 ): Promise<Record<string, false>> {
   let response: unknown
   try {
@@ -102,6 +92,7 @@ export async function codexReadOnlyMcpOff(
   if (
     names.some(
       (name) =>
+        name === reserved ||
         !SERVER_NAME.test(name) ||
         LAYERS_OVER_THREAD.has(layerType(origins[`mcp_servers.${name}.enabled`]) ?? '')
     )
@@ -123,23 +114,13 @@ export async function withCodexReadOnlyMcpOff<
   if (!launch.readOnly) {
     return launch
   }
-  const off = await codexReadOnlyMcpOff(connection, launch.cwd, timeoutMs)
-  return { ...launch, threadConfig: { ...launch.threadConfig, ...off } }
-}
-
-function requestedCommand(params: unknown): string | null {
-  if (typeof params !== 'object' || params === null || !('command' in params)) {
-    return null
-  }
-  // An argv array can't be rejoined faithfully (a space inside one argument would read as two
-  // words to the check), so only a command string is judged; anything else is declined.
-  if (typeof params.command !== 'string') {
-    return null
-  }
-  // On Windows the command arrives inside Codex's PowerShell wrapper; its script is what is judged.
-  return (
-    (process.platform === 'win32' ? unwrapCodexPowerShell(params.command) : null) ?? params.command
+  const off = await codexReadOnlyMcpOff(
+    connection,
+    launch.cwd,
+    timeoutMs,
+    launch.readOnly === 'look-around' ? LOOK_AROUND_MCP_NAME : undefined
   )
+  return { ...launch, threadConfig: { ...launch.threadConfig, ...off } }
 }
 
 /** The host's answer to a read-only session's request; null when it isn't one to answer here. */
@@ -148,13 +129,7 @@ export function codexReadOnlyAnswer(
   mode: ReadOnlySessionMode = 'look-around'
 ): { result: unknown } | { error: string } | null {
   switch (request.method) {
-    case CODEX_COMMAND_APPROVAL_METHOD: {
-      const command = mode === 'look-around' ? requestedCommand(request.params) : null
-      const allowed =
-        command !== null &&
-        lookAroundShellDecision(command, codexCommandShells()).decision === 'allow'
-      return { result: { decision: allowed ? 'accept' : 'decline' } }
-    }
+    case CODEX_COMMAND_APPROVAL_METHOD:
     case CODEX_FILE_CHANGE_APPROVAL_METHOD:
       return { result: { decision: 'decline' } }
     case CODEX_MCP_ELICITATION_METHOD:

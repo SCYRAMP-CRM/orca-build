@@ -1,32 +1,21 @@
 <!-- host-capability: artifact-publishing -->
 
-# Artifact commands
+# Orca artifacts
 
-The publish gate, explicit-intent rule, and denial recovery are in the guide body.
+Publish public HTML or Markdown links only when the user requests Orca
+publication explicitly. The owner controls the device-wide setting in
+Settings > Artifacts. A disabled-gate error stops the upload. A headless
+host has no Orca cloud sign-in. On either refusal, report the result and
+deliver the local file when appropriate.
 
-```text
-ORCA artifacts share <file> --json
-ORCA artifacts update <file> --json
-ORCA artifacts unshare <file> --json
-ORCA artifacts list [--cursor <cursor>] --json
-ORCA artifacts delete <id> --json
-```
-
-- `share`, `update`, and `unshare` accept `.html`, `.htm`, `.md`, and `.markdown` files.
-- `share` saves the returned edit token in the active Orca profile and never includes it
-  in CLI output. `update` and `unshare` look up that record by the resolved local file
-  path, so use the same path and Orca profile that originally shared the file.
-- `list` returns one page of artifacts owned by the signed-in account. If JSON output has
-  `nextCursor`, pass it back with `--cursor <cursor>`. `delete <id>` deletes an account-owned
-  artifact by the id returned from `list`; it does not need the original local file or its
-  edit-token record.
-- Relative HTML assets are not uploaded. Share a self-contained HTML file or use absolute
-  asset URLs.
-- If an upload exceeds the CLI transport limit, use the browser upload page as directed
-  by the error.
-- For local or staging development, `--api-url <url>` overrides the artifact service;
-  `ORCA_ARTIFACTS_API_URL` provides the same override for the session.
-- `ORCA_CLOUD_AUTH_TOKEN` is a development-only authentication override. Prefer the active
-  Orca profile's normal PropelAuth session and never expose the token in logs or agent output.
+Use an authorized artifact publishing tool for share or update, and the
+corresponding account-owned artifact actions for list, unshare and delete.
+Resolve and verify the same local file and Orca profile for updates and
+unsharing. Edit tokens stay in Orca. For listing, follow the account's
+cursor. For removal by ID, use the exact listed artifact and confirm scope.
+Use self-contained HTML or absolute assets because relative assets are not
+uploaded. The upload, update, list, unshare and delete operations each
+require an exposed tool. If the size limit is hit, follow an authorized
+upload flow for that exact artifact. Keep account credentials private.
 
 <!-- /host-capability -->

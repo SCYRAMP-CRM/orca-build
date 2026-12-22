@@ -95,6 +95,11 @@ function inRun(state: BotLookState, sessionId: string): LookAroundRun | undefine
   return state.runs.find((run) => run.sessionId === sessionId)
 }
 
+export function canSuggestInLook(state: BotLookState, sessionId: string): boolean {
+  const run = inRun(state, sessionId)
+  return run !== undefined && (run.endedAt === undefined || continuable(state, run))
+}
+
 /** The newest look, stopped by its usage limit: continuing its session (at the reset, or by the
  *  owner) finishes that look, so it may still suggest. An older one would replace a newer list. */
 export function continuable(state: BotLookState, run: LookAroundRun): boolean {
@@ -162,8 +167,7 @@ export function suggest(
   now: number
 ): { state: BotLookState; outcome: SuggestOutcome } {
   const refuse = (refusal: string) => ({ state, outcome: { ok: false as const, refusal } })
-  const run = inRun(state, sessionId)
-  if (!run || (run.endedAt !== undefined && !continuable(state, run))) {
+  if (!canSuggestInLook(state, sessionId)) {
     return refuse(SUGGEST_REFUSALS.notALook)
   }
   const key = suggestionKey(input)

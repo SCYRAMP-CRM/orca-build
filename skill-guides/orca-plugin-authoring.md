@@ -11,40 +11,36 @@ description: >-
 
 # Orca Plugin Authoring
 
-`ORCA` is a placeholder for the executable you resolved in the stub; substitute it before running.
-Pass `--json` to every `ORCA plugin` command and branch on `error.code`, not on wording.
+Use an authorized Orca plugin MCP tool when interacting with a running Orca host. Read the advertised tool schemas and check the operation result. When the tool does not expose a requested operation, report the gap. Repo edits, TypeScript checks and plugin test code can proceed independently.
 
 ## Where things live
 
-- **Your files:** a new folder, ideally its own Git repository, with `orca-plugin.json` at its
-  root, made by `ORCA plugin create` (never overwrites). Paths are on the machine that runs Orca;
-  with `--environment` pass an absolute path on that server.
-- **Types:** `ORCA plugin types <dir>` (also run by `dev watch`) writes `.orca/types/` for every
-  surface; the plugin's `tsconfig.json` extends `./.orca/types/tsconfig.json`. Never edit `.orca/`.
+- **Files.** Keep orca-plugin.json at the root of the plugin folder, ideally in its own repository. Scaffolding must preserve existing files. Resolve paths on the execution host.
+- **Types.** The host's type export fills .orca/types/ for every surface; keep it generated. The plugin tsconfig extends ./.orca/types/tsconfig.json.
 - **Ground truth:** the references below match this Orca. Read them instead of guessing.
 
 ## Pick the shape
 
 Use the lowest `execution` profile that covers the request; it decides what the user must approve.
 
-| The user asks for                                                                   | Build (manifest)                                                    | Start from                                       |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
-| An app color theme                                                                  | `data`; `contributes.themes`                                        | `--template theme`                               |
-| A terminal color palette                                                            | `data`; `contributes.terminalThemes`                                | `--template terminal-theme`                      |
-| File icons                                                                          | `data`; `contributes.iconThemes`                                    | `--template icon-theme`                          |
-| Highlighting for a language                                                         | `data`; `contributes.syntaxes` (TextMate grammar)                   | `--template syntax`; example `orca-gleam-syntax` |
-| Orca's UI in another language                                                       | `data`; `contributes.languagePacks`                                 | `--template language-pack`                       |
-| A custom view or editor for a file type                                             | `sandboxed-ui`; `contributes.customEditors`, optionally `newFiles`  | `--template editor`                              |
-| A sidebar panel of lists, forms, buttons, status                                    | `sandboxed-ui`; `panels` entry `.tsx` with `"ui": "components"`     | `--template components`; example `hello-tsx`     |
-| A sidebar panel needing its own HTML, canvas or libraries                           | `sandboxed-ui`; `panels` entry `.html` (or `.ts`/`.tsx`)            | `--template panel`                               |
-| A palette command or shortcut for a built-in Orca action                            | `declarative`; `commands[].action`, `keybindings`                   | hand-written; fields in `references/manifest.md` |
-| A command that runs code, storage, secrets, terminal text                           | `trusted-worker`; `main`, `commands` (no `action`), `capabilities`  | example `hello-orca`                             |
-| A panel backed by its own Node code, storage or settings                            | `trusted-worker`; `main`, a panel, `capabilities`, `settings`       | `--template worker-panel`                        |
-| Settings the user edits in Orca's Settings                                          | `contributes.settings` and `settings:own`                           | `references/manifest.md`                         |
-| Reacting to workspace or agent status changes                                       | `trusted-worker`; `main`, `contributes.events`, `*:read` capability | example `hello-orca`                             |
-| Changing or refusing terminal text, workspace creates or agent launches and prompts | `trusted-worker`; `main`, `contributes.hooks`                       | `--template hook`; `references/recipes.md`       |
-| A virtual machine environment recipe                                                | `declarative`; `contributes.vmRecipes`                              | hand-written; fields in `references/manifest.md` |
-| A status bar item (a worker can update it)                                          | `declarative`; `contributes.statusBarItems`                         | `references/recipes.md`                          |
+| The user asks for                                                                   | Build (manifest)                                                    | Start from                                     |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------- |
+| An app color theme                                                                  | `data`; `contributes.themes`                                        | `template theme`                               |
+| A terminal color palette                                                            | `data`; `contributes.terminalThemes`                                | `template terminal-theme`                      |
+| File icons                                                                          | `data`; `contributes.iconThemes`                                    | `template icon-theme`                          |
+| Highlighting for a language                                                         | `data`; `contributes.syntaxes` (TextMate grammar)                   | `template syntax`; example `orca-gleam-syntax` |
+| Orca's UI in another language                                                       | `data`; `contributes.languagePacks`                                 | `template language-pack`                       |
+| A custom view or editor for a file type                                             | `sandboxed-ui`; `contributes.customEditors`, optionally `newFiles`  | `template editor`                              |
+| A sidebar panel of lists, forms, buttons, status                                    | `sandboxed-ui`; `panels` entry `.tsx` with `"ui": "components"`     | `template components`; example `hello-tsx`     |
+| A sidebar panel needing its own HTML, canvas or libraries                           | `sandboxed-ui`; `panels` entry `.html` (or `.ts`/`.tsx`)            | `template panel`                               |
+| A palette command or shortcut for a built-in Orca action                            | `declarative`; `commands[].action`, `keybindings`                   | hand-written; fields in `manifest`             |
+| A command that runs code, storage, secrets, terminal text                           | `trusted-worker`; `main`, `commands` (no `action`), `capabilities`  | example `hello-orca`                           |
+| A panel backed by its own Node code, storage or settings                            | `trusted-worker`; `main`, a panel, `capabilities`, `settings`       | `template worker-panel`                        |
+| Settings the user edits in Orca's Settings                                          | `contributes.settings` and `settings:own`                           | `manifest`                                     |
+| Reacting to workspace or agent status changes                                       | `trusted-worker`; `main`, `contributes.events`, `*:read` capability | example `hello-orca`                           |
+| Changing or refusing terminal text, workspace creates or agent launches and prompts | `trusted-worker`; `main`, `contributes.hooks`                       | `template hook`; `recipes`                     |
+| A virtual machine environment recipe                                                | `declarative`; `contributes.vmRecipes`                              | hand-written; fields in `manifest`             |
+| A status bar item (a worker can update it)                                          | `declarative`; `contributes.statusBarItems`                         | `recipes`                                      |
 
 Examples are in `examples/plugins/` of github.com/stablyai/orca. Sidebar cards, task sources,
 connections, MCP servers and skills are reserved and not buildable yet: say so instead of faking
@@ -61,46 +57,22 @@ with `terminal:send` can.
 - A worker `main` is `.js`, `.mjs`, `.ts` or `.mts`. Bare imports resolve as Node does, but do not
   commit `node_modules/`; bundle npm dependencies. `orca/worker` is types only: `import type`.
 
-## The loop
+## Develop and ship
 
-1. `ORCA plugin create ./my-plugin --template components --json`. Leave out `--publisher`.
-2. In a background terminal, run `ORCA plugin dev watch ./my-plugin --check --shot
-   ./my-plugin/.orca/shots --json` and keep reading it (events in `references/workflow.md`).
-   Consent exits `3`: see [Approval](#approval).
-3. Edit and save. Each save prints `reloaded`, a `check` of what each panel drew or threw, and a
-   `shot` whose `path` is a PNG of the panel exactly as Orca draws it: read the image and fix
-   what looks wrong. Fix every `log` error (`[frame] <file>:<line>`) and `check` issue. To see a
-   state behind input, `ORCA plugin shot <plugin-key> --act '<json>'` types and presses first.
-4. `ORCA plugin test <dir> --json` after changes, and `ORCA plugin check <dir> --json` before you
-   finish (it runs the worker; add states in `src/panel.check.ts`, see `references/workflow.md`).
-   For a worker, `ORCA plugin dev emit . <event> --data '{...}'` fires a test event and
-   `ORCA plugin dev request . <name> --data '{...}'` calls an `orca.panels.handle` handler.
-5. To show the user, `ORCA plugin open <plugin-key> --panel <id>`. Ctrl-C stops the watch.
-
-## Ship
-
-1. `ORCA plugin validate <dir> --json` until it exits `0`, and show the user
-   `ORCA plugin inspect <dir> --json`: what it contributes and the access it asks for.
-2. Publish only when the user asks; it is public and uses their GitHub identity. Commit and push to
-   the repository that will own it, set `version`, tag `v<version>`, add the `orca-plugin` topic,
-   and for a catalog paste what `ORCA plugin release-entry <dir> --json` prints. The Git and `gh`
-   steps: `ORCA skills get orca-cli --reference references/plugins.md`.
+1. Scaffold the requested template without a publisher for local source. When a development load and watch tool is available, watch changes in the background with check and screenshot output for the selected panel.
+2. Resolve load, frame and render errors. Iterate with narrow and wide captures and both themes when supported. Use a fixture or a recorded interaction for a state behind input. Use the workflow reference for check scenarios and worker requests.
+3. Run trusted tests and validate the manifest. Inspect declared contributions and access. Show the app only at the user's request. If dev load, check, test, capture or live display is unavailable, report which verification is missing.
+4. Publish publicly only when requested. Commit and push to the owning repository, set the version, tag v<version>, and add the orca-plugin topic. For a catalog, get the release entry from the exact committed HEAD and add it to the catalog. Read the plugins reference of the orca-cli guide before publication.
 
 ## Approval
 
-Content-only plugins (themes, icons, syntaxes, language packs) load without approval. Anything
-that runs code or acts in Orca fails with `approval_required` (exit `3`); `error.data` lists what it
-would be granted and the command with `--approve <fingerprint>`. Approving grants real access on
-the user's machine: show them that list, and re-run with `--approve` only when they asked for
-exactly this plugin and this access. Never approve on their behalf otherwise, and never pass a
-fingerprint Orca did not give you. New capabilities or changed commands print a new approval.
-`plugin_system_disabled`: ask the user to click "Turn on plugins" in Settings → Plugins.
+Content-only themes, icons, syntaxes and language packs can load without approval. Code and capabilities need the owner's exact authorization. On approval_required, show the owner the grants that the host returned and pass the bound artifact/version fingerprint only with approval of those grants. A stale fingerprint needs fresh review. If plugins are disabled, ask the owner to turn them on in Orca Settings.
 
 ## Gotchas
 
 - `engines.orca` must cover the newest `Since` you use (`references/manifest.md`); components,
   build-less entries and leaving out `publisher` need `>=1.4.246`. Ids starting `orca-` are reserved.
-- `plugin validate` also checks each literal `orca.host.call('name')`: an unknown or proposed
+- plugin validation also checks each literal `orca.host.call('name')`: an unknown or proposed
   method fails (warns when the plugin feature-detects with `orca.host.has`); one newer than `engines.orca` or
   wrong for the surface warns. The plugin directory runs it on the latest Orca release.
 - `update(atom, fn)` takes an updater only; `set(atom, value)` stores a value. Both throw while
@@ -114,23 +86,22 @@ fingerprint Orca did not give you. New capabilities or changed commands print a 
 - A worker's `main` must `export default function activate(orca)`.
 - A worker save restarts the worker and drops its in-memory state; keep counters and caches you need across saves in `orca.storage`.
 - A plugin holds at most 2,000 files and 50 MiB; each transpiled file 1 MiB.
-- Custom editors: sync with `orca.document.session()`. `plugin check` fails on an editor's syntax
+- Custom editors: sync with `orca.document.session()`. the plugin check fails on an editor's syntax
   errors, missing files and refused imports without running it (and warns on `eval`); test its
   sync in Node with `mockEditorHost({ text })` from `orca/testing` (`replace`, `conflictNext`,
   `flush`, `edits`).
 
 ## Conditional references
 
-Run `ORCA skills get orca-plugin-authoring --reference references/<file>.md` and read only what you
-need (`--references` lists them; `--full` if `--reference` is rejected).
+Use `get_skill_guide` with `name: "orca-plugin-authoring"` and the relevant `reference`.
 
-| Read when                                                                            | Reference                  |
-| ------------------------------------------------------------------------------------ | -------------------------- |
-| Reading `dev watch` events; shots, `open`, `dev emit`; test examples                 | `references/workflow.md`   |
-| The full test kit: `mount`, `mountWorker`, `mockHost`, every act                     | `references/testing.md`    |
-| A worker panel, storage, settings; agent status; events; hooks; a rich custom editor | `references/recipes.md`    |
-| Writing a components panel: components, props, atoms, `host`                         | `references/components.md` |
-| Calling the host from a worker, frame or panel; capabilities                         | `references/host-api.md`   |
-| Subscribing to worker, frame or panel events and their payloads                      | `references/events.md`     |
-| Writing or fixing `orca-plugin.json`, choosing `engines.orca`                        | `references/manifest.md`   |
-| Running any `ORCA plugin` command you have not used in this task                     | `references/cli.md`        |
+| Read when                                                                            | Reference    |
+| ------------------------------------------------------------------------------------ | ------------ |
+| Reading `dev watch` events; shots, `open`, `dev emit`; test examples                 | `workflow`   |
+| The full test kit: `mount`, `mountWorker`, `mockHost`, every act                     | `testing`    |
+| A worker panel, storage, settings; agent status; events; hooks; a rich custom editor | `recipes`    |
+| Writing a components panel: components, props, atoms, `host`                         | `components` |
+| Calling the host from a worker, frame or panel; capabilities                         | `host-api`   |
+| Subscribing to worker, frame or panel events and their payloads                      | `events`     |
+| Writing or fixing `orca-plugin.json`, choosing `engines.orca`                        | `manifest`   |
+| Reviewing plugin operation categories and access                                     | `cli`        |

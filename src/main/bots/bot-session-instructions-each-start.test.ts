@@ -69,7 +69,7 @@ describe('standing instructions on every start', () => {
         },
         '/bots/scout',
         null,
-        { readText: async () => null }
+        { readText: async () => null, replaceText: async () => false }
       )
       const [, , , , startsFresh, rules] = launched[0]
       return { startsFresh, delivered: rules.delivered, rebuilt: rules.rebuilt }

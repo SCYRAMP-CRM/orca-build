@@ -3,6 +3,7 @@ import type { GoogleClientView } from './google-client-config'
 import type { GoogleService, GoogleServiceChoice } from './google-scopes'
 
 // Host serves google.*: import a Desktop client, connect and disconnect accounts, and the bot toggle.
+export const GOOGLE_SETUP_SCOPED_MCP_RUNTIME_CAPABILITY = 'google.setup-scoped-mcp.v1' as const
 export const GOOGLE_CONNECT_RUNTIME_CAPABILITY = 'google.connect.v1' as const
 /** The host checks Gmail and Calendar automation rules itself. */
 export const GOOGLE_TRIGGERS_RUNTIME_CAPABILITY = 'google.triggers.v1' as const

@@ -37,7 +37,11 @@ export function createBotSessionMentions(deps: {
   pairedBotRosters?: (servers: ReadonlySet<string>) => Promise<readonly KnownPairedBotRoster[]>
   /** A paired computer's name while it is connected; null otherwise. */
   clientName?: (installationId: string) => string | null
-}): (sessionId: string, message: AgentJournalMessageItem) => Promise<string | null> {
+}): (
+  sessionId: string,
+  message: AgentJournalMessageItem,
+  nativeMcp?: boolean
+) => Promise<string | null> {
   const serverBotLines = async (words: string) => {
     const picks = mentionedServerBots(words)
     if (picks.length === 0 || !deps.pairedBotRosters) {
@@ -66,7 +70,7 @@ export function createBotSessionMentions(deps: {
     })
   }
 
-  return async (sessionId, message) => {
+  return async (sessionId, message, nativeMcp) => {
     const words = messageWords(message)
     const tokens = botMentionTokens(words)
     const localBots = tokens.some((token) => !token.server && !token.client)
@@ -89,31 +93,34 @@ export function createBotSessionMentions(deps: {
       }
       return read
     }
-    return botMentionContext([
-      ...(await Promise.all(
-        named.map(async ({ bot, chatId }) => {
-          const [soul, chat] = await Promise.all([
-            localBotHomeFilesystem.readText(join(botHomeFolder(bot), 'SOUL.md')),
-            chatId === null ? undefined : readChats(bot).then((rows) => checkedChat(rows, chatId))
-          ])
-          return {
-            id: bot.id,
-            name: bot.name,
-            purpose: soulSpecialty(soul),
-            ...(chat ? { chat } : {})
+    return botMentionContext(
+      [
+        ...(await Promise.all(
+          named.map(async ({ bot, chatId }) => {
+            const [soul, chat] = await Promise.all([
+              localBotHomeFilesystem.readText(join(botHomeFolder(bot), 'SOUL.md')),
+              chatId === null ? undefined : readChats(bot).then((rows) => checkedChat(rows, chatId))
+            ])
+            return {
+              id: bot.id,
+              name: bot.name,
+              purpose: soulSpecialty(soul),
+              ...(chat ? { chat } : {})
+            }
+          })
+        )),
+        ...(await remote),
+        ...mentionedClientBots(words).map((pick) => ({
+          id: pick.id,
+          name: pick.name,
+          purpose: null,
+          client: {
+            installationId: pick.client,
+            name: deps.clientName?.(pick.client) ?? null
           }
-        })
-      )),
-      ...(await remote),
-      ...mentionedClientBots(words).map((pick) => ({
-        id: pick.id,
-        name: pick.name,
-        purpose: null,
-        client: {
-          installationId: pick.client,
-          name: deps.clientName?.(pick.client) ?? null
-        }
-      }))
-    ])
+        }))
+      ],
+      nativeMcp
+    )
   }
 }

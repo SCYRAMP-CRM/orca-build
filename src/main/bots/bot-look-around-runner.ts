@@ -80,11 +80,11 @@ export class BotLookAroundRunner {
     return this.running.has(botId) || this.unsettled.has(botId, this.deps.turnRunning)
   }
 
-  ownsOpening(botId: string, sessionId: string, clientMessageId: string): boolean {
+  ownsRun(botId: string, sessionId: string, clientMessageId?: string): boolean {
     const opening = this.ownSessions.get(sessionId)
     return (
       opening?.botId === botId &&
-      opening.clientMessageId === clientMessageId &&
+      (clientMessageId === undefined || opening.clientMessageId === clientMessageId) &&
       this.deps.store
         .get(botId)
         .runs.some((run) => run.sessionId === sessionId && run.endedAt === undefined)

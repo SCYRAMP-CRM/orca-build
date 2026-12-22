@@ -4,6 +4,11 @@ import type { McpServer } from '../generated/acp-protocol.generated'
 import { deliverHostMcpServersBesideConfig } from '../../mcp-servers/session-host-mcp-delivery'
 import type { SessionMcpTools } from '../../mcp-servers/session-mcp-tools'
 import { acpLaunchServers } from '../../bots/bot-tools-acp'
+import { agentOwnMcpServerNames } from '../../mcp-servers/agent-own-mcp-server-names'
+import {
+  isFirstPartyOrcaControlServer,
+  ORCA_CONTROL_NAME
+} from '../../mcp-servers/orca-control-server'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
 import type { AcpLaunchSpec } from './acp-launch-contract'
 import { childEnvironmentView } from './acp-structured-launch-skill-roots'
@@ -67,7 +72,7 @@ export async function loadAcpLaunchMcpInputs(
   }
 }
 
-export function resolveAcpLaunchMcpServers(
+export async function resolveAcpLaunchMcpServers(
   spec: AcpLaunchSpec,
   dataDirectory: string,
   mcp: AcpLaunchMcpInputs,
@@ -78,12 +83,17 @@ export function resolveAcpLaunchMcpServers(
     inherited: NodeJS.ProcessEnv
   }
 ) {
+  const childEnv = childEnvironmentView(env.env, env.inherited, env.envToDelete)
+  // Bot tools normally win on shared names. The automatic Control server is a fallback.
+  const configuredControl =
+    mcp.tools.botId !== null &&
+    mcp.tools.servers.some(isFirstPartyOrcaControlServer) &&
+    (await agentOwnMcpServerNames(spec.agent, childEnv, env.cwd)).includes(ORCA_CONTROL_NAME)
   return acpLaunchServers(mcp.tools, mcp.ownServers, mcp.toolsOff, mcp.ownRead, {
     agent: spec.agent,
     dataDirectory,
-    absoluteCommandsIn: spec.absoluteMcpCommands
-      ? { env: childEnvironmentView(env.env, env.inherited, env.envToDelete), cwd: env.cwd }
-      : undefined
+    configuredControl,
+    absoluteCommandsIn: spec.absoluteMcpCommands ? { env: childEnv, cwd: env.cwd } : undefined
   })
 }
 

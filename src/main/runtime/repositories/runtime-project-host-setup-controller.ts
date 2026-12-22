@@ -211,6 +211,16 @@ export class RuntimeFloorHostSetupController {
     if (!store?.deleteProjectHostSetup) {
       throw new Error('runtime_unavailable')
     }
+    if (args.expectedProjectId !== undefined || args.expectedUpdatedAt !== undefined) {
+      const selected = findFloorHostSetup(this.listSetups(), args)
+      if (
+        !selected ||
+        (args.expectedProjectId !== undefined && selected.projectId !== args.expectedProjectId) ||
+        (args.expectedUpdatedAt !== undefined && selected.updatedAt !== args.expectedUpdatedAt)
+      ) {
+        throw new Error('Project host setup changed since it was selected.')
+      }
+    }
     assertWslMoveHostSetupIdWritable(store, args)
     const repo = this.findSetupRepo(args)
     if (repo) {

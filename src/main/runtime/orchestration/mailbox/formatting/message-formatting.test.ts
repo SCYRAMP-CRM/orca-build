@@ -46,7 +46,8 @@ describe('mail reply guidance', () => {
     ...orcaItemMail,
     from_handle: 'orca_session_id:22222222-2222-4222-8222-222222222222'
   }
-  const replyAction = /^\[Reply:\s+\S+\s+orchestration reply --id msg_item_reply_fixture\b/m
+  const replyAction =
+    /^\[Reply: Use the Orca MCP reply operation for message msg_item_reply_fixture\./m
 
   it('omits the banner reply action for Orca item mail only', () => {
     expect(formatMessageBanner(botItemMail)).toMatch(replyAction)

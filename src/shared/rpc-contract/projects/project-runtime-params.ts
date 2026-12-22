@@ -182,6 +182,8 @@ export const FloorHostSetupUpdate = lazyZodSchema(() =>
   z.object({
     setupId: requiredString('Missing setup ID'),
     hostId: RequestedHostId.optional(),
+    expectedProjectId: OptionalString,
+    expectedUpdatedAt: z.number().int().nonnegative().optional(),
     updates: z.object({
       displayName: OptionalString,
       path: OptionalString,
@@ -200,6 +202,8 @@ export const FloorHostSetupDelete = lazyZodSchema(() =>
   z.object({
     setupId: requiredString('Missing setup ID'),
     hostId: RequestedHostId.optional(),
+    expectedProjectId: OptionalString,
+    expectedUpdatedAt: z.number().int().nonnegative().optional(),
     force: z.boolean().optional()
   })
 )

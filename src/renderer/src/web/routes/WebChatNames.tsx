@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { crmBrowserGateEnabled } from './crm-profile-store'
 import {
   connectChatNames,
   disconnectChatNames,
@@ -21,8 +22,8 @@ export default function WebChatNames(): React.JSX.Element {
   const [shownCode, setShownCode] = useState('')
   const [failure, setFailure] = useState<'host' | 'connect' | 'code' | null>(null)
   const [busy, setBusy] = useState(false)
-  // Why: this Build has no CRM sign-in front, so a computer here connects with a one-time code.
-  const signedIn = false
+  // Why: without a CRM sign-in front (Build), a computer here connects with a one-time code.
+  const signedIn = crmBrowserGateEnabled()
   // A slow refresh must not overwrite the answer of a button pressed after it.
   const turn = useRef(0)
 

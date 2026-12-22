@@ -8,15 +8,18 @@ import { botHomeFolder, localBotHomeFilesystem } from './bot-home'
 import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 import { createBotLookupIndex } from '../../shared/bots/bot-lookup-index'
 import type { BotLookAroundStore } from './bot-look-around-store'
-import { readOnlySessionMode } from './bot-look-around-policy'
+import { botReadOnlyMode } from './bot-read-only-mode'
 import type { BotTurnNoteRead } from './bot-active-work'
 import {
   createSessionLaunchedToolsStore,
   sessionHostMcpChanges,
   sessionLaunchToolsChanged,
-  sessionLaunchToolsOutdated,
-  sessionMcpLaunchTools
+  sessionLaunchToolsOutdated
 } from '../mcp-servers/session-mcp-launch'
+import {
+  createBotSessionToolLauncher,
+  type WorkerControlOwner
+} from './bot-structured-session-tool-launch'
 import { sessionHostMcpDelivered } from '../mcp-servers/session-host-mcp-delivery'
 import { createBotTurnContext } from './bot-turn-context'
 import type { TurnEndedVerdict } from '../native-chat/agent-session-wire/structured-agent-session-turn-context'
@@ -82,6 +85,8 @@ export function botStructuredSessionWiring(deps: {
   clientName?: (installationId: string) => string | null
   /** Moves saved values an older Orca left behind out of reach; a launch waits for it. */
   scrubToolSecrets?: (bot: Bot) => Promise<void>
+  /** The admitted Dispatch lineage of a structured worker outside a bot's home. */
+  workerControlOwner?: (sessionId: string) => WorkerControlOwner
 }): Required<
   Pick<
     StructuredAgentSessionRuntimeDeps,
@@ -189,6 +194,15 @@ export function botStructuredSessionWiring(deps: {
     const bot = lookup.byHome(record.location.workspaceId)
     return bot && scopedBot(bot, deps.agentScope?.(record.sessionId, record.location.workspaceId))
   }
+  const resolveToolServers = createBotSessionToolLauncher({
+    homeBot: botOfRecord,
+    botById,
+    store: deps.store,
+    launchedTools,
+    launchedBotIds,
+    ...(deps.workerControlOwner ? { workerControlOwner: deps.workerControlOwner } : {}),
+    ...(deps.scrubToolSecrets ? { scrubToolSecrets: deps.scrubToolSecrets } : {})
+  })
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
   const syncLinkedSkills = async (bot: Bot, sessionId: string) => {
     const store = deps.store()
@@ -244,22 +258,7 @@ export function botStructuredSessionWiring(deps: {
       }
     },
     // Every session: a bot's own tools in its home, and the host's MCP servers where they're on.
-    resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
-      const bot = botOfRecord(record)
-      const { tools, launched } = await sessionMcpLaunchTools(bot, record, launchDirectory, {
-        relays,
-        ...(spawnToken ? { spawnToken } : {}),
-        isHostMcpEnabled: () => botOfRecord(record)?.hostMcpServers === true,
-        ...(bot ? { workspaceKey: getBotMcpWorkspaceKey(bot, deps.store()) } : {})
-      })
-      launchedTools.set(record.sessionId, launched)
-      if (launched && bot) {
-        launchedBotIds.set(record.sessionId, bot.id)
-      } else {
-        launchedBotIds.delete(record.sessionId)
-      }
-      return tools
-    },
+    resolveSessionToolServers: resolveToolServers,
     launchTools: {
       changed: async (id) => {
         const l = launchedTools.get(id)
@@ -311,7 +310,7 @@ export function botStructuredSessionWiring(deps: {
     },
     turnContext: {
       ...turnContext,
-      mentions,
+      mentions: (sessionId, message) => mentions(sessionId, message, true),
       handedOver: (sessionId, message) => {
         deps.work.handedOver(sessionId, message)
         turnContext.handedOver?.(sessionId, message)
@@ -323,7 +322,7 @@ export function botStructuredSessionWiring(deps: {
       },
       turnReplied: deps.turnReplied
     },
-    readOnlySession: (sessionId) => readOnlySessionMode(deps.lookAround, sessionId),
+    readOnlySession: (sessionId) => botReadOnlyMode(deps.lookAround, sessionId),
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
       deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
     isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null

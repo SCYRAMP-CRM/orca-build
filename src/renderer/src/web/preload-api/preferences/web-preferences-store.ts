@@ -28,6 +28,7 @@ import { zcodePlanSiteOwner, settingsForZcodePlanSiteOwner } from './web-zcode-p
 import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
 import { seedBrowserCohortDefaults } from './web-defaults-cohort'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
+import { scopedCrmStorageKey } from '../../routes/crm-account-storage'
 
 export type WebSettingsApi = NonNullable<PreloadApi['settings']>
 type SettingsResult = { settings: Partial<GlobalSettings> }
@@ -47,14 +48,13 @@ function isStoredSettingsObject(raw: string | null): boolean {
 export function getStoredSettings(): GlobalSettings {
   webRuntimeState.activeEnvironment ??= readStoredWebRuntimeEnvironment()
   const defaults = { ...getDefaultSettings('~'), artifactSharingEnabled: false } // Host grants it.
-  const rawStoredSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
-  const hasStoredSettings = isStoredSettingsObject(rawStoredSettings)
+  const rawStoredSettings = window.localStorage.getItem(scopedCrmStorageKey(SETTINGS_STORAGE_KEY))
   const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
   const migratedStored = migrateStoredWebSettings(stored)
   seedBrowserCohortDefaults(migratedStored, rawStoredSettings)
   delete migratedStored.nativeChatAutoContinueAfterUsageLimit
   if (
-    hasStoredSettings &&
+    isStoredSettingsObject(rawStoredSettings) &&
     (stored.autoRenameBranchFromWork !== migratedStored.autoRenameBranchFromWork ||
       stored.autoRenameBranchFromWorkDefaultedOn !==
         migratedStored.autoRenameBranchFromWorkDefaultedOn ||
@@ -190,7 +190,6 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
     runtimeSettings.agentSkillSharingEnabled = result.settings.agentSkillSharingEnabled === true
     return settingsForActiveVisibilityOwner(settleRuntimeSettings(runtimeSettings))
   } catch {
-    // Why: unpaired/offline web clients keep a local settings fallback.
     return settingsForActiveVisibilityOwner(getStoredSettings())
   }
 }

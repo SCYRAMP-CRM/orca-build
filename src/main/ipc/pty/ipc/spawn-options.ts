@@ -42,6 +42,10 @@ export async function buildPtyIpcSpawnOptions(ctx: PtyIpcSpawnState): Promise<vo
     gitBashAvailable: ctx.gitBashAvailable,
     paneKey: ctx.reservationPaneKey,
     sessionId: ctx.effectiveSessionId,
+    ownerTerminalHandle: ctx.preAllocatedHandle ?? undefined,
+    onTerminalMcpPrepared: (pane) => {
+      ctx.terminalMcp = pane
+    },
     // Window callers may declare restore intents only; other intents belong to the host.
     spawnIntent: isRestoreSpawnIntent(args.spawnIntent) ? args.spawnIntent : undefined,
     getSettings: ctx.deps.getSettings,
@@ -60,7 +64,6 @@ export async function buildPtyIpcSpawnOptions(ctx: PtyIpcSpawnState): Promise<vo
     ctx.deps.runtime?.shareClaudeAgentTeamsLeadMcpEnv(launch.env)
   }
   ctx.launchCommand = launch.launchCommand
-  ctx.terminalMcp = launch.terminalMcp
   ctx.antigravityAccountNotice = ctx.preAdoptedStablePane
     ? undefined
     : await prepareAntigravityAccountForSpawnOptions({

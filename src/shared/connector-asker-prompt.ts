@@ -116,15 +116,13 @@ function slackThreadOf(asker: ConnectorAsker): { thread: string; reply: boolean 
 }
 
 // How the bot reads the whole thread where more was posted than its context carries.
-function threadReadCommand(source: ConnectorSource, asker: ConnectorAsker): string | null {
+function threadReadTool(source: ConnectorSource, asker: ConnectorAsker): string | null {
   if (source === 'slack') {
     const thread = slackThreadOf(asker)
-    return thread ? `orca slack read ${thread.thread}` : null
+    return thread ? `read_slack_messages with ref ${thread.thread}` : null
   }
   const issue = source === 'github' ? /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(asker.place.id) : null
-  return issue
-    ? `gh ${asker.place.kind === 'pull_request' ? 'pr' : 'issue'} view ${issue[2]} --repo ${issue[1]} --comments`
-    : null
+  return issue ? `the authorized GitHub tool for ${issue[1]} #${issue[2]} and its comments` : null
 }
 
 function contextPart(
@@ -146,8 +144,8 @@ function contextPart(
       return `[Orca: posted in the thread by ${name === null ? 'a bot' : `the bot ${name}`} ${CONTEXT}]\n${fenceQuotedText(item.text)}`
     }
     case 'more': {
-      const read = threadReadCommand(source, asker)
-      return `[Orca: more was posted in this thread than fits here; read the rest${read ? ` with \`${read}\`` : ''}]`
+      const read = threadReadTool(source, asker)
+      return `[Orca: more was posted in this thread than fits here; read the rest${read ? ` with ${read}` : ''}]`
     }
   }
 }
@@ -169,7 +167,7 @@ function earlierOwnFile(file: EarlierOwnFile, ref: string | null): string {
   }
   const name = shownName(file.name) ?? 'a file'
   const type = file.type && FILE_TYPE.test(file.type) ? `, ${file.type}` : ''
-  return `[Orca: file ${file.id}: ${name}${type}; \`orca slack read ${ref} --download ${file.id}\` saves it]`
+  return `[Orca: file ${file.id}: ${name}${type}; use download_slack_file with ref ${ref} and fileId ${file.id}]`
 }
 
 // A bare mention's request: the asker's own messages before it, each fenced under its own Orca line.
@@ -207,10 +205,10 @@ export function connectorThreadNote(source: ConnectorSource, asker: ConnectorAsk
   if (!thread?.reply) {
     return null
   }
-  const read = `\`orca slack read ${thread.thread} --limit ${THREAD_READ_LIMIT}\``
-  const bound = `It shows the newest ${THREAD_READ_LIMIT} messages, oldest first. Go further back, with the --before ref it ends with, only if the request needs older posts, and stop at ${THREAD_READS} reads in all; then say which part of the thread you didn't read.`
+  const read = `read_slack_messages with ref ${thread.thread} and limit ${THREAD_READ_LIMIT}`
+  const bound = `It shows the newest ${THREAD_READ_LIMIT} messages, oldest first. Use the returned before cursor only if the request needs older posts. Stop at ${THREAD_READS} reads in all, then say which part of the thread you did not read.`
   if (asker.context.some((item) => item.kind === 'more')) {
-    return `For the rest of the thread, add --limit ${THREAD_READ_LIMIT} to the read named above. ${bound}`
+    return `For the rest of the thread, set limit to ${THREAD_READ_LIMIT} on the read named above. ${bound}`
   }
   const given = asker.context.some(
     (item) => item.kind === 'earlier' || item.kind === 'no_access' || item.kind === 'bot'

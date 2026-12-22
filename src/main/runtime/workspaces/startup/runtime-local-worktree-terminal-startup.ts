@@ -120,6 +120,7 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
         throw launchRuntime
       }
       const terminal = await ports.createTerminal(`id:${worktree.id}`, {
+        workerControlMcp: request.startupWorkerControlMcp,
         command: sequencedStartup.command,
         ...(request.startupCwd ? { cwd: request.startupCwd } : {}),
         ...paneIdentity(request.startupPaneKey),

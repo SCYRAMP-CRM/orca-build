@@ -1,93 +1,31 @@
 # Recovery and cleanup
 
-Act only on proof. `worker-list --run <run_id> --include-remote` gives
-each worker's liveness and `next`; follow it.
+Use `list_workers` with the owning Run, and `show_worker` and
+`read_worker` for exact Dispatch evidence. Check returned liveness and
+any recovery step. Lost and unverifiable attempts may still have live
+agents. Never infer exit from silence or a timeout.
 
-Retry a failed or stopped attempt on the same Task; `--spec` would create a new
-one. Placement is not inherited:
+Retry the same Task after the cause changes. Use `start_worker` with its `task` and the latest failed Dispatch as `retryOf`. Placement must be selected again. A
+settled paired-server attempt may retry on that server or locally, based
+on the task's placement instructions. If retry linkage is unavailable,
+report the gap. Creating a different task discards the retry chain.
 
-```text
-ORCA orchestration worker-start --task <task_id> --retry-of <dispatch_id> --worktree <placement> --agent <agent>
-```
+Three consecutive failed starts in a retry chain trip
+`circuit_broken`. A worker's own failed report does not advance that
+count. Stop automatic retries and report the failure. Only the owning
+Run's current coordinator can reopen the same Task if the user explicitly
+asks to retry or reassign after the breaker. Reopening starts a fresh
+series and retains prior failures in history. Inspect every retained
+attempt before reuse or replacement. Resetting coordination state needs
+the user's explicit approval to give up that state.
 
-An attempt that ran on a paired server may be retried on that server, or here
-once it is settled, and nowhere else. Choose between the two with "Which
-machine" in `references/placement-and-remote.md`, which also covers a machine
-the user named earlier. A retry or a fresh start here carries
-`--environment local`; one on a server carries `--on <server>` instead.
+For explicit cancellation, `stop_worker` requests a guarded stop of the
+exact owned attempt. Respect identity, custody and keep-open refusals.
+With `stop_unknown`, inspect the receipt and `show_worker`; report
+uncertainty if still unresolved. In an authorized user session, `abandon_worker` with the exact Dispatch fences the
+assignment while leaving potentially live resources and is separate from
+process cancellation. Let an in-flight stop resolve before abandonment.
 
-`--retry-of` names the newest failed attempt. Retry only after the cause
-changes; the same start against an unchanged failure (an unreachable host)
-fails the same way, so report it instead.
-
-`worker-stop` exits 1 with `stop_unknown` when it cannot prove the agent
-stopped; check `worker-show` before acting again.
-
-`orchestration reset` deletes coordination state; run it only when the user
-gives that state up.
-
-## User-directed recovery after the breaker
-
-After three failed starts in one `--retry-of` chain, the Dispatch circuit-breaks
-and the Task fails. A worker's own failed report does not advance that count.
-Report the failure and stop automatic retries; never route around the breaker
-with a new Run or Task, or reset its count, including on restart.
-
-Only when the user explicitly asks to retry or reassign this Task may its Run's
-current coordinator reopen the **same Task**. Use `worker-list` above to find
-every retained attempt, then inspect each:
-
-```text
-ORCA orchestration worker-show --dispatch <dispatch_id>
-ORCA orchestration worker-read --dispatch <dispatch_id>
-```
-
-Silence, a startup timeout, or `unverifiable` liveness alone never proves exit or
-authorizes autonomous stop, abandon, retry, or release.
-
-For explicit user cancellation of an unsettled attempt, including an unknown
-start, request `ORCA orchestration worker-stop --dispatch <dispatch_id>`.
-Prior exit is not required: guarded stop can attempt cancellation of an exact
-owned live agent or one with exact identity but unverifiable liveness. Respect
-identity, custody, and Keep open refusals; never close or reuse an unknown or
-user-owned process. Claim cancellation only on a confirmed stopped result. On
-`stop_unknown`, inspect `worker-show` and the receipt, then report the unresolved
-blocker; do not blindly repeat stop, retry, or start fresh.
-
-For explicit intentional abandonment, use
-`ORCA orchestration worker-abandon --dispatch <dispatch_id>` to fence and
-settle the assignment while retaining possibly-live resources. This does not
-cancel physical work or prove exit; never silently substitute it for cancellation.
-A same-runtime in-flight stop must finish first. Reopen only after the Dispatch
-is settled; never reuse an unproven or still-busy predecessor.
-
-An already-failed start can still own a live terminal; stop/abandon does not close
-it. For reclaimable failed-start terminals you are replacing, use
-`ORCA orchestration worker-release --dispatch <dispatch_id>`; follow the
-receipt's exact recovery action for `release_pending` or `release_unknown`, never
-`terminal close`. Preserve the selected proven reusable agent with
-`worker-keep-open` by its Dispatch ID; preserve user-taken-over and unproven
-terminals. A fresh start without `--retry-of` does not clean up its
-predecessor's terminal.
-
-Reopen and start the same Task in its owning Run:
-
-```text
-ORCA orchestration task-update --id <task_id> --status ready --run <owning_run_id>
-ORCA orchestration worker-start --task <task_id> --run <owning_run_id> --worktree <placement> --agent <agent>
-```
-
-This fresh series starts at zero. The broken Dispatch and its failure count stay
-in history; `--retry-of` that Dispatch is still refused after reopening.
-
-To reuse a proven existing agent whose previous work is settled, replace the
-start command with:
-
-```text
-ORCA orchestration worker-start --task <task_id> --run <owning_run_id> --terminal <agent_terminal_handle>
-```
-
-It starts in that terminal's workspace; omit `--agent`, `--model`, `--effort`, and
-new-worktree creation. Follow [Placement and remote execution](placement-and-remote.md)
-for execution-host selection and Dispatch-addressed follow-ups. After starting
-independent work, end your turn; Orca wakes you. Follow a receipt's `next` action.
+Use `release_worker` for post-completion teardown. It may reclaim a terminal left by an eligible
+failed start. Follow `release_pending` or `release_unknown` recovery
+instructions and never close a broader target. Keep user-owned or unverifiable terminals. Use `keep_worker_open` for a proven reusable agent when requested. Reopening a Task and attaching a supervised existing terminal for a fresh attempt need their corresponding supported actions.

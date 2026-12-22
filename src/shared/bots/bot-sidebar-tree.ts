@@ -57,8 +57,9 @@ export type BotSidebarTree<T> = {
   notes: ReadonlyMap<string, BotSidebarLineNote>
 }
 
-/** Whether a bot's chats and workspaces list under its row. Nothing does while its host is down: no
- *  client keeps a down host's chats, so both apps show only the dimmed row, not one a stale list. */
+/** Whether a bot's chats and workspaces list under its row. Nothing does while its host is down, so
+ *  no stale list shows. The sidebar passes down only for a row not seen live yet: a brief reconnect
+ *  must not collapse what is open. */
 export function botListsUnderRow(row: { folded: boolean; hostDown: boolean }): boolean {
   return !row.folded && !row.hostDown
 }

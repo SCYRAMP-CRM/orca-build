@@ -7,12 +7,17 @@
 import type { BotToolServer } from '../../../shared/bot-tools'
 import { mcpEnvWrapperCommand } from '../../../shared/mcp-servers/mcp-env-pairs'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
+import { toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
 import { getManagedWslCliDir, getWslCliCommandName } from '../../cli/wsl/wsl-managed-cli'
 import type { McpLaunchEntry } from '../mcp-host-list-launch'
 import { resolveWslDefaultDistro } from '../../wsl/discovery/wsl-default-distro'
 import { settleWslAutomountRoot } from '../../wsl/filesystem/wsl-automount-root'
 import { wslGuestDrivePath } from './terminal-mcp-launch-files'
+import { getCachedWslHome } from '../../wsl/discovery/wsl-home-cache'
+import { MCP_CONFIG_AGENTS } from '../agent-configs/agent-mcp-config-locations'
+import { readAgentMcpServerNames } from '../agent-configs/agent-mcp-config-read'
+import { ORCA_CONTROL_NAME } from '../orca-control-server'
 
 /** Each data folder's managed WSL launcher (a Windows path), resolved once per run: its files are
  *  named by their content, so they don't move while Orca runs. */
@@ -61,6 +66,59 @@ export async function settleWslMountRoot(distro: string | null): Promise<string 
 export function wslGuestOrcaLauncher(distro: string | null): string | null {
   const launcher = managedWslLauncher()
   return launcher ? wslGuestDrivePath(distro, launcher) : null
+}
+
+/** Check the guest's config without starting its distro just to inspect an optional server. */
+export async function canOfferWslControl(
+  agent: string,
+  distro: string | null,
+  cwd: string | undefined,
+  env: NodeJS.ProcessEnv
+): Promise<boolean> {
+  const name = MCP_CONFIG_AGENTS.find((value) => value === agent)
+  const resolved = await resolveWslDistroName(distro)
+  const homeDir = resolved ? getCachedWslHome(resolved) : undefined
+  if (!name || !resolved || !homeDir) {
+    return false
+  }
+  const hostPath = (path: string): string | undefined =>
+    path.startsWith('/')
+      ? toWindowsWslPath(path, resolved)
+      : path.startsWith('~/')
+        ? join(homeDir, path.slice(2))
+        : isAbsolute(path)
+          ? path
+          : undefined
+  const guestEnv: NodeJS.ProcessEnv = {}
+  for (const key of [
+    'CODEX_HOME',
+    'OPENCODE_CONFIG_DIR',
+    'OPENCODE_CONFIG',
+    'XDG_CONFIG_HOME',
+    'COPILOT_HOME',
+    'PI_CODING_AGENT_DIR'
+  ]) {
+    const value = env[key]
+    if (value) {
+      const mapped = hostPath(value)
+      if (!mapped) {
+        return false
+      }
+      guestEnv[key] = mapped
+    }
+  }
+  const projectPath = cwd ? hostPath(cwd) : undefined
+  if (cwd && !projectPath) {
+    return false
+  }
+  const { names, folderDisabled } = await readAgentMcpServerNames(
+    name,
+    { homeDir, env: guestEnv, platform: 'win32', forLaunch: true },
+    { projectPath }
+  )
+  return (
+    !folderDisabled.has(ORCA_CONTROL_NAME) && !names.some(({ name }) => name === ORCA_CONTROL_NAME)
+  )
 }
 
 export type WslServerLaunch = {

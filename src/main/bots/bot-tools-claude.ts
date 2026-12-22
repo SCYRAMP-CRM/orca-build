@@ -7,14 +7,17 @@ import type { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
 import type { McpHttpServerConfig, McpStdioServerConfig } from '@anthropic-ai/claude-agent-sdk'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import {
   BOT_TOOL_NAME_PATTERN,
   type BotInheritedTool,
   type BotToolProblem,
   type BotToolServer
 } from '../../shared/bot-tools'
-import { toClaudeTrustKey } from '../claude/configuration/claude-folder-trust-file'
+import {
+  toClaudeTrustKey,
+  type ClaudeTrustPathStyle
+} from '../claude/configuration/claude-folder-trust-file'
 import { resolveClaudeGlobalConfigFileAsync } from '../claude/configuration/claude-folder-trust-file-async'
 import { withoutByteOrderMark } from '../../shared/text/byte-order-mark'
 
@@ -63,18 +66,59 @@ export async function readClaudeInheritedTools(
  */
 export async function claudeOwnServerNames(
   configDir: string | null,
-  cwd: string
+  cwd: string | undefined,
+  options: {
+    homeDir?: string | null
+    guestCwd?: string
+    customOauth?: string
+  } = {}
 ): Promise<string[]> {
-  // The account file holds both the user servers and the folder's local ones: one read serves both.
-  const [config, floor] = await Promise.all([
-    claudeAccountConfigFile(configDir).then(readJson),
-    readJson(join(cwd, '.mcp.json'))
+  const homeDir = (options.homeDir === undefined ? homedir() : options.homeDir) ?? configDir
+  const accountFile = homeDir
+    ? resolveClaudeGlobalConfigFileAsync({
+        env: {
+          CLAUDE_CONFIG_DIR: configDir ?? undefined,
+          CLAUDE_CODE_CUSTOM_OAUTH_URL: options.customOauth
+        },
+        homeDir,
+        style
+      })
+    : null
+  // Claude checks parent directories for project settings, including above a Git root.
+  const projectFiles: string[] = []
+  for (let dir = cwd ? resolve(cwd) : undefined; dir !== undefined;) {
+    projectFiles.push(join(dir, '.mcp.json'))
+    const parent = dirname(dir)
+    dir = parent === dir ? undefined : parent
+  }
+  const [config, ...projects] = await Promise.all([
+    accountFile?.then(readJson) ?? Promise.resolve<Record<string, unknown>>({}),
+    ...projectFiles.map(readJson)
   ])
+  const key = options.guestCwd ?? cwd
   return [
     ...Object.keys(record(config.mcpServers)),
-    ...Object.keys(claudeMirrorIn(config, cwd)),
-    ...Object.keys(record(floor.mcpServers))
+    ...(key ? Object.keys(claudeMirrorIn(config, key, options.guestCwd ? 'posix' : style)) : []),
+    ...projects.flatMap((project) => Object.keys(record(project.mcpServers)))
   ]
+}
+
+/** Explicit per-launch MCP config can be a JSON object or a path relative to the launch cwd. */
+export async function claudeExplicitMcpServerNames(
+  value: string | null | undefined,
+  cwd: string
+): Promise<string[]> {
+  if (!value) {
+    return []
+  }
+  if (!value.trimStart().startsWith('{')) {
+    return Object.keys(record((await readJson(resolve(cwd, value))).mcpServers))
+  }
+  try {
+    return Object.keys(record(record(JSON.parse(value)).mcpServers))
+  } catch {
+    return []
+  }
 }
 
 // npm's launchers are .cmd shims on Windows, which Claude Code can only start through cmd.
@@ -133,8 +177,12 @@ export async function readClaudeMirror(
   return claudeMirrorIn(await readJson(await claudeAccountConfigFile(configDir)), folder)
 }
 
-function claudeMirrorIn(config: Record<string, unknown>, folder: string): Record<string, unknown> {
-  return record(record(record(config.projects)[toClaudeTrustKey(folder, style)]).mcpServers)
+function claudeMirrorIn(
+  config: Record<string, unknown>,
+  folder: string,
+  keyStyle: ClaudeTrustPathStyle = style
+): Record<string, unknown> {
+  return record(record(record(config.projects)[toClaudeTrustKey(folder, keyStyle)]).mcpServers)
 }
 
 const sameConfig = (saved: unknown, server: BotToolServer): boolean => {

@@ -4,11 +4,21 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BotImportDoneInputSchema, BotImportPlanInputSchema } from '../bots/bot-import-cards'
 import { requiredString } from './rpc-param-primitives'
 
+export const ORCA_CONTROL_BOT_IMPORT_SCOPE = 'selected-source.v1' as const
+
+const scopedImportCaller = () => ({
+  scope: z.literal(ORCA_CONTROL_BOT_IMPORT_SCOPE).optional(),
+  botToken: z.string().min(1).max(200).optional()
+})
+
 /** The bots other apps keep on this host. */
-export const BotImportSources = lazyZodSchema(() => z.object({}))
+export const BotImportSources = lazyZodSchema(() =>
+  z.object({ ...scopedImportCaller(), callerSessionId: z.string().min(1).max(200).optional() })
+)
 
 export const BotImportPlanCard = lazyZodSchema(() =>
   z.object({
+    ...scopedImportCaller(),
     callerSessionId: requiredString("Run this from a bot's chat."),
     plan: BotImportPlanInputSchema
   })
@@ -16,6 +26,7 @@ export const BotImportPlanCard = lazyZodSchema(() =>
 
 export const BotImportDoneCard = lazyZodSchema(() =>
   z.object({
+    ...scopedImportCaller(),
     callerSessionId: requiredString("Run this from a bot's chat."),
     done: BotImportDoneInputSchema
   })

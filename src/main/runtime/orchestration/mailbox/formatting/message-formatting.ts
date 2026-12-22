@@ -12,12 +12,9 @@ import type { OrchestrationCliCommand } from '../../workers/launch/orchestration
 import type { OrchestrationMailContent } from '../../../../../shared/agent-session/journal/agent-session-message-source'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
 import { isBackgroundWakeSender } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
+import type { ReportFollowUpAction } from '../../../../../shared/orchestration/mailbox/orchestration-report-follow-up'
 import {
-  formatReportFollowUpLine,
-  type ReportFollowUpAction
-} from '../../../../../shared/orchestration/mailbox/orchestration-report-follow-up'
-import {
-  formatBotItemReportHint,
+  formatBotItemReportMcpHint,
   type BotItemReportFact
 } from '../../../../../shared/bots/bot-item-report-hint'
 
@@ -131,6 +128,23 @@ function appendLegacyGuidance(
   }
 }
 
+function formatReportFollowUp(action: ReportFollowUpAction): string {
+  switch (action.kind) {
+    case 'information':
+      return 'For your information. There is nothing to answer.'
+    case 'send':
+      return action.active
+        ? `Use Orca's native orchestration tools to message the running follow-up Dispatch ${action.dispatchId}.`
+        : `Use Orca's native orchestration tools to give Dispatch ${action.dispatchId} a follow-up task.`
+    case 'worker_start_on':
+      return `Use Orca's native worker start tool to start a worker on ${action.server}.`
+    case 'worker_start':
+      return "Use Orca's native worker start tool to start a new worker."
+    case 'mail_sender':
+      return `Use Orca's native orchestration tools to send new mail to ${action.to}${action.chat ? ` as a question in chat ${action.chat}` : ''}.`
+  }
+}
+
 export function formatMessageBanner(msg: MessageRow, options: MessageFormattingOptions): string
 export function formatMessageBanner(msg: MessageRow): string
 export function formatMessageBanner(
@@ -176,16 +190,12 @@ export function formatMessageBannerWithContent(
   const payload = msg.payload ? appendField(msg.payload, '[Payload: ', ']') : undefined
 
   if (authority === 'current' && options.followUp) {
-    lines.push(`[${formatReportFollowUpLine(options.followUp, options.cliCommand ?? 'orca')}]`)
+    lines.push(`[${formatReportFollowUp(options.followUp)}]`)
   } else if (
     authority === 'current' &&
     msg.from_handle !== BOT_ITEM_MAIL_SENDER &&
     !isBackgroundWakeSender(msg.from_handle)
   ) {
-    const explicitFrom =
-      msg.to_handle.startsWith('run:') || msg.to_handle.startsWith('dispatch:')
-        ? ''
-        : ` --from ${msg.to_handle}`
     const replyId =
       botRequest?.fromBotId &&
       botRequest.fromBotId === botRequest.toBotId &&
@@ -194,12 +204,10 @@ export function formatMessageBannerWithContent(
       options.peerMail?.getBotRequest(botRequest.answersRequest)?.purpose === 'question'
         ? botRequest.answersRequest
         : msg.id
-    lines.push(
-      `[Reply: ${options.cliCommand ?? 'orca'} orchestration reply --id ${replyId}${explicitFrom} --body '...']`
-    )
+    lines.push(`[Reply: Use the Orca MCP reply operation for message ${replyId}.]`)
   }
   if (authority === 'current' && options.reportItem) {
-    lines.push(`[${formatBotItemReportHint(options.reportItem, options.cliCommand ?? 'orca')}]`)
+    lines.push(`[${formatBotItemReportMcpHint(options.reportItem)}]`)
   }
   lines.push(SEPARATOR)
 
@@ -219,25 +227,22 @@ export function formatMessagesForInjection(messages: MessageRow[]): string {
   return `\n--- Orchestration Messages (${messages.length}) ---\n${banners}\n---\n`
 }
 
-/** A Run mailbox's `check` must name its Run: a plain check reads only the terminal's newest Run. */
-export function orchestrationCheckRunFlag(mailboxHandle: string | undefined): string {
-  return mailboxHandle?.startsWith('run:') ? ` --run ${mailboxHandle.slice('run:'.length)}` : ''
-}
-
 export function formatMessagePointer(
   count: number,
   mailboxHandle?: string,
-  cliCommand: OrchestrationCliCommand = 'orca',
   heldDeliveryId?: string,
   terminalHandle?: string,
   /** Named so a check that comes back empty is still traceable to the mail it was woken for. */
   messageIds?: readonly string[]
 ): string {
   const noun = `${count === 1 ? 'message' : 'messages'}${messageIds?.length ? ` (${messageIds.join(', ')})` : ''}`
-  const runFlag = orchestrationCheckRunFlag(mailboxHandle)
-  const checkCommand = `${cliCommand} orchestration check${runFlag}${terminalHandle ? ` --terminal ${terminalHandle}` : ''}`
+  const run = mailboxHandle?.startsWith('run:')
+    ? ` for Run ${mailboxHandle.slice('run:'.length)}`
+    : ''
+  const terminal = terminalHandle ? ` in terminal ${terminalHandle}` : ''
+  const read = `Use the Orca MCP mailbox tool${run}${terminal}`
   if (heldDeliveryId) {
-    return `\nYou have ${count} new orchestration ${noun} after delivery ${heldDeliveryId}, which you have not acknowledged. If you no longer have it, run \`${checkCommand}\` to see it again; once it is handled, run \`${checkCommand} --ack ${heldDeliveryId}\`, then \`${checkCommand}\` for the new mail.\n`
+    return `\nYou have ${count} new orchestration ${noun} after unacknowledged delivery ${heldDeliveryId}. ${read} to recover it if needed, acknowledge that delivery once handled, then read the new mail.\n`
   }
-  return `\nYou have ${count} orchestration ${noun}. Run \`${checkCommand}\`.\n`
+  return `\nYou have ${count} orchestration ${noun}. ${read} to read your mail.\n`
 }

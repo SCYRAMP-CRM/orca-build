@@ -19,10 +19,7 @@ import type { SendRecipientWarning } from './recipient-routing'
 const isScheduledUsageLimit = (hold: MailboxDeliveryHold | undefined) =>
   hold?.kind === 'failed-turn' && hold.usageLimit?.state === 'scheduled'
 
-type HoldRuntime = Pick<
-  OrcaRuntimeService,
-  'readTerminalMailHold' | 'getTerminalOrchestrationCliTarget'
-> &
+type HoldRuntime = Pick<OrcaRuntimeService, 'readTerminalMailHold'> &
   Partial<
     Pick<OrcaRuntimeService, 'readSleepingMailHold' | 'notifyMessageArrived' | 'getOrchestrationDb'>
   >
@@ -77,14 +74,7 @@ async function readDeliveryHoldWithWarning(
     ? {
         code: 'recipient_delivery_held',
         recipient,
-        message: describeMailboxDeliveryHold(
-          recipient,
-          hold,
-          // The receiver runs the command, so name the CLI its own terminal resolves.
-          hold.kind === 'unverified'
-            ? runtime.getTerminalOrchestrationCliTarget(hold.terminal).cliCommand
-            : undefined
-        )
+        message: describeMailboxDeliveryHold(recipient, hold)
       }
     : null
   return hold && warning ? { hold, warning } : null

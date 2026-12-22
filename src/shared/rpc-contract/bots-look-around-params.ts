@@ -11,9 +11,8 @@ import { OptionalString, requiredString } from './rpc-param-primitives'
 const text = (max: number, missing: string) => z.string().trim().min(1, missing).max(max)
 
 /** `orca bot suggest`, from a look-around run: the host knows the run by its chat. */
-export const BotSuggest = lazyZodSchema(() =>
-  z.object({
-    callerSessionId: requiredString('Run this from a look-around run.'),
+export const BotSuggestionInput = lazyZodSchema(() =>
+  z.strictObject({
     title: text(SUGGESTION_LIMITS.title, 'Missing title'),
     why: text(SUGGESTION_LIMITS.why, 'Missing why'),
     ask: text(SUGGESTION_LIMITS.ask, 'Missing ask'),
@@ -25,6 +24,41 @@ export const BotSuggest = lazyZodSchema(() =>
       .optional()
   })
 )
+
+export const BotSuggest = lazyZodSchema(() =>
+  z.object({
+    callerSessionId: requiredString('Run this from a look-around run.'),
+    ...BotSuggestionInput.shape
+  })
+)
+
+export const LookAroundItemInput = lazyZodSchema(() =>
+  z.strictObject({
+    item: z.string().trim().min(1).max(200).describe('Item number or UID'),
+    after: z.string().trim().min(1).optional().describe('Activity cursor from the previous page'),
+    limit: z.number().int().positive().max(200).optional()
+  })
+)
+
+export const LookAroundMcpCall = lazyZodSchema(() => {
+  const caller = {
+    token: z.string().min(1).max(512),
+    sessionId: z.string().min(1)
+  }
+  return z.discriminatedUnion('operation', [
+    z.strictObject({ ...caller, operation: z.literal('check') }),
+    z.strictObject({
+      ...caller,
+      operation: z.literal('show_item'),
+      input: LookAroundItemInput
+    }),
+    z.strictObject({
+      ...caller,
+      operation: z.literal('suggest_bot_action'),
+      input: BotSuggestionInput
+    })
+  ])
+})
 
 /** Start or Dismiss one Up next suggestion. */
 export const BotSuggestionAct = lazyZodSchema(() =>
@@ -58,11 +92,14 @@ export const BotLookAroundSet = lazyZodSchema(() =>
 export type BotSuggestParams = z.infer<typeof BotSuggest>
 export type BotLookAroundSetParams = z.infer<typeof BotLookAroundSet>
 
+const connectorBotToken = lazyZodSchema(() => z.string().min(1).max(512).optional())
+
 /** `orca bot connectors --offer`: the bot asks Orca to show its owner a Connect card in this chat. */
 export const BotConnectorOffer = lazyZodSchema(() =>
   z
     .object({
       callerSessionId: requiredString('Run this from your chat.'),
+      botToken: connectorBotToken,
       source: z.enum(OFFER_SOURCES),
       workspace: z.string().trim().min(1).max(200).optional()
     })
@@ -76,7 +113,8 @@ export type BotConnectorOfferParams = z.infer<typeof BotConnectorOffer>
 
 export const BotConnectors = lazyZodSchema(() =>
   z.object({
-    callerSessionId: requiredString("Run this from a bot's chat.")
+    callerSessionId: requiredString("Run this from a bot's chat."),
+    botToken: connectorBotToken
   })
 )
 

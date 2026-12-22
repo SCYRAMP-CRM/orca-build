@@ -24,6 +24,12 @@ export function RemoteFileBrowserBreadcrumbs({
   navigateUp
 }: RemoteFileBrowserBreadcrumbsProps): React.JSX.Element {
   const t = useTranslate()
+  const trail = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    if (trail.current) {
+      trail.current.scrollLeft = trail.current.scrollWidth
+    }
+  }, [resolvedPath])
   // Retain drive separator shape when reconstructing breadcrumb paths.
   const browseParts = splitBrowsePath(resolvedPath, pathFlavor)
   const pathSegments = browseParts.segments
@@ -52,7 +58,10 @@ export function RemoteFileBrowserBreadcrumbs({
       >
         <Home className="size-3.5" />
       </button>
-      <div className="flex items-center gap-0 text-[11px] text-muted-foreground ml-1 min-w-0">
+      <div
+        ref={trail}
+        className="ml-1 flex min-w-0 items-center overflow-x-auto text-[11px] text-muted-foreground scrollbar-none"
+      >
         <button
           type="button"
           onClick={() => navigate('/')}
@@ -67,7 +76,7 @@ export function RemoteFileBrowserBreadcrumbs({
               type="button"
               onClick={() => navigate(browseParts.driveRoot)}
               className={cn(
-                'truncate max-w-[120px] hover:text-foreground transition-colors cursor-pointer px-0.5',
+                'shrink-0 truncate max-w-[120px] hover:text-foreground transition-colors cursor-pointer px-0.5',
                 pathSegments.length === 0 && 'text-foreground font-medium'
               )}
             >
@@ -80,9 +89,10 @@ export function RemoteFileBrowserBreadcrumbs({
             <ChevronRight className="size-2.5 shrink-0 text-muted-foreground/50" />
             <button
               type="button"
+              title={segment}
               onClick={() => navigate(breadcrumbPathTo(i))}
               className={cn(
-                'truncate max-w-[120px] hover:text-foreground transition-colors cursor-pointer px-0.5',
+                'shrink-0 truncate max-w-[120px] hover:text-foreground transition-colors cursor-pointer px-0.5',
                 i === pathSegments.length - 1 && 'text-foreground font-medium'
               )}
             >

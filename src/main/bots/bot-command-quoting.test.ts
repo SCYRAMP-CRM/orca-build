@@ -6,12 +6,7 @@ import { formatMessageBanner } from '../runtime/orchestration/mailbox/formatting
 import { formatOrchestrationCheckText } from '../../shared/orchestration/mailbox/orchestration-check-output'
 import type { ReportFollowUpAction } from '../../shared/orchestration/mailbox/orchestration-report-follow-up'
 import { BOT_ROSTER_COMMANDS } from '../../shared/bot-roster'
-import { makeTestBot } from './bot.test-fixture'
-import { generatedBotHomeFiles } from './bot-home'
-import { WAKING_PLACE_REFUSAL } from './bot-owner-writes'
-import { botRulesBlock } from './bot-preamble'
 import { botRequestView, type BotRequestRecord } from './bot-request-view'
-import { BOT_UNANSWERED_QUESTION_NOTE } from './bot-unanswered-question-note'
 
 // A flag value in double quotes holding a placeholder (`<words>` or `...`) the agent fills in.
 const FREE_TEXT_IN_DOUBLE_QUOTES = /--[a-z-]+ "[^"\n]*(?:<[^>"\n]*>|\.\.\.)[^"\n]*"/
@@ -49,7 +44,7 @@ const request = (overrides: Partial<BotRequestRecord>): BotRequestRecord => ({
   ...overrides
 })
 
-// A handoff asked in a Slack channel is answered in its thread: the view shows `slack post` too.
+// A Slack channel handoff can answer in its recorded thread.
 const slackHandoff = request({
   purpose: 'handoff',
   askers: [
@@ -74,19 +69,20 @@ describe('commands shown to a bot', () => {
       { kind: 'mail_sender', to: 'bot:Scout' }
     ]
     const told = [
-      ...generatedBotHomeFiles(makeTestBot()).map((file) => file.text),
-      botRulesBlock('claude'),
-      BOT_UNANSWERED_QUESTION_NOTE,
-      WAKING_PLACE_REFUSAL,
       ...BOT_ROSTER_COMMANDS,
       formatMessageBanner(mail),
       formatOrchestrationCheckText({ messages: [mail], count: 1 }, mail.to_handle),
       ...followUps.map((followUp) => formatMessageBanner(mail, { followUp })),
-      ...Object.values(botRequestView(request({}), 'msg_1', 'orca_session_id:scout')),
-      ...Object.values(botRequestView(slackHandoff, 'msg_2', 'orca_session_id:scout'))
+      ...Object.values(botRequestView(request({}), 'msg_1', 'orca_session_id:scout'))
     ].join('\n')
 
-    expect(told).toContain("bot memory forget --fact '<its words>'")
     expect(told).not.toMatch(FREE_TEXT_IN_DOUBLE_QUOTES)
   })
+})
+
+it('uses the exact approved Slack thread and only acknowledges confirmed posting in Orca mail', () => {
+  const view = botRequestView(slackHandoff, 'msg_2', 'orca_session_id:scout')
+  expect(view.answer).toMatch(/slack:T1:C1:1700000000\.000100.*approval.*confirms.*msg_2/)
+  expect(view.ifThePostIsRefused).toContain('message msg_2 with "<your answer>"')
+  expect(view.answer).not.toMatch(/orca slack post|orca orchestration reply/)
 })

@@ -22,7 +22,7 @@ import type { McpHostListRead } from '../mcp-host-list-launch'
 import { mcpHostListFolder } from '../mcp-host-list-folder'
 import { agentOwnMcpConfig } from '../agent-own-mcp-server-names'
 import { codexArgsMcpServerNames } from '../../codex/structured/launch/codex-structured-launch-args'
-import { SessionMcpTools, withSessionMcpToolsEnv } from '../session-mcp-tools'
+import { SessionMcpTools } from '../session-mcp-tools'
 import { noteTerminalMcpDelivery } from '../mcp-agent-problems'
 import {
   terminalMcpAdapterFor,
@@ -30,7 +30,14 @@ import {
   type TerminalMcpAdapter,
   type TerminalMcpDelivery
 } from './terminal-mcp-adapters'
-import { effectiveLaunchEnv, resolveAgentCommandCwd } from './terminal-mcp-delivery'
+import {
+  effectiveLaunchEnv,
+  resolveAgentCommandCwd,
+  terminalMcpRelayEnv
+} from './terminal-mcp-delivery'
+import { terminalClaudeOwnMcpServerNames } from './terminal-mcp-claude-adapters'
+import { bindTerminalControlMcp } from './terminal-control-caller'
+import type { TerminalWorkerControlAuthority } from './terminal-worker-control-authority'
 
 /** What a pane got, so a later change to the list can tell whether it still matches. */
 export type TerminalMcpPaneLaunch = {
@@ -45,6 +52,8 @@ export type TerminalMcpPaneLaunch = {
   fingerprint: string | null
   /** Basename of the per-launch JSON file written for this pane, if any. */
   launchFile?: string
+  /** In-memory ownership only, transferred to the registered PTY at commit. */
+  withdrawControlCaller?: () => void
 }
 
 export type TerminalMcpLaunchInput = {
@@ -62,6 +71,10 @@ export type TerminalMcpLaunchInput = {
   /** Set for a launch in a WSL distro. */
   wsl?: { distro: string | null }
   codexHome: string | null
+  /** Allocated by the host for an owner desktop or admitted worker launch. */
+  ownerTerminalHandle?: string
+  workerControlMcp?: TerminalWorkerControlAuthority
+  signal?: AbortSignal
 }
 
 type Deps = {
@@ -69,6 +82,7 @@ type Deps = {
   hostFolder?: string
   /** How the host list is read; many panes share one read through it. */
   hostListRead?: McpHostListRead
+  controlOnly?: boolean
 }
 
 type OfferedTools = { tools: SessionMcpTools; bridged: readonly BotToolServer[] }
@@ -182,7 +196,7 @@ export async function withTerminalMcpServers(
     workspaceId,
     wsl: wsl !== null,
     ...(wsl ? { wslDistro: wsl.distro } : {}),
-    fingerprint,
+    fingerprint: input.workerControlMcp?.botId != null ? null : fingerprint,
     ...(launchFile ? { launchFile } : {})
   })
   if (wsl && !adapter.wsl) {
@@ -190,7 +204,10 @@ export async function withTerminalMcpServers(
   }
   let offered: OfferedTools
   try {
-    offered = await offeredTools(adapter.agent, workspaceId, wsl, deps)
+    offered = await offeredTools(adapter.agent, workspaceId, wsl, {
+      ...deps,
+      controlOnly: input.workerControlMcp?.botId != null
+    })
   } catch (error) {
     // A broken list never stops a terminal starting; its settings page shows the file's problem.
     console.warn(
@@ -221,16 +238,21 @@ export async function withTerminalMcpServers(
   if (!resolvedCwd.ok) {
     return { command: input.command, pane: pane(null) }
   }
-  const ownConfig = !wsl
-    ? await agentOwnMcpConfig(adapter.agent, ownEnv, resolvedCwd.cwd ?? null)
-    : null
+  const ownNames =
+    adapter.agent === 'claude'
+      ? await terminalClaudeOwnMcpServerNames({ ...input, command, cwd: resolvedCwd.cwd })
+      : wsl
+        ? []
+        : await agentOwnMcpConfig(adapter.agent, ownEnv, resolvedCwd.cwd ?? null).then(
+            ({ names, bridged }) => [...names, ...bridged]
+          )
   // Codex also takes servers from `-c mcp_servers.*` on the user's own command line.
   const parsed =
     adapter.agent === 'codex'
       ? tokenizeStartupCommand(command.slice(commandSlice.start, commandSlice.end), input.shell)
       : null
   const { tools, skipped } = offered.tools.beside([
-    ...(ownConfig ? [...ownConfig.names, ...ownConfig.bridged] : []),
+    ...ownNames,
     ...(parsed?.ok ? codexArgsMcpServerNames(parsed.tokens) : [])
   ])
   if (skipped.length > 0) {
@@ -242,7 +264,16 @@ export async function withTerminalMcpServers(
     // Every offered server is shadowed by the agent's own config, so no stale fingerprint is recorded.
     return { command: input.command, pane: pane(null) }
   }
-  const deliveredNames = new Set(tools.servers.map((server) => server.name))
+  const { servers, withdraw } = await bindTerminalControlMcp(
+    tools.servers,
+    adapter.agent,
+    input,
+    resolvedCwd.cwd
+  )
+  if (servers.length === 0) {
+    return { command: input.command, pane: pane(null) }
+  }
+  const deliveredNames = new Set(servers.map((server) => server.name))
   const wslDelivery = input.wsl
     ? {
         ...input.wsl,
@@ -252,7 +283,7 @@ export async function withTerminalMcpServers(
   const delivery = await adapter
     .deliver(
       {
-        servers: tools.servers,
+        servers,
         token: tools.env[MCP_TOKEN_ENV] ?? null,
         command,
         shell: input.shell,
@@ -277,13 +308,14 @@ export async function withTerminalMcpServers(
         : undefined
   )
   if (!delivery.delivered) {
+    withdraw?.()
     console.warn(
       `[mcp-servers] ${adapter.agent}'s terminal starts without Orca's servers: ${delivery.reason}`
     )
     return { command: input.command, pane: pane(null) }
   }
   const added = {
-    ...relayEnv(input.env, input.envToDelete, tools, delivery.tokenInEnv),
+    ...terminalMcpRelayEnv(input.env, input.envToDelete, tools, delivery.tokenInEnv),
     ...delivery.env
   }
   Object.assign(input.env, added)
@@ -302,32 +334,9 @@ export async function withTerminalMcpServers(
   }
   return {
     command: delivery.command ?? input.command,
-    pane: pane(fingerprintOf(offered), delivery.launchFile)
-  }
-}
-
-/**
- * What the relay needs in the CLI's env: loopback past any proxy (both spellings, the user's own
- * entries kept), and the token for a CLI that reads it from `ORCA_MCP_TOKEN`.
- */
-function relayEnv(
-  env: Readonly<Record<string, string>>,
-  envToDelete: readonly string[],
-  tools: SessionMcpTools,
-  tokenInEnv: boolean
-): Record<string, string> {
-  if (!tools.relayed) {
-    return {}
-  }
-  const given = (key: 'NO_PROXY' | 'no_proxy'): Record<string, string> => {
-    const value = env[key] ?? (envToDelete.includes(key) ? undefined : process.env[key])
-    return value === undefined ? {} : { [key]: value }
-  }
-  const merged = withSessionMcpToolsEnv({ ...given('NO_PROXY'), ...given('no_proxy') }, tools)
-  const token = tools.env[MCP_TOKEN_ENV]
-  return {
-    NO_PROXY: merged.NO_PROXY!,
-    no_proxy: merged.no_proxy!,
-    ...(tokenInEnv && token ? { [MCP_TOKEN_ENV]: token } : {})
+    pane: {
+      ...pane(fingerprintOf(offered), delivery.launchFile),
+      ...(withdraw ? { withdrawControlCaller: withdraw } : {})
+    }
   }
 }

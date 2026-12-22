@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react'
 import { FolderPlus, Plus } from 'lucide-react'
+import { InHeaderMenu, SidebarHeaderMore, useHeaderOverflow } from '../SidebarHeaderMore'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -20,6 +21,7 @@ function AddFloorButton({
   onMenuOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const inMenu = React.useContext(InHeaderMenu)
   const openModal = useAppStore((s) => s.openModal)
   const label = t('auto.components.sidebar.SidebarHeader.addProject', 'Add floor')
   const handleOpenEntryRequest = useCallback(
@@ -33,7 +35,7 @@ function AddFloorButton({
     <AddFloorMenu
       side="bottom"
       align="start"
-      tooltipLabel={label}
+      tooltipLabel={inMenu ? undefined : label}
       tooltipSide="bottom"
       preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
       onOpenChange={onMenuOpenChange}
@@ -44,10 +46,12 @@ function AddFloorButton({
         size="icon-xs"
         type="button"
         className="text-muted-foreground"
+        role={inMenu ? 'menuitem' : undefined}
         aria-label={label}
         data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
       >
         <FolderPlus className="size-3.5" strokeWidth={2.25} />
+        {inMenu ? label : null}
       </Button>
     </AddFloorMenu>
   )
@@ -107,6 +111,7 @@ export function SidebarHeaderActions({
   /** Always-visible activity bell, placed beside New workspace so hover-only controls leave no gap. */
   activityBell?: React.ReactNode
 }): React.JSX.Element {
+  const overflow = useHeaderOverflow()
   const openMenusRef = useRef({ options: false, addProject: false })
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [addFloorOpen, setAddFloorOpen] = useState(false)
@@ -126,6 +131,24 @@ export function SidebarHeaderActions({
     [onWorkspaceBoardMenuOpenChange]
   )
 
+  if (overflow && !inboxShowing && !agentsViewActive) {
+    return (
+      <div className="flex items-center" data-sidebar-header-actions="">
+        <SidebarHeaderMore section="projects">
+          <SidebarWorkspaceOptionsMenu
+            preserveWorkspaceBoardOpen
+            onMenuOpenChange={(open) => updateMenuOpen('options', open)}
+          />
+          <AddFloorButton
+            preserveWorkspaceBoardOpen
+            onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
+          />
+          {activityBell}
+        </SidebarHeaderMore>
+        <NewWorkspaceButton preserveWorkspaceBoardOpen />
+      </div>
+    )
+  }
   return (
     <div className="flex shrink-0 items-center gap-1" data-sidebar-header-actions="">
       <div

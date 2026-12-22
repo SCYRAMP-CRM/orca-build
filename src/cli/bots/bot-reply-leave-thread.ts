@@ -24,7 +24,16 @@ export async function leaveThread({
   if (!sessionId) {
     throw new RuntimeClientError('invalid_argument', "--leave-thread works only in a bot's chat.")
   }
-  const left = await client
+  const left = await leaveBotThread(client, sessionId)
+  printResult(left, json, (value) =>
+    value.already
+      ? "You'd already left this thread."
+      : "Left this thread. Orca will post the confirmation; don't repeat it."
+  )
+}
+
+export async function leaveBotThread(client: HandlerContext['client'], sessionId: string) {
+  return client
     .call<{ ok: true; already?: true }>(
       'connector.leaveThread',
       { sessionId },
@@ -37,9 +46,4 @@ export async function leaveThread({
       }
       throw error
     })
-  printResult(left, json, (value) =>
-    value.already
-      ? "You'd already left this thread."
-      : "Left this thread. Orca will post the confirmation; don't repeat it."
-  )
 }

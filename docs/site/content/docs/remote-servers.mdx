@@ -5,7 +5,7 @@ description: Run Orca on a desktop or headless server with orca serve, connect o
 
 import { Callout, ImagePlaceholder } from '@/components/docs/prose'
 
-A Remote Orca Server lets one computer do the work while another computer provides the UI. The server keeps the projects, worktrees, terminals, tabs, provider accounts, and agent sessions. Your laptop connects to that running Orca instance.
+A Remote Orca Server lets one computer do the work while another computer provides the UI. The server keeps the floors, worktrees, terminals, tabs, provider accounts, and agent sessions. Your laptop connects to that running Orca instance.
 
 The easiest setup is the Orca desktop app on both computers, connected through [Tailscale](https://tailscale.com/). You do not need to run `orca serve` for this path.
 
@@ -97,18 +97,18 @@ On the computer you want to use as the client:
 1. Click **Add server**.
 1. If the saved server shows **Disconnected**, click **Connect**.
 
-You can also add it from the sidebar: in the add-project menu, open the project host picker and choose **Add remote host… → Add remote server**. That dialog requires a **Name in Orca**. Paste the same link into **Access link** and click **Save**.
+You can also add it from the sidebar: in the add-floor menu, open the floor host picker and choose **Add remote host… → Add remote server**. That dialog requires a **Name in Orca**. Paste the same link into **Access link** and click **Save**.
 
 <ImagePlaceholder
   src="/docs/remote-server-add-client.png"
   caption="On the client: name the server, paste its access link, and add it. The pairing code is redacted in this example."
 />
 
-Adding a server saves it without forcing every new project onto it. Change **New projects open on** in **Settings → Remote Orca Servers** only when you want server-routed projects, terminals, provider checks, and browser or mobile handoff to use that server by default.
+Adding a server saves it without forcing every new floor onto it. Change **New floors open on** in **Settings → Remote Orca Servers** only when you want server-routed floors, terminals, provider checks, and browser or mobile handoff to use that server by default.
 
 ## Use the remote server
 
-Once the server shows **Connected**, select it or one of its projects and use Orca normally. Terminals, agent processes, files, worktrees, and session state live on the server computer.
+Once the server shows **Connected**, select it or one of its floors and use Orca normally. Terminals, agent processes, files, worktrees, and session state live on the server computer.
 
 When several paired clients share that server, the sidebar filter can offer **Hide other-client workspaces** so this device only lists workspaces it created. See [Worktrees → Sidebar layout](/docs/model/worktrees#sidebar-layout).
 
@@ -120,7 +120,7 @@ That means:
 - reconnecting the client or reopening Orca returns you to the server-owned workspace, tab, and visible-pane state without duplicating paired tabs; paired-server tabs persist across desktop restarts, while tabs you closed stay closed;
 - a paired terminal accepts input again after the host app relaunches, remote browser tabs come back after a network drop, and the phone keeps its terminals after `orca serve` restarts;
 - creating a workspace on a remote host does not pull other connected desktops to it;
-- projects you delete on the server disappear from every paired client's sidebar (no permanent ghost rows).
+- floors you delete on the server disappear from every paired client's sidebar (no permanent ghost rows).
 
 ## Access and security
 

@@ -1,4 +1,5 @@
 // Per-host private keys are non-extractable: origin scripts can sign but cannot export them.
+import { scopedCrmStorageKey } from '../../routes/crm-account-storage'
 export type WebDeviceKeyRecord = {
   /** `${hostPublicKeyB64}|${environmentId}` */
   id: string
@@ -30,7 +31,7 @@ export function createIndexedDbWebDeviceKeyStore(factory: IDBFactory): WebDevice
   let opened: Promise<IDBDatabase> | null = null
   const database = (): Promise<IDBDatabase> => {
     opened ??= new Promise((resolve, reject) => {
-      const request = factory.open(DB_NAME, 1)
+      const request = factory.open(scopedCrmStorageKey(DB_NAME), 1)
       request.onupgradeneeded = () => {
         request.result.createObjectStore(STORE_NAME, { keyPath: 'id' })
       }

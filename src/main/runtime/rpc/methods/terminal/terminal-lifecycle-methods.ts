@@ -48,17 +48,17 @@ export const TERMINAL_LIFECYCLE_METHODS = [
     params: TerminalCreateParams,
     handler: async (params, context) => {
       const { runtime, pairedDeviceId, clientId, clientKind } = context
+      const scope = context.callerScope?.kind ?? 'owner'
+      const ownerDesktop = context.caller?.kind === 'desktop' && scope === 'owner'
       // Paired viewers create in the background; only caller-local session-tab navigation may select it, never the host renderer.
       const pairedViewer = clientKind !== undefined
-      const focus = pairedViewer ? false : params.focus === true
-      const activate = pairedViewer ? false : params.activate === true
       const presentation =
         pairedViewer && params.presentation === 'focused' ? 'background' : params.presentation
       // Switch point: the window's own new tab, which main starts; refused as a pane-named split is.
       if (params.windowTab) {
         // Only transport-proven local IPC owns these host tabs; paired viewers create tabs on their own hosts.
         if (
-          context.caller?.kind !== 'desktop' ||
+          !ownerDesktop ||
           !params.worktree?.startsWith('id:') ||
           !params.tabId ||
           !params.leafId
@@ -98,6 +98,7 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         params.reconcileExisting === true,
         (canonicalWorktreeSelector, preAllocatedHandle) =>
           runtime.createTerminal(canonicalWorktreeSelector, {
+            ownerControlMcp: ownerDesktop ? true : undefined,
             // A CLI command (typed or an agent's) or a window's create is the user's act.
             wslUserAct: true,
             command: params.command,
@@ -125,8 +126,8 @@ export const TERMINAL_LIFECYCLE_METHODS = [
               : {}),
             // As terminal rename: the name is stored trimmed, a blank one means the automatic title.
             title: params.title?.trim() || undefined,
-            focus,
-            activate,
+            focus: !pairedViewer && params.focus === true,
+            activate: !pairedViewer && params.activate === true,
             presentation,
             tabId: params.tabId,
             leafId: params.leafId,

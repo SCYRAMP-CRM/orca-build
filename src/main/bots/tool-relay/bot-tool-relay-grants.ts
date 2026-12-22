@@ -88,6 +88,7 @@ const resolvedFolders = (folders: RelayFolders): RelayFolders => ({
 export class RelayGrants {
   private readonly grants = new Map<string, RelayGrant>()
   private readonly tokens = new Map<string, string>()
+  private readonly terminalLifetimes = new Map<string, AbortController>()
   /** Each owner's token hashes, kept agents' included. */
   private readonly hashesOf = new Map<string, Set<string>>()
   /** Per-owner host MCP revocation state and monotonic generation to guard async grants. */
@@ -185,6 +186,19 @@ export class RelayGrants {
     return this.grants.get(hashToken(token))
   }
 
+  terminalCaller(owner: string): { token: string; live: AbortSignal } | null {
+    const token = this.tokens.get(owner)
+    if (!token || this.of(token)?.owner !== owner) {
+      return null
+    }
+    let lifetime = this.terminalLifetimes.get(owner)
+    if (!lifetime) {
+      lifetime = new AbortController()
+      this.terminalLifetimes.set(owner, lifetime)
+    }
+    return { token, live: lifetime.signal }
+  }
+
   /** Every token of the owner stops working, kept agents' included. */
   revoke(owner: string): void {
     // Advance generation instead of deleting so in-flight grants captured before revoke stay stale.
@@ -194,6 +208,8 @@ export class RelayGrants {
     }
     this.hashesOf.delete(owner)
     this.tokens.delete(owner)
+    this.terminalLifetimes.get(owner)?.abort()
+    this.terminalLifetimes.delete(owner)
   }
 
   clear(): void {
@@ -201,6 +217,10 @@ export class RelayGrants {
     this.tokens.clear()
     this.hashesOf.clear()
     this.hostRevocation.clear()
+    for (const lifetime of this.terminalLifetimes.values()) {
+      lifetime.abort()
+    }
+    this.terminalLifetimes.clear()
   }
 
   private set(hash: string, grant: RelayGrant): void {

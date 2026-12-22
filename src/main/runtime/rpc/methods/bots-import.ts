@@ -10,12 +10,15 @@ import {
   BotImportSources
 } from '../../../../shared/rpc-contract/bots-import-params'
 import { findBotImportSources } from '../../../bots/bot-import-sources'
+import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
+import { botHomeOfSession } from '../../../../shared/bots/bot-home-of'
+import { namedOrCallerBot } from './bots-caller-bot'
 import { botOfSession } from '../../../bots/bot-session-tabs'
 import { LOOK_AROUND_REFUSAL } from '../../../bots/bot-look-around-policy'
 import { refuseBotGroupRoomCard } from '../../../bots/bot-group-session-access'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { defineMethod, InvalidArgumentError } from '../core'
+import { defineMethod, InvalidArgumentError, type RpcContext } from '../core'
 
 function callingBot(
   runtime: OrcaRuntimeService,
@@ -32,6 +35,27 @@ function callingBot(
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
   }
   return bot
+}
+
+function importingHome(
+  params: { callerSessionId?: string; botToken?: string },
+  context: RpcContext
+) {
+  if (!params.botToken || !params.callerSessionId) {
+    throw new InvalidArgumentError('This import requires an authenticated bot Home chat.')
+  }
+  const { bot } = namedOrCallerBot(params, context)
+  if (
+    !bot.importedFrom ||
+    botHomeOfSession(bot, params.callerSessionId, createChatOrcaSessionIdResolver()) !== 'owner' ||
+    context.runtime.lookAround.botOfLook(params.callerSessionId)
+  ) {
+    throw new InvalidArgumentError(
+      'This import requires the owner-selected source in the bot Home chat.'
+    )
+  }
+  refuseBotGroupRoomCard(params.callerSessionId)
+  return { bot, importer: bot.importedFrom }
 }
 
 async function writeCard(sessionId: string, body: AgentJournalPlainStatusItem, kind: string) {
@@ -55,7 +79,11 @@ export const BOT_IMPORT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotImportSources,
-    handler: async (_params, { runtime }) => {
+    handler: async (params, context) => {
+      if (params.scope || params.botToken) {
+        return { importer: importingHome(params, context).importer }
+      }
+      const { runtime } = context
       runtime.bots.assertEnabled()
       return {
         sources: await findBotImportSources(
@@ -70,8 +98,11 @@ export const BOT_IMPORT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotImportPlanCard,
-    handler: async ({ callerSessionId, plan }, { runtime, pairedDeviceId }) => {
-      const bot = callingBot(runtime, callerSessionId, pairedDeviceId)
+    handler: async ({ callerSessionId, plan, ...params }, context) => {
+      const bot =
+        params.scope || params.botToken
+          ? importingHome({ ...params, callerSessionId }, context).bot
+          : callingBot(context.runtime, callerSessionId, context.pairedDeviceId)
       await writeCard(
         callerSessionId,
         botImportPlanBody({ ...plan, botId: bot.id }),
@@ -88,8 +119,11 @@ export const BOT_IMPORT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: BotImportDoneCard,
-    handler: async ({ callerSessionId, done }, { runtime, pairedDeviceId }) => {
-      const bot = callingBot(runtime, callerSessionId, pairedDeviceId)
+    handler: async ({ callerSessionId, done, ...params }, context) => {
+      const bot =
+        params.scope || params.botToken
+          ? importingHome({ ...params, callerSessionId }, context).bot
+          : callingBot(context.runtime, callerSessionId, context.pairedDeviceId)
       await writeCard(
         callerSessionId,
         botImportDoneBody({ ...done, botId: bot.id }),

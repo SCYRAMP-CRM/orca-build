@@ -1,7 +1,10 @@
 import type { SkillPackageManifestV1 } from '../packages/skill-package-manifest'
 import type { SkillBundleManifestV1 } from '../packages/skill-bundle-manifest'
 
+import type { PublicationAccount } from '../../orca-profiles/orca-publication-account'
+
 export type SkillCloudOptions = {
+  expectedAccount?: PublicationAccount
   apiUrl?: string
   authToken?: string
 }

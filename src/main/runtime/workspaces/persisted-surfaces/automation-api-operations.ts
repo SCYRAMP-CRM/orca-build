@@ -125,11 +125,12 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
   updateAutomation(
     id: string,
     updates: RuntimeAutomationUpdateInput,
-    options?: AutomationUpdatePreconditions
+    options?: AutomationUpdatePreconditions,
+    beforeWrite?: () => void
   ): Promise<Automation> {
     return this.automation.withExternalProbePriority(() => {
       const source = this.automationChangeSelector(id)
-      return this.automation.update(id, updates, options).then((automation) => {
+      return this.automation.update(id, updates, options, beforeWrite).then((automation) => {
         this.publishAutomationDefinitionChange(source, this.automationChangeSelector(automation.id))
         return automation
       })
@@ -168,11 +169,12 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
 
   deleteAutomation(
     id: string,
-    expectedOwner?: AutomationOwnerPrecondition
+    expectedOwner?: AutomationOwnerPrecondition,
+    beforeWrite?: () => void
   ): Promise<{ removed: boolean; id: string }> {
     return this.automation.withExternalProbePriority(() => {
       const selector = this.automationChangeSelector(id)
-      return this.automation.delete(id, expectedOwner).then((result) => {
+      return this.automation.delete(id, expectedOwner, beforeWrite).then((result) => {
         this.publishAutomationDefinitionChange(selector, selector)
         return result
       })
@@ -181,17 +183,19 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
 
   runAutomationNow(
     id: string,
-    expectedOwner?: AutomationOwnerPrecondition
+    expectedOwner?: AutomationOwnerPrecondition,
+    beforeWrite?: () => void
   ): Promise<AutomationRun> {
     return this.automation.withExternalProbePriority(() =>
-      this.automation.runNow(id, expectedOwner)
+      this.automation.runNow(id, expectedOwner, beforeWrite)
     )
   }
 
   cancelAutomationRun(
     id: string,
     runId: string,
-    expectedOwner?: AutomationOwnerPrecondition
+    expectedOwner?: AutomationOwnerPrecondition,
+    beforeWrite?: () => void
   ): Promise<AutomationRun> {
     return this.automation.withExternalProbePriority(async () => {
       // Loaded first, so nothing awaits between the owner check and the write.
@@ -202,6 +206,7 @@ export abstract class OrcaRuntimeWithAutomationApiOperations extends OrcaRuntime
         throw new Error('runtime_unavailable')
       }
       // A cancel starts nothing, so a run whose host was removed can still be cancelled.
+      beforeWrite?.()
       this.automation.assertOwner(id, expectedOwner, 'mutate')
       return cancelAutomationRun(service, id, runId)
     })

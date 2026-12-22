@@ -26,9 +26,7 @@ const FIXED_TEST_TIME_MS = 1_767_225_600_000
 
 const DISPATCH_ID = 'ctx_7a1e3c9b4d2f'
 const EXPECTED_POINTER =
-  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `orca orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
-const EXPECTED_DEV_POINTER =
-  'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `orca-dev orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
+  'You are a worker started by Orca, the multi-agent IDE you are running in. Use the native Orca MCP dispatch brief tool for ctx_7a1e3c9b4d2f, then follow it.'
 
 const TERMINAL_MODE: AgentLaunchModeReceipt = {
   mode: 'terminal',
@@ -97,9 +95,8 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
     }
   })
 
-  it('builds the exact one-line pointer with intact backticks and quotes it safely for PowerShell and cmd.exe', () => {
-    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca')).toBe(EXPECTED_POINTER)
-    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID, 'orca-dev')).toBe(EXPECTED_DEV_POINTER)
+  it('builds the exact one-line pointer and quotes it safely for PowerShell and cmd.exe', () => {
+    expect(buildWindowsDispatchBriefPointer(DISPATCH_ID)).toBe(EXPECTED_POINTER)
 
     for (const agent of [
       'codex',
@@ -188,7 +185,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBe(EXPECTED_POINTER)
@@ -203,10 +199,9 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: true,
         platform: 'win32'
       })
-    ).resolves.toBe(EXPECTED_DEV_POINTER)
+    ).resolves.toBe(EXPECTED_POINTER)
 
     // Codex launches bare and receives the pointer via paste: its startup color-query reply would interrupt an argv-started turn
     await expect(
@@ -219,7 +214,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -235,7 +229,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -251,7 +244,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -268,7 +260,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
           retainedChat: false,
           resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
           creationTarget: undefined,
-          devMode: false,
           platform: nonWindowsPlatform
         })
       ).resolves.toBeUndefined()
@@ -288,7 +279,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
           repoId: 'repo_1'
         },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -304,7 +294,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -320,7 +309,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
         retainedChat: false,
         resolvedWorktree: { id: 'repo_1::C:\\Users\\alice\\repo', repoId: 'repo_1' },
         creationTarget: undefined,
-        devMode: false,
         platform: 'win32'
       })
     ).resolves.toBeUndefined()
@@ -385,7 +373,7 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
       launchedAgent: 'muse'
     })
     expect(sentCalls).toHaveLength(1)
-    expect(sentCalls[0].prompt).toBe(buildWindowsDispatchBriefPointer(dispatch.id, 'orca'))
+    expect(sentCalls[0].prompt).toBe(buildWindowsDispatchBriefPointer(dispatch.id))
     expect(sentCalls[0].leadLine).toBeUndefined()
 
     // Non-Windows (macOS / Linux / WSL / SSH): output is byte-for-byte identical to buildDispatchPreamble
@@ -396,10 +384,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
       taskSpec: task.spec,
       coordinatorHandle: 'term_coord',
       workerHandle: 'term_worker',
-      devMode: false,
-      cliCommand: 'orca',
-      runsOnNativeWindows: false,
-      runsInAntigravity: false,
       unreadMail: false
     })
     vi.spyOn(runtime, 'getTerminalOrchestrationCliTarget').mockReturnValue({
@@ -766,6 +750,6 @@ describe('Windows worker dispatch brief pointer launch and delivery', () => {
     })
     expect(plan).not.toBeNull()
     expect(plan?.launchCommand).toContain('check_for_update_on_startup=false')
-    expect(plan?.launchCommand).not.toContain('orchestration brief')
+    expect(plan?.launchCommand).not.toContain('dispatch brief tool')
   })
 })

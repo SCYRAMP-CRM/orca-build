@@ -30,6 +30,7 @@ import {
 } from './WorktreeContextMenuSubMenus'
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
+import { RemoveFromBotMenuItem } from '@/components/bots/hand-to-bot/RemoveFromBotAction'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
   useWorktreeContextMenuDeleteShortcut
@@ -194,7 +195,14 @@ export function WorktreeContextMenuPopup({
             workspaceStatuses={workspaceStatuses}
           />
           {!isMultiContext && (
-            <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+            <>
+              <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+              <RemoveFromBotMenuItem
+                worktree={worktree}
+                disabled={isDeleting}
+                menuOpen={menuOpen}
+              />
+            </>
           )}
           {!isMultiContext && (
             <>

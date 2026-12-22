@@ -51,6 +51,7 @@ export const ComposioStartSetup = lazyZodSchema(() =>
 export const ComposioSetupCard = lazyZodSchema(() =>
   z.object({
     callerSessionId: Text(200).optional(),
+    botToken: Text(200).optional(),
     botId: BotId.optional(),
     app: AppSlug.optional(),
     name: Text(100).optional()
@@ -71,6 +72,7 @@ export const ComposioRemoveKey = lazyZodSchema(() =>
 export const ComposioEventsCard = lazyZodSchema(() =>
   z.object({
     callerSessionId: Text(200).optional(),
+    botToken: Text(200).optional(),
     botId: BotId.optional(),
     hookId: HookId,
     trigger: TriggerSlug,

@@ -24,6 +24,7 @@ import type { CodexJournalTranslator } from '../journal/codex-structured-journal
 import { codexProviderHandleLink } from '../acquisition/codex-structured-owner-identity'
 import { codexOpenCatchUps } from '../threads/codex-structured-thread-catch-up'
 import * as codexBotTools from '../launch/codex-bot-tools-fit'
+import { codexControlCallerThreadConfig } from '../launch/codex-control-caller'
 import { withCodexReadOnlyMcpOff } from '../prompts/codex-structured-read-only'
 import { NATIVE_CHAT_SCRATCH_DIR_ENV } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import {
@@ -109,6 +110,11 @@ export async function openCodexStructuredSession(
     openInput.signal
   )
   current()
+  const live = AbortSignal.any([openInput.signal, attempt.controlCallerLifetime.signal])
+  const threadConfig = threadLaunch.orcaControl
+    ? await codexControlCallerThreadConfig(threadLaunch, sessionId, live)
+    : threadLaunch.threadConfig
+  current()
   const commandEnv = {
     ...launch.commandEnv,
     ...(launch.visuals ? { [NATIVE_CHAT_SCRATCH_DIR_ENV]: launch.visuals.folder } : {})
@@ -116,7 +122,7 @@ export async function openCodexStructuredSession(
   const opened = await waitForPromiseWithSignal(
     codexBotTools.openCodexThreadFitted(
       connection,
-      { ...threadLaunch, commandEnv },
+      { ...threadLaunch, threadConfig, commandEnv },
       { timeoutMs: deps.requestTimeoutMs ?? null, signal: openInput.signal },
       log
     ),

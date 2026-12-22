@@ -95,7 +95,6 @@ export function stageOrchestrationMailboxPointer<TWaiter extends OrchestrationMe
   const pointer = formatMessagePointer(
     args.messages.length,
     args.mailboxHandle,
-    args.deps.getCliCommand(expectedTarget.terminal.handle),
     args.heldDeliveryId,
     expectedTarget.terminal.handle
   )

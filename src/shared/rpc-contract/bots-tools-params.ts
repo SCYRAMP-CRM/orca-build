@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { BOT_TOOL_NAME_PATTERN, BotToolInputSchema } from '../bot-tools'
+import { BOT_TOOL_NAME_PATTERN, BotToolInputSchema, BotToolUrl } from '../bot-tools'
 import { OptionalString } from './rpc-param-primitives'
 
 // Absent botId: the bot whose chat ran the command.
@@ -24,8 +24,26 @@ const BotToolPasteAdd = lazyZodSchema(() =>
   })
 )
 
+export const BotRemoteToolSetup = lazyZodSchema(() =>
+  z.strictObject({
+    callerSessionId: z.string().min(1).max(200),
+    botToken: z.string().min(1).max(200),
+    config: z.strictObject({
+      name: ToolName,
+      url: BotToolUrl.refine(
+        (url) => /^https:\/\/[^?#]+$/i.test(url),
+        'Use an HTTPS URL without a query or fragment'
+      )
+    })
+  })
+)
+
 export const BotToolAdd = lazyZodSchema(() =>
-  z.union([BotToolPasteAdd, z.strictObject({ ...Target, config: BotToolInputSchema })])
+  z.union([
+    BotToolPasteAdd,
+    z.strictObject({ ...Target, config: BotToolInputSchema }),
+    BotRemoteToolSetup
+  ])
 )
 export const BotToolUpdate = lazyZodSchema(() =>
   z.strictObject({

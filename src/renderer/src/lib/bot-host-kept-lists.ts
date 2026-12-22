@@ -11,9 +11,11 @@ import {
   shareIdOfSharedHostId
 } from '../../../shared/workspace/identity/shared-folder-workspace-id'
 import type { BotHostConnectorStatus } from './bot-catalog-snapshot'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 
 // One key per server, so a write carries one server and two windows never overwrite each other's servers.
 const KEY_PREFIX = 'orca.bots.pairedHostList.v2:'
+const scopedKeyPrefix = (): string => scopedCrmStorageKey(KEY_PREFIX)
 const RUNTIME_PREFIX = 'runtime:'
 export const KEPT_BOT_LIST_FLUSH_MS = 1_500
 
@@ -112,7 +114,7 @@ function keptHost(hostId: ExecutionHostId): KeptHost | null {
   }
   let raw: string | null = null
   try {
-    raw = storage()?.getItem(`${KEY_PREFIX}${hostId}`) ?? null
+    raw = storage()?.getItem(`${scopedKeyPrefix()}${hostId}`) ?? null
   } catch {
     // Unreadable storage keeps nothing; the next read writes it again.
   }
@@ -150,7 +152,7 @@ export function flushKeptBotHostLists(): void {
       continue
     }
     try {
-      store?.setItem(`${KEY_PREFIX}${hostId}`, record)
+      store?.setItem(`${scopedKeyPrefix()}${hostId}`, record)
       entry.saved = record
     } catch {
       // Storage full or unavailable: the list still lives for this session.
@@ -196,7 +198,8 @@ function storedHostIds(store: Storage | null): ExecutionHostId[] {
   try {
     for (let index = 0; index < (store?.length ?? 0); index++) {
       const key = store?.key(index)
-      const hostId = key?.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : null
+      const prefix = scopedKeyPrefix()
+      const hostId = key?.startsWith(prefix) ? key.slice(prefix.length) : null
       if (hostId?.startsWith(RUNTIME_PREFIX)) {
         ids.push(`${RUNTIME_PREFIX}${hostId.slice(RUNTIME_PREFIX.length)}`)
       }
@@ -228,7 +231,7 @@ export function retainKeptBotHostLists(paired: ReadonlyMap<ExecutionHostId, stri
     kept.delete(hostId)
     dirty.delete(hostId)
     try {
-      store?.removeItem(`${KEY_PREFIX}${hostId}`)
+      store?.removeItem(`${scopedKeyPrefix()}${hostId}`)
     } catch {
       // Left for the next catalog pass.
     }

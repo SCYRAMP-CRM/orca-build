@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { smokeOrcaControlMcp } from '../../desktop-distribution/runtime-verification/smoke-orca-control-mcp.mjs'
 // Compile a standalone Bun `orcad` binary backed by Rust `orca-terminal-host` and `orca-sidecar`
 // so remote hosts need zero Node.js runtime or N-API (`node-pty` / `@parcel/watcher`) compatibility.
 import { spawn, spawnSync } from 'node:child_process'
@@ -463,6 +464,12 @@ if (shouldSmoke) {
         `Internal CLI version check failed (expected ${rootPackageVersion}): status=${cliVersionCheck.status} signal=${cliVersionCheck.signal} error=${cliVersionCheck.error?.message ?? 'none'} stdout=${cliVersionCheck.stdout} stderr=${cliVersionCheck.stderr}`
       )
     }
+    await smokeOrcaControlMcp(
+      orcadBinPath,
+      ['--orca-internal-child', 'cli'],
+      isolatedCwd,
+      join(isolatedCwd, 'mcp-user-data')
+    )
     const ownerAdmissionCheck = spawnSync(
       orcadBinPath,
       ['--orca-internal-child', 'owner-admission', '[]'],

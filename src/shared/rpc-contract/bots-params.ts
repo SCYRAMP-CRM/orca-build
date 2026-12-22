@@ -70,7 +70,8 @@ export const BotChat = lazyZodSchema(() => z.object({ botId: requiredString('Mis
 export const BotChatReset = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,
-    callerSessionId: OptionalString
+    callerSessionId: OptionalString,
+    botToken: OptionalString
   })
 )
 
@@ -103,6 +104,7 @@ export const BotChats = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,
     callerSessionId: OptionalString,
+    botToken: OptionalString,
     /** Closed chats too. */
     all: OptionalBoolean
   })
@@ -124,6 +126,7 @@ export const BotChatOpen = lazyZodSchema(() =>
     /** The bot by id or name, resolved by the host from its roster alone. */
     bot: OptionalString,
     callerSessionId: OptionalString,
+    botToken: OptionalString,
     chatId: requiredString('Missing chat id'),
     /** Make it the active tab; otherwise the tab is shown without taking focus. */
     focus: OptionalBoolean
@@ -137,6 +140,7 @@ export const BotRoster = lazyZodSchema(() =>
   z.object({
     callerSessionId: OptionalString,
     callerTerminalHandle: OptionalString,
+    botToken: OptionalString,
     allComputers: z.boolean().optional(),
     withoutChats: z.boolean().optional()
   })

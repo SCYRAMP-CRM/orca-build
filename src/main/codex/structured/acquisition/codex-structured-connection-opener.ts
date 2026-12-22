@@ -58,6 +58,7 @@ export function codexConnectionOpener(
     | 'codexVersion'
     | 'customCommand'
     | 'appBoundGrants'
+    | 'orcaControl'
     | 'ephemeral'
     | 'threadConfig'
   >,
@@ -81,6 +82,8 @@ export function codexConnectionOpener(
   const launchOwn = spawnRelayedCodexAppServerConnection({
     chatKey: sessionId,
     ...(appBound ? { only: 'reattach' as const } : {}),
+    // A loaded thread keeps its original MCP config until a cold reopen.
+    ...(launch.orcaControl ? { appBoundControlCaller: true as const } : {}),
     toolsKey: () => codexLaunchToolsKey(launch.threadConfig)
   })
   const own =
@@ -174,7 +177,7 @@ export function codexConnectionOpener(
         ...(freshStart ? { freshStart } : {}),
         // A shared server runs no daemon tool front, and an ephemeral thread has no persisted
         // history to rebuild after a restart, so either ends with this app.
-        keepable: !appBound
+        keepable: !appBound && !launch.orcaControl
       })
       .then((connection) => {
         reportCodexServerLaunch('shared')

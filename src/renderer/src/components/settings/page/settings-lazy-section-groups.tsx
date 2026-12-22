@@ -67,6 +67,7 @@ const INTERFACE_SECONDARY_SECTIONS = new Set([
 const REMOTE_SECURITY_SECTIONS = new Set([
   'servers',
   'devices',
+  'drive',
   'ssh',
   'developer-permissions',
   'privacy'
@@ -164,6 +165,7 @@ const LazyRemoteSecurityGroup = lazyWithPreload(() =>
         <>
           {m.renderServersSettingsSection(context, t)}
           {m.renderDevicesSettingsSection(context, t)}
+          {m.renderDriveSettingsSection(context, t)}
           {m.renderSshSettingsSection(context, t)}
           {m.renderDeveloperPermissionsSettingsSection(context, t)}
           {m.renderPrivacySettingsSection(context, t)}

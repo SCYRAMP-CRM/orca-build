@@ -20,13 +20,16 @@ import {
   WORKTREE_PS_SINCE_READ_LIMIT
 } from './worktree-ps-recent'
 
-export const runWorktreePs: CommandHandler = async ({ flags, client, json }) => {
-  const since = getOptionalDurationFlag(flags, 'since')
-  const limit = getOptionalPositiveIntegerFlag(flags, 'limit')
+/** `worktree ps` and its MCP tool; `since` is an age in milliseconds. */
+export async function readWorktreePs(
+  client: RuntimeClient,
+  options: { since?: number; limit?: number; includeAgentWait?: boolean; json: boolean }
+) {
+  const { since, limit, json } = options
   const params = {
     // --since filters here, so it reads every row and caps after.
     limit: since === undefined ? limit : WORKTREE_PS_SINCE_READ_LIMIT,
-    ...(json && flags.has('agent-wait') ? { includeAgentWait: true as const } : {})
+    ...(options.includeAgentWait ? { includeAgentWait: true as const } : {})
   }
   // The recent view is where a bot looks for work, so it reaches paired servers too.
   const result =
@@ -44,12 +47,24 @@ export const runWorktreePs: CommandHandler = async ({ flags, client, json }) => 
   const worktrees = annotate(listed.worktrees.map(projectWorktreePsTerminalVerdict))
   // Whose area a workspace may already be: the other bots, beside the work they might own.
   const otherBots = since === undefined ? [] : await otherBotsOf(client, json)
-  printResult(
-    { ...result, result: { ...listed, worktrees, ...(otherBots.length ? { otherBots } : {}) } },
-    json,
-    () =>
+  return {
+    response: {
+      ...result,
+      result: { ...listed, worktrees, ...(otherBots.length ? { otherBots } : {}) }
+    },
+    text: () =>
       formatWorktreePs({ ...listed, worktrees: annotate(listed.worktrees) }, Date.now(), otherBots)
-  )
+  }
+}
+
+export const runWorktreePs: CommandHandler = async ({ flags, client, json }) => {
+  const { response, text } = await readWorktreePs(client, {
+    since: getOptionalDurationFlag(flags, 'since'),
+    limit: getOptionalPositiveIntegerFlag(flags, 'limit'),
+    includeAgentWait: json && flags.has('agent-wait'),
+    json
+  })
+  printResult(response, json, text)
 }
 
 async function otherBotsOf(client: RuntimeClient, json: boolean): Promise<BotRosterEntry[]> {

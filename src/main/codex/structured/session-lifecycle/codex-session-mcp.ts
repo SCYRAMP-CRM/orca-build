@@ -132,6 +132,9 @@ export function manageCodexSessionMcp(
   ) => {
     const live = liveSession(sessions, record.sessionId)
     if (operation.action === 'status') {
+      if (operation.includeOrcaControlTools) {
+        return live ? ok(await listLive(live, true)) : { status: 'not-running' }
+      }
       // Avoid spawning a redundant cold app-server while the session's own start is in flight.
       if (!live && isStarting(record.sessionId)) {
         return { status: 'not-running' }
@@ -224,10 +227,14 @@ const liveRequest =
   (method, params, options) =>
     live.connection.request(method, params, options)
 
-const listLive = (live: CodexSession): Promise<AgentSessionMcpServer[]> =>
+const listLive = (
+  live: CodexSession,
+  includeOrcaControlTools?: true
+): Promise<AgentSessionMcpServer[]> =>
   listCodexMcpServers(liveRequest(live), {
     threadId: live.threadId,
-    cwd: live.permissions?.cwd ?? null
+    cwd: live.permissions?.cwd ?? null,
+    ...(includeOrcaControlTools ? { includeOrcaControlTools } : {})
   })
 
 async function requestLogin(

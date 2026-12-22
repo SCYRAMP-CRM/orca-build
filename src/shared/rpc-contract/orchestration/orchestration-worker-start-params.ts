@@ -34,6 +34,7 @@ export const WorkerStartParams = lazyZodSchema(() =>
       comment: OptionalString,
       setup: z.enum(['run', 'skip', 'inherit']).optional(),
       terminal: OptionalString,
+      reuseDispatch: z.string().min(1).max(128).optional(),
       agent: OptionalString,
       model: OptionalWorkerLaunchPreference,
       effort: OptionalWorkerLaunchPreference,
@@ -69,6 +70,13 @@ export const WorkerStartParams = lazyZodSchema(() =>
           code: z.ZodIssueCode.custom,
           path: ['spec'],
           message: '--task and --spec are mutually exclusive'
+        })
+      }
+      if (params.reuseDispatch && !params.terminal?.startsWith('term_')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['terminal'],
+          message: 'A paired terminal reuse needs the exact PTY handle.'
         })
       }
       // spec creates a new Task, so retryOf cannot refer to a prior Dispatch for it.

@@ -91,7 +91,7 @@ export async function setIfFolderWorkspace(
   return true
 }
 
-async function setFolderWorkspace(
+export async function setFolderWorkspace(
   client: RuntimeClient,
   flags: Flags,
   folderId: string
@@ -160,7 +160,7 @@ export async function removeIfFolderWorkspace(
   return true
 }
 
-async function removeFolderWorkspace(
+export async function removeFolderWorkspace(
   client: RuntimeClient,
   flags: Flags,
   folderId: string

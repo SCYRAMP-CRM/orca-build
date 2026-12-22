@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { makeTestBot } from '../../shared/bots/bot.test-fixture'
 import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secure-storage/secret-store'
@@ -31,6 +31,12 @@ import {
   sessionLaunchToolsOutdated,
   sessionMcpLaunchTools
 } from './session-mcp-launch'
+
+vi.mock('./orca-control-server', () => ({
+  ORCA_CONTROL_NAME: 'orca-control',
+  orcaControlServer: async (sessionId?: string) =>
+    sessionId ? { name: 'orca-control', command: 'orca', args: ['mcp', 'control'] } : null
+}))
 
 const dirs: string[] = []
 const tempDir = (prefix: string): string => {
@@ -82,6 +88,69 @@ const session = (provider: string, workspaceId: string) => ({
 })
 
 describe('the MCP servers a chat launches with', () => {
+  it('reserves the built-in name across enabled and disabled custom host entries', async () => {
+    const folder = tempDir('mcp-control-name-')
+    const custom = { name: 'orca-control', command: 'custom-control', args: [] }
+    const other = { name: 'docs', command: 'docs-mcp', args: [] }
+    const launch = async () =>
+      sessionMcpLaunchTools(
+        null,
+        { ...session('claude', 'repo-1::/work'), sessionId: 'chat-control' },
+        '/work',
+        { relay, hostFolder: folder }
+      )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await changeBotToolEntries(folder, () => [
+        { server: custom, extras: { id: 'custom-control' } },
+        { server: other, extras: { id: 'docs' } }
+      ])
+      const enabled = (await launch()).tools.servers
+      expect(enabled.map((server) => server.name)).toEqual(['docs', 'orca-control'])
+      expect(enabled.at(-1)).toMatchObject({ command: 'orca' })
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('reserved first-party name'))
+
+      warn.mockClear()
+      await changeBotToolEntries(folder, () => [
+        { server: custom, extras: { id: 'custom-control', agentsOff: ['claude'] } },
+        { server: other, extras: { id: 'docs' } }
+      ])
+      const disabled = (await launch()).tools.servers
+      expect(disabled.map((server) => server.name)).toEqual(['docs', 'orca-control'])
+      expect(warn).not.toHaveBeenCalled()
+
+      const botFolder = tempDir('bot-control-name-')
+      await writeBotToolServers(botFolder, [custom])
+      const bot = await sessionMcpLaunchTools(
+        { id: 'scout', hostMcpServers: false },
+        { ...session('claude', 'folder:bot-home'), sessionId: 'bot-control' },
+        botFolder,
+        { relay, hostFolder: folder }
+      )
+      expect(bot.tools.servers).toEqual([
+        { name: 'orca-control', command: 'orca', args: ['mcp', 'control'] }
+      ])
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('uses the bot home grant for a bot worker running in another workspace', async () => {
+    const botFolder = tempDir('bot-worker-home-')
+    const workerFolder = tempDir('bot-worker-worktree-')
+    await writeBotToolServers(botFolder, [{ name: 'bot-only', command: 'bot-mcp', args: [] }])
+    await writeBotToolServers(workerFolder, [{ name: 'unrelated', command: 'other-mcp', args: [] }])
+    const { tools } = await sessionMcpLaunchTools(
+      { id: 'scout', hostMcpServers: false },
+      { ...session('codex', 'repo-1::/worker'), sessionId: 'worker-1' },
+      workerFolder,
+      { relay, hostFolder: tempDir('bot-worker-host-list-'), botToolsFolder: botFolder }
+    )
+    expect(tools.servers.map((server) => server.name)).toEqual(['bot-only', 'orca-control'])
+    expect(tools.botId).toBe('scout')
+    expect(tools.commandEnv).toHaveProperty('ORCA_BOT_TOOLS_TOKEN', 'the-token')
+  })
+
   it('gives each session the servers on for its agent and workspace, and a bot its own first', async () => {
     const hostFolder = await hostList()
     const names = async (provider: string, workspaceId: string) =>
@@ -133,6 +202,19 @@ describe('the MCP servers a chat launches with', () => {
       topLevel: (file) => ({ ...file, hostMcpServers: true })
     })
     expect((await launchBot(false)).tools.servers).toEqual([own])
+
+    const privateChat = await sessionMcpLaunchTools(
+      { id: 'scout', hostMcpServers: false },
+      { ...session('claude', 'folder:h'), sessionId: 'bot-chat-1' },
+      botFolder,
+      { relay, hostFolder }
+    )
+    expect(privateChat.tools.servers.map((server) => server.name)).toEqual([
+      'notion',
+      'orca-control'
+    ])
+    expect(privateChat.tools.hostNames.size).toBe(0)
+    expect(privateChat.launched?.host).toBeNull()
 
     const opted = await launchBot(true)
     // The bot's folder is named nowhere, so it follows `later`: repo-1-only postgres is excluded; its own notion wins.

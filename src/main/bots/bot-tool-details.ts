@@ -1,3 +1,5 @@
+import { parseBotToolPaste } from '../../shared/bot-tool-paste'
+import type { BotToolAddParams } from '../../shared/rpc-contract/bots-tools-params'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import {
   BotToolInputSchema,
@@ -48,6 +50,16 @@ export function botToolDetailsOf(
           }
         : { name: server.name, command: server.command, args: server.args, env: masked(server.env) }
   }
+}
+
+export function toolToAdd(params: BotToolAddParams): BotToolServer {
+  if ('source' in params) {
+    const parsed = parseBotToolPaste(params.source, process.platform)
+    return { ...parsed, name: params.name ?? parsed.name }
+  }
+  return resolveBotToolInput(
+    'botToken' in params ? { ...params.config, transport: 'http', headers: [] } : params.config
+  )
 }
 
 export function resolveBotToolInput(

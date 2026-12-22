@@ -13,6 +13,8 @@ import { shouldRefreshNativeClaudeAgentTeamsEnv } from '../pane/launch-authority
 import { selectWindowJcodeRuntimeDir, stampPtySpawnPaneEnv } from '../host-env/spawn-pane-env'
 import type { PtyIpcSpawnState } from './spawn-state'
 import { assemblePtyIpcSpawnCodexEnv } from './spawn-env-codex'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { terminalMcpAdapterFor } from '../../../mcp-servers/terminal/terminal-mcp-adapters'
 
 export async function assemblePtyIpcSpawnEnv(ctx: PtyIpcSpawnState): Promise<void> {
   const args = ctx.args
@@ -66,7 +68,10 @@ export async function assemblePtyIpcSpawnEnv(ctx: PtyIpcSpawnState): Promise<voi
     ctx.deps.runtime !== undefined &&
     ((!(ctx.provider instanceof LocalPtyProvider) &&
       !routesFreshSpawnsToLocalProvider(ctx.provider)) ||
-      shouldRefreshAgentTeamsEnv)
+      shouldRefreshAgentTeamsEnv ||
+      (!args.connectionId &&
+        isTuiAgent(args.launchAgent) &&
+        terminalMcpAdapterFor(args.launchAgent) !== null))
   const runtime = ctx.deps.runtime
   // A resume into an Agent-slept pane takes the handle the pane already answers to.
   const sleptPaneHandle =

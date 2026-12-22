@@ -1,4 +1,4 @@
-export const WEB_ROUTES = ['home', 'orca', 'chats', 'agents'] as const
+export const WEB_ROUTES = ['home', 'orca', 'crm', 'features', 'chats', 'agents'] as const
 export type WebRoute = (typeof WEB_ROUTES)[number]
 
 type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>
@@ -25,6 +25,9 @@ export function resolveWebRoute(location: RouteLocation): WebRoute {
   // Why: the site root opens Orca, so a visitor of the shared server never lands on the Home page;
   // Home keeps its own address so refresh and Back still return to it.
   const page = new URLSearchParams(location.search).get('page')
+  if (page === 'moving-parts') {
+    return 'features'
+  }
   return WEB_ROUTES.find((route) => route === page) ?? 'orca'
 }
 
@@ -50,15 +53,46 @@ export function webRouteUrl(pathname: string, route: WebRoute): string {
   return route === 'orca' ? path : `${path}?page=${encodeURIComponent(route)}`
 }
 
+export const WEB_DEV_DESTINATIONS = {
+  'crm-files': { route: 'crm', parameter: 'section', value: 'files' },
+  'crm-devices': { route: 'crm', parameter: 'section', value: 'devices' },
+  drive: { route: 'orca', parameter: 'settings', value: 'drive' }
+} as const satisfies Record<string, { route: WebRoute; parameter: string; value: string }>
+
+export type WebDevDestination = keyof typeof WEB_DEV_DESTINATIONS
+
+export function webDevDestinationUrl(pathname: string, destination: WebDevDestination): string {
+  const { route, parameter, value } = WEB_DEV_DESTINATIONS[destination]
+  const url = webRouteUrl(pathname, route)
+  return `${url}${url.includes('?') ? '&' : '?'}${new URLSearchParams({ [parameter]: value })}`
+}
+
+export function matchesWebDevDestination(
+  params: URLSearchParams,
+  destination: WebDevDestination
+): boolean {
+  const { parameter, value } = WEB_DEV_DESTINATIONS[destination]
+  return params.get(parameter) === value
+}
+
 /**
- * Moves an old `/web-index.html` link, or the site root, to the clean Orca path in place.
- * Query and fragment stay: the pairing flow reads the fragment next and clears it itself.
+ * Rewrites legacy links without adding a history entry.
+ * Pairing links keep their query and fragment for the pairing flow.
  */
 export function canonicalizeWebClientLocation(location: RouteLocation, history: History): void {
   const { pathname, search, hash } = location
   // Why: a client mounted under `/orca/` already is on the Orca path; `/orca/orca` would be a different page.
   if (endsWithOrcaSegment(pathname) || endsWithOrcaSegment(webRouteBase(pathname))) {
     return
+  }
+  if (!isOrcaPath(pathname)) {
+    const params = new URLSearchParams(search)
+    if (params.get('page') === 'moving-parts') {
+      params.set('page', 'features')
+      params.set('tab', 'moving-parts')
+      history.replaceState(history.state, '', `${pathname}?${params}${hash}`)
+      return
+    }
   }
   if (resolveWebRoute(location) !== 'orca') {
     return

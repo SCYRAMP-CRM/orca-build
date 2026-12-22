@@ -55,8 +55,8 @@ export function composioSetupStartLine(
 ): string {
   const what = app ? `for ${appLabel(app)}` : 'with no app picked'
   const next = app
-    ? `Run \`orca skills get orca-cli --reference composio\`, then set it up as it says, with \`orca bot composio setup --app ${app.slug}\`.`
-    : 'Run `orca skills get orca-cli --reference composio`, then set it up as it says; ask which app first.'
+    ? `Read the composio reference of orca-cli with \`get_skill_guide\` and use \`offer_composio_connection\` with app ${app.slug}.`
+    : 'Read the composio reference of orca-cli with `get_skill_guide` and ask which app to connect.'
   return `Composio setup started by your owner from ${FROM_LABEL[from]}, ${what}. ${next}`
 }
 

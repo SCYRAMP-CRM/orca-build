@@ -31,9 +31,12 @@ function makeOrchestration(
 }
 
 describe('sidebar and tab labels for brief-pointer prompts and legacy saved prompts', () => {
-  it('recognizes brief-pointer prompts (orca and orca-dev) and matches on dispatchId', () => {
-    for (const cli of ['orca', 'orca-dev'] as const) {
-      const pointer = buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f', cli)
+  it('recognizes native and saved CLI brief-pointer prompts and matches on dispatchId', () => {
+    const pointers = [
+      buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f'),
+      'You are a worker started by Orca, the multi-agent IDE you are running in. Get your task from Orca by running `orca-dev orchestration brief --dispatch ctx_7a1e3c9b4d2f`, then follow it.'
+    ]
+    for (const pointer of pointers) {
       expect(getOrcaDispatchBriefPointerDispatchId(pointer)).toBe('ctx_7a1e3c9b4d2f')
       expect(isOrcaDispatchPrompt(pointer)).toBe(true)
 
@@ -81,7 +84,7 @@ describe('sidebar and tab labels for brief-pointer prompts and legacy saved prom
   })
 
   it('recognizes brief-pointer prompts carrying a same-line trailing hint for sidebar and tab titles', () => {
-    const hinted = `${buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f', 'orca')} On Windows, re-run with escalated permissions.`
+    const hinted = `${buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f')} On Windows, re-run with escalated permissions.`
     expect(getOrcaDispatchBriefPointerDispatchId(hinted)).toBe('ctx_7a1e3c9b4d2f')
     expect(isOrcaDispatchPrompt(hinted)).toBe(true)
     const compacted = compactDispatchPromptForStatus(
@@ -99,8 +102,8 @@ describe('sidebar and tab labels for brief-pointer prompts and legacy saved prom
     ).toEqual({ title: 'Fix Windows worker delivery', replaceExisting: true })
   })
 
-  it('preserves --dispatch <id> when compacting pointer prompts wrapped in pasted_content tags', () => {
-    const pointer = buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f', 'orca')
+  it('preserves the Dispatch ID when compacting pointer prompts wrapped in pasted_content tags', () => {
+    const pointer = buildWindowsDispatchBriefPointer('ctx_7a1e3c9b4d2f')
     const wrapped = `${'<pasted_content id="1"> '.repeat(6)}${pointer}</pasted_content>`
     const compacted = compactDispatchPromptForStatus(
       wrapped,

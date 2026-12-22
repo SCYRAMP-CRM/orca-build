@@ -22,7 +22,7 @@ For scripts and terminal workflows, use [`orca search`](/docs/cli/reference#sess
 The scope toggle at the top of the panel decides which sessions appear:
 
 - **Workspace** — sessions from the current workspace or worktree, depending on the active workspace context.
-- **Project** — sessions that resolve to the active Orca project.
+- **Floor** — sessions that resolve to the active Orca floor.
 - **All** — every session Orca found across every agent on this machine.
 
 Remote workspaces can browse local history, but resume actions only run from local workspaces — Orca tells you so in the panel when the active worktree is remote.
@@ -62,7 +62,7 @@ Click a session row to open its details: working directory, branch, model, messa
 
 ## Where the transcripts come from
 
-Orca reads each agent's own on-disk session store — Codex's `~/.codex/sessions`, Claude's `~/.claude` history, Muse Code's `~/.local/share/muse/sessions`, Cursor's session log, OpenCode's legacy session files or `~/.local/share/opencode/opencode.db`, CodeBuddy's project transcripts under `.codebuddy/projects`, ZCode's stored transcripts, Qoder's `~/.qoder/projects` transcripts, and so on. There's nothing extra to enable; if the CLI writes a transcript, it shows up in the panel after the next scan. Use the **Refresh Session History** button in the header to rescan on demand.
+Orca reads each agent's own on-disk session store — Codex's `~/.codex/sessions`, Claude's `~/.claude` history, Muse Code's `~/.local/share/muse/sessions`, Cursor's session log, OpenCode's legacy session files or `~/.local/share/opencode/opencode.db`, CodeBuddy's floor transcripts under `.codebuddy/projects`, ZCode's stored transcripts, Qoder's `~/.qoder/projects` transcripts, and so on. There's nothing extra to enable; if the CLI writes a transcript, it shows up in the panel after the next scan. Use the **Refresh Session History** button in the header to rescan on demand.
 
 ## Next steps
 

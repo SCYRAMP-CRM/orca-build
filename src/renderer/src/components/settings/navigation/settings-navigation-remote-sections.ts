@@ -21,6 +21,7 @@ import {
   type SettingsNavSection
 } from '@/components/settings/navigation/settings-navigation-types'
 import { getRepoKindLabel } from '../../../../../shared/repository/repo-kind'
+import { crmBrowserGateEnabled } from '@/web/routes/crm-profile-store'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import {
   Blocks,
@@ -28,6 +29,7 @@ import {
   Cable,
   FlaskConical,
   FolderGit2,
+  HardDrive,
   Lock,
   MonitorSmartphone,
   Server,
@@ -94,6 +96,23 @@ export function buildRemoteSettingsSections(
       ],
       group: 'remote'
     },
+    ...(isWebClient && crmBrowserGateEnabled()
+      ? [
+          {
+            id: 'drive',
+            title: t('settings.drive.title', 'Drive'),
+            description: t('settings.drive.description', 'Manage your Google Drive connection.'),
+            icon: HardDrive,
+            searchEntries: [
+              {
+                title: t('settings.drive.google', 'Google Drive'),
+                description: t('settings.drive.description', 'Manage your Google Drive connection.')
+              }
+            ],
+            group: 'remote'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings && isMac
       ? [
           {

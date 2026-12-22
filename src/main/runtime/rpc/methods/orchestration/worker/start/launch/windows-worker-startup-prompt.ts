@@ -11,7 +11,6 @@ import {
 import { parseWorkspaceKey } from '../../../../../../../../shared/workspace/identity/workspace-scope'
 import { splitWorktreeIdForFilesystem } from '../../../../../../../../shared/worktree/id'
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
-import { localOrchestrationCliCommand } from '../../../../../../orchestration/workers/launch/orchestration-cli-command'
 import {
   agentLaunchFloorRuntime,
   newWorktreeLaunchScope
@@ -23,7 +22,7 @@ export async function resolveWorkerPlacementStartupPrompt(args: {
   dispatchId: string
   agent: TuiAgent | undefined
   mode: AgentLaunchModeReceipt
-  params: { terminal?: string; devMode?: boolean }
+  params: { terminal?: string }
   followUp?: { retainedChat?: unknown }
   resolvedWorktree: { id: string; repoId: string } | undefined
   creationTarget: WorkerWorktreeCreationTarget | undefined
@@ -36,8 +35,7 @@ export async function resolveWorkerPlacementStartupPrompt(args: {
     reusesTerminal: Boolean(args.params.terminal),
     retainedChat: Boolean(args.followUp?.retainedChat),
     resolvedWorktree: args.resolvedWorktree,
-    creationTarget: args.creationTarget,
-    devMode: args.params.devMode
+    creationTarget: args.creationTarget
   })
 }
 
@@ -51,7 +49,6 @@ export async function resolveWindowsWorkerStartupPrompt(args: {
   retainedChat: boolean
   resolvedWorktree: { id: string; repoId: string } | undefined
   creationTarget: WorkerWorktreeCreationTarget | undefined
-  devMode: boolean | undefined
   platform?: NodeJS.Platform
 }): Promise<string | undefined> {
   const hostPlatform = args.platform ?? process.platform
@@ -77,8 +74,7 @@ export async function resolveWindowsWorkerStartupPrompt(args: {
   if (!isNativeWindows) {
     return undefined
   }
-  const cli = args.devMode ? 'orca-dev' : localOrchestrationCliCommand()
-  return buildWindowsDispatchBriefPointer(args.dispatchId, cli)
+  return buildWindowsDispatchBriefPointer(args.dispatchId)
 }
 
 async function isNativeWindowsTerminalLaunchTarget(args: {

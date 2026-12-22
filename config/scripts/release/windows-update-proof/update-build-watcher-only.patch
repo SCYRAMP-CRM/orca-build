@@ -1,0 +1,20 @@
+diff --git a/support/release/update-build.ps1 b/support/release/update-build.ps1
+index 826e1af..55689c8 100644
+--- a/support/release/update-build.ps1
++++ b/support/release/update-build.ps1
+@@ -784,6 +784,15 @@ function Invoke-Stage {
+                 }
+             }
+         }
++        # Reuse the file watcher archive already downloaded for the current Build, so an update does not depend on the npm
++        # registry. The orcad builder checks it against the release lock and downloads only when it does not match.
++        $watcherCache = Join-Path $seed 'out\.orcad-watchers'
++        if ($script:Live -and (Test-Path -LiteralPath $watcherCache -PathType Container)) {
++            $destOut = Join-Path $relDir 'out'
++            New-Item -ItemType Directory -Force -Path $destOut | Out-Null
++            Copy-Item -LiteralPath $watcherCache -Destination $destOut -Recurse -Force
++            Say '         [CACHE] reusing the file watcher package of the current Build (the orcad builder verifies it)'
++        }
+         Invoke-StageCmd 'BACKEND pnpm run build:orcad' $pnpmExe @('run', 'build:orcad') $relDir
+         if ($script:Live) {
+             $server = Join-Path $relDir 'out\orcad\orcad-server.js'

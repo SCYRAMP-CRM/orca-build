@@ -73,6 +73,13 @@ export async function buildRuntimePtySpawnOptions(
     gitBashAvailable: ctx.gitBashAvailable,
     paneKey: ctx.spawnIdentityPaneKey,
     sessionId: ctx.sessionId,
+    ownerTerminalHandle:
+      args.ownerControlMcp || args.workerControlMcp ? args.preAllocatedHandle : undefined,
+    workerControlMcp: args.workerControlMcp,
+    signal: args.signal,
+    onTerminalMcpPrepared: (pane) => {
+      ctx.terminalMcp = pane
+    },
     spawnIntent: ctx.preAdoptedStablePane ? undefined : args.spawnIntent,
     historyIsolationEnabled,
     headlessHost: ctx.deps.runtime?.servesWithoutWindow?.() === true,
@@ -86,7 +93,6 @@ export async function buildRuntimePtySpawnOptions(
     ctx.deps.runtime?.shareClaudeAgentTeamsLeadMcpEnv(launch.env)
   }
   ctx.launchCommand = launch.launchCommand
-  ctx.terminalMcp = launch.terminalMcp
   ctx.antigravityAccountNotice = ctx.preAdoptedStablePane
     ? undefined
     : await prepareAntigravityAccountForSpawnOptions({

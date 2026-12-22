@@ -143,7 +143,6 @@ export function structuredMailPointerBatchMessage(
   const text = formatMessagePointer(
     members.length,
     input.mailboxHandle,
-    input.cliCommand,
     undefined,
     undefined,
     members.map((message) => message.id)

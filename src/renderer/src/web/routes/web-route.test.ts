@@ -37,6 +37,8 @@ describe('web routes', () => {
     expect(resolveWebRoute({ pathname: '/', search: '?page=other', hash: '' })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/orca', search: '?page=home', hash: '' })).toBe('orca')
     expect(resolveWebRoute({ pathname: '/', search: '?page=devices', hash: '' })).toBe('orca')
+    expect(resolveWebRoute({ pathname: '/', search: '?page=crm', hash: '' })).toBe('crm')
+    expect(resolveWebRoute({ pathname: '/preview/', search: '?page=crm', hash: '' })).toBe('crm')
   })
 
   it('keeps routes under the mount the client is served from', () => {
@@ -46,6 +48,32 @@ describe('web routes', () => {
     expect(webRouteUrl('/orca', 'home')).toBe('/?page=home')
     expect(webRouteUrl('/preview/orca', 'home')).toBe('/preview/?page=home')
     expect(webRouteUrl('/', 'orca')).toBe('/orca')
+    expect(webRouteUrl('/orca', 'crm')).toBe('/?page=crm')
+    expect(webRouteUrl('/preview/orca', 'crm')).toBe('/preview/?page=crm')
+  })
+
+  it('keeps Features and existing Moving Parts bookmarks under the same mount', () => {
+    for (const from of ['/orca', '/preview/orca', '/preview/web-index.html']) {
+      const path = from.startsWith('/preview/') ? '/preview/' : '/'
+      expect(webRouteUrl(from, 'features')).toBe(`${path}?page=features`)
+      for (const query of [
+        '?page=features',
+        '?page=moving-parts&compare=network',
+        '?page=moving-parts&step=3'
+      ]) {
+        expect(resolveWebRoute({ pathname: path, search: query, hash: '' })).toBe('features')
+      }
+      expect(canonicalize(path, '?page=features&tab=moving-parts')).toBeNull()
+      expect(canonicalize(path, '?page=moving-parts')).toBe(
+        `${path}?page=features&tab=moving-parts`
+      )
+      expect(canonicalize(path, '?page=moving-parts&compare=network', '#detail')).toBe(
+        `${path}?page=features&compare=network&tab=moving-parts#detail`
+      )
+      expect(canonicalize(path, '?page=moving-parts&step=3&tab=features')).toBe(
+        `${path}?page=features&step=3&tab=moving-parts`
+      )
+    }
   })
 
   it('moves an old web-index.html link to /orca and keeps its query and pairing fragment', () => {
@@ -65,6 +93,7 @@ describe('web routes', () => {
   it('leaves clean Orca, Home and nested-orca locations alone', () => {
     expect(canonicalize('/orca', '', offerHash)).toBeNull()
     expect(canonicalize('/', '?page=home')).toBeNull()
+    expect(canonicalize('/', '?page=crm')).toBeNull()
     expect(canonicalize('/', '?page=devices')).toBe('/orca?page=devices')
     expect(canonicalize('/orca/web-index.html', '', offerHash)).toBeNull()
   })

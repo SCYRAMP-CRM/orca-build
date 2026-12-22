@@ -14,11 +14,13 @@ import {
 import type { PairedRuntimeConnection } from '../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { openLocalOrca } from './app-launch/open-local-orca'
 import { getDefaultUserDataPath } from './profile/metadata'
-import { getCliStatus, getOfflineRuntimeAdmission } from './status/status'
+import { getCliStatus } from './status/status'
+import { clientOfflineRuntimeAdmission } from './connection/client-offline-admission'
 import type { OfflineRuntimeAdmission } from './status/status'
 import { projectRemoteAppStatus } from '../../shared/remote-runtime/session-graph/cli-app-status-projection'
 import { RuntimeRestartWait } from './connection/runtime-restart-wait'
 import { sendLocalRuntimeRequest } from './connection/local-runtime-send'
+import type { PersistentLocalRuntimeTransport } from './connection/persistent-local-transport'
 import { attachMutationRecovery } from './connection/client-error-recovery'
 import { RuntimeClientError, RuntimeRpcFailureError } from './connection/types'
 import type { OrchestrationContractProbe, RuntimeCallOptions } from './connection/types'
@@ -52,10 +54,7 @@ import {
 } from '../orchestration/recovery/orchestration-recovery-command'
 
 const LONG_POLL_CLIENT_GRACE_MS = 10_000
-// The host records the launched agent in the caller's chat; older hosts ignore the evidence.
-
 const loadWebSocketTransport = async () => await import('./connection/websocket-transport.js')
-
 export class RuntimeClient {
   readonly userDataPath: string
   private remote: Promise<PairedRuntimeConnection | null> | undefined
@@ -69,14 +68,14 @@ export class RuntimeClient {
   private readonly runtimeSourceFence: RuntimeSourceFence
   private readonly restartWait: RuntimeRestartWait
 
-  // Browser session cold starts can take 15–30 seconds; allow time for initialization.
   constructor(
     userDataPath = getDefaultUserDataPath(),
     private readonly requestTimeoutMs = 60_000,
     remotePairingCode = process.env.ORCA_PAIRING_CODE ?? process.env.ORCA_REMOTE_PAIRING ?? null,
     environmentSelector = process.env.ORCA_ENVIRONMENT ?? null,
     private readonly cliExecutable = resolveOrchestrationCliExecutable(),
-    originalArgs?: readonly string[]
+    originalArgs?: readonly string[],
+    private readonly persistentLocalTransport?: PersistentLocalRuntimeTransport
   ) {
     this.userDataPath = userDataPath
     this.environmentSelector = environmentSelector
@@ -130,7 +129,6 @@ export class RuntimeClient {
       try {
         await this.ensureOrchestrationContractCompatible(effectiveTimeoutMs)
       } catch (error) {
-        // A caller-chosen request id is the only rerun handle, so keep it when the probe fails first.
         throw options?.orchestrationRequestId
           ? attachMutationRecovery(error, orchestrationRequestId, originalCommand, true)
           : error
@@ -184,7 +182,8 @@ export class RuntimeClient {
       envelope,
       requestSelection: options?.requestSelection,
       pinnedRuntimeId: options?.preflightRuntimeId ?? options?.terminalPromptPreflight?.runtimeId,
-      recover
+      recover,
+      persistentTransport: this.persistentLocalTransport
     })
     if (response.ok === false) {
       throw recover(new RuntimeRpcFailureError(response), metadata.runtimeId ?? null)
@@ -192,7 +191,6 @@ export class RuntimeClient {
     return response
   }
 
-  // Give server-side waits time to finish before the client transport times out.
   private resolveMethodTimeoutMs(method: string, params?: unknown): number {
     if (method === 'orchestration.workerStart') {
       const requestedValue = requestTimeout.getTimeoutMsParam(params)
@@ -206,7 +204,6 @@ export class RuntimeClient {
       const readiness = resolveWorkerStartReadinessTimeoutMs(requested)
       return Math.max(resolveWorkerStartClientTimeoutMs(readiness), this.requestTimeoutMs)
     }
-    // A send to a finished worker starts its follow-up, which waits as worker-start does.
     if (method === 'orchestration.send') {
       return Math.max(resolveWorkerStartClientTimeoutMs(), this.requestTimeoutMs)
     }
@@ -266,21 +263,14 @@ export class RuntimeClient {
   }
 
   async getOfflineRuntimeAdmission(): Promise<OfflineRuntimeAdmission> {
-    if (this.remoteSelected) {
-      const status = await this.getCliStatus()
-      return {
-        reachable: status.result.runtime.reachable,
-        legacyPidRunning: status.result.app.running,
-        pid: status.result.app.pid ?? null
-      }
-    }
-    return getOfflineRuntimeAdmission(this.userDataPath)
+    return clientOfflineRuntimeAdmission(this.remoteSelected, this.userDataPath, () =>
+      this.getCliStatus()
+    )
   }
 
   async ensureOrchestrationContractCompatible(ms = 15_000): Promise<OrchestrationContractProbe> {
     if (!this.orchestrationContractCheck) {
       this.orchestrationContractCheck = this.checkOrchestrationContract(ms).catch((err) => {
-        // Failed probes must be retried after transient outages.
         this.orchestrationContractCheck = null
         throw err
       })

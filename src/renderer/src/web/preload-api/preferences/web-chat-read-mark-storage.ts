@@ -17,6 +17,7 @@ import {
 } from '@/store/slices/agent-status/structured-sessions/chat-read-mark-aliases'
 import { isPlainPersistedRecord } from '@/store/slices/ui/ui-slice-hydration-sanitizers'
 import { UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
+import { scopedCrmStorageKey } from '../../routes/crm-account-storage'
 
 type WebChatReadMarkField = 'activityClearedAtByPaneKey' | 'manuallyUnreadTurnsByPaneKey'
 export type WebChatReadMarks = Pick<ChatReadMarks, WebChatReadMarkField>
@@ -34,7 +35,7 @@ function webChatReadMarkRecords(stored: Record<string, unknown>): WebChatReadMar
 }
 
 function readStoredWebUIForMove(): Record<string, unknown> {
-  const raw = window.localStorage.getItem(UI_STORAGE_KEY)
+  const raw = window.localStorage.getItem(scopedCrmStorageKey(UI_STORAGE_KEY))
   const stored: unknown = raw === null ? {} : JSON.parse(raw)
   if (
     !isPlainPersistedRecord(stored) ||

@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { WebRouteSpotlight } from './WebRouteSpotlight'
 import { webSearchChoices, type WebSearchChoice } from './web-route-search-model'
-import type { WebRoute } from './web-route'
+import { crmBrowserGateEnabled } from './crm-profile-store'
+import { webDevDestinationUrl, type WebRoute } from './web-route'
 
 export function WebRouteSearch({
   route,
@@ -22,7 +23,7 @@ export function WebRouteSearch({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const choices = useMemo(() => webSearchChoices(t, false, agentsOnly), [t, agentsOnly])
+  const choices = useMemo(() => webSearchChoices(t, crmBrowserGateEnabled(), agentsOnly), [t, agentsOnly])
 
   useEffect(() => {
     const bridge = androidBridge()
@@ -70,6 +71,9 @@ export function WebRouteSearch({
           setOpen(false)
           if (choice.action === 'notes') {
             onOpenNotes()
+          } else if (choice.action === 'devices') {
+            // CRM tab, section Devices: the page reads the section when it opens.
+            window.location.assign(webDevDestinationUrl(window.location.pathname, 'crm-devices'))
           } else if (choice.route) {
             onNavigate(choice.route)
           }

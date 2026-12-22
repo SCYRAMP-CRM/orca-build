@@ -5,6 +5,7 @@ import {
 import { resolveAcpVersionedSpec } from './acp-launch-version'
 import type { McpServer } from '../generated/acp-protocol.generated'
 import { botToolsOffInstruction } from '../../bots/bot-launch-tools'
+import type { AcpControlMcp } from '../../bots/bot-tools-acp'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
 import * as launchMcp from './acp-structured-launch-mcp'
@@ -62,6 +63,7 @@ export type AcpStructuredLaunch = StructuredAgentCommand &
     toolFree?: { cwd: string }
     /** The bot's own tools and `spec.ownMcpServers`, opened with each session; absent: none. */
     mcpServers?: McpServer[]
+    bindControlMcp?: AcpControlMcp
     /** Names of Orca-delivered servers in `mcpServers` (excluding `spec.ownMcpServers`). */
     orcaMcpServerNames?: readonly string[]
     /** Whether this launch runs in a bot home (tracks Antigravity MCP scope even when empty). */
@@ -264,12 +266,12 @@ export function acpStructuredLaunchPart(
     const instructions = delivered.launch
     const visualsLoaded = skillLoaded ?? (delivered.visuals ? visuals : null)
     const launched = overlayLaunchEnvironment(afterSkill, process.platform, instructions?.env)
-    const { mcpServers, orcaMcpServerNames, toolsKey } = await launchMcp.resolveAcpLaunchMcpServers(
-      spec,
-      deps.dataDirectory,
-      mcp,
-      { cwd, env: launched.env, envToDelete: launched.envToDelete, inherited }
-    )
+    const mcpLaunch = await launchMcp.resolveAcpLaunchMcpServers(spec, deps.dataDirectory, mcp, {
+      cwd,
+      env: launched.env,
+      envToDelete: launched.envToDelete,
+      inherited
+    })
     const head = agentSessionProviderHandleChainHead(record.providerHandleChain)
     // A load restores the conversation's own model, and a stale role there would stop the agent
     // before it opens; resumed chats apply their model through the session instead.
@@ -292,15 +294,13 @@ export function acpStructuredLaunchPart(
         fullAccess,
         ...(allowUserOverrides ? {} : { allowUserOverrides: false }),
         ...acpInstructionsLaunchFields(instructions),
-        ...(mcpServers.length > 0 ? { mcpServers } : {}),
-        orcaMcpServerNames,
+        ...mcpLaunch,
         ...(tools.botId || basis.readOnly ? { botScopedMcp: true as const } : {}),
         ...(tools.hostMcpConfigAbsent && !tools.botId && !basis.readOnly
           ? { hostMcpConfigAbsent: true as const }
           : {}),
-        ...(toolsKey ? { toolsKey } : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(tools.appBound ? { appBoundGrants: true as const } : {}),
+        ...(tools.appBound || mcpLaunch.bindControlMcp ? { appBoundGrants: true as const } : {}),
         ...(model ? { launchModel: model } : {}),
         ...(record.options?.model || record.options?.effort
           ? { intendedOptions: { model: record.options.model, effort: record.options.effort } }

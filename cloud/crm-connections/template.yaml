@@ -1,0 +1,14 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Isolated CRM connection summary Lambda. No public route or credentials are provisioned.
+Resources:
+  CrmConnectionSummaryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: handler.handler
+      Runtime: nodejs24.x
+      Timeout: 5
+      MemorySize: 128
+      Architectures:
+        - arm64

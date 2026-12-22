@@ -1,4 +1,3 @@
-import type { AgentLaunchProfileSettings } from '../../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { formatOrcaSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address'
 import { buildWindowsDispatchBriefPointer } from '../../../../../shared/orchestration/workers/dispatch-brief-pointer'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
@@ -9,15 +8,6 @@ import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { DispatchContextRow, TaskRow } from '../../db/orchestration-records'
 import { isEquivalentPaneKey } from '../../db/pane-key-match'
 import { OrchestrationError } from '../../orchestration-error'
-import {
-  resolveDispatchCliTarget,
-  type OrchestrationCliCommand,
-  type OrchestrationCliTarget
-} from './orchestration-cli-command'
-import {
-  buildWindowsDispatchBriefPointerWithHint,
-  resolveWindowsBriefPointerSandboxHint
-} from './windows-brief-pointer-sandbox-hint'
 import { buildDispatchPreamble } from './worker-dispatch-preamble'
 
 export { buildWindowsDispatchBriefPointer }
@@ -29,70 +19,12 @@ export function shouldUseWindowsDispatchBriefPointer(args: {
   return args.runsOnNativeWindows === true
 }
 
-export function resolveBriefPointerCliCommand(
-  cliTarget: Pick<OrchestrationCliTarget, 'cliCommand'>,
-  devMode: boolean | undefined
-): OrchestrationCliCommand {
-  return devMode ? 'orca-dev' : cliTarget.cliCommand
-}
-
-function readRuntimeLaunchProfileSettings(
-  runtime: { requireStore?: () => { getSettings(): AgentLaunchProfileSettings } } | undefined
-): AgentLaunchProfileSettings | undefined {
-  if (!runtime?.requireStore) {
-    return undefined
-  }
-  try {
-    return runtime.requireStore().getSettings()
-  } catch {
-    return undefined
-  }
-}
-
-export function buildWindowsDispatchBriefPointerForTarget(
-  dispatchId: string,
-  cliTarget: OrchestrationCliTarget | undefined,
-  devMode: boolean | undefined,
-  runtime?: { requireStore?: () => { getSettings(): AgentLaunchProfileSettings } }
-): string {
-  const cli = resolveBriefPointerCliCommand(cliTarget ?? { cliCommand: 'orca' }, devMode)
-  const sandboxHint = resolveWindowsBriefPointerSandboxHint({
-    agent: cliTarget?.agent,
-    settings: readRuntimeLaunchProfileSettings(runtime)
-  })
-  return buildWindowsDispatchBriefPointerWithHint(dispatchId, cli, sandboxHint)
-}
-
-function readWorkerStartAgent(db: OrchestrationDb, dispatchId: string): string | null {
-  const raw = db.getWorkerDispatch(dispatchId)?.start_options
-  if (!raw) {
-    return null
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'agent' in parsed &&
-      typeof parsed.agent === 'string' &&
-      parsed.agent.trim()
-    ) {
-      return parsed.agent.trim()
-    }
-  } catch {
-    return null
-  }
-  return null
-}
-
 /** Build the exact preamble + task text for `orchestration.brief` from persisted orchestration state. */
 export function buildStoredDispatchBriefPreamble(args: {
-  runtime: Pick<OrcaRuntimeService, 'getNestedWorkerMaxDepth' | 'getTerminalOrchestrationCliTarget'>
+  runtime: Pick<OrcaRuntimeService, 'getNestedWorkerMaxDepth'>
   db: OrchestrationDb
   dispatch: DispatchContextRow
   task: TaskRow
-  devMode?: boolean
-  fallbackAgent?: string | null
 }): string {
   const { runtime, db, dispatch, task } = args
   const briefContext = parseDispatchBriefContext(dispatch.brief_context)
@@ -108,17 +40,6 @@ export function buildStoredDispatchBriefPreamble(args: {
         briefContext?.coordinatorHandle ?? dispatch.creator_handle ?? 'coordinator',
         db
       )
-  const fallbackAgent = args.fallbackAgent ?? readWorkerStartAgent(db, dispatch.id)
-  const resolvedCliTarget = resolveDispatchCliTarget(
-    runtime.getTerminalOrchestrationCliTarget(workerHandle),
-    null,
-    fallbackAgent
-  )
-  const cliTarget =
-    resolvedCliTarget.runsInAntigravity === undefined &&
-    briefContext?.runsInAntigravity !== undefined
-      ? { ...resolvedCliTarget, runsInAntigravity: briefContext.runsInAntigravity }
-      : resolvedCliTarget
   const preamble = buildDispatchPreamble({
     canDispatchSubWorkers: dispatch.depth < runtime.getNestedWorkerMaxDepth(),
     taskId: task.id,
@@ -127,8 +48,6 @@ export function buildStoredDispatchBriefPreamble(args: {
     coordinatorHandle,
     coordinatedFrom: db.getPeerRun(dispatch.run_id)?.home_label,
     workerHandle,
-    devMode: args.devMode,
-    ...cliTarget,
     ...(briefContext?.baseDrift ? { baseDrift: briefContext.baseDrift } : {}),
     unreadMail: db.getLatestUnreadMessageSequence(`dispatch:${dispatch.id}`) !== undefined
   })

@@ -85,7 +85,7 @@ function agentFlag(value: string | undefined): BotAgent | undefined {
   return value
 }
 
-function createOffer(
+export function requestBotCreationOffer(
   client: RuntimeClient,
   params: Record<string, unknown> & { agent?: BotAgent; launch?: BotLaunch; on?: string }
 ) {
@@ -176,7 +176,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   const watches = field('watches')
   const does = field('does')
   const reports = field('reports')
-  const result = await createOffer(client, {
+  const result = await requestBotCreationOffer(client, {
     callerSessionId,
     name:
       getOptionalStringFlag(flags, 'name') ??

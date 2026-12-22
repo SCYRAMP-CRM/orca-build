@@ -1,6 +1,7 @@
 import { getRuntimeEnvironmentRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { refreshRuntimeEnvironmentCatalogWithResult } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import type { ConnectorConnectSource } from '../../../shared/connectors/connector-cloud-contract'
+import { scopedCrmStorageKey } from '@/web/routes/crm-account-storage'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseRoutableExecutionHostId,
@@ -18,7 +19,7 @@ export type PairedConnectorReturn = {
 type ReturnHost = ExecutionHostId | PairedConnectorReturn | null
 const returnHosts = new Map<ConnectorConnectSource, ReturnHost>()
 const storageKey = (source: ConnectorConnectSource): string =>
-  `orca.bots.connectorReturn.v1.${source}`
+  scopedCrmStorageKey(`orca.bots.connectorReturn.v1.${source}`)
 
 function rememberEndedReturn(source: ConnectorConnectSource): void {
   returnHosts.set(source, null)

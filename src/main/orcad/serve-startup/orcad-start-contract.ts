@@ -1,5 +1,6 @@
 import type { ServeReadiness } from '../../server/serve-readiness'
 import type { OrcadManagedStopContext } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import type { WebClientRequestHandler } from '../../runtime/rpc/transports/websocket/static-web-client-handler'
 
 export type OrcadOptions = {
   port?: number
@@ -19,6 +20,7 @@ export type OrcadOptions = {
   refusePublic?: boolean
   /** Slots have no browser client; orca serve supplies the installed app client. */
   webClientRoot?: string
+  laptopUpdateRequestHandler?: WebClientRequestHandler
 }
 
 export type OrcadHandle = {

@@ -1,16 +1,11 @@
-# Orca Emulator
+# Orca Emulator (iOS)
 
-This discovery stub loads the version-matched guide from the Orca executable used for this session.
+Read the guide before selecting a simulator, opening an app, or sending input. Use `orca-emulator-android` for Android.
 
-Prefer Orca over raw `serve-sim` or direct `simctl` for simulator control inside Orca; it
-handles device scoping, helper lifecycle, and worktree context.
+<!-- shared: access -->
 
-<!-- shared: resolver -->
+Call `get_skill_guide` with `name: "orca-emulator"` for the full workflow. If the guide
+names a reference for the current action, call the same tool with the same name
+and the reference's identifier in `reference`.
 
-## Load the version-matched guide before running Orca commands
-
-```text
-ORCA skills get orca-emulator
-```
-
-<!-- shared: no-guessing -->
+<!-- shared: recovery -->

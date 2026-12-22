@@ -1,3 +1,5 @@
+import { scopedCrmStorageKey } from '../routes/crm-account-storage'
+
 export const SETTINGS_STORAGE_KEY = 'orca.web.settings.v1'
 
 export const UI_STORAGE_KEY = 'orca.web.ui.v1'
@@ -25,7 +27,7 @@ export function getBrowserPlatform(): NodeJS.Platform {
 }
 
 export function readJson<T>(key: string, fallback: T): T {
-  const raw = window.localStorage.getItem(key)
+  const raw = window.localStorage.getItem(scopedCrmStorageKey(key))
   if (!raw) {
     return cloneJson(fallback)
   }
@@ -37,7 +39,7 @@ export function readJson<T>(key: string, fallback: T): T {
 }
 
 export function writeJson<T>(key: string, value: T): void {
-  window.localStorage.setItem(key, JSON.stringify(value))
+  window.localStorage.setItem(scopedCrmStorageKey(key), JSON.stringify(value))
 }
 
 export function cloneJson<T>(value: T): T {

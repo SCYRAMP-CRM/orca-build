@@ -2,10 +2,12 @@
 import type { HookCallback, Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
 import {
   LOOK_AROUND_DISALLOWED_TOOLS,
-  lookAroundToolDecision,
   type ReadOnlySessionMode,
   REPLY_ONLY_REFUSAL
 } from '../bots/bot-look-around-policy'
+import { LOOK_AROUND_MCP_NAME, LOOK_AROUND_MCP_TOOLS } from '../../shared/bots/bot-look-around-mcp'
+
+const lookAroundTools = LOOK_AROUND_MCP_TOOLS.map((name) => `mcp__${LOOK_AROUND_MCP_NAME}__${name}`)
 
 const READ_ONLY_ASK_REFUSAL =
   'This call needs a confirmation that no one can give in this run. Carry on without it, and do not retry it outside the sandbox.'
@@ -23,15 +25,19 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
     if (input.hook_event_name !== 'PreToolUse') {
       return {}
     }
-    const answer =
-      mode === 'look-around'
-        ? lookAroundToolDecision(input.tool_name, input.tool_input)
-        : { decision: 'deny' as const, reason: REPLY_ONLY_REFUSAL }
+    const allowed = mode === 'look-around' && lookAroundTools.includes(input.tool_name)
     return {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
-        permissionDecision: answer.decision,
-        ...(answer.decision === 'deny' ? { permissionDecisionReason: answer.reason } : {})
+        permissionDecision: allowed ? 'allow' : 'deny',
+        ...(allowed
+          ? {}
+          : {
+              permissionDecisionReason:
+                mode === 'look-around'
+                  ? 'Look around only uses its item and suggestion tools.'
+                  : REPLY_ONLY_REFUSAL
+            })
       }
     }
   }
@@ -41,7 +47,14 @@ export const claudeReadOnlyPreToolUse: HookCallback = preToolUse('look-around')
 
 export type ClaudeReadOnlyOptions = Pick<
   ClaudeAgentSdkOptions,
-  'hooks' | 'disallowedTools' | 'tools' | 'strictMcpConfig' | 'settings' | 'persistSession'
+  | 'hooks'
+  | 'disallowedTools'
+  | 'tools'
+  | 'strictMcpConfig'
+  | 'settings'
+  | 'persistSession'
+  | 'allowedTools'
+  | 'settingSources'
 >
 
 /** A reply-only run also gets no built-in tools, no MCP servers from any config, none of the
@@ -49,17 +62,14 @@ export type ClaudeReadOnlyOptions = Pick<
 export function claudeReadOnlyOptions(
   mode: ReadOnlySessionMode = 'look-around'
 ): ClaudeReadOnlyOptions {
-  const guarded = {
+  return {
     hooks: { PreToolUse: [{ hooks: [preToolUse(mode)] }] },
-    disallowedTools: [...LOOK_AROUND_DISALLOWED_TOOLS]
+    disallowedTools: [...LOOK_AROUND_DISALLOWED_TOOLS],
+    tools: [],
+    strictMcpConfig: true,
+    settings: { disableAllHooks: true },
+    ...(mode === 'look-around'
+      ? { allowedTools: lookAroundTools, settingSources: [] }
+      : { persistSession: false })
   }
-  return mode === 'look-around'
-    ? guarded
-    : {
-        ...guarded,
-        tools: [],
-        strictMcpConfig: true,
-        settings: { disableAllHooks: true },
-        persistSession: false
-      }
 }

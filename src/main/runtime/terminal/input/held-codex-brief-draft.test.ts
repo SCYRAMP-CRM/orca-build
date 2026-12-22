@@ -76,7 +76,6 @@ const BRIEF = buildDispatchPreamble({
   taskSpec: SPEC,
   coordinatorHandle: 'term_efcd796e-a434-4138-a69d-b4c63abf195c',
   workerHandle: 'term_21d1f680-cb4b-49d2-bb9a-15fd24d2a468',
-  runsOnNativeWindows: true,
   canDispatchSubWorkers: true
 })
 
@@ -149,7 +148,6 @@ const PADDED_BRIEF = buildDispatchPreamble({
   ].join('\n'),
   coordinatorHandle: 'term_coordinator',
   workerHandle: 'term_worker',
-  runsOnNativeWindows: true,
   canDispatchSubWorkers: true
 })
 // Windows Codex counts 2 more per LF, and 1 for an Enter the burst absorbed.
@@ -168,7 +166,7 @@ it('holds a Codex brief flushed as chips only', () => {
 })
 
 it.each([
-  ['text then chip', 'Do only this task, yourself'],
+  ['text then chip', 'Do only this task yourself'],
   ['text then chip', 'Padding line 29: this'],
   ['chip then text', 'Padding line 30: this']
 ])('holds a Codex brief flushed as %s split before `%s`', (order, marker) => {
@@ -187,7 +185,7 @@ it.each([
 })
 
 it('reads a mixed draft whose chip Codex wrapped at its spaces as the held brief', async () => {
-  const at = cutAt('Do only this task, yourself')
+  const at = cutAt('Do only this task yourself')
   const head = PADDED_BRIEF.slice(0, at)
   const rows = `${head}[Pasted`
     .split('\n')
@@ -212,7 +210,7 @@ it('reads a mixed draft whose chip Codex wrapped at its spaces as the held brief
 })
 
 it('rejects a mixed draft holding text that is not the brief', () => {
-  const at = cutAt('Do only this task, yourself')
+  const at = cutAt('Do only this task yourself')
   const head = PADDED_BRIEF.slice(0, at)
   const tail = PADDED_BRIEF.slice(at)
   expect(isHeldAgentPromptDraft(`${chip(PADDED_BRIEF)}\nalso push it`, PADDED_BRIEF, 1)).toBe(false)

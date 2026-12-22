@@ -26,11 +26,10 @@ export async function loadCanonicalGuides(): Promise<BundledSkillGuide[]> {
 }
 
 export function requireTopic(
-  flags: Map<string, string | boolean>,
+  topic: string | boolean | undefined,
   guides: BundledSkillGuide[]
 ): BundledSkillGuide {
   const availableTopics = guides.map((guide) => guide.name).join(', ')
-  const topic = flags.get('topic')
   if (typeof topic !== 'string' || topic.length === 0) {
     throw new RuntimeClientError(
       'invalid_argument',

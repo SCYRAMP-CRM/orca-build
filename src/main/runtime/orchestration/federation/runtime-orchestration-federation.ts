@@ -92,7 +92,12 @@ export class RuntimeOrchestrationFederation {
         'Connected-server orchestration is unavailable in this runtime.'
       )
     }
-    const { expectedEnvironmentPairingRevision, contractVerified, ...sendOptions } = internal ?? {}
+    const {
+      expectedEnvironmentPairingRevision,
+      contractVerified,
+      expectedRuntimeId: pinnedRuntimeId,
+      ...sendOptions
+    } = internal ?? {}
     const send = (expectedRuntimeId?: string, selectedParams: unknown = params) =>
       transport.call(
         selector,
@@ -103,7 +108,7 @@ export class RuntimeOrchestrationFederation {
           ? { ...envelope, orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION }
           : envelope,
         expectedEnvironmentPairingRevision,
-        { ...sendOptions, expectedRuntimeId }
+        { ...sendOptions, expectedRuntimeId: pinnedRuntimeId ?? expectedRuntimeId }
       )
     const response =
       isOrchestrationMutation(method, params) && !contractVerified

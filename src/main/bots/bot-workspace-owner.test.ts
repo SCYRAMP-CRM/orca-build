@@ -436,30 +436,31 @@ describe('durable workspace botOwner (step 1)', () => {
         showWorktree: async () => workerRow
       }
     })
+    const removeFromBot = (ifParentWorkspace: string) =>
+      updateRuntimeManagedWorktreeMetadata({
+        selector: `id:${workerId}`,
+        updates: { lineage: { noParent: true, ifParentWorkspace } },
+        store,
+        ports: {
+          resolveWorktree: async () => workerRow,
+          resolveParent: async () => {
+            throw new Error('unused')
+          },
+          validateParent: () => {},
+          invalidateResolved: () => {},
+          invalidateScan: () => {},
+          notifyChanged: () => {},
+          showWorktree: async () => workerRow
+        }
+      })
+    await expect(removeFromBot('worktree:another-parent')).rejects.toThrow('lineage_parent_changed')
     expect(metas[workerId]?.botOwner).toEqual(stamp)
 
-    // Explicit Move to Project (noParent: true) transfers ownership back to the project (#60555 / #60704).
-    await updateRuntimeManagedWorktreeMetadata({
-      selector: `id:${workerId}`,
-      updates: { lineage: { noParent: true } },
-      store,
-      ports: {
-        resolveWorktree: async () => workerRow,
-        resolveParent: async () => {
-          throw new Error('unused')
-        },
-        validateParent: () => {},
-        invalidateResolved: () => {},
-        invalidateScan: () => {},
-        notifyChanged: () => {},
-        showWorktree: async () => workerRow
-      }
-    })
+    await removeFromBot(`worktree:${otherHumanId}`)
     expect(metas[workerId]?.botOwner).toBeUndefined()
     expect(
       botOwnerOf(store, { workspaceId: workerId }, { ownInstallationId: INST_ALPHA })
     ).toBeNull()
-    expect(readHostBotWorkspacePlace(store, workerId)).toBeNull()
   })
 
   it('worktree ps and teammate view see the bot on a broken chain, preserve stamp whole, and prevent re-parent widening', async () => {
@@ -679,7 +680,6 @@ describe('durable workspace botOwner (step 1)', () => {
     })
     vi.spyOn(controller, 'readStoreInstallationId').mockResolvedValue(INST_ALPHA)
 
-    // Pre-upgrade worker (no stamp, linked under Nova's home) stamps its new top-level workspace.
     const topFromLegacy = await controller.resolveCreate({
       noParent: true,
       callerTerminalHandle: 'term-legacy'
@@ -691,7 +691,6 @@ describe('durable workspace botOwner (step 1)', () => {
       how: 'created'
     })
 
-    // Deleted agent's stamp is ignored on read and never inherited onto new workspaces.
     expect(
       botOwnerOf(store, { workspaceId: deadStampedId }, { ownInstallationId: INST_ALPHA })
     ).toBeNull()
@@ -702,7 +701,6 @@ describe('durable workspace botOwner (step 1)', () => {
     })
     expect(fromDead.botOwner).toBeUndefined()
 
-    // A remote store's stamp remains live on a headless server with zero local bots.
     const { store: headlessStore } = makeInMemoryStore({
       bots: [],
       folders: [],
@@ -712,7 +710,6 @@ describe('durable workspace botOwner (step 1)', () => {
       botOwnerOf(headlessStore, { workspaceId: remoteStampedId }, { ownInstallationId: INST_ALPHA })
     ).toEqual({ kind: 'bot', ...remoteStamp })
 
-    // Legacy unstamped workspace still hides via parent-chain walk, and Hide stops at an unmatched stamp boundary like Reveal.
     const homeNova = makeFolder(HOME_NOVA)
     const unstampedChild = makeWorktreeRow('repo-demo::/work/wt-old-server')
     const unmatchedStamped = makeWorktreeRow('repo-demo::/work/wt-unmatched-stamped', {
@@ -731,7 +728,6 @@ describe('durable workspace botOwner (step 1)', () => {
     expect(hidden.has(getWorktreeHostIdentity(unmatchedStamped))).toBe(false)
     expect(hidden.has(getWorktreeHostIdentity(childOfUnmatched))).toBe(false)
 
-    // Profile load preserves valid folder botOwner stamps across restarts.
     const handedFolder = makeFolder('folder-handed', {
       installationId: INST_ALPHA,
       botId: BOT_NOVA_ID,

@@ -20,7 +20,21 @@ export const AUTOMATION_SURFACE_RUNTIME_CAPABILITY = 'automations.surface.v1' as
 
 export const AUTOMATION_LAUNCH_SETUP_RUNTIME_CAPABILITY = 'automations.launch-setup.v1' as const
 
+export const AUTOMATION_BOT_CALLER_RUNTIME_CAPABILITY = 'automation.bot-caller.v1' as const
+
+export const AUTOMATION_BOT_CALLER_METHODS = [
+  'automation.list',
+  'automation.show',
+  'automation.create',
+  'automation.update',
+  'automation.delete',
+  'automation.runNow',
+  'automation.cancelRun',
+  'automation.runs'
+] as const
+
 export const AUTOMATION_RUNTIME_CAPABILITIES = [
+  AUTOMATION_BOT_CALLER_RUNTIME_CAPABILITY,
   AUTOMATION_LAUNCH_SETUP_RUNTIME_CAPABILITY,
   AUTOMATION_SURFACE_RUNTIME_CAPABILITY,
   AUTOMATION_LIST_HOST_SCOPE_RUNTIME_CAPABILITY,

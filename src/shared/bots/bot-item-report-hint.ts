@@ -27,16 +27,32 @@ function postedIn(place: string, cli: string): string {
 }
 
 export function formatBotItemReportHint(item: BotItemReportFact, cli = 'orca'): string {
+  return formatReportHint(item, {
+    update: `update it with ${cli} bot item <cancel|comment|done|set> ${item.number}`,
+    post: (place) => `post what this result settles there${postedIn(place, cli)}`
+  })
+}
+
+export function formatBotItemReportMcpHint(item: BotItemReportFact): string {
+  return formatReportHint(item, {
+    update: `use Orca's native item tools to comment on item ${item.number} or update its status`,
+    post: () =>
+      'share the result there with the native posting tool when authorized and follow its approval flow. If Orca delivers your final message there, use that to give the result'
+  })
+}
+
+function formatReportHint(
+  item: BotItemReportFact,
+  guidance: { update: string; post: (place: string) => string }
+): string {
   const doneMeans = item.doneMeans ? oneLine(item.doneMeans) : ''
   const status = botItemStatusName(item.status, (_key, fallback) => fallback)
   return [
     `This worker was started for item ${item.number}, "${oneLine(item.title)}" (${status}).`,
     ...(doneMeans ? [`Done means: ${doneMeans}${/[.!?]$/.test(doneMeans) ? '' : '.'}`] : []),
-    `If this result changes the item, update it with ${cli} bot item <cancel|comment|done|set> ${item.number}.`,
+    `If this result changes the item, ${guidance.update}.`,
     ...(item.startedIn
-      ? [
-          `Its work started in ${item.startedIn}: post what this result settles there${postedIn(item.startedIn, cli)}.`
-        ]
+      ? [`Its work started in ${item.startedIn}: ${guidance.post(item.startedIn)}.`]
       : [])
   ].join(' ')
 }

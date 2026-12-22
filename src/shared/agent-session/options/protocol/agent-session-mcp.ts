@@ -16,6 +16,8 @@ export type AgentSessionMcpServer = {
   /** Where the agent found the server, e.g. claudeai, project, user, local, plugin; null when unknown. */
   source: string | null
   toolCount: number | null
+  /** Complete catalog of the live built-in Orca server when the status caller requests it. */
+  toolNames?: string[]
   /** Short reason for a failed server, as the agent reported it. */
   error: string | null
   canSignIn: boolean
@@ -32,7 +34,7 @@ export type AgentSessionMcpServer = {
 export type AgentSessionMcpOrcaServer = { id: string; url: string | null; signsIn: boolean }
 
 export type AgentSessionMcpOperation =
-  | { action: 'status' }
+  | { action: 'status'; includeOrcaControlTools?: true }
   | { action: 'signIn'; server: string }
   /** The address the browser landed on after sign-in, for an agent the browser can't reach. */
   | { action: 'finishSignIn'; server: string; callbackUrl: string }

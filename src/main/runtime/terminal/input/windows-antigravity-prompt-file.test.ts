@@ -95,8 +95,7 @@ function makeUnicodeBrief(targetUtf16Units: number): string {
     dispatchId: 'ctx_53937',
     taskSpec: '한국어 작업 지시서 🚀 Verify Windows Antigravity brief delivery.\n',
     coordinatorHandle: 'term_coord',
-    workerHandle: 'term_worker',
-    runsOnNativeWindows: true
+    workerHandle: 'term_worker'
   })
   if (preamble.length >= targetUtf16Units) {
     return preamble.slice(0, targetUtf16Units)
