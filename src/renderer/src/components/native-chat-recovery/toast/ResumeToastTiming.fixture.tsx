@@ -150,7 +150,7 @@ export const keyboardFocused = defineFixture({
   render,
   interact: async (frame) => {
     await wait(300)
-    // Alt+T then Tab lands on Sonner's own toast element, outside the report's wrapper.
+    // Alt+Shift+T then Tab lands on Sonner's own toast element, outside the report's wrapper.
     frame.querySelector<HTMLElement>('[data-sonner-toast]')?.focus()
     await wait(RESUMED_TOAST_MS + 1000)
     expectReport(frame, true, 'The report left while keyboard focus was on the toast')

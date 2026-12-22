@@ -34101,6 +34101,11 @@
         "diagnosticsCopyFailed": "Não foi possível copiar o diagnóstico para a área de transferência",
         "removeFailed": "Não foi possível remover o {{service}}. Tente novamente."
       }
+    },
+    "issues": {
+      "coversFloor": "apenas este floor",
+      "floor": "Floor",
+      "floorNote": "Abrange os chats abertos como abas neste floor."
     }
   },
   "speechModelUpdate": {

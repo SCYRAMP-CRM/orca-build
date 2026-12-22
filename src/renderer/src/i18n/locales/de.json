@@ -33473,6 +33473,11 @@
         "diagnosticsCopyFailed": "Diagnosedaten konnten nicht in die Zwischenablage kopiert werden",
         "removeFailed": "{{service}} konnte nicht entfernt werden. Erneut versuchen."
       }
+    },
+    "issues": {
+      "coversFloor": "nur dieser Floor",
+      "floor": "Floor",
+      "floorNote": "Umfasst die Chats, die auf diesem Floor als Tabs geöffnet sind."
     }
   },
   "plugins": {

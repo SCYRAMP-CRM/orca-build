@@ -104,11 +104,11 @@ export const uiStateAndMenuCommandsApi = {
     return () => ipcRenderer.removeListener('ui:toggleLeftSidebar', listener)
   },
   onToggleRightSidebar: (
-    callback: (options?: { preferBrowserAddressBar?: boolean }) => void
+    callback: (options?: { preferBrowserAddressBar?: boolean; chatIssues?: boolean }) => void
   ): (() => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
-      options?: { preferBrowserAddressBar?: boolean }
+      options?: { preferBrowserAddressBar?: boolean; chatIssues?: boolean }
     ) => callback(options)
     ipcRenderer.on('ui:toggleRightSidebar', listener)
     return () => ipcRenderer.removeListener('ui:toggleRightSidebar', listener)

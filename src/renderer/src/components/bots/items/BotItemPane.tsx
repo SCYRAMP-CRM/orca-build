@@ -38,7 +38,8 @@ export function BotItemPane({
   walk,
   offline,
   onBack,
-  named = false
+  named = false,
+  backLabel
 }: {
   bot: Bot
   uid: string
@@ -49,9 +50,17 @@ export function BotItemPane({
   onBack: () => void
   /** Opened from a group's list: the back row names whose item it is. */
   named?: boolean
+  /** Where Back goes, when it is not the Home tab. */
+  backLabel?: string
 }): React.JSX.Element {
   return (
-    <BotItemPaneFrame walk={walk} offline={offline} onBack={onBack} owner={named ? bot : null}>
+    <BotItemPaneFrame
+      walk={walk}
+      offline={offline}
+      onBack={onBack}
+      owner={named ? bot : null}
+      backLabel={backLabel}
+    >
       {(slots) => (
         <BotItemView
           key={uid}
@@ -76,6 +85,7 @@ export function BotItemPaneFrame({
   offline,
   onBack,
   owner = null,
+  backLabel,
   children
 }: {
   walk: BotItemWalkState
@@ -83,6 +93,7 @@ export function BotItemPaneFrame({
   onBack: () => void
   /** Whose item it is, named after Back. */
   owner?: Bot | null
+  backLabel?: string
   children: (slots: BotItemPaneSlots) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -174,7 +185,7 @@ export function BotItemPaneFrame({
       <div className="flex items-center gap-1 px-3.5 pb-1 text-xs text-muted-foreground">
         <Button variant="ghost" size="xs" onClick={onBack}>
           <ArrowLeft />
-          {t('bots.items.tab', 'Home')}
+          {backLabel ?? t('bots.items.tab', 'Home')}
         </Button>
         {owner ? (
           <span className="flex min-w-0 items-center gap-1.5 px-1 text-foreground">

@@ -1,3 +1,4 @@
+import { toggleChatIssues } from '@/components/bots/items/issues-panel-state'
 import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import { tryFocusActiveBrowserAddressBar } from '@/components/browser-pane/assemble-chrome/address-bar/focus-active-browser-address-bar'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
@@ -213,7 +214,11 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       if (!canShowRightSidebarForView(store.activeView)) {
         return
       }
-      runBuiltInOrReplacement('sidebar.right.toggle', () => store.toggleRightSidebar())
+      runBuiltInOrReplacement('sidebar.right.toggle', () => {
+        if (!(options?.chatIssues && toggleChatIssues())) {
+          store.toggleRightSidebar()
+        }
+      })
     })
   )
 

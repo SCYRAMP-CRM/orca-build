@@ -1,5 +1,5 @@
-// The Lead Bot's Items as one queue: every bot of its owner, each row naming its bot and acting on
-// it. Each bot's items are read and written as its own; nothing is copied or moved.
+// The Lead Bot's Items as one queue: every bot of its owner, each row labelled with whose bot made it
+// and acting on its bot. Each bot's items are read and written as its own; nothing is copied or moved.
 import React, { useEffect, useMemo, useState } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
@@ -16,6 +16,7 @@ import {
   BotGroupFacePicturesContext,
   useBotGroupFacePictures
 } from './items/bot-group-face-pictures'
+import { botItemCreator } from './items/bot-issue-creator'
 import { useBotItemOpenRequest } from './items/bot-item-open'
 import { BotItemPane } from './items/BotItemPane'
 import { botItemChatName } from './items/BotItemsFilter'
@@ -125,12 +126,15 @@ function AllBotItems({ bot, members }: { bot: Bot; members: readonly Bot[] }): R
         : null))
     : null
   useBotItemBackFocus(openBot !== null, scroll)
-  const { placeOf, placed } = useMemo(() => {
+  const placeOf = useMemo(() => {
     const names = new Map(members.map((entry) => [entry.id, entry.name]))
-    return {
-      placeOf: (item: BotItem): string =>
-        `${names.get(item.owner.botId) ?? item.owner.name ?? ''} · ${botItemChatName(item.chat, t)}`,
-      placed: () => true
+    // The row's label names the maker; the bot holding the item is named only when it is another.
+    return (item: BotItem): string => {
+      const creator = botItemCreator(item)
+      const chat = botItemChatName(item.chat, t)
+      return creator.kind === 'bot' && creator.botId === item.owner.botId
+        ? chat
+        : `${names.get(item.owner.botId) ?? item.owner.name ?? ''} · ${chat}`
     }
   }, [members, t])
   const rows = merged.shown.length + merged.needs.length + merged.stoppedForSignIn.length > 0
@@ -166,8 +170,7 @@ function AllBotItems({ bot, members }: { bot: Bot; members: readonly Bot[] }): R
                 botOf: merged.botOf,
                 seenOf: merged.seenOf,
                 needBot: merged.needBot,
-                placeOf,
-                placed
+                placeOf
               }}
               groups={merged.list.groups}
               seenEventId=""

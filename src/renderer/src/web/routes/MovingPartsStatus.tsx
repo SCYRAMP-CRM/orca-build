@@ -53,6 +53,20 @@ export function MovingPartsStatus(): React.JSX.Element {
       )
     },
     {
+      title: t('web.movingParts.statusIssuesPanel', 'Issues panel beside the chat'),
+      state: t(
+        'web.movingParts.statusIssuesPanelState',
+        'Built, not live yet. Ctrl+L shows the issues of the chat you are in, Alt+G all of them. Screen code, read from each bot’s own list; CRM goals, written step plans and “Created by me” are not there yet. Executed only when live and checked.'
+      )
+    },
+    {
+      title: t('web.movingParts.statusIssueLabels', 'Every issue says whose bot made it'),
+      state: t(
+        'web.movingParts.statusIssueLabelsState',
+        'On Orca Dev, not yet checked on your screen with your own issues. A screen change only: Orca Dev needs no release, Build gets it at its next release, the Android app needs its own change. Orca does not yet record that you typed an issue yourself. Executed only when live and checked.'
+      )
+    },
+    {
       title: t('web.movingParts.statusLeadIssues', 'Lead Bot: every bot’s issues in one list'),
       state: t(
         'web.movingParts.statusLeadIssuesState',

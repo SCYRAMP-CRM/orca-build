@@ -29172,7 +29172,8 @@
       "botItemBack": "Back to items",
       "botItemPrevious": "Previous item",
       "botItemNext": "Next item",
-      "pageSearch": "Search this page"
+      "pageSearch": "Search this page",
+      "showAllIssues": "Show all issues"
     },
     "group": {
       "global": "Global",
@@ -33244,6 +33245,15 @@
         "snoozed": "Snoozed"
       },
       "homeChat": "Home Chat",
+      "label": {
+        "agent": "agent",
+        "maker": "{{owner}}’s {{bot}}",
+        "makerOwner": "Owner’s {{bot}}",
+        "makerYours": "Your {{bot}}",
+        "waitsOn": "Waits on {{owner}}",
+        "waitsOnOwner": "Waits on the owner",
+        "waitsOnYou": "Waits on you"
+      },
       "lead": {
         "all": "All bots",
         "own": "{{bot}} only"
@@ -34001,6 +34011,94 @@
       "mainHome": "Home 1",
       "wrongGroup": "Open a chat in the group you want to reduce and try again.",
       "commandUnavailable": "Could not open the merge review. Check that this is an active Home or lead chat."
+    },
+    "issues": {
+      "askedDays": "asked {{days}}d ago",
+      "askedToday": "asked today",
+      "backToDetails": "Back to issue",
+      "backToIssue": "Issue",
+      "close": "Close issues",
+      "count": {
+        "asked": "{{total}} asked ({{week}} this week)",
+        "done": "{{total}} done",
+        "stuck": "{{total}} stuck",
+        "working": "{{total}} working"
+      },
+      "coversAll": "everything",
+      "coversBot": "only this bot",
+      "coversFloor": "only this floor",
+      "diagram": "Diagram",
+      "doneWhen": "Done when",
+      "empty": {
+        "done": "Nothing finished yet.",
+        "mine": "Orca does not record yet that you made an issue yourself. One you make with New issue shows under its bot.",
+        "now": "Nothing open here.",
+        "others": "Nothing raised in a teammate’s chat is waiting on you. Issues people add in Agents are not shown here yet."
+      },
+      "failed": "Couldn’t read the issues of {{total}} of the bots.",
+      "filter": {
+        "done": "Done",
+        "now": "Now"
+      },
+      "floor": "Floor",
+      "floorNote": "Covers the chats open as tabs on this Floor.",
+      "group": {
+        "done": "Done",
+        "needs": "Needs you",
+        "planned": "Planned",
+        "waiting": "Waiting",
+        "working": "In progress"
+      },
+      "issue": "Issue",
+      "itemFailed": "Couldn’t read this issue.",
+      "lead": "Lead",
+      "loading": "Reading issues…",
+      "maximize": "Maximize",
+      "moreDone": "Show more finished",
+      "noGoals": "CRM goals are not read into Orca yet.",
+      "noIssue": "No issue to show here.",
+      "path": {
+        "answer": "Your answer: {{text}}",
+        "answerPlain": "Your answer",
+        "closed": "Nothing: it is closed.",
+        "doneWhen": "Done when: {{text}}",
+        "earlier": "Show earlier",
+        "here": "Where it is",
+        "made": "Raised",
+        "next": "What is next",
+        "reading": "Reading its history…",
+        "reassigned": "Handed over",
+        "reply": "Owner replied",
+        "running": "A worker finishes: {{title}}",
+        "soFar": "How it got here",
+        "start": "Work starts",
+        "unknown": "The issue does not say yet.",
+        "wait": "Waiting on: {{text}}",
+        "waitEnded": "The wait ended",
+        "wake": "A scheduled check wakes it: {{name}}",
+        "worker": "A worker",
+        "workerDone": "Finished",
+        "workerMissed": "Ended without finishing",
+        "workerRunning": "Still going"
+      },
+      "position": "Issue {{index}} of {{total}}",
+      "progress": {
+        "stages": "No step-by-step plan yet: raised, started, finished",
+        "work": "{{done}} of {{total}} linked pieces of work finished"
+      },
+      "reply": "Reply and comments",
+      "restore": "Restore",
+      "retry": "Retry",
+      "tabList": "Issues",
+      "view": {
+        "bot": "Created by bot",
+        "mine": "Created by me",
+        "others": "Created by other people, pending on me"
+      },
+      "waitingOn": "Waiting on",
+      "what": "What it is",
+      "youDo": "You have to do",
+      "youDoPlain": "Answer in its comments."
     }
   },
   "plugins": {
@@ -35073,6 +35171,10 @@
       "statusT3VoiceState": "Planned. A private trial runs on this PC as a separate app; not Executed, a real microphone and phone are not yet checked.",
       "statusWacrm": "wacrm in Orca, its own backend, separate from the AWS backend",
       "statusWacrmState": "Planned, not installed. A WhatsApp CRM with its own server and database, apart from the SamCRM AWS backend. Executed only when live and checked.",
+      "statusIssuesPanel": "Issues panel beside the chat",
+      "statusIssuesPanelState": "Built, not live yet. Ctrl+L shows the issues of the chat you are in, Alt+G all of them. Screen code, read from each bot’s own list; CRM goals, written step plans and “Created by me” are not there yet. Executed only when live and checked.",
+      "statusIssueLabels": "Every issue says whose bot made it",
+      "statusIssueLabelsState": "On Orca Dev, not yet checked on your screen with your own issues. A screen change only: Orca Dev needs no release, Build gets it at its next release, the Android app needs its own change. Orca does not yet record that you typed an issue yourself. Executed only when live and checked.",
       "statusLeadIssues": "Lead Bot: every bot’s issues in one list",
       "statusLeadIssuesState": "Built, not working yet: it needs a Build release and an Update, on Orca Dev too, because Dev runs on the Build server. Each issue stays its own bot’s, seen together only by the Lead Bot on your account. Executed only when live and checked.",
       "statusShubhamBot": "Shubham Bot, an assistant on top of the whole app",

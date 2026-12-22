@@ -4,6 +4,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  agentIssueCreator,
+  agentIssueWaitsOnViewer,
+  issueMakerLabel,
+  issueWaitsLabel,
+  shortPersonName
+} from '@/components/bots/items/bot-issue-creator'
+import { useViewerName } from '@/components/bots/items/use-issue-owner'
 import type { AgentIssue } from '../../../../shared/agents/agents-contract'
 import { toAgentsFailure } from './agents-api'
 import { formatWhen, STATUS_DEFAULTS } from './agents-model'
@@ -21,8 +29,24 @@ export function IssueRow({
   onToggle: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const { me } = useAgents()
+  const viewerName = useViewerName()
+  const creator = agentIssueCreator(issue, me.userId)
+  const mine = creator.kind !== 'person'
+  // The host names its owner "Owner" until told otherwise, so your own issues take your sign-in's.
+  const serverName = issue.creatorName === 'Owner' && mine ? null : issue.creatorName
+  const owner = { name: (mine ? viewerName : null) ?? shortPersonName(serverName), yours: mine }
+  const waitsOnViewer = agentIssueWaitsOnViewer(issue, me)
+  const botName = creator.kind === 'owner' ? null : creator.botName
   return (
-    <li data-agents-issue={issue.id} className="min-w-0">
+    <li
+      data-agents-issue={issue.id}
+      data-issue-creator={creator.kind}
+      data-issue-bot={creator.kind === 'owner' ? undefined : (creator.botId ?? undefined)}
+      data-issue-creator-user={issue.creatorUserId}
+      data-issue-waits-on={waitsOnViewer ? 'owner' : undefined}
+      className="min-w-0"
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -43,6 +67,8 @@ export function IssueRow({
           />
         </span>
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <Chip>{issueMakerLabel(t, owner, botName)}</Chip>
+          {waitsOnViewer ? <Chip>{issueWaitsLabel(t, owner)}</Chip> : null}
           <Chip
             tone={
               issue.status === 'needs_you' ? 'warn' : issue.status === 'done' ? 'good' : 'neutral'

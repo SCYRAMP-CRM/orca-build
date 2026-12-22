@@ -14,8 +14,6 @@ export type BotItemsListMembers = {
   needBot: (need: BotNeedView) => Bot
   /** The chat a row names on its second line, for a row outside the chats the list is about. */
   placeOf: (item: BotItem) => string | null
-  /** Which rows have that second line, without naming it; null when no row can. */
-  placed?: ((item: BotItem) => boolean) | null
 }
 
 export type ListOwner = Omit<BotItemsListMembers, 'needBot'> & {

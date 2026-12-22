@@ -33397,6 +33397,11 @@
         "diagnosticsCopyFailed": "Tanılama verileri panoya kopyalanamadı",
         "removeFailed": "{{service}} kaldırılamadı. Yeniden deneyin."
       }
+    },
+    "issues": {
+      "coversFloor": "yalnızca bu Floor",
+      "floor": "Floor",
+      "floorNote": "Bu Floor’da sekme olarak açık sohbetleri kapsar."
     }
   },
   "plugins": {

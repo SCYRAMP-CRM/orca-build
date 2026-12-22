@@ -18,6 +18,13 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { botItemQuestionLine } from '../../../../../shared/bots/bot-item-ask'
 import { structuralValuesEqual } from '../../../../../shared/collections/structural-value-equality'
 import { BotRowHoverCard } from '../BotPanelRow'
+import {
+  botItemCreator,
+  botItemWaitsOnOwner,
+  issueMakerLabel,
+  issueWaitsLabel
+} from './bot-issue-creator'
+import { IssueLabel } from './IssueLabel'
 import { BotItemNumberColumn } from './BotItemNumberColumn'
 import { BotItemRowFace } from './BotItemRowFace'
 import { BotItemStatusIcon } from './BotItemStatusIcon'
@@ -39,6 +46,10 @@ type BotItemRowProps = {
   now: number
   onSelect: (item: BotItem, selected: boolean, range: boolean) => void
   onAction: (item: BotItem, action: BotItemRowAction) => void
+  /** Its bot's owner by first name, for the row's label; null when no account name is known. */
+  ownerName?: string | null
+  /** That owner is the viewer. */
+  ownerYours?: boolean
   /** Its bot, in a group's merged list. */
   face?: Bot | null
   /** Its chat's name, when the list shows chats beyond the one it is about. */
@@ -134,6 +145,8 @@ function BotItemRowView({
   now,
   onSelect,
   onAction,
+  ownerName = null,
+  ownerYours = true,
   face = null,
   place = null,
   person = null,
@@ -157,6 +170,12 @@ function BotItemRowView({
   const hasHoverCard = Boolean(question || waitingCard || wait)
   const questionId = useId()
   const checkbox = selecting || selected
+  const creator = botItemCreator(item)
+  const owner = { name: ownerName, yours: ownerYours }
+  const waitsOnOwner = botItemWaitsOnOwner(item)
+  // Needs you draws every row, so only there can a narrow panel give the labels a second line
+  // without upsetting a windowed group's row heights.
+  const labelsWrap = waitsOnOwner && item.status === 'needs_you' && !stale && !snoozed
   const { rowRef, triggerRef, ...menu } = useMenuPointerExitClose<
     HTMLDivElement,
     HTMLButtonElement
@@ -166,6 +185,9 @@ function BotItemRowView({
       ref={rowRef}
       role={listItem ? 'listitem' : undefined}
       data-bot-item={item.number}
+      data-issue-creator={creator.kind}
+      data-issue-bot={creator.kind === 'owner' ? undefined : (creator.botId ?? undefined)}
+      data-issue-waits-on={waitsOnOwner ? 'owner' : undefined}
       className={cn(
         'group/item relative flex min-w-0 items-start gap-2 rounded-sm px-2 py-1 hover:bg-accent has-[:focus-visible]:bg-accent has-[[aria-expanded=true]]:bg-accent has-[[data-state=open]]:bg-accent',
         selected && 'bg-accent'
@@ -256,12 +278,28 @@ function BotItemRowView({
                   )}
                 </span>
               </span>
-              {/* A group's list names the chat a row is from on a quiet second line. */}
-              {place ? (
-                <span className="block truncate text-xs leading-4 text-muted-foreground">
-                  {place}
-                </span>
-              ) : null}
+              {/* Second line: whose bot made it, whose decision it waits on, and in a group's list the
+                  chat it is from. */}
+              <span
+                className={cn(
+                  'flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground',
+                  labelsWrap ? 'flex-wrap gap-y-1' : 'overflow-hidden'
+                )}
+              >
+                <IssueLabel
+                  text={issueMakerLabel(
+                    t,
+                    owner,
+                    creator.kind === 'owner' ? null : creator.botName
+                  )}
+                />
+                {waitsOnOwner ? <IssueLabel text={issueWaitsLabel(t, owner)} /> : null}
+                {place ? (
+                  <span className={cn('flex-1 truncate', labelsWrap ? 'min-w-20' : 'min-w-0')}>
+                    {place}
+                  </span>
+                ) : null}
+              </span>
             </span>
           </span>
         </button>

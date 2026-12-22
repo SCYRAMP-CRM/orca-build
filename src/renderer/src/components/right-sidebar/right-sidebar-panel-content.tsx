@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store/index'
+import { useIssuesPanelShown } from '../bots/items/issues-panel-state'
 import { Suspense } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
@@ -23,6 +24,7 @@ const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
 const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
 const BotPeoplePanel = lazy(() => import('../bots/people/BotPeoplePanel'))
+const IssuesPanel = lazy(() => import('../bots/items/IssuesPanel'))
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
@@ -37,11 +39,22 @@ export function RightSidebarPanelContent({
   focusVaultSearch,
   onVaultSearchFocusHandled
 }: RightSidebarPanelContentProps): React.JSX.Element {
+  // The Issues panel takes the tabs' place until any tab is pressed again.
+  const issuesShown = useIssuesPanelShown()
   const isFolderWorkspace = useAppStore((state) =>
     state.activeWorkspaceKey
       ? physicalWorkspaceOf(state.activeWorkspaceKey).startsWith('folder:')
       : false
   )
+  if (issuesShown) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-right-sidebar-panel="">
+        <Suspense fallback={null}>
+          <IssuesPanel />
+        </Suspense>
+      </div>
+    )
+  }
   return (
     <div
       className="flex min-h-0 flex-1 flex-col overflow-hidden"

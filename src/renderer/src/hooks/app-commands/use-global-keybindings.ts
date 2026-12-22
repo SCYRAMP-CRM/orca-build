@@ -248,6 +248,10 @@ export function useGlobalKeybindings(args: {
         }
       }
 
+      if (matchAppShortcut('sidebar.issues.all') && handlers.get('sidebar.issues.all')?.()) {
+        return
+      }
+
       // Run this unbound alias after built-ins; claim it only when unsent review notes exist.
       if (rightSidebarRevealable && matchAppShortcut('sourceControl.sendReviewNotes')) {
         if (actions.openDiffNotesSendMenuForActiveWorktree()) {

@@ -59,7 +59,7 @@ export function useResumeToastAutoDismiss(
   }, [])
 
   useEffect(() => {
-    // Sonner focuses its own toast element (Alt+T, then Tab), so hold on that boundary, not ours.
+    // Sonner focuses its own toast element (Alt+Shift+T, then Tab), so hold on that boundary, not ours.
     const root = rootRef.current
     const boundary = root?.closest<HTMLElement>('[data-sonner-toast]') ?? root
     if (!boundary) {

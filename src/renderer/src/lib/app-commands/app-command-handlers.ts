@@ -25,6 +25,7 @@ import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
 import { resolveActiveTabRenameTarget } from './active-tab-rename-target'
 import { createPluginsSettingsShortcutHandler } from './plugin-settings-shortcut-handler'
+import { sidebarShortcutHandlers } from './sidebar-shortcut-handlers'
 import type {
   KeybindingActionId,
   KeybindingContext,
@@ -282,13 +283,7 @@ export function createAppCommandHandlers(
         claim('view.plugins', openPluginsFromShortcut)
       )
     ],
-    [
-      'sidebar.right.toggle',
-      () =>
-        rightSidebarVisibility.canShowRightSidebarForView(activeView)
-          ? claim('sidebar.right.toggle', () => actions.toggleRightSidebar())
-          : false
-    ],
+    ...sidebarShortcutHandlers(claim, activeView, input, actions.toggleRightSidebar),
     [
       'sidebar.explorer.toggle',
       () =>

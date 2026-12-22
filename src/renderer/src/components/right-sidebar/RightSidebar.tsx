@@ -35,7 +35,7 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { RightSidebarPanelContent } from './right-sidebar-panel-content'
 import { useCancelVaultSearchFocusOnPress } from './ai-vault/use-cancel-vault-search-focus-on-press'
 import { RetainedPluginPanels } from './plugin-panels/RetainedPluginPanels'
-import { shownPluginPanelTab } from './plugin-panels/plugin-panel-retention'
+import { useShownPluginPanelTab } from '../bots/items/issues-panel-state'
 import { useMeasuredWidth } from './layout/right-sidebar-measured-width'
 import { RightSidebarGutterResizeProvider } from './layout/right-sidebar-gutter-resize'
 import { useRightSidebarSeamBand } from './layout/right-sidebar-seam-band'
@@ -210,7 +210,7 @@ function RightSidebarInner(): React.JSX.Element {
   // open/closed switch so a kept panel survives closing the sidebar. A pending shared-agent open
   // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
   const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
-  const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
+  const shownPluginPanel = useShownPluginPanelTab(showsPanels, effectiveTab)
   const panelContent = rightSidebarOpen ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
       {pendingBot ? (

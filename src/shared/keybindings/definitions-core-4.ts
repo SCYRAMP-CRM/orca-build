@@ -217,5 +217,14 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     conflictGroups: ['global', 'tabs', 'botItem'],
     searchKeywords: ['shortcut', 'bot', 'item', 'items', 'next', 'down'],
     defaultBindings: platformBindings(['Mod+Alt+ArrowDown'])
+  },
+  {
+    id: 'sidebar.issues.all',
+    title: 'Show All Issues',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'sidebar', 'issues', 'lead'],
+    // Why none on macOS: Option+G types a character there.
+    defaultBindings: { darwin: [], linux: ['Alt+G'], win32: ['Alt+G'] }
   }
 ]

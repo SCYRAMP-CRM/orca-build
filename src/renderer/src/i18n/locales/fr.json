@@ -34180,6 +34180,11 @@
         "diagnosticsCopyFailed": "Impossible de copier les diagnostics dans le presse-papiers",
         "removeFailed": "Impossible de retirer {{service}}. Réessayez."
       }
+    },
+    "issues": {
+      "coversFloor": "uniquement ce floor",
+      "floor": "Floor",
+      "floorNote": "Couvre les discussions ouvertes en onglets sur ce floor."
     }
   },
   "plugins": {

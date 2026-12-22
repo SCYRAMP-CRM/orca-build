@@ -202,7 +202,8 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     group: 'Global',
     scope: 'global',
     searchKeywords: ['shortcut', 'sidebar', 'right'],
-    defaultBindings: platformBindings(['Mod+L'])
+    // Why win32 only: asked for on Windows; Option+T types a character on macOS.
+    defaultBindings: { darwin: ['Mod+L'], linux: ['Mod+L'], win32: ['Mod+L', 'Alt+T'] }
   },
   {
     id: 'sidebar.explorer.toggle',

@@ -33535,6 +33535,11 @@
         "diagnosticsCopyFailed": "无法将诊断信息复制到剪贴板",
         "removeFailed": "无法移除 {{service}}。请重试。"
       }
+    },
+    "issues": {
+      "coversFloor": "仅此楼层",
+      "floor": "楼层",
+      "floorNote": "包含此楼层中以标签页打开的聊天。"
     }
   },
   "speechModelUpdate": {

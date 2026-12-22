@@ -33664,6 +33664,11 @@
         "diagnosticsCopyFailed": "診断情報をクリップボードにコピーできませんでした",
         "removeFailed": "{{service}} を削除できませんでした。もう一度お試しください。"
       }
+    },
+    "issues": {
+      "coversFloor": "このフロアのみ",
+      "floor": "フロア",
+      "floorNote": "このフロアでタブとして開いているチャットが対象です。"
     }
   },
   "speechModelUpdate": {

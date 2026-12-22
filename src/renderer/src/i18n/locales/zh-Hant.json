@@ -33476,6 +33476,11 @@
         "diagnosticsCopyFailed": "無法將診斷資訊複製到剪貼簿",
         "removeFailed": "無法移除 {{service}}。請再試一次。"
       }
+    },
+    "issues": {
+      "coversFloor": "僅此樓層",
+      "floor": "樓層",
+      "floorNote": "包含此樓層中以分頁開啟的聊天。"
     }
   },
   "plugins": {

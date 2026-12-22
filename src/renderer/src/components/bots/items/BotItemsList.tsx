@@ -35,6 +35,7 @@ import { botItemGroupName } from '../../../../../shared/bots/bot-item-status-nam
 import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing, type BotItemSnoozing } from './BotItemSnooze'
 import { BotItemRowsWindow } from './BotItemRowsWindow'
+import { useBotOwnerOf } from './use-issue-owner'
 import { useBotItemGroupBack } from './use-bot-item-group-back'
 import {
   BOT_ITEMS_SCROLLER_ATTR,
@@ -74,6 +75,9 @@ export type BotItemsListProps = {
   /** Each row's person before its age (`botItemPersonMark`): the list shows everyone's. */
   personMark?: ((item: BotItem) => string | null) | null
 }
+
+/** Every row has a second line, for its label. */
+const EVERY_ROW_TWO_LINES = (): boolean => true
 
 const NO_ASKS: BotNeedsYouAsks = { needs: [], stoppedForSignIn: [], itemOf: () => null }
 
@@ -237,6 +241,7 @@ function BotItemGroup({
   staleReason: string
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const botOwnerOf = useBotOwnerOf()
   const items = groups[id]
   const fold = useBotPanelFold(owner.foldKey, foldId(id))
   const foldedByDefault = BOT_ITEM_GROUPS_FOLDED_BY_DEFAULT.has(id)
@@ -281,27 +286,32 @@ function BotItemGroup({
   if (count === 0) {
     return null
   }
-  const row = (item: BotItem, tabbable?: boolean): React.JSX.Element => (
-    <BotItemRow
-      key={item.uid}
-      item={item}
-      stale={id === 'stale'}
-      snoozed={id === 'snoozed'}
-      snoozing={snoozing}
-      unseen={isBotItemUnseen(item, owner.seenOf(item))}
-      selected={selected.has(item.uid)}
-      selecting={selected.size > 0}
-      now={now}
-      onSelect={onSelect}
-      onAction={onAction}
-      face={owner.faces ? owner.botOf(item) : null}
-      place={owner.placeOf(item)}
-      person={owner.personOf(item)}
-      // In a window, the window's slot is the list item and the Tab stop is chosen there.
-      tabbable={tabbable}
-      listItem={tabbable === undefined}
-    />
-  )
+  const row = (item: BotItem, tabbable?: boolean): React.JSX.Element => {
+    const botOwner = botOwnerOf(owner.botOf(item))
+    return (
+      <BotItemRow
+        key={item.uid}
+        item={item}
+        stale={id === 'stale'}
+        snoozed={id === 'snoozed'}
+        snoozing={snoozing}
+        unseen={isBotItemUnseen(item, owner.seenOf(item))}
+        selected={selected.has(item.uid)}
+        selecting={selected.size > 0}
+        now={now}
+        onSelect={onSelect}
+        onAction={onAction}
+        ownerName={botOwner.name}
+        ownerYours={botOwner.yours}
+        face={owner.faces ? owner.botOf(item) : null}
+        place={owner.placeOf(item)}
+        person={owner.personOf(item)}
+        // In a window, the window's slot is the list item and the Tab stop is chosen there.
+        tabbable={tabbable}
+        listItem={tabbable === undefined}
+      />
+    )
+  }
   const fresh =
     id === 'closed' ? items.filter((item) => isBotItemUnseen(item, owner.seenOf(item))) : []
   const more = total - listed
@@ -396,7 +406,7 @@ function BotItemGroup({
         <>
           <BotItemRowsWindow
             items={shownItems}
-            placed={owner.placed ?? null}
+            placed={EVERY_ROW_TWO_LINES}
             viewport={viewport}
             label={botItemGroupName(id, t)}
             renderRow={row}

@@ -7,6 +7,7 @@ import {
 import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings/effective'
 import { keybindingMatchesAction } from '../../../shared/keybindings/matching'
 import { keyTokenFromInput } from '../../../shared/keybindings/input-key-identities'
+import { hasModifier } from '../../../shared/keybindings/parser'
 import type { KeybindingMatchOptions, KeybindingOverrides } from '../../../shared/keybindings/types'
 import {
   getWindowShortcutActionId,
@@ -125,7 +126,9 @@ export function installMainWindowShortcutRouting(args: {
         options.keybindings
       )
     sendResolvedWindowShortcutAction(mainWindow, action, opts?.onBeforeReload, {
-      preferBrowserAddressBar
+      preferBrowserAddressBar,
+      // A chord without Alt (Ctrl+L) asks for the chat's issues; Alt+T only toggles.
+      chatIssues: action.type === 'toggleRightSidebar' && !hasModifier(options.input, 'alt')
     })
     return true
   }

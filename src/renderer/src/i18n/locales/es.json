@@ -34180,6 +34180,11 @@
         "diagnosticsCopyFailed": "No se pudo copiar el diagnóstico al portapapeles",
         "removeFailed": "No se pudo quitar {{service}}. Inténtalo de nuevo."
       }
+    },
+    "issues": {
+      "coversFloor": "solo este floor",
+      "floor": "Floor",
+      "floorNote": "Incluye los chats abiertos como pestañas en este floor."
     }
   },
   "plugins": {

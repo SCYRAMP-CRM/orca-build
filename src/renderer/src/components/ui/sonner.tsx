@@ -99,6 +99,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       <Sonner
         theme={theme as ToasterProps['theme']}
         position="bottom-right"
+        // Sonner's default Alt+T is Toggle Right Sidebar on Windows; both would fire.
+        hotkey={['altKey', 'shiftKey', 'KeyT']}
         // Clear the status bar, then any notification cards in this corner, at both breakpoints.
         offset={TOASTER_OFFSET}
         mobileOffset={TOASTER_OFFSET}

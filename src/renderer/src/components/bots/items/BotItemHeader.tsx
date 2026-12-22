@@ -21,6 +21,14 @@ import {
   type BotItem,
   type BotItemStatus
 } from '../../../../../shared/bots/bot-items'
+import {
+  botItemCreator,
+  botItemWaitsOnOwner,
+  issueMakerLabel,
+  issueWaitsLabel
+} from './bot-issue-creator'
+import { IssueLabel } from './IssueLabel'
+import { useBotOwnerOf } from './use-issue-owner'
 import { BotItemLinkChips } from './BotItemLinkChips'
 import { BotItemStatusIcon } from './BotItemStatusIcon'
 import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './BotItemSnooze'
@@ -54,6 +62,8 @@ export function BotItemHeader({
   const t = useTranslate()
   const now = useNow(60_000)
   const snoozed = isBotItemSnoozed(item, now)
+  const owner = useBotOwnerOf()(bot)
+  const creator = botItemCreator(item)
   return (
     <div
       ref={headerRef}
@@ -95,6 +105,12 @@ export function BotItemHeader({
               className="shrink-0 text-muted-foreground"
             />
           </p>
+        </div>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+          <IssueLabel
+            text={issueMakerLabel(t, owner, creator.kind === 'owner' ? null : creator.botName)}
+          />
+          {botItemWaitsOnOwner(item) ? <IssueLabel text={issueWaitsLabel(t, owner)} /> : null}
         </div>
         {snoozed && item.snoozedUntil !== null ? (
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
