@@ -1,10 +1,16 @@
 import { z } from 'zod'
-import type { ChatNamesStatus } from '../../../../shared/chat-names/chat-names-contract'
+import type {
+  ChatNamesSignInAnswer,
+  ChatNamesStatus
+} from '../../../../shared/chat-names/chat-names-contract'
 import { callRuntimeResult } from '../runtime/client/web-runtime-calls'
 
 export const readChatNames = (): Promise<ChatNamesStatus> => callRuntimeResult('chatNames.status')
 export const connectChatNames = (code: string): Promise<ChatNamesStatus> =>
   callRuntimeResult('chatNames.connect', { code }, 30_000)
+/** Signs this computer's Orca in to the CRM; it takes several CRM requests. */
+export const signInToCrm = (username: string, password: string): Promise<ChatNamesSignInAnswer> =>
+  callRuntimeResult('chatNames.signIn', { username, password }, 100_000)
 export const disconnectChatNames = (): Promise<ChatNamesStatus> =>
   callRuntimeResult('chatNames.disconnect', undefined, 30_000)
 
@@ -35,5 +41,7 @@ export const setChatNamesComputerAddress = (
 ): Promise<ChatNamesStatus> =>
   callRuntimeResult('chatNames.setComputerAddress', { deviceId, address }, 15_000)
 
-export const locateChatNamesChat = (chatId: string): Promise<{ workspaceId: string | null }> =>
+export const locateChatNamesChat = (
+  chatId: string
+): Promise<{ workspaceId: string | null; sessionId?: string | null }> =>
   callRuntimeResult('chatNames.locate', { chatId }, 15_000)

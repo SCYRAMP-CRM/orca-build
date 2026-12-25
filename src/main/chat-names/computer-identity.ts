@@ -39,7 +39,11 @@ export async function readOrCreateComputerId(userDataPath: string): Promise<stri
   await mkdir(userDataPath, { recursive: true })
   const deviceId = randomUUID()
   const staging = `${path}.${deviceId}.tmp`
-  await writeFile(staging, `${JSON.stringify({ deviceId })}\n`, { mode: 0o600, flag: 'wx' })
+  await writeFile(staging, `${JSON.stringify({ deviceId })}\n`, {
+    mode: 0o600,
+    flag: 'wx',
+    flush: true
+  })
   try {
     await link(staging, path)
     return deviceId

@@ -930,6 +930,7 @@
     "chatNames.disconnect",
     "chatNames.locate",
     "chatNames.setComputerAddress",
+    "chatNames.signIn",
     "chatNames.status",
     "computer.capabilities",
     "computer.click",

@@ -40,4 +40,23 @@ export type ChatNamesStatus = {
   chats: ListedChatName[]
   /** Where each other computer's Orca opens, by computer id. Kept on this computer only. */
   addresses: Record<string, string>
+  /** Present when this Orca can sign in to the CRM itself (an older server leaves it out). `name` is
+   *  the account a sign-in connected this computer to; null when none did. Never a password, session
+   *  or key. */
+  signIn?: { name: string | null }
+}
+
+export type ChatNamesSignInFailure =
+  | 'wrong'
+  | 'not-allowed'
+  | 'too-many'
+  | 'offline'
+  | 'not-set-up'
+  | 'too-many-computers'
+  /** This Orca has not finished reading its own chats yet. */
+  | 'not-ready'
+
+export type ChatNamesSignInAnswer = {
+  failure: ChatNamesSignInFailure | null
+  status: ChatNamesStatus
 }

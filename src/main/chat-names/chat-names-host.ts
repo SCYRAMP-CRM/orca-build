@@ -40,11 +40,12 @@ async function readChatNames(runtime: OrcaRuntimeService): Promise<ChatNameEntry
 }
 
 /** The workspace that holds a chat the lists name, so a link from another computer can open it. Reads
- *  this computer's own records only; nothing is sent anywhere. */
+ *  this computer's own records only; nothing is sent anywhere. A chat with its own tab also answers
+ *  its session, so that tab can be brought to the front. */
 export async function locateChat(
   runtime: OrcaRuntimeService,
   chatId: string
-): Promise<{ workspaceId: string } | null> {
+): Promise<{ workspaceId: string; sessionId?: string } | null> {
   await runtime.ensureStructuredAgentSessionHost()
   const host = getStructuredAgentSessionHost()
   if (!host) {
@@ -57,7 +58,7 @@ export async function locateChat(
       (entry) => host.isSessionTabVisible(entry.sessionId) && rootOf(entry.sessionId) === chatId
     )
   if (record) {
-    return { workspaceId: record.location.workspaceId }
+    return { workspaceId: record.location.workspaceId, sessionId: record.sessionId }
   }
   const ps = await runtime.getWorktreePs(WORKTREE_LIMIT, true, false, undefined, {
     includeSidebarHidden: true

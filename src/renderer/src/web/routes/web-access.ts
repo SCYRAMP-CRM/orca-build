@@ -21,7 +21,7 @@ import { callAgents } from './web-agents-client'
  * - `unsupported`: this host answered the question before and now does not know it (an older server put back):
  *   no longer trusted as having no restricted devices, so nothing privileged is shown;
  * - `unknown`, `checking`, `error`: no usable answer (not asked yet, in flight, failed, missing or malformed).
- * Only `full` shows the privileged shell (Build update, Notes, CRM, Home, All chats, the Orca screen).
+ * Only `full` shows the privileged shell (Build update, Notes, CRM, Home, the Orca screen).
  */
 export type WebAccessState =
   | 'unknown'

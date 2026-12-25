@@ -140,34 +140,14 @@ describe('AddThisDevicePrompt', () => {
     expect(await screen.findByText('This device is added')).toBeTruthy()
   })
 
-  it('without a CRM sign-in asks for a code and never asks the CRM list', async () => {
+  it('without a CRM sign-in offers nothing and never asks the CRM list', async () => {
     const d = deps({ signedIn: () => false })
     d.readStatus.mockResolvedValue(status({ connected: false, thisDeviceId: null }))
-    d.connect.mockResolvedValue(status({ thisComputerName: 'Laptop' }))
     render(<AddThisDevicePrompt deps={d} />)
-    const code = await screen.findByLabelText('One-time code')
-    expect((screen.getByRole('button', { name: 'Add' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(code, { target: { value: ' abc ' } })
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    })
-    expect(d.connect).toHaveBeenCalledWith('abc')
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(d.client.list).not.toHaveBeenCalled()
-    expect(d.client.register).not.toHaveBeenCalled()
-    expect(await screen.findByText('This device is added')).toBeTruthy()
-  })
-
-  it('a refused code keeps the form open with a message', async () => {
-    const d = deps({ signedIn: () => false })
-    d.readStatus.mockResolvedValue(status({ connected: false, thisDeviceId: null }))
-    d.connect.mockResolvedValue(status({ connected: false, problem: 'disconnected' }))
-    render(<AddThisDevicePrompt deps={d} />)
-    fireEvent.change(await screen.findByLabelText('One-time code'), { target: { value: 'bad' } })
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    })
-    expect((await screen.findByRole('alert')).textContent).toContain('Check the code')
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(d.connect).not.toHaveBeenCalled()
   })
 
   it('shows nothing when Orca on the computer cannot be reached', async () => {

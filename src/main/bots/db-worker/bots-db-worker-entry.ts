@@ -1,7 +1,7 @@
 // The bots DB worker: every bot SQLite store's SQL runs here, off the runtime's thread. One request
 // at a time (the client serializes them), each answered by one store call.
 import { join } from 'node:path'
-import { writeSecureFile } from '../../../shared/secure-storage/secure-file'
+import { writeChatNamesFile } from '../../chat-names/chat-names-file-write'
 import { runBotsDbClosers } from './bots-db-closers'
 import { parentPort, workerData } from 'node:worker_threads'
 import { BotItemError } from '../bot-item-error'
@@ -85,12 +85,7 @@ const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
         return { found: false }
       }
       const file = op === 'state' ? 'orca-chat-names.json' : 'orca-chat-names-addresses.json'
-      const value = writeSecureFile(join(dir, file), JSON.stringify(args[0], null, 2), {
-        ownerOnly: true
-      })
-      if (!value) {
-        throw new Error('Cannot protect the local chat-name file')
-      }
+      writeChatNamesFile(join(dir, file), JSON.stringify(args[0], null, 2), op === 'state')
       return { found: true, value: true }
     },
     shrinkMemory: () => {},

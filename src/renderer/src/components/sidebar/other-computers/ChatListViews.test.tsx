@@ -13,7 +13,7 @@ vi.mock('@/app-shell/platform/web-client-location', () => ({ isWebClientLocation
 const status: ChatNamesStatus = {
   connected: true,
   thisDeviceId: 'pc',
-  thisComputerName: 'DESKTOP-VU3GCA0',
+  thisComputerName: 'HOME-PC',
   lastSentAt: null,
   problem: null,
   computers: [],
@@ -22,7 +22,7 @@ const status: ChatNamesStatus = {
 }
 vi.mock('./chat-names-store', () => ({
   useChatNamesStatus: () => status,
-  useThisComputerName: () => 'DESKTOP-VU3GCA0'
+  useThisComputerName: () => 'HOME-PC'
 }))
 
 import { ChatListViewHead, ChatListViewTail } from './ChatListViews'
@@ -80,7 +80,7 @@ it('starts on Floors with no computers block and remembers a change in this brow
   expect(window.localStorage.getItem('orca.web.chatListView')).toBe('devices')
   expect(document.querySelector('[data-other-computers]')).toBeNull()
   expect(document.querySelector('[data-device-section="this-pc"]')?.textContent).toContain(
-    'DESKTOP-VU3GCA0'
+    'HOME-PC'
   )
 })
 
@@ -148,11 +148,11 @@ it('keeps an offline computer greyed, not a link, in the Devices view', () => {
   expect(row.textContent).toMatch(/Offline, last active/)
 })
 
-it('says to connect when this computer has no code', () => {
+it('says so when this computer is not connected', () => {
   setChatListView('devices')
   model.current = { ...model.current, connected: false }
   render(<ChatListViewTail />)
-  expect(screen.getByText(/Connect this computer to see the chats/)).toBeTruthy()
+  expect(screen.getByText('This computer is not connected to the CRM.')).toBeTruthy()
 })
 
 it('lets a device be folded and its address saved from the device header', () => {

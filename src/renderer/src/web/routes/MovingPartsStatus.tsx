@@ -82,6 +82,13 @@ export function MovingPartsStatus(): React.JSX.Element {
         'web.movingParts.statusShubhamBotState',
         'Planned, nothing built. An assistant of its own, separate from the voice in each chat. It knows every chat and every bot’s issues, has its own voice, speaks up when something needs you, opens things for you, and can use the Orca page you have open. Today’s Lead Bot gets this name. Executed only when live and checked.'
       )
+    },
+    {
+      title: t('web.movingParts.statusCrmSignIn', 'Sign in to CRM on the Orca screen'),
+      state: t(
+        'web.movingParts.statusCrmSignInState',
+        'Planned: built and tested with a stand-in CRM, waiting for a release and your check. Sign in under the Devices list on the Orca screen; that computer then sends its chat and Floor names to your CRM account, never chat text, and lists your other computers’ chats. The All chats page and its one-time code step are removed. A computer linked earlier with a code keeps sending. A sudden shutdown no longer loses the saved connection. Not tried with your CRM, so not Executed.'
+      )
     }
   ]
   return (

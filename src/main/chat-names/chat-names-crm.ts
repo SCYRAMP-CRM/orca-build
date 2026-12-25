@@ -43,6 +43,12 @@ const Everything = lazyZodSchema(() =>
 )
 export type CrmChatNames = z.infer<typeof Everything>
 
+/** A person's list as the CRM answers it, or null when the answer is something else. */
+export function parseCrmChatNames(body: unknown): CrmChatNames | null {
+  const parsed = Everything.safeParse(body)
+  return parsed.success ? parsed.data : null
+}
+
 export class ChatNamesCrmError extends Error {
   constructor(readonly problem: ChatNamesProblem) {
     super(`chat names: ${problem}`)
@@ -96,12 +102,12 @@ export async function sendChatNames(
   snapshot: { deviceId: string; computerName: string; chats: ChatNameEntry[] }
 ): Promise<CrmChatNames> {
   const response = await request(baseUrl, 'PUT', code, snapshot)
-  const parsed = Everything.safeParse(await response.json().catch(() => null))
-  if (!parsed.success) {
+  const list = parseCrmChatNames(await response.json().catch(() => null))
+  if (!list) {
     // A sign-in page or proxy answering in the CRM's place.
     throw new ChatNamesCrmError('offline')
   }
-  return parsed.data
+  return list
 }
 
 export async function disconnectFromCrm(baseUrl: string, code: string): Promise<void> {

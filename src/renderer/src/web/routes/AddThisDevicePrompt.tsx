@@ -57,7 +57,7 @@ function defaultDeps(): AddDeviceDeps {
 }
 
 type Phase = 'form' | 'working' | 'done'
-type Failure = 'code' | 'failed' | 'signed-out' | null
+type Failure = 'failed' | 'signed-out' | null
 
 /**
  * Offers to put the computer that runs this Orca on the person's CRM device list. It looks once when the page
@@ -74,7 +74,6 @@ export function AddThisDevicePrompt({
   const [plan, setPlan] = useState<AddDevicePlan>({ kind: 'none' })
   const [phase, setPhase] = useState<Phase>('form')
   const [name, setName] = useState('')
-  const [code, setCode] = useState('')
   const [failure, setFailure] = useState<Failure>(null)
   const [addedAs, setAddedAs] = useState('')
 
@@ -115,7 +114,7 @@ export function AddThisDevicePrompt({
 
   const add = async (): Promise<void> => {
     const chosen = cleanDeviceName(name)
-    if (plan.kind !== 'code' && !chosen) {
+    if (!chosen) {
       setFailure('failed')
       return
     }
@@ -125,7 +124,7 @@ export function AddThisDevicePrompt({
       if (plan.kind === 'register') {
         await resolved.client.register({ deviceId: plan.deviceId, name: chosen })
         setAddedAs(chosen)
-      } else if (plan.kind === 'connect') {
+      } else {
         // Linking sends this computer's chat names, which already lists it under the hostname; the name the
         // person typed then replaces that.
         const status = await resolved.connect(await resolved.makeCode())
@@ -136,23 +135,11 @@ export function AddThisDevicePrompt({
         setPlan({ kind: 'register', deviceId: status.thisDeviceId, name: plan.name })
         await resolved.client.register({ deviceId: status.thisDeviceId, name: chosen })
         setAddedAs(chosen)
-      } else {
-        const status = await resolved.connect(code.trim())
-        if (!status.connected) {
-          setFailure('code')
-          setPhase('form')
-          return
-        }
-        setAddedAs(status.thisComputerName)
       }
       setPhase('done')
     } catch (error) {
       setFailure(
-        error instanceof DevicesError && error.kind === 'signed-out'
-          ? 'signed-out'
-          : plan.kind === 'code'
-            ? 'code'
-            : 'failed'
+        error instanceof DevicesError && error.kind === 'signed-out' ? 'signed-out' : 'failed'
       )
       setPhase('form')
     }
@@ -199,61 +186,33 @@ export function AddThisDevicePrompt({
           }}
         >
           <p className="text-muted-foreground">
-            {plan.kind === 'code'
-              ? t(
-                  'web.devices.bodyCode',
-                  'List this computer under your CRM account. Make a one-time code on a computer where you are signed in to the CRM (Orca, All chats, Make a code for another computer) and paste it here.'
-                )
-              : t(
-                  'web.devices.body',
-                  'List the computer that runs this Orca under your CRM account, so its chats show with its name.'
-                )}
+            {t(
+              'web.devices.body',
+              'List the computer that runs this Orca under your CRM account, so its chats show with its name.'
+            )}
           </p>
-          {plan.kind === 'code' ? (
-            <>
-              <p className="text-xs text-muted-foreground">
-                {t('web.devices.listedAs', 'It will be listed as {{name}}.', { name: plan.name })}
-              </p>
-              <Input
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                aria-label={t('web.devices.codeLabel', 'One-time code')}
-                placeholder={t('web.devices.codeLabel', 'One-time code')}
-                autoComplete="off"
-                spellCheck={false}
-                disabled={working}
-              />
-            </>
-          ) : (
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              {t('web.devices.nameLabel', 'Device name')}
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={200}
-                autoComplete="off"
-                disabled={working}
-              />
-            </label>
-          )}
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t('web.devices.nameLabel', 'Device name')}
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={200}
+              autoComplete="off"
+              disabled={working}
+            />
+          </label>
           {failure ? (
             <p role="alert" className="text-xs text-destructive">
-              {failure === 'code'
-                ? t('web.devices.codeFailed', 'Could not add this device. Check the code.')
-                : failure === 'signed-out'
-                  ? t('web.devices.signedOut', 'Your CRM sign-in has ended. Sign in again.')
-                  : t('web.devices.failed', 'Could not add this device. Try again.')}
+              {failure === 'signed-out'
+                ? t('web.devices.signedOut', 'Your CRM sign-in has ended. Sign in again.')
+                : t('web.devices.failed', 'Could not add this device. Try again.')}
             </p>
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" disabled={working} onClick={notNow}>
               {t('web.devices.notNow', 'Not now')}
             </Button>
-            <Button
-              type="submit"
-              size="sm"
-              disabled={working || (plan.kind === 'code' ? !code.trim() : !cleanDeviceName(name))}
-            >
+            <Button type="submit" size="sm" disabled={working || !cleanDeviceName(name)}>
               {t('web.devices.add', 'Add')}
             </Button>
           </div>

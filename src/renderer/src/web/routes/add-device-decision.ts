@@ -8,8 +8,6 @@ export type AddDevicePlan =
   | { kind: 'register'; deviceId: string; name: string }
   /** Signed in, this computer is not linked to the CRM yet: link it (one-time code made here), then list it. */
   | { kind: 'connect'; name: string }
-  /** No CRM sign-in in this browser (a computer's own Orca): paste a code made where the person is signed in. */
-  | { kind: 'code'; name: string }
 
 /**
  * `devices` is null when the CRM list could not be read (signed out, route not there yet): then a signed-in
@@ -22,10 +20,8 @@ export function planAddDevice(input: {
 }): AddDevicePlan {
   const { signedIn, status, devices } = input
   const name = status.thisComputerName
-  if (!signedIn) {
-    return status.connected ? { kind: 'none' } : { kind: 'code', name }
-  }
-  if (!devices) {
+  // Without a CRM sign-in in this browser the list cannot be written; Devices has the sign-in.
+  if (!signedIn || !devices) {
     return { kind: 'none' }
   }
   const deviceId = status.thisDeviceId

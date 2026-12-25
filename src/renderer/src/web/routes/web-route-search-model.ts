@@ -5,7 +5,6 @@ import {
   ListChecksIcon,
   BotIcon,
   MessageCircleIcon,
-  MessagesSquareIcon,
   StickyNoteIcon,
   TerminalSquareIcon,
   type LucideIcon
@@ -89,11 +88,6 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
         'Feature logs and Moving Parts for Shubham and Company'
       ),
       icon: ListChecksIcon
-    },
-    chats: {
-      label: t('web.routes.chats', 'All chats'),
-      hint: t('web.routes.chatsHint', 'Chat names from all your computers'),
-      icon: MessagesSquareIcon
     },
     agents: {
       label: t('web.routes.agents', 'Agents'),

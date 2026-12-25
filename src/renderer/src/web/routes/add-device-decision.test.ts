@@ -54,16 +54,13 @@ describe('planAddDevice', () => {
     })
   })
 
-  it('without a CRM sign-in asks for a code only while the computer is not linked', () => {
+  it('offers nothing without a CRM sign-in', () => {
     expect(
       planAddDevice({
         signedIn: false,
         status: status({ connected: false, thisDeviceId: null }),
         devices: null
       })
-    ).toEqual({ kind: 'code', name: 'Home PC' })
-    expect(planAddDevice({ signedIn: false, status: status(), devices: null })).toEqual({
-      kind: 'none'
-    })
+    ).toEqual({ kind: 'none' })
   })
 })

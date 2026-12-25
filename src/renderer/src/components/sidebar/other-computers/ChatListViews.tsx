@@ -15,7 +15,6 @@ import { matchesDirectoryName } from '../directory/filter-lists'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { webRouteUrl } from '@/web/routes/web-route'
 import {
   groupChatsByDevice,
   type ChatListView,
@@ -23,6 +22,7 @@ import {
 } from '../../../../../shared/chat-names/devices-view'
 import { OtherComputerChatRow } from './OtherComputerChatRow'
 import { AddressEditor } from './ComputerAddressEditor'
+import { CrmConnection } from './CrmConnection'
 import { useChatNamesStatus, useThisComputerName } from './chat-names-store'
 import { setChatListView, useChatListView } from './chat-list-view-store'
 import { useOtherComputerChats } from './use-other-computer-chats'
@@ -319,16 +319,18 @@ export function OtherDevices({
     >
       {!model.connected ? (
         <p className="px-3 py-2 text-[12px] text-worktree-sidebar-foreground/70">
-          {t(
-            'web.otherComputers.notConnected',
-            'Connect this computer to see the chats of your other computers here.'
-          )}
+          {status?.signIn
+            ? t(
+                'web.otherComputers.signInFirst',
+                'Sign in to the CRM to see the chats of your other computers here.'
+              )
+            : t('web.otherComputers.notConnected', 'This computer is not connected to the CRM.')}
         </p>
       ) : sections.length === 0 ? (
         <p className="px-3 py-2 text-[12px] text-worktree-sidebar-foreground/70">
           {t(
             'web.otherComputers.none',
-            'No chats from other computers yet. Connect another computer with a code.'
+            'No chats from other computers yet. Sign in to the CRM on your other computer.'
           )}
         </p>
       ) : (
@@ -336,12 +338,7 @@ export function OtherDevices({
           <DeviceBlock key={section.deviceId} section={section} saveAddress={model.saveAddress} />
         ))
       )}
-      <a
-        href={webRouteUrl(window.location.pathname, 'chats')}
-        className="block min-h-10 px-3 py-2.5 pointer-coarse:min-h-11 text-[12px] underline-offset-2 hover:underline"
-      >
-        {t('web.otherComputers.manage', 'Connect or disconnect a computer')}
-      </a>
+      <CrmConnection />
     </section>
   )
 }

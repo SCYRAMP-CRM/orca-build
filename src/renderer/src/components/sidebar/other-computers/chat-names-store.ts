@@ -10,6 +10,8 @@ type ChatNamesSnapshot = ChatNamesStatus & { observedAt: number }
 let snapshot: ChatNamesSnapshot | null = null
 let stopRefresh: (() => void) | null = null
 let inflight: Promise<void> | null = null
+/** Counts this page's own changes, so a slow poll cannot bring back what a sign-out removed. */
+let turn = 0
 const listeners = new Set<() => void>()
 
 function publish(next: ChatNamesStatus): void {
@@ -22,8 +24,13 @@ function publish(next: ChatNamesStatus): void {
 /** One look at this server's chat names (its copy of the CRM list). A server that cannot answer, such
  *  as an older build, leaves what is shown as it was. */
 export function refreshChatNames(): Promise<void> {
+  const asked = turn
   inflight ??= readChatNames()
-    .then(publish)
+    .then((next) => {
+      if (asked === turn) {
+        publish(next)
+      }
+    })
     .catch(() => {})
     .finally(() => {
       inflight = null
@@ -33,6 +40,7 @@ export function refreshChatNames(): Promise<void> {
 
 /** After a change this page made, so what is shown follows at once. */
 export function applyChatNamesStatus(next: ChatNamesStatus): void {
+  turn += 1
   publish(next)
 }
 
