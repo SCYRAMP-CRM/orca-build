@@ -6,19 +6,15 @@ import { DriveSettingsPane } from '@/components/settings/DriveSettingsPane'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import {
-  selectRailPageHidesWorkspaceList,
-  selectWorkspaceListOpen
-} from '@/components/app-rail/app-rail-layout'
-import { CrmAccountCompact } from '@/components/sidebar/chrome/CrmAccountRow'
+import { CrmAccountBar } from '@/components/sidebar/chrome/CrmAccountRow'
 import { useNotesShortcut } from './web-notes-shortcut'
 import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-web-view'
 import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
 import { useWebOpenChatMemory } from './web-open-chat-memory'
 import { SamCrmApp } from './SamCrmApp'
-import { samCrmEnabled } from './sam-crm-route'
+import { samCrmEnabled, samCrmUndecided } from './sam-crm-route'
+import { useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { whatsappEnabled } from './whatsapp-route'
 import { WebCrm, isCrmToolsSection } from './WebCrm'
 import { WebHome } from './WebHome'
@@ -43,6 +39,8 @@ const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default
 
 export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.Element {
   const t = useTranslate()
+  // Re-draws when the host says whether it serves the CRM screens (Orca Build's localhost sign-in).
+  useLocalEntryProfile()
   const { route: requestedRoute, navigate: navigateTo } = useWebRoute()
   // What the server said this device may do. A paired device gets the privileged shell (Build update, Notes, CRM,
   // Home, the Orca screen, every link and shortcut to them) only once `agents.access.get` has explicitly
@@ -75,8 +73,6 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   }, [restricted, requestedRoute])
   const embedded = useAndroidWebView()
   const phoneLayout = usePhoneLayout()
-  const workspaceListOpen = useAppStore(selectWorkspaceListOpen)
-  const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   // Alt+N opens the CRM notes (a native screen); the CRM tools page opens only from its own button.
   const { open: notesOpen, setOpen: setNotesOpen } = useNotesShortcut()
   const [crmToolsOpen, setCrmToolsOpen] = useState(false)
@@ -161,6 +157,10 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
 
   const crmPage = showSamCrm ? (
     <SamCrmApp toggleTools={toggleCrmTools} />
+  ) : route === 'crm' && samCrmUndecided() ? (
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      {t('web.crm.guard.checking', 'Checking CRM sign-in…')}
+    </div>
   ) : (
     <WebCrm directRoute onBack={() => navigate('orca')} />
   )
@@ -243,9 +243,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             data-web-view-bar={embedded ? '' : undefined}
             className="flex h-16 items-center gap-3 px-3 sm:h-14"
           >
-            {privileged && (route !== 'orca' || !workspaceListOpen || hiddenByRailPage) ? (
-              <CrmAccountCompact />
-            ) : null}
+            {privileged ? <CrmAccountBar /> : null}
             <WebRouteSearch
               route={route}
               onNavigate={navigate}
@@ -273,7 +271,10 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
                 {t('web.routes.crmTools', 'CRM tools')}
               </Button>
             ) : null}
-            {paired && privileged ? <WebBuildButton /> : null}
+            {/* Not paired yet (sign-in card, "cannot reach the CRM", the pairing screen): the button is drawn only when
+                the server answers the update request, which it does for the owner alone, so a broken sign-in can still
+                be repaired by an update. A paired device gets it as before, and only once the server has said it may. */}
+            {privileged ? <WebBuildButton quiet={!paired} /> : null}
           </div>
         </nav>
         {showCrmOverlay ? (

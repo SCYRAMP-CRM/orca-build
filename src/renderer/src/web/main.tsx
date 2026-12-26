@@ -17,6 +17,7 @@ import {
   saveStoredWebRuntimeEnvironment
 } from './pairing/web-runtime-environment'
 import { installWebPreloadApi } from './web-preload-api'
+import { installEntryBindFetch } from './direct-entry/local-entry-bind'
 import { initWebDeviceKeySupport } from './runtime/security/web-device-key-support'
 import { WebPairingSecurityNotice } from './pairing/WebPairingSecurityNotice'
 import { AddThisDevicePrompt } from './routes/AddThisDevicePrompt'
@@ -39,6 +40,7 @@ import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChat
 ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
 canonicalizeWebClientLocation(window.location, window.history)
 
+installEntryBindFetch()
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
 const disposeBodyOverlayAttributes = installBodyOverlayAttributes()

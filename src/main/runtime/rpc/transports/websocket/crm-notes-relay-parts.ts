@@ -31,6 +31,8 @@ export type CrmNotesRelayOptions = {
   /** The CRM address; default is the one the chat names use. */
   crmOrigin?: string
   crmFetch?: typeof fetch
+  /** The CRM credential of the person already signed in to this server (local-entry.ts), so Notes asks for no second sign-in. */
+  sessionToken?: (request: IncomingMessage) => string | null
   now?: () => number
 }
 

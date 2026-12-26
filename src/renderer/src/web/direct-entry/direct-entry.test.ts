@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  entryHostGaveUp,
   interpretDirectEntryResponse,
   parseDirectEntryOffer,
   parseRetryAfterSeconds,
@@ -89,18 +90,24 @@ describe('direct entry response', () => {
     expect(answer(200, null, { pairing: encode({ scope: 'mobile' }) }).kind).toBe('unavailable')
     const raw = (text: string | null) =>
       interpretDirectEntryResponse(page, { status: 200, contentType: json, retryAfter: null }, text)
-    expect(raw('not json')).toEqual({ kind: 'unavailable' })
-    expect(raw(null)).toEqual({ kind: 'unavailable' })
+    expect(raw('not json')).toEqual({ kind: 'unavailable', entry: false })
+    expect(raw(null)).toEqual({ kind: 'unavailable', entry: false })
   })
 
   it('maps statuses: 429 and 503 are busy, all others unavailable', () => {
-    expect(answer(429, '7')).toEqual({ kind: 'busy', retryAfterSeconds: 7 })
-    expect(answer(503, '7')).toEqual({ kind: 'busy', retryAfterSeconds: 7 })
-    expect(answer(503)).toEqual({ kind: 'busy', retryAfterSeconds: 3 })
+    expect(answer(429, '7')).toEqual({ kind: 'busy', retryAfterSeconds: 7, entry: false })
+    expect(answer(503, '7')).toEqual({ kind: 'busy', retryAfterSeconds: 7, entry: false })
+    expect(answer(503)).toEqual({ kind: 'busy', retryAfterSeconds: 3, entry: false })
     // Why a valid offer inside: only the status, not the offer checks, may refuse these.
     for (const status of [400, 401, 403, 404, 405, 500, 302]) {
       expect(answer(status, '7', { pairing: encode() }).kind).toBe('unavailable')
     }
+  })
+
+  it("asks for the CRM sign-in only on the host's own 401 sign_in_required answer", () => {
+    expect(answer(401, undefined, { code: 'sign_in_required' })).toEqual({ kind: 'sign-in' })
+    expect(answer(401, undefined, { code: 'something_else' }).kind).toBe('unavailable')
+    expect(answer(403, undefined, { code: 'sign_in_required' }).kind).toBe('unavailable')
   })
 
   it('treats a 200 that is not JSON as an absent endpoint', () => {
@@ -112,7 +119,7 @@ describe('direct entry response', () => {
           { status: 200, contentType, retryAfter: null },
           validBody
         )
-      ).toEqual({ kind: 'unavailable' })
+      ).toEqual({ kind: 'unavailable', entry: false })
     }
   })
 
@@ -160,14 +167,54 @@ describe('direct entry request', () => {
 
   it('bounds the body by declared and by streamed size, and survives network errors', async () => {
     expect(await requestDirectEntryOffer(page, respond(body('A'.repeat(20_000))))).toEqual({
-      kind: 'unavailable'
+      kind: 'unavailable',
+      entry: false
     })
     expect(
       await requestDirectEntryOffer(page, respond(body(''), { 'content-length': '20000' }))
-    ).toEqual({ kind: 'unavailable' })
+    ).toEqual({ kind: 'unavailable', entry: false })
     const offline: typeof fetch = async () => {
       throw new TypeError('network')
     }
-    expect(await requestDirectEntryOffer(page, offline)).toEqual({ kind: 'unavailable' })
+    expect(await requestDirectEntryOffer(page, offline)).toEqual({
+      kind: 'unavailable',
+      entry: false
+    })
+  })
+})
+
+describe('the pairing card is never the fallback of a CRM entry host', () => {
+  const json = 'application/json; charset=utf-8'
+  const ask = (status: number, body: unknown, type: string | null = json) =>
+    interpretDirectEntryResponse(
+      page,
+      { status, contentType: type, retryAfter: null },
+      typeof body === 'string' ? body : JSON.stringify(body)
+    )
+
+  it('knows an entry host by its own answer codes, whatever the status', () => {
+    expect(ask(503, { code: 'crm_unavailable' })).toMatchObject({ kind: 'busy', entry: true })
+    expect(ask(429, { code: 'busy' })).toMatchObject({ kind: 'busy', entry: true })
+    expect(ask(500, { code: 'failed' })).toMatchObject({ kind: 'unavailable', entry: true })
+    expect(ask(403, { code: 'foreign_origin' })).toMatchObject({ kind: 'unavailable', entry: true })
+    expect(ask(502, '<html>bad gateway</html>', 'text/html')).toMatchObject({ entry: false })
+    expect(ask(200, 'not json')).toMatchObject({ kind: 'unavailable', entry: false })
+  })
+
+  it('gives up to the CRM card when the host is an entry host or this browser signed in before', () => {
+    for (const attempt of [
+      { kind: 'busy', entry: true },
+      { kind: 'unavailable', entry: true }
+    ]) {
+      expect(entryHostGaveUp(attempt, false)).toBe(true)
+    }
+    for (const attempt of [
+      { kind: 'unavailable', entry: false },
+      { kind: 'busy', entry: false }
+    ]) {
+      // a network error, a proxy page, a timeout or a non-JSON answer from a browser that signed in before
+      expect(entryHostGaveUp(attempt, true)).toBe(true)
+      expect(entryHostGaveUp(attempt, false)).toBe(false)
+    }
   })
 })

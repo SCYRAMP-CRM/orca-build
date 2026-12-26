@@ -1,17 +1,37 @@
 import type { RequestListener } from 'node:http'
 import { createCrmNotesRelay, crmNotesRelayConfigured } from './crm-notes-relay'
+import { createCrmScreen } from './crm-screen/crm-screen'
+import { getLocalEntry } from './local-entry/local-entry-instance'
 import { createWebClientServiceHandler, type WebClientService } from './static-web-client-handler'
 
 /**
- * What the server's HTTP port answers: the bundled web client, plus the Notes relay's own allow-listed routes.
- * The relay answers only while its switch file exists in the profile folder (see crm-notes-relay.ts).
+ * What the server's HTTP port answers: the bundled web client, the Notes relay's own allow-listed routes, and the CRM's own
+ * screens. The relay and the screens answer only while their switch file exists in the profile folder (see
+ * crm-notes-relay.ts and crm-screen/crm-screen.ts).
  */
 export function createWebClientListener(service: WebClientService | undefined): RequestListener {
   const webClient = createWebClientServiceHandler(service)
   const notesRelay = createCrmNotesRelay({
-    enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA)
+    enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA),
+    sessionToken: (request) => getLocalEntry()?.crmToken(request) ?? null
+  })
+  const crmScreen = createCrmScreen({
+    profile: process.env.ORCA_USER_DATA,
+    entry: getLocalEntry
   })
   return (request, response) => {
+    const entry = getLocalEntry()
+    if (entry?.guard(request, response)) {
+      return
+    }
+    if (entry?.handles(request)) {
+      void entry.handle(request, response)
+      return
+    }
+    if (crmScreen.handles(request)) {
+      void crmScreen.handle(request, response)
+      return
+    }
     if (notesRelay.handles(request.url)) {
       void notesRelay.handle(request, response)
       return

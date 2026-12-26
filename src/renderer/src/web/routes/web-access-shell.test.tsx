@@ -232,16 +232,38 @@ describe('a paired device gets the privileged shell only on an explicit orcaScre
     expect(await screen.findByTestId('orca-screen')).toBeTruthy()
   })
 
-  it('a device that is not paired yet is left alone (the pairing screen lives in the Orca slot)', async () => {
+  it('a device that is not paired yet is left alone: the pairing screen shows, and the updater is only asked quietly', async () => {
     env.id = null
     open(null)
     mountShell()
     expect(screen.getByTestId('orca-screen')).toBeTruthy()
     await settle()
     expect(server.accessCalls).toBe(0)
-    // The updater needs a paired server: it is not mounted, and nothing is requested, before pairing.
+    // Before pairing the button is drawn only once the server has answered the update request (the owner alone gets an answer).
+    await waitFor(() => expect(updateRequests.length).toBeGreaterThan(0))
     expect(buildButton()).toBeNull()
-    expect(updateRequests).toEqual([])
+  })
+
+  it('a device that is not paired yet gets the Build button once the server answers the update request', async () => {
+    env.id = null
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: unknown) => {
+        const url = String(input)
+        if (url.includes('orca-update')) {
+          updateRequests.push(url)
+          return new Response(
+            JSON.stringify({ current: 'a'.repeat(40), latest: null, phase: 'idle' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        }
+        return new Promise(() => {})
+      })
+    )
+    open(null)
+    mountShell()
+    expect(await screen.findByRole('button', { name: /^Build/ })).toBeTruthy()
+    expect(server.accessCalls).toBe(0)
   })
 
   it('stale or scripted navigation to a privileged page is refused for a restricted device', async () => {

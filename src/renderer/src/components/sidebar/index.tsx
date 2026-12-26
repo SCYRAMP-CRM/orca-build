@@ -16,7 +16,6 @@ import WorktreeList from './worktree-list/listing/WorktreeList'
 import WslMovedFloorsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenFloorsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
-import { CrmAccountRow } from './chrome/CrmAccountRow'
 import {
   ChatListViewHead,
   ChatListViewTail,
@@ -356,7 +355,6 @@ function Sidebar({
                   workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
                   onWorkspaceBoardToggle={toggleWorkspaceBoard}
                 />
-                <CrmAccountRow />
               </div>
             </>
           )}

@@ -1,0 +1,387 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import http, { type IncomingMessage, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createCrmScreen, type CrmScreen } from './crm-screen'
+
+const PACKAGE_ID = 'abcdef0123456789abcdef01'
+const TOKEN = 'crm-token-value-0123456789'
+const BIND = 'page-secret'
+
+// A stand-in for the packaged CRM pages: answers a page, and one path that stops the helper.
+const FAKE_SERVER = `
+const http = require('node:http')
+require('node:fs').writeFileSync(process.env.PID_FILE || require('node:os').tmpdir() + '/crm-screen-fake.pid', String(process.pid))
+http.createServer((req, res) => {
+  if (req.url.startsWith('/sam-crm/crash')) process.exit(3)
+  res.writeHead(200, { 'content-type': 'text/html' })
+  res.end('<!doctype html><html><head><title>t</title></head><body>screen ' + req.url + '</body></html>')
+}).listen(0, '127.0.0.1', () => console.log('Ready in 1ms'))
+`
+
+type Seen = { path: string; cookie: string | undefined; method: string; csrf: string | undefined }
+let crm: Server
+const seen: Seen[] = []
+let crmOrigin = ''
+
+function startCrm(): Promise<void> {
+  crm = http.createServer((req, res) => {
+    seen.push({
+      path: req.url ?? '',
+      cookie: req.headers.cookie,
+      method: req.method ?? '',
+      csrf: req.headers['x-csrf-token'] as string | undefined
+    })
+    if (req.url === '/v1/auth/csrf-token') {
+      const token = 'a'.repeat(64)
+      res.writeHead(200, {
+        'content-type': 'application/json',
+        'set-cookie': `crm_csrf=${token}; Path=/`
+      })
+      res.end(JSON.stringify({ csrfToken: token }))
+      return
+    }
+    if (req.url?.startsWith('/v1/org/projects')) {
+      res.writeHead(req.method === 'POST' ? 201 : 200, {
+        'content-type': 'application/json',
+        'set-cookie': 'crm_token=leak; Path=/'
+      })
+      res.end(JSON.stringify({ projects: [{ id: 'p1', name: 'Made-up project' }] }))
+      return
+    }
+    res.writeHead(403, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ error: 'Forbidden by the CRM' }))
+  })
+  return new Promise((resolve) => crm.listen(0, '127.0.0.1', resolve))
+}
+
+describe('CRM screens in Build', () => {
+  let root: string
+  let profile: string
+  let runtimeDir: string
+  let server: Server
+  let base = ''
+  let screen: CrmScreen
+  let alive = true
+  let signedInCookie = 'orca_le_x=yes'
+  const endCrmSession = vi.fn(() => {
+    alive = false
+  })
+
+  const entry = {
+    enabled: () => true,
+    crmSession: (request: IncomingMessage) =>
+      request.headers.cookie?.includes(signedInCookie)
+        ? {
+            hash: 'h1',
+            token: TOKEN,
+            crmUrl: crmOrigin,
+            userId: 'u1',
+            organizationId: 'org1',
+            displayName: 'Test Owner',
+            bound: request.headers['x-orca-entry-bind'] === BIND
+          }
+        : null,
+    crmSessionAlive: () => alive,
+    endCrmSession
+  }
+
+  function listen(): Promise<void> {
+    screen = createCrmScreen({ profile, entry: () => entry, idleStopMs: 600, idleCheckMs: 200 })
+    server = http.createServer((request, response) => {
+      if (screen.handles(request)) {
+        void screen.handle(request, response)
+      } else {
+        response.writeHead(404).end('not the screen')
+      }
+    })
+    return new Promise((resolve) =>
+      server.listen(0, '127.0.0.1', () => {
+        base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+        resolve()
+      })
+    )
+  }
+
+  const signedIn = { cookie: 'orca_le_x=yes' }
+  const bound = { cookie: 'orca_le_x=yes', 'x-orca-entry-bind': BIND }
+
+  function install(): void {
+    const dir = join(runtimeDir, PACKAGE_ID)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'server.js'), FAKE_SERVER)
+  }
+
+  function writeSwitch(value: unknown): void {
+    writeFileSync(join(profile, 'crm-screens.json'), JSON.stringify(value))
+  }
+
+  beforeAll(async () => {
+    await startCrm()
+    crmOrigin = `http://127.0.0.1:${(crm.address() as AddressInfo).port}`
+  })
+  afterAll(() => new Promise((resolve) => crm.close(resolve)))
+
+  beforeEach(async () => {
+    root = mkdtempSync(join(tmpdir(), 'crm-screen-test-'))
+    profile = join(root, 'profile')
+    runtimeDir = join(root, 'packages')
+    mkdirSync(profile, { recursive: true })
+    mkdirSync(runtimeDir, { recursive: true })
+    alive = true
+    signedInCookie = 'orca_le_x=yes'
+    endCrmSession.mockClear()
+    seen.length = 0
+    await listen()
+  })
+
+  afterEach(async () => {
+    await screen.close()
+    await new Promise((resolve) => server.close(resolve))
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('does not answer at all without the switch file', async () => {
+    const response = await fetch(`${base}/sam-crm/dashboard`, { headers: signedIn })
+    expect(response.status).toBe(404)
+    expect(await response.text()).toBe('not the screen')
+  })
+
+  it('turns a missing package into a plain page, with Orca unaffected', async () => {
+    writeSwitch({ runtimeDir, packageId: PACKAGE_ID })
+    const page = await fetch(`${base}/sam-crm/dashboard`, {
+      headers: { ...signedIn, 'sec-fetch-dest': 'iframe' }
+    })
+    expect(page.status).toBe(503)
+    expect(page.headers.get('x-frame-options')).toBe('SAMEORIGIN')
+    expect(await page.text()).toContain('not installed on this computer')
+    const api = await fetch(`${base}/sam-crm/api/v1/org/projects`, { headers: bound })
+    expect(api.status).toBe(503)
+    expect(((await api.json()) as { error: string }).error).toContain('not installed')
+    const status = await fetch(`${base}/sam-crm/__status`, { headers: signedIn })
+    expect(await status.json()).toMatchObject({ ready: false })
+  })
+
+  it('says so when the settings are wrong', async () => {
+    writeSwitch({ runtimeDir: 'relative', packageId: 'nope' })
+    const page = await fetch(`${base}/sam-crm/dashboard`, {
+      headers: { ...signedIn, 'sec-fetch-dest': 'iframe' }
+    })
+    expect(page.status).toBe(503)
+    expect(await page.text()).toContain('not set up correctly')
+  })
+
+  describe('with the package installed', () => {
+    beforeEach(() => {
+      install()
+      writeSwitch({ runtimeDir, packageId: PACKAGE_ID })
+    })
+
+    it('gives nothing without a sign-in', async () => {
+      const api = await fetch(`${base}/sam-crm/api/v1/org/projects`, {
+        headers: { 'x-orca-entry-bind': BIND }
+      })
+      expect(api.status).toBe(401)
+      const page = await fetch(`${base}/sam-crm/dashboard`, {
+        headers: { 'sec-fetch-dest': 'iframe' }
+      })
+      expect(page.status).toBe(401)
+      expect(await page.text()).toContain('Sign in')
+      const navigation = await fetch(`${base}/sam-crm/dashboard`, {
+        headers: { 'sec-fetch-dest': 'document' },
+        redirect: 'manual'
+      })
+      expect(navigation.status).toBe(303)
+      expect(navigation.headers.get('location')).toContain('page=crm')
+      expect(seen).toHaveLength(0)
+    })
+
+    it('gives the calls nothing to a copied cookie without the second value', async () => {
+      const api = await fetch(`${base}/sam-crm/api/v1/org/projects`, { headers: signedIn })
+      expect(api.status).toBe(401)
+      expect(api.headers.get('x-orca-bind')).toBe('required')
+      const wrong = await fetch(`${base}/sam-crm/api/v1/org/projects`, {
+        headers: { ...signedIn, 'x-orca-entry-bind': 'not-the-secret' }
+      })
+      expect(wrong.status).toBe(401)
+      expect(seen).toHaveLength(0)
+    })
+
+    it('refuses a page of another local port and another site', async () => {
+      for (const site of ['same-site', 'cross-site']) {
+        const api = await fetch(`${base}/sam-crm/api/v1/org/projects`, {
+          headers: { ...bound, 'sec-fetch-site': site }
+        })
+        expect(api.status).toBe(403)
+      }
+      expect(seen).toHaveLength(0)
+    })
+
+    it('serves the CRM pages from the helper, framed only by Orca, with the scripts first', async () => {
+      const page = await fetch(`${base}/sam-crm/dashboard`, {
+        headers: { ...signedIn, 'sec-fetch-dest': 'iframe', accept: 'text/html' }
+      })
+      expect(page.status).toBe(200)
+      const html = await page.text()
+      expect(html).toContain('screen /sam-crm/dashboard')
+      expect(html.indexOf('/sam-crm/__bind.js')).toBeGreaterThan(-1)
+      expect(html.indexOf('/sam-crm/__bind.js')).toBeLessThan(html.indexOf('<title>'))
+      expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'self'")
+      expect(page.headers.get('set-cookie')).toBeNull()
+    })
+
+    it('serves the two small scripts without a sign-in', async () => {
+      const bind = await fetch(`${base}/sam-crm/__bind.js`)
+      expect(bind.status).toBe(200)
+      expect(await bind.text()).toContain('x-orca-entry-bind')
+      const notice = await fetch(`${base}/sam-crm/__notice.js`)
+      expect(notice.status).toBe(200)
+      expect(await notice.text()).toContain("can't be reached")
+    })
+
+    it('passes the CRM answer through and keeps the CRM credential on the server', async () => {
+      const list = await fetch(`${base}/sam-crm/api/v1/org/projects`, { headers: bound })
+      expect(list.status).toBe(200)
+      expect(await list.json()).toEqual({ projects: [{ id: 'p1', name: 'Made-up project' }] })
+      expect(seen[0].cookie).toBe(`crm_token=${TOKEN}`)
+      // Nothing the CRM set (a cookie) and nothing of ours (the credential) reaches the page.
+      expect(list.headers.get('set-cookie')).toBeNull()
+      for (const [name, value] of list.headers) {
+        expect(`${name}: ${value}`).not.toContain(TOKEN)
+      }
+    })
+
+    it('passes a CRM refusal through unchanged', async () => {
+      const refused = await fetch(`${base}/sam-crm/api/v1/org/invoices`, { headers: bound })
+      expect(refused.status).toBe(403)
+      expect(await refused.json()).toEqual({ error: 'Forbidden by the CRM' })
+    })
+
+    it('keeps the list of allowed CRM calls as Dev has it', async () => {
+      for (const path of [
+        '/v1/org/pairing',
+        '/v1/admin/users',
+        '/v1/auth/login',
+        '/v1/org/orca/computer',
+        '/v1/orca/sign-in'
+      ]) {
+        const response = await fetch(`${base}/sam-crm/api${path}`, { headers: bound })
+        expect(response.status, path).toBe(404)
+      }
+      expect(seen).toHaveLength(0)
+    })
+
+    it('needs the CRM token of the page to change anything', async () => {
+      const refused = await fetch(`${base}/sam-crm/api/v1/org/projects`, {
+        method: 'POST',
+        headers: {
+          ...bound,
+          origin: base,
+          'content-type': 'application/json',
+          'x-csrf-token': 'b'.repeat(64)
+        },
+        body: '{}'
+      })
+      expect(refused.status).toBe(403)
+      const csrf = (await (
+        await fetch(`${base}/sam-crm/api/v1/auth/csrf-token`, { headers: bound })
+      ).json()) as {
+        csrfToken: string
+      }
+      const created = await fetch(`${base}/sam-crm/api/v1/org/projects`, {
+        method: 'POST',
+        headers: {
+          ...bound,
+          origin: base,
+          'content-type': 'application/json',
+          'x-csrf-token': csrf.csrfToken
+        },
+        body: '{}'
+      })
+      expect(created.status).toBe(201)
+      const post = seen.find((row) => row.method === 'POST')
+      expect(post?.cookie).toContain(`crm_token=${TOKEN}`)
+      expect(post?.cookie).toContain(`crm_csrf=${csrf.csrfToken}`)
+    })
+
+    it('says plainly when the CRM cannot be reached, with the page still served', async () => {
+      const offline = createCrmScreen({
+        profile,
+        entry: () => ({
+          ...entry,
+          crmSession: (r) => ({ ...entry.crmSession(r)!, crmUrl: 'http://127.0.0.1:9' })
+        })
+      })
+      const listener = http.createServer(
+        (request, response) => void offline.handle(request, response)
+      )
+      await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve))
+      const at = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`
+      try {
+        const api = await fetch(`${at}/sam-crm/api/v1/org/projects`, { headers: bound })
+        expect(api.status).toBe(502)
+        const page = await fetch(`${at}/sam-crm/dashboard`, {
+          headers: { ...signedIn, 'sec-fetch-dest': 'iframe' }
+        })
+        expect(page.status).toBe(200)
+      } finally {
+        await offline.close()
+        await new Promise((resolve) => listener.close(resolve))
+      }
+    })
+
+    it('starts the helper again after it stops, and never takes Orca down', async () => {
+      const frame = { ...signedIn, 'sec-fetch-dest': 'iframe' }
+      expect((await fetch(`${base}/sam-crm/ok`, { headers: frame })).status).toBe(200)
+      const crashed = await fetch(`${base}/sam-crm/crash`, { headers: frame })
+      expect(crashed.status).toBe(503)
+      expect(await crashed.text()).toContain('could not start')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect((await fetch(`${base}/sam-crm/again`, { headers: frame })).status).toBe(200)
+    }, 30_000)
+
+    it('stops the CRM helper when nobody has used it for a while, and starts it again on the next page', async () => {
+      const frame = { ...signedIn, 'sec-fetch-dest': 'iframe' }
+      expect((await fetch(`${base}/sam-crm/one`, { headers: frame })).status).toBe(200)
+      const pidFile = join(tmpdir(), 'crm-screen-fake.pid')
+      const first = Number(readFileSync(pidFile, 'utf8'))
+      const alive = (pid: number): boolean => {
+        try {
+          process.kill(pid, 0)
+          return true
+        } catch {
+          return false
+        }
+      }
+      expect(alive(first)).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 1800))
+      expect(alive(first)).toBe(false)
+      expect((await fetch(`${base}/sam-crm/two`, { headers: frame })).status).toBe(200)
+      expect(alive(Number(readFileSync(pidFile, 'utf8')))).toBe(true)
+    }, 30_000)
+
+    it('signs out of Orca when the CRM screens sign out', async () => {
+      const out = await fetch(`${base}/sam-crm/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: { ...bound, origin: base, 'content-type': 'application/json' },
+        body: '{}'
+      })
+      expect(out.status).toBe(200)
+      expect(endCrmSession).toHaveBeenCalledWith('h1')
+      expect(out.headers.get('set-cookie')).toContain('Max-Age=0')
+    })
+
+    it('leaves the Notes relay its own addresses', () => {
+      const handles = (url: string, method: string, referer?: string): boolean =>
+        screen.handles({ url, method, headers: referer ? { referer } : {} } as IncomingMessage)
+      expect(handles('/sam-crm/api/org/notes?entity_type=user', 'GET')).toBe(false)
+      expect(handles('/sam-crm/api/org/notes?entity_type=user', 'GET', 'http://x/orca')).toBe(false)
+      expect(handles('/sam-crm/api/v1/org/projects', 'GET', 'http://x/sam-crm/projects')).toBe(true)
+      expect(handles('/sam-crm/api/v1/org/projects', 'GET')).toBe(true)
+      expect(handles('/sam-crm/dashboard', 'GET')).toBe(true)
+      expect(handles('/orca', 'GET')).toBe(false)
+    })
+  })
+})

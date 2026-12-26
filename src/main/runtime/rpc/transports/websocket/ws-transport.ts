@@ -27,6 +27,8 @@ import {
 } from './source-admission/network-source-class'
 import { UnauthenticatedSourceCap } from './source-admission/ws-unauthenticated-source-cap'
 import type { WebSocketSourceGuard } from './source-admission/ws-network-source-guard'
+import { getLocalEntry } from './local-entry/local-entry-instance'
+import { guardIpv6Loopback, type Ipv6Guard } from './local-entry/ipv6-loopback-guard'
 import { reserveBrowserTunnelOrcaListenerPort } from '../../../../browser/network/tunnels/browser-network-tunnel-destination-policy'
 
 export const WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES = REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES
@@ -96,6 +98,7 @@ export class WebSocketTransport implements RpcTransport {
   private preAuthTimers = new WeakMap<WebSocket, ReturnType<typeof setTimeout>>()
   private readonly sourceCap = new UnauthenticatedSourceCap()
   // Captured at upgrade: a closed socket no longer reports its peer.
+  private ipv6Guard: Ipv6Guard | null = null
   private readonly peers = new WeakMap<WebSocket, { socket: Socket; source: DirectSocketSource }>()
 
   constructor({
@@ -247,6 +250,15 @@ export class WebSocketTransport implements RpcTransport {
     })
 
     installLocalOwnerBridge(httpServer)
+    // With the CRM entry on and `holdIpv6` set, hold [::1] too: no other program may answer "localhost" in this server's place.
+    // Off by default: the Build launcher stops a server that listens on anything but 127.0.0.1.
+    if (this.host === '127.0.0.1' && getLocalEntry()?.holdsIpv6()) {
+      const bound = httpServer.address()
+      const bindPort = bound && typeof bound === 'object' ? bound.port : port
+      this.ipv6Guard = await guardIpv6Loopback(bindPort, (socket) =>
+        httpServer.emit('connection', socket)
+      )
+    }
     // Post-upgrade WS cap cannot bound raw TCP descriptors.
     httpServer.maxConnections = WEBSOCKET_TRANSPORT_MAX_TCP_CONNECTIONS
     httpServer.on('connection', (socket: Socket) => {
@@ -263,7 +275,9 @@ export class WebSocketTransport implements RpcTransport {
 
     const wss = new WebSocketServer({
       server: httpServer,
-      maxPayload: WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES
+      maxPayload: WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES,
+      // Why: a page on another site, or a DNS name aimed at this computer, never opens a socket here.
+      verifyClient: ({ req }) => getLocalEntry()?.upgradeAllowed(req) ?? true
     })
 
     wss.on('connection', (ws, request) => {
@@ -296,6 +310,8 @@ export class WebSocketTransport implements RpcTransport {
   }
 
   async stop(): Promise<void> {
+    this.ipv6Guard?.close()
+    this.ipv6Guard = null
     const wss = this.wss
     const httpServer = this.httpServer
     this.wss = null

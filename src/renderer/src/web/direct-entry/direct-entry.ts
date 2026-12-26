@@ -1,6 +1,8 @@
 import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../../shared/remote-runtime/pairing/mobile-pairing-protocol-limits'
 import { parseWebPairingInput, type WebPairingOffer } from '../pairing/web-pairing'
 
+import { entryBindHeader } from './local-entry-bind'
+
 export const DIRECT_ENTRY_PATH = '/orca-connect'
 
 const RESPONSE_MAX_CHARACTERS = 16 * 1024
@@ -12,12 +14,28 @@ const JSON_CONTENT_TYPE = /^application\/json\s*(;|$)/i
 
 export type DirectEntryPage = Pick<Location, 'origin' | 'protocol' | 'host'>
 
+/** `entry`: the answer came from a host that has the CRM entry (its own answer codes), so the pairing card is never the fallback. */
 export type DirectEntryOutcome =
-  | { kind: 'offer'; offer: WebPairingOffer }
+  | { kind: 'offer'; offer: WebPairingOffer; entry: boolean }
   /** 429 or 503: the host is busy and says when to ask again. */
-  | { kind: 'busy'; retryAfterSeconds: number }
-  /** Everything else (no endpoint, denied, bad answer, network error): the normal pairing card. */
-  | { kind: 'unavailable' }
+  | { kind: 'busy'; retryAfterSeconds: number; entry: boolean }
+  /** The host wants the owner's CRM sign-in first (the page shows it and asks again). */
+  | { kind: 'sign-in' }
+  /** Everything else (no endpoint, denied, bad answer, network error): the normal pairing card, unless `entry`. */
+  | { kind: 'unavailable'; entry: boolean }
+
+const ENTRY_CODES = new Set([
+  'sign_in_required',
+  'crm_unavailable',
+  'server_not_ready',
+  'busy',
+  'foreign_origin',
+  'not_owner',
+  'owner_not_confirmed',
+  'bad_request',
+  'failed',
+  'too_many_attempts'
+])
 
 export function parseRetryAfterSeconds(header: string | null): number {
   if (!header || !/^\d{1,5}$/.test(header.trim())) {
@@ -64,13 +82,34 @@ function isSameHostSocket(endpoint: string, page: DirectEntryPage): boolean {
   }
 }
 
+function entryCodeOf(bodyText: string | null): string | null {
+  if (bodyText === null) {
+    return null
+  }
+  try {
+    const parsed: unknown = JSON.parse(bodyText)
+    const code = parsed && typeof parsed === 'object' ? (parsed as { code?: unknown }).code : null
+    return typeof code === 'string' && ENTRY_CODES.has(code) ? code : null
+  } catch {
+    return null
+  }
+}
+
 export function interpretDirectEntryResponse(
   page: DirectEntryPage,
   response: { status: number; contentType: string | null; retryAfter: string | null },
   bodyText: string | null
 ): DirectEntryOutcome {
+  const code = entryCodeOf(bodyText)
   if (response.status === 429 || response.status === 503) {
-    return { kind: 'busy', retryAfterSeconds: parseRetryAfterSeconds(response.retryAfter) }
+    return {
+      kind: 'busy',
+      retryAfterSeconds: parseRetryAfterSeconds(response.retryAfter),
+      entry: code !== null
+    }
+  }
+  if (response.status === 401 && code === 'sign_in_required') {
+    return { kind: 'sign-in' }
   }
   if (
     response.status !== 200 ||
@@ -78,15 +117,18 @@ export function interpretDirectEntryResponse(
     !JSON_CONTENT_TYPE.test(response.contentType) ||
     bodyText === null
   ) {
-    return { kind: 'unavailable' }
+    return { kind: 'unavailable', entry: code !== null }
   }
   try {
     const parsed: unknown = JSON.parse(bodyText)
-    const code = parsed && typeof parsed === 'object' && 'pairing' in parsed ? parsed.pairing : null
-    const offer = parseDirectEntryOffer(code, page)
-    return offer ? { kind: 'offer', offer } : { kind: 'unavailable' }
+    // `access` is the host's own name for it; `pairing` is what older hosts (the Dev connector, the bootstrap) still answer.
+    const record = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
+    const offer = parseDirectEntryOffer(record.access ?? record.pairing ?? null, page)
+    return offer
+      ? { kind: 'offer', offer, entry: record.access !== undefined }
+      : { kind: 'unavailable', entry: record.access !== undefined }
   } catch {
-    return { kind: 'unavailable' }
+    return { kind: 'unavailable', entry: false }
   }
 }
 
@@ -124,13 +166,13 @@ export async function requestDirectEntryOffer(
   try {
     const response = await fetchImpl(`${page.origin}${DIRECT_ENTRY_PATH}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...entryBindHeader() },
       body: '{}',
       credentials: 'same-origin',
       cache: 'no-store',
       signal: controller.signal
     })
-    const bodyText = response.status === 200 ? await readBoundedText(response) : null
+    const bodyText = await readBoundedText(response)
     return interpretDirectEntryResponse(
       page,
       {
@@ -141,8 +183,17 @@ export async function requestDirectEntryOffer(
       bodyText
     )
   } catch {
-    return { kind: 'unavailable' }
+    return { kind: 'unavailable', entry: false }
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** After any answer that is not a connection, a sign-in request or a busy wait: with the CRM entry the page shows
+ *  "cannot reach the CRM, try again", never the pairing card. `expected`: this browser signed in here before. */
+export function entryHostGaveUp(
+  attempt: { kind: string; entry?: boolean },
+  expected: boolean
+): boolean {
+  return expected || attempt.entry === true
 }

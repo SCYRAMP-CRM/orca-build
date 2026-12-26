@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,13 +8,26 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { crmBrowserGateEnabled, useCrmBrowserProfile } from '@/web/routes/crm-profile-store'
 import { disconnectChatNames } from '@/web/routes/web-chat-names-client'
 import type { ChatNamesStatus } from '../../../../../shared/chat-names/chat-names-contract'
 import { applyChatNamesStatus, useChatNamesStatus } from './chat-names-store'
 import { CrmSignInForm } from './CrmSignInForm'
+import {
+  OPEN_CRM_CONNECTION_EVENT,
+  localEntryExpected,
+  useLocalEntryProfile
+} from '@/web/direct-entry/local-entry-profile'
 
 /** The CRM connection of the computer that runs this Orca: who it is connected to, sign-in, sign-out. */
-function CrmConnectionPanel({ status }: { status: ChatNamesStatus }): React.JSX.Element {
+function CrmConnectionPanel({
+  status,
+  signedInHere
+}: {
+  status: ChatNamesStatus
+  /** This browser already signed in to the CRM at the host's own entry: no second form. */
+  signedInHere: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
@@ -123,7 +136,7 @@ function CrmConnectionPanel({ status }: { status: ChatNamesStatus }): React.JSX.
           )}
         </p>
       ) : null}
-      {status.signIn && !name ? <CrmSignInForm /> : null}
+      {status.signIn && !name && !signedInHere ? <CrmSignInForm /> : null}
     </>
   )
 }
@@ -133,27 +146,43 @@ export function CrmConnection(): React.JSX.Element | null {
   const t = useTranslate()
   const status = useChatNamesStatus()
   const [open, setOpen] = useState(false)
+  // Signed in through this host's own CRM entry: the account button is the one place, and its menu opens this.
+  const entryProfile = useLocalEntryProfile()
+  // The Dev connector page has its own CRM sign-in and account button; this line would be a second one.
+  const connectorProfile = useCrmBrowserProfile()
+  const oneLogin =
+    entryProfile !== null ||
+    localEntryExpected() ||
+    connectorProfile !== null ||
+    crmBrowserGateEnabled()
+  useEffect(() => {
+    const show = (): void => setOpen(true)
+    window.addEventListener(OPEN_CRM_CONNECTION_EVENT, show)
+    return () => window.removeEventListener(OPEN_CRM_CONNECTION_EVENT, show)
+  }, [])
   if (!status) {
     return null
   }
   const name = status.signIn?.name
   return (
     <>
-      <button
-        type="button"
-        data-crm-connection=""
-        onClick={() => setOpen(true)}
-        className="block min-h-10 w-full truncate px-3 py-2.5 text-left text-[12px] underline-offset-2 hover:underline pointer-coarse:min-h-11"
-      >
-        {!status.connected
-          ? t('web.crmConnection.openSignIn', 'Sign in to CRM')
-          : name
-            ? t('web.crmConnection.openNamed', 'CRM: {{name}}', { name })
-            : t('web.crmConnection.openConnected', 'CRM connection')}
-      </button>
+      {oneLogin ? null : (
+        <button
+          type="button"
+          data-crm-connection=""
+          onClick={() => setOpen(true)}
+          className="block min-h-10 w-full truncate px-3 py-2.5 text-left text-[12px] underline-offset-2 hover:underline pointer-coarse:min-h-11"
+        >
+          {!status.connected
+            ? t('web.crmConnection.openSignIn', 'Sign in to CRM')
+            : name
+              ? t('web.crmConnection.openNamed', 'CRM: {{name}}', { name })
+              : t('web.crmConnection.openConnected', 'CRM connection')}
+        </button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
-          <CrmConnectionPanel status={status} />
+          <CrmConnectionPanel status={status} signedInHere={oneLogin} />
         </DialogContent>
       </Dialog>
     </>

@@ -1,0 +1,338 @@
+// Why: on this computer's own loopback addresses a browser opens Orca after a CRM sign-in alone, with no pairing code
+// shown or typed. The server asks the CRM who signed in, lets in only the account recorded as this computer's owner,
+// and mints the browser's own device credential itself. Switched on by crm-entry.json in the profile folder.
+import { statSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { join } from 'node:path'
+import { createCrmClient, type CrmClient, type CrmIdentity } from './local-entry-crm'
+import {
+  bindMatches,
+  entryCookie,
+  LOCAL_ENTRY_SWITCH_FILE,
+  cookieOf,
+  createBodyReader,
+  type BodyLimits,
+  readLocalEntryConfig,
+  send,
+  type LocalEntryConfig
+} from './local-entry-http'
+import {
+  hostAllowed,
+  isLoopbackHostHeader,
+  originMatchesHost,
+  sameSiteWrite,
+  upgradeAllowed
+} from './local-entry-hosts'
+import { createCrmScreenAccess } from './local-entry-screen'
+import { createSignIn } from './local-entry-sign-in'
+import { createUpdateRelay, UPDATE_PATH } from './local-entry-update'
+import { profileOf } from './local-entry-profile'
+import { OwnerLane } from './local-entry-lane'
+import { CrmCallGate, SignInLimiter } from './local-entry-limiter'
+import { OwnerStore, SessionStore, type Sealer } from './local-entry-store'
+
+export const CONNECT_PATH = '/orca-connect'
+export const SIGN_IN_PATH = '/orca-crm/sign-in'
+export const SIGN_OUT_PATH = '/orca-crm/sign-out'
+export const PROFILE_PATH = '/orca-auth/profile'
+const POST_PATHS = new Set([CONNECT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH, UPDATE_PATH])
+
+const RECHECK_MS = 60_000
+const MAX_DEVICES_PER_SESSION = 8
+
+export type LocalEntryRuntime = {
+  mint(endpoint: string, name: string): { pairing: string; deviceId: string } | null
+  revoke(deviceId: string): boolean
+  /** Connects this computer's chat names and goals to the same CRM account. The password is used once and not kept. */
+  connectCrm?(username: string, password: string, crmUrl: string): Promise<unknown>
+}
+
+export type LocalEntry = ReturnType<typeof createLocalEntry>
+export type { CrmScreenSession } from './local-entry-screen'
+
+export function createLocalEntry(args: {
+  profile: string
+  runtime: () => LocalEntryRuntime | null
+  crm?: (url: string) => CrmClient
+  sealer?: Sealer | null
+  now?: () => number
+  bodyLimits?: BodyLimits
+  /** Tests give a limiter with a small table. */
+  limiter?: SignInLimiter
+}) {
+  const now = args.now ?? Date.now
+  const owners = new OwnerStore(args.profile)
+  const limiter = args.limiter ?? new SignInLimiter(undefined, now)
+  const gate = new CrmCallGate()
+  const lane = new OwnerLane(args.profile)
+  let sessions: SessionStore | null = null
+  let configCache: { mtime: number; config: LocalEntryConfig | null } | null = null
+  let crmFor: { url: string; client: CrmClient } | null = null
+
+  function config(): LocalEntryConfig | null {
+    const path = join(args.profile, LOCAL_ENTRY_SWITCH_FILE)
+    let mtime = 0
+    try {
+      mtime = statSync(path).mtimeMs
+    } catch {
+      configCache = null
+      return null
+    }
+    if (!configCache || configCache.mtime !== mtime) {
+      configCache = { mtime, config: readLocalEntryConfig(args.profile) }
+    }
+    return configCache.config
+  }
+
+  const store = (): SessionStore =>
+    (sessions ??= new SessionStore(args.profile, args.sealer ?? null))
+
+  function crm(url: string): CrmClient {
+    if (crmFor?.url !== url) {
+      crmFor = { url, client: (args.crm ?? createCrmClient)(url) }
+    }
+    return crmFor.client
+  }
+
+  function endSession(hash: string): void {
+    const ended = store().remove(hash)
+    for (const deviceId of ended?.deviceIds ?? []) {
+      args.runtime()?.revoke(deviceId)
+    }
+  }
+
+  const isOwner = (identity: CrmIdentity): boolean => {
+    const owner = owners.owner()
+    return (
+      owner !== null &&
+      owner.userId === identity.userId &&
+      owner.organizationId === identity.organizationId
+    )
+  }
+
+  const signIn = createSignIn({
+    readBody: createBodyReader(args.bodyLimits),
+    store,
+    owners,
+    limiter,
+    gate,
+    lane,
+    crm,
+    runtime: args.runtime,
+    isOwner,
+    endSession,
+    now
+  })
+
+  const updateRelay = createUpdateRelay({ profile: args.profile, block: () => config()?.update })
+
+  const crmScreenAccess = createCrmScreenAccess({ config, store, isOwner, endSession, now })
+
+  async function connect(
+    request: IncomingMessage,
+    response: ServerResponse,
+    cfg: LocalEntryConfig
+  ) {
+    const found = store().get(cookieOf(request), now())
+    if (!found) {
+      return send(
+        response,
+        401,
+        { code: 'sign_in_required' },
+        { 'Set-Cookie': entryCookie(request, '', 0) }
+      )
+    }
+    if (!isOwner(found.session)) {
+      endSession(found.hash)
+      return send(
+        response,
+        403,
+        { code: 'not_owner' },
+        { 'Set-Cookie': entryCookie(request, '', 0) }
+      )
+    }
+    if (!bindMatches(found.session, request)) {
+      return send(response, 401, { code: 'sign_in_required' })
+    }
+    // A new device is only made while the CRM still stands behind this sign-in.
+    if (now() - found.session.okAt > RECHECK_MS) {
+      const cookie =
+        store()
+          .all()
+          .find((row) => row.hash === found.hash)?.cookie ?? null
+      const check = cookie
+        ? await crm(cfg.crmUrl).verify(cookie)
+        : { status: 'unavailable' as const }
+      if (check.status === 'rejected') {
+        endSession(found.hash)
+        return send(
+          response,
+          401,
+          { code: 'sign_in_required' },
+          { 'Set-Cookie': entryCookie(request, '', 0) }
+        )
+      }
+      if (check.status !== 'ok') {
+        return send(response, 503, { code: 'crm_unavailable' })
+      }
+      store().update(found.hash, { okAt: now() })
+    }
+    const runtime = args.runtime()
+    const host = request.headers.host as string
+    const offer = runtime?.mint(
+      `ws://${host}`,
+      `Browser (${found.session.displayName.slice(0, 40)})`
+    )
+    if (!offer) {
+      return send(response, 503, { code: 'server_not_ready' })
+    }
+    const deviceIds = [...found.session.deviceIds, offer.deviceId]
+    for (const old of deviceIds.splice(
+      0,
+      Math.max(0, deviceIds.length - MAX_DEVICES_PER_SESSION)
+    )) {
+      runtime?.revoke(old)
+    }
+    store().update(found.hash, { deviceIds })
+    send(response, 200, { access: offer.pairing })
+  }
+
+  function profile(request: IncomingMessage, response: ServerResponse): void {
+    const found = store().get(cookieOf(request), now())
+    // The cookie alone is not enough: a local program that copied it gets nothing, not even a name.
+    if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
+      return send(response, 401, { code: 'sign_in_required' })
+    }
+    send(response, 200, profileOf(found.session, found.hash))
+  }
+
+  async function signOut(request: IncomingMessage, response: ServerResponse) {
+    const found = store().get(cookieOf(request), now())
+    if (found) {
+      if (!bindMatches(found.session, request)) {
+        return send(response, 401, { code: 'sign_in_required' })
+      }
+      endSession(found.hash)
+    }
+    send(response, 200, { ok: true }, { 'Set-Cookie': entryCookie(request, '', 0) })
+  }
+
+  return {
+    enabled: (): boolean => config() !== null,
+    holdsIpv6: (): boolean => config()?.holdIpv6 === true,
+
+    /** True when the request was refused here. Runs before everything else the HTTP port answers. */
+    guard(request: IncomingMessage, response: ServerResponse): boolean {
+      const cfg = config()
+      if (!cfg) {
+        return false
+      }
+      // No page of another origin may show this one in a frame (click-jacking).
+      response.setHeader('Content-Security-Policy', "frame-ancestors 'none'")
+      response.setHeader('X-Frame-Options', 'DENY')
+      const write = !['GET', 'HEAD', 'OPTIONS'].includes(request.method ?? 'GET')
+      if (cfg.strictHosts && !hostAllowed(request.headers.host, cfg)) {
+        send(response, 421, { code: 'host_not_allowed' })
+        return true
+      }
+      if (
+        write &&
+        isLoopbackHostHeader(request.headers.host) &&
+        !originMatchesHost(request.headers)
+      ) {
+        send(response, 403, { code: 'foreign_origin' })
+        return true
+      }
+      return false
+    },
+
+    handles(request: IncomingMessage): boolean {
+      const path = (request.url ?? '').split('?', 1)[0]
+      return (
+        config() !== null &&
+        isLoopbackHostHeader(request.headers.host) &&
+        ((request.method === 'POST' && POST_PATHS.has(path)) ||
+          (request.method === 'GET' && path === PROFILE_PATH))
+      )
+    },
+
+    /** The CRM credential of this request's sign-in, for server-side callers only. Never sent to a page. */
+    crmToken(request: IncomingMessage): string | null {
+      if (config() === null || !isLoopbackHostHeader(request.headers.host)) {
+        return null
+      }
+      const found = store().get(cookieOf(request), now())
+      if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
+        return null
+      }
+      const cookie =
+        store()
+          .all()
+          .find((row) => row.hash === found.hash)?.cookie ?? null
+      return cookie?.startsWith('crm_token=') ? cookie.slice('crm_token='.length) : null
+    },
+
+    ...crmScreenAccess,
+
+    async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+      const cfg = config()
+      if (request.method === 'GET') {
+        return profile(request, response)
+      }
+      if (!cfg || !sameSiteWrite(request.headers)) {
+        return send(response, 403, { code: 'foreign_origin' })
+      }
+      try {
+        const path = (request.url ?? '').split('?', 1)[0]
+        if (path === UPDATE_PATH) {
+          // Needs no sign-in: this is how the owner installs a repair when sign-in itself is broken.
+          return await updateRelay(request, response)
+        }
+        if (path === SIGN_IN_PATH) {
+          return await signIn(request, response, cfg)
+        }
+        if (path === SIGN_OUT_PATH) {
+          return await signOut(request, response)
+        }
+        return await connect(request, response, cfg)
+      } catch (error) {
+        console.warn(
+          '[local-entry] request failed:',
+          error instanceof Error ? error.message : String(error)
+        )
+        if (!response.headersSent) {
+          send(response, 500, { code: 'failed' })
+        }
+      }
+    },
+
+    upgradeAllowed(request: IncomingMessage): boolean {
+      const cfg = config()
+      return cfg === null || upgradeAllowed(request.headers, cfg)
+    },
+
+    /** Ends sessions the CRM, the owner record or the clock no longer stands behind, and removes their devices. */
+    async checkSessions(): Promise<void> {
+      const cfg = config()
+      if (!cfg) {
+        return
+      }
+      for (const { hash, session, cookie } of store().all()) {
+        if (session.expiresAt <= now() || !isOwner(session)) {
+          endSession(hash)
+        } else if (cookie) {
+          const check = await crm(cfg.crmUrl).verify(cookie)
+          if (check.status === 'rejected' || (check.status === 'ok' && !isOwner(check.identity))) {
+            endSession(hash)
+          } else if (check.status === 'ok') {
+            store().update(hash, { okAt: now() })
+          } else if (now() - session.okAt > cfg.graceMs) {
+            endSession(hash)
+          }
+        }
+      }
+    },
+
+    owners
+  }
+}

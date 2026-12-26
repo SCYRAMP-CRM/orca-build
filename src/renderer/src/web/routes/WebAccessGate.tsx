@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { leaveLocalEntry, localEntryExpected } from '../direct-entry/local-entry-profile'
 import { Button } from '@/components/ui/button'
 import { accessRefusalText } from '@/components/agents/AgentsUi'
 import { useTranslate } from '@/i18n/use-translate'
@@ -31,6 +32,13 @@ export function goToAgentsPage(): void {
 export function WebAccessPending({ access }: { access: WebAccessState }): React.JSX.Element {
   const t = useTranslate()
   const deviceId = useWebAccessDeviceId()
+  // A browser signed in through the host's CRM entry whose device was removed goes back to the one sign-in card.
+  const leave = access === 'revoked' && localEntryExpected()
+  useEffect(() => {
+    if (leave) {
+      leaveLocalEntry()
+    }
+  }, [leave])
   if (access === 'error') {
     return (
       <div

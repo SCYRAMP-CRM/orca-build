@@ -61,11 +61,11 @@ async function connect(page: DirectEntryPage): Promise<DirectEntryAttempt> {
       return { kind: 'connected' }
     }
     if (probe === 'error' || attempt === 1) {
-      return { kind: 'unavailable' }
+      return { kind: 'unavailable', entry: outcome.entry }
     }
     await new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 400))
   }
-  return { kind: 'unavailable' }
+  return { kind: 'unavailable', entry: false }
 }
 
 let inFlight: Promise<DirectEntryAttempt> | null = null

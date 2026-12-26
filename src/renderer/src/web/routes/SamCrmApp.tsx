@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { refreshCrmBrowserProfile, useCrmBrowserProfile } from './crm-profile-store'
 import { SAM_CRM_BASE, samCrmPath, samCrmUrl } from './sam-crm-route'
 
 export function SamCrmApp({ toggleTools }: { toggleTools: () => void }): React.JSX.Element {
-  const profile = useCrmBrowserProfile()
+  // Orca Dev's connector has its own CRM sign-in; Orca Build's server uses the localhost sign-in, so there is one only.
+  const gated = useCrmBrowserProfile()
+  const local = useLocalEntryProfile()
+  const storageScope = gated?.storageScope ?? local?.storageScope
   const t = useTranslate()
-  return profile ? (
-    <SamCrmFrame
-      key={profile.storageScope}
-      storageScope={profile.storageScope}
-      toggleTools={toggleTools}
-    />
+  return storageScope ? (
+    <SamCrmFrame key={storageScope} storageScope={storageScope} toggleTools={toggleTools} />
   ) : (
     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       {t('web.crm.guard.checking', 'Checking CRM sign-in…')}

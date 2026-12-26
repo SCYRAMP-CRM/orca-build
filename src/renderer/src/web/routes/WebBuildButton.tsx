@@ -37,17 +37,25 @@ async function requestBuildStatus(
   return buildStatusSchema.parse(await response.json())
 }
 
-export function WebBuildButton(): React.JSX.Element {
+/**
+ * `quiet` is for a page where this browser is not signed in or not set up (sign-in card, "cannot reach the CRM",
+ * the pairing screen): the button is drawn only after the server has answered the update request, so a visitor the
+ * server refuses (anyone but the owner) sees nothing at all.
+ */
+export function WebBuildButton({ quiet = false }: { quiet?: boolean }): React.JSX.Element | null {
   // The Dev connector serves the same navigation, but only Build hosts the updater.
   if (window.location.port === '16789' && window.location.hostname.endsWith('.ts.net')) {
+    if (quiet) {
+      return null
+    }
     const build = new URL('/', window.location.origin)
     build.port = '16787'
     return <ReleaseToProdButton buildHref={build.href} />
   }
-  return <BuildUpdateMenu />
+  return <BuildUpdateMenu quiet={quiet} />
 }
 
-function BuildUpdateMenu(): React.JSX.Element {
+function BuildUpdateMenu({ quiet }: { quiet: boolean }): React.JSX.Element | null {
   const t = useTranslate()
   const [status, setStatus] = useState<BuildStatus | null>(null)
   const [working, setWorking] = useState(true)
@@ -78,6 +86,20 @@ function BuildUpdateMenu(): React.JSX.Element {
     void run('status')
     return () => request.current?.abort()
   }, [run])
+
+  // A quiet button asks again, slowly, until the server answers (a restart or a busy moment must not hide it for good).
+  const probes = useRef(0)
+  useEffect(() => {
+    if (!quiet || status || working) {
+      return
+    }
+    const timer = window.setTimeout(
+      () => void run('status'),
+      Math.min(10_000 * 2 ** probes.current, 300_000)
+    )
+    probes.current += 1
+    return () => window.clearTimeout(timer)
+  }, [quiet, status, working, run])
 
   useEffect(() => {
     if (!installing) {
@@ -128,6 +150,10 @@ function BuildUpdateMenu(): React.JSX.Element {
     return status?.current && status.current === status.latest
       ? t('auto.buildUpdate.upToDate', 'Build is up to date.')
       : null
+  }
+
+  if (quiet && !status) {
+    return null
   }
 
   return (

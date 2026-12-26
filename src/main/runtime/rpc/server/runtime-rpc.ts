@@ -2,6 +2,13 @@
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
+import {
+  attachLocalEntryRuntime,
+  detachLocalEntryRuntime
+} from '../transports/websocket/local-entry/local-entry-instance'
+import { chatNamesCrmUrl } from '../../../chat-names/chat-names-crm'
+import { chatNamesServiceFor } from '../../../chat-names/chat-names-host'
+import { mintLocalEntryOffer } from './pairing/local-entry-offer'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
 import { onTeamSharingSwitched } from '../../../bots/team-share/team-sharing-switch'
 import {
@@ -38,6 +45,26 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
             socket.device.botShare !== undefined || socket.device.teammateView !== undefined
         )
       }
+    })
+  }
+
+  override async start(): Promise<void> {
+    await super.start()
+    attachLocalEntryRuntime({
+      mint: (endpoint, name) =>
+        mintLocalEntryOffer({
+          registry: this.deviceRegistry,
+          publicKeyB64: this.getE2EEPublicKey(),
+          hostDescriptor: this.hostDescriptor ?? undefined,
+          endpoint,
+          name
+        }),
+      revoke: (deviceId) => this.revokeRuntimeAccess(deviceId),
+      // Only the CRM this computer's chat names already talk to: a password is never sent anywhere else.
+      connectCrm: (username, password, crmUrl) =>
+        chatNamesCrmUrl() === crmUrl
+          ? chatNamesServiceFor(this.runtime).signIn(username, password)
+          : Promise.resolve()
     })
   }
 
@@ -86,6 +113,7 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   }
 
   async stop(): Promise<void> {
+    detachLocalEntryRuntime()
     this.stopFollowingSharing()
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true

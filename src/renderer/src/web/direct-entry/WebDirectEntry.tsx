@@ -2,6 +2,9 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { Loader2, Server } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { connectDirectEntry } from './direct-entry-connect'
+import { entryHostGaveUp } from './direct-entry'
+import { WebCrmSignIn, WebCrmUnreachable } from './WebCrmSignIn'
+import { localEntryExpected } from './local-entry-profile'
 
 // Why bounded: a busy host is asked again on its own Retry-After a few times, then the normal card decides.
 const MAX_BUSY_RETRIES = 3
@@ -19,6 +22,8 @@ export function WebDirectEntry({
   const t = useTranslate()
   const [busySeconds, setBusySeconds] = useState<number | null>(null)
   const [retry, setRetry] = useState(0)
+  const [needsSignIn, setNeedsSignIn] = useState(false)
+  const [unreachable, setUnreachable] = useState(false)
 
   const connected = useEffectEvent(onConnected)
   const fallBack = useEffectEvent(onFallback)
@@ -31,8 +36,13 @@ export function WebDirectEntry({
       }
       if (attempt.kind === 'connected') {
         connected()
+      } else if (attempt.kind === 'sign-in') {
+        setNeedsSignIn(true)
       } else if (attempt.kind === 'busy' && retry < MAX_BUSY_RETRIES) {
         setBusySeconds(attempt.retryAfterSeconds)
+      } else if (entryHostGaveUp(attempt, localEntryExpected())) {
+        // A host with the CRM entry never asks for a pairing code: say the CRM cannot be reached, and let the person retry.
+        setUnreachable(true)
       } else {
         fallBack()
       }
@@ -56,6 +66,29 @@ export function WebDirectEntry({
     }, 1000)
     return () => clearTimeout(timer)
   }, [busySeconds])
+
+  if (unreachable) {
+    return (
+      <WebCrmUnreachable
+        onRetry={() => {
+          setUnreachable(false)
+          setBusySeconds(null)
+          setRetry((count) => count + 1)
+        }}
+      />
+    )
+  }
+
+  if (needsSignIn) {
+    return (
+      <WebCrmSignIn
+        onSignedIn={() => {
+          setNeedsSignIn(false)
+          setRetry((count) => count + 1)
+        }}
+      />
+    )
+  }
 
   return (
     <div className="flex min-h-full items-center justify-center bg-background px-4 py-6 text-foreground">

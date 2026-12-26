@@ -137,7 +137,8 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
       signOut(request, response)
       return
     }
-    const session = cookieValue(request.headers.cookie, SESSION_COOKIE)
+    const session =
+      options.sessionToken?.(request) ?? cookieValue(request.headers.cookie, SESSION_COOKIE)
     if (!session || !TOKEN.test(session)) {
       reply(response, 401, { error: 'signed-out' })
       return
