@@ -3953,9 +3953,6 @@
   "auto.store.slices.repos.e649269645": {
     "ko": "선택한 호스트에 경로를 입력하려면 플로어 추가를 사용하세요."
   },
-  "auto.web.WebConnect.4a4c017be1": {
-    "ko": "엔드포인트:"
-  },
   "checksPanel.unlinked.description": {
     "ko": "이 워크스페이스에서는 PR #{{number}}이(가) 숨겨져 있습니다. 체크와 리뷰 세부 정보를 복원하려면 다시 연결하세요."
   },

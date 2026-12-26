@@ -14,28 +14,68 @@ const JSON_CONTENT_TYPE = /^application\/json\s*(;|$)/i
 
 export type DirectEntryPage = Pick<Location, 'origin' | 'protocol' | 'host'>
 
+/**
+ * What the host said was wrong, in its own words (the code it answered with). The page turns each into a plain sentence:
+ * the CRM cannot be asked, the connection helper refuses (another pairing link is waiting), too many tries, the helper
+ * is not running or failed, or the server is busy.
+ */
+export type EntryFailureReason =
+  | 'crm_unavailable'
+  | 'helper_needs_admin'
+  | 'helper_down'
+  | 'helper_unavailable'
+  | 'rate_limited'
+  | 'busy'
+  | 'server_unreachable'
+  /** The host does not open Orca on this address, or refused before any account was asked. */
+  | 'not_allowed'
+  | 'not_owner'
+  | 'foreign_origin'
+  | 'owner_not_confirmed'
+
 /** `entry`: the answer came from a host that has the CRM entry (its own answer codes), so the pairing card is never the fallback. */
 export type DirectEntryOutcome =
   | { kind: 'offer'; offer: WebPairingOffer; entry: boolean }
   /** 429 or 503: the host is busy and says when to ask again. */
-  | { kind: 'busy'; retryAfterSeconds: number; entry: boolean }
+  | { kind: 'busy'; retryAfterSeconds: number; entry: boolean; reason?: EntryFailureReason }
   /** The host wants the owner's CRM sign-in first (the page shows it and asks again). */
   | { kind: 'sign-in' }
   /** Everything else (no endpoint, denied, bad answer, network error): the normal pairing card, unless `entry`. */
-  | { kind: 'unavailable'; entry: boolean }
+  | { kind: 'unavailable'; entry: boolean; reason?: EntryFailureReason }
 
 const ENTRY_CODES = new Set([
+  'not_allowed',
   'sign_in_required',
   'crm_unavailable',
   'server_not_ready',
   'busy',
   'foreign_origin',
   'not_owner',
-  'owner_not_confirmed',
   'bad_request',
   'failed',
-  'too_many_attempts'
+  'too_many_attempts',
+  'rate_limited',
+  'helper_needs_admin',
+  'helper_down',
+  'helper_unavailable'
 ])
+
+const FAILURE_REASONS = new Set<string>([
+  'crm_unavailable',
+  'helper_needs_admin',
+  'helper_down',
+  'helper_unavailable',
+  'rate_limited',
+  'busy',
+  'not_allowed',
+  'not_owner',
+  'foreign_origin',
+  'owner_not_confirmed'
+])
+
+function reasonOf(code: string | null): EntryFailureReason | undefined {
+  return code !== null && FAILURE_REASONS.has(code) ? (code as EntryFailureReason) : undefined
+}
 
 export function parseRetryAfterSeconds(header: string | null): number {
   if (!header || !/^\d{1,5}$/.test(header.trim())) {
@@ -102,13 +142,20 @@ export function interpretDirectEntryResponse(
 ): DirectEntryOutcome {
   const code = entryCodeOf(bodyText)
   if (response.status === 429 || response.status === 503) {
+    const reason = reasonOf(code)
+    // A helper that is not running or failed does not get better in three seconds: say so at once.
+    if (reason === 'helper_down' || reason === 'helper_unavailable') {
+      return { kind: 'unavailable', entry: true, reason }
+    }
     return {
       kind: 'busy',
       retryAfterSeconds: parseRetryAfterSeconds(response.retryAfter),
-      entry: code !== null
+      entry: code !== null,
+      ...(reason ? { reason } : {})
     }
   }
-  if (response.status === 401 && code === 'sign_in_required') {
+  // A host with no words for a signed-out browser says 401 with nothing in it; either way the one answer is the sign-in.
+  if (response.status === 401 && (code === 'sign_in_required' || code === null)) {
     return { kind: 'sign-in' }
   }
   if (
@@ -117,7 +164,11 @@ export function interpretDirectEntryResponse(
     !JSON_CONTENT_TYPE.test(response.contentType) ||
     bodyText === null
   ) {
-    return { kind: 'unavailable', entry: code !== null }
+    return {
+      kind: 'unavailable',
+      entry: code !== null,
+      ...(reasonOf(code) ? { reason: reasonOf(code) } : {})
+    }
   }
   try {
     const parsed: unknown = JSON.parse(bodyText)
@@ -166,7 +217,13 @@ export async function requestDirectEntryOffer(
   try {
     const response = await fetchImpl(`${page.origin}${DIRECT_ENTRY_PATH}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...entryBindHeader() },
+      // The address this page was opened on, named by the page: a host reached through a bridge or another name cannot see
+      // it, and answers in exactly this name when it is on the host's own list. A hint for the host, never a credential.
+      headers: {
+        'Content-Type': 'application/json',
+        'x-orca-entry-address': page.host,
+        ...entryBindHeader()
+      },
       body: '{}',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -187,13 +244,4 @@ export async function requestDirectEntryOffer(
   } finally {
     clearTimeout(timer)
   }
-}
-
-/** After any answer that is not a connection, a sign-in request or a busy wait: with the CRM entry the page shows
- *  "cannot reach the CRM, try again", never the pairing card. `expected`: this browser signed in here before. */
-export function entryHostGaveUp(
-  attempt: { kind: string; entry?: boolean },
-  expected: boolean
-): boolean {
-  return expected || attempt.entry === true
 }

@@ -51,6 +51,35 @@ export function hostAllowed(raw: string | undefined, policy: HostPolicy): boolea
   return policy.hosts.some((entry) => entry.toLowerCase() === full)
 }
 
+/**
+ * A name from the configured list, exactly (`name` or `name:port`, lower case): the CRM sign-in alone opens Orca there for the
+ * recorded owner. Never a loopback name, an IP address or anything the list does not spell out.
+ */
+export function isEntryHost(raw: string | undefined, policy: HostPolicy): boolean {
+  const host = parseHostHeader(raw)
+  if (!host || isLoopbackName(host.name) || IPV4.test(host.name) || host.name.includes(':')) {
+    return false
+  }
+  const full = host.port ? `${host.name}:${host.port}` : host.name
+  return policy.hosts.some((entry) => entry.toLowerCase() === full)
+}
+
+/**
+ * The address the page was opened on, named by the page in `x-orca-entry-address` (a bridge rewrites Host, so the server cannot
+ * see it): exactly one value, exactly a name of the list. Absent: the Host itself. Anything else: null (refused).
+ */
+export function entryAddressOf(headers: IncomingHttpHeaders, policy: HostPolicy): string | null {
+  const named = headers['x-orca-entry-address']
+  if (named === undefined) {
+    return typeof headers.host === 'string' && isEntryHost(headers.host, policy)
+      ? headers.host.toLowerCase()
+      : null
+  }
+  return typeof named === 'string' && named === named.toLowerCase() && isEntryHost(named, policy)
+    ? named
+    : null
+}
+
 /** No Origin (a program, not a page) passes; a page passes only when it was loaded from this very host. */
 export function originMatchesHost(headers: IncomingHttpHeaders): boolean {
   const origin = headers.origin

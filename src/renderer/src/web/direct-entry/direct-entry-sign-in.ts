@@ -10,7 +10,8 @@ export type LocalSignInResult =
       code:
         | 'invalid_credentials'
         | 'not_owner'
-        | 'owner_not_confirmed'
+        | 'owner_unreadable'
+        | 'not_local'
         | 'too_many_attempts'
         | 'crm_unavailable'
         | 'failed'
@@ -20,7 +21,8 @@ export type LocalSignInResult =
 const KNOWN = new Set([
   'invalid_credentials',
   'not_owner',
-  'owner_not_confirmed',
+  'owner_unreadable',
+  'not_local',
   'too_many_attempts',
   'crm_unavailable'
 ])

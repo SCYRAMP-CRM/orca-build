@@ -3135,19 +3135,6 @@
       "pluginCommandFailed": "Eklenti komutu çalıştırılamadı."
     },
     "web": {
-      "WebConnect": {
-        "b411ec0069": "Bağlan",
-        "2cf9e5a294": "Kayıtlı sunucuyu temizle",
-        "4a4c017be1": "Uç nokta:",
-        "27393856e4": "orca://pair?code=...",
-        "7a566540de": "Eşleştirme URL'si veya kodu",
-        "cb4d287238": "Sunucu adı",
-        "3affe7de3a": "Bu tarayıcının ulaşabildiği bir Orca sunucusundan eşleştirme URL'si yapıştırın.",
-        "e3bcd082ac": "Orca'ya Bağlan",
-        "mobileScopeRejected": "Bu QR kodu sınırlı (mobil) erişim sağlar. Tam web uygulamasını kullanmak için Ayarlar → Çalışma Zamanı Ortamları → Bu Orca Sunucusunu Paylaş → Yeni Bağlantı üzerinden tarayıcı erişim bağlantısını açın.",
-        "replaceSavedServer": "Bu bağlantı \"{{name}}\" ({{endpoint}}) dışında farklı bir sunucuya bağlanır. Yalnızca aşağıdaki uç noktaya güveniyorsanız bağlanın.",
-        "keepSavedServer": "Kayıtlı sunucuyu koru"
-      },
       "webPreloadApi": {
         "aiVaultUnavailableForHost": "Bu çalıştırma sunucusu için Ajan Oturum Geçmişi kullanılamıyor.",
         "runtimeEnvironmentManuallyDisconnected": "Çalışma zamanı ortamının bağlantısı elle kesildi.",

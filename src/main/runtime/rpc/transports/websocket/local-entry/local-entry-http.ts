@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
-import { parseHostHeader, type HostPolicy } from './local-entry-hosts'
+import { isLoopbackHostHeader, parseHostHeader, type HostPolicy } from './local-entry-hosts'
 
 export const LOCAL_ENTRY_SWITCH_FILE = 'crm-entry.json'
 export const BIND_HEADER = 'x-orca-entry-bind'
@@ -50,9 +50,15 @@ export function readLocalEntryConfig(profile: string): LocalEntryConfig | null {
   }
 }
 
-/** Why one name per port: browsers share a host's cookies between its ports, and the owner runs several Orca ports side by side. */
+/**
+ * Why one name per port: browsers share a host's cookies between its ports, and the owner runs several Orca ports side by side.
+ * On a name from the list (https, never loopback) the cookie is `__Host-`: Secure, Path=/, no Domain, so it belongs to that one name.
+ */
 export function entryCookieName(request: IncomingMessage): string {
-  return `orca_le_${parseHostHeader(request.headers.host)?.port || '80'}`
+  const port = parseHostHeader(request.headers.host)?.port
+  return isLoopbackHostHeader(request.headers.host)
+    ? `orca_le_${port || '80'}`
+    : `__Host-orca_le_${port || '443'}`
 }
 
 export function cookieOf(request: IncomingMessage): string | null {
@@ -69,7 +75,8 @@ export function entryCookie(
   value: string,
   maxAgeSeconds: number
 ): string {
-  return `${entryCookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSeconds}`
+  const secure = isLoopbackHostHeader(request.headers.host) ? '' : ' Secure;'
+  return `${entryCookieName(request)}=${value}; Path=/; HttpOnly;${secure} SameSite=Strict; Max-Age=${maxAgeSeconds}`
 }
 
 export function send(

@@ -50,6 +50,10 @@ export function WebAccessPending({ access }: { access: WebAccessState }): React.
         <Button size="sm" variant="outline" onClick={checkWebAccess}>
           {t('web.access.retry', 'Try again')}
         </Button>
+        {/* A connection this browser saved long ago may be dead for good: forget it and go back to the host's own sign-in. */}
+        <Button size="sm" variant="ghost" onClick={leaveLocalEntry}>
+          {t('web.access.signInAgain', 'Sign in again')}
+        </Button>
       </div>
     )
   }

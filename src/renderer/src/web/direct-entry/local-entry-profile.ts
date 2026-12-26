@@ -66,11 +66,19 @@ async function probeCrmScreens(): Promise<void> {
   }
 }
 
-export function rememberLocalEntrySignIn(): void {
+function setHint(): void {
   try {
     window.localStorage.setItem(HINT_KEY, '1')
   } catch {
     // A browser without storage just does not show the account button.
+  }
+}
+
+/** The sign-in card worked. The account button may already be asking (and got "not signed in"): ask again now. */
+export function rememberLocalEntrySignIn(): void {
+  setHint()
+  if (listeners.size > 0 && timer === null) {
+    void check()
   }
 }
 
@@ -118,7 +126,7 @@ async function check(): Promise<void> {
     const body: unknown = response.ok ? await response.json() : null
     if (body && typeof body === 'object' && 'displayName' in body && 'initials' in body) {
       const next = body as LocalEntryProfile
-      rememberLocalEntrySignIn()
+      setHint()
       if (JSON.stringify(next) !== JSON.stringify(profile)) {
         profile = next
         listeners.forEach((listener) => listener())

@@ -2,10 +2,14 @@
 import { createHash, randomBytes } from 'node:crypto'
 import {
   chmodSync,
+  closeSync,
   existsSync,
+  linkSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   writeFileSync
 } from 'node:fs'
@@ -13,11 +17,13 @@ import { join } from 'node:path'
 import type { CrmIdentity } from './local-entry-crm'
 
 export const LOCAL_ENTRY_DIR = 'local-entry'
-const PENDING_TTL_MS = 60 * 60_000
-const MAX_PENDING = 10
 
 export type OwnerRecord = CrmIdentity & { confirmedAt: number }
-export type PendingAccount = CrmIdentity & { at: number }
+/** `none`: no owner file at all. `unreadable`: a file is there but cannot be read or understood; never treated as `none`. */
+export type OwnerState =
+  | { kind: 'none' }
+  | { kind: 'owner'; owner: OwnerRecord }
+  | { kind: 'unreadable' }
 
 /** Seals a string with the host's secret store; null when this host cannot seal. */
 export type Sealer = {
@@ -63,38 +69,85 @@ export class OwnerStore {
     this.dir = join(profile, LOCAL_ENTRY_DIR)
   }
 
-  private ensureDir(): void {
-    mkdirSync(this.dir, { recursive: true })
+  private get file(): string {
+    return join(this.dir, 'owner.json')
   }
 
-  /** Read every time: the owner is confirmed or forgotten from a command on this computer, with no restart. */
+  /** Read every time: the owner is repaired or forgotten from a command on this computer, with no restart. */
+  state(): OwnerState {
+    let text: string
+    try {
+      text = readFileSync(this.file, 'utf8')
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'ENOENT'
+        ? { kind: 'none' }
+        : { kind: 'unreadable' }
+    }
+    try {
+      const value = JSON.parse(text.replace(/^\uFEFF/, '')) as { confirmedAt?: unknown } | null
+      const identity = identityOf(value)
+      return identity && typeof value?.confirmedAt === 'number'
+        ? { kind: 'owner', owner: { ...identity, confirmedAt: value.confirmedAt } }
+        : { kind: 'unreadable' }
+    } catch {
+      return { kind: 'unreadable' }
+    }
+  }
+
+  /** The recorded owner, or null when there is none or the record cannot be read (nobody is the owner then). */
   owner(): OwnerRecord | null {
-    const value = readJson(join(this.dir, 'owner.json')) as { confirmedAt?: unknown } | null
-    const identity = identityOf(value)
-    return identity && typeof value?.confirmedAt === 'number'
-      ? { ...identity, confirmedAt: value.confirmedAt }
-      : null
+    const state = this.state()
+    return state.kind === 'owner' ? state.owner : null
   }
 
-  pending(now = Date.now()): PendingAccount[] {
-    const file = readJson(join(this.dir, 'pending.json')) as { accounts?: unknown } | null
-    const rows = Array.isArray(file?.accounts) ? file.accounts : []
-    return rows.flatMap((row: { at?: unknown }) => {
-      const identity = identityOf(row)
-      return identity && typeof row.at === 'number' && row.at > now - PENDING_TTL_MS
-        ? [{ ...identity, at: row.at }]
-        : []
+  /**
+   * Records `identity` as the owner only if no owner file exists. The whole file is written to a private name first and
+   * then linked into place, so the owner file never exists half-written and of two callers exactly one wins.
+   */
+  claim(identity: CrmIdentity, now = Date.now()): 'claimed' | 'exists' {
+    mkdirSync(this.dir, { recursive: true })
+    const temp = `${this.file}.${randomBytes(6).toString('hex')}.claim`
+    writeFileSync(temp, JSON.stringify({ version: 1, ...identity, confirmedAt: now }), {
+      mode: 0o600
     })
+    try {
+      linkSync(temp, this.file)
+      return 'claimed'
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code === 'EEXIST') {
+        return 'exists'
+      }
+      // A file system without hard links: create-only open. A reader that meets the half-written file refuses.
+      try {
+        const fd = openSync(this.file, 'wx', 0o600)
+        try {
+          writeFileSync(fd, readFileSync(temp))
+        } finally {
+          closeSync(fd)
+        }
+        return 'claimed'
+      } catch (second) {
+        if ((second as NodeJS.ErrnoException).code === 'EEXIST') {
+          return 'exists'
+        }
+        throw second
+      }
+    } finally {
+      rmSync(temp, { force: true })
+    }
   }
 
-  /** A sign-in by an account that is not the owner. Only a person on this computer can turn it into the owner. */
-  recordPending(identity: CrmIdentity, now = Date.now()): void {
-    this.ensureDir()
-    const others = this.pending(now).filter((row) => row.userId !== identity.userId)
-    writeJson(join(this.dir, 'pending.json'), {
-      version: 1,
-      accounts: [{ ...identity, at: now }, ...others].slice(0, MAX_PENDING)
-    })
+  /** Takes back a claim this process just made (the sign-in that made it could not be finished). */
+  unclaim(identity: CrmIdentity): void {
+    const state = this.state()
+    if (
+      state.kind === 'owner' &&
+      state.owner.userId === identity.userId &&
+      state.owner.organizationId === identity.organizationId
+    ) {
+      rmSync(this.file, { force: true })
+    }
   }
 }
 
@@ -104,6 +157,8 @@ export type StoredSession = CrmIdentity & {
   deviceIds: string[]
   /** SHA-256 of the value the signed-in page keeps; the route that makes devices needs it as well as the cookie. */
   bindHash?: string
+  /** The name (Host) this sign-in was made on, when it was a name from the list: the session is good on that name only. */
+  host?: string
 }
 
 type SessionFileRow = StoredSession & { handleHash: string; sealedCookie?: string }
@@ -135,7 +190,8 @@ export class SessionStore {
         deviceIds: Array.isArray(row.deviceIds)
           ? row.deviceIds.filter((id) => isText(id, 128))
           : [],
-        ...(isText(row.bindHash, 64) ? { bindHash: row.bindHash } : {})
+        ...(isText(row.bindHash, 64) ? { bindHash: row.bindHash } : {}),
+        ...(isText(row.host, 270) ? { host: row.host } : {})
       })
       const cookie = row.sealedCookie && this.sealer?.unseal(row.sealedCookie)
       if (cookie) {
@@ -154,10 +210,23 @@ export class SessionStore {
     writeJson(this.path, { version: 1, sessions })
   }
 
-  create(identity: CrmIdentity, cookie: string, expiresAt: number, bindHash?: string): string {
+  create(
+    identity: CrmIdentity,
+    cookie: string,
+    expiresAt: number,
+    bindHash?: string,
+    host?: string
+  ): string {
     const handle = randomBytes(32).toString('base64url')
     const hash = handleHash(handle)
-    this.sessions.set(hash, { ...identity, expiresAt, okAt: Date.now(), deviceIds: [], bindHash })
+    this.sessions.set(hash, {
+      ...identity,
+      expiresAt,
+      okAt: Date.now(),
+      deviceIds: [],
+      bindHash,
+      host
+    })
     this.cookies.set(hash, cookie)
     this.save()
     return handle

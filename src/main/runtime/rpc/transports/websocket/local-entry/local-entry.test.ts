@@ -1,13 +1,23 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createServer, request as httpRequest, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hostAllowed, parseHostHeader, upgradeAllowed } from './local-entry-hosts'
 import { createLocalEntry, type LocalEntry, type LocalEntryRuntime } from './local-entry'
 import { SignInLimiter } from './local-entry-limiter'
+import { OwnerStore } from './local-entry-store'
 
 type Account = { id: string; org: string; name: string; password: string }
 const BIND = 'b'.repeat(43)
@@ -114,6 +124,7 @@ describe('local entry', () => {
   let revoked: string[]
   let runtime: LocalEntryRuntime
   let clock: number
+  let logged: string[]
 
   const sealer = {
     seal: (text: string) => Buffer.from(text).toString('base64'),
@@ -124,7 +135,8 @@ describe('local entry', () => {
       profile: dir,
       runtime: () => runtime,
       now: () => clock,
-      sealer: withSealer ? sealer : null
+      sealer: withSealer ? sealer : null,
+      log: (line) => logged.push(line)
     })
 
   function serve(target: LocalEntry, listenPort = 0): Promise<Server> {
@@ -209,6 +221,7 @@ describe('local entry', () => {
     )
     minted = []
     revoked = []
+    logged = []
     runtime = {
       mint: (endpoint, name) => {
         minted.push(`${endpoint}|${name}`)
@@ -301,7 +314,7 @@ describe('local entry', () => {
     expect(headers['content-security-policy']).toBe("frame-ancestors 'none'")
   })
 
-  it('refuses a wrong password, another CRM account and an unconfirmed owner, and mints nothing', async () => {
+  it('refuses a wrong password and another CRM account, and mints nothing', async () => {
     confirmOwner()
     expect(
       (
@@ -321,16 +334,246 @@ describe('local entry', () => {
     expect(other.body.code).toBe('not_owner')
     expect(other.cookie).toBeNull()
     expect((await post('/orca-connect', {})).status).toBe(401)
-    rmSync(join(dir, 'local-entry', 'owner.json'))
-    const unconfirmed = await post('/orca-crm/sign-in', {
-      username: 'owner',
-      password: OWNER.password,
-      bindHash: BIND_HASH
-    })
-    expect(unconfirmed.body.code).toBe('owner_not_confirmed')
-    expect(unconfirmed.cookie).toBeNull()
     expect(minted).toEqual([])
-    expect(entry.owners.pending().map((row) => row.userId)).toEqual([OWNER.id])
+  })
+
+  describe('the first local sign-in claims a computer without an owner', () => {
+    const ownerFile = (): string => join(dir, 'local-entry', 'owner.json')
+    const signInAs = (account: Account, name: string, headers: Record<string, string> = {}) =>
+      post(
+        '/orca-crm/sign-in',
+        { username: name, password: account.password, bindHash: BIND_HASH },
+        headers
+      )
+    const recorded = (): Record<string, unknown> => JSON.parse(readFileSync(ownerFile(), 'utf8'))
+
+    it('makes the first successful local sign-in the owner and opens Orca in the same request', async () => {
+      expect(existsSync(ownerFile())).toBe(false)
+      const first = await signInAs(OWNER, 'owner')
+      expect(first.status).toBe(200)
+      expect(first.body).toEqual({ ok: true })
+      expect(recorded()).toMatchObject({ userId: OWNER.id, organizationId: OWNER.org })
+      // The same request already gave a working sign-in: Orca opens, no second try, no command.
+      const connect = await post('/orca-connect', {}, withEntry(first))
+      expect(connect.status).toBe(200)
+      expect(minted).toHaveLength(1)
+      const profile = await new Promise<number>((resolve) =>
+        httpRequest(
+          {
+            host: '127.0.0.1',
+            port,
+            path: '/orca-auth/profile',
+            headers: { Host: `localhost:${port}`, ...withEntry(first) }
+          },
+          (res) => (res.resume(), resolve(res.statusCode ?? 0))
+        ).end()
+      )
+      expect(profile).toBe(200)
+      expect(
+        readdirSync(join(dir, 'local-entry')).filter((name) => name.includes('.claim'))
+      ).toEqual([])
+    })
+
+    it('lets the same account sign out and in again, and keeps the owner across a restart', async () => {
+      const first = await signInAs(OWNER, 'owner')
+      await post('/orca-crm/sign-out', {}, withEntry(first))
+      const again = await signInAs(OWNER, 'owner')
+      expect(again.status).toBe(200)
+      expect(logged).toHaveLength(1)
+      entryServer.close()
+      entry = build()
+      entryServer = await serve(entry, port)
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+      expect((await signInAs(OTHER, 'other')).status).toBe(403)
+      expect(recorded()).toMatchObject({ userId: OWNER.id })
+      expect(logged).toHaveLength(1)
+    })
+
+    it('never replaces a recorded owner; another account gets a plain not_owner and the record is not touched', async () => {
+      confirmOwner()
+      const before = readFileSync(ownerFile(), 'utf8')
+      const other = await signInAs(OTHER, 'other')
+      expect(other.status).toBe(403)
+      expect(other.body).toEqual({ code: 'not_owner' })
+      expect(other.cookie).toBeNull()
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+      expect(readFileSync(ownerFile(), 'utf8')).toBe(before)
+      expect(logged).toEqual([])
+    })
+
+    it('after the first account claims, a second account is refused', async () => {
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+      const other = await signInAs(OTHER, 'other')
+      expect(other.status).toBe(403)
+      expect(other.body.code).toBe('not_owner')
+      expect(recorded()).toMatchObject({ userId: OWNER.id })
+    })
+
+    it('lets exactly one of two first sign-ins at the same moment win', async () => {
+      for (let round = 0; round < 5; round += 1) {
+        rmSync(join(dir, 'local-entry'), { recursive: true, force: true })
+        logged.length = 0
+        const results = await Promise.all([signInAs(OWNER, 'owner'), signInAs(OTHER, 'other')])
+        const winners = results.filter((result) => result.status === 200)
+        const losers = results.filter((result) => result.status === 403)
+        expect(winners).toHaveLength(1)
+        expect(losers).toHaveLength(1)
+        expect(losers[0].body.code).toBe('not_owner')
+        expect(losers[0].cookie).toBeNull()
+        const winner = results[0].status === 200 ? OWNER : OTHER
+        expect(recorded()).toMatchObject({ userId: winner.id })
+        expect(logged).toHaveLength(1)
+      }
+    })
+
+    it('writes the owner record create-only: of many callers one claims, the rest see it, and the file is never partial', () => {
+      const store = new OwnerStore(dir)
+      const results = Array.from({ length: 12 }, (_, index) =>
+        new OwnerStore(dir).claim(
+          { userId: `u-${index}`, organizationId: 'o', displayName: `n-${index}` },
+          index
+        )
+      )
+      expect(results.filter((result) => result === 'claimed')).toHaveLength(1)
+      expect(results.filter((result) => result === 'exists')).toHaveLength(11)
+      expect(store.state().kind).toBe('owner')
+      expect(readdirSync(join(dir, 'local-entry')).sort()).toEqual(['owner.json'])
+    })
+
+    it('treats an unreadable or damaged owner record as a refusal, never as "no owner"', async () => {
+      mkdirSync(join(dir, 'local-entry'), { recursive: true })
+      for (const damaged of [
+        '{not json',
+        '',
+        '{"userId":"u-owner"}',
+        '[]',
+        'null',
+        '\u0000\u0000'
+      ]) {
+        writeFileSync(ownerFile(), damaged)
+        const result = await signInAs(OWNER, 'owner')
+        expect(result.status).toBe(403)
+        expect(result.body.code).toBe('owner_unreadable')
+        expect(result.cookie).toBeNull()
+        expect(readFileSync(ownerFile(), 'utf8')).toBe(damaged)
+      }
+      // A directory where the file should be cannot be read either.
+      rmSync(ownerFile())
+      mkdirSync(ownerFile())
+      expect((await signInAs(OWNER, 'owner')).body.code).toBe('owner_unreadable')
+      expect(logged).toEqual([])
+      expect(minted).toEqual([])
+    })
+
+    it('claims only for a request made on this computer itself', async () => {
+      const refused: Record<string, string>[] = [
+        { 'X-Forwarded-For': '100.64.0.9' },
+        { 'X-Forwarded-Host': 'pc.tail1.ts.net' },
+        { Forwarded: 'for=100.64.0.9' },
+        { Via: '1.1 proxy' },
+        { 'Tailscale-User-Login': 'someone@example.test' },
+        { 'X-Real-IP': '100.64.0.9' }
+      ]
+      for (const headers of refused) {
+        const result = await signInAs(OWNER, 'owner', headers)
+        expect(result.status).toBe(403)
+        expect(result.body.code).toBe('not_local')
+        expect(result.cookie).toBeNull()
+        expect(existsSync(ownerFile())).toBe(false)
+      }
+      // A tailnet name (even one of the list, even with a matching Origin), another site, another port and a missing Origin never reach the claim.
+      const named = await signInAs(OWNER, 'owner', {
+        Host: 'pc.ts.net:1',
+        Origin: 'http://pc.ts.net:1'
+      })
+      expect(named.status).toBe(403)
+      expect(named.body.code).toBe('not_local')
+      expect((await signInAs(OWNER, 'owner', { Origin: 'https://evil.example' })).status).toBe(403)
+      expect((await signInAs(OWNER, 'owner', { Origin: 'http://localhost:9' })).status).toBe(403)
+      expect((await signInAs(OWNER, 'owner', { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403)
+      expect(existsSync(ownerFile())).toBe(false)
+      expect(logged).toEqual([])
+      // Then the same account on the computer itself still claims it.
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+      expect(recorded()).toMatchObject({ userId: OWNER.id })
+    })
+
+    it('does not claim on a wrong password, a CRM outage or a CRM that rejects the sign-in half way', async () => {
+      expect(
+        (
+          await post('/orca-crm/sign-in', {
+            username: 'owner',
+            password: 'nope',
+            bindHash: BIND_HASH
+          })
+        ).status
+      ).toBe(401)
+      crm.state.rejectAll = true
+      expect((await signInAs(OWNER, 'owner')).status).not.toBe(200)
+      crm.state.rejectAll = false
+      crm.state.down = true
+      expect((await signInAs(OWNER, 'owner')).status).toBe(503)
+      crm.state.down = false
+      expect(existsSync(ownerFile())).toBe(false)
+      expect(logged).toEqual([])
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+    })
+
+    it('writes one log line when a computer is claimed, without a password, cookie, e-mail or name', async () => {
+      const result = await signInAs(OWNER, 'owner')
+      expect(logged).toHaveLength(1)
+      expect(logged[0]).toMatch(/^\[local-entry\] this computer is claimed/)
+      for (const secret of [
+        OWNER.password,
+        OWNER.name,
+        OWNER.id,
+        'owner',
+        result.cookie as string,
+        BIND,
+        BIND_HASH
+      ]) {
+        expect(logged[0]).not.toContain(secret.includes('=') ? secret.split('=')[1] : secret)
+      }
+      expect(logged[0]).not.toContain('@')
+      await signInAs(OWNER, 'owner')
+      await signInAs(OTHER, 'other')
+      expect(logged).toHaveLength(1)
+    })
+
+    it('makes the next local sign-in the owner after the owner record is forgotten', async () => {
+      expect((await signInAs(OWNER, 'owner')).status).toBe(200)
+      rmSync(ownerFile())
+      expect((await signInAs(OTHER, 'other')).status).toBe(200)
+      expect(recorded()).toMatchObject({ userId: OTHER.id })
+      expect(logged).toHaveLength(2)
+    })
+
+    it('the owner command reports and repairs: damaged is not "none", forget empties it, and it never overwrites', async () => {
+      const script = fileURLToPath(
+        new URL(
+          '../../../../../../../config/scripts/local-entry/local-entry-owner.mjs',
+          import.meta.url
+        )
+      )
+      const { spawnSync } = await import('node:child_process')
+      const run = (...args: string[]) =>
+        spawnSync(process.execPath, [script, ...args, '--profile', dir], { encoding: 'utf8' })
+      expect(run('status').stdout).toContain('No owner is recorded')
+      await signInAs(OWNER, 'owner')
+      const before = readFileSync(ownerFile(), 'utf8')
+      expect(run('status').stdout).toContain('Owner: Test Owner')
+      expect(run('confirm', '--pick', '1').status).toBe(1)
+      expect(readFileSync(ownerFile(), 'utf8')).toBe(before)
+      writeFileSync(ownerFile(), '{broken')
+      expect(run('status').stdout).toContain('damaged')
+      expect(run('confirm', '--pick', '1').status).toBe(1)
+      expect(readFileSync(ownerFile(), 'utf8')).toBe('{broken')
+      expect(run('forget').status).toBe(0)
+      expect(existsSync(ownerFile())).toBe(false)
+      expect(run('status').stdout).toContain('No owner is recorded')
+      expect((await signInAs(OTHER, 'other')).status).toBe(200)
+      expect(recorded()).toMatchObject({ userId: OTHER.id })
+    })
   })
 
   it('answers nothing to a page of another origin, a missing Origin, or a host nobody set up', async () => {

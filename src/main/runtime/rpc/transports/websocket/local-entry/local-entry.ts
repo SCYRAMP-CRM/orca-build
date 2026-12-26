@@ -17,7 +17,9 @@ import {
   type LocalEntryConfig
 } from './local-entry-http'
 import {
+  entryAddressOf,
   hostAllowed,
+  isEntryHost,
   isLoopbackHostHeader,
   originMatchesHost,
   sameSiteWrite,
@@ -36,6 +38,7 @@ export const SIGN_IN_PATH = '/orca-crm/sign-in'
 export const SIGN_OUT_PATH = '/orca-crm/sign-out'
 export const PROFILE_PATH = '/orca-auth/profile'
 const POST_PATHS = new Set([CONNECT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH, UPDATE_PATH])
+const ENTRY_POST_PATHS = new Set([CONNECT_PATH, SIGN_IN_PATH, SIGN_OUT_PATH])
 
 const RECHECK_MS = 60_000
 const MAX_DEVICES_PER_SESSION = 8
@@ -59,6 +62,8 @@ export function createLocalEntry(args: {
   bodyLimits?: BodyLimits
   /** Tests give a limiter with a small table. */
   limiter?: SignInLimiter
+  /** Where the one line about a claimed computer goes; the server log by default. */
+  log?: (line: string) => void
 }) {
   const now = args.now ?? Date.now
   const owners = new OwnerStore(args.profile)
@@ -121,19 +126,35 @@ export function createLocalEntry(args: {
     runtime: args.runtime,
     isOwner,
     endSession,
-    now
+    now,
+    log: args.log ?? ((line) => console.warn(line))
   })
 
   const updateRelay = createUpdateRelay({ profile: args.profile, block: () => config()?.update })
 
   const crmScreenAccess = createCrmScreenAccess({ config, store, isOwner, endSession, now })
 
+  /** A request on a name from the configured list (https, never loopback): the CRM sign-in alone opens Orca there for the owner. */
+  const onEntryName = (request: IncomingMessage): boolean => {
+    const cfg = config()
+    return cfg !== null && isEntryHost(request.headers.host, cfg)
+  }
+
+  /** The sign-in this request carries, only when it was made on this very name (a session is good on one name only). */
+  function sessionOf(request: IncomingMessage) {
+    const found = store().get(cookieOf(request), now())
+    if (found?.session.host && found.session.host !== request.headers.host?.toLowerCase()) {
+      return null
+    }
+    return found
+  }
+
   async function connect(
     request: IncomingMessage,
     response: ServerResponse,
     cfg: LocalEntryConfig
   ) {
-    const found = store().get(cookieOf(request), now())
+    const found = sessionOf(request)
     if (!found) {
       return send(
         response,
@@ -179,8 +200,14 @@ export function createLocalEntry(args: {
     }
     const runtime = args.runtime()
     const host = request.headers.host as string
+    // This computer's own address: ws://. A name from the list: wss:// in the name the page was opened on (named by the page,
+    // exactly one name of the list; a bridge in front rewrites Host, so the server cannot see it itself).
+    const address = isLoopbackHostHeader(host) ? null : entryAddressOf(request.headers, cfg)
+    if (!isLoopbackHostHeader(host) && address === null) {
+      return send(response, 403, { code: 'foreign_origin' })
+    }
     const offer = runtime?.mint(
-      `ws://${host}`,
+      address === null ? `ws://${host}` : `wss://${address}`,
       `Browser (${found.session.displayName.slice(0, 40)})`
     )
     if (!offer) {
@@ -198,7 +225,7 @@ export function createLocalEntry(args: {
   }
 
   function profile(request: IncomingMessage, response: ServerResponse): void {
-    const found = store().get(cookieOf(request), now())
+    const found = sessionOf(request)
     // The cookie alone is not enough: a local program that copied it gets nothing, not even a name.
     if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
       return send(response, 401, { code: 'sign_in_required' })
@@ -207,7 +234,7 @@ export function createLocalEntry(args: {
   }
 
   async function signOut(request: IncomingMessage, response: ServerResponse) {
-    const found = store().get(cookieOf(request), now())
+    const found = sessionOf(request)
     if (found) {
       if (!bindMatches(found.session, request)) {
         return send(response, 401, { code: 'sign_in_required' })
@@ -237,7 +264,7 @@ export function createLocalEntry(args: {
       }
       if (
         write &&
-        isLoopbackHostHeader(request.headers.host) &&
+        (isLoopbackHostHeader(request.headers.host) || isEntryHost(request.headers.host, cfg)) &&
         !originMatchesHost(request.headers)
       ) {
         send(response, 403, { code: 'foreign_origin' })
@@ -248,10 +275,18 @@ export function createLocalEntry(args: {
 
     handles(request: IncomingMessage): boolean {
       const path = (request.url ?? '').split('?', 1)[0]
+      if (config() === null) {
+        return false
+      }
+      // A name from the list gets the sign-in, the connection, the sign-out and the profile; never the repair relay.
+      const allowed = isLoopbackHostHeader(request.headers.host)
+        ? POST_PATHS
+        : onEntryName(request)
+          ? ENTRY_POST_PATHS
+          : null
       return (
-        config() !== null &&
-        isLoopbackHostHeader(request.headers.host) &&
-        ((request.method === 'POST' && POST_PATHS.has(path)) ||
+        allowed !== null &&
+        ((request.method === 'POST' && allowed.has(path)) ||
           (request.method === 'GET' && path === PROFILE_PATH))
       )
     },
@@ -261,7 +296,7 @@ export function createLocalEntry(args: {
       if (config() === null || !isLoopbackHostHeader(request.headers.host)) {
         return null
       }
-      const found = store().get(cookieOf(request), now())
+      const found = sessionOf(request)
       if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
         return null
       }
@@ -278,6 +313,13 @@ export function createLocalEntry(args: {
       const cfg = config()
       if (request.method === 'GET') {
         return profile(request, response)
+      }
+      // Through Tailscale Funnel (the public internet) nothing opens, whatever the CRM says.
+      if (
+        request.headers['tailscale-funnel-request'] !== undefined &&
+        !isLoopbackHostHeader(request.headers.host)
+      ) {
+        return send(response, 403, { code: 'not_allowed' })
       }
       if (!cfg || !sameSiteWrite(request.headers)) {
         return send(response, 403, { code: 'foreign_origin' })

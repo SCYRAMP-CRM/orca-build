@@ -60,7 +60,11 @@ async function connect(page: DirectEntryPage): Promise<DirectEntryAttempt> {
     if (probe === 'ok') {
       return { kind: 'connected' }
     }
-    if (probe === 'error' || attempt === 1) {
+    if (probe === 'error') {
+      // The offer was good but the server did not answer with it: the server, not the CRM, is the trouble.
+      return { kind: 'unavailable', entry: outcome.entry, reason: 'server_unreachable' }
+    }
+    if (attempt === 1) {
       return { kind: 'unavailable', entry: outcome.entry }
     }
     await new Promise((resolve) => setTimeout(resolve, 300 + Math.random() * 400))

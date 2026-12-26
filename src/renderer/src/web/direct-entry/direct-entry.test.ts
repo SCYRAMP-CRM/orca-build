@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  entryHostGaveUp,
   interpretDirectEntryResponse,
   parseDirectEntryOffer,
   parseRetryAfterSeconds,
@@ -99,14 +98,16 @@ describe('direct entry response', () => {
     expect(answer(503, '7')).toEqual({ kind: 'busy', retryAfterSeconds: 7, entry: false })
     expect(answer(503)).toEqual({ kind: 'busy', retryAfterSeconds: 3, entry: false })
     // Why a valid offer inside: only the status, not the offer checks, may refuse these.
-    for (const status of [400, 401, 403, 404, 405, 500, 302]) {
+    for (const status of [400, 403, 404, 405, 500, 302]) {
       expect(answer(status, '7', { pairing: encode() }).kind).toBe('unavailable')
     }
   })
 
   it("asks for the CRM sign-in only on the host's own 401 sign_in_required answer", () => {
     expect(answer(401, undefined, { code: 'sign_in_required' })).toEqual({ kind: 'sign-in' })
-    expect(answer(401, undefined, { code: 'something_else' }).kind).toBe('unavailable')
+    // A host with no words for a signed-out browser (the Dev connector) says a bare 401: also the sign-in.
+    expect(answer(401, undefined, null)).toEqual({ kind: 'sign-in' })
+    expect(answer(401, undefined, { code: 'something_else' }).kind).toBe('sign-in')
     expect(answer(403, undefined, { code: 'sign_in_required' }).kind).toBe('unavailable')
   })
 
@@ -201,20 +202,49 @@ describe('the pairing card is never the fallback of a CRM entry host', () => {
     expect(ask(200, 'not json')).toMatchObject({ kind: 'unavailable', entry: false })
   })
 
-  it('gives up to the CRM card when the host is an entry host or this browser signed in before', () => {
-    for (const attempt of [
-      { kind: 'busy', entry: true },
-      { kind: 'unavailable', entry: true }
-    ]) {
-      expect(entryHostGaveUp(attempt, false)).toBe(true)
-    }
-    for (const attempt of [
-      { kind: 'unavailable', entry: false },
-      { kind: 'busy', entry: false }
-    ]) {
-      // a network error, a proxy page, a timeout or a non-JSON answer from a browser that signed in before
-      expect(entryHostGaveUp(attempt, true)).toBe(true)
-      expect(entryHostGaveUp(attempt, false)).toBe(false)
-    }
+})
+
+describe('what the host says is wrong is kept, not turned into "cannot reach the CRM"', () => {
+  const answer = (status: number, code: string | null, retryAfter: string | null = null) =>
+    interpretDirectEntryResponse(
+      page,
+      { status, contentType: 'application/json', retryAfter },
+      code ? JSON.stringify({ code }) : ''
+    )
+
+  it('keeps the reason of a busy answer and waits for the time it names', () => {
+    expect(answer(503, 'helper_needs_admin', '12')).toEqual({
+      kind: 'busy',
+      retryAfterSeconds: 12,
+      entry: true,
+      reason: 'helper_needs_admin'
+    })
+    expect(answer(429, 'rate_limited', '7')).toMatchObject({ kind: 'busy', reason: 'rate_limited' })
+    expect(answer(503, 'crm_unavailable')).toMatchObject({
+      kind: 'busy',
+      reason: 'crm_unavailable'
+    })
+  })
+
+  it('does not wait for a helper that is not running or failed: it says so at once', () => {
+    expect(answer(503, 'helper_down')).toEqual({
+      kind: 'unavailable',
+      entry: true,
+      reason: 'helper_down'
+    })
+    expect(answer(503, 'helper_unavailable')).toEqual({
+      kind: 'unavailable',
+      entry: true,
+      reason: 'helper_unavailable'
+    })
+  })
+
+  it('names no reason for an answer it does not know, and an old host stays an old host', () => {
+    expect(answer(503, null)).toEqual({ kind: 'busy', retryAfterSeconds: 3, entry: false })
+    expect(answer(503, 'something_else')).toEqual({
+      kind: 'busy',
+      retryAfterSeconds: 3,
+      entry: false
+    })
   })
 })

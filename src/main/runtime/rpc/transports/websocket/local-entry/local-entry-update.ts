@@ -13,7 +13,7 @@ import {
 } from 'node:http'
 import { dirname, join } from 'node:path'
 import { send } from './local-entry-http'
-import { parseHostHeader } from './local-entry-hosts'
+import { isLoopbackName, parseHostHeader } from './local-entry-hosts'
 
 export const UPDATE_PATH = '/orca-update'
 
@@ -103,6 +103,8 @@ export function isTrulyLocalRequest(request: IncomingMessage): boolean {
     !LOOPBACK_ADDRESSES.has(localAddress) ||
     !LOOPBACK_ADDRESSES.has(remoteAddress) ||
     !parsed ||
+    // Only this computer's own names: a name of the settings list (a bridge, Tailscale Serve) never counts as local, even from a loopback socket.
+    !isLoopbackName(parsed.name) ||
     !headerOnce(request, 'host') ||
     !headerOnce(request, 'origin') ||
     request.headers.origin !== `http://${host}` ||

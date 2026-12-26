@@ -312,11 +312,6 @@ const BASE_LOCALE_KEY_OVERRIDES = {
     zh: '搜索...',
     ja: '検索…'
   },
-  'auto.web.WebConnect.e3bcd082ac': {
-    ko: 'Orca에 연결',
-    zh: '连接到 Orca',
-    ja: 'Orca に接続'
-  },
   'auto.App.caea5b51b9': {
     ko: '지금 다시 시작',
     zh: '立即重启',

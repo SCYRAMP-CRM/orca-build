@@ -3135,19 +3135,6 @@
       "pluginCommandFailed": "Der Plugin-Befehl konnte nicht ausgeführt werden."
     },
     "web": {
-      "WebConnect": {
-        "b411ec0069": "Verbinden",
-        "2cf9e5a294": "Gespeicherten Server entfernen",
-        "4a4c017be1": "Endpunkt:",
-        "27393856e4": "orca://pair?code=...",
-        "7a566540de": "Kopplungs-URL oder -Code",
-        "cb4d287238": "Servername",
-        "3affe7de3a": "Eine Kopplungs-URL von einem Orca-Server einfügen, den dieser Browser erreichen kann.",
-        "e3bcd082ac": "Mit Orca verbinden",
-        "mobileScopeRejected": "Dieser QR-Code gewährt eingeschränkten (mobilen) Zugriff. Für die vollständige Web-App den Browser-Zugriffslink unter Einstellungen → Laufzeitumgebungen → Diesen Orca-Server freigeben → Neuer Link öffnen.",
-        "replaceSavedServer": "Dieser Link verbindet mit einem anderen Server als „{{name}}“ ({{endpoint}}). Verbinde dich nur, wenn du dem Endpunkt unten vertraust.",
-        "keepSavedServer": "Gespeicherten Server behalten"
-      },
       "webPreloadApi": {
         "aiVaultUnavailableForHost": "Der Agenten-Sitzungsverlauf ist für diesen Ausführungshost nicht verfügbar.",
         "runtimeEnvironmentManuallyDisconnected": "Die Laufzeitumgebung wurde manuell getrennt.",

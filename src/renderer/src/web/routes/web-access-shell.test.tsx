@@ -502,6 +502,9 @@ describe('distinct, localized, safe states', () => {
     const box = await screen.findByRole('alert')
     expect(within(box).getByText('Could not check what this device may open.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('ECONNRESET')
+    // A dead saved connection can be left: the second button goes back to the host's own sign-in, never to a code field.
+    expect(within(box).getByRole('button', { name: 'Sign in again' })).toBeTruthy()
+    expect(document.body.querySelector('input')).toBeNull()
     server.answer = { role: 'owner', orcaScreen: true }
     fireEvent.click(within(box).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByTestId('orca-screen')).toBeTruthy()

@@ -13,6 +13,9 @@ import type { LocalEntryRuntime } from './local-entry'
 import type { OwnerLane } from './local-entry-lane'
 import type { OwnerStore, SessionStore } from './local-entry-store'
 import type { CrmIdentity } from './local-entry-crm'
+import { isLoopbackHostHeader } from './local-entry-hosts'
+import { isTrulyLocalRequest } from './local-entry-update'
+import { createHash } from 'node:crypto'
 
 const BIND_HASH = /^[A-Za-z0-9_-]{43}$/
 
@@ -28,7 +31,13 @@ export type SignInDeps = {
   endSession: (hash: string) => void
   now: () => number
   readBody: BodyReader
+  /** One line into the server log when a computer is claimed. */
+  log: (line: string) => void
 }
+
+/** A short reference for the log: neither the e-mail nor the name, only a few characters of a hash of the account id. */
+const accountRef = (identity: CrmIdentity): string =>
+  createHash('sha256').update(identity.userId).digest('hex').slice(0, 8)
 
 export function createSignIn(deps: SignInDeps) {
   async function admit(
@@ -41,19 +50,52 @@ export function createSignIn(deps: SignInDeps) {
     bindHash: string,
     cfg: LocalEntryConfig
   ) {
-    const owner = deps.owners.owner()
-    if (!owner) {
+    const state = deps.owners.state()
+    // A record that is there but cannot be read is never "no owner": nobody gets in until it is repaired.
+    if (state.kind === 'unreadable') {
       attempt.release()
-      deps.owners.recordPending(result.identity, deps.now())
-      return send(response, 403, { code: 'owner_not_confirmed' })
+      return send(response, 403, { code: 'owner_unreadable' })
     }
+    let claimed = false
+    if (state.kind === 'none') {
+      // Only a sign-in made on this computer itself may claim it: not a proxy, another site or port, or a tailnet name.
+      if (!isTrulyLocalRequest(request)) {
+        attempt.release()
+        return send(response, 403, { code: 'not_local' })
+      }
+      claimed = deps.owners.claim(result.identity, deps.now()) === 'claimed'
+      if (claimed) {
+        deps.log(
+          `[local-entry] this computer is claimed by the first local CRM sign-in (account ${accountRef(result.identity)})`
+        )
+      }
+    }
+    // Whoever lost a race for the claim (or meets an owner) must be that owner to get in.
     if (!deps.isOwner(result.identity)) {
       attempt.fail()
       return send(response, 403, { code: 'not_owner' })
     }
     attempt.succeed()
     deps.lane.add(username)
-    const handle = deps.store().create(result.identity, result.cookie, result.expiresAt, bindHash)
+    let handle: string
+    try {
+      handle = deps
+        .store()
+        .create(
+          result.identity,
+          result.cookie,
+          result.expiresAt,
+          bindHash,
+          isLoopbackHostHeader(request.headers.host)
+            ? undefined
+            : request.headers.host?.toLowerCase()
+        )
+    } catch (error) {
+      if (claimed) {
+        deps.owners.unclaim(result.identity)
+      }
+      throw error
+    }
     void deps
       .runtime()
       ?.connectCrm?.(username, password, cfg.crmUrl)

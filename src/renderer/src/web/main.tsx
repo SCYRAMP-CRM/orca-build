@@ -1,21 +1,11 @@
 import '../assets/main.css'
 
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import ReactDOM from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
-import WebConnect from './pairing/WebConnect'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
-import {
-  clearPairingInputFromAddressBar,
-  decideWebPairingStartup,
-  readPairingInputFromLocation
-} from './pairing/web-pairing'
-import {
-  createStoredWebRuntimeEnvironment,
-  readStoredWebRuntimeEnvironment,
-  saveStoredWebRuntimeEnvironment
-} from './pairing/web-runtime-environment'
+import { readStoredWebRuntimeEnvironment } from './pairing/web-runtime-environment'
 import { installWebPreloadApi } from './web-preload-api'
 import { installEntryBindFetch } from './direct-entry/local-entry-bind'
 import { initWebDeviceKeySupport } from './runtime/security/web-device-key-support'
@@ -33,7 +23,6 @@ import { canonicalizeWebClientLocation } from './routes/web-route'
 import { WebDirectEntry } from './direct-entry/WebDirectEntry'
 import { CrmBrowserGuard } from './routes/CrmBrowserGuard'
 import { DevShareEntry } from './routes/DevShareEntry'
-import { crmBrowserGateEnabled } from './routes/crm-profile-store'
 import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
@@ -59,69 +48,12 @@ function WebApp(): React.JSX.Element {
 }
 
 function WebRoot(): React.JSX.Element {
-  const initialPairingInput = useMemo(() => readPairingInputFromLocation(window.location), [])
-  // Why: current runtime links carry scope metadata. Runtime-scope offers keep
-  // the instant save path; mobile/legacy-unknown offers must be shown/probed.
-  const startupDecision = useMemo(() => {
-    const decision = decideWebPairingStartup({
-      initialPairingInput,
-      storedEnvironment: readStoredWebRuntimeEnvironment()
-    })
-    if (
-      decision.kind === 'auto-save-runtime-offer' ||
-      decision.kind === 'confirm-replace-saved-server' ||
-      (decision.kind === 'show-connect' && decision.initialPairingInput !== null)
-    ) {
-      clearPairingInputFromAddressBar()
-    }
-    return decision
-  }, [initialPairingInput])
-  const [hasEnvironment, setHasEnvironment] = useState(() => {
-    if (startupDecision.kind === 'auto-save-runtime-offer') {
-      saveStoredWebRuntimeEnvironment(
-        createStoredWebRuntimeEnvironment({
-          name: 'Orca Server',
-          offer: startupDecision.offer,
-          previousEnvironment: readStoredWebRuntimeEnvironment()
-        })
-      )
-      return true
-    }
-    return startupDecision.kind === 'use-stored-environment'
-  })
-
-  // Why: an explicit link or a saved server always wins, so direct entry only fills the empty case.
-  // A host without the bootstrap answers 404/405, which drops straight to the normal card below.
-  const [directEntryDone, setDirectEntryDone] = useState(
-    () =>
-      (crmBrowserGateEnabled() &&
-        document.querySelector('meta[name="orca-local-direct-entry"][content="dev"]') === null) ||
-      startupDecision.kind !== 'show-connect' ||
-      initialPairingInput !== null
-  )
-
-  if (!hasEnvironment && !directEntryDone) {
-    return (
-      <WebDirectEntry
-        onConnected={() => setHasEnvironment(true)}
-        onFallback={() => setDirectEntryDone(true)}
-      />
-    )
-  }
+  // Why: a browser that already holds a connection uses it; one that holds none gets the host's own entry, which connects it,
+  // shows the CRM sign-in, or says plainly what is wrong. There is no place to type a pairing code here.
+  const [hasEnvironment, setHasEnvironment] = useState(() => readStoredWebRuntimeEnvironment() !== null)
 
   if (!hasEnvironment) {
-    return (
-      <WebConnect
-        initialPairingInput={
-          startupDecision.kind === 'show-connect' ||
-          startupDecision.kind === 'confirm-replace-saved-server'
-            ? startupDecision.initialPairingInput
-            : null
-        }
-        confirmReplacingSavedServer={startupDecision.kind === 'confirm-replace-saved-server'}
-        onConnected={() => setHasEnvironment(true)}
-      />
-    )
+    return <WebDirectEntry onConnected={() => setHasEnvironment(true)} />
   }
 
   return (

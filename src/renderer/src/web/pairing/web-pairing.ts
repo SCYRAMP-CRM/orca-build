@@ -5,15 +5,6 @@ import {
 import { normalizePairingBase64 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-base64'
 import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../../shared/remote-runtime/pairing/mobile-pairing-protocol-limits'
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { classifyRuntimeHostRePair } from '../../../../shared/remote-runtime/host-status/runtime-host-pairing-identity'
-import type { StoredWebRuntimeEnvironment } from './web-runtime-environment'
-
-type SavedServerIdentity = Pick<StoredWebRuntimeEnvironment, 'hostDescriptor'> & {
-  endpoints: readonly Pick<
-    StoredWebRuntimeEnvironment['endpoints'][number],
-    'endpoint' | 'publicKeyB64'
-  >[]
-}
 
 const PAIRING_OFFER_VERSION = 2
 
@@ -26,12 +17,6 @@ export type WebPairingOffer = {
   scope?: DeviceScope
   hostDescriptor?: RuntimeHostDescriptor
 }
-
-export type WebPairingStartupDecision =
-  | { kind: 'auto-save-runtime-offer'; offer: WebPairingOffer }
-  | { kind: 'show-connect'; initialPairingInput: string | null }
-  | { kind: 'confirm-replace-saved-server'; initialPairingInput: string }
-  | { kind: 'use-stored-environment' }
 
 export function parseWebPairingInput(input: string): WebPairingOffer | null {
   if (input.length > PAIRING_INPUT_MAX_CHARACTERS) {
@@ -51,86 +36,6 @@ export function parseWebPairingInput(input: string): WebPairingOffer | null {
   } catch {
     return null
   }
-}
-
-export function readPairingInputFromLocation(
-  location: Pick<Location, 'search' | 'hash'>
-): string | null {
-  if (location.search.length + location.hash.length > PAIRING_INPUT_MAX_CHARACTERS) {
-    return null
-  }
-  const search = new URLSearchParams(location.search)
-  for (const key of ['pairing', 'pair', 'code', 'token']) {
-    const value = search.get(key)
-    if (value?.trim()) {
-      return value.trim()
-    }
-  }
-
-  const hash = location.hash.replace(/^#/, '').trim()
-  if (!hash) {
-    return null
-  }
-  if (hash.startsWith('orca://pair')) {
-    return hash
-  }
-  const hashParams = new URLSearchParams(hash)
-  for (const key of ['pairing', 'pair', 'code', 'token']) {
-    const value = hashParams.get(key)
-    if (value?.trim()) {
-      return value.trim()
-    }
-  }
-  return hash
-}
-
-export function decideWebPairingStartup(args: {
-  initialPairingInput: string | null
-  storedEnvironment: SavedServerIdentity | null
-}): WebPairingStartupDecision {
-  const { initialPairingInput, storedEnvironment } = args
-  const offer = initialPairingInput ? parseWebPairingInput(initialPairingInput) : null
-  // Why: a link must not silently repoint a browser that is already paired to another server.
-  if (
-    offer &&
-    initialPairingInput &&
-    storedEnvironment &&
-    !isSameSavedServer(storedEnvironment, offer)
-  ) {
-    return { kind: 'confirm-replace-saved-server', initialPairingInput }
-  }
-  if (offer?.scope === 'runtime') {
-    return { kind: 'auto-save-runtime-offer', offer }
-  }
-  if (offer) {
-    return { kind: 'show-connect', initialPairingInput }
-  }
-  return storedEnvironment
-    ? { kind: 'use-stored-environment' }
-    : { kind: 'show-connect', initialPairingInput: null }
-}
-
-function isSameSavedServer(environment: SavedServerIdentity, offer: WebPairingOffer): boolean {
-  return (
-    environment.endpoints.some((entry) => entry.endpoint === offer.endpoint) &&
-    classifyRuntimeHostRePair(
-      {
-        publicKeys: environment.endpoints.map((entry) => entry.publicKeyB64),
-        pin: environment.hostDescriptor
-      },
-      offer
-    ).kind === 'same-host'
-  )
-}
-
-export function clearPairingInputFromAddressBar(): void {
-  if (!window.location.hash && !window.location.search) {
-    return
-  }
-  const cleanUrl = `${window.location.origin}${window.location.pathname}`
-  // Why: pairing payloads include the runtime auth token. Clear them after
-  // import so refresh/share/browser history no longer expose the secret.
-  window.history.replaceState(null, document.title, cleanUrl)
 }
 
 function decodePairingPayload(base64url: string): WebPairingOffer | null {
