@@ -25,6 +25,7 @@ export function claudeSubscriptionHostActions(
       return startedByOwner(sessionId) ? 'covered' : 'not-yours'
     },
     isReplying: (sessionId) => Boolean(host()?.deps.adapter.liveTurnId?.(sessionId)),
+    chatName: (sessionId) => host()?.deps.store.getRecord(sessionId)?.conversationName ?? null,
     releaseIdleAgent: async (sessionId) => {
       await host()?.releaseIdleSession(sessionId, true)
     },

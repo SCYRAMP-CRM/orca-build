@@ -7,6 +7,7 @@ import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrat
 import { getLinearAgentSkillPaneSearchEntries } from '@/components/settings/skills/linear/linear-agent-skill-search'
 import { getMcpServersPaneSearchEntries } from '@/components/settings/mcp-servers/mcp-servers-search'
 import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
+import { getSubscriptionPaneSearchEntries } from '@/components/settings/subscription/subscription-search'
 import { getOrcaAccountSettingsSearchEntries } from '@/components/settings/accounts/orca/orca-account-settings-search'
 import { OrcaLogoSettingsIcon } from '@/components/settings/page/orca-logo-settings-icon'
 import { getOrchestrationPaneSearchEntries } from '@/components/settings/orchestration/orchestration-search'
@@ -20,6 +21,7 @@ import {
   Bot,
   BrushCleaning,
   CircleUserRound,
+  Ticket,
   Mic,
   MousePointerClick,
   Network,
@@ -78,13 +80,24 @@ export function buildCapabilitySettingsSections(
       id: 'accounts',
       title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
       description: t(
-        'settings.navigation.accounts.description',
-        'Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
+        'settings.navigation.accounts.descriptionWithoutClaude',
+        'Optional account switching and usage setup for Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.'
       ),
       icon: UserCog,
       searchEntries: getAccountsPaneSearchEntries(),
       group: 'capabilities',
       badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')
+    },
+    {
+      id: 'subscription',
+      title: t('settings.subscription.title', 'Subscription'),
+      description: t(
+        'settings.subscription.description',
+        'Your Claude logins on this computer, and the team subscriptions your Claude chats can use.'
+      ),
+      icon: Ticket,
+      searchEntries: getSubscriptionPaneSearchEntries(),
+      group: 'capabilities'
     },
     {
       id: 'orchestration',

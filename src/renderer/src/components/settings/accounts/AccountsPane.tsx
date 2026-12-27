@@ -5,10 +5,8 @@ import { useAppStore } from '../../../store/index'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
-import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
 import {
-  getAccountsCodexSearchEntries,
   getAccountsGrokSearchEntries,
   getAccountsAntigravitySearchEntries,
   getAccountsLocationSearchEntries,
@@ -44,6 +42,8 @@ import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
+import { renderClaudeAccountsMovedNote } from './claude/claude-accounts-moved-note'
+import { accountsScopeSections } from './accounts-pane-scope'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
 import { useAccountsPaneUsageActions } from './use-accounts-pane-usage-actions'
 import { useAccountsPaneCodexStatus } from './use-accounts-pane-codex-status'
@@ -59,6 +59,7 @@ export function AccountsPane({
   updateSettingsOrThrow,
   hostScope,
   nativeAccounts = false,
+  scope = 'all',
   onAccountLocationChange,
   wslSupportedPlatform = false,
   wslAvailable = false,
@@ -145,8 +146,8 @@ export function AccountsPane({
     settings,
     updateSettingsOrThrow
   })
-  const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
+  // The Claude list is one component shown on the Subscription page's Local tab; the other providers stay here.
+  const { claudeSectionShown, codexSectionShown } = accountsScopeSections(scope, searchQuery)
   const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
     isRemoteAccountScope,
     ownerUsage: remoteRateLimits,
@@ -310,7 +311,18 @@ export function AccountsPane({
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const automaticSwitchLabel = t('accounts.automaticSwitch.title', 'Switch accounts automatically')
   const devinKey = `devin:${accountOwnerKey}`
+  const locationSection =
+    wslSupportedPlatform &&
+    !isRemoteAccountScope &&
+    !wslHostDistro &&
+    matches(getAccountsLocationSearchEntries())
+      ? renderAccountsLocationSection(model, t)
+      : null
+  const claudeSection = claudeSectionShown
+    ? renderClaudeAccountsSection(model, t, intlLocale)
+    : null
   const visibleSections = [
+    renderClaudeAccountsMovedNote(scope, searchQuery, accountOwner, nativeAccounts),
     automaticSwitching && matchesSettingsSearch(searchQuery, { title: automaticSwitchLabel }) ? (
       <AutomaticAccountSwitchingSetting
         key={`automatic-switch:${accountOwnerKey}`}
@@ -318,13 +330,8 @@ export function AccountsPane({
         switching={automaticSwitching}
       />
     ) : null,
-    wslSupportedPlatform &&
-    !isRemoteAccountScope &&
-    !wslHostDistro &&
-    matches(getAccountsLocationSearchEntries())
-      ? renderAccountsLocationSection(model, t)
-      : null,
-    claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
+    locationSection,
+    claudeSection,
     codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
     matches(getAccountsAntigravitySearchEntries()) ? (
       <AntigravityAccountsSection
@@ -396,7 +403,9 @@ export function AccountsPane({
     <div className="space-y-8">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <CodexResetConfirmation {...resetDialogProps} />
-      <SettingsSectionStack sections={visibleSections} />
+      <SettingsSectionStack
+        sections={scope === 'claude' ? [locationSection, claudeSection] : visibleSections}
+      />
     </div>
   )
 }

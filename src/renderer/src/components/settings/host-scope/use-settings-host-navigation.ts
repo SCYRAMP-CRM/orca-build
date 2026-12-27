@@ -2,6 +2,10 @@ import { useCallback, useState } from 'react'
 import type { SettingsNavigationTarget } from '@/components/settings/navigation/settings-navigation-types'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
+/** Claude's accounts sit on the Subscription page; the other providers' on AI Provider Accounts. */
+const isAccountsTarget = (target: SettingsNavigationTarget): boolean =>
+  target.pane === 'accounts' || target.pane === 'subscription'
+
 /** A chat-scoped account view lasts only for this Settings visit. */
 export function useSettingsHostNavigation(target: SettingsNavigationTarget | null) {
   const [visit, setVisit] = useState<{
@@ -11,7 +15,7 @@ export function useSettingsHostNavigation(target: SettingsNavigationTarget | nul
   const consumeSettingsNavigation = useCallback((next: SettingsNavigationTarget) => {
     setVisit((previous) => ({
       choice: next.hostScope ?? previous.choice,
-      nativeAccounts: next.pane === 'accounts' && next.intent === 'native-accounts'
+      nativeAccounts: isAccountsTarget(next) && next.intent === 'native-accounts'
     }))
   }, [])
   const releaseNativeAccounts = useCallback(() => {
@@ -25,7 +29,7 @@ export function useSettingsHostNavigation(target: SettingsNavigationTarget | nul
   return {
     settingsHostChoice: target?.hostScope ?? visit.choice,
     nativeAccounts: target
-      ? target.pane === 'accounts' && target.intent === 'native-accounts'
+      ? isAccountsTarget(target) && target.intent === 'native-accounts'
       : visit.nativeAccounts,
     consumeSettingsNavigation,
     releaseNativeAccounts,

@@ -46,6 +46,7 @@ export const EXECUTION_HOST_METHODS = [
   // Transcripts live on the host that ran the agent, which is also where resume launches it.
   // A chat's team subscription belongs to the host that runs the chat; the phone reads and picks.
   'claudeSubscription.status',
+  'claudeSubscription.chats',
   'claudeSubscription.pick',
   'aiVault.listSessions',
   'aiVault.prepareSessionHandoffPrompt',

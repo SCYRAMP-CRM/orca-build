@@ -16,7 +16,7 @@ import {
 
 type Translate = ReturnType<typeof useTranslate>
 
-const clock = (at: number): string =>
+export const clock = (at: number): string =>
   new Date(at).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
 function ownLoginText(chat: ClaudeChatSubscription | null, t: Translate): string | null {
@@ -62,7 +62,8 @@ function ownLoginText(chat: ClaudeChatSubscription | null, t: Translate): string
   }
 }
 
-function usageText(choice: ClaudeSubscriptionChoice, t: Translate): string {
+/** A subscription's use in a few words: 5-hour and week use, or when it is free again. */
+export function usageText(choice: ClaudeSubscriptionChoice, t: Translate): string {
   if (!choice.free) {
     return choice.freeAt
       ? t('components.native-chat.claudeSubscription.freeAt', 'Free {{time}}', {

@@ -1,5 +1,6 @@
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { isSettingsNavigationTarget } from '../../../components/settings/navigation/settings-navigation-types'
+import { redirectMovedSettingsTarget } from '../../../components/settings/navigation/settings-moved-targets'
 import { isFloatingWorkspaceInSettings } from '../../../../../shared/settings/floating-workspace-cohort'
 
 export function createUiSettingsActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
@@ -31,7 +32,7 @@ export function createUiSettingsActions(set: UISliceSet, get: UISliceGet): Parti
         set({ settingsNavigationTarget: null })
         return
       }
-      set({ settingsNavigationTarget: target })
+      set({ settingsNavigationTarget: redirectMovedSettingsTarget(target) })
     },
     clearSettingsTarget: () => set({ settingsNavigationTarget: null }),
     settingsProjectHostSelection: {},

@@ -50,6 +50,8 @@ export type ClaudeSubscriptionHost = {
   /** Only the owner's chats on this computer may take the owner's subscription. */
   coverage: (sessionId: string) => 'covered' | 'not-yours' | 'not-covered'
   isReplying: (sessionId: string) => boolean
+  /** The chat's name, where it has one (for the Subscription page's list). */
+  chatName?: (sessionId: string) => string | null
   /** Stop an idle agent so the next message starts a new one; owed work keeps it. */
   releaseIdleAgent: (sessionId: string) => Promise<void>
   /** Stop the agent and whatever it is doing, now. */

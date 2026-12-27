@@ -54,3 +54,23 @@ export const CLAUDE_SUBSCRIPTION_SIGNED_OUT: ClaudeSubscriptionStatus = {
   chat: null,
   problem: null
 }
+
+/** Why the service cannot be asked on this computer, or `ready` when it can. */
+export type ClaudeSubscriptionSetup = 'ready' | 'not-set-up' | 'not-signed-in' | 'after-restart'
+
+/** One of the person's Claude chats and where its next reply runs. No token is ever here. */
+export type ClaudeSubscriptionChatRow = {
+  chatId: string
+  /** The chat's name, where it has one. */
+  name: string | null
+  subscription: { id: string; name: string } | null
+  appliesNextReply: boolean
+  reason: ClaudeChatOwnLoginReason | null
+  nextFreeAt: number | null
+}
+
+export type ClaudeSubscriptionChatList = {
+  setup: ClaudeSubscriptionSetup
+  /** Newest first; empty while the service cannot be asked. */
+  chats: ClaudeSubscriptionChatRow[]
+}

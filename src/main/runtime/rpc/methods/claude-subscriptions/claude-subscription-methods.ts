@@ -1,8 +1,12 @@
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
 import { claudeSubscriptions } from '../../../../claude-subscriptions/claude-subscriptions'
-import type { ClaudeSubscriptionStatus } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
+import type {
+  ClaudeSubscriptionChatList,
+  ClaudeSubscriptionStatus
+} from '../../../../../shared/claude-subscriptions/claude-subscription-status'
 import {
+  ClaudeSubscriptionChatsParams,
   ClaudeSubscriptionPickParams,
   ClaudeSubscriptionStatusParams
 } from '../../../../../shared/rpc-contract/claude-subscriptions/claude-subscription-params'
@@ -24,7 +28,17 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     params: ClaudeSubscriptionStatusParams,
     handler: (params, context): Promise<ClaudeSubscriptionStatus> => {
       personOnly(context)
-      return claudeSubscriptions.status(params.chatId)
+      return claudeSubscriptions.status(params.chatId, params.fresh === true)
+    }
+  }),
+  defineMethod({
+    name: 'claudeSubscription.chats',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: ClaudeSubscriptionChatsParams,
+    handler: (_params, context): ClaudeSubscriptionChatList => {
+      personOnly(context)
+      return claudeSubscriptions.chatList()
     }
   }),
   defineMethod({

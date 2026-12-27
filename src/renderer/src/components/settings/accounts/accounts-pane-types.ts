@@ -44,6 +44,8 @@ export type AccountsPaneUsageActions = {
   codexReset?: AccountsPaneCodexResetAction | null
 }
 
+export type AccountsPaneScope = 'all' | 'claude' | 'others'
+
 export type AccountsPaneProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void> | void
@@ -56,6 +58,9 @@ export type AccountsPaneProps = {
   wslDistros?: string[]
   wslCapabilitiesLoading?: boolean
   accountOwnerPlatform?: NodeJS.Platform | null
+  /** Which accounts this pane lists: `claude` is the Subscription page's Local tab, `others` is AI Provider Accounts
+   *  (every provider but Claude). The default lists them all. */
+  scope?: AccountsPaneScope
   /** Set when the chosen host is a WSL host: this desktop owns that distro's accounts. */
   wslHostDistro?: string | null
 }

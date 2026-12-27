@@ -2411,7 +2411,8 @@
     },
     "navigation": {
       "accounts": {
-        "description": "Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok."
+        "description": "Optional account switching and usage setup for Claude, Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok.",
+        "descriptionWithoutClaude": "Optional account switching and usage setup for Codex, Gemini, Antigravity, OpenCode Go, MiniMax, and Grok."
       }
     },
     "mcpServers": {
@@ -3081,6 +3082,69 @@
         "duration": "Duration in days",
         "addGrant": "Add grant"
       }
+    },
+    "subscription": {
+      "search": {
+        "serviceTitle": "Subscription service",
+        "serviceDescription": "Team Claude subscriptions: your access, how much each one is used, and which of your chats runs on which.",
+        "keyword": {
+          "subscription": "subscription",
+          "team": "team",
+          "claude": "claude",
+          "usage": "usage",
+          "limit": "limit",
+          "crm": "crm",
+          "allowed": "allowed"
+        }
+      },
+      "tab": {
+        "local": "Local",
+        "service": "Subscription service"
+      },
+      "service": {
+        "notSetUp": "Team subscriptions are not set up on this computer. Claude chats use this computer’s own login.",
+        "notSignedIn": "Not connected: this computer holds no CRM sign-in. Claude chats use its own login.",
+        "afterRestart": "Not connected: Orca was restarted here and keeps no sign-in. Open Orca in your browser to connect again.",
+        "down": "Not connected: the subscription service did not answer. Claude chats use this computer’s own login.",
+        "notAllowed": "Connected, but you have not been given access. Ask an administrator to allow you.",
+        "nothingFree": "Connected. No subscription is free now.",
+        "connected": "Connected.",
+        "refresh": "Refresh",
+        "openCrm": "Open CRM Subscriptions",
+        "loading": "Reading the service.",
+        "unavailable": "This computer’s Orca has no subscription service to read.",
+        "connection": "Connection",
+        "signedInAs": "Signed in as",
+        "unknownUser": "Unknown",
+        "access": "Access",
+        "allowed": "Allowed",
+        "notAllowedShort": "Not allowed",
+        "accessUnknown": "Not known yet",
+        "subscriptions": "Subscriptions you can use",
+        "noSubscriptions": "No subscriptions yet.",
+        "noUsage": "No use reported",
+        "chats": "Your Claude chats",
+        "noChats": "No Claude chat has started since this computer’s Orca started."
+      },
+      "chat": {
+        "notYours": "Started for someone else.",
+        "notCovered": "Its setup cannot use a subscription.",
+        "tooOld": "Claude Code is too old for subscriptions.",
+        "notAllowed": "You have not been given access.",
+        "noneFree": "No subscription was free.",
+        "unavailable": "The service did not answer.",
+        "notSignedIn": "No CRM sign-in.",
+        "notStarted": "Not decided yet.",
+        "unnamed": "Claude chat",
+        "onSubscription": "On {{name}}",
+        "ownLogin": "This computer’s own login",
+        "freeAt": "Free {{time}}.",
+        "nextReply": "Changes with the next reply."
+      },
+      "claudeMoved": "Claude accounts are on the Subscription page, under Local.",
+      "claudeMovedLink": "Open Subscription",
+      "title": "Subscription",
+      "description": "Your Claude logins on this computer, and the team subscriptions your Claude chats can use."
     }
   },
   "menu": {

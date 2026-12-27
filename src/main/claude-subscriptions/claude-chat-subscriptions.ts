@@ -7,6 +7,7 @@
 import {
   CLAUDE_SUBSCRIPTION_SIGNED_OUT,
   type ClaudeChatOwnLoginReason,
+  type ClaudeSubscriptionChatList,
   type ClaudeSubscriptionStatus
 } from '../../shared/claude-subscriptions/claude-subscription-status'
 import type {
@@ -34,6 +35,7 @@ import {
   observeClaudeSubscriptionFrame,
   sendClaudeSubscriptionReport
 } from './claude-subscription-orders'
+import { claudeChatState, claudeSubscriptionChatList } from './claude-subscription-chat-list'
 import { claudeSubscriptionSignedOutText } from './claude-subscription-texts'
 import { ClaudeSubscriptionUsageMeter } from './claude-subscription-usage-meter'
 
@@ -133,11 +135,12 @@ export class ClaudeChatSubscriptions {
     this.deps.forgetPass(ended.id)
   }
 
-  async status(sessionId?: string): Promise<ClaudeSubscriptionStatus> {
+  /** `fresh`: the person pressed Refresh, so the service is asked again whatever the last answer was. */
+  async status(sessionId?: string, fresh = false): Promise<ClaudeSubscriptionStatus> {
     if (this.signedIn) {
       // A refusal the last answer does not agree with is checked at once.
       const refused = sessionId ? this.chats.get(sessionId)?.reason === 'not-allowed' : false
-      await this.refreshAccess(refused && this.access?.value.allowed === true)
+      await this.refreshAccess(fresh || (refused && this.access?.value.allowed === true))
     }
     if (!this.signedIn) {
       return {
@@ -151,24 +154,21 @@ export class ClaudeChatSubscriptions {
       username: this.deps.owner().credential?.displayName ?? null,
       allowed: this.access?.value.allowed ?? null,
       subscriptions: this.access?.value.subscriptions ?? [],
-      chat: sessionId
-        ? {
-            subscription: chat?.grant?.subscription ?? null,
-            appliesNextReply: Boolean(chat?.launched && chat.launched.serial !== chat.serial),
-            reason: this.ownLoginReason(chat),
-            nextFreeAt: chat?.nextFreeAt ?? null
-          }
-        : null,
+      chat: sessionId ? claudeChatState(chat, this.access?.value.allowed) : null,
       problem: this.problem
     }
   }
 
-  private ownLoginReason(
-    chat: ClaudeSubscriptionChat | undefined
-  ): ClaudeChatOwnLoginReason | null {
-    // Access given back since the refusal: the old words would be wrong.
-    const stale = chat?.reason === 'not-allowed' && this.access?.value.allowed === true
-    return chat?.grant || stale ? null : (chat?.reason ?? null)
+  /** The owner's Claude chats this server has started, newest first, and where each one's next reply runs. Reads what is
+   *  held; asks nobody. */
+  chatList(): ClaudeSubscriptionChatList {
+    return claudeSubscriptionChatList(
+      this.deps.owner(),
+      this.signedIn,
+      this.chats.values(),
+      this.host,
+      this.access?.value.allowed
+    )
   }
 
   /** The person's own choice of subscription for one chat. */

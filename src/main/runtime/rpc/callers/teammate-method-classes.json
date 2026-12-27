@@ -932,6 +932,7 @@
     "chatNames.setComputerAddress",
     "chatNames.signIn",
     "chatNames.status",
+    "claudeSubscription.chats",
     "claudeSubscription.pick",
     "claudeSubscription.status",
     "computer.capabilities",

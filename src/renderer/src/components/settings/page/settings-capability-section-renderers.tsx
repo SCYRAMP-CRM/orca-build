@@ -1,5 +1,7 @@
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { AccountsPane } from '../accounts/AccountsPane'
+import type { AccountsPaneProps } from '../accounts/accounts-pane-types'
+import { SubscriptionPane } from '../subscription/SubscriptionPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
@@ -88,15 +90,52 @@ export function renderMcpServersSettingsSection(
   )
 }
 
-export function renderAccountsSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element {
-  const { model, navigation, terminal, view } = context
+/** The props both account pages take: AI Provider Accounts (the other providers) and Subscription (Claude's list). */
+function accountsPaneProps(
+  context: SettingsRenderContext
+): { key: string } & Omit<AccountsPaneProps, 'scope'> {
+  const { model, terminal } = context
   const wslHostDistro = wslHostDistroForTarget(
     model.settingsHostScope.target,
     model.runtimeEnvironments
   )
+  const key = wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)
+  const common = {
+    key,
+    nativeAccounts: model.nativeAccounts,
+    onAccountLocationChange: model.releaseNativeAccounts,
+    settings: model.settings,
+    updateSettings: model.updateSettings,
+    updateSettingsOrThrow: model.updateSettingsOrThrow
+  }
+  return wslHostDistro
+    ? {
+        // A WSL host's orcad has no account services; this desktop owns its distro's accounts.
+        ...common,
+        hostScope: LOCAL_SETTINGS_HOST_SCOPE,
+        wslHostDistro,
+        wslSupportedPlatform: terminal.localWslSupportedPlatform,
+        wslAvailable: terminal.localWindowsRuntimeCapabilities.wslAvailable,
+        wslDistros: terminal.localWindowsRuntimeCapabilities.wslDistros,
+        wslCapabilitiesLoading: terminal.localWindowsRuntimeCapabilities.isLoading
+      }
+    : {
+        ...common,
+        hostScope: model.settingsHostScope,
+        wslSupportedPlatform: terminal.runtimeWslSupportedPlatform,
+        wslAvailable: terminal.windowsTerminalCapabilities.wslAvailable,
+        wslDistros: terminal.windowsTerminalCapabilities.wslDistros,
+        wslCapabilitiesLoading: terminal.windowsTerminalCapabilities.isLoading,
+        accountOwnerPlatform: terminal.windowsTerminalCapabilities.hostPlatform
+      }
+}
+
+export function renderAccountsSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { model, navigation, view } = context
+  const { key, ...props } = accountsPaneProps(context)
   return (
     <SettingsSection
       id="accounts"
@@ -109,37 +148,34 @@ export function renderAccountsSettingsSection(
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
-      ) : wslHostDistro ? (
-        // A WSL host's orcad has no account services; this desktop owns its distro's accounts.
-        <AccountsPane
-          key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
-          nativeAccounts={model.nativeAccounts}
-          onAccountLocationChange={model.releaseNativeAccounts}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-          updateSettingsOrThrow={model.updateSettingsOrThrow}
-          hostScope={LOCAL_SETTINGS_HOST_SCOPE}
-          wslHostDistro={wslHostDistro}
-          wslSupportedPlatform={terminal.localWslSupportedPlatform}
-          wslAvailable={terminal.localWindowsRuntimeCapabilities.wslAvailable}
-          wslDistros={terminal.localWindowsRuntimeCapabilities.wslDistros}
-          wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
-        />
       ) : (
-        <AccountsPane
-          key={wslHostDistro ?? getProviderAccountsOwnerKey(model.settingsHostScope.target)}
-          nativeAccounts={model.nativeAccounts}
-          onAccountLocationChange={model.releaseNativeAccounts}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-          updateSettingsOrThrow={model.updateSettingsOrThrow}
-          hostScope={model.settingsHostScope}
-          wslSupportedPlatform={terminal.runtimeWslSupportedPlatform}
-          wslAvailable={terminal.windowsTerminalCapabilities.wslAvailable}
-          wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
-          wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
-          accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
-        />
+        // Claude's accounts are on the Subscription page; this one lists every other provider.
+        <AccountsPane key={key} {...props} scope="others" />
+      )}
+    </SettingsSection>
+  )
+}
+
+export function renderSubscriptionSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element {
+  const { model, navigation, view } = context
+  const { key, ...props } = accountsPaneProps(context)
+  return (
+    <SettingsSection
+      id="subscription"
+      title={t('settings.subscription.title', 'Subscription')}
+      description={t(
+        'settings.subscription.description',
+        'Your Claude logins on this computer, and the team subscriptions your Claude chats can use.'
+      )}
+      searchEntries={navigation.getSectionSearchEntries('subscription')}
+    >
+      {!view.isSectionMounted('subscription') ? null : !model.settingsHostScope.available ? (
+        <SettingsHostScopeUnavailableNotice />
+      ) : (
+        <SubscriptionPane key={key} {...props} />
       )}
     </SettingsSection>
   )
