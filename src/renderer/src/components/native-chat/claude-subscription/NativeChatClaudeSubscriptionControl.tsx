@@ -1,18 +1,14 @@
-// The chat's subscription in the composer bar, and where the person picks another. The CRM sign-in is Orca's own: nothing is typed here.
+// The chat's subscription in the composer bar, read only: the subscription's name, or "Own login". Choosing where Claude chats
+// get their login is Settings > Subscription (Local or CRM); choosing a subscription is the CRM's. The CRM sign-in is Orca's own.
 
-import { useContext, useState } from 'react'
-import { Check, ChevronDown, Ticket } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useContext } from 'react'
+import { Ticket } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   ClaudeChatSubscription,
   ClaudeSubscriptionChoice
 } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
-import {
-  NativeChatClaudeSubscriptionContext,
-  type NativeChatClaudeSubscription
-} from './native-chat-claude-subscription'
+import { NativeChatClaudeSubscriptionContext } from './native-chat-claude-subscription'
 
 type Translate = ReturnType<typeof useTranslate>
 
@@ -52,6 +48,11 @@ function ownLoginText(chat: ClaudeChatSubscription | null, t: Translate): string
             'components.native-chat.claudeSubscription.noneFree',
             'No subscription is free. This chat uses your own login.'
           )
+    case 'chose-local':
+      return t(
+        'components.native-chat.claudeSubscription.choseLocal',
+        'Claude chats use this computer’s own login. You can change that in Settings, Subscription.'
+      )
     case 'service-unavailable':
       return t(
         'components.native-chat.claudeSubscription.unavailable',
@@ -87,63 +88,7 @@ export function usageText(choice: ClaudeSubscriptionChoice, t: Translate): strin
     .join(' · ')
 }
 
-function Choices({ control }: { control: NativeChatClaudeSubscription }): React.JSX.Element {
-  const t = useTranslate()
-  const [busy, setBusy] = useState(false)
-  const { status } = control
-  const current = status.chat?.subscription?.id
-  const why = ownLoginText(status.chat, t)
-  const fixed = status.chat?.reason === 'not-yours' || status.chat?.reason === 'not-covered'
-  const run = (task: Promise<unknown>): void => {
-    setBusy(true)
-    void task.catch(() => {}).finally(() => setBusy(false))
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      {why ? <p className="text-xs text-muted-foreground">{why}</p> : null}
-      {status.problem && !why ? (
-        <p className="text-xs text-muted-foreground">{status.problem}</p>
-      ) : null}
-      {status.chat?.appliesNextReply ? (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'components.native-chat.claudeSubscription.nextReply',
-            'The change applies from the next reply.'
-          )}
-        </p>
-      ) : null}
-      <div className="flex flex-col" role="group">
-        {status.subscriptions.map((choice) => (
-          <Button
-            key={choice.id}
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="justify-start gap-2"
-            aria-pressed={choice.id === current}
-            disabled={busy || fixed || (!choice.free && choice.id !== current)}
-            onClick={() => run(control.pick(choice.id))}
-          >
-            <Check className={choice.id === current ? 'size-3.5' : 'invisible size-3.5'} />
-            <span className="truncate">{choice.name}</span>
-            <span className="ml-auto pl-2 text-xs text-muted-foreground">
-              {usageText(choice, t)}
-            </span>
-          </Button>
-        ))}
-      </div>
-      {status.allowed && status.subscriptions.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t('components.native-chat.claudeSubscription.empty', 'No subscriptions yet.')}
-        </p>
-      ) : null}
-      {status.username ? (
-        <span className="truncate text-xs text-muted-foreground">{status.username}</span>
-      ) : null}
-    </div>
-  )
-}
-
+/** The chat's label and, as its tooltip, why it is on the own login. Nothing here can be clicked. */
 export function NativeChatClaudeSubscriptionControl(): React.JSX.Element | null {
   const t = useTranslate()
   const control = useContext(NativeChatClaudeSubscriptionContext)
@@ -152,42 +97,47 @@ export function NativeChatClaudeSubscriptionControl(): React.JSX.Element | null 
   }
   const { status } = control
   const title = t('components.native-chat.claudeSubscription.title', 'Claude subscription')
-  const label = !status.signedIn
-    ? t('components.native-chat.claudeSubscription.ownLogin', 'Own login')
-    : (status.chat?.subscription?.name ??
-      t('components.native-chat.claudeSubscription.ownLogin', 'Own login'))
+  const ownLogin = t('components.native-chat.claudeSubscription.ownLogin', 'Own login')
+  const subscription = status.signedIn ? status.chat?.subscription : null
+  const label = subscription?.name ?? ownLogin
+  const emptyPool =
+    status.signedIn &&
+    status.source === 'crm' &&
+    status.allowed === true &&
+    status.subscriptions.length === 0
+  // Why the chat is on the own login, when it is: the reason, or the CRM's words when nothing is in the pool.
+  const why = subscription
+    ? null
+    : !status.signedIn
+      ? (status.problem ??
+        t(
+          'components.native-chat.claudeSubscription.notSignedIn',
+          'Team subscriptions need the CRM sign-in that opens Orca. This chat uses this computer’s own Claude login.'
+        ))
+      : emptyPool
+        ? t(
+            'components.native-chat.claudeSubscription.empty',
+            'No subscription is in the pool yet. Adding one in the CRM is not enough: switch on "In the pool" for it on the CRM Subscriptions page.'
+          )
+        : (ownLoginText(status.chat, t) ?? status.problem)
+  const nextReply = status.chat?.appliesNextReply
+    ? t(
+        'components.native-chat.claudeSubscription.nextReply',
+        'The change applies from the next reply.'
+      )
+    : null
+  const tooltip = [why, nextReply].filter(Boolean).join(' ')
   return (
-    <Popover onOpenChange={(open) => (open ? void control.refresh() : undefined)}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="xs" aria-label={`${title}: ${label}`}>
-          <Ticket className="size-3.5" aria-hidden />
-          <span data-composer-label className="max-w-32 truncate">
-            {label}
-          </span>
-          <ChevronDown className="size-3" aria-hidden />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="w-72 bg-editor-surface p-3"
-      >
-        <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{title}</p>
-          {status.signedIn ? (
-            <Choices control={control} />
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {status.problem ??
-                t(
-                  'components.native-chat.claudeSubscription.notSignedIn',
-                  'Team subscriptions need the CRM sign-in that opens Orca. This chat uses this computer’s own Claude login.'
-                )}
-            </p>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <span
+      className="inline-flex h-6 items-center gap-1 px-1.5 text-xs text-muted-foreground"
+      title={tooltip || title}
+      aria-label={`${title}: ${label}${tooltip ? `. ${tooltip}` : ''}`}
+      data-testid="claude-subscription-label"
+    >
+      <Ticket className="size-3.5" aria-hidden />
+      <span data-composer-label className="max-w-32 truncate">
+        {label}
+      </span>
+    </span>
   )
 }

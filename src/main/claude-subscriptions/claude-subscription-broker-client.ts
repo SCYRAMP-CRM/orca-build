@@ -10,7 +10,8 @@ export const CLAUDE_SUBSCRIPTION_CRM_TIMEOUT_MS = 4_000
 /** The service's routes are under this path of its address. */
 export const CLAUDE_SUBSCRIPTION_POOL_PATH = '/v1/org/claude-pool'
 
-export type ClaudeSubscriptionSwitchReason = 'limit' | 'near_full' | 'user' | 'off'
+/** `preferred`: the CRM's own choice for this person changed, and it can be given. */
+export type ClaudeSubscriptionSwitchReason = 'limit' | 'near_full' | 'preferred' | 'off'
 
 /** A lease with its token. Memory only. */
 export type ClaudeSubscriptionGrant = {
@@ -113,6 +114,8 @@ export type ClaudeSubscriptionCredential = {
   /** The service's address from the settings file; null when none is set, which turns the feature off. */
   serviceUrl: string | null
   displayName: string
+  /** The CRM person's id: what the person's own choices (Settings > Subscription) are kept under. */
+  userId?: string
 }
 
 /** A start or a switch the CRM answers 503 DB_BUSY (it is busy for a moment, e.g. many chats starting after a restart) is asked

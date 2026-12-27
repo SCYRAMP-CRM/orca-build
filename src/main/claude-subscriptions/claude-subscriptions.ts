@@ -10,6 +10,7 @@ import {
 } from '../claude/cli-capabilities/claude-cli-flag-support'
 import type { StructuredAgentSessionAdapter } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ClaudeChatSubscriptions } from './claude-chat-subscriptions'
+import { fileClaudeSubscriptionSourceStore } from './claude-subscription-source-store'
 import { ClaudeSubscriptionBrokerClient } from './claude-subscription-broker-client'
 import { ClaudeSubscriptionEvents } from './claude-subscription-events'
 import { ClaudeSubscriptionPasses } from './claude-subscription-pass'
@@ -43,7 +44,8 @@ function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
         onEvent
       }),
     now: Date.now,
-    computer: hostname
+    computer: hostname,
+    sources: fileClaudeSubscriptionSourceStore(() => process.env.ORCA_USER_DATA ?? null)
   })
 }
 

@@ -472,7 +472,7 @@ import {
 } from './chat-names/chat-names-params'
 import {
   ClaudeSubscriptionChatsParams,
-  ClaudeSubscriptionPickParams,
+  ClaudeSubscriptionSetSourceParams,
   ClaudeSubscriptionStatusParams
 } from './claude-subscriptions/claude-subscription-params'
 import {
@@ -1869,7 +1869,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'chatNames.signIn': ChatNamesSignInParams,
   'chatNames.status': null,
   'claudeSubscription.chats': ClaudeSubscriptionChatsParams,
-  'claudeSubscription.pick': ClaudeSubscriptionPickParams,
+  'claudeSubscription.setSource': ClaudeSubscriptionSetSourceParams,
   'claudeSubscription.status': ClaudeSubscriptionStatusParams,
   'clipboard.abortImageUpload': AbortImageUpload,
   'clipboard.appendImageUploadChunk': AppendImageUploadChunk,

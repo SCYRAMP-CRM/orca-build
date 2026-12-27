@@ -23,6 +23,7 @@ afterEach(cleanup)
 
 const status = (patch: Partial<ClaudeSubscriptionStatus> = {}): ClaudeSubscriptionStatus => ({
   signedIn: true,
+  source: 'crm',
   username: 'person@example.test',
   allowed: true,
   subscriptions: [
@@ -50,7 +51,7 @@ const show = (state: ClaudeSubscriptionOverviewState, onRefresh = vi.fn()) => {
 const stateOf = (): string | null =>
   screen.getByTestId('subscription-service').getAttribute('data-state')
 
-describe('Subscription service tab: each state', () => {
+describe('CRM tab: each state', () => {
   it('says in one sentence that the service is not set up on this host', () => {
     show(
       ready(
@@ -140,6 +141,35 @@ describe('Subscription service tab: each state', () => {
     expect(within(rows[1]!).getByText('5h 5% · week 70%')).toBeTruthy()
   })
 
+  it('says no subscription is in the pool, and how to put one there, when the service lists none for an allowed person', () => {
+    show(ready({ subscriptions: [] }))
+    expect(stateOf()).toBe('none-in-pool')
+    // The Connection line must not simply say all is well.
+    expect(screen.queryByText('Connected.')).toBeNull()
+    expect(
+      screen.getByText('Connected and allowed, but no subscription is in the pool yet.')
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        /^No subscription is in the pool yet\. Adding one in the CRM is not enough: switch on "In the pool" for it on the CRM Subscriptions page\.$/
+      )
+    ).toBeTruthy()
+    // It does not claim that any are stored, and the old wording is gone.
+    expect(document.body.textContent).not.toContain('No subscriptions yet')
+    // The CRM button sits in the same group as that text, and only once.
+    const group = screen.getByText(/^No subscription is in the pool yet\./)
+      .parentElement as HTMLElement
+    expect(within(group).getByRole('link', { name: /Open CRM Subscriptions/ })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Open CRM Subscriptions/ })).toHaveLength(1)
+  })
+
+  it('keeps the pool sentence without a button where the CRM screens are off', () => {
+    crmOn = false
+    show(ready({ subscriptions: [] }))
+    expect(screen.getByText(/^No subscription is in the pool yet\./)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Open CRM Subscriptions/ })).toBeNull()
+  })
+
   it('shows each chat on its subscription, or on this computer’s own login with the reason', () => {
     const freeAt = new Date(2026, 11, 28, 9, 30).getTime()
     show(
@@ -207,7 +237,7 @@ describe('Subscription service tab: each state', () => {
   })
 })
 
-describe('Subscription service tab: buttons', () => {
+describe('CRM tab: buttons', () => {
   it('Refresh asks for a fresh read', () => {
     const onRefresh = show(ready())
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }))

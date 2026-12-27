@@ -1,4 +1,4 @@
-// A Claude chat's team subscription as its host reports it. Null hides the control: another agent,
+// A Claude chat's team subscription as its host reports it, to be shown and not changed here. Null hides the label: another agent,
 // or a host that has no subscriptions to offer this viewer.
 
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
@@ -12,7 +12,6 @@ const REFRESH_MS = 60_000
 export type NativeChatClaudeSubscription = {
   status: ClaudeSubscriptionStatus
   refresh: () => Promise<void>
-  pick: (subscriptionId: string) => Promise<void>
 }
 
 export const NativeChatClaudeSubscriptionContext =
@@ -68,16 +67,7 @@ export function useNativeChatClaudeSubscription(input: {
     }
     return {
       status,
-      refresh,
-      async pick(subscriptionId) {
-        const next = await callRuntimeRpc<ClaudeSubscriptionStatus>(
-          target,
-          'claudeSubscription.pick',
-          { chatId: sessionId, subscriptionId },
-          { timeoutMs: 30_000 }
-        )
-        setRead({ sessionId, status: next })
-      }
+      refresh
     }
-  }, [shown, status, refresh, target, sessionId])
+  }, [shown, status, refresh])
 }

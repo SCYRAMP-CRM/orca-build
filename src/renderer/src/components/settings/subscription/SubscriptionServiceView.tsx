@@ -27,6 +27,7 @@ export type SubscriptionServiceState =
   | 'service-down'
   | 'not-allowed'
   | 'nothing-free'
+  | 'none-in-pool'
   | 'ready'
 
 export function subscriptionServiceState(
@@ -45,12 +46,14 @@ export function subscriptionServiceState(
   if (status.allowed === false) {
     return 'not-allowed'
   }
-  return status.subscriptions.length > 0 && status.subscriptions.every((entry) => !entry.free)
-    ? 'nothing-free'
-    : 'ready'
+  if (status.subscriptions.length === 0) {
+    // Allowed, but the service lists none: none is in the pool, whether or not any is stored in the CRM.
+    return 'none-in-pool'
+  }
+  return status.subscriptions.every((entry) => !entry.free) ? 'nothing-free' : 'ready'
 }
 
-function stateText(state: SubscriptionServiceState, t: Translate): string {
+export function stateText(state: SubscriptionServiceState, t: Translate): string {
   switch (state) {
     case 'not-set-up':
       return t(
@@ -82,6 +85,11 @@ function stateText(state: SubscriptionServiceState, t: Translate): string {
         'settings.subscription.service.nothingFree',
         'Connected. No subscription is free now.'
       )
+    case 'none-in-pool':
+      return t(
+        'settings.subscription.service.nonePooled',
+        'Connected and allowed, but no subscription is in the pool yet.'
+      )
     default:
       return t('settings.subscription.service.connected', 'Connected.')
   }
@@ -103,6 +111,8 @@ function reasonText(reason: ClaudeChatOwnLoginReason | null, t: Translate): stri
       return t('settings.subscription.chat.unavailable', 'The service did not answer.')
     case 'not-signed-in':
       return t('settings.subscription.chat.notSignedIn', 'No CRM sign-in.')
+    case 'chose-local':
+      return t('settings.subscription.chat.choseLocal', 'You chose Local for your Claude chats.')
     default:
       return t('settings.subscription.chat.notStarted', 'Not decided yet.')
   }
@@ -149,6 +159,16 @@ export function SubscriptionServiceView({
 }): React.JSX.Element {
   const t = useTranslate()
   const refreshing = state.kind === 'ready' && state.refreshing
+  const crmButton = samCrmEnabled() ? (
+    <Button type="button" variant="outline" size="sm" asChild>
+      <a href={samCrmUrl(window.location.pathname, '/subscriptions')}>
+        <ExternalLink className="size-3.5" aria-hidden />
+        {t('settings.subscription.service.openCrm', 'Open CRM Subscriptions')}
+      </a>
+    </Button>
+  ) : null
+  const emptyPool =
+    state.kind === 'ready' && subscriptionServiceState(state.overview) === 'none-in-pool'
   const toolbar = (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -161,14 +181,7 @@ export function SubscriptionServiceView({
         <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
         {t('settings.subscription.service.refresh', 'Refresh')}
       </Button>
-      {samCrmEnabled() ? (
-        <Button type="button" variant="outline" size="sm" asChild>
-          <a href={samCrmUrl(window.location.pathname, '/subscriptions')}>
-            <ExternalLink className="size-3.5" aria-hidden />
-            {t('settings.subscription.service.openCrm', 'Open CRM Subscriptions')}
-          </a>
-        </Button>
-      ) : null}
+      {emptyPool ? null : crmButton}
     </div>
   )
   if (state.kind !== 'ready') {
@@ -223,9 +236,15 @@ export function SubscriptionServiceView({
           title={t('settings.subscription.service.subscriptions', 'Subscriptions you can use')}
         >
           {status.subscriptions.length === 0 ? (
-            <p className="py-3 text-sm text-muted-foreground">
-              {t('settings.subscription.service.noSubscriptions', 'No subscriptions yet.')}
-            </p>
+            <div className="space-y-3 py-3">
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'settings.subscription.service.noSubscriptions',
+                  'No subscription is in the pool yet. Adding one in the CRM is not enough: switch on "In the pool" for it on the CRM Subscriptions page.'
+                )}
+              </p>
+              {crmButton}
+            </div>
           ) : (
             <ul className="divide-y divide-border">
               {status.subscriptions.map((choice) => (

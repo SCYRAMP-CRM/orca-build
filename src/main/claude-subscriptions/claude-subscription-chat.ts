@@ -88,7 +88,6 @@ export type ClaudeSubscriptionChat = {
   /** No check before a message is made until then (two asks for one message, or a CRM that did not answer). */
   checkedUntil: number
   nextFreeAt: number | null
-  wanted: string | null
   limitResetsAt: number | null
   /** A reply hit the limit and the move for it is still to come. */
   limitPending: boolean
@@ -113,7 +112,6 @@ export function newClaudeSubscriptionChat(
     refusedAt: 0,
     checkedUntil: 0,
     nextFreeAt: null,
-    wanted: null,
     limitResetsAt: null,
     limitPending: false,
     handledCut: null,
@@ -182,8 +180,7 @@ export class ClaudeSubscriptionLeases {
   async acquire(chat: ClaudeSubscriptionChat): Promise<ClaudeSubscriptionGrant | null> {
     const reply = await this.deps.broker.lease({
       chatId: chat.sessionId,
-      computer: this.deps.computer(),
-      ...(chat.wanted ? { subscriptionId: chat.wanted } : {})
+      computer: this.deps.computer()
     })
     if (reply.ok) {
       this.take(chat, reply.value)
@@ -207,11 +204,10 @@ export class ClaudeSubscriptionLeases {
     return null
   }
 
-  /** Move the chat to another subscription. False leaves it where it was, unless refused. */
+  /** Move the chat to another subscription, which the service chooses. False leaves it where it was, unless refused. */
   async move(
     chat: ClaudeSubscriptionChat,
     reason: ClaudeSubscriptionSwitchReason,
-    subscriptionId?: string,
     resetsAt?: number
   ): Promise<boolean> {
     const grant = chat.grant
@@ -220,12 +216,9 @@ export class ClaudeSubscriptionLeases {
     }
     const reply = await this.deps.broker.switch(grant.leaseId, {
       reason,
-      ...(subscriptionId ? { subscriptionId } : {}),
       ...(resetsAt === undefined ? {} : { resetsAt })
     })
     if (reply.ok) {
-      // The service may keep the chat where it is when the one asked for is not free.
-      chat.wanted = reason === 'user' ? (subscriptionId ?? null) : null
       this.take(chat, reply.value)
       return true
     }

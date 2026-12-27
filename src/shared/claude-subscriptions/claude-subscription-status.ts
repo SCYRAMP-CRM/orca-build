@@ -22,6 +22,8 @@ export type ClaudeChatOwnLoginReason =
   | 'not-allowed'
   | 'none-free'
   | 'service-unavailable'
+  /** The person chose this computer's own login for Claude chats (Settings > Subscription). */
+  | 'chose-local'
 
 export type ClaudeChatSubscription = {
   /** The subscription the chat's next reply uses; null on the person's own login. */
@@ -34,8 +36,13 @@ export type ClaudeChatSubscription = {
   nextFreeAt: number | null
 }
 
+/** Where the person's Claude chats get their login: this computer's own (`local`), or a subscription the CRM gives (`crm`). */
+export type ClaudeSubscriptionSource = 'local' | 'crm'
+
 export type ClaudeSubscriptionStatus = {
   signedIn: boolean
+  /** The person's choice; `crm` until they make one. */
+  source: ClaudeSubscriptionSource
   /** The CRM account signed in here. */
   username: string | null
   /** Null until the service has answered. */
@@ -48,6 +55,7 @@ export type ClaudeSubscriptionStatus = {
 
 export const CLAUDE_SUBSCRIPTION_SIGNED_OUT: ClaudeSubscriptionStatus = {
   signedIn: false,
+  source: 'crm',
   username: null,
   allowed: null,
   subscriptions: [],

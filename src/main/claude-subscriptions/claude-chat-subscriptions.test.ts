@@ -1,128 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import type {
-  ClaudeSubscriptionBrokerClient,
-  ClaudeSubscriptionCredential,
-  ClaudeSubscriptionOrder
-} from './claude-subscription-broker-client'
-import type { ClaudeSubscriptionEvent } from './claude-subscription-events'
-import { ClaudeChatSubscriptions, type ClaudeSubscriptionHost } from './claude-chat-subscriptions'
-
-const token = (name: string): string => `sk-ant-oat01-MADEUP_${name}_000000000000000000`
-
-function setup(
-  options: { coverage?: 'covered' | 'not-yours' | 'not-covered'; probeMs?: number } = {}
-) {
-  let now = 1_000_000
-  const credential: ClaudeSubscriptionCredential = {
-    id: 'sign-in-1',
-    cookie: 'crm_token=MADEUP',
-    crmUrl: 'http://127.0.0.1:1',
-    serviceUrl: 'https://service.example.test',
-    displayName: 'person'
-  }
-  let onEvent: (event: ClaudeSubscriptionEvent) => void = () => {}
-  const connection = { keepOpen: vi.fn(), resume: vi.fn(), close: vi.fn() }
-  let notAllowed: () => void = () => {}
-  const forgetPass = vi.fn()
-  let owner: { credential: ClaudeSubscriptionCredential | null; waiting: boolean } = {
-    credential: null,
-    waiting: false
-  }
-  let replying = false
-  const free = ['one', 'two', 'three']
-  let held = 'one'
-  const grant = () => ({
-    ok: true as const,
-    value: { leaseId: 'lease-1', subscription: { id: held, name: held }, token: token(held) }
-  })
-  const none = () => ({ ok: false as const, code: 'NONE_FREE', nextFreeAt: now + 60_000 })
-  const broker = {
-    access: vi.fn(async () => ({
-      ok: true as const,
-      value: { allowed: true, subscriptions: [] }
-    })),
-    lease: vi.fn(async (input: { subscriptionId?: string }) => {
-      if (free.length === 0) {
-        return none()
-      }
-      held = input.subscriptionId ?? (free.includes(held) ? held : free[0]!)
-      return grant()
-    }),
-    switch: vi.fn(async (_id: string, input: { reason: string; subscriptionId?: string }) => {
-      if (input.reason === 'limit' || input.reason === 'off') {
-        free.splice(free.indexOf(held), 1)
-      }
-      const next = input.subscriptionId ?? free.find((name) => name !== held)
-      if (!next) {
-        return none()
-      }
-      held = next
-      return grant()
-    }),
-    report: vi.fn(async () => ({
-      ok: true as const,
-      value: { action: 'continue' as const, reason: null, stopNow: false }
-    })),
-    release: vi.fn(async () => ({ ok: true as const, value: true }))
-  }
-  const host = {
-    coverage: vi.fn(() => options.coverage ?? 'covered'),
-    isReplying: vi.fn(() => replying),
-    releaseIdleAgent: vi.fn(async () => {}),
-    stopAgent: vi.fn(async () => {}),
-    usageLimitCut: vi.fn(async () => ({ turnItemId: 'turn-1', turnEndedAt: now })),
-    continueReply: vi.fn(async () => {})
-  } satisfies ClaudeSubscriptionHost
-  const service = new ClaudeChatSubscriptions({
-    owner: () => owner,
-    broker: broker as unknown as ClaudeSubscriptionBrokerClient,
-    forgetPass,
-    events: (handlers) => {
-      onEvent = handlers.onEvent
-      notAllowed = handlers.onNotAllowed
-      return connection
-    },
-    now: () => now,
-    computer: () => 'pc',
-    settleMs: 0,
-    replyCheckMs: 5,
-    ...(options.probeMs ? { accessProbeMs: options.probeMs } : {})
-  })
-  service.bindHost(host)
-  const launch = () => service.tokenForLaunch('chat', async () => 'yes')
-  return {
-    service,
-    broker,
-    host,
-    free,
-    launch,
-    credential,
-    connection,
-    forgetPass,
-    event: (next: ClaudeSubscriptionEvent) => onEvent(next),
-    /** The service ended the connection with not_allowed (or refused a new one with 403). */
-    endedNotAllowed: () => notAllowed(),
-    setServiceUrl: (url: string | null) => {
-      owner = { credential: { ...credential, serviceUrl: url }, waiting: false }
-    },
-    /** The CRM's answer to the next check, which the five-minute check while a reply runs picks up. */
-    order: (next: ClaudeSubscriptionOrder) =>
-      broker.report.mockResolvedValueOnce({ ok: true, value: next } as never),
-    setReplying: (value: boolean) => (replying = value),
-    advance: (ms: number) => (now += ms),
-    signIn: () => {
-      owner = { credential, waiting: false }
-    },
-    signOut: () => {
-      owner = { credential: null, waiting: false }
-    },
-    restart: () => {
-      owner = { credential: null, waiting: true }
-    }
-  }
-}
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+import { describe, expect, it } from 'vitest'
+import { setup, settle, token } from './claude-chat-subscriptions.test-support'
 
 describe('team subscriptions for Claude chats from the CRM', () => {
   it('leaves a chat on the own login until the owner is signed in, and says so', async () => {
@@ -143,7 +20,7 @@ describe('team subscriptions for Claude chats from the CRM', () => {
     test.signIn()
     expect(await test.launch()).toBeNull()
     expect(await test.service.agentOutdated('chat')).toBe(false)
-    expect((await test.service.pick('chat', 'two')).chat?.reason).toBe('not-yours')
+    expect((await test.service.status('chat')).chat?.reason).toBe('not-yours')
     expect(test.broker.lease).not.toHaveBeenCalled()
   })
 
@@ -608,18 +485,6 @@ describe('team subscriptions for Claude chats from the CRM', () => {
     await test.service.agentOutdated('chat')
     expect(test.broker.lease).toHaveBeenCalledTimes(2)
     expect(await test.service.agentOutdated('chat')).toBe(false)
-  })
-
-  it('uses the subscription the person picks, from the next reply', async () => {
-    const test = setup()
-    test.signIn()
-    await test.launch()
-    const status = await test.service.pick('chat', 'three')
-    expect(status.chat).toMatchObject({
-      subscription: { id: 'three', name: 'three' },
-      appliesNextReply: true
-    })
-    expect(await test.launch()).toBe(token('three'))
   })
 
   it('releases every lease with the ended sign-in and drops the tokens', async () => {

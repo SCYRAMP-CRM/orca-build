@@ -3,8 +3,17 @@ import type { RpcContext } from '../../core'
 
 const chatList = vi.hoisted(() => vi.fn())
 const status = vi.hoisted(() => vi.fn())
+const setSource = vi.hoisted(() => vi.fn())
+const signedIn = vi.hoisted(() => ({ value: true }))
 vi.mock('../../../../claude-subscriptions/claude-subscriptions', () => ({
-  claudeSubscriptions: { chatList, status, pick: vi.fn() }
+  claudeSubscriptions: {
+    chatList,
+    status,
+    setSource,
+    get signedIn() {
+      return signedIn.value
+    }
+  }
 }))
 
 import { CLAUDE_SUBSCRIPTION_METHODS } from './claude-subscription-methods'
@@ -23,7 +32,7 @@ describe('the Subscription page’s calls', () => {
     chatList.mockReturnValue({ setup: 'ready', chats: [] })
     const chats = method('claudeSubscription.chats')
     expect(chats.share).toBe('not-shared')
-    expect(await chats.handler({}, as({ kind: 'desktop-window' } as never))).toEqual({
+    expect(await chats.handler({} as never, as({ kind: 'desktop-window' } as never))).toEqual({
       setup: 'ready',
       chats: []
     })
@@ -31,7 +40,8 @@ describe('the Subscription page’s calls', () => {
 
   it.each([
     ['claudeSubscription.chats', {}],
-    ['claudeSubscription.status', { fresh: true }]
+    ['claudeSubscription.status', { fresh: true }],
+    ['claudeSubscription.setSource', { source: 'local' }]
   ])('refuses an agent’s %s', (name, params) => {
     expect(() => method(name).handler(params as never, as({ kind: 'local-cli' } as never))).toThrow(
       /managed by you/
@@ -45,6 +55,33 @@ describe('the Subscription page’s calls', () => {
     expect(status).toHaveBeenLastCalledWith(undefined, true)
     await read.handler({ chatId: 'chat-1' } as never, as({ kind: 'desktop-window' } as never))
     expect(status).toHaveBeenLastCalledWith('chat-1', false)
+  })
+
+  it('sets where chats get their login for a person only, never shared, and never for a signed-out one', async () => {
+    const set = method('claudeSubscription.setSource')
+    expect(set.share).toBe('not-shared')
+    expect(set.permission).toBe('accounts-admin')
+    setSource.mockResolvedValue({ signedIn: true, source: 'local' })
+    expect(
+      await set.handler({ source: 'local' } as never, as({ kind: 'desktop-window' } as never))
+    ).toEqual({
+      signedIn: true,
+      source: 'local'
+    })
+    expect(setSource).toHaveBeenLastCalledWith('local')
+    signedIn.value = false
+    expect(() =>
+      set.handler({ source: 'crm' } as never, as({ kind: 'desktop-window' } as never))
+    ).toThrow(/Sign in to the CRM first/)
+    signedIn.value = true
+  })
+
+  it('has no way to pick a subscription for one chat any more', () => {
+    expect(CLAUDE_SUBSCRIPTION_METHODS.map((entry) => entry.name)).toEqual([
+      'claudeSubscription.status',
+      'claudeSubscription.chats',
+      'claudeSubscription.setSource'
+    ])
   })
 
   it('takes no parameters for the chat list', () => {

@@ -14,6 +14,7 @@ const answer = (method: string): unknown =>
     ? { setup: 'ready', chats: [] }
     : {
         signedIn: true,
+        source: 'crm',
         username: 'person',
         allowed: true,
         subscriptions: [],
@@ -34,7 +35,7 @@ afterEach(() => {
 
 const reads = () => call.mock.calls.filter(([, method]) => method === 'claudeSubscription.status')
 
-describe('reading the Subscription service tab', () => {
+describe('reading the CRM tab', () => {
   it('reads the status and the chat list once when the tab opens, in the background', async () => {
     const { result } = renderHook(() => useClaudeSubscriptionOverview(TARGET))
     await waitFor(() => expect(result.current.state.kind).toBe('ready'))
@@ -45,6 +46,23 @@ describe('reading the Subscription service tab', () => {
     ])
     expect(call.mock.calls.every(([, , , options]) => options?.background === true)).toBe(true)
     expect(reads()[0]?.[2]).toEqual({})
+  })
+
+  it('sets where Claude chats get their login, then reads fresh; a refusal still reads again and rejects', async () => {
+    const { result } = renderHook(() => useClaudeSubscriptionOverview(TARGET))
+    await waitFor(() => expect(result.current.state.kind).toBe('ready'))
+    await act(() => result.current.setSource('local'))
+    const set = call.mock.calls.find(([, method]) => method === 'claudeSubscription.setSource')
+    expect(set?.[2]).toEqual({ source: 'local' })
+    expect(reads().at(-1)?.[2]).toEqual({ fresh: true })
+    const before = reads().length
+    call.mockImplementationOnce(async () => {
+      throw new Error('refused')
+    })
+    await act(async () => {
+      await expect(result.current.setSource('crm')).rejects.toThrow('refused')
+    })
+    expect(reads().length).toBeGreaterThan(before)
   })
 
   it('reads fresh on Refresh', async () => {

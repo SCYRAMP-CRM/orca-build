@@ -6,12 +6,15 @@ import type {
   ClaudeSubscriptionCredential,
   ClaudeSubscriptionOrder,
   ClaudeSubscriptionReply,
+  ClaudeSubscriptionSwitchReason,
   ClaudeSubscriptionUsageReport
 } from './claude-subscription-broker-client'
+import { ClaudeSubscriptionUsageMeter } from './claude-subscription-usage-meter'
 import {
   dropClaudeSubscription,
   inClaudeChatTurn,
   isClaudeNotAllowedCode,
+  newClaudeSubscriptionChat,
   type ClaudeSubscriptionChat,
   type ClaudeSubscriptionFrame,
   type ClaudeSubscriptionHost,
@@ -25,6 +28,18 @@ const CHECK_DEDUPE_MS = 2_000
 /** After a check got no answer, messages go on without waiting for one for this long. */
 const CHECK_BACKOFF_MS = 30_000
 const TAKEN_AWAY = 'The subscription this chat was using was taken away.'
+
+/**
+ * Why a switch is made, for the service's own log. Only a subscription turned off, or an order to stop at once, takes the chat off
+ * the one it is on when the move fails. Every other reason, one this version does not know included, is a wish: the chat moves
+ * before its next reply, a reply is never cut, and a failed move leaves the chat where it is.
+ */
+function switchReasonOf(order: ClaudeSubscriptionOrder): ClaudeSubscriptionSwitchReason {
+  if (order.reason === 'preferred' || order.reason === 'near_full') {
+    return order.reason
+  }
+  return order.reason === 'off' || order.stopNow || order.reason === null ? 'off' : 'near_full'
+}
 
 export async function followClaudeSubscriptionOrder(
   chat: ClaudeSubscriptionChat,
@@ -47,10 +62,10 @@ export async function followClaudeSubscriptionOrder(
       order.reason === 'not_allowed' ? 'not-allowed' : 'service-unavailable'
     )
   } else {
-    const reason = order.reason === 'near_full' ? 'near_full' : 'off'
+    const reason = switchReasonOf(order)
     if (!(await leases.move(chat, reason))) {
-      // Still usable when only nearly full; a subscription turned off is not.
-      if (reason === 'near_full') {
+      // Still usable when the move is only a wish (nearly full, or the CRM's preferred one changed); a subscription turned off is not.
+      if (reason !== 'off') {
         return
       }
       if (chat.grant) {
@@ -95,7 +110,7 @@ export async function continueAfterClaudeSubscriptionLimit(
   const resetsAt = chat.limitResetsAt ?? cut.resetsAt
   chat.limitResetsAt = null
   // Already moved since this agent started: the cut was the old subscription's.
-  if (launched.serial === chat.serial && !(await leases.move(chat, 'limit', undefined, resetsAt))) {
+  if (launched.serial === chat.serial && !(await leases.move(chat, 'limit', resetsAt))) {
     return
   }
   chat.continuedAt.push(now)
@@ -249,11 +264,42 @@ export async function endClaudeSubscriptionSignIn(
   await Promise.all(held.map((chat) => deps.broker.release(chat.grant!.leaseId, ended)))
   for (const chat of chats) {
     dropClaudeSubscription(chat, 'not-signed-in')
-    chat.wanted = null
   }
   await Promise.all(
     held
       .filter((chat) => !deps.host?.isReplying(chat.sessionId))
       .map((chat) => deps.host?.releaseIdleAgent(chat.sessionId))
   )
+}
+
+/** The chat for a session, made on first use; its usage meter reports through the chat's lease. */
+export function claudeSubscriptionChatFor(
+  chats: Map<string, ClaudeSubscriptionChat>,
+  sessionId: string,
+  deps: () => ClaudeSubscriptionCheckDeps
+): ClaudeSubscriptionChat {
+  let chat = chats.get(sessionId)
+  if (!chat) {
+    const meter = new ClaudeSubscriptionUsageMeter((report) => {
+      const held = chats.get(sessionId)
+      if (held) {
+        sendClaudeSubscriptionReport(held, report, deps())
+      }
+    }, deps().now)
+    chat = newClaudeSubscriptionChat(sessionId, meter)
+    chats.set(sessionId, chat)
+  }
+  return chat
+}
+
+/** The service's open connection said a lease is wrong: the chat on it asks the service, and does what it answers. */
+export function checkClaudeSubscriptionChatOfEvent(
+  chats: Iterable<ClaudeSubscriptionChat>,
+  leaseId: string,
+  deps: ClaudeSubscriptionCheckDeps
+): void {
+  const chat = [...chats].find((entry) => entry.grant?.leaseId === leaseId)
+  if (chat) {
+    void inClaudeChatTurn(chat, () => checkClaudeSubscriptionAfterEvent(chat, deps)).catch(() => {})
+  }
 }

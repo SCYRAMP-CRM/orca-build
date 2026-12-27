@@ -6,6 +6,7 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   ClaudeSubscriptionChatList,
+  ClaudeSubscriptionSource,
   ClaudeSubscriptionStatus
 } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
 
@@ -25,6 +26,8 @@ export type ClaudeSubscriptionOverviewState =
 export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
   state: ClaudeSubscriptionOverviewState
   refresh: () => void
+  /** Where Claude chats get their login. Rejects when the host refuses; the page then reads again. */
+  setSource: (source: ClaudeSubscriptionSource) => Promise<void>
 } {
   const [state, setState] = useState<ClaudeSubscriptionOverviewState>({ kind: 'loading' })
   const generation = useRef(0)
@@ -81,5 +84,20 @@ export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
   }, [load])
 
   const refresh = useCallback(() => void load(true), [load])
-  return { state, refresh }
+  const setSource = useCallback(
+    async (source: ClaudeSubscriptionSource): Promise<void> => {
+      try {
+        await callRuntimeRpc<ClaudeSubscriptionStatus>(
+          target,
+          'claudeSubscription.setSource',
+          { source },
+          { timeoutMs: 30_000 }
+        )
+      } finally {
+        await load(true)
+      }
+    },
+    [target, load]
+  )
+  return { state, refresh, setSource }
 }

@@ -7,7 +7,7 @@ import type {
 } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
 import {
   ClaudeSubscriptionChatsParams,
-  ClaudeSubscriptionPickParams,
+  ClaudeSubscriptionSetSourceParams,
   ClaudeSubscriptionStatusParams
 } from '../../../../../shared/rpc-contract/claude-subscriptions/claude-subscription-params'
 
@@ -42,13 +42,18 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     }
   }),
   defineMethod({
-    name: 'claudeSubscription.pick',
+    name: 'claudeSubscription.setSource',
     permission: 'accounts-admin',
     share: 'not-shared',
-    params: ClaudeSubscriptionPickParams,
+    params: ClaudeSubscriptionSetSourceParams,
     handler: (params, context): Promise<ClaudeSubscriptionStatus> => {
       personOnly(context)
-      return claudeSubscriptions.pick(params.chatId, params.subscriptionId)
+      if (!claudeSubscriptions.signedIn) {
+        throw new InvalidArgumentError(
+          'Sign in to the CRM first: the choice belongs to the signed-in person.'
+        )
+      }
+      return claudeSubscriptions.setSource(params.source)
     }
   })
 ]

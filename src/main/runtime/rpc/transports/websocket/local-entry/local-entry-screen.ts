@@ -30,6 +30,7 @@ export type OwnerCrmCredential = {
   /** The subscription service's address from the settings file, or null when none is set (the feature is off). */
   serviceUrl: string | null
   displayName: string
+  userId?: string
 }
 
 export type OwnerCrmState = {
@@ -120,7 +121,8 @@ export function createCrmScreenAccess(args: {
               cookie: best.cookie,
               crmUrl: cfg.crmUrl,
               serviceUrl: cfg.subscriptionServiceUrl,
-              displayName: best.session.displayName
+              displayName: best.session.displayName,
+              userId: best.session.userId
             }
           : null,
         waiting: waiting && best === null

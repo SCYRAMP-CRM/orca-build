@@ -1,9 +1,12 @@
 // What the Subscription page lists about the owner's Claude chats. Reads what the server holds; nothing here asks the service.
 
+import type { ClaudeSubscriptionAccess } from './claude-subscription-broker-client'
 import type {
   ClaudeChatSubscription,
+  ClaudeSubscriptionStatus,
   ClaudeSubscriptionChatList,
-  ClaudeSubscriptionSetup
+  ClaudeSubscriptionSetup,
+  ClaudeSubscriptionSource
 } from '../../shared/claude-subscriptions/claude-subscription-status'
 import type { ClaudeSubscriptionChat, ClaudeSubscriptionHost } from './claude-subscription-chat'
 
@@ -14,13 +17,19 @@ const MAX_LISTED_CHATS = 100
  *  words wrong, so they are dropped. */
 export function claudeChatState(
   chat: ClaudeSubscriptionChat | undefined,
-  accessAllowed: boolean | undefined
+  accessAllowed: boolean | undefined,
+  source: ClaudeSubscriptionSource
 ): ClaudeChatSubscription {
   const stale = chat?.reason === 'not-allowed' && accessAllowed === true
+  // The person chose this computer's own login: that is the reason, unless the chat cannot take a subscription at all.
+  const reason =
+    source === 'local' && chat?.reason !== 'not-yours' && chat?.reason !== 'not-covered'
+      ? 'chose-local'
+      : (chat?.reason ?? null)
   return {
     subscription: chat?.grant?.subscription ?? null,
     appliesNextReply: Boolean(chat?.launched && chat.launched.serial !== chat.serial),
-    reason: chat?.grant || stale ? null : (chat?.reason ?? null),
+    reason: chat?.grant || stale ? null : reason,
     nextFreeAt: chat?.nextFreeAt ?? null
   }
 }
@@ -32,7 +41,8 @@ export function claudeSubscriptionChatList(
   signedIn: boolean,
   allChats: Iterable<ClaudeSubscriptionChat>,
   host: ClaudeSubscriptionHost | null,
-  accessAllowed: boolean | undefined
+  accessAllowed: boolean | undefined,
+  source: ClaudeSubscriptionSource
 ): ClaudeSubscriptionChatList {
   if (!signedIn) {
     const setup: ClaudeSubscriptionSetup = owner.credential
@@ -49,7 +59,28 @@ export function claudeSubscriptionChatList(
     .map((chat) => ({
       chatId: chat.sessionId,
       name: host?.chatName?.(chat.sessionId) ?? null,
-      ...claudeChatState(chat, accessAllowed)
+      ...claudeChatState(chat, accessAllowed, source)
     }))
   return { setup: 'ready', chats }
+}
+
+/** The status of a signed-in person: their choice, what the service last said, and the chat asked about (if one was). */
+export function claudeSubscriptionStatus(input: {
+  username: string | null
+  source: ClaudeSubscriptionSource
+  access: ClaudeSubscriptionAccess | undefined
+  chat: ClaudeSubscriptionChat | undefined
+  withChat: boolean
+  problem: string | null
+}): ClaudeSubscriptionStatus {
+  const { access } = input
+  return {
+    signedIn: true,
+    source: input.source,
+    username: input.username,
+    allowed: access?.allowed ?? null,
+    subscriptions: access?.subscriptions ?? [],
+    chat: input.withChat ? claudeChatState(input.chat, access?.allowed, input.source) : null,
+    problem: input.problem
+  }
 }
