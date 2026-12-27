@@ -17,10 +17,10 @@ export type LocalEntryProfile = {
 }
 
 let profile: LocalEntryProfile | null = null
-// True while this computer has the CRM screens switched on (its host answers /sam-crm/__status); the menu shows them then.
-let crmScreens = false
-// The host has answered the CRM screens question at least once (or this page started a while ago): until then the menu waits.
-let crmScreensKnown = false
+// What the host said about its CRM screens (/sam-crm/__status): 'on' (open for this browser), 'sign-in' (switched on, but this
+// browser has no CRM sign-in), 'off' (this host does not serve them), 'unknown' (not asked yet, or not answered).
+export type CrmScreensState = 'unknown' | 'on' | 'sign-in' | 'off'
+let crmState: CrmScreensState = 'unknown'
 const startedAt = Date.now()
 const DECIDE_MS = 8000
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -38,32 +38,48 @@ const hinted = (): boolean => {
 export const localEntryExpected = hinted
 
 /** True when the signed-in host serves the CRM's own screens (a plain page explains what is missing when they cannot open). */
-export const localEntryCrmScreens = (): boolean => crmScreens
+export const localEntryCrmScreens = (): boolean => crmState === 'on'
+
+/** The host serves the CRM screens but this browser has no CRM sign-in for them: the CRM page asks for the sign-in. */
+export const localEntryCrmNeedsSignIn = (): boolean => crmState === 'sign-in'
 
 /** A signed-in host that has not yet said whether it serves the CRM screens (briefly, on a fresh load). */
 export const localEntryCrmScreensPending = (): boolean =>
-  hinted() && !crmScreensKnown && Date.now() - startedAt < DECIDE_MS
+  hinted() && crmState === 'unknown' && Date.now() - startedAt < DECIDE_MS
+
+function setCrmState(next: CrmScreensState): void {
+  if (next !== crmState) {
+    crmState = next
+    listeners.forEach((listener) => listener())
+  }
+}
 
 async function probeCrmScreens(): Promise<void> {
-  let on = false
-  const wasKnown = crmScreensKnown
+  let next: CrmScreensState
   try {
     const response = await fetch('/sam-crm/__status', {
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { accept: 'application/json' }
     })
-    on = response.ok
-    crmScreensKnown = true
-    void response.body?.cancel().catch(() => {})
+    if (response.ok) {
+      next = 'on'
+      void response.body?.cancel().catch(() => {})
+    } else if (response.status === 401) {
+      // A host with the screens switched on answers a signed-out browser with this code; a host without them never does.
+      const body: unknown = await response.json().catch(() => null)
+      next =
+        body && typeof body === 'object' && 'code' in body && body.code === 'sign_in_required'
+          ? 'sign-in'
+          : 'off'
+    } else {
+      next = 'off'
+    }
   } catch {
     // The host is briefly unreachable: keep what the menu shows.
     return
   }
-  if (on !== crmScreens || !wasKnown) {
-    crmScreens = on
-    listeners.forEach((listener) => listener())
-  }
+  setCrmState(next)
 }
 
 function setHint(): void {
@@ -95,8 +111,7 @@ function forgetLocalEntry(): void {
     // Nothing to forget.
   }
   profile = null
-  crmScreens = false
-  crmScreensKnown = false
+  crmState = 'unknown'
   clearEntryBind()
   clearStoredWebRuntimeEnvironment()
 }
@@ -115,6 +130,9 @@ async function check(): Promise<void> {
       headers: { accept: 'application/json' }
     })
     if (response.status === 401 && !known) {
+      // Not signed in here. A host with the CRM screens on still says so, so the CRM page can ask for the sign-in
+      // instead of showing the old page.
+      await probeCrmScreens()
       return
     }
     if (response.status === 401) {
@@ -132,6 +150,9 @@ async function check(): Promise<void> {
         listeners.forEach((listener) => listener())
       }
       await probeCrmScreens()
+    } else if (!response.ok && response.status !== 401) {
+      // No CRM entry on this host (or it is switched off): it has no CRM screens either.
+      setCrmState('off')
     }
   } catch {
     // The host is briefly unreachable: keep what is shown and ask again.
@@ -153,6 +174,15 @@ function subscribe(listener: () => void): () => void {
       timer = null
     }
   }
+}
+
+/** What the host said about its CRM screens; redraws the page when it changes. */
+export function useLocalEntryCrmScreens(): CrmScreensState {
+  return useSyncExternalStore(
+    subscribe,
+    () => crmState,
+    () => 'unknown'
+  )
 }
 
 export function useLocalEntryProfile(): LocalEntryProfile | null {

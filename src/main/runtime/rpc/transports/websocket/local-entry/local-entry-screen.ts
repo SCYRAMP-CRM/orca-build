@@ -2,7 +2,7 @@
 // They may know who it is and use the CRM credential on the server; the credential never goes to a page.
 import type { IncomingMessage } from 'node:http'
 import { bindMatches, cookieOf, type LocalEntryConfig } from './local-entry-http'
-import { isLoopbackHostHeader } from './local-entry-hosts'
+import { isLoopbackHostHeader, screenPlaceOf } from './local-entry-hosts'
 import type { CrmIdentity } from './local-entry-crm'
 import type { SessionStore, StoredSession } from './local-entry-store'
 
@@ -50,12 +50,20 @@ export function createCrmScreenAccess(args: {
   return {
     crmSession(request: IncomingMessage): CrmScreenSession | null {
       const cfg = args.config()
-      if (cfg === null || !isLoopbackHostHeader(request.headers.host)) {
+      const place = cfg === null ? null : screenPlaceOf(request.headers.host, cfg)
+      if (cfg === null || place === null) {
+        return null
+      }
+      // Through Tailscale Funnel (the public internet) nothing opens on a name, whatever the cookie says.
+      if (
+        request.headers['tailscale-funnel-request'] !== undefined &&
+        !isLoopbackHostHeader(request.headers.host)
+      ) {
         return null
       }
       const found = args.store().get(cookieOf(request), args.now())
-      // A sign-in made on a listed name is not one made on this computer itself.
-      if (!found || found.session.host || !args.isOwner(found.session)) {
+      // A sign-in is good on the one place it was made: this computer itself (no name kept) or exactly one listed name.
+      if (!found || found.session.host !== place.sessionHost || !args.isOwner(found.session)) {
         return null
       }
       const cookie =
@@ -75,6 +83,12 @@ export function createCrmScreenAccess(args: {
         displayName: found.session.displayName,
         bound: bindMatches(found.session, request)
       }
+    },
+
+    /** The page's own origin for a request the screens accepted (http on this computer, https on a listed name); null when they would refuse it. */
+    crmOrigin(request: IncomingMessage): string | null {
+      const cfg = args.config()
+      return cfg === null ? null : (screenPlaceOf(request.headers.host, cfg)?.origin ?? null)
     },
 
     /**

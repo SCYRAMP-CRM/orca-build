@@ -4,11 +4,14 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screenPlaceOf } from '../local-entry/local-entry-hosts'
 import { createCrmScreen, type CrmScreen } from './crm-screen'
 
 const PACKAGE_ID = 'abcdef0123456789abcdef01'
 const TOKEN = 'crm-token-value-0123456789'
 const BIND = 'page-secret'
+const LISTED = 'orca-a.example.ts.net:16787'
+const POLICY = { hosts: [LISTED], strictHosts: true }
 const ID = '00000000-0000-4000-8000-0000000196c1'
 
 // A stand-in for the packaged CRM pages: answers a page, and one path that stops the helper.
@@ -81,8 +84,12 @@ describe('CRM screens in Build', () => {
 
   const entry = {
     enabled: () => true,
+    // The entry's own rule for where a request is made (loopback, or exactly a listed name).
+    crmOrigin: (request: IncomingMessage) =>
+      screenPlaceOf(request.headers.host, POLICY)?.origin ?? null,
     crmSession: (request: IncomingMessage) =>
-      request.headers.cookie?.includes(signedInCookie)
+      request.headers.cookie?.includes(signedInCookie) &&
+      screenPlaceOf(request.headers.host, POLICY) !== null
         ? {
             hash: 'h1',
             token: TOKEN,
@@ -380,6 +387,92 @@ describe('CRM screens in Build', () => {
       const post = seen.find((row) => row.method === 'POST')
       expect(post?.cookie).toContain(`crm_token=${TOKEN}`)
       expect(post?.cookie).toContain(`crm_csrf=${csrf.csrfToken}`)
+    })
+
+    /** A request as a listed name's visitor makes it (the server sees the name in Host). */
+    function ask(
+      host: string,
+      path: string,
+      init: { method?: string; headers?: Record<string, string>; body?: string } = {}
+    ): Promise<{ status: number; headers: http.IncomingHttpHeaders; text: string }> {
+      return new Promise((resolve, reject) => {
+        const url = new URL(base)
+        const req = http.request(
+          {
+            host: url.hostname,
+            port: url.port,
+            path,
+            method: init.method ?? 'GET',
+            headers: { ...bound, host, ...init.headers }
+          },
+          (res) => {
+            let text = ''
+            res.on('data', (chunk) => (text += chunk))
+            res.on('end', () =>
+              resolve({ status: res.statusCode ?? 0, headers: res.headers, text })
+            )
+          }
+        )
+        req.on('error', reject)
+        req.end(init.body)
+      })
+    }
+
+    it('opens on a listed name with an https origin for the page and the calls', async () => {
+      const status = await ask(LISTED, '/sam-crm/__status')
+      expect(status.status).toBe(200)
+      expect(JSON.parse(status.text)).toMatchObject({ ready: true })
+      const page = await ask(LISTED, '/sam-crm/dashboard', {
+        headers: { 'sec-fetch-dest': 'iframe', accept: 'text/html' }
+      })
+      expect(page.status).toBe(200)
+      const csp = String(page.headers['content-security-policy'])
+      expect(csp).toContain(`connect-src https://${LISTED}/sam-crm/`)
+      expect(csp).toContain(`script-src 'unsafe-inline' https://${LISTED}/sam-crm/`)
+      expect(csp).not.toContain('http://')
+      expect(page.headers['x-frame-options']).toBe('SAMEORIGIN')
+      const csrf = JSON.parse((await ask(LISTED, '/sam-crm/api/v1/auth/csrf-token')).text) as {
+        csrfToken: string
+      }
+      const write = (origin: string) =>
+        ask(LISTED, '/sam-crm/api/v1/org/projects', {
+          method: 'POST',
+          headers: {
+            origin,
+            'content-type': 'application/json',
+            'x-csrf-token': csrf.csrfToken
+          },
+          body: '{}'
+        })
+      expect((await write(`https://${LISTED}`)).status).toBe(201)
+      // The same change from a page of another origin, the http spelling of the name, or this computer itself.
+      for (const origin of [`http://${LISTED}`, 'https://evil.example', base]) {
+        expect((await write(origin)).status).toBe(403)
+      }
+    })
+
+    it('refuses an unlisted name, an IP address and a forged Host, and says to sign in', async () => {
+      for (const host of ['evil.example', 'orca-a.example.ts.net:16788', '100.64.0.7:16787']) {
+        const status = await ask(host, '/sam-crm/__status')
+        expect(status.status).toBe(401)
+        expect(JSON.parse(status.text)).toMatchObject({ code: 'sign_in_required' })
+        expect((await ask(host, '/sam-crm/api/v1/org/projects')).status).toBe(401)
+        expect(
+          (await ask(host, '/sam-crm/dashboard', { headers: { 'sec-fetch-dest': 'iframe' } }))
+            .status
+        ).toBe(401)
+      }
+    })
+
+    it('tells a signed-out browser, on any address, to sign in with a code the page can read', async () => {
+      for (const host of [new URL(base).host, LISTED]) {
+        const status = await ask(host, '/sam-crm/__status', { headers: { cookie: 'orca_le_x=no' } })
+        expect(status.status).toBe(401)
+        expect(JSON.parse(status.text)).toEqual({
+          error: 'Sign in to Orca first.',
+          code: 'sign_in_required'
+        })
+      }
     })
 
     it('says plainly when the CRM cannot be reached, with the page still served', async () => {

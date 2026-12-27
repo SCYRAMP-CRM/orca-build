@@ -14,7 +14,8 @@ import { WebBuildButton } from './WebBuildButton'
 import { useWebOpenChatMemory } from './web-open-chat-memory'
 import { SamCrmApp } from './SamCrmApp'
 import { samCrmEnabled, samCrmUndecided } from './sam-crm-route'
-import { useLocalEntryProfile } from '../direct-entry/local-entry-profile'
+import { WebCrmSignIn } from '../direct-entry/WebCrmSignIn'
+import { useLocalEntryCrmScreens, useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { whatsappEnabled } from './whatsapp-route'
 import { WebCrm, isCrmToolsSection } from './WebCrm'
 import { WebHome } from './WebHome'
@@ -84,7 +85,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   }, [privileged, setNotesOpen])
   const crmTools = useRef<HTMLDivElement>(null)
   const query = new URLSearchParams(window.location.search)
+  // Redraws when the host says whether it serves the CRM screens (and whether this browser may use them).
+  const crmScreensState = useLocalEntryCrmScreens()
   const showSamCrm = route === 'crm' && samCrmEnabled() && !isCrmToolsSection(query.get('section'))
+  // The host serves the CRM screens but this browser has no CRM sign-in: never the old CRM page, the sign-in.
+  const crmNeedsSignIn =
+    route === 'crm' && crmScreensState === 'sign-in' && !isCrmToolsSection(query.get('section'))
   const [keepChat, setKeepChat] = useState(false)
   const showDrive =
     route === 'orca' && crmBrowserGateEnabled() && matchesWebDevDestination(query, 'drive')
@@ -157,6 +163,8 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
 
   const crmPage = showSamCrm ? (
     <SamCrmApp toggleTools={toggleCrmTools} />
+  ) : crmNeedsSignIn ? (
+    <WebCrmSignIn onSignedIn={() => undefined} />
   ) : route === 'crm' && samCrmUndecided() ? (
     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       {t('web.crm.guard.checking', 'Checking CRM sign-in…')}
@@ -257,7 +265,11 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
                 onNotes={() => setNotesOpen(true)}
                 back={showSamCrm}
                 onCrm={
-                  samCrmEnabled() ? openSamCrm : embedded === 'actions' ? openAndroidCrm : undefined
+                  samCrmEnabled() || (crmScreensState === 'sign-in' && embedded !== 'actions')
+                    ? openSamCrm
+                    : embedded === 'actions'
+                      ? openAndroidCrm
+                      : undefined
                 }
               />
             ) : null}

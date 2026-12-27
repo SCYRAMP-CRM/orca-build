@@ -30,15 +30,14 @@ const STATUS_PATH = `${BASE}/__status`
 const IDLE_STOP_MS = 20 * 60_000
 const IDLE_CHECK_MS = 60_000
 
-/** The page's own origin as the browser sees it: a loopback host is plain http. */
-const originOf = (request: IncomingMessage): string =>
-  `http://${request.headers.host ?? 'localhost'}`
+// Used only if a request has no origin the entry accepts (the screens refuse such a request before they ask).
+const NO_ORIGIN = 'https://invalid.invalid'
 
 export type CrmScreenOptions = {
   profile: string | undefined
   entry: () => Pick<
     LocalEntry,
-    'enabled' | 'crmSession' | 'crmSessionAlive' | 'endCrmSession'
+    'enabled' | 'crmSession' | 'crmSessionAlive' | 'endCrmSession' | 'crmOrigin'
   > | null
   crmFetch?: typeof fetch
   now?: () => number
@@ -50,6 +49,9 @@ export function createCrmScreen(options: CrmScreenOptions) {
   const now = options.now ?? Date.now
   const readSwitch = createCrmScreenSwitchReader(options.profile, now)
   const gate = createScreenGate(options.entry, options.crmFetch)
+  /** The page's own origin as the browser sees it: http on this computer itself, https on a name from the entry's list. */
+  const originOf = (request: IncomingMessage): string =>
+    options.entry()?.crmOrigin(request) ?? NO_ORIGIN
   let shared: Promise<Shared | null> | null = null
   let built: { key: string; handler: Handler; pages: Pages } | null = null
   let inFlight = 0
@@ -75,7 +77,7 @@ export function createCrmScreen(options: CrmScreenOptions) {
       const pages = modules.createSamCrmRuntime({
         runtimeDir: settings.runtimeDir,
         packageId: settings.packageId,
-        publicOrigin: 'http://127.0.0.1',
+        publicOrigin: NO_ORIGIN,
         originOf,
         // The Next helper listens on a private named pipe, never on a port.
         pipe: true,
@@ -96,7 +98,7 @@ export function createCrmScreen(options: CrmScreenOptions) {
           return untrack
         }
       })
-      const handler = modules.createSamCrmApi({ gate, publicOrigin: 'http://127.0.0.1', originOf })
+      const handler = modules.createSamCrmApi({ gate, publicOrigin: NO_ORIGIN, originOf })
       built = { key, handler, pages }
     }
     return built
@@ -182,7 +184,7 @@ export function createCrmScreen(options: CrmScreenOptions) {
     const info = options.entry()?.crmSession(request) ?? null
     if (!info) {
       if (api || url.pathname === STATUS_PATH) {
-        sendJson(response, 401, { error: 'Sign in to Orca first.' })
+        sendJson(response, 401, { error: 'Sign in to Orca first.', code: 'sign_in_required' })
       } else if (request.headers['sec-fetch-dest'] === 'document') {
         response
           .writeHead(303, {

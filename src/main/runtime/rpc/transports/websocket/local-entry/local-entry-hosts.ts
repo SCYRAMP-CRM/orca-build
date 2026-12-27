@@ -65,6 +65,29 @@ export function isEntryHost(raw: string | undefined, policy: HostPolicy): boolea
 }
 
 /**
+ * Where a request for the CRM screens is made, or null when the screens must refuse it. A loopback Host (this computer
+ * itself): plain http, and only a sign-in made there counts (`sessionHost` undefined). A name from the list, spelled exactly:
+ * https on that name, and only a sign-in made on that same name counts. Anything else (an unlisted name, an IP address, a
+ * Host that is not a plain host) is null.
+ */
+export function screenPlaceOf(
+  raw: string | undefined,
+  policy: HostPolicy
+): { origin: string; sessionHost: string | undefined } | null {
+  const host = parseHostHeader(raw)
+  if (!host || typeof raw !== 'string') {
+    return null
+  }
+  if (isLoopbackName(host.name)) {
+    return { origin: `http://${raw.toLowerCase()}`, sessionHost: undefined }
+  }
+  if (!isEntryHost(raw, policy)) {
+    return null
+  }
+  return { origin: `https://${raw.toLowerCase()}`, sessionHost: raw.toLowerCase() }
+}
+
+/**
  * The address the page was opened on, named by the page in `x-orca-entry-address` (a bridge rewrites Host, so the server cannot
  * see it): exactly one value, exactly a name of the list. Absent: the Host itself. Anything else: null (refused).
  */
