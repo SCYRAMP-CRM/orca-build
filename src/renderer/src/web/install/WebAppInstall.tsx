@@ -3,7 +3,8 @@ import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useTouchKeyDevice } from '@/lib/phone-layout/phone-layout'
 import { promptInstall, useInstallState, type InstallState } from './web-app-install'
 
 const NOTE_CLASS = 'max-w-64 px-2 py-1.5 text-xs leading-5 text-muted-foreground'
@@ -34,11 +35,14 @@ function useInstallTexts(): {
   }
 }
 
-/** Only on a phone-sized screen: the desktop layout never shows an install control. */
+/**
+ * Only where the main pointer is a finger, whatever the width (a phone, an unfolded foldable, a tablet), and only in the web
+ * client: a computer with a mouse and the desktop shell never show an install control. The layout itself is not changed.
+ */
 function useShownInstallState(): InstallState {
-  const phone = usePhoneLayout()
+  const touch = useTouchKeyDevice()
   const state = useInstallState()
-  return phone ? state : 'hidden'
+  return touch && isWebClientLocation() ? state : 'hidden'
 }
 
 /** An item of the account menu (the avatar in the bottom bar). Nothing at all when there is nothing to offer. */

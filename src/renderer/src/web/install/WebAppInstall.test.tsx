@@ -9,8 +9,12 @@ import {
 import { InstallAppLine, InstallAppMenuItem } from './WebAppInstall'
 import type { BeforeInstallPromptEvent } from './web-app-install'
 
-const phone = vi.hoisted(() => ({ value: true }))
-vi.mock('@/lib/phone-layout/phone-layout', () => ({ usePhoneLayout: () => phone.value }))
+const phone = vi.hoisted(() => ({ value: true, webClient: true }))
+// "phone.value" is the main pointer being a finger, at any width: the phone layout is not consulted.
+vi.mock('@/lib/phone-layout/phone-layout', () => ({ useTouchKeyDevice: () => phone.value }))
+vi.mock('@/app-shell/platform/web-client-location', () => ({
+  isWebClientLocation: () => phone.webClient
+}))
 
 const CHROME_ANDROID = 'Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36'
 const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1'
@@ -43,6 +47,7 @@ function setup(
 
 beforeEach(() => {
   phone.value = true
+  phone.webClient = true
 })
 afterEach(() => cleanup())
 
@@ -89,10 +94,25 @@ describe('InstallAppLine (sign-in page)', () => {
     expect(container.textContent).toBe('')
   })
 
-  it('desktop layout: nothing, whatever the browser says', () => {
+  it('computer with a mouse: nothing, whatever the browser says', () => {
     phone.value = false
     setup(CHROME_ANDROID, { prompt: true })
     const { container } = render(<InstallAppLine />)
+    expect(container.textContent).toBe('')
+  })
+
+  it('desktop shell (not the web client): nothing, even with a finger and an offer', () => {
+    phone.webClient = false
+    setup(CHROME_ANDROID, { prompt: true })
+    const { container } = render(<InstallAppLine />)
+    expect(container.textContent).toBe('')
+  })
+
+  it("Orca's own Android app: nothing", () => {
+    setup(CHROME_ANDROID, { prompt: true })
+    ;(window as { __orcaWebViewInjected?: boolean }).__orcaWebViewInjected = true
+    const { container } = render(<InstallAppLine />)
+    delete (window as { __orcaWebViewInjected?: boolean }).__orcaWebViewInjected
     expect(container.textContent).toBe('')
   })
 })
@@ -130,7 +150,7 @@ describe('InstallAppMenuItem (account menu)', () => {
     expect(screen.getByText(/plain http/)).toBeTruthy()
   })
 
-  it('installed app and desktop layout: nothing in the menu', () => {
+  it('installed app and computer with a mouse: nothing in the menu', () => {
     setup(CHROME_ANDROID, { prompt: true, standalone: true })
     openMenu()
     expect(screen.queryByText('Install app')).toBeNull()
