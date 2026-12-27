@@ -672,3 +672,11 @@ html[data-orca-window][data-phone-panel='list']
   :is([data-bot-sidebar-chat], [data-agent-group-toggle]) {
   min-height: max(44px, var(--orca-touch-size, 44px)) !important;
 }
+
+/* The installed app (added to the home screen): a downward drag must not reload the page like the browser's pull-to-refresh. */
+@media (display-mode: standalone) {
+  html[data-phone-layout],
+  html[data-phone-layout] body {
+    overscroll-behavior: none;
+  }
+}

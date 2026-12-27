@@ -7,6 +7,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { signInToLocalEntry, type LocalSignInResult } from './direct-entry-sign-in'
 import type { EntryFailureReason } from './direct-entry'
 import { rememberLocalEntrySignIn } from './local-entry-profile'
+import { InstallAppLine } from '../install/WebAppInstall'
 
 type WebCrmSignInProps = {
   /** The sign-in worked; the host now gives this browser its own access. */
@@ -120,6 +121,7 @@ export function WebCrmSignIn({ onSignedIn }: WebCrmSignInProps): React.JSX.Eleme
           )}
           {t('web.crmSignIn.submit', 'Sign in')}
         </Button>
+        <InstallAppLine />
       </form>
     </div>
   )

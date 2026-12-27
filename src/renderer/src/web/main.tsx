@@ -24,12 +24,14 @@ import { WebDirectEntry } from './direct-entry/WebDirectEntry'
 import { CrmBrowserGuard } from './routes/CrmBrowserGuard'
 import { DevShareEntry } from './routes/DevShareEntry'
 import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
+import { installThemeColorSync } from './install/web-app-theme-color'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
 ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
 canonicalizeWebClientLocation(window.location, window.history)
 
 installEntryBindFetch()
+installThemeColorSync()
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
 const disposeBodyOverlayAttributes = installBodyOverlayAttributes()

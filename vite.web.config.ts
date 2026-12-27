@@ -9,6 +9,7 @@ import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-view
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
 import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pierre-highlights-core-alias'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
+import { createWebAppManifestPlugin } from './config/build-plugins/web-app-manifest'
 import { samCrmBuild } from './config/build-plugins/sam-crm-build'
 import { featureCatalogWatch } from './config/build-plugins/feature-catalog-watch'
 import {
@@ -58,6 +59,7 @@ export default defineConfig({
     createViteCacheRetentionPlugin(),
     featureCatalogWatch(),
     samCrmBuild(),
+    createWebAppManifestPlugin(),
     webClientRoutePreviewFallback()
   ],
   define: {

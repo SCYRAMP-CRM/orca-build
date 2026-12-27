@@ -16,6 +16,7 @@ describe('static web client handler routes', () => {
     mkdirSync(join(root, 'assets'))
     writeFileSync(join(root, 'web-index.html'), '<!doctype html><title>client</title>')
     writeFileSync(join(root, 'assets', 'app.js'), 'export {}')
+    writeFileSync(join(root, 'assets', 'app.webmanifest'), '{"name":"Orca"}')
     writeFileSync(join(root, 'orcad-server.js'), 'secret')
     server = createServer(createStaticWebClientHandler(root))
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -58,5 +59,13 @@ describe('static web client handler routes', () => {
 
   it('keeps serving bundled assets', async () => {
     expect(await get('/assets/app.js')).toEqual({ status: 200, body: 'export {}' })
+  })
+
+  it('serves a web app manifest with its own content type, without any cookie', async () => {
+    const response = await fetch(`${origin}/assets/app.webmanifest`, { headers: {} })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('application/manifest+json; charset=utf-8')
+    expect(response.headers.get('cache-control')).toContain('immutable')
+    expect(await response.text()).toBe('{"name":"Orca"}')
   })
 })

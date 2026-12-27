@@ -34823,6 +34823,13 @@
       "busy": "This Orca server is busy. Trying again in {{seconds}} s…",
       "connecting": "Connecting to this Orca server…"
     },
+    "install": {
+      "action": "Install app",
+      "iosSteps": "Tap Share, then Add to Home Screen.",
+      "insecure": "Orca can be installed only from a secure (https) address. This one is plain http.",
+      "notOffered": "Your browser is not offering to install Orca right now. Try its menu, then Install app.",
+      "unsupported": "This browser cannot install Orca as an app. Chrome on Android and Safari on iPhone can."
+    },
     "features": {
       "allGroups": "All categories",
       "clearFilters": "Clear filters",

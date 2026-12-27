@@ -17,6 +17,7 @@ import {
   signOutOfLocalEntry
 } from '@/web/direct-entry/local-entry-profile'
 import { useCrmBrowserProfile, type CrmBrowserProfile } from '@/web/routes/crm-profile-store'
+import { InstallAppMenuItem } from '@/web/install/WebAppInstall'
 
 export function CrmAvatar({
   profile
@@ -91,6 +92,7 @@ export function CrmAccountView({
         >
           {t('web.crm.account.connection', 'CRM connection')}
         </DropdownMenuItem>
+        <InstallAppMenuItem />
         <DropdownMenuItem data-crm-sign-out="" onSelect={onSignOut}>
           <LogOut aria-hidden />
           {t('web.crm.account.signOut', 'Sign out')}
@@ -195,6 +197,7 @@ export function CrmAccountBar(): React.JSX.Element | null {
         >
           {t('web.crm.account.connection', 'CRM connection')}
         </DropdownMenuItem>
+        <InstallAppMenuItem />
         <DropdownMenuItem data-crm-sign-out="" onSelect={() => void signOutOfLocalEntry()}>
           <LogOut aria-hidden />
           {t('web.crm.account.signOut', 'Sign out')}

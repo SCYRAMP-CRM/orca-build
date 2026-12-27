@@ -6,7 +6,26 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Orca" />
     <title>Orca Web</title>
+    <!-- Keeps the browser's install offer: it can fire before the app's scripts have loaded. See web/install/web-app-install.ts. -->
+    <script>
+      window.__orcaInstall = { event: null, installed: false }
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault()
+        window.__orcaInstall.event = event
+        window.dispatchEvent(new Event('orca:install-change'))
+      })
+      window.addEventListener('appinstalled', function () {
+        window.__orcaInstall.event = null
+        window.__orcaInstall.installed = true
+        window.dispatchEvent(new Event('orca:install-change'))
+      })
+    </script>
   </head>
   <body>
     <div id="root"></div>
