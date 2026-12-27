@@ -26,6 +26,7 @@ import type { TabPerson } from '../../../bots/team-share/teammate-rules'
 import { worktreePsView } from './worktree-ps-viewer'
 import { structuredHostBotChatSweeps } from './structured-host-bot-chat-sweeps'
 import { prepareAgentAccess } from '../../../agents/agents-host'
+import { chatPersonOf } from '../../../bots/team-share/chat-tab-person'
 
 export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEvents {
   protected readonly workerAutoReleaseActivity = new WorkerAutoReleaseActivity(
@@ -246,6 +247,12 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       {
         legacySessionTabIds: this.legacyStructuredSessionTabIds,
         teammateHomeBots: this.teammateHomeBots,
+        chatStartedByOwner: (sessionId) =>
+          chatPersonOf(
+            this as unknown as OrcaRuntimeService,
+            this.store?.getBots?.() ?? [],
+            sessionId
+          ).starter === 'owner',
         claimKeyId: this.agentSessionClaimSigner.keyId,
         requireStore: () => this.requireStore(),
         resolveRuntimeFileTarget: (selector) => this.resolveRuntimeFileTarget(selector),

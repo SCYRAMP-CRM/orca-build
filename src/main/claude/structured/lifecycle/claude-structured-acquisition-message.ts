@@ -21,7 +21,7 @@ export const CLAUDE_NON_SUBSCRIPTION_ENV = [
 ] as const
 
 /** The stream uses fractional utilization, unlike the status line's percentage. */
-function readClaudeRateLimitEventWindows(message: Record<string, unknown>): {
+export function readClaudeRateLimitEventWindows(message: Record<string, unknown>): {
   fiveHour: ClaudeStatusLineWindow | null
   sevenDay: ClaudeStatusLineWindow | null
 } | null {

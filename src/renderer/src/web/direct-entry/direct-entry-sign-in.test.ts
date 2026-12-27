@@ -33,7 +33,13 @@ describe('signInToLocalEntry answers', () => {
   })
 
   it('maps the answers a computer gives and forgets the secret on a refusal', async () => {
-    for (const code of ['not_owner', 'owner_unreadable', 'not_local', 'invalid_credentials']) {
+    for (const code of [
+      'not_owner',
+      'owner_unreadable',
+      'not_local',
+      'not_set_up',
+      'invalid_credentials'
+    ]) {
       const result = await signInToLocalEntry(page, 'a', 'b', answer(403, { code }))
       expect(result).toEqual({ ok: false, code })
     }

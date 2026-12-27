@@ -51,6 +51,13 @@ export const CLAUDE_PROMPT_SUGGESTIONS_PAUSE_CONTROL: ClaudeCliFlag = {
   firstVersion: '2.1.280'
 }
 
+/** Not a flag: the first CLI checked to keep CLAUDE_CODE_OAUTH_TOKEN from its shell tools, hooks
+ *  and MCP servers. Only such a CLI is handed a team subscription's token. */
+export const CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION: ClaudeCliFlag = {
+  option: 'oauth-token-isolation',
+  firstVersion: '2.1.357'
+}
+
 // Allow cold CLI startup without blocking for the full probe kill timeout.
 export const CLAUDE_CLI_FLAG_PROBE_BUDGET_MS = 1_500
 

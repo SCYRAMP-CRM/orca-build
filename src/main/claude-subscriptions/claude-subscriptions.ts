@@ -1,0 +1,114 @@
+// This server's one set of team subscriptions: the owner's, from the CRM, for the owner's chats. The CRM sign-in is the
+// one Orca already holds in memory for the owner (local-entry); nothing here asks for, keeps or saves another.
+
+import { hostname } from 'node:os'
+import type { ClaudeStreamJsonLaunch } from '../claude/claude-stream-json-connection'
+import {
+  CLAUDE_CLI_FLAG_PROBE_KILL_AFTER_MS,
+  CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION,
+  type ClaudeCliFlagCheck
+} from '../claude/cli-capabilities/claude-cli-flag-support'
+import type { StructuredAgentSessionAdapter } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import { ClaudeChatSubscriptions } from './claude-chat-subscriptions'
+import { ClaudeSubscriptionBrokerClient } from './claude-subscription-broker-client'
+import { ClaudeSubscriptionEvents } from './claude-subscription-events'
+import { ClaudeSubscriptionPasses } from './claude-subscription-pass'
+import { claudeSubscriptionFrame } from './claude-subscription-frames'
+import { claudeSubscriptionHostActions } from './claude-subscription-host-actions'
+import {
+  claudeLaunchCanTakeSubscription,
+  claudeLaunchWithSubscription
+} from './claude-subscription-launch'
+import { getLocalEntry } from '../runtime/rpc/transports/websocket/local-entry/local-entry-instance'
+
+function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
+  const owner = () => getLocalEntry()?.ownerCrmState() ?? { credential: null, waiting: false }
+  const passes = new ClaudeSubscriptionPasses()
+  const credential = () => owner().credential
+  return new ClaudeChatSubscriptions({
+    owner,
+    broker: new ClaudeSubscriptionBrokerClient({
+      fetch: (input, init) => fetch(input, init),
+      credential,
+      passes
+    }),
+    forgetPass: (id) => passes.drop(id),
+    events: ({ onEvent, onNotAllowed }) =>
+      new ClaudeSubscriptionEvents({
+        onNotAllowed,
+        fetch: (input, init) => fetch(input, init),
+        credential,
+        computer: hostname,
+        passes,
+        onEvent
+      }),
+    now: Date.now,
+    computer: hostname
+  })
+}
+
+export const claudeSubscriptions = createClaudeChatSubscriptions()
+
+let endedWatch: (() => void) | undefined
+
+/** Called once the server knows its chats; until then no chat takes a subscription. */
+export function bindClaudeSubscriptionChats(startedByOwner: (sessionId: string) => boolean): void {
+  claudeSubscriptions.bindHost(claudeSubscriptionHostActions(startedByOwner))
+  // Once, however often the host is installed: the owner's sign-in ending gives the chats' leases back.
+  endedWatch ??= getLocalEntry()?.onSessionEnded((ended) => {
+    void claudeSubscriptions.signInEnded(ended).catch(() => {})
+  })
+}
+
+/** The connection launch for a chat's new agent: with a subscription's token, or as it was. */
+export async function claudeConnectionLaunchForChat(
+  sessionId: string,
+  launch: ClaudeStreamJsonLaunch,
+  facts: { configuredProgram?: string; claudeConfigDir: string; cliFlag: ClaudeCliFlagCheck }
+): Promise<ClaudeStreamJsonLaunch> {
+  const token = await claudeSubscriptions.tokenForLaunch(sessionId, async () => {
+    const usable = await claudeLaunchCanTakeSubscription({
+      env: launch.env,
+      options: launch.options,
+      ...(facts.configuredProgram ? { configuredProgram: facts.configuredProgram } : {}),
+      claudeConfigDir: facts.claudeConfigDir
+    })
+    if (!usable) {
+      return 'not-covered'
+    }
+    // Only a CLI checked to keep the token from its own tools and hooks may be handed one.
+    const isolated = await facts.cliFlag(
+      CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION,
+      CLAUDE_CLI_FLAG_PROBE_KILL_AFTER_MS
+    )
+    return isolated === 'supported' ? 'yes' : 'claude-too-old'
+  })
+  return token ? claudeLaunchWithSubscription(launch, token) : launch
+}
+
+/** Reads a chat's Claude output. `ownAccountUsage` counts the person's own account's limits, which
+ *  a subscription chat's output says nothing about. */
+export function observeClaudeSubscriptionMessage(
+  sessionId: string,
+  message: Record<string, unknown>,
+  ownAccountUsage: ((message: Record<string, unknown>) => void) | undefined
+): void {
+  if (!claudeSubscriptions.runsOnSubscription(sessionId)) {
+    ownAccountUsage?.(message)
+    return
+  }
+  const frame = claudeSubscriptionFrame(message)
+  if (frame) {
+    claudeSubscriptions.observe(sessionId, frame)
+  }
+}
+
+/** A kept agent's launch check, which also replaces an agent whose subscription has changed. */
+export function withClaudeSubscriptionOutdated(
+  sessionId: string,
+  toolsOutgrown: () => ReturnType<NonNullable<StructuredAgentSessionAdapter['keptLaunchOutgrown']>>
+): ReturnType<NonNullable<StructuredAgentSessionAdapter['keptLaunchOutgrown']>> {
+  return claudeSubscriptions
+    .agentOutdated(sessionId)
+    .then((outdated) => (outdated ? true : toolsOutgrown()))
+}

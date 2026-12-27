@@ -25,6 +25,7 @@ import {
   ClaudeControlRequestError,
   claudeLeftUnanswered
 } from '../sdk-transport/claude-agent-sdk-control-requests'
+import { withClaudeSubscriptionOutdated } from '../../claude-subscriptions/claude-subscriptions'
 
 type Adapter = StructuredAgentSessionAdapter
 type Sessions = ReadonlyMap<string, ClaudeSession>
@@ -225,11 +226,13 @@ export function requiresAcquisition(
 /** See `StructuredAgentSessionAdapter.keptLaunchOutgrown`: a kept agent the launch's tools outgrew
  *  is replaced, like a tools change, only once it owes no work and its replay is durable. */
 export function launchOutgrown(sessions: Sessions): NonNullable<Adapter['keptLaunchOutgrown']> {
-  return async (sessionId, toolsOutdated, owesWork) => {
-    const session = keptSession(sessions, sessionId)
-    const relay = session ? keptClaudeAgentRelay(session.connection) : null
-    return relay?.launchOutgrown(toolsOutdated, owesWork)
-  }
+  return (sessionId, toolsOutdated, owesWork) =>
+    // A changed team subscription outgrows any agent, kept or not.
+    withClaudeSubscriptionOutdated(sessionId, async () => {
+      const session = keptSession(sessions, sessionId)
+      const relay = session ? keptClaudeAgentRelay(session.connection) : null
+      return relay?.launchOutgrown(toolsOutdated, owesWork)
+    })
 }
 
 /** A pick saved while a kept agent reattaches is handed over at ready; until then, anything but

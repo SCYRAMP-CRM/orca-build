@@ -25,6 +25,12 @@ export function homeNumber(ordinal: number): string {
   return `Home ${ordinal}`
 }
 
+/** "Home 2 (name)": the number is fixed, the name is the owner's; unnamed Homes use `fallback`. */
 export function homeDisplayName(home: HomeDisplay | undefined, fallback: string): string {
-  return home?.prefix ? `${home.prefix} · ${homeNumber(home.ordinal)}` : fallback
+  return home?.prefix ? `${homeNumber(home.ordinal)} (${home.prefix})` : fallback
+}
+
+/** The bare "Home N" an unnamed Home shows once there is more than one Home. */
+export function homeNumberTitle(home: HomeDisplay | undefined, fallback: string): string {
+  return home ? homeDisplayName(home, homeNumber(home.ordinal)) : fallback
 }

@@ -9,13 +9,53 @@ export const LOCAL_ENTRY_SWITCH_FILE = 'crm-entry.json'
 export const BIND_HEADER = 'x-orca-entry-bind'
 const BODY_LIMIT = 4096
 
+const CLAIM_ORGANIZATION_ID = /^\S{1,128}$/
+const MAX_CLAIM_ORGANIZATIONS = 20
+
+/**
+ * The organisations whose CRM accounts may claim this computer when it has no owner (`claimOrganizations` in the
+ * settings file). Missing, empty, not a list, a bad entry or too many entries all mean nobody can claim: a damaged
+ * setting never opens the computer.
+ */
+export function parseClaimOrganizations(raw: unknown): {
+  state: 'off' | 'set' | 'damaged'
+  ids: readonly string[]
+} {
+  if (raw === undefined || raw === null) {
+    return { state: 'off', ids: [] }
+  }
+  if (
+    !Array.isArray(raw) ||
+    raw.length > MAX_CLAIM_ORGANIZATIONS ||
+    raw.some((id) => typeof id !== 'string' || !CLAIM_ORGANIZATION_ID.test(id))
+  ) {
+    return { state: 'damaged', ids: [] }
+  }
+  return raw.length === 0 ? { state: 'off', ids: [] } : { state: 'set', ids: raw as string[] }
+}
+
 export type LocalEntryConfig = HostPolicy & {
   crmUrl: string
+  /** Organisation ids whose accounts may claim a computer with no owner. Empty: nobody can claim. Never logged or shown. */
+  claimOrganizations: readonly string[]
   graceMs: number
   /** Also hold [::1] on the server's port. Off unless the file says so: Build's launcher counts any listener of the server that is not on 127.0.0.1 as a bind violation and stops the server. */
   holdIpv6: boolean
+  /** Where the service that lends Claude subscriptions is (https, or loopback for a test). Absent: that feature is off. */
+  subscriptionServiceUrl: string | null
   /** The raw `update` part of the file (where the update service is), read when a request needs it. */
   update?: unknown
+}
+
+/** The subscription service's address: https, or http on this computer for a test; anything else counts as no setting. */
+function serviceUrlOf(value: unknown): string | null {
+  try {
+    const url = new URL(String(value))
+    const loopback = ['localhost', '127.0.0.1'].includes(url.hostname)
+    return url.protocol === 'https:' || (url.protocol === 'http:' && loopback) ? url.origin : null
+  } catch {
+    return null
+  }
 }
 
 export function readLocalEntryConfig(profile: string): LocalEntryConfig | null {
@@ -39,10 +79,12 @@ export function readLocalEntryConfig(profile: string): LocalEntryConfig | null {
     const grace = typeof raw.graceMinutes === 'number' ? raw.graceMinutes : 60
     return {
       crmUrl: crm.origin,
+      claimOrganizations: parseClaimOrganizations(raw.claimOrganizations).ids,
       hosts,
       strictHosts: raw.strictHosts === true,
       graceMs: Math.min(Math.max(grace, 1), 24 * 60) * 60_000,
       holdIpv6: raw.holdIpv6 === true,
+      subscriptionServiceUrl: serviceUrlOf(raw.subscriptionServiceUrl),
       update: raw.update
     }
   } catch {

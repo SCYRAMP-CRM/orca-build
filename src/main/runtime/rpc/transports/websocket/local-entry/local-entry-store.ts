@@ -5,8 +5,10 @@ import {
   closeSync,
   existsSync,
   linkSync,
+  lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -103,52 +105,106 @@ export class OwnerStore {
   /**
    * Records `identity` as the owner only if no owner file exists. The whole file is written to a private name first and
    * then linked into place, so the owner file never exists half-written and of two callers exactly one wins.
+   * `record` is the exact text this call wrote (with its own claim id): only that text can be taken back by `unclaim`.
    */
-  claim(identity: CrmIdentity, now = Date.now()): 'claimed' | 'exists' {
+  claimRecord(
+    identity: CrmIdentity,
+    now = Date.now()
+  ): { result: 'claimed'; record: string } | { result: 'exists' } {
     mkdirSync(this.dir, { recursive: true })
     const temp = `${this.file}.${randomBytes(6).toString('hex')}.claim`
-    writeFileSync(temp, JSON.stringify({ version: 1, ...identity, confirmedAt: now }), {
-      mode: 0o600
+    const record = JSON.stringify({
+      version: 1,
+      ...identity,
+      confirmedAt: now,
+      claimId: randomBytes(12).toString('hex')
     })
+    writeFileSync(temp, record, { mode: 0o600 })
     try {
       linkSync(temp, this.file)
-      return 'claimed'
+      return { result: 'claimed', record }
     } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-      if (code === 'EEXIST') {
-        return 'exists'
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        return { result: 'exists' }
       }
-      // A file system without hard links: create-only open. A reader that meets the half-written file refuses.
+      // A file system without hard links: create-only open. A crash between the open and the end of the write can leave
+      // a damaged record there; it then refuses everybody until `forget` is run on this computer. A failed write is removed.
+      let fd: number
       try {
-        const fd = openSync(this.file, 'wx', 0o600)
-        try {
-          writeFileSync(fd, readFileSync(temp))
-        } finally {
-          closeSync(fd)
-        }
-        return 'claimed'
+        fd = openSync(this.file, 'wx', 0o600)
       } catch (second) {
         if ((second as NodeJS.ErrnoException).code === 'EEXIST') {
-          return 'exists'
+          return { result: 'exists' }
         }
         throw second
       }
+      try {
+        writeFileSync(fd, record)
+      } catch (third) {
+        closeSync(fd)
+        rmSync(this.file, { force: true })
+        throw third
+      }
+      closeSync(fd)
+      return { result: 'claimed', record }
     } finally {
       rmSync(temp, { force: true })
     }
   }
 
-  /** Takes back a claim this process just made (the sign-in that made it could not be finished). */
-  unclaim(identity: CrmIdentity): void {
-    const state = this.state()
-    if (
-      state.kind === 'owner' &&
-      state.owner.userId === identity.userId &&
-      state.owner.organizationId === identity.organizationId
-    ) {
-      rmSync(this.file, { force: true })
+  claim(identity: CrmIdentity, now = Date.now()): 'claimed' | 'exists' {
+    return this.claimRecord(identity, now).result
+  }
+
+  /** Takes back a claim: removes the owner file only when it holds exactly the text that claim wrote. */
+  unclaim(record: string): void {
+    try {
+      if (readFileSync(this.file, 'utf8') === record) {
+        rmSync(this.file, { force: true })
+      }
+    } catch {
+      // Nothing there, or not readable: nothing of ours to take back.
     }
   }
+}
+
+/** Files this feature leaves behind only when a process stops half way; nothing else is ever touched. */
+const STALE_FILES = [
+  /^owner\.json\.(?:[0-9a-f]{12}|\d{1,10})\.claim$/,
+  /^sessions\.json\.[0-9a-f]{8}\.tmp$/,
+  /^lane\.(?:json|key)\.tmp$/
+]
+const STALE_AFTER_MS = 60_000
+
+/**
+ * At start: removes this feature's own half-written files from its own folder. Only the exact names above, only plain
+ * files, and only when older than a minute, so a claim another process is making right now is never in the way.
+ */
+export function removeStaleEntryFiles(profile: string, now = Date.now()): number {
+  const dir = join(profile, LOCAL_ENTRY_DIR)
+  let removed = 0
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return 0
+  }
+  for (const name of names) {
+    if (!STALE_FILES.some((pattern) => pattern.test(name))) {
+      continue
+    }
+    try {
+      const path = join(dir, name)
+      const info = lstatSync(path)
+      if (info.isFile() && now - info.mtimeMs > STALE_AFTER_MS) {
+        rmSync(path, { force: true })
+        removed += 1
+      }
+    } catch {
+      // Gone already, or not ours to remove.
+    }
+  }
+  return removed
 }
 
 export type StoredSession = CrmIdentity & {
@@ -171,6 +227,8 @@ export class SessionStore {
   private readonly sessions = new Map<string, StoredSession>()
   /** The CRM credential of a session, kept to ask the CRM again. In memory, and sealed on disk when the host can. */
   private readonly cookies = new Map<string, string>()
+  /** Sign-ins a request or a sign-in has used since this process started. Never saved: a restart empties it. */
+  private readonly usedThisRun = new Set<string>()
 
   constructor(
     profile: string,
@@ -228,6 +286,7 @@ export class SessionStore {
       host
     })
     this.cookies.set(hash, cookie)
+    this.usedThisRun.add(hash)
     this.save()
     return handle
   }
@@ -238,7 +297,16 @@ export class SessionStore {
     }
     const hash = handleHash(handle)
     const session = this.sessions.get(hash)
-    return session && session.expiresAt > now ? { hash, session } : null
+    if (!session || session.expiresAt <= now) {
+      return null
+    }
+    this.usedThisRun.add(hash)
+    return { hash, session }
+  }
+
+  /** Whether this sign-in was made, or shown by a browser, since this process started. */
+  usedSinceStart(hash: string): boolean {
+    return this.usedThisRun.has(hash)
   }
 
   all(): { hash: string; session: StoredSession; cookie: string | null }[] {
@@ -261,6 +329,7 @@ export class SessionStore {
     const session = this.sessions.get(hash) ?? null
     this.sessions.delete(hash)
     this.cookies.delete(hash)
+    this.usedThisRun.delete(hash)
     if (session) {
       this.save()
     }

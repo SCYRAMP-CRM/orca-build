@@ -177,7 +177,7 @@ export async function resolveAgentActor(
     }
   } else if (context.pairedDeviceId) {
     const deviceId = context.pairedDeviceId
-    const { file } = await refreshAgentAccess(service, deviceId)
+    const { file, access } = await refreshAgentAccess(service, deviceId)
     const reader = service.current()
     if (reader.deviceRole(deviceId) === 'revoked') {
       forgetDeviceAccess()
@@ -213,6 +213,29 @@ export async function resolveAgentActor(
       const actor = await service.remote.provisionDevice(entry)
       forgetDeviceAccess()
       return actor
+    }
+    // A runtime device that nobody bound and that already has full host rights (the same decision that lets it use the
+    // rest of this computer) is the signed-in owner's own browser or desktop: it acts as the owner, as the local owner
+    // does, and gets no row. Members, revoked, restricted, listed-but-not-owner, child and phone devices never get here.
+    if (
+      scope.kind === 'runtime-paired' &&
+      access === 'full' &&
+      file.state !== 'malformed' &&
+      !context.pairedDeviceParentId &&
+      reader.deviceRole(deviceId) === null
+    ) {
+      const owner =
+        reader.soleOwnerActor() ??
+        // Only a host that no file ever provisioned makes its first owner this way, as the local owner does.
+        (reader.ownerActor() || reader.isProvisioned()
+          ? null
+          : await service.remote.ensureOwnerUser(
+              'owner',
+              process.env.ORCA_AGENTS_OWNER_NAME?.trim() || 'Owner'
+            ))
+      if (owner) {
+        return owner
+      }
     }
   }
   throw new AgentsError(

@@ -12,6 +12,8 @@ import {
   type BotChatTreeWorker
 } from '../../../../shared/bots/bot-chat-tree'
 import { botChatTreeCursor, mergeShownFinished } from '../../../../shared/bots/bot-chat-tree-model'
+import { useTranslate } from '@/i18n/use-translate'
+import { homeTabTitle } from './bot-home-chat-title'
 import { createBotHostRead, useBotHostRead, type BotHostReadState } from './use-bot-host-read'
 import { useBotHostReadState } from './use-bot-host-read-state'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
@@ -34,6 +36,23 @@ const chatTreeRead = createBotHostRead<BotChatTreeRead>(
 // A rapid reopen should edit the saved prefix even while ordinary change notices are throttled.
 export async function refreshBotChatTree(bot: BotRef): Promise<void> {
   await chatTreeRead.requestSettled(bot)
+}
+
+/** A chat tab's name: a numbered Home's title from the shared chat read ("Home 2 (name)"), else its
+ *  Home label for the agent's only Home, else its own name. Nothing is kept beyond the title. */
+export function useBotHomeTabTitle(
+  bot: Bot | null,
+  sessionId: string | null,
+  ownHome: boolean,
+  name: string | null
+): string | null {
+  const t = useTranslate()
+  const select = useCallback(
+    (read: BotChatTreeRead) => homeTabTitle(read.chats, sessionId),
+    [sessionId]
+  )
+  const title = useBotHostRead(chatTreeRead, sessionId ? bot : null, select, undefined, false)
+  return title ?? (ownHome ? t('bots.tabs.homeTitle', 'Home') : name)
 }
 
 export type BotChatTree = {

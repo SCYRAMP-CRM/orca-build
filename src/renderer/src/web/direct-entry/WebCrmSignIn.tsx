@@ -37,6 +37,10 @@ export function WebCrmSignIn({ onSignedIn }: WebCrmSignInProps): React.JSX.Eleme
       'web.crmSignIn.notLocal',
       'This computer has no owner yet. Open Orca on this computer itself and sign in there first.'
     ),
+    not_set_up: t(
+      'web.crmSignIn.notSetUp',
+      'This computer has not been set up for an owner yet. Ask whoever manages it to set it up first.'
+    ),
     too_many_attempts: t(
       'web.crmSignIn.tooMany',
       'Too many attempts. Wait {{seconds}} s before trying again.',

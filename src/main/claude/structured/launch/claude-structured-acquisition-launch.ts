@@ -44,6 +44,7 @@ import {
 import { claudeChatConnectionOpener } from '../../relay/claude-kept-agent-connection'
 import { claudeControlCallerOptions } from './claude-control-caller'
 import { claudeConfigDirEnvPatch } from './claude-config-dir-pin'
+import { claudeConnectionLaunchForChat } from '../../../claude-subscriptions/claude-subscriptions'
 
 export type ClaudeAcquisitionLaunch = ClaudeStructuredLaunch & {
   savedOptions: Omit<ClaudeStructuredSpawnOptions, 'sdkOptions'>
@@ -75,7 +76,14 @@ export function openClaudeAcquisitionConnection(input: {
         }
         attempt.withdrawControlCaller = withdraw
         launch.options = options
-        return await open({ ...connectionLaunch, options }, handlers)
+        // A team subscription's token is added to this one connection, never to the kept launch.
+        const connecting = await claudeConnectionLaunchForChat(
+          sessionId,
+          { ...connectionLaunch, options },
+          launch
+        )
+        acquisitions.assertCurrent(sessionId, attempt)
+        return await open(connecting, handlers)
       } catch (error) {
         withdraw?.()
         attempt.withdrawControlCaller = undefined

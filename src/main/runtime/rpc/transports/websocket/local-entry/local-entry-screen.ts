@@ -18,6 +18,26 @@ export type CrmScreenSession = {
   bound: boolean
 }
 
+/**
+ * The owner's CRM sign-in, for this server's own code that acts for the owner with no page in the way (the Claude subscription
+ * calls). It leaves this process nowhere: not to a page, a file, a log or another process.
+ */
+export type OwnerCrmCredential = {
+  /** Names the sign-in; the same one keeps the same id. */
+  id: string
+  cookie: string
+  crmUrl: string
+  /** The subscription service's address from the settings file, or null when none is set (the feature is off). */
+  serviceUrl: string | null
+  displayName: string
+}
+
+export type OwnerCrmState = {
+  credential: OwnerCrmCredential | null
+  /** A sign-in was kept from before this server started but no browser has shown it since: it is not used yet. */
+  waiting: boolean
+}
+
 export function createCrmScreenAccess(args: {
   config: () => LocalEntryConfig | null
   store: () => SessionStore
@@ -34,7 +54,8 @@ export function createCrmScreenAccess(args: {
         return null
       }
       const found = args.store().get(cookieOf(request), args.now())
-      if (!found || !args.isOwner(found.session)) {
+      // A sign-in made on a listed name is not one made on this computer itself.
+      if (!found || found.session.host || !args.isOwner(found.session)) {
         return null
       }
       const cookie =
@@ -53,6 +74,42 @@ export function createCrmScreenAccess(args: {
         organizationId: found.session.organizationId,
         displayName: found.session.displayName,
         bound: bindMatches(found.session, request)
+      }
+    },
+
+    /**
+     * The owner's live sign-in that was made, or shown by a browser, since this server started (the newest if there are
+     * several). One kept from before a restart is not used until a browser shows it: `waiting` then says so.
+     */
+    ownerCrmState(): OwnerCrmState {
+      const cfg = args.config()
+      if (cfg === null) {
+        return { credential: null, waiting: false }
+      }
+      let best: { hash: string; session: StoredSession; cookie: string | null } | null = null
+      let waiting = false
+      for (const row of args.store().all()) {
+        if (!live(row) || !row.cookie?.startsWith('crm_token=')) {
+          // No credential is held for it (a host that cannot seal one keeps none across a restart): it cannot be used.
+          continue
+        }
+        if (!args.store().usedSinceStart(row.hash)) {
+          waiting = true
+        } else if (!best || row.session.okAt > best.session.okAt) {
+          best = row
+        }
+      }
+      return {
+        credential: best?.cookie
+          ? {
+              id: best.hash,
+              cookie: best.cookie,
+              crmUrl: cfg.crmUrl,
+              serviceUrl: cfg.subscriptionServiceUrl,
+              displayName: best.session.displayName
+            }
+          : null,
+        waiting: waiting && best === null
       }
     },
 

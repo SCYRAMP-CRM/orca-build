@@ -4,6 +4,7 @@ import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { botChatIdLabel } from '../../../../shared/bots/bot-mention-context'
 import { useBotChatTree } from './use-bot-chat-tree'
+import { homeChatTitle } from './bot-home-chat-title'
 
 /** A sent chat pick's title as the bot's chat list on its host reads now, by id: a renamed chat shows
  *  its new title; one the list doesn't have shows by its id. */
@@ -23,7 +24,7 @@ function BotChatMentionTitle({
   if (!chat) {
     return <>{botChatIdLabel(chatId)}</>
   }
-  return <>{chat.title || t('bots.chats.untitled', 'New chat')}</>
+  return <>{homeChatTitle(chat) ?? (chat.title || t('bots.chats.untitled', 'New chat'))}</>
 }
 
 /** Renders a sent chat pick's title, read from the bots on the computer the chat's agent runs on. */

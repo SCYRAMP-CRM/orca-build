@@ -20,7 +20,7 @@ const SLICE_MS = 60_000
 export const MAX_NAMES = 200_000
 const MAX_LANE_NAMES = 16
 
-export class SignInLimiter {
+class DoorLimiter {
   private readonly names = new Map<string, Entry>()
   /** Names that have signed in as the owner before: their own places, outside the table that a flood can fill. */
   private readonly lane = new Map<string, Entry>()
@@ -135,6 +135,49 @@ export class SignInLimiter {
         release: () => finish(false)
       }
     }
+  }
+}
+
+/** Where a sign-in came in: this computer itself, one listed name, or anything else. Each has its own counters. */
+export const LOCAL_DOOR = 'local'
+const OTHER_DOOR = 'other'
+const MAX_DOORS = 8
+
+/**
+ * Wrong tries are counted per door, so strangers guessing on a listed name cannot lock or slow a sign-in made on the
+ * computer itself, nor one on another listed name. The socket address cannot tell callers apart (Tailscale Serve and the
+ * bridge connect from 127.0.0.1) and forwarding headers can be invented by a raw TCP forward, so neither is a key. A door is
+ * only "local" for a truly local request, or a listed name from the settings list, never a name the caller chose.
+ * Guesses per account name stay limited: five per door per window. There are at most MAX_DOORS (8) doors in all, 'local' and
+ * 'other' among them (both always exist), so at most six listed names have a door of their own and the total is 40 per window;
+ * a further name shares 'other'.
+ */
+export class SignInLimiter {
+  private readonly doors = new Map<string, DoorLimiter>()
+  constructor(
+    private readonly perAccount: Rule = { max: 5, windowMs: 15 * 60_000 },
+    private readonly now: () => number = Date.now,
+    private readonly overallWindowMs = 15 * 60_000,
+    private readonly maxNames = MAX_NAMES
+  ) {
+    // These two always have a place, whatever the listed names did before them.
+    this.door(LOCAL_DOOR)
+    this.door(OTHER_DOOR)
+  }
+
+  private door(name: string): DoorLimiter {
+    const key = this.doors.has(name) || this.doors.size < MAX_DOORS ? name : OTHER_DOOR
+    let door = this.doors.get(key)
+    if (!door) {
+      door = new DoorLimiter(this.perAccount, this.now, this.overallWindowMs, this.maxNames)
+      this.doors.set(key, door)
+    }
+    return door
+  }
+
+  /** `lane`: the name has signed in as the owner before (local-entry-lane.ts). */
+  begin(account: string, lane = false, door: string = LOCAL_DOOR): AttemptVerdict {
+    return this.door(door).begin(account, lane)
   }
 }
 

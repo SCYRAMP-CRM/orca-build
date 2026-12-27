@@ -203,6 +203,67 @@ export const parallelChats = fixtureFor([
   chat('thread', 'Release notes', 'slack', {}, { tab: true })
 ])
 
+function homeRows(names: string[]): BotChatTreeChat[] {
+  return names.map((prefix, index) => {
+    const ordinal = index + 1
+    const chatId = ordinal === 1 ? 'home' : `home-${ordinal}`
+    return chat(
+      chatId,
+      'Home Chat',
+      ordinal === 1 ? 'home' : 'side',
+      {},
+      {
+        homeDisplay: { ordinal, prefix },
+        agentChat: {
+          instanceId: 'builder',
+          chatId,
+          role: 'home',
+          ordinal,
+          createdAt: ordinal,
+          name: 'Home',
+          main: ordinal === 1,
+          persisted: true,
+          workspaceId: ordinal === 1 ? 'folder:fw-builder' : `folder:${chatId}`
+        }
+      }
+    )
+  })
+}
+
+/** Homes read "Home N (name)", or "Home N" with no name; the number never moves. */
+export const homeNames = fixtureFor([
+  ...homeRows(['', 'Release prep', 'A much longer working name that has to truncate']),
+  chat('thread', 'Release notes', 'slack', {}, { tab: true })
+])
+
+/** The Rename Home Chat dialog from a Home row's right-click menu, at the phone width. */
+export const homeRenameDialog = defineFixture({
+  ...homeNames,
+  width: 360,
+  interact: async (frame) => {
+    let row: HTMLElement | undefined
+    for (let attempt = 0; attempt < 50 && !row; attempt += 1) {
+      row = [...frame.querySelectorAll<HTMLElement>('span.truncate')].find((entry) =>
+        entry.textContent?.startsWith('Home 2')
+      )
+      row ??= await new Promise((resolve) => setTimeout(() => resolve(undefined), 100))
+    }
+    if (!row) {
+      throw new Error('Home 2 row missing')
+    }
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 120, clientY: 60 }))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) =>
+      entry.textContent?.includes('Rename Home Chat')
+    )
+    if (!item) {
+      throw new Error(`Rename item missing: ${document.body.innerText.slice(-400)}`)
+    }
+    item.click()
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+})
+
 /** Two live chats folded by hand: live counts, then the chevron at the right edge. */
 export const folded = fixtureFor(normalDay(HOME_WORKERS), { home: 'folded', 'side-2': 'folded' })
 

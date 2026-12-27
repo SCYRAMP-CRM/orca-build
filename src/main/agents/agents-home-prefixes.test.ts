@@ -64,8 +64,8 @@ it('keeps the viewer’s prefixes across bindings and restart without rewriting 
   expect(
     rows().map((c) => [c.chatId, c.main, c.name, homeDisplayName(c.homeDisplay, c.name)])
   ).toEqual([
-    [main.chatId, true, 'Home', 'Café ☕ · Home 1'],
-    [second.chatId, false, 'Historic chat', 'Café ☕ · Home 2']
+    [main.chatId, true, 'Home', 'Home 1 (Café ☕)'],
+    [second.chatId, false, 'Historic chat', 'Home 2 (Café ☕)']
   ])
   next.service.setHomePrefix(other, { ...second, prefix: '\u3000  ' })
   expect(rows()[1]).toMatchObject({ name: 'Historic chat', ordinal: 2 })

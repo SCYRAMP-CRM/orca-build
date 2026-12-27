@@ -24673,6 +24673,25 @@
         "notAnswered": "Not answered",
         "notAnsweredStop": "Not answered before Stop",
         "unread": "Steer · waiting to be read"
+      },
+      "claudeSubscription": {
+        "notYours": "This chat was started for someone else, so it uses this computer’s Claude login.",
+        "notCovered": "This chat’s Claude setup cannot use a subscription, so it uses your own login.",
+        "claudeTooOld": "Update Claude Code to use subscriptions. This chat uses your own login.",
+        "notAllowed": "You have not been given access to subscriptions. This chat uses your own login.",
+        "noneFreeUntil": "No subscription is free until {{time}}. This chat uses your own login.",
+        "noneFree": "No subscription is free. This chat uses your own login.",
+        "unavailable": "The CRM did not answer. This chat uses your own login.",
+        "freeAt": "Free {{time}}",
+        "off": "Not available",
+        "fiveHour": "5h {{percent}}%",
+        "week": "week {{percent}}%",
+        "nextReply": "The change applies from the next reply.",
+        "empty": "No subscriptions yet.",
+        "notSignedIn": "Team subscriptions need the CRM sign-in that opens Orca. This chat uses this computer’s own Claude login.",
+        "title": "Claude subscription",
+        "short": "Subscription",
+        "ownLogin": "Own login"
       }
     },
     "tab": {
@@ -36793,10 +36812,10 @@
     },
     "homePrefix": {
       "rename": "Rename Home Chat",
-      "hint": "Only you see this prefix. Leave it blank to restore the original name.",
-      "label": "Prefix for Home {{number}}",
+      "hint": "Only you see this name. The number stays. Leave it blank to go back to Home {{number}}.",
+      "label": "Name for Home {{number}}",
       "invalid": "Use one line of visible text, up to {{limit}} characters.",
-      "failed": "Could not save this prefix. Check your connection and access.",
+      "failed": "Could not save this name. Check your connection and access.",
       "cancel": "Cancel",
       "save": "Save"
     }

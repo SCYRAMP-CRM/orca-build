@@ -30,6 +30,9 @@ import { eventually } from '../native-chat/agent-session-wire/host/testing/struc
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { botChatForOpen, botChatTakingMailNow } from '../runtime/rpc/methods/bots-chat-reach'
 import { prepareChatMerge } from './agents-merge-runtime'
+import { nameHomeFromRename } from '../runtime/rpc/methods/structured-sessions/conversation/structured-agent-session-home-name'
+import { withHomeTitles } from '../runtime/rpc/methods/bots-chat-home-titles'
+import type { BotChatRow } from '../../shared/bots/bot-chat-row'
 
 let rig: QueuedMessageTestRig | undefined
 let db: OrchestrationDb | undefined
@@ -90,9 +93,12 @@ it('honors explicit owner, member and revoked bindings without provisioning unre
     userId: 'one',
     role: 'owner'
   })
-  await expect(resolveAgentActor(client, paired('unbound-device'))).rejects.toMatchObject({
-    code: 'unauthenticated'
+  // An unbound device with full rights is the owner's own and acts as the owner, with no row written for it.
+  expect(await resolveAgentActor(client, paired('unbound-device'))).toMatchObject({
+    userId: 'one',
+    role: 'owner'
   })
+  expect(client.current().actorOfDevice('unbound-device')).toBeNull()
   expect(await deviceAccessOf(runtime, 'member-device')).toBe('full')
   await bind.handler(
     { deviceId: 'member-device', userId: 'member', displayName: 'Member', role: 'member' },
@@ -117,6 +123,70 @@ it('honors explicit owner, member and revoked bindings without provisioning unre
   await expect(resolveAgentActor(reopened, paired('owner-device'))).rejects.toMatchObject({
     code: 'revoked'
   })
+})
+
+it('lets a full-rights browser Agents has not bound name Homes as the owner, and no restricted one', async () => {
+  const { chat, client, owner, runtime } = await workerProfile()
+  const paired = (pairedDeviceId: string) => ({
+    runtime,
+    pairedDeviceId,
+    callerScope: { kind: 'runtime-paired' as const, grants: [] }
+  })
+  expect(await resolveAgentActor(client, paired('browser'))).toMatchObject({
+    userId: owner.userId,
+    role: 'owner'
+  })
+  const folder = join(chat.root, 'agents')
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    join(folder, 'device-bindings.json'),
+    JSON.stringify({
+      devices: [{ deviceId: 'member-device', userId: 'member', displayName: 'Member' }]
+    })
+  )
+  expect((await client.remote.provisioning()).file.state).toBe('ok')
+  await expect(resolveAgentActor(client, paired('browser'))).rejects.toMatchObject({
+    code: 'unauthenticated'
+  })
+  expect(await resolveAgentActor(client, paired('member-device'))).toMatchObject({
+    userId: 'member',
+    role: 'member'
+  })
+})
+
+it("keeps a Home's name from a rename across a restart, in the lists, and clears it", async () => {
+  const { runtime } = await workerProfile()
+  const home = runtime.bots.list()[0]!
+  home.chatSessionId = SESSION
+  const notify = vi.fn()
+  Object.assign(runtime, { notifyBotsChanged: notify })
+  const browser = {
+    runtime,
+    pairedDeviceId: 'browser',
+    callerScope: { kind: 'runtime-paired' as const, grants: [] }
+  }
+  const row = (title: string | null): BotChatRow => ({
+    id: SESSION,
+    title,
+    lastActivityAt: 1,
+    lastAsked: null,
+    lastSaid: null,
+    home: true,
+    self: false,
+    closed: false
+  })
+  await nameHomeFromRename(browser, SESSION, '  Release prep  ')
+  expect(notify).toHaveBeenCalledTimes(1)
+  expect((await withHomeTitles(browser, home, [row('auto name')]))[0]).toMatchObject({
+    title: 'Home 1 (Release prep)',
+    homeDisplay: { ordinal: 1, prefix: 'Release prep' }
+  })
+  await closeAgentsServices()
+  await agentsServiceFor(runtime)
+  expect((await withHomeTitles(browser, home, [row(null)]))[0]?.title).toBe('Home 1 (Release prep)')
+  const set = AGENTS_METHODS.find((method) => method.name === 'agents.chat.setHomePrefix')!
+  await set.handler({ instanceId: home.id, chatId: SESSION, prefix: '' }, browser)
+  expect((await withHomeTitles(browser, home, [row('auto name')]))[0]?.title).toBe('auto name')
 })
 
 it('cannot provision a previously authorized device after its binding is revoked in flight', async () => {

@@ -9,6 +9,7 @@ import { createCrmScreen, type CrmScreen } from './crm-screen'
 const PACKAGE_ID = 'abcdef0123456789abcdef01'
 const TOKEN = 'crm-token-value-0123456789'
 const BIND = 'page-secret'
+const ID = '00000000-0000-4000-8000-0000000196c1'
 
 // A stand-in for the packaged CRM pages: answers a page, and one path that stops the helper.
 const FAKE_SERVER = `
@@ -41,6 +42,14 @@ function startCrm(): Promise<void> {
         'set-cookie': `crm_csrf=${token}; Path=/`
       })
       res.end(JSON.stringify({ csrfToken: token }))
+      return
+    }
+    if (
+      req.url?.startsWith('/v1/org/claude-pool/') ||
+      req.url?.startsWith('/v1/org/claude-subscriptions')
+    ) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ pool: true }))
       return
     }
     if (req.url?.startsWith('/v1/org/projects')) {
@@ -269,6 +278,73 @@ describe('CRM screens in Build', () => {
       ]) {
         const response = await fetch(`${base}/sam-crm/api${path}`, { headers: bound })
         expect(response.status, path).toBe(404)
+      }
+      expect(seen).toHaveLength(0)
+    })
+
+    it('passes the Subscriptions page its own calls and never the lease routes', async () => {
+      const csrf = (await (
+        await fetch(`${base}/sam-crm/api/v1/auth/csrf-token`, { headers: bound })
+      ).json()) as { csrfToken: string }
+      for (const [method, path] of [
+        ['GET', '/v1/org/claude-pool/me'],
+        ['GET', '/v1/org/claude-pool/admin/overview'],
+        ['PATCH', `/v1/org/claude-pool/admin/subscriptions/${ID}`],
+        ['PUT', `/v1/org/claude-pool/admin/people/${ID}`],
+        ['GET', '/v1/org/claude-subscriptions'],
+        ['POST', '/v1/org/claude-subscriptions'],
+        ['PATCH', `/v1/org/claude-subscriptions/${ID}`],
+        ['DELETE', `/v1/org/claude-subscriptions/${ID}`]
+      ]) {
+        const response = await fetch(`${base}/sam-crm/api${path}`, {
+          method,
+          headers:
+            method === 'GET'
+              ? bound
+              : {
+                  ...bound,
+                  origin: base,
+                  'content-type': 'application/json',
+                  'x-csrf-token': csrf.csrfToken
+                },
+          ...(method === 'GET' || method === 'DELETE' ? {} : { body: '{}' })
+        })
+        expect(response.status, `${method} ${path}`).toBe(200)
+      }
+      seen.length = 0
+      for (const [method, path] of [
+        // The pass (a credential for the service) and the open connection are the Orca server's own, never the page's.
+        ['GET', '/v1/org/claude-pool/pass'],
+        ['GET', '/v1/org/claude-pool/events'],
+        ['GET', '/v1/org/claude-pool/leases'],
+        ['POST', '/v1/org/claude-pool/leases'],
+        ['POST', '/v1/org/claude-pool/leases/x/switch'],
+        ['POST', '/v1/org/claude-pool/leases/x/usage'],
+        ['DELETE', '/v1/org/claude-pool/leases/x'],
+        ['GET', '/v1/org/claude-pool/admin/people/x'],
+        ['GET', '/v1/org/claude-pool/admin/other'],
+        ['GET', '/v1/org/claude-pool/admin/subscriptions/x/token'],
+        ['POST', '/v1/org/claude-pool/me'],
+        ['GET', '/v1/org/claude-subscriptions/mine/credential'],
+        ['GET', '/v1/org/claude-subscriptions/mine'],
+        ['PATCH', '/v1/org/claude-subscriptions/mine'],
+        ['DELETE', '/v1/org/claude-subscriptions/mine'],
+        ['GET', `/v1/org/claude-subscriptions/${ID}`],
+        ['PATCH', '/v1/org/claude-subscriptions'],
+        ['DELETE', '/v1/org/claude-subscriptions'],
+        ['PUT', `/v1/org/claude-subscriptions/${ID}`],
+        ['GET', `/v1/org/claude-subscriptions/${ID}/credential`],
+        ['GET', '/v1/org/claude-subscriptions/caps'],
+        ['GET', '/v1/org/claude-subscriptions/default-cap'],
+        ['PUT', '/v1/org/claude-access/u-1'],
+        ['GET', '/v1/org/claude-access'],
+        ['GET', '/v1/org/claude-pool/%2e%2e/leases']
+      ]) {
+        const response = await fetch(`${base}/sam-crm/api${path}`, {
+          method,
+          headers: { ...bound, origin: base }
+        })
+        expect(response.status, `${method} ${path}`).toBe(404)
       }
       expect(seen).toHaveLength(0)
     })

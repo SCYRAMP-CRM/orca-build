@@ -1,0 +1,56 @@
+// What a client may know about the team subscriptions its Claude chats use. No token is ever here.
+
+export type ClaudeSubscriptionChoice = {
+  id: string
+  name: string
+  /** False while it is at its limit or turned off. */
+  free: boolean
+  /** When a subscription at its limit is free again, in ms. */
+  freeAt: number | null
+  fiveHourPercent: number | null
+  weekPercent: number | null
+}
+
+/** Why a chat is on the person's own Claude login. */
+export type ClaudeChatOwnLoginReason =
+  | 'not-signed-in'
+  /** The chat was started by or for someone else. */
+  | 'not-yours'
+  /** It runs somewhere or in a way team subscriptions do not reach. */
+  | 'not-covered'
+  | 'claude-too-old'
+  | 'not-allowed'
+  | 'none-free'
+  | 'service-unavailable'
+
+export type ClaudeChatSubscription = {
+  /** The subscription the chat's next reply uses; null on the person's own login. */
+  subscription: { id: string; name: string } | null
+  /** The chat's running agent still holds another login until its next reply. */
+  appliesNextReply: boolean
+  /** Null while a subscription is in use, or before the chat's first start. */
+  reason: ClaudeChatOwnLoginReason | null
+  /** When a subscription is next free, in ms, where the service said. */
+  nextFreeAt: number | null
+}
+
+export type ClaudeSubscriptionStatus = {
+  signedIn: boolean
+  /** The CRM account signed in here. */
+  username: string | null
+  /** Null until the service has answered. */
+  allowed: boolean | null
+  subscriptions: ClaudeSubscriptionChoice[]
+  chat: ClaudeChatSubscription | null
+  /** The last sign-in or service problem, in words for the person. */
+  problem: string | null
+}
+
+export const CLAUDE_SUBSCRIPTION_SIGNED_OUT: ClaudeSubscriptionStatus = {
+  signedIn: false,
+  username: null,
+  allowed: null,
+  subscriptions: [],
+  chat: null,
+  problem: null
+}

@@ -30,6 +30,7 @@ import {
 } from '../../../store/keyed-subscriptions/use-keyed-store-hooks'
 import { agentTypeToIconAgent } from '../../../../../shared/agent-status/presentation/agent-type-icon-agent'
 import { useBotForChatTab } from '../../bots/bot-workspace'
+import { useBotHomeTabTitle } from '../../bots/use-bot-chat-tree'
 import { isBotHomeTab, isBotSideChatTab } from '../../../../../shared/bots/bot-home-tab'
 import {
   botHomeOfSession,
@@ -151,7 +152,8 @@ function TabBarItemRow({
       : null
   const sharedHost = useSharedBotHostOf(bot?.hostId ?? LOCAL_EXECUTION_HOST_ID)
   // Only the viewer's own Home is retitled here; a teammate's comes titled from the host's records.
-  const conversationName = ownHome ? t('bots.tabs.homeTitle', 'Home') : chatNaming.name
+  const sessionId = item.type === 'agent-session' ? item.data.entityId : null
+  const conversationName = useBotHomeTabTitle(bot, sessionId, ownHome, chatNaming.name)
   const ruledHome = useAppStore((state) => state.workspaceSessionReady && homeRule && isBotChat)
   const ruledSideChat = useAppStore(
     (state) =>

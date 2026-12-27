@@ -932,6 +932,8 @@
     "chatNames.setComputerAddress",
     "chatNames.signIn",
     "chatNames.status",
+    "claudeSubscription.pick",
+    "claudeSubscription.status",
     "computer.capabilities",
     "computer.click",
     "computer.drag",

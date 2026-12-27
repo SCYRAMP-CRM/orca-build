@@ -17,6 +17,8 @@ import {
   NativeChatComposerToolbar,
   type NativeChatComposerControl
 } from './NativeChatComposerToolbar'
+import { NativeChatClaudeSubscriptionContext } from '../../claude-subscription/native-chat-claude-subscription'
+import { NativeChatClaudeSubscriptionControl } from '../../claude-subscription/NativeChatClaudeSubscriptionControl'
 import { NativeChatSessionOptionPickers } from '../../session/options/controls/NativeChatSessionOptionPickers'
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
 import { NativeChatComposerPermissionPicker } from '../../session/options/controls/NativeChatPermissionModePicker'
@@ -119,6 +121,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
+  const subscription = useContext(NativeChatClaudeSubscriptionContext)
   // One microphone: live voice mode and dictation each wait for the other.
   const voiceModeLive = useVoiceSessionLive()
   const mode = useNativeChatPlanMode({
@@ -248,6 +251,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
+    ...(subscription
+      ? [{ id: 'subscription', priority: 3, content: <NativeChatClaudeSubscriptionControl /> }]
+      : []),
     ...(mode
       ? [
           {

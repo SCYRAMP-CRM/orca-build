@@ -12,6 +12,7 @@ export type LocalSignInResult =
         | 'not_owner'
         | 'owner_unreadable'
         | 'not_local'
+        | 'not_set_up'
         | 'too_many_attempts'
         | 'crm_unavailable'
         | 'failed'
@@ -23,6 +24,7 @@ const KNOWN = new Set([
   'not_owner',
   'owner_unreadable',
   'not_local',
+  'not_set_up',
   'too_many_attempts',
   'crm_unavailable'
 ])

@@ -18,6 +18,16 @@ const ORG_MODULES = new Set(
     'tasks teams transactions user-hierarchy user-layouts users wiki'
   ).split(' ')
 )
+const SUBSCRIPTION_PAGE_ROUTES = [
+  [/^org\/claude-pool\/me$/, READ_METHODS],
+  [/^org\/claude-pool\/admin\/overview$/, READ_METHODS],
+  [/^org\/claude-pool\/admin\/subscriptions\/[A-Za-z0-9_-]{1,80}$/, new Set(['PATCH'])],
+  [/^org\/claude-pool\/admin\/people\/[A-Za-z0-9_-]{1,80}$/, new Set(['PUT'])],
+  // The page's add, rename, replace-token and delete of a subscription. Only a subscription's own id (a UUID, so never `mine`):
+  // `mine/credential` carries a token, and the caps and the access block stay refused.
+  [/^org\/claude-subscriptions$/, new Set(['GET', 'POST'])],
+  [/^org\/claude-subscriptions\/[0-9a-fA-F-]{36}$/, new Set(['PATCH', 'DELETE'])]
+]
 const AUTH_ROUTES = new Map([
   ['me', new Set(['GET', 'HEAD', 'PATCH'])],
   ['me/data-export', READ_METHODS],
@@ -50,6 +60,13 @@ function upstreamPath(pathname, method) {
     return `/v1/${path}`
   }
   if (/^org\/orca\/devices(\/users|\/[0-9a-f-]{36})?$/.test(path)) {
+    return `/v1/${path}`
+  }
+  // The Subscriptions page (step 5): its own list, the super admin's overview and switches, and the subscription list it edits.
+  // Never /leases: that answer carries a subscription's token.
+  if (
+    SUBSCRIPTION_PAGE_ROUTES.some(([pattern, methods]) => pattern.test(path) && methods.has(method))
+  ) {
     return `/v1/${path}`
   }
   if (group === 'org' && (ORG_MODULES.has(resource) || (path === 'org' && method === 'POST'))) {

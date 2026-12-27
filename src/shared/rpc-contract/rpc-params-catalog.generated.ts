@@ -471,6 +471,10 @@ import {
   ChatNamesSignInParams
 } from './chat-names/chat-names-params'
 import {
+  ClaudeSubscriptionPickParams,
+  ClaudeSubscriptionStatusParams
+} from './claude-subscriptions/claude-subscription-params'
+import {
   ClaimLegacyJournalRetirementParams,
   ClientEventsSubscribeParams,
   ClientEventsUnsubscribeParams
@@ -1863,6 +1867,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'chatNames.setComputerAddress': ChatNamesComputerAddressParams,
   'chatNames.signIn': ChatNamesSignInParams,
   'chatNames.status': null,
+  'claudeSubscription.pick': ClaudeSubscriptionPickParams,
+  'claudeSubscription.status': ClaudeSubscriptionStatusParams,
   'clipboard.abortImageUpload': AbortImageUpload,
   'clipboard.appendImageUploadChunk': AppendImageUploadChunk,
   'clipboard.commitImageUpload': CommitImageUpload,

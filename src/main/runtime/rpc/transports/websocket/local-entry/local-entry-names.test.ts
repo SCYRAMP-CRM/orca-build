@@ -215,7 +215,13 @@ describe('local entry on a name of the list', () => {
     const crmUrl = `http://127.0.0.1:${(crm.address() as AddressInfo).port}`
     writeFileSync(
       join(dir, 'crm-entry.json'),
-      JSON.stringify({ crmUrl, strictHosts: true, hosts: PAGES, graceMinutes: 10 })
+      JSON.stringify({
+        crmUrl,
+        strictHosts: true,
+        hosts: PAGES,
+        graceMinutes: 10,
+        claimOrganizations: [OWNER.org]
+      })
     )
     minted = []
     revoked = []

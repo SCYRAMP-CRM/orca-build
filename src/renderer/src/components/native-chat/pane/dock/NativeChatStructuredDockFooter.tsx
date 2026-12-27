@@ -6,6 +6,7 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
+import { NativeChatClaudeSubscriptionProvider } from '../../claude-subscription/NativeChatClaudeSubscriptionProvider'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
@@ -57,22 +58,27 @@ export function NativeChatStructuredDockFooter({
           inCard={setupFailedInCard}
         />
       )}
-      {composerShown ? (
-        <NativeChatComposer
-          ref={composerRef}
-          terminalTabId={pane.tabId}
-          paneKey={paneKey}
-          draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
-          targetPtyId={null}
-          agent={pane.agent}
-          {...composerStopControls}
-          unavailableHint={install.unavailableHint}
-          steerHead={steerHead}
-          structuredTransport={transport}
-          notices={notices}
-          recallSource={{ messages, withoutImageMarkers: true }}
-        />
-      ) : null}
+      <NativeChatClaudeSubscriptionProvider
+        pane={pane}
+        isWorking={Boolean(composerStopControls.isWorking)}
+      >
+        {composerShown ? (
+          <NativeChatComposer
+            ref={composerRef}
+            terminalTabId={pane.tabId}
+            paneKey={paneKey}
+            draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
+            targetPtyId={null}
+            agent={pane.agent}
+            {...composerStopControls}
+            unavailableHint={install.unavailableHint}
+            steerHead={steerHead}
+            structuredTransport={transport}
+            notices={notices}
+            recallSource={{ messages, withoutImageMarkers: true }}
+          />
+        ) : null}
+      </NativeChatClaudeSubscriptionProvider>
     </>
   )
 }

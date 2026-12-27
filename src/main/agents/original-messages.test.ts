@@ -196,7 +196,7 @@ it('keeps an existing source anchor through personal prefix changes and keeps la
   const link = { ...target, sourceChatId: second, anchor: prior.anchor }
   s.setHomePrefix(a, { instanceId, chatId: second, prefix: 'Private label' })
   expect((await originalPage(access, link)).items).toEqual([
-    { ...prior, sourceName: 'Private label · Home 2' }
+    { ...prior, sourceName: 'Home 2 (Private label)' }
   ])
   const recall = await note(target.chatId, 'Cedar revised scope')
   expect(recall).toContain('Cedar owner approved')

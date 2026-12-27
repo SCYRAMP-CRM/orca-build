@@ -11,6 +11,7 @@ import type {
   AutomaticAccountSwitchCut,
   AutomaticSwitchProvider
 } from '../../../providers/accounts/automatic-switch-adapter'
+import { claudeSubscriptions } from '../../../claude-subscriptions/claude-subscriptions'
 
 export function eligibleAccountSwitchCut(
   deps: StructuredAgentSessionMutationContext['deps'],
@@ -21,7 +22,12 @@ export function eligibleAccountSwitchCut(
   afterByProvider?: ReadonlyMap<AutomaticSwitchProvider, number>
 ): AutomaticAccountSwitchCut | null {
   const { store, usageLimitAutoContinue: auto } = deps
-  if (!auto?.automaticSwitchAdapters?.size || !active) {
+  // A team subscription's limit says nothing about the person's own accounts.
+  if (
+    !auto?.automaticSwitchAdapters?.size ||
+    !active ||
+    claudeSubscriptions.runsOnSubscription(id)
+  ) {
     return null
   }
   const { turnEndedAt } = cut

@@ -33,6 +33,7 @@ import {
   withoutKeptClaudeUsage,
   withClaudeAcquisitionUsage
 } from './claude-structured-acquisition-message'
+import { observeClaudeSubscriptionMessage } from '../../../claude-subscriptions/claude-subscriptions'
 
 export async function acquireClaudeSession({
   input,
@@ -91,7 +92,7 @@ export async function acquireClaudeSession({
     if (!acceptsClaudeAcquisitionMessage(message, launched, initProof) || handlePluginUi(message)) {
       return
     }
-    launched?.reportUsage?.(message)
+    observeClaudeSubscriptionMessage(sessionId, message, launched?.reportUsage)
     if (message.type === 'system' && message.subtype === 'init' && isRootClaudeFrame(message)) {
       firstRootInit ??= {
         permissionMode: proof.readClaudeFrameString(message, 'permissionMode')

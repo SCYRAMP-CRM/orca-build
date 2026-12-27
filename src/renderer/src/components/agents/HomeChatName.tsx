@@ -30,13 +30,13 @@ export function HomeChatName({ home, fallback }: { home?: HomeDisplay; fallback:
       className="flex min-w-0 max-w-full items-center @max-[7rem]/home-title:flex-col @max-[7rem]/home-title:items-start @max-[7rem]/home-title:text-2xs"
       title={homeDisplayName(home, fallback)}
     >
-      <bdi className="min-w-0 max-w-full truncate">{home.prefix}</bdi>
-      <span aria-hidden className="shrink-0 whitespace-pre @max-[7rem]/home-title:hidden">
-        {' · '}
-      </span>
       <span data-home-ordinal="" className="shrink-0 whitespace-nowrap">
         {homeNumber(home.ordinal)}
       </span>
+      <span aria-hidden className="shrink-0 whitespace-pre @max-[7rem]/home-title:hidden">
+        {' '}
+      </span>
+      <bdi className="min-w-0 max-w-full truncate">{`(${home.prefix})`}</bdi>
     </span>
   )
 }
@@ -92,7 +92,8 @@ export function RenameHomeDialog({
           <DialogDescription>
             {t(
               'agents.homePrefix.hint',
-              'Only you see this prefix. Leave it blank to restore the original name.'
+              'Only you see this name. The number stays. Leave it blank to go back to Home {{number}}.',
+              { number: home.ordinal }
             )}
           </DialogDescription>
         </DialogHeader>
@@ -105,9 +106,10 @@ export function RenameHomeDialog({
         >
           <div className="flex min-w-0 flex-col gap-2">
             <label className="text-sm font-medium" htmlFor={id}>
-              {t('agents.homePrefix.label', 'Prefix for Home {{number}}', { number: home.ordinal })}
+              {t('agents.homePrefix.label', 'Name for Home {{number}}', { number: home.ordinal })}
             </label>
             <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 text-sm whitespace-nowrap">{`${homeNumber(home.ordinal)} (`}</span>
               <Input
                 id={id}
                 dir="auto"
@@ -121,7 +123,7 @@ export function RenameHomeDialog({
                   setFailed(false)
                 }}
               />
-              <span className="shrink-0 text-sm whitespace-nowrap">{`· ${homeNumber(home.ordinal)}`}</span>
+              <span className="shrink-0 text-sm">)</span>
             </div>
             {prefix === null || failed ? (
               <p role="alert" className="text-sm text-destructive">
@@ -133,7 +135,7 @@ export function RenameHomeDialog({
                     )
                   : t(
                       'agents.homePrefix.failed',
-                      'Could not save this prefix. Check your connection and access.'
+                      'Could not save this name. Check your connection and access.'
                     )}
               </p>
             ) : null}

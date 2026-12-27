@@ -25,13 +25,13 @@ import {
   sameSiteWrite,
   upgradeAllowed
 } from './local-entry-hosts'
-import { createCrmScreenAccess } from './local-entry-screen'
+import { createCrmScreenAccess, type OwnerCrmCredential } from './local-entry-screen'
 import { createSignIn } from './local-entry-sign-in'
 import { createUpdateRelay, UPDATE_PATH } from './local-entry-update'
 import { profileOf } from './local-entry-profile'
 import { OwnerLane } from './local-entry-lane'
 import { CrmCallGate, SignInLimiter } from './local-entry-limiter'
-import { OwnerStore, SessionStore, type Sealer } from './local-entry-store'
+import { OwnerStore, removeStaleEntryFiles, SessionStore, type Sealer } from './local-entry-store'
 
 export const CONNECT_PATH = '/orca-connect'
 export const SIGN_IN_PATH = '/orca-crm/sign-in'
@@ -51,7 +51,7 @@ export type LocalEntryRuntime = {
 }
 
 export type LocalEntry = ReturnType<typeof createLocalEntry>
-export type { CrmScreenSession } from './local-entry-screen'
+export type { CrmScreenSession, OwnerCrmCredential, OwnerCrmState } from './local-entry-screen'
 
 export function createLocalEntry(args: {
   profile: string
@@ -70,6 +70,8 @@ export function createLocalEntry(args: {
   const limiter = args.limiter ?? new SignInLimiter(undefined, now)
   const gate = new CrmCallGate()
   const lane = new OwnerLane(args.profile)
+  // Half-written files of this feature that an earlier run left behind (only its own exact names, only old ones).
+  removeStaleEntryFiles(args.profile)
   let sessions: SessionStore | null = null
   let configCache: { mtime: number; config: LocalEntryConfig | null } | null = null
   let crmFor: { url: string; client: CrmClient } | null = null
@@ -99,10 +101,32 @@ export function createLocalEntry(args: {
     return crmFor.client
   }
 
+  const endListeners = new Set<(ended: OwnerCrmCredential) => void>()
+
   function endSession(hash: string): void {
+    const cookie =
+      store()
+        .all()
+        .find((row) => row.hash === hash)?.cookie ?? null
     const ended = store().remove(hash)
     for (const deviceId of ended?.deviceIds ?? []) {
       args.runtime()?.revoke(deviceId)
+    }
+    const crmUrl = config()?.crmUrl
+    if (ended && cookie?.startsWith('crm_token=') && crmUrl) {
+      for (const listener of endListeners) {
+        try {
+          listener({
+            id: hash,
+            cookie,
+            crmUrl,
+            serviceUrl: config()?.subscriptionServiceUrl ?? null,
+            displayName: ended.displayName
+          })
+        } catch {
+          // A listener's fault never stops a sign-out.
+        }
+      }
     }
   }
 
@@ -143,7 +167,12 @@ export function createLocalEntry(args: {
   /** The sign-in this request carries, only when it was made on this very name (a session is good on one name only). */
   function sessionOf(request: IncomingMessage) {
     const found = store().get(cookieOf(request), now())
-    if (found?.session.host && found.session.host !== request.headers.host?.toLowerCase()) {
+    // A session is good on the name it was made on only: a sign-in made on this computer itself (no name kept) is good on
+    // this computer's own addresses only, never on a listed name.
+    const here = isLoopbackHostHeader(request.headers.host)
+      ? undefined
+      : request.headers.host?.toLowerCase()
+    if (found && found.session.host !== here) {
       return null
     }
     return found
@@ -308,6 +337,12 @@ export function createLocalEntry(args: {
     },
 
     ...crmScreenAccess,
+
+    /** Told, in this process only, when a sign-in ends for any reason, with the credential it held (to give leases back). */
+    onSessionEnded(listener: (ended: OwnerCrmCredential) => void): () => void {
+      endListeners.add(listener)
+      return () => endListeners.delete(listener)
+    },
 
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
       const cfg = config()

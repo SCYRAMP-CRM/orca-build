@@ -8,12 +8,17 @@ import {
   type BodyReader,
   type LocalEntryConfig
 } from './local-entry-http'
-import type { Attempt, CrmCallGate, SignInLimiter } from './local-entry-limiter'
+import {
+  LOCAL_DOOR,
+  type Attempt,
+  type CrmCallGate,
+  type SignInLimiter
+} from './local-entry-limiter'
 import type { LocalEntryRuntime } from './local-entry'
 import type { OwnerLane } from './local-entry-lane'
 import type { OwnerStore, SessionStore } from './local-entry-store'
 import type { CrmIdentity } from './local-entry-crm'
-import { isLoopbackHostHeader } from './local-entry-hosts'
+import { isEntryHost, isLoopbackHostHeader } from './local-entry-hosts'
 import { isTrulyLocalRequest } from './local-entry-update'
 import { createHash } from 'node:crypto'
 
@@ -56,15 +61,23 @@ export function createSignIn(deps: SignInDeps) {
       attempt.release()
       return send(response, 403, { code: 'owner_unreadable' })
     }
-    let claimed = false
+    let claimed: string | null = null
     if (state.kind === 'none') {
-      // Only a sign-in made on this computer itself may claim it: not a proxy, another site or port, or a tailnet name.
+      // Headers cannot prove that somebody sits at this computer (a raw TCP forward looks local), so a computer with no
+      // owner is claimed only by an account of an organisation its own settings name. No setting: nobody can claim.
+      // One answer for "no setting" and "another organisation", so the reply does not tell which it was.
+      if (!cfg.claimOrganizations.includes(result.identity.organizationId)) {
+        attempt.release()
+        return send(response, 403, { code: 'not_set_up' })
+      }
+      // And only a sign-in made on this computer itself: not a proxy, another site or port, or a tailnet name.
       if (!isTrulyLocalRequest(request)) {
         attempt.release()
         return send(response, 403, { code: 'not_local' })
       }
-      claimed = deps.owners.claim(result.identity, deps.now()) === 'claimed'
-      if (claimed) {
+      const made = deps.owners.claimRecord(result.identity, deps.now())
+      if (made.result === 'claimed') {
+        claimed = made.record
         deps.log(
           `[local-entry] this computer is claimed by the first local CRM sign-in (account ${accountRef(result.identity)})`
         )
@@ -76,9 +89,9 @@ export function createSignIn(deps: SignInDeps) {
       return send(response, 403, { code: 'not_owner' })
     }
     attempt.succeed()
-    deps.lane.add(username)
     let handle: string
     try {
+      deps.lane.add(username)
       handle = deps
         .store()
         .create(
@@ -91,8 +104,9 @@ export function createSignIn(deps: SignInDeps) {
             : request.headers.host?.toLowerCase()
         )
     } catch (error) {
-      if (claimed) {
-        deps.owners.unclaim(result.identity)
+      // Takes back only the record this request wrote.
+      if (claimed !== null) {
+        deps.owners.unclaim(claimed)
       }
       throw error
     }
@@ -124,7 +138,14 @@ export function createSignIn(deps: SignInDeps) {
       return send(response, 400, { code: 'bad_request' })
     }
     const inLane = deps.lane.has(username)
-    const verdict = deps.limiter.begin(username, inLane)
+    // Tries on a listed name are counted apart from tries made on this computer itself.
+    const host = request.headers.host?.toLowerCase() ?? ''
+    const door = isTrulyLocalRequest(request)
+      ? LOCAL_DOOR
+      : isEntryHost(host, cfg)
+        ? `name:${host}`
+        : 'other'
+    const verdict = deps.limiter.begin(username, inLane, door)
     if (!verdict.allowed) {
       return send(
         response,

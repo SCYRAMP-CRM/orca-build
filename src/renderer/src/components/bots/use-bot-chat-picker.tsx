@@ -24,6 +24,7 @@ import type {
 import { BotAvatar } from './BotAvatar'
 import { BotChatStatusSlot } from './BotChatOriginIcon'
 import { BotChatLine } from './BotChatTreeGroup'
+import { homeChatTitle } from './bot-home-chat-title'
 import { useBotChatMentionTitle } from './BotChatMentionTitle'
 import {
   requestBotMentionChats,
@@ -239,7 +240,7 @@ function mailableChats(
   const untitled = t('bots.chats.untitled', 'New chat')
   return [
     ...listed.map((chat): NativeChatMentionChat => {
-      const title = chat.title || untitled
+      const title = homeChatTitle(chat) ?? (chat.title || untitled)
       return {
         id: chat.chatId,
         title,
@@ -251,7 +252,12 @@ function mailableChats(
       }
     }),
     ...unlisted.map((row): NativeChatMentionChat => {
-      const title = row.home ? t('bots.chats.home', 'Home Chat') : row.title || untitled
+      const title =
+        row.homeDisplay && row.title
+          ? row.title
+          : row.home
+            ? t('bots.chats.home', 'Home Chat')
+            : row.title || untitled
       const line = row.lastSaid ?? row.lastAsked ?? ''
       return {
         id: row.id,
@@ -296,9 +302,12 @@ function chatPick(
       })
     }
   }
-  const chat = row.home
-    ? t('bots.chats.home', 'Home Chat')
-    : row.title || t('bots.chats.untitled', 'New chat')
+  const chat =
+    row.homeDisplay && row.title
+      ? row.title
+      : row.home
+        ? t('bots.chats.home', 'Home Chat')
+        : row.title || t('bots.chats.untitled', 'New chat')
   const values = { name: bot.name, chat }
   if (row.self) {
     return {

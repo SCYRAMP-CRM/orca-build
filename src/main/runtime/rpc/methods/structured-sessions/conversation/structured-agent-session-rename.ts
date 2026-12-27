@@ -2,6 +2,7 @@
 // field Session History, tabs and phones read, and the status feed carries it to every client.
 
 import { defineLayoutWriteMethod } from '../../../layout-write-method'
+import { nameHomeFromRename } from './structured-agent-session-home-name'
 import { requireRenameStructuredHost } from '../creation/structured-agent-session-gate'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
@@ -34,6 +35,9 @@ export const STRUCTURED_AGENT_SESSION_RENAME_METHODS = [
       )
       if (!result) {
         throw new Error('agent_session_identity_required')
+      }
+      if (result.applied && result.name && !params.legacyAlias) {
+        await nameHomeFromRename(ctx, params.sessionId, result.name)
       }
       return { name: result.name, applied: result.applied }
     }

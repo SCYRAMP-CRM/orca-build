@@ -1,3 +1,4 @@
+import type { HomeDisplay } from '../agents/home-prefix'
 import type { BotHomeOf } from './bot-home-of'
 
 /** How a chat is printed and named in `--chat`; `--chat` takes it with or without the prefix. */
@@ -14,6 +15,8 @@ export type BotChatRow = {
   home: boolean
   /** Whose Home Chat it is; absent for any other chat, and from older hosts. */
   homeOf?: BotHomeOf
+  /** A Home the viewer may label: its number and name; `title` then reads "Home N (name)". */
+  homeDisplay?: HomeDisplay
   /** The chat asking for the list. */
   self: boolean
   /** Takes no mail now: the delivery check refuses it (closed, run elsewhere, or not checkable). */

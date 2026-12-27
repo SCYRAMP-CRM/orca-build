@@ -82,9 +82,9 @@ describe('flood cost and caps', () => {
       clock += 5
     }
     expect(Date.now() - started).toBeLessThan(1500)
-    expect((limiter as unknown as { names: Map<string, unknown> }).names.size).toBeLessThanOrEqual(
-      MAX_NAMES
-    )
+    const doors = (limiter as unknown as { doors: Map<string, { names: Map<string, unknown> }> })
+      .doors
+    expect(doors.get('local')?.names.size).toBeLessThanOrEqual(MAX_NAMES)
   })
 
   it('never tries a name without a lock: a full table refuses new names and keeps every lock', () => {

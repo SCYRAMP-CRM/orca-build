@@ -48,6 +48,7 @@ import { namedOrCallerBot } from './bots-caller-bot'
 import { agentSidebarChats } from '../../../bots/bot-chat-tree-workers'
 import { botShareScopeOf } from '../../../bots/team-share/bot-share-chats'
 import { defineMethod, InvalidArgumentError, notShared } from '../core'
+import { withHomeTitles } from './bots-chat-home-titles'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import {
   isBotBackgroundRun,
@@ -67,7 +68,11 @@ const BOT_CHATS_METHOD = defineMethod({
     const asking = botShareScopeOf(context)
       ? undefined
       : (caller ?? (params.botId ? params.callerSessionId : undefined))
-    const chats = await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+    const chats = await withHomeTitles(
+      context,
+      bot,
+      await readBotChats(runtime, bot, asking ?? null, params.all ?? false)
+    )
     // Only the bot's own local Home can discover destinations for an owner handoff.
     const ownerHome = chats.some(
       (row) => row.self && row.home && (row.homeOf ?? 'owner') === 'owner'

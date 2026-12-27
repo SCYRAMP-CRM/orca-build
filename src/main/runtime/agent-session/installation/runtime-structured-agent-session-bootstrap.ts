@@ -37,6 +37,7 @@ import type { OrcaRuntimeService } from '../../orca-runtime'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { hostAntigravityChatCanSwitchAccount } from '../../../antigravity/antigravity-chat-can-switch-account'
 import { acpAutoVersionFallbackAllowed } from '../../../acp/launch/acp-launch-registry'
+import { bindClaudeSubscriptionChats } from '../../../claude-subscriptions/claude-subscriptions'
 import type { StructuredAgentSessionStatusSink } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-status-ownership'
 
 type StructuredHostDeps = Exclude<
@@ -133,6 +134,8 @@ export type RuntimeStructuredAgentSessionHostBootstrapContext = {
   onIdleSweepTick?: (now: number) => Promise<void> | void
   /** Mail restored before chats could be resolved; run once per install. */
   redriveRestoredStructuredMail: () => void
+  /** Whether a chat is the owner's own, which alone may take the owner's subscription. */
+  chatStartedByOwner: (sessionId: string) => boolean
 }
 
 export async function ensureRuntimeStructuredAgentSessionHost(
@@ -140,6 +143,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
   request?: StructuredAgentSessionHostRequest
 ): Promise<void> {
   let installs = false
+  bindClaudeSubscriptionChats(context.chatStartedByOwner)
   // Built only when this call installs: deps run install-time work such as each bot's tool-secret sweep.
   await installStructuredAgentSessionHost(() => {
     installs = true

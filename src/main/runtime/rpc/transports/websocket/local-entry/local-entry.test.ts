@@ -217,7 +217,13 @@ describe('local entry', () => {
     crmUrl = `http://127.0.0.1:${(crm.server.address() as AddressInfo).port}`
     writeFileSync(
       join(dir, 'crm-entry.json'),
-      JSON.stringify({ crmUrl, strictHosts: true, hosts: ['pc.ts.net:1'], graceMinutes: 10 })
+      JSON.stringify({
+        crmUrl,
+        strictHosts: true,
+        hosts: ['pc.ts.net:1'],
+        graceMinutes: 10,
+        claimOrganizations: [OWNER.org]
+      })
     )
     minted = []
     revoked = []
@@ -949,6 +955,114 @@ describe('local entry', () => {
     expect((await post('/orca-crm/sign-out', {}, withEntry(signIn))).status).toBe(200)
     expect(revoked).toEqual(['dev-1'])
     expect((await post('/orca-connect', {}, withEntry(signIn))).status).toBe(401)
+  })
+
+  it('holds the owner’s sign-in for server-side callers, and uses one kept across a restart only after a browser shows it', async () => {
+    confirmOwner()
+    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
+    const signIn = await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    const held = entry.ownerCrmState()
+    expect(held.credential).toMatchObject({ crmUrl, displayName: OWNER.name })
+    expect(held.credential?.cookie).toMatch(/^crm_token=t-u-owner-/)
+
+    await new Promise<void>((resolve) => entryServer.close(() => resolve()))
+    entry = build()
+    entryServer = await serve(entry, port)
+    port = (entryServer.address() as AddressInfo).port
+    // Restored from the sealed file, not yet shown by anyone since the start: kept, but not used.
+    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: true })
+    // A page that shows the sign-in's cookie again makes it the one in use.
+    expect((await post('/orca-connect', {}, withEntry(signIn))).status).toBe(200)
+    expect(entry.ownerCrmState().credential?.id).toBe(held.credential?.id)
+    expect(entry.ownerCrmState().waiting).toBe(false)
+  })
+
+  it('offers nothing after a restart on a host that cannot keep the credential, and does not say to wait', async () => {
+    confirmOwner()
+    await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    await new Promise<void>((resolve) => entryServer.close(() => resolve()))
+    entry = build(false)
+    entryServer = await serve(entry, port)
+    port = (entryServer.address() as AddressInfo).port
+    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
+  })
+
+  it('hands the subscription service’s address, as the settings file names it, to the credential (https, or this computer for a test; else none)', async () => {
+    confirmOwner()
+    await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    expect(entry.ownerCrmState().credential?.serviceUrl).toBeNull()
+    const write = (value: unknown) =>
+      writeFileSync(
+        join(dir, 'crm-entry.json'),
+        JSON.stringify({
+          crmUrl,
+          strictHosts: true,
+          hosts: ['pc.ts.net:1'],
+          subscriptionServiceUrl: value
+        })
+      )
+    write('https://service.example.test/some/path')
+    expect(entry.ownerCrmState().credential?.serviceUrl).toBe('https://service.example.test')
+    // the address the owner will set on the real computer: kept exactly, port included, with or without a trailing slash
+    for (const real of [
+      'https://subscriptions.scyramp.com:8443',
+      'https://subscriptions.scyramp.com:8443/'
+    ]) {
+      write(real)
+      expect(entry.ownerCrmState().credential?.serviceUrl).toBe(
+        'https://subscriptions.scyramp.com:8443'
+      )
+    }
+    write('http://127.0.0.1:19643')
+    expect(entry.ownerCrmState().credential?.serviceUrl).toBe('http://127.0.0.1:19643')
+    for (const bad of ['http://service.example.test', 'ftp://127.0.0.1', 'not a url', 42, '']) {
+      write(bad)
+      expect(entry.ownerCrmState().credential?.serviceUrl).toBeNull()
+    }
+  })
+
+  it('never offers the sign-in of another account, an expired one or one of a changed owner', async () => {
+    confirmOwner()
+    const signIn = await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    expect(entry.ownerCrmState().credential).not.toBeNull()
+    clock += 11 * 60_000
+    expect(entry.ownerCrmState().credential).toBeNull()
+    clock -= 11 * 60_000
+    rmSync(join(dir, 'local-entry', 'owner.json'))
+    expect(entry.ownerCrmState().credential).toBeNull()
+    expect(signIn.status).toBe(200)
+  })
+
+  it('tells a listener, once, with the credential that ended, when a sign-in ends', async () => {
+    confirmOwner()
+    const ended: { id: string; cookie: string; crmUrl: string }[] = []
+    entry.onSessionEnded((credential) => ended.push(credential))
+    const signIn = await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    const held = entry.ownerCrmState().credential
+    await post('/orca-crm/sign-out', {}, withEntry(signIn))
+    expect(ended).toHaveLength(1)
+    expect(ended[0]).toMatchObject({ id: held?.id, cookie: held?.cookie, crmUrl })
+    expect(entry.ownerCrmState().credential).toBeNull()
   })
 
   it('ends the sign-in when the owner is changed or forgotten', async () => {

@@ -1,5 +1,5 @@
 import { HomeChatName } from '../agents/HomeChatName'
-import { homeDisplayName } from '../../../../shared/agents/home-prefix'
+import { homeChatTitle } from './bot-home-chat-title'
 import { BotAddChatItem } from './BotChatRowMenu'
 import { FloorWorkersDialog } from './FloorWorkersDialog'
 import type { FloorWorkerGroup } from './use-floor-worker-groups'
@@ -38,8 +38,9 @@ export function singleRowView(chatView: View): View {
 }
 
 export function sidebarChatTitle(t: Translate, chat: BotChatTreeChat): string {
-  if (chat.homeDisplay?.prefix) {
-    return homeDisplayName(chat.homeDisplay, chat.title)
+  const home = homeChatTitle(chat)
+  if (home) {
+    return home
   }
   const source = chat.agentChat
   if (source?.role === 'lead') {
@@ -48,9 +49,6 @@ export function sidebarChatTitle(t: Translate, chat: BotChatTreeChat): string {
     }
     const prefix = source.floorName && `${source.floorName} · `
     return prefix && source.name.startsWith(prefix) ? source.name.slice(prefix.length) : source.name
-  }
-  if (source?.role === 'home') {
-    return source.main ? t('bots.merge.mainHome', 'Home 1') : source.name
   }
   return chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
 }
