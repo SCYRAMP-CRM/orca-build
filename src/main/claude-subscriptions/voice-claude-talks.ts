@@ -1,0 +1,389 @@
+// The voice's Claude, inside Orca. A talk borrows a subscription for the signed-in owner with the same lease code the Claude chats use
+// (voice-claude-lease.ts), and every reply of the talk runs as a Claude process Orca starts itself with the lent token in its
+// environment. The token never leaves this module: the voice service gets words only, so no method, log, file or message holds it.
+//
+// What ends a talk's lease (the talk belongs to the voice service on this computer, not to any page or phone):
+//  - the voice service says the talk is over (`end`), or a newer talk starts (one talk at a time, as the service has it);
+//  - the voice service stops asking: no call of any kind for `ttlMs` (a crashed service, a connection that was lost and not noticed);
+//  - the CRM's service says stop, the person is no longer allowed, or nothing else is free when the subscription must go;
+//  - the owner's CRM sign-in ends (sign-out, password change, expiry): at once, with the credential that ended;
+//  - Orca stops.
+// A page that is hidden or closed, or a phone that sleeps, changes nothing while the voice service holds the talk and keeps asking.
+
+import { randomBytes } from 'node:crypto'
+import type { ClaudeSubscriptionSource } from '../../shared/claude-subscriptions/claude-subscription-status'
+import type { ClaudeSubscriptionCredential } from './claude-subscription-broker-client'
+import type { ClaudeSubscriptionPasses } from './claude-subscription-pass'
+import {
+  VoiceClaudeLease,
+  voiceClaudeMessage,
+  type VoiceClaudeLeaseStart
+} from './voice-claude-lease'
+import {
+  probeVoiceClaudeIsolation,
+  runVoiceClaudeReply,
+  VoiceReplyRefused,
+  type VoiceClaudeReplyDeps
+} from './voice-claude-reply'
+
+/** The voice service asks for its talk at least this often (a status check every few seconds); silence for this long ends the talk. */
+export const VOICE_CLAUDE_TTL_MS = 60_000
+/** A read of a reply waits at most this long for new words (long poll). */
+export const VOICE_CLAUDE_READ_WAIT_MS = 15_000
+
+export type VoiceClaudeOwner = { credential: ClaudeSubscriptionCredential | null; waiting: boolean }
+
+export type VoiceClaudeTalksDeps = {
+  owner: () => VoiceClaudeOwner
+  /** Where the person's Claude chats get their login; the voice is only on the CRM's subscription. */
+  source: () => ClaudeSubscriptionSource
+  passes: ClaudeSubscriptionPasses
+  fetch?: typeof fetch
+  computer: () => string
+  reply: VoiceClaudeReplyDeps
+  now?: () => number
+  ttlMs?: number
+  sweepMs?: number
+  renewMs?: number
+  readWaitMs?: number
+  /** Tests only: stand-ins for the version check and the Claude process. */
+  isolated?: () => Promise<boolean>
+  runReply?: typeof runVoiceClaudeReply
+}
+
+export type VoiceClaudeStart =
+  | { ok: true; talkId: string; subscription: string }
+  | { ok: false; code: string; message: string }
+
+export type VoiceClaudeStatus =
+  | { state: 'active' }
+  | { state: 'stopped'; message: string }
+  | { state: 'unknown'; message: string }
+
+export type VoiceClaudeRead = {
+  /** Words that came after `after`. */
+  text: string
+  /** Pass this as `after` next time. */
+  next: number
+  done: boolean
+  /** Set when the reply failed; `plain` words are meant to be said as they are. */
+  error?: { message: string; plain: boolean }
+}
+
+type Reply = {
+  id: string
+  text: string
+  done: boolean
+  error?: { message: string; plain: boolean }
+  abort: AbortController
+  wake: Array<() => void>
+}
+
+type Talk = {
+  id: string
+  credentialId: string
+  /** The sign-in the talk began on, kept in memory only to hand its lease back if that sign-in goes away. */
+  signedInAs: ClaudeSubscriptionCredential
+  lease: VoiceClaudeLease
+  /** The lent token: memory only, read by nothing but this module's own Claude process start. */
+  token: string | null
+  stopped: string | null
+  lastSeen: number
+  replies: Map<string, Reply>
+  /** A move to another subscription that a full one asked for; the next reply waits for it. */
+  moving: Promise<void> | null
+}
+
+const NOT_SIGNED_IN =
+  'Sign in to the CRM in Orca first, then start the talk again.'
+const CHOSE_LOCAL =
+  "Claude chats are set to this computer's own login (Settings, Subscription). The voice runs only on the shared subscription, so switch that to the CRM first."
+const NO_TALK = 'There is no talk to answer for. Start the talk again.'
+
+export class VoiceClaudeTalks {
+  private readonly talks = new Map<string, Talk>()
+  private sweeper: ReturnType<typeof setInterval> | null = null
+  private isolation: Promise<boolean> | null = null
+
+  constructor(private readonly deps: VoiceClaudeTalksDeps) {}
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)()
+  }
+
+  /** A new talk for the signed-in owner. Any older talk ends first: the voice service has one talk at a time. */
+  async start(): Promise<VoiceClaudeStart> {
+    const owner = this.deps.owner()
+    const credential = owner.credential
+    if (!credential?.serviceUrl) {
+      return {
+        ok: false,
+        code: 'not-signed-in',
+        message: credential
+          ? 'The subscription service is not set up on this computer.'
+          : owner.waiting
+            ? 'Open Orca in the browser once so the CRM sign-in is shown, then start the talk again.'
+            : NOT_SIGNED_IN
+      }
+    }
+    if (this.deps.source() === 'local') {
+      return { ok: false, code: 'chose-local', message: CHOSE_LOCAL }
+    }
+    for (const older of [...this.talks.values()]) {
+      this.stop(older, 'A newer talk started, so this one ended.')
+      void older.lease.end().catch(() => {})
+    }
+    const id = randomBytes(9).toString('base64url')
+    const credentialId = credential.id
+    const talk: Talk = {
+      id,
+      credentialId,
+      signedInAs: credential,
+      token: null,
+      stopped: null,
+      lastSeen: this.now(),
+      replies: new Map(),
+      moving: null,
+      lease: new VoiceClaudeLease({
+        // The sign-in that began the talk, read again for every call: once it is gone (or another person signed in) nothing is asked.
+        credential: () => {
+          const now = this.deps.owner().credential
+          return now?.id === credentialId ? now : null
+        },
+        ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}),
+        passes: this.deps.passes,
+        talkId: id,
+        computer: this.deps.computer,
+        onToken: (token) => {
+          talk.token = token
+          // A new subscription lifts a refusal that belonged to the old one.
+        },
+        onStop: (message) => this.stop(talk, message),
+        ...(this.deps.now ? { now: this.deps.now } : {}),
+        ...(this.deps.renewMs ? { renewMs: this.deps.renewMs } : {})
+      })
+    }
+    this.talks.set(id, talk)
+    const started: VoiceClaudeLeaseStart = await talk.lease.start()
+    if (!started.ok) {
+      this.talks.delete(id)
+      return { ok: false, code: started.reason ?? 'service-unavailable', message: started.message }
+    }
+    this.keepSweeping()
+    return { ok: true, talkId: id, subscription: started.subscription }
+  }
+
+  /** Whether the talk is still on. Asking counts as the voice service being alive. */
+  status(talkId: string): VoiceClaudeStatus {
+    const talk = this.talks.get(talkId)
+    if (!talk) {
+      return { state: 'unknown', message: NO_TALK }
+    }
+    talk.lastSeen = this.now()
+    this.checkSignIn(talk)
+    return talk.stopped === null
+      ? { state: 'active' }
+      : { state: 'stopped', message: talk.stopped }
+  }
+
+  /** Starts one reply; its words are read with `read`. Refuses with a plain message when the talk is over. */
+  async ask(
+    talkId: string,
+    request: { system: string; prompt: string }
+  ): Promise<{ replyId: string }> {
+    const talk = this.talks.get(talkId)
+    if (!talk) {
+      throw new VoiceReplyRefused(NO_TALK)
+    }
+    talk.lastSeen = this.now()
+    this.checkSignIn(talk)
+    await talk.moving
+    if (talk.stopped !== null || !talk.token) {
+      throw new VoiceReplyRefused(talk.stopped ?? 'No Claude subscription is held for this talk.')
+    }
+    if (!(await this.checkIsolation())) {
+      throw new VoiceReplyRefused(
+        "This computer's Claude is too old to be given a subscription safely."
+      )
+    }
+    const reply: Reply = {
+      id: randomBytes(9).toString('base64url'),
+      text: '',
+      done: false,
+      abort: new AbortController(),
+      wake: []
+    }
+    talk.replies.set(reply.id, reply)
+    // The oldest finished replies are forgotten: a talk keeps a handful.
+    for (const [key, old] of talk.replies) {
+      if (old.done && talk.replies.size > 8) {
+        talk.replies.delete(key)
+      }
+    }
+    const wake = (): void => {
+      for (const resume of reply.wake.splice(0)) {
+        resume()
+      }
+    }
+    const run = this.deps.runReply ?? runVoiceClaudeReply
+    void run(
+      {
+        token: talk.token,
+        system: request.system,
+        prompt: request.prompt,
+        signal: reply.abort.signal,
+        onText: (text) => {
+          reply.text += text
+          wake()
+        },
+        onLimit: (resetsAt) => {
+          talk.moving = talk.lease
+            .limitReached(resetsAt)
+            .catch(() => {})
+            .finally(() => {
+              talk.moving = null
+            })
+        }
+      },
+      this.deps.reply
+    ).then(
+      () => {
+        reply.done = true
+        wake()
+      },
+      (error: unknown) => {
+        if (!reply.abort.signal.aborted) {
+          reply.error =
+            error instanceof VoiceReplyRefused
+              ? { message: talk.stopped ?? error.message, plain: true }
+              : { message: 'Claude did not answer', plain: false }
+        }
+        reply.done = true
+        wake()
+      }
+    )
+    return { replyId: reply.id }
+  }
+
+  /** Long poll: returns as soon as there are words after `after`, or the reply is over, or the wait runs out. */
+  async read(talkId: string, replyId: string, after: number): Promise<VoiceClaudeRead> {
+    const talk = this.talks.get(talkId)
+    const reply = talk?.replies.get(replyId)
+    if (!talk || !reply) {
+      return { text: '', next: after, done: true, error: { message: NO_TALK, plain: true } }
+    }
+    talk.lastSeen = this.now()
+    if (reply.text.length <= after && !reply.done) {
+      await new Promise<void>((resume) => {
+        const timer = setTimeout(resume, this.deps.readWaitMs ?? VOICE_CLAUDE_READ_WAIT_MS)
+        timer.unref?.()
+        reply.wake.push(() => {
+          clearTimeout(timer)
+          resume()
+        })
+      })
+      talk.lastSeen = this.now()
+    }
+    const text = reply.text.slice(after)
+    return {
+      text,
+      next: after + text.length,
+      done: reply.done && reply.text.length <= after + text.length,
+      ...(reply.done && reply.error ? { error: reply.error } : {})
+    }
+  }
+
+  /** The voice service interrupted a reply (the person spoke again). */
+  cancel(talkId: string, replyId: string): void {
+    const talk = this.talks.get(talkId)
+    talk?.replies.get(replyId)?.abort.abort()
+    if (talk) {
+      talk.lastSeen = this.now()
+    }
+  }
+
+  /** The talk is over: the subscription is given back now. */
+  async end(talkId: string): Promise<void> {
+    const talk = this.talks.get(talkId)
+    if (!talk) {
+      return
+    }
+    this.stop(talk, 'The talk has ended.')
+    this.talks.delete(talkId)
+    await talk.lease.end()
+  }
+
+  /** The owner's CRM sign-in ended: the talks that ran on it end at once and hand their leases back with it. */
+  async signInEnded(ended: ClaudeSubscriptionCredential): Promise<void> {
+    await Promise.all(
+      [...this.talks.values()]
+        .filter((talk) => talk.credentialId === ended.id)
+        .map((talk) => {
+          this.stop(talk, voiceClaudeMessage('not-signed-in', null, true))
+          return talk.lease.end(ended)
+        })
+    )
+  }
+
+  /** Orca is stopping. */
+  async dispose(): Promise<void> {
+    if (this.sweeper) {
+      clearInterval(this.sweeper)
+      this.sweeper = null
+    }
+    await Promise.all([...this.talks.values()].map((talk) => this.end(talk.id)))
+  }
+
+  /** Marks a talk stopped, for good, with the words the person is told; replies in flight are cut. */
+  private stop(talk: Talk, message: string): void {
+    if (talk.stopped === null) {
+      talk.stopped = message
+    }
+    talk.token = null
+    for (const reply of talk.replies.values()) {
+      reply.abort.abort()
+      reply.error ??= { message: talk.stopped, plain: true }
+      reply.done = true
+      for (const resume of reply.wake.splice(0)) {
+        resume()
+      }
+    }
+  }
+
+  /** The person signed out or another one signed in: this talk's sign-in is gone, and so is the talk. */
+  private checkSignIn(talk: Talk): void {
+    if (talk.stopped === null && this.deps.owner().credential?.id !== talk.credentialId) {
+      this.stop(talk, voiceClaudeMessage('not-signed-in', null, true))
+      void talk.lease.end(talk.signedInAs).catch(() => {})
+    }
+  }
+
+  private checkIsolation(): Promise<boolean> {
+    this.isolation ??= (this.deps.isolated ?? (() => probeVoiceClaudeIsolation(this.deps.reply)))()
+    return this.isolation
+  }
+
+  /** Talks nobody asks about any more are ended and handed back, so a lost service cannot hold a subscription. */
+  private keepSweeping(): void {
+    if (this.sweeper) {
+      return
+    }
+    this.sweeper = setInterval(() => {
+      const quiet = this.now() - (this.deps.ttlMs ?? VOICE_CLAUDE_TTL_MS)
+      for (const talk of [...this.talks.values()]) {
+        this.checkSignIn(talk)
+        if (talk.lastSeen < quiet) {
+          this.stop(talk, 'The voice service stopped asking, so the talk ended.')
+          this.talks.delete(talk.id)
+          void talk.lease.end().catch(() => {})
+        }
+      }
+      if (this.talks.size === 0 && this.sweeper) {
+        clearInterval(this.sweeper)
+        this.sweeper = null
+      }
+    }, this.deps.sweepMs ?? 10_000)
+    this.sweeper.unref?.()
+  }
+}
+

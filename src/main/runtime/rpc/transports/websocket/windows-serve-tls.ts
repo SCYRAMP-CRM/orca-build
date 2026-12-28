@@ -4,12 +4,16 @@ import { createServer as https } from 'node:https'
 import type { WebClientService } from './static-web-client-handler'
 import { createWebClientListener } from './web-client-listener'
 
-export async function createWebTransportServer(host: string, port: number, webClient?: WebClientService) {
+export async function createWebTransportServer(
+  host: string,
+  port: number,
+  webClient?: WebClientService
+) {
   const listener = createWebClientListener(webClient)
   const cert = process.env.ORCA_WINDOWS_SERVE_CERT
   const key = process.env.ORCA_WINDOWS_SERVE_KEY
   if (!cert && !key) {
-    return http(listener)
+    return http(listener).once('close', () => listener.close())
   }
   if (
     process.platform !== 'win32' ||
@@ -28,5 +32,5 @@ export async function createWebTransportServer(host: string, port: number, webCl
   return https(
     { cert: await readFile(cert), key: await readFile(key), minVersion: 'TLSv1.2' },
     listener
-  )
+  ).once('close', () => listener.close())
 }

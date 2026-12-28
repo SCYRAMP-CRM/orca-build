@@ -1,7 +1,8 @@
 // This server's one set of team subscriptions: the owner's, from the CRM, for the owner's chats. The CRM sign-in is the
 // one Orca already holds in memory for the owner (local-entry); nothing here asks for, keeps or saves another.
 
-import { hostname } from 'node:os'
+import { hostname, tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ClaudeStreamJsonLaunch } from '../claude/claude-stream-json-connection'
 import {
   CLAUDE_CLI_FLAG_PROBE_KILL_AFTER_MS,
@@ -22,11 +23,16 @@ import {
   claudeLaunchCanTakeSubscription,
   claudeLaunchWithSubscription
 } from './claude-subscription-launch'
+import { VoiceClaudeTalks } from './voice-claude-talks'
+import { defaultVoiceClaudeProgram } from './voice-claude-reply'
 import { getLocalEntry } from '../runtime/rpc/transports/websocket/local-entry/local-entry-instance'
+
+/** One pass per sign-in for everything on this server that borrows a subscription (the chats and the voice). */
+const claudeSubscriptionPasses = new ClaudeSubscriptionPasses()
 
 function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
   const owner = () => getLocalEntry()?.ownerCrmState() ?? { credential: null, waiting: false }
-  const passes = new ClaudeSubscriptionPasses()
+  const passes = claudeSubscriptionPasses
   const credential = () => owner().credential
   return new ClaudeChatSubscriptions({
     owner,
@@ -53,6 +59,18 @@ function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
 
 export const claudeSubscriptions = createClaudeChatSubscriptions()
 
+/** The voice's Claude talks: a subscription for the signed-in owner, borrowed like a chat's, for each reply the voice service asks for. */
+export const voiceClaudeTalks = new VoiceClaudeTalks({
+  owner: () => getLocalEntry()?.ownerCrmState() ?? { credential: null, waiting: false },
+  source: () => claudeSubscriptions.source,
+  passes: claudeSubscriptionPasses,
+  computer: hostname,
+  reply: {
+    program: defaultVoiceClaudeProgram,
+    workDir: join(process.env.ORCA_USER_DATA ?? tmpdir(), 'voice-claude')
+  }
+})
+
 /** The person's choice of subscription: whether they may make it, and saving it in the CRM. */
 export const claudeSubscriptionChoice = new ClaudeSubscriptionPreferredChoice({
   client: claudeSubscriptionPreferredClient({ fetch: (input, init) => fetch(input, init) }),
@@ -69,6 +87,7 @@ export function bindClaudeSubscriptionChats(startedByOwner: (sessionId: string) 
   // Once, however often the host is installed: the owner's sign-in ending gives the chats' leases back.
   endedWatch ??= getLocalEntry()?.onSessionEnded((ended) => {
     void claudeSubscriptions.signInEnded(ended).catch(() => {})
+    void voiceClaudeTalks.signInEnded(ended).catch(() => {})
   })
 }
 

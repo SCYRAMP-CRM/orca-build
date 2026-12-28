@@ -1,0 +1,258 @@
+// One locked-down Claude Haiku turn for the voice, started by Orca itself with the talk's lent token in the process environment.
+// The token is never given to anything else: the voice service only receives the words that come back.
+// Same lock-down as the voice service's own reply connector had: no tools, no MCP, no settings, no session kept, an empty Claude
+// folder of its own (nothing of this computer's login is read).
+
+import type { ChildProcess, SpawnOptions } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
+import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION } from '../claude/cli-capabilities/claude-cli-flag-support'
+
+export const VOICE_CLAUDE_MODEL = 'claude-haiku-5-5'
+const TOKEN_ENV = 'CLAUDE_CODE_OAUTH_TOKEN'
+const TURN_TIMEOUT_MS = 45_000
+const KEEP = new Set(
+  'SYSTEMROOT SYSTEMDRIVE WINDIR PATH PATHEXT USERPROFILE USERNAME HOME LOCALAPPDATA APPDATA TEMP TMP COMSPEC PROGRAMFILES PROGRAMDATA HOMEDRIVE HOMEPATH'.split(
+    ' '
+  )
+)
+
+/** An error whose words are meant to be heard or read as they are. */
+export class VoiceReplyRefused extends Error {}
+
+export type VoiceClaudeProgram = { command: string; prefixArgs?: readonly string[] }
+
+/** The default way to start the Claude program: through the process host, like every other program Orca starts. */
+function spawn(command: string, args: string[], options: SpawnOptions): ChildProcess {
+  const child = spawnProcess({
+    program: command,
+    args,
+    ...(typeof options.cwd === 'string' ? { cwd: options.cwd } : {}),
+    ...(options.env ? { env: options.env } : {}),
+    ...(options.stdio ? { stdio: options.stdio } : {}),
+    ...(options.signal ? { signal: options.signal } : {})
+  })
+  if (typeof options.timeout === 'number' && options.timeout > 0) {
+    const timer = setTimeout(() => child.kill(), options.timeout)
+    child.once('close', () => clearTimeout(timer))
+  }
+  return child
+}
+
+export type VoiceClaudeReplyDeps = {
+  program: () => VoiceClaudeProgram
+  /** Where the process runs and keeps its own empty Claude folder. */
+  workDir: string
+  spawn?: (command: string, args: string[], options: SpawnOptions) => ChildProcess
+  env?: NodeJS.ProcessEnv
+}
+
+/** The program a person's Claude is installed as, where the voice always looked for it. */
+export function defaultVoiceClaudeProgram(): VoiceClaudeProgram {
+  return {
+    command: join(
+      process.env.USERPROFILE ?? process.env.HOME ?? homedir(),
+      '.local',
+      'bin',
+      process.platform === 'win32' ? 'claude.exe' : 'claude'
+    )
+  }
+}
+
+/** Whether a `claude --version` text names a version from the first one that keeps the token from tools and hooks. */
+export function claudeVersionIsolatesToken(text: string): boolean {
+  const found = /(\d+)\.(\d+)\.(\d+)/.exec(text)
+  if (!found) {
+    return false
+  }
+  const have = [found[1], found[2], found[3]].map(Number)
+  const first = CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION.firstVersion.split('.').map(Number)
+  for (let i = 0; i < 3; i += 1) {
+    if (have[i] !== first[i]) {
+      return (have[i] ?? 0) > (first[i] ?? 0)
+    }
+  }
+  return true
+}
+
+function baseEnv(deps: VoiceClaudeReplyDeps): Record<string, string> {
+  const source = deps.env ?? process.env
+  const env: Record<string, string> = {}
+  for (const [name, value] of Object.entries(source)) {
+    if (value !== undefined && KEEP.has(name.toUpperCase())) {
+      env[name] = value
+    }
+  }
+  return {
+    ...env,
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    DISABLE_AUTOUPDATER: '1',
+    CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
+    CLAUDE_CONFIG_DIR: join(deps.workDir, 'claude-config')
+  }
+}
+
+/** Reads the Claude program's version once and says whether it may be handed a token. Cached by the caller. */
+export function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<boolean> {
+  const run = deps.spawn ?? spawn
+  return new Promise((resolve) => {
+    const { command, prefixArgs = [] } = deps.program()
+    let out = ''
+    try {
+      mkdirSync(deps.workDir, { recursive: true })
+      const child = run(command, [...prefixArgs, '--version'], {
+        env: baseEnv(deps),
+        cwd: deps.workDir,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'ignore']
+      })
+      child.stdout?.on('data', (data) => {
+        out += String(data)
+      })
+      child.on('error', () => resolve(false))
+      child.on('close', () => resolve(claudeVersionIsolatesToken(out)))
+    } catch {
+      resolve(false)
+    }
+  })
+}
+
+export type VoiceReplyRequest = {
+  token: string
+  system: string
+  prompt: string
+  signal?: AbortSignal
+  onText: (text: string) => void
+  /** The subscription's allowance is used up (`resetsAt` in ms where Claude said). */
+  onLimit: (resetsAt: number | undefined) => void
+}
+
+/** Runs one turn and resolves with the whole text. Rejects with `VoiceReplyRefused` for a plain reason. */
+export function runVoiceClaudeReply(
+  request: VoiceReplyRequest,
+  deps: VoiceClaudeReplyDeps
+): Promise<{ text: string }> {
+  const run = deps.spawn ?? spawn
+  return new Promise((resolve, reject) => {
+    const { command, prefixArgs = [] } = deps.program()
+    mkdirSync(deps.workDir, { recursive: true })
+    const child = run(
+      command,
+      [
+        ...prefixArgs,
+        '-p',
+        '--safe-mode',
+        '--restricted',
+        '--no-chrome',
+        '--strict-mcp-config',
+        '--no-session-persistence',
+        '--disable-slash-commands',
+        '--tools',
+        '',
+        '--setting-sources',
+        '',
+        '--permission-mode',
+        'dontAsk',
+        '--permission-prompts',
+        'none',
+        '--output-format',
+        'stream-json',
+        '--verbose',
+        '--include-partial-messages',
+        '--system-prompt-snapshot',
+        'off',
+        '--model',
+        VOICE_CLAUDE_MODEL,
+        '--system-prompt',
+        request.system
+      ],
+      {
+        // The token is in this one process's environment: never a file, a log or a command line.
+        env: { ...baseEnv(deps), [TOKEN_ENV]: request.token },
+        cwd: deps.workDir,
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'ignore'],
+        timeout: TURN_TIMEOUT_MS,
+        ...(request.signal ? { signal: request.signal } : {})
+      }
+    )
+    let rest = ''
+    let checked = false
+    let sent = ''
+    let final: Record<string, unknown> | null = null
+    let settled = false
+    const fail = (error: Error): void => {
+      if (!settled) {
+        settled = true
+        child.kill()
+        reject(error)
+      }
+    }
+    child.stdout?.on('data', (data) => {
+      const lines = (rest + String(data)).split('\n')
+      rest = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.trim()) {
+          continue
+        }
+        let event: Record<string, any>
+        try {
+          event = JSON.parse(line)
+        } catch {
+          continue
+        }
+        if (event.subtype === 'init') {
+          if (
+            event.model !== VOICE_CLAUDE_MODEL ||
+            event.apiKeySource !== 'none' ||
+            event.tools?.length ||
+            event.mcp_servers?.length
+          ) {
+            return fail(new Error('Claude setup was not the locked-down one'))
+          }
+          checked = true
+        } else if (event.type === 'rate_limit_event') {
+          const info = event.rate_limit_info ?? {}
+          if (info.isUsingOverage !== false || !String(info.status ?? '').startsWith('allowed')) {
+            const at = typeof info.resetsAt === 'number' ? info.resetsAt : undefined
+            request.onLimit(at === undefined ? undefined : at < 1e12 ? at * 1000 : at)
+            return fail(new VoiceReplyRefused('The Claude subscription allowance is used up.'))
+          }
+        } else if (
+          event.type === 'stream_event' &&
+          event.event?.type === 'content_block_delta' &&
+          event.event.delta?.type === 'text_delta' &&
+          checked
+        ) {
+          const text = String(event.event.delta.text ?? '')
+          sent += text
+          request.onText(text)
+        } else if (event.type === 'result') {
+          final = event
+        }
+      }
+    })
+    child.on('error', (error) => fail(error))
+    child.on('close', () => {
+      if (settled) {
+        return
+      }
+      settled = true
+      if (final?.api_error_status === 403) {
+        return reject(new VoiceReplyRefused('Claude refused the request (HTTP 403).'))
+      }
+      if (!checked || !final || final.is_error || final.subtype !== 'success') {
+        return reject(new Error('Claude did not answer'))
+      }
+      if (!sent && typeof final.result === 'string' && final.result) {
+        sent = final.result
+        request.onText(sent)
+      }
+      resolve({ text: sent })
+    })
+    child.stdin?.end(request.prompt)
+  })
+}

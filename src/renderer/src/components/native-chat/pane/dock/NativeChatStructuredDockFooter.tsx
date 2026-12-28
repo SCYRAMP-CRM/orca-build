@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
+import { ChatVoiceComposerScope } from '@/components/chat-voice/ChatVoiceComposerScope'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
@@ -63,20 +64,22 @@ export function NativeChatStructuredDockFooter({
         isWorking={Boolean(composerStopControls.isWorking)}
       >
         {composerShown ? (
-          <NativeChatComposer
-            ref={composerRef}
-            terminalTabId={pane.tabId}
-            paneKey={paneKey}
-            draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
-            targetPtyId={null}
-            agent={pane.agent}
-            {...composerStopControls}
-            unavailableHint={install.unavailableHint}
-            steerHead={steerHead}
-            structuredTransport={transport}
-            notices={notices}
-            recallSource={{ messages, withoutImageMarkers: true }}
-          />
+          <ChatVoiceComposerScope pane={pane}>
+            <NativeChatComposer
+              ref={composerRef}
+              terminalTabId={pane.tabId}
+              paneKey={paneKey}
+              draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
+              targetPtyId={null}
+              agent={pane.agent}
+              {...composerStopControls}
+              unavailableHint={install.unavailableHint}
+              steerHead={steerHead}
+              structuredTransport={transport}
+              notices={notices}
+              recallSource={{ messages, withoutImageMarkers: true }}
+            />
+          </ChatVoiceComposerScope>
         ) : null}
       </NativeChatClaudeSubscriptionProvider>
     </>

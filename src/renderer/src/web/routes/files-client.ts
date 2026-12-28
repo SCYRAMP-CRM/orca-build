@@ -173,8 +173,26 @@ export async function filesDownload(
   if (typeof body?.ticket !== 'string') {
     throw new FilesError(0, 'unreadable', '')
   }
+  const href = filesUrl('download', { ...params, version, ticket: body.ticket })
+  // Ask for the first byte of the very link the browser (or a phone's system downloader) is about to open, so a refusal is
+  // said here in words instead of ending as "Download unsuccessful" somewhere else.
+  let check: Response
+  try {
+    check = await fetch(href, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      headers: { Range: 'bytes=0-0' }
+    })
+  } catch {
+    throw new FilesError(0, 'network', '')
+  }
+  void check.body?.cancel().catch(() => {})
+  if (check.status !== 200 && check.status !== 206) {
+    throw await failure(check)
+  }
   const link = document.createElement('a')
-  link.href = filesUrl('download', { ...params, version, ticket: body.ticket })
+  link.href = href
   link.download = ''
   link.rel = 'noopener'
   document.body.append(link)

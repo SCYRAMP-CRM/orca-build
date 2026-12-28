@@ -1,0 +1,96 @@
+// The chats the voice may talk to, as one list: what the sidebar already holds for each Agent (no extra reading but
+// the one the sidebar makes). Titles and states only; nothing a chat says. The service matches spoken names to it.
+import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
+import { homeNumber } from '../../../../shared/agents/home-prefix'
+
+export type VoiceListedChat = {
+  key: string
+  label: string
+  title: string
+  kind: 'home' | 'lead' | 'floor' | 'chat'
+  number?: number
+  /** The owner's own name for a Home chat, the part in brackets. */
+  name?: string
+  main?: boolean
+  floor?: string
+  state: 'working' | 'needs you' | 'idle'
+  sessionId: string
+  hostId: string
+  botId: string
+  workspaceId?: string
+  floorId?: string
+}
+
+function stateOf(chat: BotChatTreeChat): VoiceListedChat['state'] {
+  if (chat.live === 'needs-you' || chat.running.some((worker) => worker.state === 'needs-you')) {
+    return 'needs you'
+  }
+  return chat.live === 'replying' || chat.runningTotal > 0 ? 'working' : 'idle'
+}
+
+/** One tree chat as a listed chat, or null for what the voice never goes to (closed, runs, other people's, workers). */
+export function describeVoiceChat(
+  bot: { hostId: string; id: string },
+  chat: BotChatTreeChat,
+  keyOf: (sessionId: string) => string
+): VoiceListedChat | null {
+  const source = chat.agentChat
+  if (chat.closed || chat.run || chat.homeOf || source?.role === 'worker') {
+    return null
+  }
+  const sessionId = chat.liveSessionId ?? chat.chatId
+  const base = {
+    key: keyOf(sessionId),
+    sessionId,
+    hostId: bot.hostId,
+    botId: bot.id,
+    state: stateOf(chat),
+    ...(source?.workspaceId ? { workspaceId: source.workspaceId } : {}),
+    ...(source?.floorId ? { floorId: source.floorId } : {})
+  }
+  // An agent's one Home chat, before it has numbered Homes: it carries no Agents record, only its origin, and is Home 1.
+  if (!source && chat.origin === 'home') {
+    const name = chat.homeDisplay?.prefix ?? ''
+    const number = homeNumber(chat.homeDisplay?.ordinal ?? 1)
+    return {
+      ...base,
+      kind: 'home',
+      number: chat.homeDisplay?.ordinal ?? 1,
+      main: true,
+      ...(name ? { name } : {}),
+      title: number,
+      label: name ? `${number} (${name})` : number
+    }
+  }
+  if (source?.role === 'home' && !source.floorId) {
+    const name = chat.homeDisplay?.prefix ?? ''
+    const number = homeNumber(source.ordinal)
+    return {
+      ...base,
+      kind: 'home',
+      number: source.ordinal,
+      main: source.main,
+      ...(name ? { name } : {}),
+      title: number,
+      label: name ? `${number} (${name})` : number
+    }
+  }
+  if (source?.role === 'lead' && source.floorId) {
+    const prefix = source.floorName ? `${source.floorName} · ` : ''
+    const title = source.main
+      ? source.floorName || source.name
+      : prefix && source.name.startsWith(prefix)
+        ? source.name.slice(prefix.length)
+        : source.name
+    return {
+      ...base,
+      kind: 'floor',
+      number: source.ordinal,
+      main: source.main,
+      ...(source.floorName ? { floor: source.floorName } : {}),
+      title,
+      label: title
+    }
+  }
+  return { ...base, kind: 'chat', title: chat.title, label: chat.title }
+}

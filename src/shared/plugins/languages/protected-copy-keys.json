@@ -835,6 +835,7 @@
     "bots.fleet.history.description",
     "bots.fleet.history.noMatches",
     "bots.fleet.history.open",
+    "bots.fleet.history.pastCalls",
     "bots.fleet.history.reopenFailed",
     "bots.fleet.history.resume",
     "bots.fleet.history.search",

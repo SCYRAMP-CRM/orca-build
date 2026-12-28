@@ -162,6 +162,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         .CLAUDE_SUBSCRIPTION_METHODS
   ),
   group(
+    ['voiceClaude.'],
+    async () => (await import('./claude-subscriptions/voice-claude-methods')).VOICE_CLAUDE_METHODS
+  ),
+  group(
     ['nativeChat.'],
     async () => (await import('./native-chat/native-chat')).NATIVE_CHAT_METHODS,
     { streamingNames: ['nativeChat.subscribe'] }

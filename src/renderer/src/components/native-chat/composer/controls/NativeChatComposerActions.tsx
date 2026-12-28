@@ -26,8 +26,9 @@ import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
-import { NativeChatVoiceModeButton } from './NativeChatVoiceModeButton'
+import { ComposerCallButton } from '../../../chat-voice/ComposerCallButton'
 import { useVoiceSessionLive } from '../../../voice-mode/ui/voice-mode-sources'
+import { useChatVoiceStore } from '../../../chat-voice/chat-voice-store'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
@@ -122,8 +123,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
   const subscriptionNotice = useClaudeSubscriptionNotice()
-  // One microphone: live voice mode and dictation each wait for the other.
-  const voiceModeLive = useVoiceSessionLive()
+  // One microphone: a call and dictation each wait for the other.
+  const oldCallLive = useVoiceSessionLive()
+  const voiceLive = useChatVoiceStore((s) => s.phase === 'connecting' || s.phase === 'live')
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -219,7 +221,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
     <NativeChatDictationButton
-      disabled={dictationDisabled || (voiceModeLive && !isDictating)}
+      disabled={dictationDisabled || ((oldCallLive || voiceLive) && !isDictating)}
       isDictating={isDictating}
       isHoldMode={isDictationHoldMode}
       onToggle={onDictationToggle}
@@ -313,7 +315,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       : [
           {
             id: 'voice',
-            content: <NativeChatVoiceModeButton disabled={isDictating} />
+            content: <ComposerCallButton disabled={isDictating} />
           }
         ]),
     ...(draftNotSaved

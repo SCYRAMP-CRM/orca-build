@@ -9,6 +9,7 @@ const BIND = 'b'.repeat(43)
 const session = { userId: 'u1', organizationId: 'org1' }
 
 function rig({
+  noLength = false,
   canEdit,
   role = 'staff',
   projectOpen = true,
@@ -76,7 +77,7 @@ function rig({
         return json({ versions: [] })
       }
       if (url.pathname === '/files/f1/raw') {
-        return new Response('abc')
+        return new Response('abcdefghij', noLength ? {} : { headers: { 'content-length': '10' } })
       }
       return new Response(null, { status: 404 })
     }
@@ -274,7 +275,7 @@ test('Who may change: open-to-everyone projects for staff, never for a client se
   assert.equal(await may({ canEdit: true }), true)
 })
 
-test('A download needs a one-use ticket asked for with the second value, for that file and version only', async () => {
+test('A download needs a ticket asked for with the second value, for that file and version only', async () => {
   await run({ canEdit: true }, async ({ base }) => {
     const headers = { origin: ORIGIN }
     // no ticket, no second value for the ticket, and a made-up ticket: refused
@@ -289,15 +290,16 @@ test('A download needs a one-use ticket asked for with the second value, for tha
     })
     assert.equal(asked.status, 200)
     const { ticket } = await asked.json()
-    // another version, another file: refused (and the ticket is spent by the try)
+    // another version: refused
     assert.equal(
       (await fetch(`${base}/orca-files/download${q}&version=2&ticket=${ticket}`, { headers }))
         .status,
       401
     )
+    // the same ticket still serves the file it was asked for (it is not spent by a wrong try)
     assert.equal(
       (await fetch(`${base}/orca-files/download${q}&ticket=${ticket}`, { headers })).status,
-      401
+      200
     )
     const again = (
       await (
@@ -308,13 +310,92 @@ test('A download needs a one-use ticket asked for with the second value, for tha
     ).ticket
     const ok = await fetch(`${base}/orca-files/download${q}&ticket=${again}`, { headers })
     assert.equal(ok.status, 200)
-    assert.equal(await ok.text(), 'abc')
+    assert.equal(await ok.text(), 'abcdefghij')
+    assert.equal(ok.headers.get('content-length'), '10')
+    // sent as the file's own type, so a phone's downloader keeps the extension (it renames a .txt sent as an octet stream to .bin)
+    assert.equal(ok.headers.get('content-type'), 'text/plain')
+    assert.match(ok.headers.get('content-security-policy'), /sandbox/)
+    assert.equal(ok.headers.get('accept-ranges'), 'bytes')
     assert.match(ok.headers.get('content-disposition'), /^attachment; filename\*=UTF-8''a\.txt$/)
-    // used once
+    // the phone's system downloader asks again with the same link: it works again, and with a range
+    const second = await fetch(`${base}/orca-files/download${q}&ticket=${again}`, { headers })
+    assert.equal(second.status, 200)
+    assert.equal(await second.text(), 'abcdefghij')
+    // but not for another file or another version, nor for another sign-in's ticket
     assert.equal(
-      (await fetch(`${base}/orca-files/download${q}&ticket=${again}`, { headers })).status,
+      (
+        await fetch(`${base}/orca-files/download${q.replace('id=f1', 'id=f2')}&ticket=${again}`, {
+          headers
+        })
+      ).status,
       401
     )
+    assert.equal(
+      (await fetch(`${base}/orca-files/download${q}&version=3&ticket=${again}`, { headers }))
+        .status,
+      401
+    )
+  })
+})
+
+test('A ticket serves many requests for a few minutes, then no more than 100', async () => {
+  await run({ canEdit: true }, async ({ base }) => {
+    const headers = { origin: ORIGIN }
+    const { ticket } = await (
+      await fetch(`${base}/orca-files/ticket${q}`, {
+        headers: { ...headers, 'x-orca-entry-bind': BIND }
+      })
+    ).json()
+    let last = 0
+    for (let n = 0; n < 101; n += 1) {
+      const r = await fetch(`${base}/orca-files/download${q}&ticket=${ticket}`, { headers })
+      await r.arrayBuffer()
+      last = r.status
+      if (n < 100) {
+        assert.equal(r.status, 200)
+      }
+    }
+    assert.equal(last, 401)
+  })
+})
+
+test('A range is answered with exactly the bytes asked for (resume), and an impossible one with 416', async () => {
+  await run({ canEdit: true }, async ({ base }) => {
+    const headers = { origin: ORIGIN }
+    const { ticket } = await (
+      await fetch(`${base}/orca-files/ticket${q}`, {
+        headers: { ...headers, 'x-orca-entry-bind': BIND }
+      })
+    ).json()
+    const url = `${base}/orca-files/download${q}&ticket=${ticket}`
+    const ask = async (range) => {
+      const r = await fetch(url, { headers: { ...headers, range } })
+      return { r, text: await r.text() }
+    }
+    let got = await ask('bytes=2-5')
+    assert.deepEqual(
+      [got.r.status, got.text, got.r.headers.get('content-range')],
+      [206, 'cdef', 'bytes 2-5/10']
+    )
+    assert.equal(got.r.headers.get('content-length'), '4')
+    got = await ask('bytes=7-')
+    assert.deepEqual(
+      [got.r.status, got.text, got.r.headers.get('content-range')],
+      [206, 'hij', 'bytes 7-9/10']
+    )
+    got = await ask('bytes=-3')
+    assert.deepEqual(
+      [got.r.status, got.text, got.r.headers.get('content-range')],
+      [206, 'hij', 'bytes 7-9/10']
+    )
+    got = await ask('bytes=0-99')
+    assert.deepEqual([got.r.status, got.text], [206, 'abcdefghij'])
+    got = await ask('bytes=20-30')
+    assert.equal(got.r.status, 416)
+    assert.equal(got.r.headers.get('content-range'), 'bytes */10')
+    // several ranges are not served as parts: the whole file comes
+    got = await ask('bytes=0-1,4-5')
+    assert.deepEqual([got.r.status, got.text], [200, 'abcdefghij'])
   })
 })
 
@@ -328,5 +409,25 @@ test('A copy that cannot be reached is said when the ticket is asked for, not sa
       (await fetch(`${base}/orca-files/ticket${q}&version=current`, { headers })).status,
       200
     )
+  })
+})
+
+test('A copy of unknown length is streamed whole, never with a length of 0', async () => {
+  await run({ canEdit: true, noLength: true }, async ({ base }) => {
+    const headers = { origin: ORIGIN }
+    const { ticket } = await (
+      await fetch(`${base}/orca-files/ticket${q}`, {
+        headers: { ...headers, 'x-orca-entry-bind': BIND }
+      })
+    ).json()
+    const r = await fetch(`${base}/orca-files/download${q}&ticket=${ticket}`, { headers })
+    assert.equal(r.status, 200)
+    assert.equal(await r.text(), 'abcdefghij')
+    assert.notEqual(r.headers.get('content-length'), '0')
+    const part = await fetch(`${base}/orca-files/download${q}&ticket=${ticket}`, {
+      headers: { ...headers, range: 'bytes=2-3' }
+    })
+    assert.equal(part.status, 200)
+    assert.equal(await part.text(), 'abcdefghij')
   })
 })

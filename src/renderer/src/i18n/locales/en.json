@@ -26642,6 +26642,65 @@
         "resultsLive": "Tested on this PC (live, stream setting R={{r}}): {{exact}}/{{clips}} commands exact · word error rate {{wer}} ({{edits}}/{{words}} words, 10 clips)",
         "resultsLiveDetail": "First words about {{first}} after speech starts (before it ended on {{before}}/{{clips}} commands) · final text about {{final}} after it ends"
       }
+    },
+    "chatVoice": {
+      "status": {
+        "connecting": "Connecting…",
+        "hearing": "Hearing you",
+        "thinking": "Thinking",
+        "speaking": "Speaking",
+        "muted": "Muted",
+        "ended": "Call ended",
+        "listening": "Listening"
+      },
+      "end": "End call",
+      "talk": "Call",
+      "afterDictation": "Finish dictation to call",
+      "endCall": "End the voice call",
+      "moveHere": "Move the voice call to this chat",
+      "talkHere": "Call this chat",
+      "openPanel": "Voice: {{status}}. Open the voice panel",
+      "stopTalking": "Stop talking",
+      "again": "Start again",
+      "close": "Close",
+      "cancelYes": "Cancel that yes",
+      "askingYou": "Waiting for your yes or no",
+      "needsYou": "The chat needs your answer",
+      "you": "You",
+      "voiceName": "Voice",
+      "micSilent": "Your microphone is silent. Speak, or pick another one with the gear.",
+      "yesHeard": "Your yes was heard.",
+      "answerInChat": "The chat is waiting for your answer. Tap it there.",
+      "showInChat": "Show in chat",
+      "unmute": "Unmute",
+      "mute": "Mute",
+      "panel": "Voice",
+      "settings": {
+        "title": "Voice settings",
+        "systemMicrophone": "System default",
+        "microphoneNumber": "Microphone {{number}}",
+        "microphone": "Microphone",
+        "loading": "Loading…",
+        "missing": "The voice service did not answer.",
+        "nextCall": "Changes apply from the next call.",
+        "echoOn": "Echo cancel is on.",
+        "echoOff": "Echo cancel is off in this browser, so approvals need a tap.",
+        "reconnect": "Reconnect to apply"
+      },
+      "closePanel": "Close the voice panel",
+      "connectingLong": "Connecting to the voice…",
+      "empty": "Listening. Say what you need.",
+      "task": {
+        "sending": "sending",
+        "queued": "waiting its turn",
+        "running": "working",
+        "waiting": "needs you",
+        "completed": "done",
+        "failed": "failed",
+        "cancelled": "cancelled"
+      },
+      "workingOn": "Working on",
+      "latest": "Latest"
     }
   },
   "dashboardPopout": {
@@ -30294,7 +30353,8 @@
         "cancel": "Cancel",
         "switchedTo": "Switched to {{name}}",
         "you": "You",
-        "voice": "Voice"
+        "voice": "Voice",
+        "pastCalls": "Calls made before voice in every chat, kept in this browser."
       }
     },
     "connectorBrowser": {
@@ -35116,6 +35176,15 @@
           "title": "Workspace ports",
           "keyword1": "forward",
           "keyword2": "preview service"
+        },
+        "voice-chat": {
+          "title": "Voice in every chat",
+          "description": "Talk to a Claude or Codex chat and hear the answer. Work you ask for goes to that chat with its own model, effort and access.",
+          "location": "Orca Dev · Chat composer",
+          "keyword1": "talk",
+          "keyword2": "microphone",
+          "keyword3": "call",
+          "keyword4": "speech"
         }
       },
       "groupLabel": "Category",
@@ -36068,7 +36137,8 @@
       "crmOnThisPc": "To be executed, not live: the CRM served from this PC. A private service on the PC runs the SamCRM front end built from your local folder and talks to the AWS CRM backend with your own CRM sign-in; the Orca web app and the Android Web view open it in place, framed from its own address (a second port of this PC, so it is a different browser origin from Orca). No Vercel and no Orca Dev. Nothing is released yet.",
       "agentStorage": "Planned agent storage keeps tests, temporary files and rebuildable caches on the user’s computer. Only selected finished files belong in OVH object storage. The user chooses where to save local results.",
       "statusCrmSignIn": "Sign in to CRM on the Orca screen",
-      "statusCrmSignInState": "Planned: built and tested with a stand-in CRM, waiting for a release and your check. Sign in under the Devices list on the Orca screen; that computer then sends its chat and Floor names to your CRM account, never chat text, and lists your other computers’ chats. The All chats page and its one-time code step are removed. A computer linked earlier with a code keeps sending. A sudden shutdown no longer loses the saved connection. Not tried with your CRM, so not Executed."
+      "statusCrmSignInState": "Planned: built and tested with a stand-in CRM, waiting for a release and your check. Sign in under the Devices list on the Orca screen; that computer then sends its chat and Floor names to your CRM account, never chat text, and lists your other computers’ chats. The All chats page and its one-time code step are removed. A computer linked earlier with a code keeps sending. A sudden shutdown no longer loses the saved connection. Not tried with your CRM, so not Executed.",
+      "voiceChats189": "Item 189. Voice in every chat where Orca Dev serves it, taking the place of the old Call there. A talk button, an orb and a top panel work with that chat's own session, model, effort and access, with Claude Haiku as the voice and speech handled on this PC. Build and the laptop keep the old Call. It stays not Executed until the owner has talked to it with a real microphone."
     },
     "composer": {
       "tab": "Tab",

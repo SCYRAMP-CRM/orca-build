@@ -130,6 +130,36 @@ export function DownloadButton({
 }): React.JSX.Element {
   const t = useTranslate()
   const [problem, setProblem] = useState<string | null>(null)
+  const [started, setStarted] = useState(false)
+  const why = (error: unknown): string => {
+    if (error instanceof FilesError) {
+      if (error.message) {
+        return error.message
+      }
+      if (error.kind === 'signed_out') {
+        return t(
+          'web.files.downloadSignedOut',
+          'The sign-in has ended. Sign in again, then try the download again.'
+        )
+      }
+      if (error.kind === 'forbidden') {
+        return t('web.files.downloadForbidden', 'The CRM does not let this account open this file.')
+      }
+      if (error.kind === 'not_found') {
+        return t(
+          'web.files.downloadNotFound',
+          'This copy cannot be found. It may have been removed in the CRM or its storage.'
+        )
+      }
+      if (error.kind === 'unavailable') {
+        return t(
+          'web.files.downloadUnavailable',
+          'The CRM or the file storage cannot be reached right now. Try again in a moment.'
+        )
+      }
+    }
+    return t('web.files.downloadFailed', 'This could not be downloaded. Try again.')
+  }
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <Button
@@ -137,18 +167,24 @@ export function DownloadButton({
         size="sm"
         onClick={() => {
           setProblem(null)
-          filesDownload(where, version).catch((error: unknown) =>
-            setProblem(
-              error instanceof FilesError && error.message
-                ? error.message
-                : t('web.files.downloadFailed', 'This could not be downloaded. Try again.')
-            )
+          setStarted(false)
+          filesDownload(where, version).then(
+            () => setStarted(true),
+            (error: unknown) => setProblem(why(error))
           )
         }}
       >
         <DownloadIcon aria-hidden />
         {t('web.files.download', 'Download')}
       </Button>
+      {started && !problem ? (
+        <span role="status" className="max-w-xs text-sm break-words text-muted-foreground">
+          {t(
+            'web.files.downloadStarted',
+            'The download has started. If nothing is saved, look in your browser’s downloads.'
+          )}
+        </span>
+      ) : null}
       {problem ? (
         <span role="alert" className="max-w-xs text-sm break-words text-muted-foreground">
           {problem}

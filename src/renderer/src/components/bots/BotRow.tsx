@@ -47,6 +47,7 @@ import { useVoiceSnapshot, isVoiceSessionLive } from '@/components/voice-mode/ui
 import { getVoiceModeController } from '@/components/voice-mode/session/voice-mode-controller'
 import { leadFleetBot } from '@/components/voice-mode/session/voice-fleet-port'
 import { sameFleetBot } from '../../../../shared/bots/bot-fleet-routing'
+import { useChatVoiceServed } from '../chat-voice/chat-voice-service'
 
 type BotRowFold = {
   folded: boolean
@@ -89,7 +90,8 @@ export function BotRow({
   const pendingOpen = useSharedBotPendingOpen()
   const voice = useVoiceSnapshot()
   const inCall = isVoiceSessionLive(voice.phase) && sameFleetBot(voice.chat?.bot ?? null, bot)
-  const lead = sameFleetBot(leadFleetBot(), bot)
+  // The Lead mark belongs to the old Call, so it goes where voice replaces that.
+  const lead = useChatVoiceServed() === false && sameFleetBot(leadFleetBot(), bot)
   const opening = pendingOpen?.hostId === bot.hostId && pendingOpen.botId === bot.id
   // A teammate's agent: its owner's computer runs it, named by the share mark, and only the owner manages it.
   const shared = useSharedBotHostOf(bot.hostId) !== null

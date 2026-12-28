@@ -477,6 +477,13 @@ import {
   ClaudeSubscriptionStatusParams
 } from './claude-subscriptions/claude-subscription-params'
 import {
+  VoiceClaudeAskParams,
+  VoiceClaudeCancelParams,
+  VoiceClaudeReadParams,
+  VoiceClaudeStartParams,
+  VoiceClaudeTalkParams
+} from './claude-subscriptions/voice-claude-params'
+import {
   ClaimLegacyJournalRetirementParams,
   ClientEventsSubscribeParams,
   ClientEventsUnsubscribeParams
@@ -2647,6 +2654,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'updater.install': UpdaterInstallParams,
   'updater.restartImpact': null,
   'usage.call': UsageCallParams,
+  'voiceClaude.ask': VoiceClaudeAskParams,
+  'voiceClaude.cancel': VoiceClaudeCancelParams,
+  'voiceClaude.end': VoiceClaudeTalkParams,
+  'voiceClaude.read': VoiceClaudeReadParams,
+  'voiceClaude.start': VoiceClaudeStartParams,
+  'voiceClaude.status': VoiceClaudeTalkParams,
   'webhooks.call': WebhookCallShow,
   'webhooks.calls': WebhookCalls,
   'webhooks.card': WebhookCard,

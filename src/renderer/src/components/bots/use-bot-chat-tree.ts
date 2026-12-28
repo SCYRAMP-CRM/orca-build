@@ -55,6 +55,18 @@ export function useBotHomeTabTitle(
   return title ?? (ownHome ? t('bots.tabs.homeTitle', 'Home') : name)
 }
 
+/** What the shared read last landed for a bot, without subscribing a view to it; null before a read lands. */
+export function peekBotChatTree(bot: BotRef): BotChatTreeRead | null {
+  return chatTreeRead.snapshot(botRefKey(bot))
+}
+
+/** Holds the bot's chats read for as long as the caller needs them (the voice follows them), and asks for one read. */
+export function watchBotChatTree(bot: BotRef, listener: () => void): () => void {
+  const stop = chatTreeRead.subscribe(bot, listener)
+  chatTreeRead.request(bot)
+  return stop
+}
+
 export type BotChatTree = {
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]

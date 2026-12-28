@@ -13,10 +13,13 @@ import { subscribeToBotCatalog, useBots } from '@/lib/bot-catalog'
 import { readLiveBotHostIds } from '@/lib/bot-catalog-snapshot'
 import { useAppStore } from '@/store'
 import { sameFleetBot } from '../../../../shared/bots/bot-fleet-routing'
+import { useChatVoiceServed } from '../chat-voice/chat-voice-service'
 import { VoiceCallHistoryButton } from './VoiceCallHistoryButton'
 
 export function FleetCallButton(): React.JSX.Element {
   const t = useTranslate()
+  // Where the new voice is served it replaces this old call; the history of past calls stays.
+  const oldCallShown = useChatVoiceServed() === false
   const sources = useVoiceModeSources()
   const live = useVoiceSessionLive()
   const lead = leadFleetBot(useBots())
@@ -35,7 +38,7 @@ export function FleetCallButton(): React.JSX.Element {
         : unavailable
   return (
     <div className="mx-1 mb-1 flex shrink-0 items-center gap-1">
-      {!sources.offSwitchSet() ? (
+      {oldCallShown && !sources.offSwitchSet() ? (
         <Button
           type="button"
           size="toolbar"

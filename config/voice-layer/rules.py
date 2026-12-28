@@ -1,0 +1,112 @@
+"""Fixed rules in code (no model decides these): what counts as yes or no, which requests are risky,
+and whether a permission request can be said aloud in full. Word lists follow Orca's Call mode
+(from the old Call mode), tightened as the item 180 plan asks: a bare "ok", "okay" or "sure" is not a yes."""
+
+import re
+
+REFUSAL_WORDS = {"no", "not", "nope", "nah", "don't", "dont", "never", "deny", "reject", "refuse", "stop", "cancel", "wait",
+                 "nahi", "nahin", "mat", "ruk", "ruko", "but", "hold"}
+
+
+def normal(text: str) -> str:
+    text = (text or "").lower().replace("‘", "'").replace("’", "'")
+    text = re.sub(r"[^\w'\s]+", " ", text)
+    return " ".join(w.strip("'") for w in text.split() if w.strip("'"))
+
+
+def words(text: str) -> list[str]:
+    return normal(text).split()
+
+
+def holds_refusal_word(text: str) -> bool:
+    return any(w in REFUSAL_WORDS or w.endswith("n't") for w in words(text))
+
+
+_YES = re.compile(
+    r"^(?:yes(?: please)?"
+    r"|(?:(?:yes|yeah|yep)(?: please)? )?(?:allow|approve)(?: (?:it|that|this))?(?: please)?"
+    r"|(?:(?:yes|yeah|yep) )?(?:go ahead|do it)(?: please)?)$")
+
+
+def explicitly_approves(text: str) -> bool:
+    """The WHOLE utterance must be a plain yes. Anything added, hedged or negated is not approval."""
+    said = normal(text)
+    return bool(said) and not holds_refusal_word(said) and bool(_YES.match(said))
+
+
+# Answers to "Should I pass it on?" only. It never approves a permission request.
+_PASS_ON = re.compile(r"^(?:yes|yeah|yep)(?: please)? (?:send|pass) (?:it|that)(?: on| through)?(?: please)?$")
+
+
+def confirms_passing_on(text: str) -> bool:
+    said = normal(text)
+    return not holds_refusal_word(said) and bool(_PASS_ON.match(said))
+
+
+_NO = re.compile(
+    r"^(?:(?:no|nope|nah)(?: (?:no|nope))?(?: thanks| thank you)?"
+    r"(?: (?:(?:don't|do not|dont) (?:allow|approve|do|run)(?: (?:it|that|this))?|deny(?: it| that)?|reject(?: it| that)?|cancel(?: it| that)?|stop))?"
+    r"|(?:don't|do not|dont) (?:allow|approve|do|run)(?: (?:it|that|this))?"
+    r"|(?:deny|reject|refuse|cancel|stop)(?: (?:it|that|this))?)$")
+
+
+def clearly_refuses(text: str) -> bool:
+    return bool(_NO.match(normal(text)))
+
+
+_ANSWERISH = {"yes", "yeah", "yep", "ok", "okay", "sure", "allow", "approve", "ahead", "go", "no", "nope", "nah", "don't", "dont",
+              "wait", "think", "maybe", "deny", "reject", "cancel", "stop", "fine", "right", "alright"}
+
+
+def sounds_like_an_answer(text: str) -> bool:
+    """Short, with a yes-or-no-ish word: treat as an attempt to answer the question just asked."""
+    said = words(text)
+    return 0 < len(said) <= 8 and any(w in _ANSWERISH for w in said)
+
+
+# Spoken requests that delete, publish, push, pay or send are read back before they are handed down.
+_RISKY = re.compile(
+    r"\b(delete|deleting|remove|removing|erase|wipe|drop|truncate|purge|destroy|uninstall|format|reset|revert|overwrite|"
+    r"force|publish|release|deploy|push|pushing|merge|ship|pay|buy|purchase|order|transfer|charge|refund|"
+    r"send|sending|email|e-mail|mail|message|post|tweet|reply to|text|invite|share|upload|rm|shutdown|restart)\b", re.I)
+
+
+def is_risky(*texts: str) -> bool:
+    return any(_RISKY.search(t or "") for t in texts)
+
+
+def is_bare_stop(text: str) -> bool:
+    return normal(text) in {"stop", "stop talking", "quiet", "be quiet", "shush", "enough", "hush", "stop it", "shut up", "pause"}
+
+
+def wants_only_done(text: str) -> bool:
+    said = normal(text)
+    return bool(re.search(r"\b(only|just) tell me when\b|\bno (progress )?(updates|notes)\b|\bstop (the )?(updates|progress notes)\b", said))
+
+
+_SECRET = re.compile(r"(password|passwd|secret|token|api[_-]?key|authorization|bearer|private[_-]?key|sk-[A-Za-z0-9]|ghp_|AKIA)", re.I)
+_CHAINED = re.compile(r"(\n|&&|\|\||[;|<>`]|\$\(|\$\{|\s&\s)")
+MAX_SPOKEN_WORDS = 24
+
+
+def speakable(detail: str) -> str | None:
+    """The exact operation as words for the voice, or None when it cannot be said in full (then: tap only).
+    None when it is cut, long, holds something secret-looking, or is more than one operation."""
+    text = (detail or "").strip()
+    if not text or len(text) > 120 or "…" in text or text.endswith("...") or _SECRET.search(text) or _CHAINED.search(text):
+        return None
+    if re.search(r"[A-Za-z0-9+/=_-]{32,}", text) or re.search(r"https?://\S{30,}", text):
+        return None
+    if any(ord(c) < 32 or ord(c) > 126 for c in text):
+        return None
+    # Every mark is said, so what is heard is exactly what would run.
+    out = text
+    for mark, word in (("\\", "backslash"), ("/", "slash"), ("_", "underscore"), ("*", "star"), ("~", "tilde"),
+                       ("=", "equals"), ("@", "at"), ("&", "and"), ("%", "percent"), ("^", "caret"), ("#", "hash"),
+                       ("-", "dash"), (".", "dot"), (":", "colon"), (",", "comma"), ("+", "plus"), ("$", "dollar"),
+                       ("!", "exclamation mark"), ("?", "question mark"), ('"', "quote"), ("'", "single quote"),
+                       ("(", "open bracket"), (")", "close bracket"), ("{", "open brace"), ("}", "close brace"),
+                       ("[", "open square bracket"), ("]", "close square bracket")):
+        out = out.replace(mark, f" {word} ")
+    out = " ".join(out.split())
+    return out if len(out.split()) <= MAX_SPOKEN_WORDS else None

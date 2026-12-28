@@ -43,7 +43,7 @@ export function entryBindHeader(): Record<string, string> {
 }
 
 // Routes of this host that need the bind value besides the cookie.
-const BOUND_PATHS = ['/orca-connect', '/orca-crm/', '/orca-auth/', '/sam-crm/api/']
+const BOUND_PATHS = ['/orca-connect', '/orca-crm/', '/orca-auth/', '/sam-crm/api/', '/orca-voice/']
 
 /** Adds the header to this origin's requests to those routes, once and only when it is not already there. */
 export function installEntryBindFetch(): void {

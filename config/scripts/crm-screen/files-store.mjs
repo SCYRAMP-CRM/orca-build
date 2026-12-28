@@ -231,7 +231,7 @@ export function createStore({
      * Opens a stored address and returns the Response (a stream). Only Drive and B2 addresses are fetched, every redirect
      * hop is checked, and a web page where a file should be (Drive's "cannot scan this file" page) is refused.
      */
-    async open(address, signal, { allowPage = false } = {}) {
+    async open(address, signal, { allowPage = false, range = undefined } = {}) {
       const first = sourceOf(address)
       if (!first) {
         throw new Refusal(404, 'not_found', 'This copy cannot be downloaded here.')
@@ -240,7 +240,11 @@ export function createStore({
       let response = null
       for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
         try {
-          response = await fetch(next, { signal, redirect: 'manual' })
+          response = await fetch(next, {
+            signal,
+            redirect: 'manual',
+            ...(range ? { headers: { Range: range } } : {})
+          })
         } catch {
           throw unavailable()
         }
@@ -263,6 +267,10 @@ export function createStore({
       }
       if (!response) {
         throw unavailable()
+      }
+      if (response.status === 416) {
+        await response.body?.cancel().catch(() => {})
+        throw new Refusal(416, 'range_not_satisfiable', 'That part of the file does not exist.')
       }
       if (!response.ok || !response.body) {
         await response.body?.cancel().catch(() => {})

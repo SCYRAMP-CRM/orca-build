@@ -172,7 +172,7 @@ describe('Files page in Build', () => {
     expect(asked.filter((line) => !line.startsWith('GET'))).toEqual([])
   })
 
-  it('downloads only with a one-use ticket asked for with the second value', async () => {
+  it('downloads only with a ticket asked for with the second value', async () => {
     const q = '?mount=Projects&project=p1&id=f1'
     expect(
       (await fetch(`${base}/orca-files/download${q}`, { headers: { cookie: 'orca_le_x=yes' } }))

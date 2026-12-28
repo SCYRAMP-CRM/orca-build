@@ -756,6 +756,29 @@
           </li>
         </ul>
       </article>
+      <article data-id="voice-chat" data-status="preview" data-group="voice">
+        <h2>Voice in every chat</h2>
+        <p>
+          Talk to a Claude or Codex chat and hear the answer. Work you ask for goes to that chat
+          with its own model, effort and access.
+        </p>
+        <p data-implementation>
+          A small voice service on this PC turns speech into text, lets Claude Haiku decide what to
+          say or hand down, and speaks the reply. The browser carries the audio and writes to the
+          open chat. Only the owner can reach it, through Orca Dev. The orb opens a panel with mute,
+          stop talking, end, the current work and the voice settings. Where it is offered it takes the place of the old Call; Build and the laptop keep the old Call.
+        </p>
+        <ul>
+          <li data-file>src/renderer/src/components/chat-voice/chat-voice-bridge.ts</li>
+          <li data-file>src/renderer/src/components/chat-voice/ChatVoicePanel.tsx</li>
+          <li data-file>config/voice-layer/bot.py</li>
+          <li data-file>config/scripts/browser-crm-gate/voice-route.mjs</li>
+        </ul>
+        <p data-limits>
+          Orca Dev only. A spoken yes is taken only for the exact request just read out, and longer
+          permission requests need a tap. It does not recognize who is speaking.
+        </p>
+      </article>
       <article data-id="voice-push" data-status="preview" data-group="voice" data-done="2026-12-14">
         <h2>Voice cues and hands-free turns</h2>
         <p>

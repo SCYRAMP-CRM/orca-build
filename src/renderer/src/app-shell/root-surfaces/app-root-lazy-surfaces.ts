@@ -48,6 +48,11 @@ export const VoiceModeHost = lazy(() =>
     default: module.VoiceModeHost
   }))
 )
+export const ChatVoiceHost = lazy(() =>
+  import('../../components/chat-voice/ChatVoiceHost').then((module) => ({
+    default: module.ChatVoiceHost
+  }))
+)
 export const SshPassphraseDialog = lazy(() =>
   import('../../components/ssh-authentication/SshPassphraseDialog').then((module) => ({
     default: module.SshPassphraseDialog

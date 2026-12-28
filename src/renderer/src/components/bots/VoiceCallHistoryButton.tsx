@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useBots } from '@/lib/bot-catalog'
+import { useChatVoiceAvailable } from '@/components/chat-voice/chat-voice-service'
 import { readLiveBotHostIds } from '@/lib/bot-catalog-snapshot'
 import { voiceChatRefFor } from '@/components/voice-mode/session/voice-chat-ref'
 import { browserVoiceCallHistory } from '@/components/voice-mode/session/voice-call-history-store'
@@ -35,6 +36,8 @@ export function VoiceCallHistoryButton(): React.JSX.Element {
   const bots = useBots()
   const { controller } = useVoiceModeSources()
   const snapshot = useVoiceSnapshot()
+  // Where voice has replaced the old Call, past calls are read and deleted, not resumed.
+  const readOnly = useChatVoiceAvailable()
   const liveHosts = readLiveBotHostIds()
   const canRead = (destination: VoiceCallDestination): boolean =>
     destination.bot
@@ -70,10 +73,15 @@ export function VoiceCallHistoryButton(): React.JSX.Element {
           <DialogHeader>
             <DialogTitle>{t('bots.fleet.history.title', 'Voice calls')}</DialogTitle>
             <DialogDescription>
-              {t(
-                'bots.fleet.history.description',
-                'Reopen a call with its last available bot. Your microphone starts only when you choose Resume.'
-              )}
+              {readOnly
+                ? t(
+                    'bots.fleet.history.pastCalls',
+                    'Calls made before voice in every chat, kept in this browser.'
+                  )
+                : t(
+                    'bots.fleet.history.description',
+                    'Reopen a call with its last available bot. Your microphone starts only when you choose Resume.'
+                  )}
             </DialogDescription>
           </DialogHeader>
           <Input
@@ -104,28 +112,30 @@ export function VoiceCallHistoryButton(): React.JSX.Element {
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={isVoiceSessionLive(snapshot.phase)}
-                          onClick={() => {
-                            void controller.resumeCall(record.id).then((result) => {
-                              if (result.ok) {
-                                setOpen(false)
-                              } else {
-                                toast.error(
-                                  t(
-                                    'bots.fleet.history.reopenFailed',
-                                    'This call cannot be reopened right now.'
+                        {readOnly ? null : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isVoiceSessionLive(snapshot.phase)}
+                            onClick={() => {
+                              void controller.resumeCall(record.id).then((result) => {
+                                if (result.ok) {
+                                  setOpen(false)
+                                } else {
+                                  toast.error(
+                                    t(
+                                      'bots.fleet.history.reopenFailed',
+                                      'This call cannot be reopened right now.'
+                                    )
                                   )
-                                )
-                              }
-                            })
-                          }}
-                        >
-                          {t('bots.fleet.history.resume', 'Resume')}
-                        </Button>
+                                }
+                              })
+                            }}
+                          >
+                            {t('bots.fleet.history.resume', 'Resume')}
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           size="sm"

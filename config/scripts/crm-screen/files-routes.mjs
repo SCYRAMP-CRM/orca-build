@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { Refusal, createCrm, validId } from './files-crm.mjs'
 import { MAX_SAVE_BYTES } from './files-store.mjs'
+import { parseRange, sendCopy } from './files-send.mjs'
 import {
   MAX_TEXT_BYTES,
   chain,
@@ -36,9 +36,14 @@ const MIME = /^[\w.+-]+\/[\w.+-]+$/
 // cookie alone cannot save. It must be well formed; when the sign-in recorded its hash (session.bindHash) it must match.
 const BIND_HEADER = 'x-orca-entry-bind'
 const BIND_VALUE = /^[A-Za-z0-9_-]{43}$/
-// A download is a plain browser navigation, which cannot carry the second value: the page first asks for a one-use ticket
-// (with the second value), good for one minute for exactly that file and version, and the navigation presents the ticket.
-const TICKET_MS = 60_000
+// A download is a plain browser navigation, which cannot carry the second value: the page first asks for a ticket (with the
+// second value) for exactly one file and version, and the navigation presents it. A phone's web view hands the same link on to
+// the system downloader, which asks again (and may ask again to resume), so a ticket is NOT used up by one request. It belongs
+// to the sign-in that asked, to that file and version only, ends 3 minutes after its last use, never lives past 30 minutes and
+// serves at most 100 requests. It is never written to a log here.
+const TICKET_MS = 3 * 60_000
+const TICKET_MAX_MS = 30 * 60_000
+const TICKET_MAX_USES = 100
 const MAX_TICKETS = 200
 const READ_TIMEOUT_MS = 30_000
 const BYTES_TIMEOUT_MS = 5 * 60_000
@@ -93,6 +98,14 @@ const downloadKey = (url) =>
     url.searchParams.get('version') || 'current'
   ].join('\u0000')
 
+// The type the download is sent as. The file's own stored type when it is a well-formed one, else a plain octet stream.
+// It matters on a phone: Android's downloader renames a file whose extension does not fit the type it was sent as
+// (a .txt sent as application/octet-stream is saved as .bin). The page cannot run from it: it is an attachment with a sandbox.
+const typeOf = (value) =>
+  typeof value === 'string' && MIME.test(value.trim().toLowerCase().split(';')[0])
+    ? value.trim().toLowerCase().split(';')[0]
+    : 'application/octet-stream'
+
 const looksHtml = (file) =>
   /html/i.test(String(file.fileType ?? '')) || /\.html?$/i.test(String(file.fileName ?? ''))
 
@@ -128,20 +141,32 @@ export function createFilesRoutes({
       )
     }
     const id = randomBytes(24).toString('base64url')
-    tickets.set(id, { session, what: downloadKey(url), expires: now + TICKET_MS })
+    tickets.set(id, {
+      session,
+      what: downloadKey(url),
+      expires: now + TICKET_MS,
+      end: now + TICKET_MAX_MS,
+      uses: 0
+    })
     return id
   }
-  // Used once, only by the sign-in that asked for it, only for what it was asked for.
-  function takeTicket(session, url) {
-    const id = url.searchParams.get('ticket') ?? ''
-    const found = tickets.get(id)
-    tickets.delete(id)
-    return Boolean(
-      found &&
-      found.expires >= Date.now() &&
-      found.session === session &&
-      found.what === downloadKey(url)
-    )
+  // Good again and again for a few minutes, only for the sign-in that asked for it, only for what it was asked for.
+  function acceptTicket(session, url) {
+    const found = tickets.get(url.searchParams.get('ticket') ?? '')
+    const now = Date.now()
+    if (
+      !found ||
+      found.expires < now ||
+      found.end < now ||
+      found.uses >= TICKET_MAX_USES ||
+      found.session !== session ||
+      found.what !== downloadKey(url)
+    ) {
+      return false
+    }
+    found.uses += 1
+    found.expires = Math.min(now + TICKET_MS, found.end)
+    return true
   }
   // Two saves of one file go one after the other, so the second sees what the first did.
   const saving = new Map()
@@ -190,10 +215,10 @@ export function createFilesRoutes({
 
   // A Drive or B2 copy is opened straight from its storage (no size limit, any file name). Anything else is asked of the CRM's
   // own file route, which fails for files over about 4 MB and for some file names: that failure is said plainly.
-  async function currentBytes(crm, file, signal) {
+  async function currentBytes(crm, file, signal, range) {
     if (store.holds(file.fileUrl)) {
       try {
-        return await store.open(file.fileUrl, signal, { allowPage: looksHtml(file) })
+        return await store.open(file.fileUrl, signal, { allowPage: looksHtml(file), range })
       } catch (error) {
         if (!(error instanceof Refusal) || error.status === 502) {
           throw error
@@ -205,7 +230,7 @@ export function createFilesRoutes({
   }
 
   // The bytes of the current copy or of an earlier version, with the name they download under.
-  async function openCopy(crm, file, wanted, signal) {
+  async function openCopy(crm, file, wanted, signal, range) {
     if (wanted && wanted !== 'current') {
       const number = Number(wanted)
       const data = await crm.versions(file.id)
@@ -215,17 +240,23 @@ export function createFilesRoutes({
         throw new Refusal(404, 'not_found', 'The CRM has no such version of this file.')
       }
       const upstream = await store.open(row.fileUrl, signal, {
-        allowPage: /\.html?$/i.test(String(row.fileName ?? ''))
+        allowPage: /\.html?$/i.test(String(row.fileName ?? '')),
+        range
       })
       return {
         upstream,
         name:
           String(row.fileName ?? '')
             .trim()
-            .slice(0, 512) || fileLabel(file)
+            .slice(0, 512) || fileLabel(file),
+        type: typeOf(row.fileType ?? file.fileType)
       }
     }
-    return { upstream: await currentBytes(crm, file, signal), name: fileLabel(file) }
+    return {
+      upstream: await currentBytes(crm, file, signal, range),
+      name: fileLabel(file),
+      type: typeOf(file.fileType)
+    }
   }
 
   async function readText(crm, file, signal) {
@@ -521,7 +552,7 @@ export function createFilesRoutes({
         const ticket = issueTicket(session, url)
         send(res, 200, { ticket, name: probe.name })
       } else if (action === '/download') {
-        if (!takeTicket(session, url)) {
+        if (!acceptTicket(session, url)) {
           throw new Refusal(
             401,
             'signed_out',
@@ -529,23 +560,25 @@ export function createFilesRoutes({
           )
         }
         const { file } = await projectFile(crm, session, url, { edit: false })
-        const { upstream, name } = await openCopy(
+        const range = parseRange(req.headers.range)
+        const { upstream, name, type } = await openCopy(
           crm,
           file,
           url.searchParams.get('version'),
-          signal
+          signal,
+          range?.header
         )
         if (!gate.current(session) || !upstream.body || signal.aborted) {
           await upstream.body?.cancel().catch(() => {})
           throw new Refusal(401, 'signed_out', 'The CRM sign-in has ended. Sign in again.')
         }
-        res.writeHead(200, {
-          ...HEADERS,
-          'Content-Type': 'application/octet-stream',
-          'Content-Disposition': attachment(name),
-          'Content-Security-Policy': "default-src 'none'; sandbox"
-        })
-        await pipeline(Readable.fromWeb(upstream.body), res, { signal })
+        await sendCopy(
+          res,
+          upstream,
+          { ...HEADERS, 'Content-Disposition': attachment(name), 'Content-Type': type },
+          range,
+          signal
+        )
       } else {
         send(res, 404, { code: 'not_found', message: 'There is nothing at this address.' })
       }

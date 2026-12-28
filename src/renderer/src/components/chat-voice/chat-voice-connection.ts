@@ -1,0 +1,284 @@
+// A small WebRTC client for Pipecat's SmallWebRTC transport: one microphone track up, one voice
+// track down, and a data channel for the page's messages. Nothing is loaded from outside this page.
+import { CHAT_VOICE_BASE } from './chat-voice-service'
+
+export type ChatVoiceLevels = { mic: number; voice: number }
+
+export type ChatVoiceConnection = {
+  send(type: string, data: unknown): void
+  setMuted(muted: boolean): void
+  /** How loud the microphone and the voice are right now, 0 to 1. */
+  levels(): ChatVoiceLevels
+  close(): void
+  /** Whether the browser says it is removing the speaker's sound from the microphone. */
+  readonly echoCancellation: boolean
+  readonly microphone: string
+}
+
+export type ChatVoiceHandlers = {
+  onOpen(): void
+  onMessage(data: Record<string, unknown>): void
+  onClose(reason: string): void
+}
+
+const GATHER_MAX_MS = 3000
+
+function gathered(pc: RTCPeerConnection): Promise<void> {
+  if (pc.iceGatheringState === 'complete') {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    const done = () => {
+      pc.removeEventListener('icegatheringstatechange', check)
+      resolve()
+    }
+    const check = () => {
+      if (pc.iceGatheringState === 'complete') {
+        done()
+      }
+    }
+    pc.addEventListener('icegatheringstatechange', check)
+    setTimeout(done, GATHER_MAX_MS)
+  })
+}
+
+/** Loudness of a stream, read on demand. */
+function meter(context: AudioContext, stream: MediaStream): () => number {
+  const analyser = context.createAnalyser()
+  analyser.fftSize = 512
+  context.createMediaStreamSource(stream).connect(analyser)
+  const samples = new Float32Array(analyser.fftSize)
+  return () => {
+    analyser.getFloatTimeDomainData(samples)
+    let sum = 0
+    for (const sample of samples) {
+      sum += sample * sample
+    }
+    // Speech sits around 0.02 to 0.2; the root makes quiet talking visible.
+    return Math.min(1, Math.sqrt(Math.sqrt(sum / samples.length)) * 1.6)
+  }
+}
+
+async function openMicrophone(deviceId: string): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    // Plain http on any address but this computer's own has no microphone at all.
+    throw new Error('This page cannot use the microphone here. Open it over https.')
+  }
+  const audio: MediaTrackConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true
+  }
+  if (deviceId) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: { ...audio, deviceId: { exact: deviceId } }
+      })
+    } catch (error) {
+      // The picked microphone is gone; use the default one.
+      if (!(error instanceof DOMException) || error.name !== 'OverconstrainedError') {
+        throw error
+      }
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ audio })
+}
+
+// Pipecat's data channel messages carry this family name; it is never shown.
+const MESSAGE_FAMILY = 'rtvi-ai'
+
+export async function openChatVoiceConnection(
+  input: {
+    chatKey: string
+    settings: Record<string, string>
+    microphoneId: string
+    bridge: 'pc' | 'page'
+    /** The chat's name, for a chat that is not an agent's: the computer's bridge has no other way to know it. */
+    title: string
+  },
+  handlers: ChatVoiceHandlers
+): Promise<ChatVoiceConnection> {
+  // The microphone comes first: the browser then offers its real network addresses.
+  const microphone = await openMicrophone(input.microphoneId)
+  const track = microphone.getAudioTracks()[0]!
+  const pc = new RTCPeerConnection({ iceServers: [] })
+  const speaker = new Audio()
+  speaker.autoplay = true
+  const sound = new AudioContext()
+  const micLevel = meter(sound, microphone)
+  let voiceLevel = () => 0
+  let closed = false
+  let blocked = false
+  let ping: ReturnType<typeof setInterval> | undefined
+  let report: ReturnType<typeof setInterval> | undefined
+
+  const release = () => {
+    closed = true
+    clearInterval(ping)
+    clearInterval(report)
+    for (const local of microphone.getTracks()) {
+      local.stop()
+    }
+    speaker.srcObject = null
+    void sound.close()
+    pc.close()
+  }
+  const end = (reason: string) => {
+    if (closed) {
+      return
+    }
+    release()
+    handlers.onClose(reason)
+  }
+
+  pc.addTrack(track, microphone)
+  const play = () => {
+    speaker.play().then(
+      () => {
+        blocked = false
+      },
+      () => {
+        blocked = true
+      }
+    )
+  }
+  pc.ontrack = (event) => {
+    const stream = event.streams[0] ?? new MediaStream([event.track])
+    speaker.srcObject = stream
+    voiceLevel = meter(sound, stream)
+    play()
+  }
+  const channel = pc.createDataChannel('chat', { ordered: true })
+  let messageId = 0
+  const post = (type: string, data: unknown) => {
+    if (channel.readyState !== 'open') {
+      return
+    }
+    messageId += 1
+    channel.send(JSON.stringify({ label: MESSAGE_FAMILY, type, id: `p${messageId}`, data }))
+  }
+  // What the sound does at this end, for the service's timing log: numbers and on/off only.
+  const tell = () => {
+    void pc.getStats().then((stats) => {
+      const numbers = { packets: 0, micPackets: 0, rttMs: 0 }
+      for (const stat of stats.values()) {
+        if (stat.type === 'inbound-rtp' && stat.kind === 'audio') {
+          numbers.packets = stat.packetsReceived ?? 0
+        }
+        if (stat.type === 'outbound-rtp' && stat.kind === 'audio') {
+          numbers.micPackets = stat.packetsSent ?? 0
+        }
+        if (stat.type === 'candidate-pair' && stat.nominated) {
+          numbers.rttMs = Math.round((stat.currentRoundTripTime ?? 0) * 1000)
+        }
+      }
+      post('client-message', {
+        t: 'page',
+        d: {
+          ...numbers,
+          playing: !speaker.paused,
+          blocked,
+          hidden: document.visibilityState === 'hidden',
+          micOn: track.enabled && !track.muted && track.readyState === 'live',
+          micLevel: Math.round(micLevel() * 1000) / 1000,
+          micSilenced: track.muted
+        }
+      })
+    })
+  }
+  channel.onopen = () => {
+    channel.send('ping')
+    ping = setInterval(() => {
+      if (channel.readyState === 'open') {
+        channel.send('ping')
+      }
+    }, 1000)
+    post('client-ready', { version: '2.5.0', about: { library: 'orca-voice' } })
+    report = setInterval(() => {
+      tell()
+      // A browser that refused to start the sound may allow it after the next tap.
+      if (blocked) {
+        play()
+        void sound.resume()
+      }
+    }, 3000)
+    handlers.onOpen()
+  }
+  channel.onclose = () => end('The call was closed.')
+  channel.onmessage = (event) => {
+    let message: Record<string, unknown>
+    try {
+      message = JSON.parse(String(event.data))
+    } catch {
+      return
+    }
+    if (message.type === 'signalling') {
+      if ((message.message as { type?: string } | undefined)?.type === 'peerLeft') {
+        end('The voice ended the call.')
+      }
+      return
+    }
+    if (message.type === 'server-message' && message.data && typeof message.data === 'object') {
+      handlers.onMessage(message.data as Record<string, unknown>)
+    }
+  }
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed') {
+      end('The sound connection failed.')
+    }
+  }
+
+  try {
+    await pc.setLocalDescription(await pc.createOffer())
+    await gathered(pc)
+    const response = await fetch(`${CHAT_VOICE_BASE}/api/offer`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sdp: pc.localDescription!.sdp,
+        type: pc.localDescription!.type,
+        requestData: {
+          chat: input.chatKey,
+          settings: input.settings,
+          bridge: input.bridge,
+          title: input.title,
+          client: 'web'
+        }
+      })
+    })
+    if (!response.ok) {
+      // The service says in plain words why it refused (not allowed, no subscription free, sign-in ended).
+      let message = `The voice service answered ${response.status}.`
+      try {
+        const body: unknown = await response.json()
+        const said =
+          body && typeof body === 'object' ? (body as { message?: unknown }).message : null
+        if (typeof said === 'string' && said.length > 0 && said.length < 300) {
+          message = said
+        }
+      } catch {
+        // No words in the answer: the status is what there is to say.
+      }
+      throw new Error(message)
+    }
+    await pc.setRemoteDescription((await response.json()) as RTCSessionDescriptionInit)
+  } catch (error) {
+    release()
+    throw error
+  }
+
+  return {
+    send: (type, data) => post('client-message', { t: type, d: data }),
+    setMuted: (muted) => {
+      track.enabled = !muted
+    },
+    levels: () => ({ mic: track.enabled ? micLevel() : 0, voice: voiceLevel() }),
+    close: () => {
+      if (!closed) {
+        release()
+      }
+    },
+    echoCancellation: Boolean(track.getSettings().echoCancellation),
+    microphone: track.label
+  }
+}
