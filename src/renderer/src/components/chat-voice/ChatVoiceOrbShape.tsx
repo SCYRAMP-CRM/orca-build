@@ -45,6 +45,7 @@ export function ChatVoiceOrbShape({
         className={cn(
           'relative flex size-[68%] items-center justify-center rounded-full bg-radial-[at_32%_28%] from-muted to-muted-foreground shadow-sm ring-1 ring-border transition-transform duration-75 motion-reduce:!transform-none',
           (status === 'muted' ||
+            status === 'closed' ||
             status === 'paused' ||
             status === 'pausedMuted' ||
             status === 'ended') &&

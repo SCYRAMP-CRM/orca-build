@@ -3,11 +3,15 @@ import { create } from 'zustand'
 import type { ChatVoiceChat, ChatVoiceCommand } from './chat-voice-commands'
 import type { ChatVoiceBridge } from './chat-voice-bridge'
 import { chatVoiceKey } from './chat-voice-key'
-import { routeVoiceCommand } from './chat-voice-routing'
-import { keepLeft, leftBridge, leftKeys, releaseLeft } from './chat-voice-left'
+import { performVoiceCommand } from './chat-voice-perform'
+import { CHAT_VOICE_END_GRACE_MS, closeWhenAnswered, endingAnswered } from './chat-voice-ending'
+import { keepLeft, releaseLeft } from './chat-voice-left'
 import { chatVoiceBridgeMode } from './chat-voice-service'
 import { handleCallMessage } from './chat-voice-pause'
 import type { ChatVoiceConnection } from './chat-voice-connection'
+import * as press from './chat-voice-button-mode'
+import type { ChatVoiceMode } from './chat-voice-mic'
+import { reportOf } from './chat-voice-report'
 import type { ChatVoiceSnapshot } from './chat-voice-snapshot'
 import {
   loadMicrophoneId,
@@ -47,7 +51,13 @@ export type ChatVoiceState = {
   /** `again`: a call that dropped comes back as it was, paused if it was paused. A new call starts listening. */
   start(chat: ChatVoiceChat, options?: { again?: boolean }): Promise<void>
   end(): void
+  /** Back to idle without telling the service (it ended the call itself, or the connection is gone). */
+  finish(): void
   toggleMuted(): void
+  /** Normal or Listen and Done, during the call, without reconnecting. The service's last word on it is followed. */
+  setMode(mode: ChatVoiceMode): void
+  /** The noisy place: remembered, and told to a call that is running when the service allows it. */
+  setNoisy(on: boolean, live: boolean): void
   /** The Pause and Resume buttons: the same state as saying "stop listening" and "resume listening". */
   setPaused(paused: boolean): void
   stopTalking(): void
@@ -70,9 +80,17 @@ export function chatVoiceLevels(): { mic: number; voice: number } {
   return connection?.levels() ?? { mic: 0, voice: 0 }
 }
 
-function hangUp(): void {
+export { CHAT_VOICE_END_GRACE_MS }
+
+function hangUp(closeAfterMs = 0): void {
   generation += 1
-  connection?.close()
+  press.unbindTalk()
+  const closing = connection
+  if (closing && closeAfterMs > 0) {
+    closeWhenAnswered(closing, closeAfterMs)
+  } else {
+    closing?.close()
+  }
   connection = null
   bridge?.close()
   bridge = null
@@ -145,6 +163,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
         if (!sessionId || !here || here.sessionId === sessionId) {
           return
         }
+
         const { openVoiceChat } = await import('./chat-voice-directory-live')
         const next = openVoiceChat({
           sessionId: String(entry.sessionId ?? ''),
@@ -165,28 +184,17 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
             keepLeft(chatVoiceKey(here), previous)
           }
         }
+        // The words being said belong to the chat they began in: a move ends the press.
+        press.cancelTalk('moved')
         // Items of the chat left that wait for an answer are not this chat's.
         set({ chat: next, model: '', waiting: 0 })
       }
       const report = (snapshot: ChatVoiceSnapshot) => {
-        // Only the chat the talk is in reports to the service.
-        if (snapshot.key && get().chat && snapshot.key !== chatVoiceKey(get().chat!)) {
-          return
+        const out = reportOf(snapshot, get())
+        if (out) {
+          set(out.patch ?? {})
+          send('state', out.message)
         }
-        const waiting = snapshot.approvals.length + snapshot.questions.length
-        if (get().model !== snapshot.model || get().waiting !== waiting) {
-          set({ model: snapshot.model, waiting })
-        }
-        // Without echo cancelling the voice could hear itself say yes, so only a tap allows.
-        send(
-          'state',
-          get().echoCancellation === false
-            ? {
-                ...snapshot,
-                approvals: snapshot.approvals.map((a) => ({ ...a, screenOnly: true }))
-              }
-            : snapshot
-        )
       }
       const opened = await openChatVoiceConnection(
         {
@@ -206,10 +214,14 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
             }
           },
           onMessage: (data) => {
+            if (data.type === 'end_done') {
+              endingAnswered()
+              return
+            }
             if (!current()) {
               return
             }
-            if (handleCallMessage(data, set, get().end)) {
+            if (handleCallMessage(data, set, get().finish)) {
               return
             }
             if (data.type === 'panel') {
@@ -225,36 +237,15 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
               return
             }
             if (data.type === 'command') {
-              const command = data as unknown as ChatVoiceCommand
-              if (done.has(command.id)) {
-                return
-              }
-              done.add(command.id)
-              const here = get().chat
-              const route = routeVoiceCommand(command, here ? chatVoiceKey(here) : '', leftKeys())
-              const target =
-                route.kind === 'current'
-                  ? bridge
-                  : route.kind === 'left'
-                    ? leftBridge(route.chatKey)
-                    : null
-              if (!target) {
-                send('result', {
-                  id: command.id,
-                  ok: false,
-                  error: route.kind === 'refused' ? route.error : 'The chat is not ready.'
-                })
-                return
-              }
-              void target.perform(command).then((result) => {
-                if (current()) {
-                  send('result', result)
-                  bridge?.report()
-                }
+              performVoiceCommand(data as unknown as ChatVoiceCommand, get().chat, done, {
+                bridge: () => bridge,
+                send,
+                current
               })
             }
           },
-          onClose: failed
+          onClose: failed,
+          onMicrophoneLost: press.cancelTalk
         }
       )
       // Ended or restarted while the connection was still being set up.
@@ -263,6 +254,8 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
         return
       }
       connection = opened
+      // Every call starts in Normal; the service says which mode it is in.
+      press.bindTalk(opened, get)
       set({
         echoCancellation: opened.echoCancellation,
         microphone: opened.microphone
@@ -284,6 +277,15 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   },
 
   end: () => {
+    // The owner pressed End: the service is told first, so that a request already finished is sent, exactly as with "cut the call".
+    // A dropped connection says nothing and keeps its request for the return. Nothing here waits for an answer.
+    connection?.send('end', {})
+    hangUp(CHAT_VOICE_END_GRACE_MS)
+    get().finish()
+  },
+
+  // The call is over and the screen goes back to idle (the service already knows: it ended the call itself).
+  finish: () => {
     hangUp()
     set({
       chat: null,
@@ -296,9 +298,12 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   },
 
   toggleMuted: () => {
-    const muted = !get().muted
-    connection?.setMuted(muted)
-    set({ muted })
+    set({ muted: !get().muted })
+    press.syncMicrophone()
+  },
+  setMode: (mode) => press.switchMode(mode),
+  setNoisy: (on, live) => {
+    set(press.changeNoisy(live && get().phase === 'live' ? connection : null, on, get()))
   },
   setPaused: (paused) => connection?.send(paused ? 'pause' : 'resume', {}),
   stopTalking: () => connection?.send('stop_talking', {}),
@@ -318,7 +323,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
     saveVoiceSettings(settings)
     set({ settings })
   },
-  goToChat: (key) => connection?.send('go', { key }),
+  goToChat: (key) => press.goTo(connection, key),
   setMicrophone: (microphoneId) => {
     saveMicrophoneId(microphoneId)
     set({ microphoneId })

@@ -40,6 +40,8 @@ export type ChatVoicePanelData = {
   notesOff: boolean
   /** The voice is paused (item 352): silent, and deaf except to three spoken commands. */
   paused?: boolean
+  /** The call mode the service is in: "normal" or "listen-done". */
+  mode?: string
 }
 
 function read(key: string): string | null {
@@ -71,7 +73,8 @@ function readJson(key: string): Record<string, unknown> {
 export function loadVoiceSettings(): Record<string, string> {
   return Object.fromEntries(
     Object.entries(readJson(SETTINGS)).filter(
-      (entry): entry is [string, string] => typeof entry[1] === 'string'
+      // "input" (Hands-free or Button) was a saved choice once; every call now starts in Normal and the mode is switched in the call.
+      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[0] !== 'input'
     )
   )
 }

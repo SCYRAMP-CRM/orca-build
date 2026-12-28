@@ -1,5 +1,6 @@
 // What the call is doing right now, as one word for the orb and the panel.
 import type { Translate } from '@/i18n/use-translate'
+import { useChatVoiceTalkStore } from './chat-voice-button-mode'
 import { useChatVoiceStore } from './chat-voice-store'
 
 export type ChatVoiceStatus =
@@ -9,6 +10,7 @@ export type ChatVoiceStatus =
   | 'thinking'
   | 'speaking'
   | 'muted'
+  | 'closed'
   | 'paused'
   | 'pausedMuted'
   | 'ended'
@@ -18,6 +20,9 @@ export function chatVoiceStatus(state: {
   muted: boolean
   paused?: boolean
   panelStatus: string | undefined
+  /** Listen and Done: the microphone is closed until the owner presses Listen. */
+  buttonMode?: boolean
+  listening?: boolean
 }): ChatVoiceStatus {
   if (state.phase === 'connecting') {
     return 'connecting'
@@ -37,6 +42,13 @@ export function chatVoiceStatus(state: {
   if (state.muted) {
     return 'muted'
   }
+  if (state.buttonMode) {
+    // Nothing the voice is doing: the screen says whether the microphone is open.
+    if (state.panelStatus === 'thinking') {
+      return 'thinking'
+    }
+    return state.listening ? 'hearing' : 'closed'
+  }
   if (state.panelStatus === 'listening') {
     return 'hearing'
   }
@@ -44,12 +56,16 @@ export function chatVoiceStatus(state: {
 }
 
 export function useChatVoiceStatus(): ChatVoiceStatus {
+  const buttonMode = useChatVoiceTalkStore((s) => s.mode === 'listen-done')
+  const listening = useChatVoiceTalkStore((s) => s.listening)
   return useChatVoiceStore((s) =>
     chatVoiceStatus({
       phase: s.phase,
       muted: s.muted,
       paused: s.paused,
-      panelStatus: s.panel?.status
+      panelStatus: s.panel?.status,
+      buttonMode,
+      listening
     })
   )
 }
@@ -66,6 +82,8 @@ export function chatVoiceStatusLabel(status: ChatVoiceStatus, t: Translate): str
       return t('components.chatVoice.status.speaking', 'Speaking')
     case 'muted':
       return t('components.chatVoice.status.muted', 'Muted')
+    case 'closed':
+      return t('components.chatVoice.status.closed', 'Not listening')
     case 'paused':
       return t('components.chatVoice.status.paused', 'Paused')
     case 'pausedMuted':

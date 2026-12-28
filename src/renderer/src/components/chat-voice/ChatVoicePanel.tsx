@@ -5,10 +5,14 @@ import { ChevronUp, Mic, MicOff, Pause, PhoneOff, Play, Settings, Square } from 
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
+import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { ChatVoiceMeters } from './ChatVoiceMeters'
+import { ChatVoiceModeSwitch } from './ChatVoiceModeSwitch'
 import { ChatVoiceOrbShape } from './ChatVoiceOrbShape'
+import { useChatVoiceTalkStore } from './chat-voice-button-mode'
 import { ChatVoiceSettings } from './ChatVoiceSettings'
+import { ChatVoiceTalkButton } from './ChatVoiceTalkButton'
 import { chatVoiceClock, ChatVoiceTasks, useSecondsNow } from './ChatVoiceTasks'
 import { ChatVoiceTranscript } from './ChatVoiceTranscript'
 import type { ChatVoiceChat } from './chat-voice-commands'
@@ -73,6 +77,7 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
   const ended = useChatVoiceStore((s) => s.phase === 'ended')
   const muted = useChatVoiceStore((s) => s.muted)
   const paused = useChatVoiceStore((s) => s.paused)
+  const buttonMode = useChatVoiceTalkStore((s) => s.mode === 'listen-done')
   const speaking = useChatVoiceStore((s) => s.panel?.status === 'speaking')
   const tall = 'h-11 px-2 min-w-0'
   if (ended) {
@@ -98,20 +103,27 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
     )
   }
   return (
-    <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border p-2 sm:grid-cols-[1fr_1fr_1.4fr_1fr]">
-      <Button
-        type="button"
-        variant={muted ? 'secondary' : 'outline'}
-        aria-pressed={muted}
-        data-chat-voice-mute=""
-        className={tall}
-        onClick={() => useChatVoiceStore.getState().toggleMuted()}
-      >
-        {muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-        {muted
-          ? t('components.chatVoice.unmute', 'Unmute')
-          : t('components.chatVoice.mute', 'Mute')}
-      </Button>
+    <div
+      className={cn(
+        'grid shrink-0 grid-cols-2 gap-2 border-t border-border p-2',
+        buttonMode ? 'sm:grid-cols-[1fr_1.4fr_1fr]' : 'sm:grid-cols-[1fr_1fr_1.4fr_1fr]'
+      )}
+    >
+      {buttonMode ? null : (
+        <Button
+          type="button"
+          variant={muted ? 'secondary' : 'outline'}
+          aria-pressed={muted}
+          data-chat-voice-mute=""
+          className={tall}
+          onClick={() => useChatVoiceStore.getState().toggleMuted()}
+        >
+          {muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+          {muted
+            ? t('components.chatVoice.unmute', 'Unmute')
+            : t('components.chatVoice.mute', 'Mute')}
+        </Button>
+      )}
       <Button
         type="button"
         variant={paused ? 'secondary' : 'outline'}
@@ -156,6 +168,7 @@ export function ChatVoicePanel({ chat }: { chat: ChatVoiceChat }): React.JSX.Ele
   const [settings, setSettings] = useState(false)
   const status = useChatVoiceStatus()
   const phase = useChatVoiceStore((s) => s.phase)
+  const buttonMode = useChatVoiceTalkStore((s) => s.mode === 'listen-done')
   const notice = useChatVoiceStore((s) => s.notice)
   const startedAt = useChatVoiceStore((s) => s.startedAt)
   const model = useChatVoiceStore((s) => s.model)
@@ -244,12 +257,23 @@ export function ChatVoicePanel({ chat }: { chat: ChatVoiceChat }): React.JSX.Ele
                         'components.chatVoice.pausedEmpty',
                         'Paused. Say "resume listening" or tap Resume.'
                       )
-                    : t('components.chatVoice.empty', 'Listening. Say what you need.')
+                    : buttonMode
+                      ? t(
+                          'components.chatVoice.emptyButton',
+                          'Press Listen, then say what you need.'
+                        )
+                      : t('components.chatVoice.empty', 'Listening. Say what you need.')
               }
             />
           </>
         )}
         <Waiting chat={chat} />
+        {phase === 'live' ? (
+          <div className="flex shrink-0 flex-col items-center gap-2 border-t border-border px-2 py-2 empty:hidden">
+            <ChatVoiceModeSwitch />
+            <ChatVoiceTalkButton />
+          </div>
+        ) : null}
         <Controls chat={chat} />
       </section>
     </div>

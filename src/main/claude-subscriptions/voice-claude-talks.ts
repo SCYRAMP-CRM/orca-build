@@ -30,6 +30,8 @@ import {
 export const VOICE_CLAUDE_TTL_MS = 60_000
 /** A read of a reply waits at most this long for new words (long poll). */
 export const VOICE_CLAUDE_READ_WAIT_MS = 15_000
+/** A prepared reply whose words do not come is dropped (and its Claude process ended) after this long. */
+export const VOICE_CLAUDE_HOLD_MS = 20_000
 
 export type VoiceClaudeOwner = { credential: ClaudeSubscriptionCredential | null; waiting: boolean }
 
@@ -46,6 +48,8 @@ export type VoiceClaudeTalksDeps = {
   sweepMs?: number
   renewMs?: number
   readWaitMs?: number
+  /** How long a prepared reply waits for its words (tests make it short). */
+  holdMs?: number
   /** Tests only: stand-ins for the version check and the Claude process. */
   isolated?: () => Promise<boolean>
   runReply?: typeof runVoiceClaudeReply
@@ -72,6 +76,12 @@ export type VoiceClaudeRead = {
 
 type Reply = {
   id: string
+  /** Set while the Claude process is started and waiting for the words (`ask` with a system only). */
+  hold?: {
+    resolve: (prompt: string) => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+  }
   text: string
   done: boolean
   error?: { message: string; plain: boolean }
@@ -94,10 +104,10 @@ type Talk = {
   moving: Promise<void> | null
 }
 
-const NOT_SIGNED_IN =
-  'Sign in to the CRM in Orca first, then start the talk again.'
+const NOT_SIGNED_IN = 'Sign in to the CRM in Orca first, then start the talk again.'
 const CHOSE_LOCAL =
   "Claude chats are set to this computer's own login (Settings, Subscription). The voice runs only on the shared subscription, so switch that to the CRM first."
+const NO_PREPARED_REPLY = 'That reply was not prepared, or its time ran out.'
 const NO_TALK = 'There is no talk to answer for. Start the talk again.'
 
 export class VoiceClaudeTalks {
@@ -181,15 +191,13 @@ export class VoiceClaudeTalks {
     }
     talk.lastSeen = this.now()
     this.checkSignIn(talk)
-    return talk.stopped === null
-      ? { state: 'active' }
-      : { state: 'stopped', message: talk.stopped }
+    return talk.stopped === null ? { state: 'active' } : { state: 'stopped', message: talk.stopped }
   }
 
   /** Starts one reply; its words are read with `read`. Refuses with a plain message when the talk is over. */
   async ask(
     talkId: string,
-    request: { system: string; prompt: string }
+    request: { system?: string; prompt?: string; replyId?: string }
   ): Promise<{ replyId: string }> {
     const talk = this.talks.get(talkId)
     if (!talk) {
@@ -206,12 +214,49 @@ export class VoiceClaudeTalks {
         "This computer's Claude is too old to be given a subscription safely."
       )
     }
+    if (request.replyId !== undefined) {
+      // The words for a reply that was prepared while the person was still speaking.
+      const held = talk.replies.get(request.replyId)
+      const hold = held?.hold
+      if (!held || !hold || request.prompt === undefined) {
+        throw new VoiceReplyRefused(NO_PREPARED_REPLY)
+      }
+      clearTimeout(hold.timer)
+      held.hold = undefined
+      hold.resolve(request.prompt)
+      return { replyId: held.id }
+    }
+    if (request.system === undefined) {
+      throw new VoiceReplyRefused(NO_PREPARED_REPLY)
+    }
+    const system = request.system
+    // Only one reply is held at a time: a newer one replaces it.
+    for (const old of talk.replies.values()) {
+      if (old.hold) {
+        clearTimeout(old.hold.timer)
+        old.hold = undefined
+        old.abort.abort()
+      }
+    }
+    const holder: { current?: NonNullable<Reply['hold']> } = {}
+    const prompt: string | Promise<string> =
+      request.prompt ??
+      new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reply.hold = undefined
+          reply.abort.abort()
+          reject(new Error('No words came for the prepared reply'))
+        }, this.deps.holdMs ?? VOICE_CLAUDE_HOLD_MS)
+        timer.unref?.()
+        holder.current = { resolve, reject, timer }
+      })
     const reply: Reply = {
       id: randomBytes(9).toString('base64url'),
       text: '',
       done: false,
       abort: new AbortController(),
-      wake: []
+      wake: [],
+      ...(holder.current ? { hold: holder.current } : {})
     }
     talk.replies.set(reply.id, reply)
     // The oldest finished replies are forgotten: a talk keeps a handful.
@@ -229,8 +274,8 @@ export class VoiceClaudeTalks {
     void run(
       {
         token: talk.token,
-        system: request.system,
-        prompt: request.prompt,
+        system,
+        prompt,
         signal: reply.abort.signal,
         onText: (text) => {
           reply.text += text
@@ -386,4 +431,3 @@ export class VoiceClaudeTalks {
     this.sweeper.unref?.()
   }
 }
-

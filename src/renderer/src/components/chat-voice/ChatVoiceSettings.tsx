@@ -24,21 +24,31 @@ type Group = {
 
 const SYSTEM_MICROPHONE = '__system'
 
-function useOptions(): Group[] | null | 'missing' {
-  const [groups, setGroups] = useState<Group[] | null | 'missing'>(null)
+/** What this voice service can do while a call runs, as it says in its options. An older service says nothing. */
+type Features = { liveNoisy: boolean }
+
+function useOptions(): { groups: Group[]; features: Features } | null | 'missing' {
+  const [options, setOptions] = useState<
+    { groups: Group[]; features: Features } | null | 'missing'
+  >(null)
   useEffect(() => {
     let gone = false
     fetch(`${CHAT_VOICE_BASE}/api/options`, { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('none'))))
       .then(
-        (options: { groups: Group[] }) => !gone && setGroups(options.groups),
-        () => !gone && setGroups('missing')
+        (found: { groups: Group[]; features?: string[] }) =>
+          !gone &&
+          setOptions({
+            groups: found.groups,
+            features: { liveNoisy: found.features?.includes('live-noisy') === true }
+          }),
+        () => !gone && setOptions('missing')
       )
     return () => {
       gone = true
     }
   }, [])
-  return groups
+  return options
 }
 
 /** The browser names its microphones only after it has allowed one once. */
@@ -90,7 +100,8 @@ function Row({
 
 export function ChatVoiceSettings(): React.JSX.Element {
   const t = useTranslate()
-  const groups = useOptions()
+  const options = useOptions()
+  const groups = options === null || options === 'missing' ? options : options.groups
   const devices = useMicrophones()
   const settings = useChatVoiceStore((s) => s.settings)
   const microphoneId = useChatVoiceStore((s) => s.microphoneId)

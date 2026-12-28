@@ -47,10 +47,13 @@ class Talk:
         busy = bool(old.active_run() or old.open_tasks()) or (old.here() or {}).get("state") in ("working", "needs you")
         self.away.left(old.key, (old.here() or {}).get("label") or old.snapshot.get("title") or "A chat", busy)
         old.leave()
+        old.current = False
         new = self.brains.get(key) or self.make_brain(key)
         new.key = key
+        new.current = True
         # the floor is the same: the owner and the voice are in the same talk
-        for field in ("user_speaking", "bot_speaking", "bot_started_at", "reply_pending", "last_activity", "user_turns", "paused"):
+        for field in ("user_speaking", "bot_speaking", "bot_started_at", "reply_pending", "last_activity", "user_turns", "paused",
+                      "vad_speaking", "vad_seen", "speech_end_at", "recognise_until"):
             setattr(new, field, getattr(old, field))
         # the list of chats is known before the new chat's first report arrives
         new.snapshot = {"chats": list(self.directory)}

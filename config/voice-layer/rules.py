@@ -116,9 +116,13 @@ def speakable(detail: str) -> str | None:
 # A command counts only when it is the WHOLE sentence: capitals and punctuation are ignored and "please" may come
 # before or after, nothing else may. "Stop", "um" and "start" mean nothing new.
 PAUSE, RESUME, END = "pause", "resume", "end"
+# The way of taking turns (item 350): "switch to Listen and Done mode" and "switch to Normal mode", also with "move to".
+MODE_LISTEN, MODE_NORMAL = "mode_listen_done", "mode_normal"
 _COMMANDS = {"stop listening": PAUSE, "resume listening": RESUME, "start listening": RESUME, "cut the call": END, "end the call": END,
              # What the speech recognition wrote for "cut the call" in 6 of 24 quiet trials (British voices): a whole-sentence match only.
-             "cut the caller": END, "cut the coal": END}
+             "cut the caller": END, "cut the coal": END,
+             **{f"{lead} to {mode} mode": command for lead in ("switch", "move") for mode, command in
+                (("listen and done", MODE_LISTEN), ("normal", MODE_NORMAL))}}
 
 
 def call_command(text: str) -> str | None:

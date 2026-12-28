@@ -17,7 +17,7 @@ vi.mock('./chat-voice-connection', () => ({
     harness.handlers = handlers
     return {
       send: () => {},
-      setMuted: () => {},
+      setOpen: () => {},
       levels: () => ({ mic: 0, voice: 0 }),
       close: () => {},
       echoCancellation: true,

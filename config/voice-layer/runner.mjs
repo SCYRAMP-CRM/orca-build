@@ -154,18 +154,18 @@ const [botPort, haikuPort, codexPort, sttPort] = [
   await freePort()
 ]
 const token = randomBytes(24).toString('hex')
-adapter = await (args['stand-in-reply']
-  ? startStandIn
-  : args['claude-from-orca']
-    ? startOrcaClaude
-    : startHaiku)({
+adapter = await (
+  args['stand-in-reply'] ? startStandIn : args['claude-from-orca'] ? startOrcaClaude : startHaiku
+)({
   port: haikuPort,
   token,
   work: path.join(logs, 'haiku-work'),
   userData: args['orca-user-data'] ?? config.orcaUserData,
   callOn: async () => {
     try {
-      return Boolean((await (await fetch(`http://127.0.0.1:${botPort}/orca-voice/api/health`)).json()).call)
+      return Boolean(
+        (await (await fetch(`http://127.0.0.1:${botPort}/orca-voice/api/health`)).json()).call
+      )
     } catch {
       return false
     }
@@ -217,6 +217,9 @@ const voice = {
   VOICE_KOKORO_DIR: config.kokoroDir,
   VOICE_EXTRA_PACKAGES: config.extraPackages ?? '',
   VOICE_WHISPER_MODELS: JSON.stringify(config.whisperModels ?? {}),
+  // Tests and trials of the speed work can switch a part off from the runner's own environment.
+  ...(process.env.VOICE_PREPARE ? { VOICE_PREPARE: process.env.VOICE_PREPARE } : {}),
+  ...(process.env.VOICE_FIRST_CLAUSE ? { VOICE_FIRST_CLAUSE: process.env.VOICE_FIRST_CLAUSE } : {}),
   PYTHONUTF8: '1',
   PYTHONUNBUFFERED: '1',
   // Nothing is written into the source or into borrowed packages.

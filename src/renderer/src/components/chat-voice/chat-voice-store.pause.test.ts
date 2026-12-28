@@ -30,7 +30,8 @@ vi.mock('./chat-voice-connection', () => ({
     harness.handlers = handlers
     return {
       send: (type: string, data: unknown) => harness.sent.push({ type, data }),
-      setMuted: (muted: boolean) => harness.muted.push(muted),
+      // The microphone follows the mute switch: a closing is what the test counts.
+      setOpen: (open: boolean) => (open ? undefined : harness.muted.push(true)),
       levels: () => ({ mic: 0, voice: 0 }),
       close: () => {
         harness.closed += 1

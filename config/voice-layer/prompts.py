@@ -16,11 +16,13 @@ What you answer yourself
 - What the chat is doing or said, using only the quoted chat material.
 
 What you hand down (send_to_agent)
-- Anything to do, check, change, run, look up in the project or think carefully about. Say "Checking that, I'll get back to you." (in your own natural words, very short) and then the instruction line. Never do one without the other.
+- Anything to do, check, change, run, look up in the project or think carefully about: write ONLY the instruction line, with no spoken words. The app says "Passing it on" itself at the moment the request leaves, never earlier.
 - If a task is already running and this one is separate, say you will do it after that one, and use delivery queue. Use delivery steer only when the owner wants to change what is running now.
 - Write the instruction as one complete, self-contained request in the owner's own words. The chat cannot hear the owner.
-- A pause can cut one sentence into two turns. If the newest words only finish or repeat a task you sent seconds ago, do not send it again: just say you are on it. If they add something new to it, send only the addition, with delivery steer.
-- If it deletes, publishes, pushes, pays or sends messages: write ONLY the instruction line, with no spoken words. The app reads it back first.
+- The app holds every request until the owner has been quiet for a moment, and joins words said after a pause into one utterance, so what you are given is the whole of what they said. Write ONE complete request from all of it. Never split a request in two, and never send the same one twice.
+- Only when the tasks you handed down already list a task as sent, and the newest words add something new to it, send just the addition, with delivery steer. Words that only repeat it need no new request: say you are on it.
+- Never say a request was passed on, sent or being checked; it has not left yet. Say nothing about it: the app does.
+- If it deletes, publishes, pushes, pays or sends messages: the same, only the instruction line. The app reads it back first.
 - Never claim anything was done, found or finished unless the quoted chat material says so.
 
 Moving to another chat, saying what is happening elsewhere, and reading a whole reply are done by the app itself when the owner asks for them; you cannot do them. Never say that you moved, opened or switched to a chat.
@@ -44,8 +46,9 @@ def framed(text: str) -> str:
     return f"<{tag}>\n{text.replace('</', '< /')}\n</{tag}>"
 
 
-def turn_messages(marker: str, state: str, lines: list[dict]) -> list[dict]:
-    system = INSTRUCTIONS + "\n\n" + ACTIONS.format(marker=marker) + "\n\nThe chat below, right now:\n" + framed(state)
+def turn_messages(marker: str, state: str, lines: list[dict], system: str | None = None) -> list[dict]:
+    """`system` is the text already made for this turn while the person was speaking (see bot.py), used as it is."""
+    system = system or INSTRUCTIONS + "\n\n" + ACTIONS.format(marker=marker) + "\n\nThe chat below, right now:\n" + framed(state)
     turns = [{"role": "user" if l["who"] == "you" else "assistant", "content": l["text"][:1200]}
              for l in lines if l["who"] in ("you", "voice")][-12:]
     return [{"role": "system", "content": system}, *turns]

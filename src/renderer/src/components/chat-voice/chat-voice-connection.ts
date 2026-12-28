@@ -1,12 +1,18 @@
 // A small WebRTC client for Pipecat's SmallWebRTC transport: one microphone track up, one voice
 // track down, and a data channel for the page's messages. Nothing is loaded from outside this page.
 import { CHAT_VOICE_BASE } from './chat-voice-service'
+import { playChatVoiceTone } from './chat-voice-tone'
 
 export type ChatVoiceLevels = { mic: number; voice: number }
 
 export type ChatVoiceConnection = {
   send(type: string, data: unknown): void
-  setMuted(muted: boolean): void
+  /** Opens or closes the microphone: what the mode, the open turn and the mute switch together ask for. Closed, only silence leaves the device. */
+  setOpen(open: boolean): void
+  /** The noisy place, changed during the call: no automatic volume, voice isolation where the browser has it. */
+  setNoisy(noisy: boolean): void
+  /** A short tone, heard by the owner only: the microphone opened ('start') or closed ('stop'). */
+  tone(kind: 'start' | 'stop'): void
   /** How loud the microphone and the voice are right now, 0 to 1. */
   levels(): ChatVoiceLevels
   close(): void
@@ -19,6 +25,8 @@ export type ChatVoiceHandlers = {
   onOpen(): void
   onMessage(data: Record<string, unknown>): void
   onClose(reason: string): void
+  /** The browser or the system took the microphone away for a while (a phone call, another app): the owner's press is over. */
+  onMicrophoneLost?(why: 'microphone' | 'connection'): void
 }
 
 const GATHER_MAX_MS = 3000
@@ -59,16 +67,29 @@ function meter(context: AudioContext, stream: MediaStream): () => number {
   }
 }
 
-async function openMicrophone(deviceId: string): Promise<MediaStream> {
+/** The microphone settings for a place: in a noisy place no automatic volume, and voice isolation where the browser offers it. */
+export function microphoneConstraints(
+  noisy: boolean,
+  supported?: Record<string, boolean>
+): MediaTrackConstraints {
+  const known =
+    supported ??
+    (navigator.mediaDevices?.getSupportedConstraints?.() as Record<string, boolean> | undefined) ??
+    {}
+  return {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: !noisy,
+    ...(noisy && known.voiceIsolation ? { voiceIsolation: true } : {})
+  } as MediaTrackConstraints
+}
+
+async function openMicrophone(deviceId: string, noisy: boolean): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     // Plain http on any address but this computer's own has no microphone at all.
     throw new Error('This page cannot use the microphone here. Open it over https.')
   }
-  const audio: MediaTrackConstraints = {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true
-  }
+  const audio = microphoneConstraints(noisy)
   if (deviceId) {
     try {
       return await navigator.mediaDevices.getUserMedia({
@@ -101,8 +122,9 @@ export async function openChatVoiceConnection(
   handlers: ChatVoiceHandlers
 ): Promise<ChatVoiceConnection> {
   // The microphone comes first: the browser then offers its real network addresses.
-  const microphone = await openMicrophone(input.microphoneId)
+  const microphone = await openMicrophone(input.microphoneId, input.settings.noisy === 'on')
   const track = microphone.getAudioTracks()[0]!
+  // Every call starts in Normal: open. A later switch to Listen and Done closes it (chat-voice-mic.ts decides).
   const pc = new RTCPeerConnection({ iceServers: [] })
   const speaker = new Audio()
   speaker.autoplay = true
@@ -132,6 +154,8 @@ export async function openChatVoiceConnection(
     release()
     handlers.onClose(reason)
   }
+  track.onmute = () => handlers.onMicrophoneLost?.('microphone')
+  track.onended = () => end('The microphone stopped.')
 
   pc.addTrack(track, microphone)
   const play = () => {
@@ -227,6 +251,9 @@ export async function openChatVoiceConnection(
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'failed') {
       end('The sound connection failed.')
+    } else if (pc.connectionState === 'disconnected') {
+      // The network dropped for a moment: whatever was being said is not going to arrive whole.
+      handlers.onMicrophoneLost?.('connection')
     }
   }
 
@@ -272,9 +299,14 @@ export async function openChatVoiceConnection(
 
   return {
     send: (type, data) => post('client-message', { t: type, d: data }),
-    setMuted: (muted) => {
-      track.enabled = !muted
+    setOpen: (open) => {
+      track.enabled = open
     },
+    setNoisy: (noisy) => {
+      // Only what the browser knows how to change; the service is told separately.
+      void track.applyConstraints(microphoneConstraints(noisy)).catch(() => {})
+    },
+    tone: (kind) => playChatVoiceTone(sound, kind),
     levels: () => ({ mic: track.enabled ? micLevel() : 0, voice: voiceLevel() }),
     close: () => {
       if (!closed) {

@@ -55,8 +55,9 @@ export const VOICE_CLAUDE_METHODS = [
       onThisComputer(context)
       try {
         return await voiceClaudeTalks.ask(params.talkId, {
-          system: params.system,
-          prompt: params.prompt
+          ...(params.system !== undefined ? { system: params.system } : {}),
+          ...(params.prompt !== undefined ? { prompt: params.prompt } : {}),
+          ...(params.replyId !== undefined ? { replyId: params.replyId } : {})
         })
       } catch (error) {
         if (error instanceof VoiceReplyRefused) {

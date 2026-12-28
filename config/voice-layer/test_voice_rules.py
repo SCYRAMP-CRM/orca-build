@@ -34,7 +34,7 @@ class SpokenApproval(unittest.TestCase):
 class SentMessages(unittest.TestCase):
     def test_a_sent_task_follows_the_name_the_chat_gave_its_message(self):
         brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
-        command = brain._send("run the tests", "queue")[0][1]
+        command = brain._deliver("run the tests", "queue")[0][1]
         brain.on_command_result(command["id"], True, "", "journal-key-1")
         self.assertEqual(brain.tasks[0]["id"], "journal-key-1")
         brain.on_state({"runs": [{"id": "turn-1", "messageId": "journal-key-1", "status": "running"}]})
@@ -42,7 +42,7 @@ class SentMessages(unittest.TestCase):
 
     def test_a_refused_send_is_said_and_marked_failed(self):
         brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
-        command = brain._send("run the tests", "queue")[0][1]
+        command = brain._deliver("run the tests", "queue")[0][1]
         brain.on_command_result(command["id"], False, "busy")
         self.assertEqual(brain.tasks[0]["state"], "failed")
         self.assertIn("couldn't send", brain.queue[0]["text"])

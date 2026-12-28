@@ -4,6 +4,7 @@ import { Play, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ChatVoiceOrbShape } from './ChatVoiceOrbShape'
+import { ChatVoiceTalkButton } from './ChatVoiceTalkButton'
 import { chatVoiceStatusLabel, useChatVoiceStatus } from './chat-voice-status'
 import { useChatVoiceStore } from './chat-voice-store'
 
@@ -55,6 +56,7 @@ export function ChatVoiceFloatingOrb(): React.JSX.Element {
           </Button>
         ) : null}
       </div>
+      <ChatVoiceTalkButton compact />
       {notice ? (
         <div className={PILL}>
           <span className="min-w-0 truncate">{notice}</span>

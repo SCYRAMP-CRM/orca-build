@@ -87,6 +87,39 @@ export async function startAdapter({
   const textOf = (content) =>
     typeof content === 'string' ? content : (content || []).map((part) => part.text || '').join(' ')
 
+  const systemOf = (messages) =>
+    messages
+      .filter((m) => m.role === 'system' || m.role === 'developer')
+      .map((m) => textOf(m.content))
+      .join('\n\n')
+      .slice(0, 24000) ||
+    'You are a helpful voice assistant. Answer briefly in plain spoken language.'
+
+  // A reply prepared while the person is still speaking: Orca has started the Claude process and holds it until the words come.
+  let held = null
+  const HELD_MS = 15_000
+  const heldFor = (system) =>
+    held && held.system === system && Date.now() - held.at < HELD_MS ? held : null
+
+  /** Starts (or keeps) the held reply for this system text. Never throws: a failed preparation just means no head start. */
+  async function prepare(system) {
+    if (heldFor(system)) {
+      return true
+    }
+    held = null
+    try {
+      const talk = await ensureTalk()
+      const asked = await call('voiceClaude.ask', { talkId: talk, system })
+      if (asked.refused) {
+        return false
+      }
+      held = { system, talk, replyId: asked.replyId, at: Date.now() }
+      return true
+    } catch {
+      return false
+    }
+  }
+
   async function endTalk() {
     const id = talkId
     talkId = null
@@ -151,6 +184,25 @@ export async function startAdapter({
     if (req.method === 'GET' && req.url === '/v1/models') {
       return reply(200, { object: 'list', data: [{ id: MODEL, object: 'model' }] })
     }
+    if (req.method === 'POST' && req.url === '/v1/prepare') {
+      let text = ''
+      req.on('data', (d) => {
+        text += d
+        if (text.length > 400000) {
+          req.destroy()
+        }
+      })
+      req.on('end', async () => {
+        let messages = []
+        try {
+          messages = JSON.parse(text).messages || []
+        } catch {
+          return reply(400, { error: { message: 'bad json' } })
+        }
+        reply(200, { ok: await prepare(systemOf(messages)) })
+      })
+      return
+    }
     if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
       return reply(404, { error: { message: 'not found' } })
     }
@@ -175,13 +227,7 @@ export async function startAdapter({
         return reply(400, { error: { message: 'bad json' } })
       }
       const messages = request.messages || []
-      const system =
-        messages
-          .filter((m) => m.role === 'system' || m.role === 'developer')
-          .map((m) => textOf(m.content))
-          .join('\n\n')
-          .slice(0, 24000) ||
-        'You are a helpful voice assistant. Answer briefly in plain spoken language.'
+      const system = systemOf(messages)
       const turns = messages
         .filter((m) => m.role === 'user' || m.role === 'assistant')
         .slice(-20)
@@ -202,7 +248,18 @@ export async function startAdapter({
       try {
         lastCall = Date.now()
         talk = await ensureTalk()
-        const asked = await call('voiceClaude.ask', { talkId: talk, system, prompt })
+        const ready = heldFor(system)
+        held = null
+        let asked =
+          ready && ready.talk === talk
+            ? await call('voiceClaude.ask', { talkId: talk, replyId: ready.replyId, prompt }).catch(
+                () => null
+              )
+            : null
+        if (!asked || asked.refused) {
+          // Nothing was prepared, or its time ran out: the ordinary way.
+          asked = await call('voiceClaude.ask', { talkId: talk, system, prompt })
+        }
         if (asked.refused) {
           stopped = asked.refused
           talkId = null
@@ -223,7 +280,11 @@ export async function startAdapter({
           }
         }
         for (;;) {
-          const part = await call('voiceClaude.read', { talkId: talk, replyId, after }, controller.signal)
+          const part = await call(
+            'voiceClaude.read',
+            { talkId: talk, replyId, after },
+            controller.signal
+          )
           if (part.text) {
             begin()
             text += part.text
@@ -255,7 +316,9 @@ export async function startAdapter({
             object: 'chat.completion',
             created: Math.floor(Date.now() / 1000),
             model: MODEL,
-            choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
+            choices: [
+              { index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }
+            ],
             usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
           })
         }

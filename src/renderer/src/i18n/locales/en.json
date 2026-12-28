@@ -26650,13 +26650,14 @@
         "thinking": "Thinking",
         "speaking": "Speaking",
         "muted": "Muted",
+        "closed": "Not listening",
         "paused": "Paused",
         "pausedMuted": "Paused · Muted",
         "ended": "Call ended",
         "listening": "Listening"
       },
       "end": "End call",
-      "talk": "Call",
+      "callLabel": "Call",
       "afterDictation": "Finish dictation to call",
       "endCall": "End the voice call",
       "moveHere": "Move the voice call to this chat",
@@ -26692,11 +26693,36 @@
         "nextCall": "Changes apply from the next call.",
         "echoOn": "Echo cancel is on.",
         "echoOff": "Echo cancel is off in this browser, so approvals need a tap.",
-        "reconnect": "Reconnect to apply"
+        "reconnect": "Reconnect to apply",
+        "noisy": "Noisy place",
+        "noisyNote": "Other people no longer interrupt the voice: it stops only after two words or “stop”. Nearby talk can still be heard as yours."
+      },
+      "mode": {
+        "label": "Call mode",
+        "normal": "Normal",
+        "listenDone": "Listen and Done",
+        "listenDoneNote": "The microphone is closed until you press Listen, so spoken commands cannot be heard."
+      },
+      "talk": {
+        "listening": "Listening. Tap Done to send",
+        "notListening": "Not listening. Tap Listen to talk",
+        "sendLabel": "Done",
+        "startLabel": "Listen",
+        "cancel": "Cancel: drop what I said",
+        "unmuteFirst": "Unmute to use Listen",
+        "noteMode": "The mode changed, so the turn ended. What you were saying was not sent.",
+        "noteTouch": "The touch was lost. Nothing was sent.",
+        "noteHidden": "The page went out of view. Nothing was sent.",
+        "noteMicrophone": "The microphone was taken away. Nothing was sent.",
+        "noteConnection": "The connection dropped. Nothing was sent.",
+        "noteMoved": "The call moved to another chat. Nothing was sent.",
+        "noteLong": "The microphone was open for 5 minutes, so it was closed. Nothing was sent.",
+        "noteCancelled": "Nothing was sent."
       },
       "closePanel": "Close the voice panel",
       "connectingLong": "Connecting to the voice…",
       "empty": "Listening. Say what you need.",
+      "emptyButton": "Press Listen, then say what you need.",
       "task": {
         "sending": "sending",
         "queued": "waiting its turn",

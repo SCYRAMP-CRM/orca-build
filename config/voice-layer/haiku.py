@@ -37,3 +37,17 @@ async def stream(messages: list[dict], kind: str = "turn", model: str = "haiku")
 
 async def complete(messages: list[dict], kind: str = "event", model: str = "haiku") -> str:
     return "".join([piece async for piece in stream(messages, kind, model)])
+
+
+async def prepare(messages: list[dict]) -> None:
+    """Tells the reply connector what the next reply will be told, while the person is still speaking, so that it can start the
+    Claude process ahead. Only the connector that holds replies understands it; anything else (or an error) is just no head start."""
+    if os.environ.get("VOICE_PREPARE", "1") == "0":
+        return
+    headers = {"Authorization": f"Bearer {os.environ['ADAPTER_TOKEN']}"}
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8), trust_env=False) as session:
+            async with session.post(os.environ["ADAPTER_URL"] + "/prepare", json={"messages": messages}, headers=headers) as reply:
+                await reply.read()
+    except Exception:
+        pass

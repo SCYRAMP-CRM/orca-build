@@ -39,7 +39,11 @@ function world() {
       const leaseId = `lease-${state.seq}`
       state.held.set(leaseId, next)
       void body
-      return json(200, { leaseId, subscription: { id: next, name: `Sub ${next}` }, token: token(next) })
+      return json(200, {
+        leaseId,
+        subscription: { id: next, name: `Sub ${next}` },
+        token: token(next)
+      })
     }
     const m = /^\/leases\/([^/]+)(\/usage|\/switch)?$/.exec(path)
     if (m) {
@@ -64,7 +68,11 @@ function world() {
         return json(409, { code: 'NONE_FREE', nextFreeAt: null })
       }
       state.held.set(leaseId, next)
-      return json(200, { leaseId, subscription: { id: next, name: `Sub ${next}` }, token: token(next) })
+      return json(200, {
+        leaseId,
+        subscription: { id: next, name: `Sub ${next}` },
+        token: token(next)
+      })
     }
     return json(404, {})
   })
@@ -93,7 +101,10 @@ function setup(options: { ttlMs?: number; sweepMs?: number; source?: 'crm' | 'lo
   const talks = new VoiceClaudeTalks({
     owner: () => owner.value,
     source: () => options.source ?? 'crm',
-    passes: new ClaudeSubscriptionPasses({ fetch: standIn as unknown as typeof fetch, now: Date.now }),
+    passes: new ClaudeSubscriptionPasses({
+      fetch: standIn as unknown as typeof fetch,
+      now: Date.now
+    }),
     fetch: standIn as unknown as typeof fetch,
     computer: () => 'this-pc',
     reply: { program: () => ({ command: 'unused' }), workDir: 'unused' },
@@ -101,6 +112,7 @@ function setup(options: { ttlMs?: number; sweepMs?: number; source?: 'crm' | 'lo
     runReply: runReply as never,
     readWaitMs: 200,
     renewMs: 3_600_000,
+    holdMs: 150,
     ...(options.ttlMs ? { ttlMs: options.ttlMs } : {}),
     ...(options.sweepMs ? { sweepMs: options.sweepMs } : {})
   })
@@ -146,7 +158,9 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     expect(text).toBe('Hello there.')
     // The token reached the Claude process and nothing that is returned.
     expect(rig.seen).toEqual([token('a')])
-    expect(seenAll + JSON.stringify(started1) + JSON.stringify(rig.talks.status(talkId))).not.toMatch(/sk-ant/)
+    expect(
+      seenAll + JSON.stringify(started1) + JSON.stringify(rig.talks.status(talkId))
+    ).not.toMatch(/sk-ant/)
     await rig.talks.end(talkId)
     expect(rig.state.released).toEqual(['lease-1'])
     expect(rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
@@ -158,7 +172,10 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     expect(await out.talks.start()).toMatchObject({ ok: false, code: 'not-signed-in' })
     const waiting = make()
     waiting.owner.value = { credential: null, waiting: true }
-    expect(await waiting.talks.start()).toMatchObject({ ok: false, message: expect.stringMatching(/browser/) })
+    expect(await waiting.talks.start()).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/browser/)
+    })
     const local = make({ source: 'local' })
     expect(await local.talks.start()).toMatchObject({ ok: false, code: 'chose-local' })
     const refused = make()
@@ -173,7 +190,10 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make()
     const first = await started(rig)
     const second = await started(rig)
-    expect(rig.talks.status(first)).toMatchObject({ state: 'stopped', message: expect.stringMatching(/newer talk/) })
+    expect(rig.talks.status(first)).toMatchObject({
+      state: 'stopped',
+      message: expect.stringMatching(/newer talk/)
+    })
     expect(rig.talks.status(second)).toEqual({ state: 'active' })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
     await expect(rig.talks.ask(first, { system: '', prompt: 'x' })).rejects.toThrow(/newer talk/)
@@ -210,7 +230,9 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     expect(rig.state.released).toEqual(['lease-1'])
     const part = await rig.talks.read(talkId, replyId, 0)
     expect(part.done).toBe(true)
-    await expect(rig.talks.ask(talkId, { system: '', prompt: 'y' })).rejects.toThrow(/sign-in has ended/)
+    await expect(rig.talks.ask(talkId, { system: '', prompt: 'y' })).rejects.toThrow(
+      /sign-in has ended/
+    )
     expect(await rig.talks.start()).toMatchObject({ ok: false, code: 'not-signed-in' })
   })
 
@@ -221,7 +243,10 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
     rig.owner.value = { credential: credential('someone-else'), waiting: false }
     // Another account is the signed-in one now: the talk that began on the first account ends and its lease is handed back.
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: expect.stringMatching(/sign-in has ended/) })
+    expect(rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: expect.stringMatching(/sign-in has ended/)
+    })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
   })
 
@@ -229,10 +254,17 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make()
     const talkId = await started(rig)
     rig.state.order = { action: 'stop', reason: 'not_allowed', stopNow: false }
-    const lease = (rig.talks as unknown as { talks: Map<string, { lease: { renew: () => Promise<void> } }> }).talks.get(talkId)!.lease
+    const lease = (
+      rig.talks as unknown as { talks: Map<string, { lease: { renew: () => Promise<void> } }> }
+    ).talks.get(talkId)!.lease
     await lease.renew()
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: expect.stringMatching(/not been given access/) })
-    await expect(rig.talks.ask(talkId, { system: '', prompt: 'x' })).rejects.toBeInstanceOf(VoiceReplyRefused)
+    expect(rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: expect.stringMatching(/not been given access/)
+    })
+    await expect(rig.talks.ask(talkId, { system: '', prompt: 'x' })).rejects.toBeInstanceOf(
+      VoiceReplyRefused
+    )
   })
 
   it('a full subscription moves the talk, and the next reply runs on the new token', async () => {
@@ -267,5 +299,80 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const { replyId } = await rig.talks.ask(talkId, { system: '', prompt: 'x' })
     rig.talks.cancel(talkId, replyId)
     await vi.waitFor(() => expect(aborted).toBe(true))
+  })
+})
+
+describe('a reply prepared while the person is still speaking', () => {
+  const readAll = async (
+    rig: ReturnType<typeof setup>,
+    talkId: string,
+    replyId: string
+  ): Promise<string> => {
+    let after = 0
+    let text = ''
+    for (let i = 0; i < 20; i += 1) {
+      const part = await rig.talks.read(talkId, replyId, after)
+      text += part.text
+      after = part.next
+      if (part.done) {
+        break
+      }
+    }
+    return text
+  }
+
+  it('starts Claude at once, holds it, and answers when the words come', async () => {
+    const rig = make()
+    const talkId = await started(rig)
+    const answered: string[] = []
+    rig.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
+      answered.push(await request.prompt)
+      request.onText('Done.')
+      return { text: 'Done.' }
+    })
+    const { replyId } = await rig.talks.ask(talkId, { system: 'the system text' })
+    expect(rig.runReply).toHaveBeenCalledTimes(1)
+    await new Promise((done) => setTimeout(done, 30))
+    expect(answered).toEqual([])
+    expect(await rig.talks.ask(talkId, { replyId, prompt: 'the words' })).toEqual({ replyId })
+    expect(await readAll(rig, talkId, replyId)).toBe('Done.')
+    expect(answered).toEqual(['the words'])
+  })
+
+  it('refuses words for a reply that was never prepared, or already has its words', async () => {
+    const rig = make()
+    const talkId = await started(rig)
+    await expect(rig.talks.ask(talkId, { replyId: 'nope', prompt: 'x' })).rejects.toBeInstanceOf(
+      VoiceReplyRefused
+    )
+    const { replyId } = await rig.talks.ask(talkId, { system: 's', prompt: 'p' })
+    await expect(rig.talks.ask(talkId, { replyId, prompt: 'again' })).rejects.toBeInstanceOf(
+      VoiceReplyRefused
+    )
+    await expect(rig.talks.ask(talkId, {})).rejects.toBeInstanceOf(VoiceReplyRefused)
+  })
+
+  it('keeps one held reply: a newer one replaces it, and words that never come end it', async () => {
+    const rig = make()
+    const talkId = await started(rig)
+    const aborted: boolean[] = []
+    rig.runReply.mockImplementation(async (request: VoiceReplyRequest) => {
+      try {
+        await request.prompt
+      } catch {
+        aborted.push(true)
+        throw new Error('no words')
+      }
+      return { text: '' }
+    })
+    await rig.talks.ask(talkId, { system: 'first' })
+    const second = await rig.talks.ask(talkId, { system: 'second' })
+    await new Promise((done) => setTimeout(done, 300))
+    // The first was replaced (its signal aborted; it never got words); the second ran out of time.
+    expect(rig.runReply).toHaveBeenCalledTimes(2)
+    await expect(
+      rig.talks.ask(talkId, { replyId: second.replyId, prompt: 'late' })
+    ).rejects.toBeInstanceOf(VoiceReplyRefused)
+    expect(aborted.length).toBeGreaterThanOrEqual(1)
   })
 })

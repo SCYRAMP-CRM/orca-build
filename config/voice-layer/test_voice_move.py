@@ -164,7 +164,7 @@ class NothingLandsInAnotherChat(unittest.TestCase):
 
     def test_every_command_names_its_own_chat(self):
         brain = brain_in("h:1")
-        for command in (brain._send("run the tests", "queue")[0][1], brain.command("interrupt", runId="r")[1],
+        for command in (brain._deliver("run the tests", "queue")[0][1], brain.command("interrupt", runId="r")[1],
                         brain.command("approve", requestId="a", decision="accept")[1]):
             self.assertEqual(command["chatKey"], "h:1")
 
@@ -175,8 +175,10 @@ class NothingLandsInAnotherChat(unittest.TestCase):
         talk.attach("h:2")                        # a move finishes while the owner is still speaking
         brain = talk.brain_for_turn()
         self.assertEqual(brain.key, "h:1")
-        out = talk.outputs_of(brain, brain.on_reply("Checking that.", [
-            {"name": "send_to_agent", "input": {"text": "run the tests"}}], "run the tests"))
+        self.assertEqual(brain.on_reply("Checking that.", [
+            {"name": "send_to_agent", "input": {"text": "run the tests"}}], "run the tests"), [])   # waits in the gate (item 353)
+        brain.now.t += 3.0
+        out = talk.outputs_of(brain, brain.gate_tick())
         self.assertEqual([o[0] for o in out], ["command"])
         self.assertEqual(out[0][1]["chatKey"], "h:1")
         self.assertEqual(talk.brain.tasks, [])
@@ -230,6 +232,8 @@ class NothingLandsInAnotherChat(unittest.TestCase):
         talk.brain.key = "h:1"
         talk.brain.on_state({"approvals": [], "runs": [], "questions": [], "chats": ALL})
         talk.brain.on_reply("Hold on.", [{"name": "send_to_agent", "input": {"text": "delete the notes"}}], "delete the notes")
+        talk.brain.now.t += 3.0                                    # the gate opens: the read-back is asked (item 353)
+        self.assertEqual(talk.brain.gate_tick()[0][0], "say")
         self.assertEqual(talk.brain.asked["kind"], "confirm")
         self.assertEqual(talk.brain.on_user_turn("go to home 2", 101.0)[0][0], "move")
         self.assertIsNone(talk.brain.asked)
@@ -259,7 +263,7 @@ class NothingLandsInAnotherChat(unittest.TestCase):
     def test_results_of_commands_go_to_the_brain_that_sent_them(self):
         talk = Talk("h:1", new_brain)
         talk.brain.key = "h:1"
-        command = talk.brain._send("run the tests", "queue")[0][1]
+        command = talk.brain._deliver("run the tests", "queue")[0][1]
         old, _ = talk.attach("h:2")
         self.assertIs(talk.owner_of(command["id"]), old)
 

@@ -34,6 +34,11 @@ class SidecarSTTService(SegmentedSTTService):
     def __init__(self, *, url, model, **kwargs):
         super().__init__(ttfs_p99_latency=0.5, settings=STTSettings(model=model, language=Language.EN), **kwargs)
         self._client = RouterClient(url, model)
+        # Button mode (item 350): words count only while the owner's press is open, and "cancel" drops what is in hand.
+        self.gate = None
+        self._transcribing = False
+        self._skip = False
+        self.emitted = 0  # words handed on; the turn strategy counts the ones that arrived
 
     @property
     def wants_wav_segments(self) -> bool:
@@ -58,7 +63,28 @@ class SidecarSTTService(SegmentedSTTService):
         await self._client.close()
         await super().cancel(frame)
 
+    def busy(self) -> bool:
+        """Whether words are still being recognised or waiting to be."""
+        return self._transcribing or not self._segment_queue.empty()
+
+    def drop(self):
+        """What was said is not wanted: the pieces waiting, the one being recognised, and the one still being said."""
+        while not self._segment_queue.empty():
+            self._segment_queue.get_nowait()
+        self._speech_buffer.stop()
+        self._skip = self._transcribing
+
     async def run_stt(self, audio: bytes):
-        text = await self._client.transcribe(audio)
+        if self.gate is not None and not self.gate():
+            return
+        self._transcribing = True
+        try:
+            text = await self._client.transcribe(audio)
+        finally:
+            self._transcribing = False
+        skipped, self._skip = self._skip, False
+        if skipped or (self.gate is not None and not self.gate()):
+            return
         if text:
+            self.emitted += 1
             yield TranscriptionFrame(text, self._user_id, time_now_iso8601(), Language.EN)

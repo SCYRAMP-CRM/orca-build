@@ -1,6 +1,7 @@
 // Two live level bars, yours and the voice's, so a silent microphone is seen at once.
 import { useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { useChatVoiceTalkStore } from './chat-voice-button-mode'
 import { useChatVoiceStore } from './chat-voice-store'
 import { useChatVoiceLevels } from './use-chat-voice-levels'
 
@@ -34,7 +35,9 @@ export function ChatVoiceMeters(): React.JSX.Element {
   const voice = useRef<HTMLSpanElement>(null)
   const heardAt = useRef(0)
   const [silent, setSilent] = useState(false)
-  const listening = useChatVoiceStore((s) => s.phase === 'live' && !s.muted)
+  // Listen and Done: the microphone is closed on purpose until the owner presses Listen, so silence is not a fault.
+  const closed = useChatVoiceTalkStore((s) => s.mode === 'listen-done' && !s.listening)
+  const listening = useChatVoiceStore((s) => s.phase === 'live' && !s.muted) && !closed
   useChatVoiceLevels((levels) => {
     if (you.current) {
       you.current.style.transform = `scaleX(${levels.mic})`

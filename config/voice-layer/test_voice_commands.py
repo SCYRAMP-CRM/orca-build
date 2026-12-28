@@ -57,6 +57,20 @@ class Commands(unittest.TestCase):
                      "listening", "stop it", "quiet", "be quiet", "stop talking", "resume", "hello", "", "   ", "please"):
             self.assertIsNone(rules.call_command(said), repr(said))
 
+    def test_the_two_modes_by_voice(self):
+        for said in ("switch to Listen and Done mode", "Switch to listen and done mode.", "please switch to listen and done mode",
+                     "move to Listen and Done mode", "switch to listen and done mode please", "Switch to Listen-and-Done mode!"):
+            self.assertEqual(rules.call_command(said), rules.MODE_LISTEN, said)
+        for said in ("switch to Normal mode", "Switch to normal mode.", "please move to normal mode", "move to Normal mode, please"):
+            self.assertEqual(rules.call_command(said), rules.MODE_NORMAL, said)
+
+    def test_the_mode_phrases_are_whole_sentences_only(self):
+        for said in ("can you switch to normal mode", "switch to normal", "switch to listen and done", "switch to normal mode now",
+                     "don't switch to normal mode", "I said switch to listen and done mode", "go to normal mode", "normal mode",
+                     "switch to listen and done mode and end the call", "switch to hands free mode", "switch to button mode",
+                     "swap to normal mode", "switch normal mode", "move to listen and mode"):
+            self.assertIsNone(rules.call_command(said), said)
+
     def test_stop_keeps_its_meaning(self):
         # the existing bare stop is unchanged and none of the three commands is one
         for said in ("stop", "stop talking", "quiet", "pause"):

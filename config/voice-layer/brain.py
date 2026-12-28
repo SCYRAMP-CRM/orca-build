@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime
 
 import chats as chatlib
+import hold
 import rules
 
 QUIET_SECS = 1.5          # silence before the voice speaks up by itself
@@ -40,7 +41,7 @@ def short(text: str, limit: int = 70) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-class Brain:
+class Brain(hold.Holding):
     def __init__(self, saved: dict | None = None, now=time.monotonic, wall=time.time):
         saved = saved or {}
         self.now, self.wall = now, wall
@@ -69,17 +70,22 @@ class Brain:
         self.seen_runs: dict[str, str] = {}    # runs nobody here handed down: id -> last status
         self.paused = False                    # item 352: "stop listening" - the voice is silent and deaf except to three commands
         self.reply_mark: str | None = None     # the chat's last reply when the pause began (or was first seen)
+        self.init_holding(saved)               # the gate every request to the chat passes (hold.py)
 
     # ------------------------------------------------------------------ saving and the panel
     def dump(self) -> dict:
         return {"tasks": self.tasks[-40:], "records": self.records[-40:], "lines": self.lines[-200:],
-                "notes_off": self.notes_off, "seen_requests": dict(list(self.seen_requests.items())[-60:])}
+                "notes_off": self.notes_off, "seen_requests": dict(list(self.seen_requests.items())[-60:]),
+                "unsent": self.unsent[-hold.KEEP_UNSENT:]}
 
-    def line(self, who: str, text: str):
+    def line(self, who: str, text: str) -> dict | None:
         text = " ".join((text or "").split())
         if text:
-            self.lines.append({"who": who, "text": text, "at": self.wall()})
+            line = {"who": who, "text": text, "at": self.wall()}
+            self.lines.append(line)
             del self.lines[:-200]
+            return line
+        return None
 
     def panel(self) -> dict:
         tasks = [{"n": t["n"], "title": short(t["text"]), "state": t["state"], "since": t["at"], "ended": t.get("ended"),
@@ -89,7 +95,7 @@ class Brain:
         return {"status": status, "tasks": tasks, "records": self.records[-6:], "lines": self.lines[-30:],
                 "cancel": bool(self.approving), "asked": self.asked["prompt"] if self.asked else None,
                 "waitingToSay": len([q for q in self.queue if q["text"]]), "notesOff": self.notes_off,
-                "paused": self.paused}
+                "paused": self.paused, "holding": "message" if self.dictation else "request" if self.held else None}
 
     # ------------------------------------------------------------------ small helpers
     def command(self, op: str, **fields) -> tuple:
@@ -294,6 +300,8 @@ class Brain:
     def user_stopped(self):
         self.user_speaking = False
         self.last_activity = self.now()
+        if not self.vad_seen:   # no voice detection in this call (a test): the end of the turn is the end of the speech
+            self.speech_end_at = max(self.speech_end_at, self.now())
 
     def bot_started(self):
         self.bot_speaking = True
@@ -342,7 +350,7 @@ class Brain:
         item["text"] = text
 
     def tick(self) -> list:
-        out = []
+        out = self.gate_tick()
         now = self.now()
         if self.approving and self.approving.get("deadline") is None and now - self.approving["at"] > 8:
             self.approving["deadline"] = now + CANCEL_SECS
@@ -386,7 +394,8 @@ class Brain:
             return
 
     def floor_free(self) -> bool:
-        if self.user_speaking or self.reply_pending or self.bot_speaking or self.approving or self.speaking:
+        if self.user_speaking or self.vad_speaking or self.reply_pending or self.bot_speaking or self.approving or self.speaking \
+                or self.held or self.dictation:
             return False
         if self.asked and (self.asked.get("ended") is None or self.now() - self.asked["ended"] <= ANSWER_SECS):
             return False
@@ -437,14 +446,16 @@ class Brain:
             return []  # nothing heard in a pause is kept or acted on (the layer drops it before it gets here)
         self.user_turns += 1
         self.last_activity = self.now()
-        self.line("you", text)
-        for handler in (self._cancel_window, self._navigate, self._answer_asked, self._unprompted):
+        mine = self.line("you", text)
+        for handler in (self._cancel_window, self._dictation, self._navigate, self._answer_asked, self._unprompted):
             out = handler(text, started_at)
             if out is not None:
                 for o in out:
                     if o[0] == "say":
                         self.line("voice", o[1])
                 return out
+        if mine:
+            self.open_lines.append(mine)   # goes to the model; joined with what is said next if a request still waits
         return None
 
     # ------------------------------------------------------------------ moving, updates, reading a reply in full
@@ -659,7 +670,8 @@ class Brain:
     def _answer_confirm(self, text: str, early: bool, late: bool):
         asked, self.asked = self.asked, None
         if not early and not late and (rules.explicitly_approves(text) or rules.confirms_passing_on(text)):
-            return [*self._send(asked["text"], asked["delivery"]), ("say", "Passing it on. I'll get back to you.")]
+            # said only when it leaves: the voice never says "passing it on" before the request has really gone
+            return self._send(asked["text"], asked["delivery"], confirmed=True, say="Passing it on. I'll get back to you.")
         if rules.clearly_refuses(text):
             return [("say", "Okay, I won't send it.")]
         self.line("note", f"Not sent: {asked['text']}")
@@ -761,7 +773,8 @@ class Brain:
         return None  # something else was said: that is dealt with as usual
 
     # ------------------------------------------------------------------ Haiku's reply
-    def _send(self, text: str, delivery: str) -> list:
+    def _deliver(self, text: str, delivery: str) -> list:
+        """The request goes to the chat. Called only by the gate (hold.py), once the owner has been silent long enough."""
         busy = self.open_tasks()
         run = self.active_run()
         steer = delivery == "steer" and run is not None
@@ -782,7 +795,7 @@ class Brain:
         return [self.command("interrupt", runId=run["id"]), ("say", "Stopping the work.")]
 
     def on_reply(self, spoken: str, actions: list[dict], utterance: str) -> list:
-        self.line("voice", spoken)
+        voiced = self.line("voice", spoken)
         out = []
         sent = False
         for action in actions:
@@ -790,7 +803,7 @@ class Brain:
             if not isinstance(data, dict):
                 continue
             if name == "send_to_agent" and not sent:
-                text = str(data.get("text", "")).strip()[:2000]
+                text = str(data.get("text", "")).strip()   # never cut: a message that is too long is said so (hold.py)
                 if not text:
                     continue
                 sent = True
@@ -816,15 +829,24 @@ class Brain:
         for o in out:
             if o[0] == "say":
                 self.line("voice", o[1])
+        if self.held and self.held["utterance"] == utterance:
+            if voiced:
+                self.open_lines.append(voiced)
+        elif not self.held:
+            self.open_lines.clear()      # answered, nothing waits: the next words are a new utterance
+            self.born_carry = None
         return out
 
     def _send_or_read_back(self, text: str, delivery: str, utterance: str, spoken: str) -> list:
-        if not rules.is_risky(utterance, text):
-            return self._send(text, delivery)
-        lead = "Hold on, I have not sent it yet. " if CHECKING.search(spoken or "") else "Before I pass that on. "
-        question = f"{lead}I understood: {text.rstrip('.')}. Should I pass it on?"
-        self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question}
-        return [("say", question)]
+        """Every request waits in the gate. A risky one is read back, with the complete request, when the gate opens."""
+        if len(utterance) > hold.LONG_UTTERANCE_CHARS:
+            # the model was shown only the start of it: what it wrote may be cut. The owner's own words go, complete.
+            text = " ".join(utterance.split())
+            self.line("note", "A long request is passed on in your own words")
+        risky = rules.is_risky(utterance, text)
+        lead = ("Hold on, I have not sent it yet. " if CHECKING.search(spoken or "") else "Before I pass that on. ") if risky else ""
+        # said once, when the request leaves (a read-back says its own words): the model's "Checking that" is not said before
+        return self._send(text, delivery, utterance=utterance, risky=risky, lead=lead, say=None if risky else hold.PASSING_IT_ON)
 
     # ------------------------------------------------------------------ what Haiku is told
     def state_text(self) -> str:

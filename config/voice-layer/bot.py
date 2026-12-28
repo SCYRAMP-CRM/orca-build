@@ -13,6 +13,7 @@ import gc
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,6 +21,7 @@ from pathlib import Path
 from loguru import logger
 
 import haiku
+import hold
 import prompts
 import reply_parser
 import rules
@@ -89,9 +91,21 @@ def _tailnet_addresses_only():
 _tailnet_addresses_only()
 
 FAST_COMMAND_SECS = 0.5  # a transcript that is a whole command acts this long after it came, if the turn has not ended by then
+ACK_LOOK_CHARS = 16  # how much of a reply is read before it is known whether it begins like an acknowledgement
 HANGUP_GRACE_SECS = 1.0  # how long the page has to hang up by itself after "cut the call"; then this side ends the call, page or no page
+
+def warm_key(state: str) -> str:
+    """The chat's state without the seconds that tick by (they must not make a prepared reply useless)."""
+    return re.sub(r"sent \d+ seconds ago", "sent N seconds ago", state)
+
+
 ARGS = argparse.Namespace(mock_speech=False, keep_calls=False, data="data", port=0, host="127.0.0.1")
 ACTIVE: dict = {}  # at most one call: {"worker", "connection", "layer"}
+# What was waiting to leave when a call ended without it: chat key -> [{"text", "delivery", "at"}]. In memory only, said on return.
+ORPHANS: dict[str, list] = {}
+END_WAIT_SECS = 20.0  # the owner ended the call right after speaking: the reply may still be written this long
+PAGE_END_WAIT_SECS = 2.5  # the page's End button: the page closes the call when the service answers, or after 3 s at the latest
+HANGUP_FLUSH_SECS = 6.0  # "cut the call" is quick: a reply still being written is waited for this long, then what waits is kept
 
 
 def times(event: str, **numbers):
@@ -99,7 +113,8 @@ def times(event: str, **numbers):
     path = Path(ARGS.data) / "logs" / f"voice-times-{time.strftime('%Y-%m-%d')}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": time.strftime("%H:%M:%S"), "event": event, **numbers}) + "\n")
+        stamp = round(time.time(), 3)   # both names are read: "t" by the speed bench, "ts" by the Button mode checks
+        f.write(json.dumps({"at": time.strftime("%H:%M:%S"), "t": stamp, "ts": stamp, "event": event, **numbers}) + "\n")
 
 
 def call_file(thread: str) -> Path:
@@ -122,9 +137,15 @@ PAGE_KEYS = ("playing", "blocked", "packets", "energy", "playedMs", "hidden", "m
 class VoiceLayer(FrameProcessor):
     """Sits where the language model would be. Turns what was said into replies and instructions."""
 
-    def __init__(self, thread: str, model: str = "haiku", bridge=None, paused: bool = False, **kwargs):
+    def __init__(self, thread: str, model: str = "haiku", bridge=None, paused: bool = False, flags=None, stt=None, **kwargs):
         super().__init__(**kwargs)
         self.model = model  # the reply model of the voice: "haiku" or "codex"
+        # What can change during the call (the noisy place) and how the owner talks (hands-free or the button), item 350.
+        self.flags = flags or services.Flags({"interrupt": "on", "vad": "silero-default"})
+        self.stt = stt
+        self.button_down = False
+        self.button_turn = False  # the turn being taken was opened by the owner's press: its request leaves at Done (hold.py)
+        self.mode_sent = False
         # One brain per chat the talk has been in; only the current chat's brain speaks (talk.py).
         self.talk = Talk(thread, self.make_brain)
         # The PC chat bridge (chat_bridge.mjs), when this talk uses it: it reads and writes the chats, the page only follows.
@@ -132,6 +153,8 @@ class VoiceLayer(FrameProcessor):
         self.bridge = bridge
         self.bridge_seq = 0
         self.turn_started: float | None = None
+        self.warm: tuple | None = None  # (the chat's state as it was, the system text made from it) for the reply being prepared
+        self.warm_at = 0.0
         self.reply_since: float | None = None
         self.generation = 0
         self.pending: tuple | None = None  # (reply still being written, the words it answers)
@@ -153,9 +176,10 @@ class VoiceLayer(FrameProcessor):
         self.fast_done: tuple | None = None    # (command, when) acted on before the turn ended: the turn's own end is then ignored
         self.speaking_now = False              # the owner is speaking (voice detection), so no transcript is the end of a sentence
 
-    @staticmethod
-    def make_brain(thread: str) -> Brain:
-        brain = Brain(load(thread))
+    def make_brain(self, thread: str) -> Brain:
+        saved = load(thread)
+        saved["unsent"] = [*saved.get("unsent", []), *ORPHANS.pop(thread, [])][-hold.KEEP_UNSENT:]
+        brain = Brain(saved)
         brain.key = thread
         return brain
 
@@ -166,6 +190,22 @@ class VoiceLayer(FrameProcessor):
     @property
     def thread(self) -> str:
         return self.talk.thread
+
+    async def prewarm(self):
+        """While the person is still speaking: tell the reply connector what the next reply will be told, so that the Claude process is
+        already started when the words arrive. The same text is used for the reply if the chat's state has not changed meanwhile."""
+        if self.model != "haiku" or self.paused or self.hung_up:
+            return
+        now = time.monotonic()
+        brain = self.brain
+        state = brain.state_text()
+        key = warm_key(state)
+        if now - self.warm_at < 4 or (self.warm and self.warm[0] == key and now - self.warm_at < 12):
+            return
+        messages = prompts.turn_messages(self.marker, state, brain.lines)
+        self.warm, self.warm_at = (key, messages[0]["content"]), now
+        times("prewarm")
+        await haiku.prepare(messages)
 
     def spawn(self, coroutine):
         task = asyncio.create_task(coroutine)
@@ -189,6 +229,10 @@ class VoiceLayer(FrameProcessor):
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self.turn_started = self.turn_started or time.monotonic()
             self.talk.turn_began()
+            self.spawn(self.prewarm())  # the Claude process starts while the owner is still speaking
+            brain.voice_started()           # nothing leaves for a chat while voice detection says the owner speaks
+        elif isinstance(frame, VADUserStoppedSpeakingFrame):
+            brain.voice_stopped(frame.stop_secs)
         elif isinstance(frame, UserStartedSpeakingFrame):
             self.turn_started = self.turn_started or time.monotonic()
             self.talk.turn_began()
@@ -218,7 +262,54 @@ class VoiceLayer(FrameProcessor):
             if self.bridge:
                 self.spawn(self.bridge_loop())
 
+    def stash(self):
+        """Whatever was still waiting to leave is kept for the owner's return (in memory), never sent in part, never lost silently."""
+        pending, self.pending = self.pending, None
+        if pending and not pending[0].done():
+            pending[0].cancel()          # a reply still being written: its request never existed, but the owner's words did
+            self.brain.unsent.append({"text": pending[1], "delivery": "queue", "at": time.time()})
+        for key, brain in list(self.talk.brains.items()):
+            kept = [*brain.unsent, *brain.take_unsent()]
+            brain.unsent = []
+            if kept:
+                ORPHANS[key] = [*ORPHANS.get(key, []), *kept][-hold.KEEP_UNSENT:]
+                times("unsent_kept", n=len(kept))
+
+    async def end_by_owner(self, wait: float = END_WAIT_SECS):
+        """The owner ended the call. A request they had finished still leaves (the reply is waited for); one cut off
+        mid-sentence does not. Anything else waiting is kept for their return (close() does that)."""
+        brain = self.brain
+        deadline = time.monotonic() + wait
+        stop = self.flags.button_stop
+        by_done = False
+        if stop.task and not stop.task.done() and not self.button_down:
+            by_done = True
+            # Done was pressed and the last words are still being recognised: the turn ends first, then its request is written
+            await asyncio.wait({stop.task}, timeout=wait)
+            until = min(deadline, time.monotonic() + 0.6)
+            while not self.pending and time.monotonic() < until:
+                await asyncio.sleep(0.05)
+        pending = self.pending
+        # Done is the owner saying the sentence is over: it is never "mid-sentence", however recently the sound stopped
+        mid = not by_done and (brain.vad_speaking or brain.user_speaking or time.monotonic() < brain.recognise_until)
+        if pending and not pending[0].done() and not mid:
+            await asyncio.wait({pending[0]}, timeout=max(0.0, deadline - time.monotonic()))
+        for key, each in list(self.talk.brains.items()):
+            for out in self.talk.outputs_of(each, each.on_call_end(True)):
+                if out[0] != "command":
+                    continue
+                times("command", op=out[1]["op"])
+                try:
+                    if self.bridge:
+                        await asyncio.wait_for(self.bridge_command(out[1]), 8)
+                    else:
+                        await self.message({"type": "command", **out[1]})
+                        await asyncio.sleep(0.5)  # the page carries it out
+                except Exception as error:
+                    logger.warning("end of call: command not confirmed: {}", type(error).__name__)
+
     def close(self):
+        self.stash()
         if self.bridge:
             asyncio.ensure_future(self.bridge.close())  # the chats are no longer read
         self.save(force=True)
@@ -329,7 +420,8 @@ class VoiceLayer(FrameProcessor):
         self.fast_cancel()
         command = rules.call_command(text)
         times("command_seen", yes=bool(command), speaking=self.speaking_now)
-        if command and not self.speaking_now and not self.hung_up:
+        # In Listen and Done the owner's Done is the end, so a command waits for it (heard); nothing here is faster.
+        if command and not self.speaking_now and not self.hung_up and not self.flags.active:
             self.fast = self.spawn(self.fast_command(command))
 
     def fast_cancel(self):
@@ -365,6 +457,9 @@ class VoiceLayer(FrameProcessor):
             self.brain.line("voice", "Paused")
             await self.message({"type": "paused", "paused": True})
             await self.say("Paused", force=True)
+        elif command in (rules.MODE_LISTEN, rules.MODE_NORMAL):
+            await self.set_mode("listen-done" if command == rules.MODE_LISTEN else "normal")
+            await self.say("Listen and Done mode." if command == rules.MODE_LISTEN else "Normal mode.")
         elif command == rules.RESUME:
             was, self.paused = self.paused, False
             self.greeted = True
@@ -376,11 +471,24 @@ class VoiceLayer(FrameProcessor):
             else:
                 await self.say("I'm listening.")
 
+    async def set_mode(self, mode: str):
+        """Normal or Listen and Done, changed during the call. A press that is open is dropped first (the page does the same); the
+        page is told the truth after every change."""
+        mode = "listen-done" if mode == "listen-done" else "normal"
+        if mode != self.flags.mode:
+            if self.button_down or self.flags.button_stop.open:
+                await self.button("ptt_cancel")
+            self.flags.set_mode(mode)
+            self.button_turn = False
+            times("mode", mode=mode)
+        await self.message({"type": "mode", "mode": self.flags.mode})
+
     async def hang_up(self):
         """"Cut the call": a tone on the page and no word from the voice, paused or not. The page hangs up as its End call button
         does; this side ends the call a moment later if the page did not."""
         if self.hung_up:
             return
+        await self.end_by_owner(wait=HANGUP_FLUSH_SECS)  # a request finished before the command still leaves; the command is no part of it
         self.hung_up = True
         await self.broadcast_interruption()
         await self.message({"type": "hangup", "reason": "voice"})
@@ -415,6 +523,9 @@ class VoiceLayer(FrameProcessor):
         # The sentence belongs to the chat that was open when the owner began to speak.
         brain = self.talk.brain_for_turn()
         self.generation += 1
+        brain.words_arrived()   # its words are here: nothing is still being recognised
+        # A turn the owner's press opened (always in Listen and Done): its request leaves at Done, never joined (hold.py).
+        brain.button, self.button_turn = self.button_turn or self.flags.button, False
         command = rules.call_command(text)
         if command:
             # Fixed rules, never a model; the sentence goes nowhere else, not to a brain, a chat or the reply model.
@@ -432,19 +543,21 @@ class VoiceLayer(FrameProcessor):
             brain.reply_pending = False
             return
         times("heard", words=len(text.split()))
+        dropped = False
         if rules.is_bare_stop(text):
-            self.drop_pending()  # "stop" also stops an instruction that has not left yet
+            # "stop" also stops a request that has not left yet, being written or waiting in the gate
+            dropped = bool(self.drop_pending()) | brain.drop_held()
         outputs = brain.on_user_turn(text, started)
         if outputs is not None:
             brain.reply_pending = False
-            await self.run(self.talk.outputs_of(brain, outputs))
+            await self.run(self.talk.outputs_of(brain, brain.said_dropped(dropped, outputs)))
             return
         brain.reply_pending, self.reply_since = True, time.monotonic()
-        # A pause can cut one sentence in two. A reply not yet finished is dropped, with its instruction,
-        # and one new reply answers both halves, so a request is never sent twice.
-        earlier = self.drop_pending()
-        if earlier:
-            text = f"{earlier} {text}"
+        # A pause can cut one sentence in two. A reply not yet finished, or a request still waiting in the gate, is
+        # cancelled and one new reply answers all the words in order, so a request reaches the chat once, whole.
+        # Button mode: Done ends a request, a new press is a new one: nothing is cancelled and nothing is joined.
+        earlier = "" if brain.button else self.drop_pending()
+        text = brain.join_with_waiting(earlier, text)
         self.pending = (self.spawn(self.reply(text, self.generation, brain)), text)
 
     def drop_pending(self) -> str:
@@ -460,8 +573,9 @@ class VoiceLayer(FrameProcessor):
 
         async def speak(words: str):
             nonlocal opened
-            if not words or generation != self.generation or brain is not self.brain or self.paused or self.hung_up:
-                return
+            if not words or generation != self.generation or brain is not self.brain or self.paused or self.hung_up \
+                    or brain.voice_must_wait():
+                return  # an older reply, a pause, or the owner is speaking: nothing is said over them
             if not opened:
                 opened, self.speak_asked_at = True, time.monotonic()
                 self.clock.said = self.speak_asked_at
@@ -469,11 +583,43 @@ class VoiceLayer(FrameProcessor):
                 await self.push_frame(LLMFullResponseStartFrame())
             await self.push_frame(LLMTextFrame(words))
 
+        # "Checking that, I'll get back to you" is a promise that the request is on its way: it is not said before the request has left.
+        # The words that begin like an acknowledgement are held until the reply is over: a reply that hands a request down drops them
+        # (the voice says "Passing it on" at the moment the request leaves); any other reply says them after all.
+        held_words, mode = "", None
+
+        async def hear(words: str, final: bool = False):
+            nonlocal held_words, mode
+            if mode == "speak":
+                return await speak(words)
+            held_words += words
+            if mode is None:
+                head = held_words.lstrip()
+                if len(head) < ACK_LOOK_CHARS and not final:
+                    return
+                mode = "hold" if hold.begins_like_acknowledgement(head) else "speak"
+                if mode == "speak":
+                    held_words, out = "", held_words
+                    return await speak(out)
+            if final:
+                return await release_held()
+
+        async def release_held():
+            nonlocal held_words
+            words, held_words = held_words, ""
+            if words and not any(a.get("name") == "send_to_agent" for a in parser.actions):
+                await speak(words)
+            elif words:
+                parser.spoken = parser.spoken.replace(words, "").strip()
+
         try:
-            async for piece in haiku.stream(prompts.turn_messages(self.marker, brain.state_text(), brain.lines), model=self.model):
+            state = brain.state_text()
+            warm = self.warm[1] if self.warm and self.warm[0] == warm_key(state) and time.monotonic() - self.warm_at < 14 else None
+            self.warm = None  # a prepared reply is used once
+            async for piece in haiku.stream(prompts.turn_messages(self.marker, state, brain.lines, system=warm), model=self.model):
                 first = first or time.monotonic()
-                await speak(parser.push(piece))
-            await speak(parser.end())
+                await hear(parser.push(piece))
+            await hear(parser.end(), final=True)
         except haiku.ReplyRefused as error:
             logger.warning("Haiku refused: {}", error)
             await speak(f"{error} The talk cannot go on.")
@@ -489,6 +635,8 @@ class VoiceLayer(FrameProcessor):
         brain.last_activity = time.monotonic()
         # A reply written for a chat the owner has since left still goes to that chat, and says nothing.
         await self.run(self.talk.outputs_of(brain, brain.on_reply(parser.spoken.strip(), parser.actions, utterance)))
+        if brain.button:
+            await self.run(self.talk.outputs_of(brain, brain.gate_tick()))  # Done was said: the request leaves now, not at the next tick
         if self.paused and brain.asked and brain.asked.get("kind") == "confirm":
             # A read-back that could not be said in a pause is not asked later: the instruction is not sent.
             brain.line("note", f"Not sent: {brain.asked['text']}")
@@ -496,6 +644,9 @@ class VoiceLayer(FrameProcessor):
 
     async def client(self, kind: str, data: dict, from_bridge: bool = False):
         brain = self.brain
+        if not self.mode_sent and not from_bridge:
+            self.mode_sent = True  # the page learns the way of taking turns as soon as it speaks to us, so a reconnect shows the truth
+            await self.message({"type": "mode", "mode": self.flags.mode})
         if self.bridge and kind in ("state", "result") and not from_bridge:
             return  # the bridge reads and writes the chats; a page's own reports and answers are not used
         if kind == "go":
@@ -511,9 +662,13 @@ class VoiceLayer(FrameProcessor):
             await self.run(brain.on_state(data))
             if not self.greeted:
                 self.greeted = True
-                if not self.paused and not any(q.get("missed") or q["kind"] in ("approval", "question") for q in brain.queue):
-                    brain.line("voice", "I'm listening.")
-                    await self.say("I'm listening.")
+                again = [] if self.paused else brain.recover()
+                if again:
+                    await self.run(again)       # what the last call never sent, asked about and not sent
+                elif not self.paused and not any(q.get("missed") or q["kind"] in ("approval", "question") for q in brain.queue):
+                    words = "Ready. Press Listen to talk." if self.flags.button else "I'm listening."
+                    brain.line("voice", words)
+                    await self.say(words)
         elif kind == "result":
             owner = self.talk.owner_of(str(data.get("id")))
             await self.run(self.talk.outputs_of(owner, owner.on_command_result(
@@ -522,6 +677,9 @@ class VoiceLayer(FrameProcessor):
         elif kind in ("pause", "resume"):
             # The button on the screen: the same state as the spoken command.
             await self.call_command(rules.PAUSE if kind == "pause" else rules.RESUME)
+        elif kind == "end":
+            await self.end_by_owner(wait=PAGE_END_WAIT_SECS)  # the page says the owner pressed End; it closes the call on our answer
+            await self.message({"type": "end_done"})
         elif kind == "stop_talking":
             times("stop_talking_tapped")
             await self.broadcast_interruption()
@@ -532,6 +690,53 @@ class VoiceLayer(FrameProcessor):
             times("page", **{k: v for k, v in data.items() if k in PAGE_KEYS and isinstance(v, (int, float, bool))})
         elif kind == "notes":
             brain.notes_off = bool(data.get("off"))
+        elif kind == "noisy":
+            # The noisy place, changed during the call: stricter voice detection, two words to interrupt.
+            if self.flags.set_noisy(data.get("on") is True):
+                times("noisy", on=self.flags.noisy)
+        elif kind == "mode":
+            await self.set_mode(str(data.get("mode") or ""))
+        elif kind in ("ptt_start", "ptt_end", "ptt_cancel"):
+            await self.button(kind)
+
+    async def button(self, kind: str, by: str = "button"):
+        """The owner's press (the page's, or their spoken "listen" and "done" with by="voice"): open a turn, Done, or cancel. The
+        page is told when a turn opens and closes, so a turn opened by voice shows like one opened by a tap. In Listen and Done the
+        page keeps the microphone closed between turns; in Normal it stays open."""
+        start, stop = self.flags.button_start, self.flags.button_stop
+        if kind == "ptt_start":
+            if self.button_down:
+                return  # in a pause the press still works: only the commands are acted on, so "resume listening" can be said
+            self.button_down = True
+            self.button_turn = True
+            if not self.flags.button:
+                self.flags.set_manual(True)  # Normal: one turn the owner takes by hand; silence does not end it
+            stop.abandon()
+            times("button_start")
+            self.spawn(self.prewarm())  # the owner is about to speak: the Claude process starts now (nothing of the words goes to it yet)
+            await self.message({"type": "turn", "open": True, "by": by})
+            await start.press()  # stops the bot's speech and opens the turn
+        elif kind == "ptt_end":
+            if not self.button_down:
+                return
+            self.button_down = False
+            times("button_send")
+            await self.message({"type": "turn", "open": False, "by": by, "ended": "done"})
+            stop.send()  # the turn ends once the sound on its way is heard and recognised, with no end-of-sentence check
+        elif kind == "ptt_cancel":
+            was_down, self.button_down = self.button_down, False
+            times("button_cancel")
+            if was_down or stop.open:
+                await self.message({"type": "turn", "open": False, "by": by, "ended": "cancel"})
+            stop.abandon()
+            if self.stt is not None:
+                self.stt.drop()
+                stop.received = self.stt.emitted
+            await start.forget()
+            if stop.open:
+                await stop.report_user_turn_stopped()  # an empty turn: nothing reaches the chat
+            self.flags.set_manual(False)
+            self.brain.reply_pending = False
 
     async def test_say(self, text: str, seconds: float):
         """Tests only: what speech-to-text would have heard, with the same user-speaking timing."""
@@ -539,10 +744,12 @@ class VoiceLayer(FrameProcessor):
         if self.brain.bot_speaking:
             await self.broadcast_interruption()
         self.talk.turn_began()
+        self.brain.voice_started()           # a test has no voice detection: it says what detection would
         self.brain.user_started()
         self.brain.reply_pending = False
         await self.message({"type": "test", "userStarted": True})
         await asyncio.sleep(seconds)
+        self.brain.voice_stopped(0.0)
         self.brain.user_stopped()
         self.brain.reply_pending, self.reply_since = True, time.monotonic()
         await self.message({"type": "test", "userStopped": True})
@@ -559,12 +766,20 @@ class VoiceLayer(FrameProcessor):
                     self.speak_asked_at = None
                     brain.bot_stopped(False)
                 await self.run(brain.tick())
+                for other in list(self.talk.brains.values()):
+                    if other is not brain:
+                        # a chat the owner has left still sends what was waiting, on the owner's speech in this one
+                        other.floor_from(brain)
+                        await self.run(self.talk.outputs_of(other, other.gate_tick()))
+                    while other.metrics:
+                        name, numbers = other.metrics.pop(0)
+                        times("gate_" + name, **numbers)
                 if not self.speak_asked_at and not self.paused and not self.hung_up:
                     text = brain.next_to_say()
                     if text:
                         times("speaks_up", chars=len(text))
                         await self.say(text)
-                panel = json.dumps(brain.panel(), ensure_ascii=False)
+                panel = json.dumps({**brain.panel(), "mode": self.flags.mode}, ensure_ascii=False)
                 if panel != self.panel_sent:
                     self.panel_sent = panel
                     await self.message({"type": "panel", **json.loads(panel)})
@@ -629,16 +844,25 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
         gc.collect()
     noise = None
     vad = None
+    flags = services.Flags(choice)
     if not ARGS.mock_speech:
-        noise, vad = services.noise(choice), services.vad(choice)
+        noise, vad = services.noise(choice), services.vad(choice, flags)
     transport = SmallWebRTCTransport(webrtc_connection=connection, params=TransportParams(
         audio_in_enabled=True, audio_out_enabled=True, audio_in_filter=noise))
     stt, tts = speech_services(choice)
     context = LLMContext()
     # Turns as chosen; the default is Pipecat's own. No other stages.
+    # In button mode a turn lasts as long as the button is down, so the aggregator's own turn timer must not end it.
     user, assistant = LLMContextAggregatorPair(context, user_params=LLMUserAggregatorParams(
-        vad_analyzer=vad, user_turn_strategies=services.strategies(choice)))
-    layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge, paused=paused)
+        vad_analyzer=vad, user_turn_strategies=services.strategies(choice, flags),
+        user_turn_strategies_params=services.TURN_PARAMS,
+        **({"user_turn_stop_timeout": 3600.0} if flags.button else {})))
+    # While the owner's press is the turn (Listen and Done, or a manual turn in Normal) the aggregator's own turn timer must not end it.
+    flags.on_active = lambda active: setattr(user._user_turn_controller, "_user_turn_stop_timeout", 3600.0 if active else 5.0)
+    if stt is not None:
+        flags.button_stop.busy = lambda: stt.busy() or stt.emitted > flags.button_stop.received
+        stt.gate = lambda: not flags.active or flags.button_stop.open  # words count only while a press is open, when presses are the turns
+    layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge, paused=paused, flags=flags, stt=stt)
     clock = layer.clock
     stages = [transport.input(), Tap("mic", clock), stt, Tap("stt", clock), FastCommands(layer), user, Tap("turns", clock), layer, tts,
               Tap("tts", clock), SpokenWords(layer), transport.output(), Tap("out", clock), assistant]
@@ -666,7 +890,7 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
         await worker.cancel()
 
     ACTIVE.update(worker=worker, connection=connection, layer=layer)
-    times("call_started", **{k: choice[k] for k in ("stt", "tts", "llm", "turn", "vad", "interrupt", "noise")})
+    times("call_started", **{k: choice[k] for k in ("stt", "tts", "llm", "turn", "vad", "interrupt", "noise", "input", "noisy")})
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
     watcher = asyncio.create_task(watch(clock, connection.pc))
@@ -768,6 +992,7 @@ def make_app():
         body = await request.json()
         layer, connection = ACTIVE.get("layer"), ACTIVE.get("connection")
         if layer and connection and (body.get("all") is True or str(body.get("callId") or "") == str(getattr(connection, "pc_id", ""))):
+            await layer.end_by_owner()
             layer.close()
             await ACTIVE["worker"].cancel()
             ACTIVE.clear()

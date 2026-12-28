@@ -37,7 +37,7 @@ export function ChatVoiceButton({
     ? t('components.chatVoice.status.paused', 'Paused')
     : here
       ? t('components.chatVoice.end', 'End call')
-      : t('components.chatVoice.talk', 'Call')
+      : t('components.chatVoice.callLabel', 'Call')
   const label =
     disabled && !here
       ? t('components.chatVoice.afterDictation', 'Finish dictation to call')

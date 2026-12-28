@@ -123,7 +123,8 @@ export function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<b
 export type VoiceReplyRequest = {
   token: string
   system: string
-  prompt: string
+  /** The words to answer. A promise lets the Claude process start (and finish starting) before the words are known. */
+  prompt: string | Promise<string>
   signal?: AbortSignal
   onText: (text: string) => void
   /** The subscription's allowance is used up (`resetsAt` in ms where Claude said). */
@@ -253,6 +254,14 @@ export function runVoiceClaudeReply(
       }
       resolve({ text: sent })
     })
-    child.stdin?.end(request.prompt)
+    if (typeof request.prompt !== 'string') {
+      // Claude's print mode goes on without any input when none has come within about 3 seconds, and then ends. A first chunk
+      // (a line break, which changes nothing of the words) keeps it waiting for the rest, however long the person speaks.
+      child.stdin?.write('\n')
+    }
+    void Promise.resolve(request.prompt).then(
+      (words) => child.stdin?.end(words),
+      () => fail(new Error('No words came for the prepared reply'))
+    )
   })
 }

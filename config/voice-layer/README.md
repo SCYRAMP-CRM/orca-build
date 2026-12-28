@@ -60,3 +60,64 @@ server's local socket (as the `orca` command line does), for as long as a talk l
 - The app's own reading/writing code is bundled into `chat_pc.generated.mjs`: run `node config/voice-layer/build-chat-pc.mjs` after changing
   `src/renderer/src/components/chat-voice/chat-voice-pc.ts` or what it imports.
 - Checks: `config/scripts/voice-chat-bridge/chat_bridge.test.mjs` (vitest), `python -B -m unittest discover -p "test_*.py"` here.
+
+## Nothing is sent while the owner is speaking (item 353)
+
+`hold.py` is the one gate on the only way a request reaches a chat (`Brain._send`; `Brain._deliver` is called by nothing else).
+A request waits until the owner has been silent for `SILENCE_SECS` (2.0 s) plus `ONSET_GRACE_SECS` (1.0 s: voice detection notices speech that starts again about 0.5 s late), counted from the end of their last speech as voice detection
+(VAD) sees it (the stop frame's time minus its `stop_secs`), not from the end of a turn. While VAD says they speak, a turn is open, a reply
+to newer words is being written, or the words of the last speech may still arrive (`RECOGNISE_SECS`), nothing leaves.
+
+- Speaking again while a request waits: the send is cancelled, old and new words are joined in order (`heard()` in `bot.py`, `Holding.join_with_waiting`)
+  and one new request is made from all of them. An "addition" is only for something said after a request has really gone.
+- "So put this to the main chat" (also without "so": "put this in the main chat", "send this to the main chat"): everything that follows is
+  collected across pauses with `PHRASE_SILENCE_SECS` (4.0 s, plus the same grace), the voice stays silent, and the owner's own words are sent in full without
+  the phrase and without the model. "Main chat" is the chat the call is on. Only the phrase: it asks what to send.
+- A risky request is read back, with the complete request, when the gate opens; a clear yes sends it after `CONFIRMED_SILENCE_SECS`, and
+  "Passing it on" is said at the moment it leaves. "Stop" drops a waiting request.
+- After `HOLD_LIMIT_SECS` (`PHRASE_LIMIT_SECS` for a collected message) of speech or noise without a quiet moment, the words are kept and
+  the owner is asked; nothing is sent in part. A message over `MAX_REQUEST_CHARS` is never cut: it is not sent and the owner is told.
+- The call ends: when the service is told the owner pressed End (an `end` client message just before the page closes the call, or
+  `POST /orca-voice/api/end`) a finished request still leaves and one cut off mid-sentence does not. A connection that just closes
+  sends nothing: what was waiting is kept in memory (never on disk, never in a log) and the voice says so, and asks, when the owner
+  returns to that chat. The page does not send the `end` message yet (`chat-voice-connection.ts` only closes the peer connection).
+- Checks: `python -B -m unittest test_whole_utterance` (controlled clock, no sound). Gate times are logged as numbers only (`gate_released`, `gate_merged`).
+## Noisy place and Button mode (item 350)
+
+Two choices the page sends with the call (`requestData.settings`, remembered on the device, outside `options.json`): `noisy` (`on`/`off`) and
+`input` (`hands-free`, the default, or `button`). `GET /orca-voice/api/options` lists `features: ["live-noisy", "button"]`.
+
+- **Noisy place** (hands-free; it stops other people from interrupting the voice, it does not make nearby talk be ignored): stricter voice detection (the `silero-strict` numbers), the voice is interrupted only by two words or a stop word
+  (`words-2`; "stop", "wait", "hold on", "no", "cancel", "enough", "pause", "quiet" alone still interrupt), and the page turns automatic volume off
+  and asks for voice isolation where the browser has it. Off is exactly the earlier behaviour. It changes during a call with the data-channel
+  message `noisy` `{on: true|false}` (`services.Flags`; the turn strategies and the voice detection read it when they decide). Interruption set to
+  Off stays Off.
+- **Button**: the page keeps the microphone closed (the track is disabled before it joins the call, so only silence leaves the device) and sends
+  `ptt_start` (a turn begins and the voice's speech is interrupted), `ptt_end` (send) and `ptt_cancel` (drop). The turn is the press: `ButtonStart` and
+  `ButtonStop` replace the voice-detection and Smart Turn strategies, nothing heard starts or ends a turn, and the aggregator's own turn timer is
+  set to an hour. On `ptt_end` the turn ends as soon as the sound still on its way (0.3 s) is heard and the words still being recognised are in
+  (the speech-to-text counts what it hands on and what arrived); there is no end-of-sentence check. Words count only while a press is open
+  (`stt.gate`). `ptt_cancel` also drops the pieces being recognised and what was aggregated; an empty turn reaches no chat. A pause (item 352) ignores
+  a press. Spoken commands cannot be heard while the button is closed.
+- Checks: `python -B -m unittest test_voice_noisy_button` (needs the voice environment's Python).
+
+### Normal and Listen and Done, switched during a call (item 350, step 2)
+
+Every call starts in Normal. The turn strategies of a call always hold both ways of taking a turn (`services.strategies`); `Flags.mode`
+(`"normal"` or `"listen-done"`) says which is on, and `Flags.active` (Listen and Done, or one manual turn in Normal) switches the ordinary
+start and end of a turn off, so a change takes effect at once and needs no new call.
+- Page to service: client message `{t: "mode", d: {mode: "normal" | "listen-done"}}`. Service to page: `{type: "mode", mode}` after every
+  change and once when the page first speaks; the panel message also carries `mode`. The service holds the truth.
+- By voice (fixed rules in `rules.py`, whole sentence, "please" allowed): "switch to / move to Listen and Done mode", "... Normal mode". In
+  Listen and Done they are carried out when the owner presses Done (nothing is faster than Done there); the sentence goes nowhere else.
+- A switch drops a press that is open (as `ptt_cancel`). A turn the owner's press opened is marked (`Brain.button`): its request leaves at
+  Done and is never joined to another (hold.py).
+- Checks: `test_modes.py`, `test_voice_noisy_button.py`, `test_voice_commands.py`.
+
+### One manual turn in Normal (item 350, step 3)
+
+`ptt_start`, `ptt_end` and `ptt_cancel` work in both modes (`VoiceLayer.button(kind, by="button"|"voice")`, also what the page's messages
+call). In Normal a press sets `Flags.manual`: the ordinary start and end of turns are off until that turn ends (Done, cancel, or any
+other end), so a silence does not end it, and the call goes on in Normal. The page is told every open and close:
+`{type: "turn", open: true|false, by: "button"|"voice", ended: "done"|"cancel"}` (`ended` only on a close). In Listen and Done with the
+microphone left on between turns, `stt.gate` drops the words of anything said while no turn is open.
