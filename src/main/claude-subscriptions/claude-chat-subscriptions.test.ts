@@ -125,7 +125,7 @@ describe('team subscriptions for Claude chats from the CRM', () => {
     await test.launch()
     test.broker.access.mockResolvedValueOnce({
       ok: true,
-      value: { allowed: false, subscriptions: [] }
+      value: { allowed: false, preferred: null, subscriptions: [] }
     })
     test.setReplying(true)
     test.order({ action: 'stop', reason: 'not_allowed', stopNow: false })

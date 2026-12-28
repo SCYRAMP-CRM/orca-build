@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { WebRouteSpotlight } from './WebRouteSpotlight'
 import { webSearchChoices, type WebSearchChoice } from './web-route-search-model'
 import { crmBrowserGateEnabled } from './crm-profile-store'
+import { useFilesPageOn } from './files-enabled'
 import { webDevDestinationUrl, type WebRoute } from './web-route'
 
 export function WebRouteSearch({
@@ -23,7 +24,11 @@ export function WebRouteSearch({
   const t = useTranslate()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const choices = useMemo(() => webSearchChoices(t, crmBrowserGateEnabled(), agentsOnly), [t, agentsOnly])
+  const filesOn = useFilesPageOn()
+  const choices = useMemo(
+    () => webSearchChoices(t, crmBrowserGateEnabled(), agentsOnly, filesOn),
+    [t, agentsOnly, filesOn]
+  )
 
   useEffect(() => {
     const bridge = androidBridge()

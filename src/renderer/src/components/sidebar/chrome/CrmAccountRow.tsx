@@ -145,7 +145,10 @@ export function CrmAccountView({
 // Before the host says who is signed in, the place is already there (dots), so nothing jumps.
 const WAITING = { displayName: '…', initials: '·' }
 
-/** The signed-in person at the left end of the bottom bar: avatar and name, with the menu. Nothing before sign-in. */
+/**
+ * The signed-in person at the far right of the bottom bar: a circle with the initials, nothing else (no name, no photo).
+ * The name stays in the tooltip, the screen-reader label and at the top of the menu, which opens upwards.
+ */
 export function CrmAccountBar(): React.JSX.Element | null {
   const t = useTranslate()
   const connector = useCrmBrowserProfile()
@@ -157,39 +160,45 @@ export function CrmAccountBar(): React.JSX.Element | null {
   const label = t('web.crm.account.signedInAs', 'Signed in as {{name}}', {
     name: profile.displayName
   })
-  const content = (
-    <>
-      <CrmAvatar profile={profile} />
-      <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">
-        {profile.displayName}
-      </span>
-    </>
-  )
-  const className = 'shrink-0 gap-2 px-2 sm:px-3'
+  const initials = profile.initials || profile.displayName.trim().slice(0, 1) || '·'
+  const circle = <span aria-hidden>{initials}</span>
   if (connector) {
     return (
-      <Button asChild variant="web-nav" size="web-nav" className={className}>
-        <a href="/orca-session" aria-label={label} data-crm-account-row="">
-          {content}
-        </a>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button asChild variant="web-nav" size="web-nav-initials">
+            <a href="/orca-session" aria-label={label} data-crm-account-row="">
+              {circle}
+            </a>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {profile.displayName}
+        </TooltipContent>
+      </Tooltip>
     )
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="web-nav"
-          size="web-nav"
-          aria-label={label}
-          data-crm-account-row=""
-          className={className}
-        >
-          {content}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="web-nav"
+              size="web-nav-initials"
+              aria-label={label}
+              data-crm-account-row=""
+            >
+              {circle}
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={4}>
+          {profile.displayName}
+        </TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent side="top" align="end" collisionPadding={8}>
         <DropdownMenuLabel className="max-w-64 truncate">{profile.displayName}</DropdownMenuLabel>
         <DropdownMenuItem
           data-crm-connection-item=""

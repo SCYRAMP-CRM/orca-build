@@ -20,7 +20,9 @@ type SubscriptionTab = 'local' | 'service'
  */
 export function SubscriptionPane(props: Omit<AccountsPaneProps, 'scope'>): React.JSX.Element {
   const t = useTranslate()
-  const { state, refresh, setSource } = useClaudeSubscriptionOverview(props.hostScope.target)
+  const { state, refresh, setSource, setPreferred } = useClaudeSubscriptionOverview(
+    props.hostScope.target
+  )
   const claudeUsage = useAppStore((store) => store.rateLimits.claude)
   const signedOutOfLocal = claudeUsage !== null && isConfirmedSignedOut(claudeUsage)
   const [tab, setTab] = useState<SubscriptionTab>(() =>
@@ -41,7 +43,12 @@ export function SubscriptionPane(props: Omit<AccountsPaneProps, 'scope'>): React
   }, [query])
   return (
     <>
-      <ClaudeSourceChoice state={state} signedOutOfLocal={signedOutOfLocal} onChange={setSource} />
+      <ClaudeSourceChoice
+        state={state}
+        signedOutOfLocal={signedOutOfLocal}
+        onChange={setSource}
+        onChoosePreferred={setPreferred}
+      />
       <Tabs value={tab} onValueChange={(next) => setTab(next === 'service' ? 'service' : 'local')}>
         <TabsList variant="line" className="h-8">
           <TabsTrigger value="local">{t('settings.subscription.tab.local', 'Local')}</TabsTrigger>

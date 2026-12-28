@@ -6,6 +6,7 @@ import type { ClaudeSubscriptionSource } from '../../../../../shared/claude-subs
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { stateText, subscriptionServiceState } from './SubscriptionServiceView'
+import { SubscriptionPreferredRow } from './SubscriptionPreferredRow'
 import type { ClaudeSubscriptionOverviewState } from './use-claude-subscription-overview'
 
 type Translate = ReturnType<typeof useTranslate>
@@ -45,12 +46,15 @@ function inUseText(
 export function ClaudeSourceChoice({
   state,
   signedOutOfLocal,
-  onChange
+  onChange,
+  onChoosePreferred
 }: {
   state: ClaudeSubscriptionOverviewState
   /** No Claude login is signed in on this computer, as far as Orca can tell. */
   signedOutOfLocal: boolean
   onChange: (source: ClaudeSubscriptionSource) => Promise<void>
+  /** Saves the person's choice of subscription (null: Automatic). */
+  onChoosePreferred: Parameters<typeof SubscriptionPreferredRow>[0]['onChoose']
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
@@ -151,6 +155,9 @@ export function ClaudeSourceChoice({
             </p>
           ) : null}
         </div>
+        {available ? (
+          <SubscriptionPreferredRow overview={overview} onChoose={onChoosePreferred} />
+        ) : null}
       </SettingsGroup>
     </div>
   )

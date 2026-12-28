@@ -40,7 +40,7 @@ export type Shared = {
 }
 
 /** The folder the shared CRM screen modules are in: next to this server's own files in a release, or in the source tree. */
-function findSharedFolder(from: string): string | null {
+export function findSharedFolder(from: string): string | null {
   let dir = from
   for (let step = 0; step < 12; step += 1) {
     const candidate = join(dir, ...SHARED_FOLDER)

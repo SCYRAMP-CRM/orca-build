@@ -76,6 +76,8 @@ describe('Subscription page tabs', () => {
           source: 'crm',
           username: 'person',
           allowed: true,
+          preferred: null,
+          canChoose: null,
           subscriptions: [],
           chat: null,
           problem: null

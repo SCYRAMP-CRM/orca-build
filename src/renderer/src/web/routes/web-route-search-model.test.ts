@@ -18,3 +18,16 @@ describe('Search pages entries', () => {
     expect(webDevDestinationUrl('/orca', 'crm-devices')).toContain('page=crm&section=devices')
   })
 })
+
+describe('the Files page in the menu', () => {
+  it('is listed next to the CRM entry only where the owner has switched it on', () => {
+    expect(webSearchChoices(translate).some((choice) => choice.id === 'files')).toBe(false)
+    const ids = webSearchChoices(translate, false, false, true).map((choice) => choice.id)
+    expect(ids).toContain('files')
+    expect(ids.indexOf('files')).toBe(ids.indexOf('crm') + 1)
+    // a device that may only use Agents never sees it
+    expect(webSearchChoices(translate, false, true, true).map((choice) => choice.id)).toEqual([
+      'agents'
+    ])
+  })
+})

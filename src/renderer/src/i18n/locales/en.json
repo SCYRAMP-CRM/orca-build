@@ -3117,6 +3117,22 @@
         "cancel": "Cancel",
         "failed": "The change did not go through. Nothing was changed. Try again."
       },
+      "preferred": {
+        "label": "Subscription",
+        "help": "The subscription your Claude chats use. Automatic takes a free one for each chat.",
+        "automatic": "Automatic",
+        "automaticHelp": "A free subscription for each chat",
+        "notInPool": "Chosen subscription (not in the pool)",
+        "local": "Claude chats use this computer’s own login, so no subscription is chosen. Choose CRM above to pick one.",
+        "adminOnly": "Your administrator chooses this in the CRM.",
+        "saved": "Open chats change after their current reply.",
+        "failed": "The change did not go through. Your choice is back to {{name}}.",
+        "full": "{{name}} is full until {{time}}, so chats use another subscription until it is free.",
+        "off": "{{name}} is not available now, so chats use another subscription until it is.",
+        "gone": "Your chosen subscription is not in the pool now, so chats use another one.",
+        "inUse": "Your chats are on: {{names}}.",
+        "noUse": "Not used yet"
+      },
       "service": {
         "notSetUp": "Team subscriptions are not set up on this computer. Claude chats use this computer’s own login.",
         "notSignedIn": "Not connected: this computer holds no CRM sign-in. Claude chats use its own login.",
@@ -24757,24 +24773,19 @@
         "unread": "Steer · waiting to be read"
       },
       "claudeSubscription": {
-        "choseLocal": "Claude chats use this computer’s own login. You can change that in Settings, Subscription.",
-        "notYours": "This chat was started for someone else, so it uses this computer’s Claude login.",
-        "notCovered": "This chat’s Claude setup cannot use a subscription, so it uses your own login.",
-        "claudeTooOld": "Update Claude Code to use subscriptions. This chat uses your own login.",
-        "notAllowed": "You have not been given access to subscriptions. This chat uses your own login.",
-        "noneFreeUntil": "No subscription is free until {{time}}. This chat uses your own login.",
-        "noneFree": "No subscription is free. This chat uses your own login.",
-        "unavailable": "The CRM did not answer. This chat uses your own login.",
+        "noneFreeUntil": "No subscription is free until {{time}}.",
+        "noneFree": "No subscription is free.",
+        "notAllowed": "You have not been given access to subscriptions.",
+        "unavailable": "The subscription service did not answer.",
+        "claudeTooOld": "Claude Code is too old to use a subscription.",
         "freeAt": "Free {{time}}",
         "off": "Not available",
         "fiveHour": "5h {{percent}}%",
         "week": "week {{percent}}%",
-        "nextReply": "The change applies from the next reply.",
-        "empty": "No subscription is in the pool yet. Adding one in the CRM is not enough: switch on \"In the pool\" for it on the CRM Subscriptions page.",
-        "notSignedIn": "Team subscriptions need the CRM sign-in that opens Orca. This chat uses this computer’s own Claude login.",
-        "title": "Claude subscription",
-        "short": "Subscription",
-        "ownLogin": "Own login"
+        "empty": "No subscription is in the pool yet.",
+        "notSignedIn": "No subscription can be used here: this computer holds no CRM sign-in.",
+        "noLocalLogin": "No Claude login is signed in on this computer.",
+        "settings": "Settings, Subscription"
       }
     },
     "tab": {

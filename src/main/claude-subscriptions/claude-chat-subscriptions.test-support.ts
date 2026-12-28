@@ -45,7 +45,7 @@ export function setup(
   const broker = {
     access: vi.fn(async () => ({
       ok: true as const,
-      value: { allowed: true, subscriptions: [] }
+      value: { allowed: true, preferred: null as string | null, subscriptions: [] }
     })),
     lease: vi.fn(async (input: { chatId: string }) => {
       if (free.length === 0) {

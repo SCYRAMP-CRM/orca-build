@@ -1,12 +1,17 @@
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
 import { isAgentRpcCaller } from '../../callers/rpc-caller-identity'
-import { claudeSubscriptions } from '../../../../claude-subscriptions/claude-subscriptions'
+import {
+  claudeSubscriptionChoice,
+  claudeSubscriptions
+} from '../../../../claude-subscriptions/claude-subscriptions'
 import type {
   ClaudeSubscriptionChatList,
+  ClaudeSubscriptionPreferredResult,
   ClaudeSubscriptionStatus
 } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
 import {
   ClaudeSubscriptionChatsParams,
+  ClaudeSubscriptionSetPreferredParams,
   ClaudeSubscriptionSetSourceParams,
   ClaudeSubscriptionStatusParams
 } from '../../../../../shared/rpc-contract/claude-subscriptions/claude-subscription-params'
@@ -28,7 +33,11 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     params: ClaudeSubscriptionStatusParams,
     handler: (params, context): Promise<ClaudeSubscriptionStatus> => {
       personOnly(context)
-      return claudeSubscriptions.status(params.chatId, params.fresh === true)
+      return claudeSubscriptionChoice.status(
+        params.chatId,
+        params.fresh === true,
+        params.choice === true
+      )
     }
   }),
   defineMethod({
@@ -54,6 +63,21 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
         )
       }
       return claudeSubscriptions.setSource(params.source)
+    }
+  }),
+  defineMethod({
+    name: 'claudeSubscription.setPreferred',
+    permission: 'accounts-admin',
+    share: 'not-shared',
+    params: ClaudeSubscriptionSetPreferredParams,
+    handler: (params, context): Promise<ClaudeSubscriptionPreferredResult> => {
+      personOnly(context)
+      if (!claudeSubscriptions.signedIn) {
+        throw new InvalidArgumentError(
+          'Sign in to the CRM first: the choice belongs to the signed-in person.'
+        )
+      }
+      return claudeSubscriptionChoice.set(params.subscriptionId)
     }
   })
 ]

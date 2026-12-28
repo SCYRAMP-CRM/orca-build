@@ -46,8 +46,41 @@
   stroke-width: 1.8;
   pointer-events: none;
 }
-[data-web-view-bar] > :is(button, a[target]):is(:hover, [aria-expanded='true']) {
+[data-web-view-bar] > :is(button, a[target]):is(:hover, [aria-expanded='true'], [aria-pressed='true']) {
   background: var(--accent);
+}
+/* The account: a round button with the initials, last in the bar, beside the hit-sized neighbours. */
+[data-web-view-bar] > :is(button, a)[data-crm-account-row] {
+  border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent);
+  flex-direction: row;
+  justify-content: center;
+  width: var(--hit);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--secondary);
+  font-size: calc(var(--hit) / 3.4);
+  font-weight: 600;
+}
+/* Goals: pressed while the CRM's Goals page is open; icon alone, centred, where the bar is narrow. */
+button[data-web-goals][aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+@media (max-width: 639.98px) {
+  button[data-web-goals] {
+    padding-inline: 0;
+  }
+}
+/* Goals keeps its label in the Android bar, as the CRM and Notes buttons do. */
+[data-web-view-bar] > button[data-web-goals] [data-slot='web-goals-label'] {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: nowrap;
 }
 [data-web-view-bar] > button[data-page-launch],
 button[data-page-launch] {

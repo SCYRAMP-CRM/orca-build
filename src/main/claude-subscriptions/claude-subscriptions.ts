@@ -14,6 +14,8 @@ import { fileClaudeSubscriptionSourceStore } from './claude-subscription-source-
 import { ClaudeSubscriptionBrokerClient } from './claude-subscription-broker-client'
 import { ClaudeSubscriptionEvents } from './claude-subscription-events'
 import { ClaudeSubscriptionPasses } from './claude-subscription-pass'
+import { claudeSubscriptionPreferredClient } from './claude-subscription-preferred'
+import { ClaudeSubscriptionPreferredChoice } from './claude-subscription-preferred-choice'
 import { claudeSubscriptionFrame } from './claude-subscription-frames'
 import { claudeSubscriptionHostActions } from './claude-subscription-host-actions'
 import {
@@ -50,6 +52,14 @@ function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
 }
 
 export const claudeSubscriptions = createClaudeChatSubscriptions()
+
+/** The person's choice of subscription: whether they may make it, and saving it in the CRM. */
+export const claudeSubscriptionChoice = new ClaudeSubscriptionPreferredChoice({
+  client: claudeSubscriptionPreferredClient({ fetch: (input, init) => fetch(input, init) }),
+  credential: () => getLocalEntry()?.ownerCrmState().credential ?? null,
+  status: (chatId, fresh) => claudeSubscriptions.status(chatId, fresh),
+  now: Date.now
+})
 
 let endedWatch: (() => void) | undefined
 

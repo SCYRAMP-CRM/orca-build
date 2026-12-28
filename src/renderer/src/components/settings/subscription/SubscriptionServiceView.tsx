@@ -6,7 +6,7 @@ import { samCrmEnabled, samCrmUrl } from '@/web/routes/sam-crm-route'
 import {
   clock,
   usageText
-} from '@/components/native-chat/claude-subscription/NativeChatClaudeSubscriptionControl'
+} from '@/components/native-chat/claude-subscription/claude-subscription-usage-text'
 import type {
   ClaudeChatOwnLoginReason,
   ClaudeSubscriptionChatRow

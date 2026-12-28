@@ -28,6 +28,8 @@ const ready = (
       source: 'crm',
       username: 'person@example.test',
       allowed: true,
+      preferred: null,
+      canChoose: null,
       subscriptions: team,
       chat: null,
       problem: null,
@@ -47,6 +49,7 @@ const show = (
       state={state}
       signedOutOfLocal={options.signedOutOfLocal ?? false}
       onChange={onChange as never}
+      onChoosePreferred={async () => 'saved'}
     />
   )
   return onChange

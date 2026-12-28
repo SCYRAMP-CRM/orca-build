@@ -79,6 +79,8 @@ export function claudeSubscriptionStatus(input: {
     source: input.source,
     username: input.username,
     allowed: access?.allowed ?? null,
+    preferred: access?.preferred ?? null,
+    canChoose: null,
     subscriptions: access?.subscriptions ?? [],
     chat: input.withChat ? claudeChatState(input.chat, access?.allowed, input.source) : null,
     problem: input.problem

@@ -193,8 +193,13 @@ function parseStaticPathname(rawUrl: string | undefined): string | null {
   } catch {
     return null
   }
-  // Why exact: `/` and `/orca` are client routes of the one bundled page; nothing else falls back to it.
-  if (pathname === '/' || pathname === '/index.html' || pathname === '/orca') {
+  // Why exact: `/`, `/orca` and `/files` are client routes of the one bundled page; nothing else falls back to it.
+  if (
+    pathname === '/' ||
+    pathname === '/index.html' ||
+    pathname === '/orca' ||
+    pathname === '/files'
+  ) {
     return '/web-index.html'
   }
   if (pathname.includes('\0') || pathname.includes('\\') || pathname.split('/').includes('..')) {

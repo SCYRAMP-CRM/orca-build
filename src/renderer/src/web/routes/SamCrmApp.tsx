@@ -2,16 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { refreshCrmBrowserProfile, useCrmBrowserProfile } from './crm-profile-store'
-import { SAM_CRM_BASE, samCrmPath, samCrmUrl } from './sam-crm-route'
+import { SAM_CRM_ADDRESS_EVENT, SAM_CRM_BASE, samCrmPath, samCrmUrl } from './sam-crm-route'
 
-export function SamCrmApp({ toggleTools }: { toggleTools: () => void }): React.JSX.Element {
+/** Asks the open CRM screens to move to another page (the Goals button); a new `id` is a new request. */
+export type SamCrmGoTo = { path: string; id: number }
+
+export function SamCrmApp({
+  toggleTools,
+  goTo
+}: {
+  toggleTools: () => void
+  goTo?: SamCrmGoTo | null
+}): React.JSX.Element {
   // Orca Dev's connector has its own CRM sign-in; Orca Build's server uses the localhost sign-in, so there is one only.
   const gated = useCrmBrowserProfile()
   const local = useLocalEntryProfile()
   const storageScope = gated?.storageScope ?? local?.storageScope
   const t = useTranslate()
   return storageScope ? (
-    <SamCrmFrame key={storageScope} storageScope={storageScope} toggleTools={toggleTools} />
+    <SamCrmFrame
+      key={storageScope}
+      storageScope={storageScope}
+      toggleTools={toggleTools}
+      goTo={goTo}
+    />
   ) : (
     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       {t('web.crm.guard.checking', 'Checking CRM sign-in…')}
@@ -21,10 +35,12 @@ export function SamCrmApp({ toggleTools }: { toggleTools: () => void }): React.J
 
 function SamCrmFrame({
   storageScope,
-  toggleTools
+  toggleTools,
+  goTo
 }: {
   storageScope: string
   toggleTools: () => void
+  goTo?: SamCrmGoTo | null
 }): React.JSX.Element {
   const t = useTranslate()
   const frame = useRef<HTMLIFrameElement>(null)
@@ -58,6 +74,7 @@ function SamCrmFrame({
           }
           const inner = samCrmPath(pathname.slice(SAM_CRM_BASE.length) + search + hash)
           history.replaceState(history.state, '', samCrmUrl(location.pathname, inner))
+          window.dispatchEvent(new Event(SAM_CRM_ADDRESS_EVENT))
         } catch {
           // The frame may have followed an external link after sending the message.
         }
@@ -66,6 +83,23 @@ function SamCrmFrame({
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [toggleTools])
+
+  // Already open on another page: the frame moves there without a new history entry, so Back still leaves the CRM.
+  const handled = useRef(goTo?.id)
+  useEffect(() => {
+    if (!goTo || goTo.id === handled.current) {
+      return
+    }
+    handled.current = goTo.id
+    const path = samCrmPath(goTo.path)
+    history.replaceState(history.state, '', samCrmUrl(location.pathname, path))
+    window.dispatchEvent(new Event(SAM_CRM_ADDRESS_EVENT))
+    try {
+      frame.current?.contentWindow?.location.replace(SAM_CRM_BASE + path)
+    } catch {
+      frame.current?.setAttribute('src', SAM_CRM_BASE + path)
+    }
+  }, [goTo])
 
   useEffect(() => {
     const previous = document.title

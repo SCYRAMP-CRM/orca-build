@@ -23,7 +23,8 @@ it('keeps registered features unique and internal destinations compatible with p
     const ids = catalog.map((entry) => entry.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of [
-      ...WEB_ROUTES.map((route) => `web:${route}`),
+      // The Files page is listed only where the owner has switched it on (files-enabled.ts).
+      ...WEB_ROUTES.filter((route) => route !== 'files').map((route) => `web:${route}`),
       ...APP_RAIL_DESTINATION_IDS.map((route) => `rail:${route}`),
       ...getCmdJQuickActions().map((command) => `command:${command.id}`)
     ]) {

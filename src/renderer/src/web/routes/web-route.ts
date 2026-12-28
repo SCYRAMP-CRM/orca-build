@@ -1,13 +1,26 @@
-export const WEB_ROUTES = ['home', 'orca', 'crm', 'features', 'agents', 'whatsapp'] as const
+export const WEB_ROUTES = [
+  'home',
+  'orca',
+  'crm',
+  'files',
+  'features',
+  'agents',
+  'whatsapp'
+] as const
 export type WebRoute = (typeof WEB_ROUTES)[number]
 
 type RouteLocation = Pick<Location, 'pathname' | 'search' | 'hash'>
 
 const WEB_CLIENT_FILE = 'web-index.html'
 const ORCA_SEGMENT = 'orca'
+const FILES_SEGMENT = 'files'
 
 function endsWithOrcaSegment(pathname: string): boolean {
   return pathname.replace(/\/+$/, '').split('/').pop() === ORCA_SEGMENT
+}
+
+function endsWithFilesSegment(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '').split('/').pop() === FILES_SEGMENT
 }
 
 function isOrcaPath(pathname: string): boolean {
@@ -21,6 +34,9 @@ function isOrcaPath(pathname: string): boolean {
 export function resolveWebRoute(location: RouteLocation): WebRoute {
   if (isOrcaPath(location.pathname)) {
     return 'orca'
+  }
+  if (endsWithFilesSegment(location.pathname)) {
+    return 'files'
   }
   // Why: the site root opens Orca, so a visitor of the shared server never lands on the Home page;
   // Home keeps its own address so refresh and Back still return to it.
@@ -38,19 +54,25 @@ function webRouteBase(pathname: string): string {
   if (endsWithOrcaSegment(pathname)) {
     return pathname.replace(/\/+$/, '').slice(0, -ORCA_SEGMENT.length)
   }
+  if (endsWithFilesSegment(pathname)) {
+    return pathname.replace(/\/+$/, '').slice(0, -FILES_SEGMENT.length)
+  }
   return pathname.endsWith('/') ? pathname : pathname.slice(0, pathname.lastIndexOf('/') + 1)
 }
 
 /** The path of a route next to where this client is mounted, so `/preview/` stays under `/preview/`. */
 export function webRoutePath(pathname: string, route: WebRoute): string {
   const base = webRouteBase(pathname)
+  if (route === 'files') {
+    return `${base}${FILES_SEGMENT}`
+  }
   return route === 'orca' ? `${base}${ORCA_SEGMENT}` : base
 }
 
 /** The address to push for a route: Orca is the mount's `orca` path, Home is the mount root marked `?page=home`. */
 export function webRouteUrl(pathname: string, route: WebRoute): string {
   const path = webRoutePath(pathname, route)
-  return route === 'orca' ? path : `${path}?page=${encodeURIComponent(route)}`
+  return route === 'orca' || route === 'files' ? path : `${path}?page=${encodeURIComponent(route)}`
 }
 
 export const WEB_DEV_DESTINATIONS = {

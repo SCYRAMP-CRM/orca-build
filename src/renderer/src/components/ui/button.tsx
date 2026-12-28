@@ -183,6 +183,9 @@ const buttonVariants = cva(
         'icon-round-compact': 'size-6 rounded-full pointer-coarse:size-8',
         'icon-lg': 'size-10',
         'web-nav-icon': 'size-12 sm:size-11 pointer-coarse:size-12',
+        // The account button of the web bottom bar: a round button with the person's initials.
+        'web-nav-initials':
+          'size-12 rounded-full p-0 text-xs font-semibold sm:size-11 pointer-coarse:size-12',
         'web-nav': 'h-12 px-4 sm:h-11 pointer-coarse:h-12',
         chip: "h-4 gap-0.5 rounded px-0.5 text-[10px] leading-none has-[>svg]:px-0.5 [&_svg:not([class*='size-'])]:size-2.5",
         // A sidebar card details-row chip (e.g. inline child toggle): `chip`'s height with 6px horizontal padding and 4px gap.

@@ -17,6 +17,8 @@ const answer = (method: string): unknown =>
         source: 'crm',
         username: 'person',
         allowed: true,
+        preferred: null,
+        canChoose: null,
         subscriptions: [],
         chat: null,
         problem: null
@@ -45,7 +47,7 @@ describe('reading the CRM tab', () => {
       'claudeSubscription.status'
     ])
     expect(call.mock.calls.every(([, , , options]) => options?.background === true)).toBe(true)
-    expect(reads()[0]?.[2]).toEqual({})
+    expect(reads()[0]?.[2]).toEqual({ choice: true })
   })
 
   it('sets where Claude chats get their login, then reads fresh; a refusal still reads again and rejects', async () => {
@@ -54,7 +56,7 @@ describe('reading the CRM tab', () => {
     await act(() => result.current.setSource('local'))
     const set = call.mock.calls.find(([, method]) => method === 'claudeSubscription.setSource')
     expect(set?.[2]).toEqual({ source: 'local' })
-    expect(reads().at(-1)?.[2]).toEqual({ fresh: true })
+    expect(reads().at(-1)?.[2]).toEqual({ fresh: true, choice: true })
     const before = reads().length
     call.mockImplementationOnce(async () => {
       throw new Error('refused')
@@ -65,12 +67,36 @@ describe('reading the CRM tab', () => {
     expect(reads().length).toBeGreaterThan(before)
   })
 
+  it('saves the choice of subscription, answers with how it went, and reads fresh after', async () => {
+    const { result } = renderHook(() => useClaudeSubscriptionOverview(TARGET))
+    await waitFor(() => expect(result.current.state.kind).toBe('ready'))
+    call.mockImplementation(async (_target: unknown, method: string) =>
+      method === 'claudeSubscription.setPreferred'
+        ? { result: 'saved', status: {} }
+        : answer(method)
+    )
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.setPreferred('sub-1')
+    })
+    expect(outcome).toBe('saved')
+    const set = call.mock.calls.find(([, method]) => method === 'claudeSubscription.setPreferred')
+    expect(set?.[2]).toEqual({ subscriptionId: 'sub-1' })
+    expect(reads().at(-1)?.[2]).toEqual({ fresh: true, choice: true })
+    call.mockImplementationOnce(async () => {
+      throw new Error('refused')
+    })
+    await act(async () => {
+      await expect(result.current.setPreferred(null)).rejects.toThrow('refused')
+    })
+  })
+
   it('reads fresh on Refresh', async () => {
     const { result } = renderHook(() => useClaudeSubscriptionOverview(TARGET))
     await waitFor(() => expect(result.current.state.kind).toBe('ready'))
     act(() => result.current.refresh())
     await waitFor(() => expect(reads()).toHaveLength(2))
-    expect(reads()[1]?.[2]).toEqual({ fresh: true })
+    expect(reads()[1]?.[2]).toEqual({ fresh: true, choice: true })
   })
 
   it('reads again once a minute while the page is in view, not more, and not while hidden', async () => {

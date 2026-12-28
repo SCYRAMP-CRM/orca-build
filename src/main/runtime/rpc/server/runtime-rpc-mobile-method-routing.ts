@@ -48,6 +48,7 @@ export const EXECUTION_HOST_METHODS = [
   'claudeSubscription.status',
   'claudeSubscription.chats',
   'claudeSubscription.setSource',
+  'claudeSubscription.setPreferred',
   'aiVault.listSessions',
   'aiVault.prepareSessionHandoffPrompt',
   'aiVault.prepareSessionResume',

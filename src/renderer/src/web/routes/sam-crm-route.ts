@@ -5,6 +5,9 @@ import {
 import { webRouteUrl } from './web-route'
 
 export const SAM_CRM_BASE = '/sam-crm'
+export const SAM_CRM_GOALS_PATH = '/goals'
+/** Sent on the window when the address moves inside the CRM screens (the page only replaces it, so nothing else would say). */
+export const SAM_CRM_ADDRESS_EVENT = 'orca-sam-crm-address'
 
 export function samCrmEnabled(): boolean {
   return (
@@ -32,4 +35,21 @@ export function samCrmPath(raw: string | null): string {
 export function samCrmUrl(pathname: string, path: string): string {
   const base = webRouteUrl(pathname, 'crm')
   return path === '/dashboard' ? base : `${base}&${new URLSearchParams({ path })}`
+}
+
+/** The CRM page an address asks for: `path`, or a bare `view` name, else the start page. */
+export function samCrmRequestedPath(search: string): string {
+  const params = new URLSearchParams(search)
+  const view = params.get('view')
+  return samCrmPath(params.get('path') ?? (view && /^[a-z0-9-]+$/.test(view) ? `/${view}` : null))
+}
+
+/** True when the address is the CRM's Goals page (or a page under it). */
+export function samCrmGoalsAddress(search: string): boolean {
+  const params = new URLSearchParams(search)
+  if (params.get('page') !== 'crm') {
+    return false
+  }
+  const { pathname } = new URL(samCrmRequestedPath(search), window.location.origin)
+  return pathname === SAM_CRM_GOALS_PATH || pathname.startsWith(`${SAM_CRM_GOALS_PATH}/`)
 }

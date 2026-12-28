@@ -26,6 +26,8 @@ const status = (patch: Partial<ClaudeSubscriptionStatus> = {}): ClaudeSubscripti
   source: 'crm',
   username: 'person@example.test',
   allowed: true,
+  preferred: null,
+  canChoose: null,
   subscriptions: [
     { id: 'a', name: 'Team A', free: true, freeAt: null, fiveHourPercent: 40, weekPercent: 12 },
     { id: 'b', name: 'Team B', free: true, freeAt: null, fiveHourPercent: 5, weekPercent: 70 }

@@ -1,5 +1,6 @@
 import {
   ContactRoundIcon,
+  FolderIcon,
   HomeIcon,
   LaptopIcon,
   ListChecksIcon,
@@ -31,10 +32,14 @@ export type WebSearchChoice = PageDetails & {
 export function webSearchChoices(
   t: Translate,
   crmSignedIn = false,
-  agentsOnly = false
+  agentsOnly = false,
+  filesOn = false
 ): WebSearchChoice[] {
   const choices: WebSearchChoice[] = [
-    ...webRouteChoices(t).map((choice): WebSearchChoice => ({ ...choice, id: choice.route })),
+    ...webRouteChoices(t, filesOn).map((choice): WebSearchChoice => ({
+      ...choice,
+      id: choice.route
+    })),
     {
       id: 'notes',
       action: 'notes',
@@ -62,7 +67,8 @@ export function webSearchChoices(
 const AGENTS_ALIASES = ['bot', 'bots']
 const WHATSAPP_ALIASES = ['wacrm']
 
-export function webRouteChoices(t: Translate): WebRouteChoice[] {
+/** `filesOn`: the host serves the Files page and the owner has it on (files-enabled.ts); only then is the page listed. */
+export function webRouteChoices(t: Translate, filesOn = false): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
     home: {
       label: t('web.routes.home', 'Home'),
@@ -80,6 +86,11 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
         ? t('web.routes.samCrmHint', 'SamCRM workspace for contacts, projects and operations')
         : t('web.routes.crmHint', 'CRM service and provider connections'),
       icon: ContactRoundIcon
+    },
+    files: {
+      label: t('web.routes.files', 'Files'),
+      hint: t('web.routes.filesHint', 'CRM project files: open, download and save new versions'),
+      icon: FolderIcon
     },
     features: {
       label: t('web.routes.features', 'Features'),
@@ -102,7 +113,9 @@ export function webRouteChoices(t: Translate): WebRouteChoice[] {
       aliases: WHATSAPP_ALIASES
     }
   }
-  return WEB_ROUTES.filter((route) => route !== 'whatsapp' || whatsappEnabled()).map((route) => ({
+  return WEB_ROUTES.filter(
+    (route) => (route !== 'whatsapp' || whatsappEnabled()) && (route !== 'files' || filesOn)
+  ).map((route) => ({
     route,
     ...details[route]
   }))

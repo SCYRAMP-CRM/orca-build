@@ -103,7 +103,7 @@ describe('the subscription service routes', () => {
     const test = setup(() => ({ status: 200, body: { allowed: true, subscriptions: [] } }))
     expect(await test.client.access()).toEqual({
       ok: true,
-      value: { allowed: true, subscriptions: [] }
+      value: { allowed: true, preferred: null, subscriptions: [] }
     })
     expect(test.toService()).toHaveLength(1)
     expect(test.toService()[0]).toMatchObject({
@@ -116,6 +116,19 @@ describe('the subscription service routes', () => {
       expect(JSON.stringify(call)).not.toContain('MADEUP-SESSION')
       expect(JSON.stringify(call)).not.toMatch(/csrf/i)
     }
+  })
+
+  it('reads the person’s chosen subscription from the list, and nothing odd as one', async () => {
+    const chosen = setup(() => ({
+      status: 200,
+      body: { allowed: true, preferred: 'sub-1', subscriptions: [] }
+    }))
+    expect(await chosen.client.access()).toMatchObject({ ok: true, value: { preferred: 'sub-1' } })
+    const odd = setup(() => ({
+      status: 200,
+      body: { allowed: true, preferred: { id: 1 }, subscriptions: [] }
+    }))
+    expect(await odd.client.access()).toMatchObject({ ok: true, value: { preferred: null } })
   })
 
   it('asks the CRM for the pass with the CRM session, once, and keeps it for the next calls', async () => {

@@ -47,6 +47,10 @@ export type ClaudeSubscriptionStatus = {
   username: string | null
   /** Null until the service has answered. */
   allowed: boolean | null
+  /** The subscription the person chose for their chats (Settings > Subscription); null is Automatic. */
+  preferred: string | null
+  /** Whether the person may change that choice here: only the CRM's administrator may. Null where Orca has not asked. */
+  canChoose: boolean | null
   subscriptions: ClaudeSubscriptionChoice[]
   chat: ClaudeChatSubscription | null
   /** The last sign-in or service problem, in words for the person. */
@@ -58,9 +62,17 @@ export const CLAUDE_SUBSCRIPTION_SIGNED_OUT: ClaudeSubscriptionStatus = {
   source: 'crm',
   username: null,
   allowed: null,
+  preferred: null,
+  canChoose: null,
   subscriptions: [],
   chat: null,
   problem: null
+}
+
+/** How saving the choice of subscription went. `not-administrator`: the CRM only lets its administrator choose. */
+export type ClaudeSubscriptionPreferredResult = {
+  result: 'saved' | 'not-administrator' | 'failed'
+  status: ClaudeSubscriptionStatus
 }
 
 /** Why the service cannot be asked on this computer, or `ready` when it can. */

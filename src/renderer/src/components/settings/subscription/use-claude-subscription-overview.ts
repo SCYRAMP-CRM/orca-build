@@ -6,6 +6,7 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   ClaudeSubscriptionChatList,
+  ClaudeSubscriptionPreferredResult,
   ClaudeSubscriptionSource,
   ClaudeSubscriptionStatus
 } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
@@ -28,6 +29,10 @@ export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
   refresh: () => void
   /** Where Claude chats get their login. Rejects when the host refuses; the page then reads again. */
   setSource: (source: ClaudeSubscriptionSource) => Promise<void>
+  /** The person's choice of subscription (null: Automatic). Rejects when the host cannot be asked; the page then reads again. */
+  setPreferred: (
+    subscriptionId: string | null
+  ) => Promise<ClaudeSubscriptionPreferredResult['result']>
 } {
   const [state, setState] = useState<ClaudeSubscriptionOverviewState>({ kind: 'loading' })
   const generation = useRef(0)
@@ -43,7 +48,7 @@ export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
           callRuntimeRpc<ClaudeSubscriptionStatus>(
             target,
             'claudeSubscription.status',
-            fresh ? { fresh: true } : {},
+            fresh ? { fresh: true, choice: true } : { choice: true },
             { background: true }
           ),
           callRuntimeRpc<ClaudeSubscriptionChatList>(
@@ -99,5 +104,21 @@ export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
     },
     [target, load]
   )
-  return { state, refresh, setSource }
+  const setPreferred = useCallback(
+    async (subscriptionId: string | null): Promise<ClaudeSubscriptionPreferredResult['result']> => {
+      try {
+        const answer = await callRuntimeRpc<ClaudeSubscriptionPreferredResult>(
+          target,
+          'claudeSubscription.setPreferred',
+          { subscriptionId },
+          { timeoutMs: 30_000 }
+        )
+        return answer.result
+      } finally {
+        await load(true)
+      }
+    },
+    [target, load]
+  )
+  return { state, refresh, setSource, setPreferred }
 }

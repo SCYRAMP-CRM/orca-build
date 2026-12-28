@@ -933,6 +933,7 @@
     "chatNames.signIn",
     "chatNames.status",
     "claudeSubscription.chats",
+    "claudeSubscription.setPreferred",
     "claudeSubscription.setSource",
     "claudeSubscription.status",
     "computer.capabilities",

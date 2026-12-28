@@ -12,8 +12,17 @@ import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-we
 import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
 import { useWebOpenChatMemory } from './web-open-chat-memory'
-import { SamCrmApp } from './SamCrmApp'
-import { samCrmEnabled, samCrmUndecided } from './sam-crm-route'
+import { SamCrmApp, type SamCrmGoTo } from './SamCrmApp'
+import {
+  SAM_CRM_ADDRESS_EVENT,
+  SAM_CRM_GOALS_PATH,
+  samCrmEnabled,
+  samCrmGoalsAddress,
+  samCrmUndecided,
+  samCrmUrl
+} from './sam-crm-route'
+import { useSamCrmAddress } from './use-sam-crm-address'
+import { WebGoalsButton } from './WebGoalsButton'
 import { WebCrmSignIn } from '../direct-entry/WebCrmSignIn'
 import { useLocalEntryCrmScreens, useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { whatsappEnabled } from './whatsapp-route'
@@ -36,6 +45,7 @@ import { matchesWebDevDestination, type WebRoute } from './web-route'
 const WebFeaturePage = lazyWithRetry(() => import('./WebFeaturePage'))
 const WebWhatsApp = lazyWithRetry(() => import('./WebWhatsApp'))
 const WebAgents = lazyWithRetry(() => import('./WebAgents'))
+const WebFiles = lazyWithRetry(() => import('./WebFiles'))
 const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default: m.WebNotes })))
 
 export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.Element {
@@ -59,10 +69,10 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   const route: WebRoute = privileged ? hostedRoute : 'agents'
   const showAgents = requestedRoute === 'agents' || restricted
   const navigate = useCallback(
-    (next: WebRoute): void => {
+    (next: WebRoute, url?: string): void => {
       // Stale or scripted navigation to a privileged page is refused here, not just hidden.
       if (privileged || next === 'agents') {
-        navigateTo(next)
+        navigateTo(next, url)
       }
     },
     [privileged, navigateTo]
@@ -84,7 +94,9 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
     }
   }, [privileged, setNotesOpen])
   const crmTools = useRef<HTMLDivElement>(null)
-  const query = new URLSearchParams(window.location.search)
+  // Redrawn when the CRM screens move to another page, so the Goals button knows whether Goals is open.
+  const search = useSamCrmAddress()
+  const query = new URLSearchParams(search)
   // Redraws when the host says whether it serves the CRM screens (and whether this browser may use them).
   const crmScreensState = useLocalEntryCrmScreens()
   const showSamCrm = route === 'crm' && samCrmEnabled() && !isCrmToolsSection(query.get('section'))
@@ -92,21 +104,54 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   const crmNeedsSignIn =
     route === 'crm' && crmScreensState === 'sign-in' && !isCrmToolsSection(query.get('section'))
   const [keepChat, setKeepChat] = useState(false)
+  useEffect(() => {
+    if (route !== 'crm') {
+      setKeepChat(false)
+    }
+  }, [route])
+  const [goTo, setGoTo] = useState<SamCrmGoTo | null>(null)
   const showDrive =
     route === 'orca' && crmBrowserGateEnabled() && matchesWebDevDestination(query, 'drive')
+  function leaveSamCrm(): void {
+    if (keepChat) {
+      window.history.back()
+    } else {
+      navigate('orca')
+    }
+  }
   function openSamCrm(): void {
     if (showSamCrm) {
-      if (keepChat) {
-        window.history.back()
-      } else {
-        navigate('orca')
-      }
+      leaveSamCrm()
       return
     }
     setKeepChat(route === 'orca' && !showDrive)
     navigate('crm')
   }
-  const coverChat = keepChat && showSamCrm && Boolean(embedded)
+  // The host serves the CRM screens (Dev's connector, or Build with the screens on and a sign-in at hand or still to do).
+  const crmScreensAvailable =
+    samCrmEnabled() || (crmScreensState === 'sign-in' && embedded !== 'actions')
+  const goalsOpen = (showSamCrm || crmNeedsSignIn) && samCrmGoalsAddress(search)
+  function openGoals(): void {
+    if (goalsOpen) {
+      leaveSamCrm()
+      return
+    }
+    const url = samCrmUrl(window.location.pathname, SAM_CRM_GOALS_PATH)
+    if (showSamCrm) {
+      // Open on another page already: the frame moves to Goals, and Back or a second press still leaves the CRM.
+      setGoTo((last) => ({ path: SAM_CRM_GOALS_PATH, id: (last?.id ?? 0) + 1 }))
+    } else if (route === 'crm') {
+      // The sign-in card (or a page still being decided): the same page, with Goals as where it goes next.
+      window.history.replaceState(window.history.state, '', url)
+      window.dispatchEvent(new Event(SAM_CRM_ADDRESS_EVENT))
+    } else {
+      setKeepChat(route === 'orca' && !showDrive)
+      navigate('crm', url)
+    }
+  }
+  // The chat stays mounted (hidden) behind the CRM screens, so Back returns to the same draft. Not behind the sign-in
+  // card: a host that asks for it has no chat to show before it (its Orca screen is that card).
+  const coverChat = keepChat && showSamCrm
   const showCrmOverlay = privileged && crmToolsOpen && (route !== 'crm' || showSamCrm)
   const toggleCrmTools = useCallback(() => {
     setCrmToolsOpen((open) => !open)
@@ -162,7 +207,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   }, [showCrmOverlay])
 
   const crmPage = showSamCrm ? (
-    <SamCrmApp toggleTools={toggleCrmTools} />
+    <SamCrmApp toggleTools={toggleCrmTools} goTo={goTo} />
   ) : crmNeedsSignIn ? (
     <WebCrmSignIn onSignedIn={() => undefined} />
   ) : route === 'crm' && samCrmUndecided() ? (
@@ -213,6 +258,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             <WebWhatsApp />
           </Suspense>
         )
+      case 'files':
+        return (
+          <Suspense fallback={null}>
+            <WebFiles />
+          </Suspense>
+        )
       case 'home':
         return <WebHome />
       default:
@@ -251,7 +302,6 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             data-web-view-bar={embedded ? '' : undefined}
             className="flex h-16 items-center gap-3 px-3 sm:h-14"
           >
-            {privileged ? <CrmAccountBar /> : null}
             <WebRouteSearch
               route={route}
               onNavigate={navigate}
@@ -273,6 +323,9 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
                 }
               />
             ) : null}
+            {privileged && crmScreensAvailable ? (
+              <WebGoalsButton active={goalsOpen} onPress={openGoals} />
+            ) : null}
             {showSamCrm ? (
               <Button
                 size="sm"
@@ -287,6 +340,8 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
                 the server answers the update request, which it does for the owner alone, so a broken sign-in can still
                 be repaired by an update. A paired device gets it as before, and only once the server has said it may. */}
             {privileged ? <WebBuildButton quiet={!paired} /> : null}
+            {/* Last, at the far right of the bar, after the Build button, whether or not that is drawn. */}
+            {privileged ? <CrmAccountBar /> : null}
           </div>
         </nav>
         {showCrmOverlay ? (

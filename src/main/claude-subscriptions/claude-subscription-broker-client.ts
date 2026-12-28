@@ -37,6 +37,8 @@ export type ClaudeSubscriptionOrder = {
 
 export type ClaudeSubscriptionAccess = {
   allowed: boolean
+  /** The subscription the person chose in the CRM; null is Automatic. */
+  preferred: string | null
   subscriptions: ClaudeSubscriptionChoice[]
 }
 
@@ -76,6 +78,7 @@ function readAccess(body: unknown): ClaudeSubscriptionAccess | null {
   }
   return {
     allowed: reply.allowed === true,
+    preferred: typeof reply.preferred === 'string' ? reply.preferred : null,
     subscriptions: reply.subscriptions.flatMap((entry) => {
       const item = record(entry)
       return item && typeof item.id === 'string' && typeof item.name === 'string'
