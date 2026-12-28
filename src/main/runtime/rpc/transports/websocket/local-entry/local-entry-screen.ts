@@ -31,6 +31,8 @@ export type OwnerCrmCredential = {
   serviceUrl: string | null
   displayName: string
   userId?: string
+  /** Set only when the sign-in ended because the same browser is signing in again (a new sign-in follows, or does not). */
+  ending?: 'signing-in-again'
 }
 
 export type OwnerCrmState = {

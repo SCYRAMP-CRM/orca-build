@@ -87,6 +87,18 @@ describe('one voice reply, started by Orca with the lent token', () => {
     ).rejects.toThrow(/locked-down/)
   })
 
+  it('asks for little thinking unless told otherwise', async () => {
+    const levels: string[] = []
+    const spy = (command: string, args: string[], options: object) => {
+      levels.push(args[args.indexOf('--effort') + 1]!)
+      return spawn(command, args, options as never)
+    }
+    const request = { token: TOKEN, system: '', prompt: 'hi', onText: () => {}, onLimit: () => {} }
+    await runVoiceClaudeReply(request, { ...deps(), spawn: spy as never })
+    await runVoiceClaudeReply({ ...request, effort: 'medium' }, { ...deps(), spawn: spy as never })
+    expect(levels).toEqual(['low', 'medium'])
+  })
+
   it('refuses a Claude too old to keep the token from its tools', async () => {
     expect(await probeVoiceClaudeIsolation(deps(['--fake-version=2.1.200']))).toBe(false)
     expect(await probeVoiceClaudeIsolation(deps())).toBe(true)

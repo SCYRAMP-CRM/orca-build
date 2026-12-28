@@ -485,7 +485,9 @@ import {
 import {
   VoiceClaudeAskParams,
   VoiceClaudeCancelParams,
+  VoiceClaudeOpenParams,
   VoiceClaudeReadParams,
+  VoiceClaudeSayParams,
   VoiceClaudeStartParams,
   VoiceClaudeTalkParams
 } from './claude-subscriptions/voice-claude-params'
@@ -2669,7 +2671,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'voiceClaude.ask': VoiceClaudeAskParams,
   'voiceClaude.cancel': VoiceClaudeCancelParams,
   'voiceClaude.end': VoiceClaudeTalkParams,
+  'voiceClaude.note': VoiceClaudeSayParams,
+  'voiceClaude.open': VoiceClaudeOpenParams,
   'voiceClaude.read': VoiceClaudeReadParams,
+  'voiceClaude.say': VoiceClaudeSayParams,
   'voiceClaude.start': VoiceClaudeStartParams,
   'voiceClaude.status': VoiceClaudeTalkParams,
   'webhooks.call': WebhookCallShow,

@@ -112,7 +112,7 @@ export function createLocalEntry(args: {
       .all()
       .find((row) => row.hash === hash)?.cookie ?? null
 
-  function endSession(hash: string): void {
+  function endSession(hash: string, ending?: 'signing-in-again'): void {
     const cookie =
       store()
         .all()
@@ -130,7 +130,9 @@ export function createLocalEntry(args: {
             cookie,
             crmUrl,
             serviceUrl: config()?.subscriptionServiceUrl ?? null,
-            displayName: ended.displayName
+            displayName: ended.displayName,
+            ...(ended.userId ? { userId: ended.userId } : {}),
+            ...(ending ? { ending } : {})
           })
         } catch {
           // A listener's fault never stops a sign-out.

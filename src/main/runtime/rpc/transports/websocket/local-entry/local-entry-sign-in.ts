@@ -33,7 +33,7 @@ export type SignInDeps = {
   crm: (url: string) => CrmClient
   runtime: () => LocalEntryRuntime | null
   isOwner: (identity: CrmIdentity) => boolean
-  endSession: (hash: string) => void
+  endSession: (hash: string, ending?: 'signing-in-again') => void
   now: () => number
   readBody: BodyReader
   /** One line into the server log when a computer is claimed. */
@@ -164,7 +164,8 @@ export function createSignIn(deps: SignInDeps) {
       }
       const prior = deps.store().get(cookieOf(request))
       if (prior) {
-        deps.endSession(prior.hash)
+        // This browser is signing in again: whoever holds the old sign-in (a voice talk) may wait for the new one.
+        deps.endSession(prior.hash, 'signing-in-again')
       }
       const release = await deps.gate.acquire(inLane)
       if (!release) {

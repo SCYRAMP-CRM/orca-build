@@ -12,8 +12,9 @@ import { readClaudeRateLimitEventWindows } from '../claude/structured/lifecycle/
 import { CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION } from '../claude/cli-capabilities/claude-cli-flag-support'
 
 export const VOICE_CLAUDE_MODEL = 'claude-haiku-5-5'
-/** Told nothing, this model thinks at medium effort before every spoken answer; low skips it where it is not needed. */
-const VOICE_CLAUDE_EFFORT = 'low'
+export type VoiceClaudeEffort = 'low' | 'medium' | 'high'
+/** Without a level Haiku 5.5 runs at medium and thinks for seconds before a spoken word; thinking cannot be switched off here. */
+export const VOICE_CLAUDE_EFFORT: VoiceClaudeEffort = 'low'
 const TOKEN_ENV = 'CLAUDE_CODE_OAUTH_TOKEN'
 const TURN_TIMEOUT_MS = 45_000
 const KEEP = new Set(
@@ -28,7 +29,7 @@ export class VoiceReplyRefused extends Error {}
 export type VoiceClaudeProgram = { command: string; prefixArgs?: readonly string[] }
 
 /** The default way to start the Claude program: through the process host, like every other program Orca starts. */
-function spawn(command: string, args: string[], options: SpawnOptions): ChildProcess {
+export function spawnVoiceClaude(command: string, args: string[], options: SpawnOptions): ChildProcess {
   const child = spawnProcess({
     program: command,
     args,
@@ -100,7 +101,7 @@ function baseEnv(deps: VoiceClaudeReplyDeps): Record<string, string> {
 
 /** Reads the Claude program's version once and says whether it may be handed a token. Cached by the caller. */
 export function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<boolean> {
-  const run = deps.spawn ?? spawn
+  const run = deps.spawn ?? spawnVoiceClaude
   return new Promise((resolve) => {
     const { command, prefixArgs = [] } = deps.program()
     let out = ''
@@ -131,11 +132,68 @@ export type VoiceClaudeUse = {
   fiveHourPercent: number | null
 }
 
+/** The lock-down every voice Claude starts with: no tools, no MCP, no settings, no questions, nothing kept on disk. */
+export const VOICE_CLAUDE_ARGS: readonly string[] = [
+  '-p',
+  '--safe-mode',
+  '--restricted',
+  '--no-chrome',
+  '--strict-mcp-config',
+  '--no-session-persistence',
+  '--disable-slash-commands',
+  '--tools',
+  '',
+  '--setting-sources',
+  '',
+  '--permission-mode',
+  'dontAsk',
+  '--permission-prompts',
+  'none',
+  '--output-format',
+  'stream-json',
+  '--verbose',
+  '--include-partial-messages',
+  '--system-prompt-snapshot',
+  'off'
+]
+
+/** The token is in this one process's environment: never a file, a log or a command line. */
+export function voiceClaudeEnv(deps: VoiceClaudeReplyDeps, token: string): Record<string, string> {
+  return { ...baseEnv(deps), [TOKEN_ENV]: token }
+}
+
+/** One line of what the program writes. Its shape is the program's, so every field is read with care. */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type VoiceClaudeEvent = Record<string, any>
+
+/** What the program itself says it started with; anything beyond the lock-down ends it. */
+export function isVoiceClaudeLockedDown(init: VoiceClaudeEvent, model: string): boolean {
+  return (
+    init.model === model &&
+    init.apiKeySource === 'none' &&
+    !init.tools?.length &&
+    !init.mcp_servers?.length
+  )
+}
+
+/** A subscription that is full (or would go on at extra cost); null while it may be used. */
+export function voiceClaudeLimit(
+  event: VoiceClaudeEvent
+): { resetsAt: number | undefined } | null {
+  const info = event.rate_limit_info ?? {}
+  if (info.isUsingOverage === false && String(info.status ?? '').startsWith('allowed')) {
+    return null
+  }
+  const at = typeof info.resetsAt === 'number' ? info.resetsAt : undefined
+  return { resetsAt: at === undefined ? undefined : at < 1e12 ? at * 1000 : at }
+}
+
 export type VoiceReplyRequest = {
   token: string
   system: string
   /** The words to answer. A promise lets the Claude process start (and finish starting) before the words are known. */
   prompt: string | Promise<string>
+  effort?: VoiceClaudeEffort
   signal?: AbortSignal
   onText: (text: string) => void
   /** The subscription's allowance is used up (`resetsAt` in ms where Claude said). */
@@ -154,7 +212,7 @@ export function runVoiceClaudeReply(
   request: VoiceReplyRequest,
   deps: VoiceClaudeReplyDeps
 ): Promise<{ text: string }> {
-  const run = deps.spawn ?? spawn
+  const run = deps.spawn ?? spawnVoiceClaude
   const model = request.model ?? VOICE_CLAUDE_MODEL
   return new Promise((resolve, reject) => {
     const { command, prefixArgs = [] } = deps.program()
@@ -165,37 +223,16 @@ export function runVoiceClaudeReply(
       command,
       [
         ...prefixArgs,
-        '-p',
-        '--safe-mode',
-        '--restricted',
-        '--no-chrome',
-        '--strict-mcp-config',
-        '--no-session-persistence',
-        '--disable-slash-commands',
-        '--tools',
-        '',
-        '--setting-sources',
-        '',
-        '--permission-mode',
-        'dontAsk',
-        '--permission-prompts',
-        'none',
-        '--output-format',
-        'stream-json',
-        '--verbose',
-        '--include-partial-messages',
-        '--system-prompt-snapshot',
-        'off',
+        ...VOICE_CLAUDE_ARGS,
         '--model',
         model,
         '--effort',
-        VOICE_CLAUDE_EFFORT,
+        request.effort ?? VOICE_CLAUDE_EFFORT,
         '--system-prompt',
         request.system
       ],
       {
-        // The token is in this one process's environment: never a file, a log or a command line.
-        env: { ...baseEnv(deps), [TOKEN_ENV]: request.token },
+        env: voiceClaudeEnv(deps, request.token),
         cwd: deps.workDir,
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'ignore'],
@@ -222,30 +259,24 @@ export function runVoiceClaudeReply(
         if (!line.trim()) {
           continue
         }
-        let event: Record<string, any>
+        let event: VoiceClaudeEvent
         try {
           event = JSON.parse(line)
         } catch {
           continue
         }
         if (event.subtype === 'init') {
-          if (
-            event.model !== model ||
-            event.apiKeySource !== 'none' ||
-            event.tools?.length ||
-            event.mcp_servers?.length
-          ) {
+          if (!isVoiceClaudeLockedDown(event, model)) {
             return fail(new Error('Claude setup was not the locked-down one'))
           }
           checked = true
         } else if (event.type === 'rate_limit_event') {
-          const info = event.rate_limit_info ?? {}
           const windows = readClaudeRateLimitEventWindows(event)
           week = windows?.sevenDay?.used_percentage ?? week
           fiveHour = windows?.fiveHour?.used_percentage ?? fiveHour
-          if (info.isUsingOverage !== false || !String(info.status ?? '').startsWith('allowed')) {
-            const at = typeof info.resetsAt === 'number' ? info.resetsAt : undefined
-            request.onLimit(at === undefined ? undefined : at < 1e12 ? at * 1000 : at)
+          const limit = voiceClaudeLimit(event)
+          if (limit) {
+            request.onLimit(limit.resetsAt)
             return fail(new VoiceReplyRefused('The Claude subscription allowance is used up.'))
           }
         } else if (

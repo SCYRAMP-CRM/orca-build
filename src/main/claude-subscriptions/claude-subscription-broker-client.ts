@@ -119,6 +119,8 @@ export type ClaudeSubscriptionCredential = {
   displayName: string
   /** The CRM person's id: what the person's own choices (Settings > Subscription) are kept under. */
   userId?: string
+  /** Set only when this sign-in ended because the same browser is signing in again (see local-entry-sign-in). */
+  ending?: 'signing-in-again'
 }
 
 /** A start or a switch the CRM answers 503 DB_BUSY (it is busy for a moment, e.g. many chats starting after a restart) is asked

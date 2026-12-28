@@ -9,7 +9,9 @@ import type {
 import {
   VoiceClaudeAskParams,
   VoiceClaudeCancelParams,
+  VoiceClaudeOpenParams,
   VoiceClaudeReadParams,
+  VoiceClaudeSayParams,
   VoiceClaudeStartParams,
   VoiceClaudeTalkParams
 } from '../../../../../shared/rpc-contract/claude-subscriptions/voice-claude-params'
@@ -18,6 +20,18 @@ import {
 function onThisComputer(context: RpcContext): void {
   if (context.caller?.kind === 'paired-device') {
     throw new InvalidArgumentError('The voice talk runs on this computer only.')
+  }
+}
+
+/** A reason meant to be heard comes back as words, not as an error. */
+async function orRefused<T>(run: () => Promise<T>): Promise<T | { refused: string }> {
+  try {
+    return await run()
+  } catch (error) {
+    if (error instanceof VoiceReplyRefused) {
+      return { refused: error.message }
+    }
+    throw error
   }
 }
 
@@ -51,20 +65,54 @@ export const VOICE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: VoiceClaudeAskParams,
-    handler: async (params, context): Promise<{ replyId: string } | { refused: string }> => {
+    handler: (params, context): Promise<{ replyId: string } | { refused: string }> => {
       onThisComputer(context)
-      try {
-        return await voiceClaudeTalks.ask(params.talkId, {
+      return orRefused(() =>
+        voiceClaudeTalks.ask(params.talkId, {
           ...(params.system !== undefined ? { system: params.system } : {}),
           ...(params.prompt !== undefined ? { prompt: params.prompt } : {}),
-          ...(params.replyId !== undefined ? { replyId: params.replyId } : {})
+          ...(params.replyId !== undefined ? { replyId: params.replyId } : {}),
+          ...(params.effort !== undefined ? { effort: params.effort } : {})
         })
-      } catch (error) {
-        if (error instanceof VoiceReplyRefused) {
-          return { refused: error.message }
-        }
-        throw error
-      }
+      )
+    }
+  }),
+  defineMethod({
+    name: 'voiceClaude.open',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: VoiceClaudeOpenParams,
+    handler: (params, context): Promise<{ ok: true } | { refused: string }> => {
+      onThisComputer(context)
+      return orRefused(async () => {
+        await voiceClaudeTalks.open(params.talkId, {
+          system: params.system,
+          first: params.first,
+          ...(params.effort !== undefined ? { effort: params.effort } : {})
+        })
+        return { ok: true as const }
+      })
+    }
+  }),
+  defineMethod({
+    name: 'voiceClaude.say',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: VoiceClaudeSayParams,
+    handler: (params, context): Promise<{ replyId: string } | { refused: string }> => {
+      onThisComputer(context)
+      return orRefused(() => voiceClaudeTalks.say(params.talkId, params.text))
+    }
+  }),
+  defineMethod({
+    name: 'voiceClaude.note',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: VoiceClaudeSayParams,
+    handler: (params, context): { ok: true } => {
+      onThisComputer(context)
+      voiceClaudeTalks.note(params.talkId, params.text)
+      return { ok: true }
     }
   }),
   defineMethod({
@@ -82,9 +130,9 @@ export const VOICE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: VoiceClaudeCancelParams,
-    handler: (params, context): { ok: true } => {
+    handler: async (params, context): Promise<{ ok: true }> => {
       onThisComputer(context)
-      voiceClaudeTalks.cancel(params.talkId, params.replyId)
+      await voiceClaudeTalks.cancel(params.talkId, params.replyId)
       return { ok: true }
     }
   }),

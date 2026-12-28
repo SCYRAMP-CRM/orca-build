@@ -4,6 +4,9 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 const TalkId = z.string().min(1).max(64)
 const ReplyId = z.string().min(1).max(64)
 
+/** How much Claude thinks before it speaks. Haiku 5.5 cannot switch thinking off on a subscription; this is the control there is. */
+export const VoiceClaudeEffort = z.enum(['low', 'medium', 'high'])
+
 export const VoiceClaudeStartParams = lazyZodSchema(() => z.object({}))
 export const VoiceClaudeTalkParams = lazyZodSchema(() => z.object({ talkId: TalkId }))
 // A reply is asked in one call (system and prompt), or in two: first the system alone (Orca starts the Claude process and holds it
@@ -13,8 +16,26 @@ export const VoiceClaudeAskParams = lazyZodSchema(() =>
     talkId: TalkId,
     system: z.string().max(24_000).optional(),
     prompt: z.string().min(1).max(20_000).optional(),
-    replyId: ReplyId.optional()
+    replyId: ReplyId.optional(),
+    effort: VoiceClaudeEffort.optional()
   })
+)
+/** The whole chat as text, and one turn of the call; far more than anyone speaks, far less than would hurt. */
+const CHAT_CHARS = 1_000_000
+const TURN_CHARS = 200_000
+
+// One conversation kept open for the call: opened with the instructions and the chat, then only what is new is said.
+export const VoiceClaudeOpenParams = lazyZodSchema(() =>
+  z.object({
+    talkId: TalkId,
+    // The instructions go on the program's command line, which Windows limits; the chat goes in as a message.
+    system: z.string().min(1).max(24_000),
+    first: z.string().max(CHAT_CHARS),
+    effort: VoiceClaudeEffort.optional()
+  })
+)
+export const VoiceClaudeSayParams = lazyZodSchema(() =>
+  z.object({ talkId: TalkId, text: z.string().min(1).max(TURN_CHARS) })
 )
 export const VoiceClaudeReadParams = lazyZodSchema(() =>
   z.object({ talkId: TalkId, replyId: ReplyId, after: z.number().int().min(0).max(1_000_000) })

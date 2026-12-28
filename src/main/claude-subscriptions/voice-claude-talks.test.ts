@@ -95,7 +95,9 @@ function setup(
   options: {
     ttlMs?: number
     sweepMs?: number
+    signInAgainMs?: number
     source?: 'crm' | 'local'
+    openLive?: (token: string, onLimit: (at?: number) => void) => unknown
     more?: Partial<VoiceClaudeTalksDeps>
   } = {}
 ) {
@@ -124,8 +126,10 @@ function setup(
     readWaitMs: 200,
     renewMs: 3_600_000,
     holdMs: 150,
+    ...(options.openLive ? { openLive: options.openLive as never } : {}),
     ...(options.ttlMs ? { ttlMs: options.ttlMs } : {}),
     ...(options.sweepMs ? { sweepMs: options.sweepMs } : {}),
+    ...(options.signInAgainMs ? { signInAgainMs: options.signInAgainMs } : {}),
     ...options.more
   })
   return { talks, state, owner, seen, runReply }
@@ -429,5 +433,277 @@ describe('the knowledge worker’s own talk beside the voice', () => {
     })
     await mine.talks.ask(night, { system: 's', prompt: 'p' })
     await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(undefined, true))
+  })
+})
+
+describe('the one conversation of a call', () => {
+  /** A kept-open Claude: the first one is full at its first question, so the talk moves to the other subscription. */
+  const conversations = (fullAtFirst: boolean) => {
+    const opened: { token: string; notes: string[]; closed: boolean; stops: number }[] = []
+    const openLive = (token: string, onLimit: (at?: number) => void) => {
+      const it = { token, notes: [] as string[], closed: false, stops: 0 }
+      const full = fullAtFirst && opened.length === 0
+      opened.push(it)
+      let usable = true
+      let release = () => {}
+      return {
+        get usable() {
+          return usable
+        },
+        note: (text: string) => it.notes.push(text),
+        ask: async (text: string, onText: (t: string) => void) => {
+          if (full) {
+            usable = false
+            onLimit()
+            throw new VoiceReplyRefused('The Claude subscription allowance is used up.')
+          }
+          onText(`${text}!`)
+          if (text === 'long') {
+            await new Promise<void>((done) => (release = done))
+          }
+          return { text: `${text}!` }
+        },
+        interrupt: async () => {
+          it.stops += 1
+          release()
+        },
+        quiet: async () => {},
+        close: () => {
+          usable = false
+          it.closed = true
+        }
+      }
+    }
+    return { opened, openLive }
+  }
+  const answer = async (rig: ReturnType<typeof setup>, talkId: string, text: string) => {
+    const { replyId } = await rig.talks.say(talkId, text)
+    let heard = ''
+    for (let after = 0; ; ) {
+      const part = await rig.talks.read(talkId, replyId, after)
+      heard += part.text
+      after = part.next
+      if (part.done) {
+        return { heard, error: part.error }
+      }
+    }
+  }
+
+  it('moves to another subscription inside one answer, and the caller only hears words', async () => {
+    const { opened, openLive } = conversations(true)
+    const rig = make({ openLive })
+    const talkId = await started(rig)
+    await rig.talks.open(talkId, { system: 's', first: 'the chat' })
+    expect(await answer(rig, talkId, 'one')).toEqual({ heard: 'one!', error: undefined })
+    expect(opened.map((each) => each.token)).toEqual([token('a'), token('b')])
+    expect(opened[1]!.notes).toEqual(['the chat'])
+    expect(opened[0]!.closed).toBe(true)
+  })
+
+  it('stops an answer and goes on in the same conversation, which ends with the talk', async () => {
+    const { opened, openLive } = conversations(false)
+    const rig = make({ openLive })
+    const talkId = await started(rig)
+    await expect(rig.talks.say(talkId, 'too early')).rejects.toThrow(/not open/)
+    await rig.talks.open(talkId, { system: 's', first: 'the chat' })
+    const { replyId } = await rig.talks.say(talkId, 'long')
+    await rig.talks.cancel(talkId, replyId)
+    expect(opened[0]!.stops).toBe(1)
+    rig.talks.note(talkId, 'a job ended')
+    expect((await answer(rig, talkId, 'two')).heard).toBe('two!')
+    expect(opened).toHaveLength(1)
+    expect(opened[0]!.notes).toEqual(['the chat', 'a job ended'])
+    await rig.talks.end(talkId)
+    expect(opened[0]!.closed).toBe(true)
+  })
+})
+
+describe('the same person signing in again keeps the talk (item 357)', () => {
+  const person = (id: string, userId: string | null = 'user-7'): ClaudeSubscriptionCredential => ({
+    ...credential(id),
+    ...(userId ? { userId } : {})
+  })
+  const again = (credential: ClaudeSubscriptionCredential): ClaudeSubscriptionCredential => ({
+    ...credential,
+    ending: 'signing-in-again'
+  })
+  const makeFor = async (options?: Parameters<typeof setup>[0]) => {
+    const rig = make(options)
+    rig.owner.value = { credential: person('sign-in-1'), waiting: false }
+    const talkId = await started(rig)
+    return { rig, talkId }
+  }
+  const stoppedMessage = /sign-in has ended/
+
+  it('signing in again in the same browser: the talk waits, then goes on under the new sign-in with its lease', async () => {
+    const { rig, talkId } = await makeFor()
+    // The old sign-in ends first, the new one only after the CRM has answered.
+    rig.owner.value = { credential: null, waiting: false }
+    await rig.talks.signInEnded(again(person('sign-in-1')))
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(rig.state.released).toEqual([])
+    // Until the new sign-in is valid no reply is asked, and the refusal says why in plain words.
+    await expect(rig.talks.ask(talkId, { system: '', prompt: 'x' })).rejects.toThrow(/being renewed/)
+    rig.owner.value = { credential: person('sign-in-2'), waiting: false }
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    const { replyId } = await rig.talks.ask(talkId, { system: '', prompt: 'x' })
+    expect((await rig.talks.read(talkId, replyId, 0)).text).toContain('Hello')
+    expect(rig.state.released).toEqual([])
+  })
+
+  it('the new sign-in already there when the old one ends (another browser): followed at once', async () => {
+    const { rig, talkId } = await makeFor()
+    rig.owner.value = { credential: person('sign-in-2'), waiting: false }
+    await rig.talks.signInEnded(again(person('sign-in-1')))
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    await rig.talks.ask(talkId, { system: '', prompt: 'x' })
+    expect(rig.state.released).toEqual([])
+  })
+
+  it('a renewed sign-in of the same person, with no end of the old one, is followed', async () => {
+    const { rig, talkId } = await makeFor()
+    rig.owner.value = { credential: person('sign-in-2'), waiting: false }
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    await rig.talks.ask(talkId, { system: '', prompt: 'x' })
+    expect(rig.state.released).toEqual([])
+  })
+
+  it('signing out ends the talk at once, whatever person it was for', async () => {
+    const { rig, talkId } = await makeFor()
+    rig.owner.value = { credential: null, waiting: false }
+    await rig.talks.signInEnded(person('sign-in-1'))
+    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+    expect(rig.state.released).toEqual(['lease-1'])
+  })
+
+  it('another person signing in ends the talk, also while it waits for a sign-in', async () => {
+    const first = await makeFor()
+    first.rig.owner.value = { credential: person('sign-in-2', 'user-8'), waiting: false }
+    expect(first.rig.talks.status(first.talkId)).toMatchObject({
+      state: 'stopped',
+      message: stoppedMessage
+    })
+    await vi.waitFor(() => expect(first.rig.state.released).toEqual(['lease-1']))
+    const waiting = await makeFor()
+    waiting.rig.owner.value = { credential: null, waiting: false }
+    await waiting.rig.talks.signInEnded(again(person('sign-in-1')))
+    expect(waiting.rig.talks.status(waiting.talkId)).toEqual({ state: 'active' })
+    waiting.rig.owner.value = { credential: person('sign-in-3', 'user-8'), waiting: false }
+    expect(waiting.rig.talks.status(waiting.talkId)).toMatchObject({
+      state: 'stopped',
+      message: stoppedMessage
+    })
+  })
+
+  it('no valid sign-in in time ends the talk', async () => {
+    const { rig, talkId } = await makeFor({ signInAgainMs: 40 })
+    rig.owner.value = { credential: null, waiting: false }
+    await rig.talks.signInEnded(again(person('sign-in-1')))
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    await new Promise((done) => setTimeout(done, 80))
+    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+    await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
+  })
+
+  it('a talk that does not know its person is never followed to another sign-in', async () => {
+    const rig = make()
+    rig.owner.value = { credential: person('sign-in-1', null), waiting: false }
+    const talkId = await started(rig)
+    rig.owner.value = { credential: person('sign-in-2', null), waiting: false }
+    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+  })
+})
+
+describe('the voice service of today, which never opens a conversation, gets the same answers as before', () => {
+  it('start, ask, prepared ask, read, cancel, status, end: no open conversation is touched, nothing new runs', async () => {
+    const opened = vi.fn(() => {
+      throw new Error('a conversation was opened without voiceClaude.open')
+    })
+    const rig = make({ openLive: opened as never })
+    const talkId = await started(rig)
+    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    // The ordinary reply: system and prompt in one call, words read back.
+    const one = await rig.talks.ask(talkId, { system: 'be brief', prompt: 'hi' })
+    let words = ''
+    for (let after = 0; ; ) {
+      const part = await rig.talks.read(talkId, one.replyId, after)
+      words += part.text
+      after = part.next
+      if (part.done) {
+        break
+      }
+    }
+    expect(words).toBe('Hello there.')
+    expect(rig.runReply).toHaveBeenCalledTimes(1)
+    expect(rig.runReply.mock.calls[0]![0]).toMatchObject({ system: 'be brief', prompt: 'hi' })
+    // A reply prepared while the person speaks, then given its words.
+    const held = await rig.talks.ask(talkId, { system: 'be brief' })
+    await rig.talks.ask(talkId, { system: 'be brief', prompt: 'again', replyId: held.replyId })
+    for (let after = 0; ; ) {
+      const part = await rig.talks.read(talkId, held.replyId, after)
+      after = part.next
+      if (part.done) {
+        break
+      }
+    }
+    // Stopping a reply of the old kind only cuts that reply; no conversation exists to stop.
+    const slow = await rig.talks.ask(talkId, { system: 's', prompt: 'x' })
+    await rig.talks.cancel(talkId, slow.replyId)
+    // Telling a conversation that does not exist does nothing; asking one that does not exist is refused in plain words.
+    rig.talks.note(talkId, 'a note')
+    await expect(rig.talks.say(talkId, 'hello')).rejects.toBeInstanceOf(VoiceReplyRefused)
+    await expect(rig.talks.say(talkId, 'hello')).rejects.toThrow(/not open/)
+    expect(opened).not.toHaveBeenCalled()
+    await rig.talks.end(talkId)
+    expect(rig.state.released).toEqual(['lease-1'])
+    expect(rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
+  })
+
+  it('a talk without a sign-in person known behaves exactly as before when its sign-in ends or another begins', async () => {
+    const rig = make()
+    const talkId = await started(rig)
+    rig.owner.value = { credential: credential('someone-else'), waiting: false }
+    expect(rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: expect.stringMatching(/sign-in has ended/)
+    })
+  })
+})
+
+describe('the voice’s kept-open conversation beside the knowledge worker’s door', () => {
+  it('while a kept-open conversation is on, the voice talk is on, so the knowledge worker waits; it ends with the talk', async () => {
+    const opened: { closed: boolean }[] = []
+    const openLive = () => {
+      const it = { closed: false }
+      opened.push(it)
+      return {
+        usable: true,
+        note: () => {},
+        ask: async () => ({ text: '' }),
+        interrupt: async () => {},
+        quiet: async () => {},
+        close: () => {
+          it.closed = true
+        }
+      }
+    }
+    const voice = make({ openLive })
+    expect(voice.talks.isOn).toBe(false)
+    const call = await started(voice)
+    await voice.talks.open(call, { system: 's', first: 'the chat' })
+    expect(opened).toHaveLength(1)
+    expect(voice.talks.isOn).toBe(true)
+    await voice.talks.end(call)
+    expect(opened[0]!.closed).toBe(true)
+    expect(voice.talks.isOn).toBe(false)
+  })
+
+  it('a knowledge worker’s talk cannot open a kept-open conversation', async () => {
+    const openLive = vi.fn()
+    const mine = make({ openLive, more: { leaseName: 'knowledge', mayUse: () => true } })
+    const night = await started(mine)
+    await expect(mine.talks.open(night, { system: 's', first: 'x' })).rejects.toThrow(/Only the voice/)
+    await expect(mine.talks.say(night, 'hi')).rejects.toThrow(/not open/)
+    expect(openLive).not.toHaveBeenCalled()
   })
 })
