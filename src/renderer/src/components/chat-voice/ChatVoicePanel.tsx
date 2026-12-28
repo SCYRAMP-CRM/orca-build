@@ -1,7 +1,7 @@
 // The panel that drops from the top when the orb is tapped: what the voice is doing, what it was
 // asked to do, what was said, and Mute, Stop talking and End.
 import { useEffect, useRef, useState } from 'react'
-import { ChevronUp, Mic, MicOff, PhoneOff, Settings, Square } from 'lucide-react'
+import { ChevronUp, Mic, MicOff, Pause, PhoneOff, Play, Settings, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -72,6 +72,7 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
   const t = useTranslate()
   const ended = useChatVoiceStore((s) => s.phase === 'ended')
   const muted = useChatVoiceStore((s) => s.muted)
+  const paused = useChatVoiceStore((s) => s.paused)
   const speaking = useChatVoiceStore((s) => s.panel?.status === 'speaking')
   const tall = 'h-11 px-2 min-w-0'
   if (ended) {
@@ -81,7 +82,7 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
           type="button"
           variant="secondary"
           className={tall}
-          onClick={() => void useChatVoiceStore.getState().start(chat)}
+          onClick={() => void useChatVoiceStore.getState().start(chat, { again: true })}
         >
           {t('components.chatVoice.again', 'Start again')}
         </Button>
@@ -97,7 +98,7 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
     )
   }
   return (
-    <div className="grid shrink-0 grid-cols-[1fr_1.4fr_1fr] gap-2 border-t border-border p-2">
+    <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-border p-2 sm:grid-cols-[1fr_1fr_1.4fr_1fr]">
       <Button
         type="button"
         variant={muted ? 'secondary' : 'outline'}
@@ -113,7 +114,21 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
       </Button>
       <Button
         type="button"
+        variant={paused ? 'secondary' : 'outline'}
+        aria-pressed={paused}
+        data-chat-voice-pause=""
+        className={tall}
+        onClick={() => useChatVoiceStore.getState().setPaused(!paused)}
+      >
+        {paused ? <Play className="size-4 fill-current" /> : <Pause className="size-4" />}
+        {paused
+          ? t('components.chatVoice.resume', 'Resume')
+          : t('components.chatVoice.pause', 'Pause')}
+      </Button>
+      <Button
+        type="button"
         variant={speaking ? 'secondary' : 'outline'}
+        disabled={paused}
         data-chat-voice-stop=""
         className={tall}
         onClick={() => useChatVoiceStore.getState().stopTalking()}
@@ -224,7 +239,12 @@ export function ChatVoicePanel({ chat }: { chat: ChatVoiceChat }): React.JSX.Ele
               empty={
                 phase === 'connecting'
                   ? t('components.chatVoice.connectingLong', 'Connecting to the voice…')
-                  : t('components.chatVoice.empty', 'Listening. Say what you need.')
+                  : status === 'paused' || status === 'pausedMuted'
+                    ? t(
+                        'components.chatVoice.pausedEmpty',
+                        'Paused. Say "resume listening" or tap Resume.'
+                      )
+                    : t('components.chatVoice.empty', 'Listening. Say what you need.')
               }
             />
           </>

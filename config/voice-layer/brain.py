@@ -67,6 +67,8 @@ class Brain:
         self.left: set[str] = set()            # requests left on screen: not asked again
         self.key = ""                          # the chat this brain belongs to; every command names it
         self.seen_runs: dict[str, str] = {}    # runs nobody here handed down: id -> last status
+        self.paused = False                    # item 352: "stop listening" - the voice is silent and deaf except to three commands
+        self.reply_mark: str | None = None     # the chat's last reply when the pause began (or was first seen)
 
     # ------------------------------------------------------------------ saving and the panel
     def dump(self) -> dict:
@@ -82,11 +84,12 @@ class Brain:
     def panel(self) -> dict:
         tasks = [{"n": t["n"], "title": short(t["text"]), "state": t["state"], "since": t["at"], "ended": t.get("ended"),
                   "told": t.get("told", False)} for t in self.tasks[-6:]]
-        status = ("speaking" if self.bot_speaking else "listening" if self.user_speaking else
+        status = ("paused" if self.paused else "speaking" if self.bot_speaking else "listening" if self.user_speaking else
                   "thinking" if self.reply_pending else "ready")
         return {"status": status, "tasks": tasks, "records": self.records[-6:], "lines": self.lines[-30:],
                 "cancel": bool(self.approving), "asked": self.asked["prompt"] if self.asked else None,
-                "waitingToSay": len([q for q in self.queue if q["text"]]), "notesOff": self.notes_off}
+                "waitingToSay": len([q for q in self.queue if q["text"]]), "notesOff": self.notes_off,
+                "paused": self.paused}
 
     # ------------------------------------------------------------------ small helpers
     def command(self, op: str, **fields) -> tuple:
@@ -126,6 +129,8 @@ class Brain:
         out = []
         self.snapshot = snapshot
         opening, self.first_state = self.first_state, False
+        if self.paused and self.reply_mark is None:
+            self.reply_mark = digest(snapshot.get("lastReply") or "")
         runs = {r.get("messageId"): r for r in snapshot.get("runs", [])}
         by_id = {r["id"]: r for r in snapshot.get("runs", [])}
         for task in self.tasks:
@@ -185,6 +190,7 @@ class Brain:
         item = self.enqueue("failed" if state == "failed" else "result", run=task.get("run_id"), title=task["text"],
                             result=(result or "")[:4000], missed=missed, turns=task.get("turns", 0))
         item["tasks"] = [task["n"]]
+        item["held"] = self.paused  # told during a pause: offered after it, never spoken unasked
         return ("summarize", item)
 
     def _requests(self, snapshot: dict) -> list:
@@ -222,10 +228,12 @@ class Brain:
                 self.seen_requests.pop(rid, None)
             if self.seen_requests.get(rid) not in ("waiting", "answered") and rid not in self.left:
                 self.seen_requests[rid] = "waiting"
+                self.queue = [q for q in self.queue if q.get("request") != rid]  # never twice (a question cut by a pause comes back)
                 self._queue_approval(a)
         for rid, q in questions.items():
             if self.seen_requests.get(rid) not in ("waiting", "answered") and rid not in self.left:
                 self.seen_requests[rid] = "waiting"
+                self.queue = [q for q in self.queue if q.get("request") != rid]
                 self._queue_question(q)
         return []
 
@@ -347,11 +355,14 @@ class Brain:
                 self.seen_requests[pending["request"]] = "answered"
             else:
                 self.record(pending["what"], "not approved: the request changed", "voice", pending["words"])
-        self._progress_notes(now)
+        if not self.paused:
+            self._progress_notes(now)
         if self.asked and self.asked.get("ended") and now - self.asked["ended"] > ANSWER_SECS and not self.user_speaking \
                 and not self.reply_pending:
             if self.asked.get("request"):
                 self.left.add(self.asked["request"])
+            if self.asked.get("kind") == "offer":
+                self._settle_offer(False)
             self.asked = None  # silence is never yes: it stays waiting
         return out
 
@@ -383,9 +394,9 @@ class Brain:
 
     def next_to_say(self) -> str | None:
         """The next thing to say by itself, only when nobody is talking. Re-checked right before speaking."""
-        if not self.floor_free():
+        if self.paused or not self.floor_free():
             return None
-        ready = [q for q in self.queue if q["text"]]
+        ready = [q for q in self.queue if q["text"] and not q.get("held")]
         for q in list(ready):
             mine = [t for t in self.tasks if t["n"] in q["tasks"]]
             if q["kind"] in ("result", "failed") and mine and all(t["state"] == "cancelled" for t in mine):
@@ -422,6 +433,8 @@ class Brain:
     # ------------------------------------------------------------------ what the owner said
     def on_user_turn(self, text: str, started_at: float) -> list | None:
         """Returns what to do when fixed rules settle it, or None to let Haiku answer."""
+        if self.paused:
+            return []  # nothing heard in a pause is kept or acted on (the layer drops it before it gets here)
         self.user_turns += 1
         self.last_activity = self.now()
         self.line("you", text)
@@ -557,6 +570,8 @@ class Brain:
         late = not early and started_at - ended > ANSWER_SECS
         if asked["kind"] == "confirm":
             return self._answer_confirm(text, early, late)
+        if asked["kind"] == "offer":
+            return self._answer_offer(text, late)
         if asked["kind"] == "stop":
             self.asked = None
             if not early and not late and rules.explicitly_approves(text):
@@ -683,6 +698,67 @@ class Brain:
             self.asked = {"kind": "stop", "ended": None, "prompt": question}
             return [("say", question)]
         return None
+
+    # ------------------------------------------------------------------ pause and resume (item 352)
+    def pause(self):
+        """The voice says nothing, asks nothing and answers nothing until resume(). Nothing is approved or refused by
+        voice; what happens in the chat meanwhile waits there. The chat's own work is not touched."""
+        self.paused = True
+        self.reply_mark = digest(self.snapshot.get("lastReply") or "") if self.snapshot else None
+        # A yes still in its cancel window is neither given nor refused: the request stays waiting on screen.
+        self.asked = None
+        self.approving = None
+        self.reply_pending = False
+        self.heard = ""
+        # Requests are put again, in full, after the pause.
+        self.queue = [q for q in self.queue if q["kind"] not in ("approval", "question")]
+        self.seen_requests = {k: v for k, v in self.seen_requests.items() if v != "waiting"}
+        self.left.clear()
+        self.drop(kind="progress")
+
+    def resume(self) -> list:
+        """The voice listens again: it says so, tells that a permission question waits, and offers (only offers) to read a
+        reply that came in during the pause."""
+        self.paused = False
+        self.last_activity = self.now()
+        mark, self.reply_mark = self.reply_mark, None
+        held = [q for q in self.queue if q.get("held")]
+        last = self.snapshot.get("lastReply") or ""
+        fresh = bool(held) or (mark is not None and bool(last) and digest(last) != mark)
+        parts = ["I'm listening."]
+        if self.snapshot.get("approvals"):
+            parts.append("A permission question is waiting.")
+        elif self.snapshot.get("questions"):
+            parts.append("A question is waiting.")
+        if fresh:
+            parts.append("A reply came in. Shall I read it?")
+            self.asked = {"kind": "offer", "ended": None, "prompt": parts[-1], "reply": bool(last) and not held}
+        text = " ".join(parts)
+        self.line("voice", text)
+        return [("say", text)]
+
+    def _settle_offer(self, read: bool):
+        """The held items of the pause are either spoken in their turn (yes) or left on screen (anything else)."""
+        for item in [q for q in self.queue if q.get("held")]:
+            if read:
+                item["held"] = False
+            else:
+                self.queue.remove(item)
+                self._told(item)
+
+    def _answer_offer(self, text: str, late: bool):
+        asked, self.asked = self.asked, None
+        if not late and not rules.holds_refusal_word(text) and rules.confirms_reading(text):
+            held = any(q.get("held") for q in self.queue)
+            self._settle_offer(True)
+            if held:
+                return []  # spoken in their turn, as results are
+            full = chatlib.speech_text(self.snapshot.get("fullReply") or self.snapshot.get("lastReply") or "")
+            return [("say", full or "There is no reply to read.")]
+        self._settle_offer(False)
+        if rules.clearly_refuses(text):
+            return [("say", "Okay, it is on screen.")]
+        return None  # something else was said: that is dealt with as usual
 
     # ------------------------------------------------------------------ Haiku's reply
     def _send(self, text: str, delivery: str) -> list:

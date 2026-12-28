@@ -43,6 +43,8 @@ from pipecat.frames.frames import (
     UserStartedSpeakingFrame,
     UserStoppedSpeakingFrame,
     VADUserStartedSpeakingFrame,
+    VADUserStoppedSpeakingFrame,
+    TranscriptionFrame,
 )
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -86,6 +88,8 @@ def _tailnet_addresses_only():
 
 _tailnet_addresses_only()
 
+FAST_COMMAND_SECS = 0.5  # a transcript that is a whole command acts this long after it came, if the turn has not ended by then
+HANGUP_GRACE_SECS = 1.0  # how long the page has to hang up by itself after "cut the call"; then this side ends the call, page or no page
 ARGS = argparse.Namespace(mock_speech=False, keep_calls=False, data="data", port=0, host="127.0.0.1")
 ACTIVE: dict = {}  # at most one call: {"worker", "connection", "layer"}
 
@@ -118,7 +122,7 @@ PAGE_KEYS = ("playing", "blocked", "packets", "energy", "playedMs", "hidden", "m
 class VoiceLayer(FrameProcessor):
     """Sits where the language model would be. Turns what was said into replies and instructions."""
 
-    def __init__(self, thread: str, model: str = "haiku", bridge=None, **kwargs):
+    def __init__(self, thread: str, model: str = "haiku", bridge=None, paused: bool = False, **kwargs):
         super().__init__(**kwargs)
         self.model = model  # the reply model of the voice: "haiku" or "codex"
         # One brain per chat the talk has been in; only the current chat's brain speaks (talk.py).
@@ -137,9 +141,17 @@ class VoiceLayer(FrameProcessor):
         self.saved: dict[str, str] = {}
         self.saved_at = 0.0
         self.speak_asked_at: float | None = None
-        self.greeted = False
+        self.greeted = paused  # a call that comes back paused (item 352) is not greeted
         self.marker = reply_parser.new_marker()
         self.clock = Clock(times)
+        # Item 352: paused = silent and deaf except to "resume listening", "cut the call" and "end the call". hung_up = the call is
+        # being ended by voice: nothing more is said. The state belongs to the call, so it stays through moves between chats.
+        self.paused = paused
+        self.hung_up = False
+        self.talk.brain.paused = paused
+        self.fast: asyncio.Task | None = None  # a command waiting out its short silence (see command_seen)
+        self.fast_done: tuple | None = None    # (command, when) acted on before the turn ended: the turn's own end is then ignored
+        self.speaking_now = False              # the owner is speaking (voice detection), so no transcript is the end of a sentence
 
     @staticmethod
     def make_brain(thread: str) -> Brain:
@@ -235,7 +247,9 @@ class VoiceLayer(FrameProcessor):
     async def message(self, data: dict):
         await self.push_frame(RTVIServerMessageFrame(data=data))
 
-    async def say(self, text: str):
+    async def say(self, text: str, force: bool = False):
+        if self.hung_up or (self.paused and not force):
+            return  # nothing is said in a pause, except the word that starts it
         self.speak_asked_at = self.clock.said = time.monotonic()
         times("say", chars=len(text))
         await self.push_frame(TTSSpeakFrame(text, append_to_context=False))
@@ -305,8 +319,84 @@ class VoiceLayer(FrameProcessor):
             k: entry.get(k) for k in ("key", "label", "title", "kind", "hostId", "sessionId", "workspaceId", "floorId", "botId")}})
         new.line("note", f"Moved here from {old.snapshot.get('title') or 'another chat'}")
         words = f"Now in {label}."
-        new.line("voice", words)
+        if not self.paused:
+            new.line("voice", words)
         await self.say(words)
+
+    def command_seen(self, text: str):
+        """Speech to text has given a whole segment. When it is exactly a command, it is carried out after a short silence without
+        waiting for the turn detector, which sometimes takes 3 seconds for the end of a short phrase. Anything more said cancels it."""
+        self.fast_cancel()
+        command = rules.call_command(text)
+        times("command_seen", yes=bool(command), speaking=self.speaking_now)
+        if command and not self.speaking_now and not self.hung_up:
+            self.fast = self.spawn(self.fast_command(command))
+
+    def fast_cancel(self):
+        task, self.fast = self.fast, None
+        if task and not task.done() and task is not asyncio.current_task():
+            task.cancel()
+            times("command_cancelled")
+
+    async def fast_command(self, command: str):
+        await asyncio.sleep(FAST_COMMAND_SECS)
+        self.fast, self.fast_done = None, (command, time.monotonic())
+        self.generation += 1
+        self.talk.brain_for_turn()
+        self.brain.reply_pending = False
+        await self.call_command(command, text_started=self.clock.vad_stop)
+
+    async def call_command(self, command: str, text_started: float | None = None):
+        """The three spoken commands (item 352), or the page's Pause and Resume buttons. Nothing here reaches a chat, and the
+        chat's own work is never stopped by any of them."""
+        times("call_command", command=command, paused=self.paused,
+              sinceTurnMs=round((time.monotonic() - text_started) * 1000) if text_started else -1)
+        if command == rules.END:
+            await self.hang_up()
+        elif command == rules.PAUSE:
+            if self.paused:
+                return  # already paused: nothing is said in a pause
+            self.paused = True
+            self.greeted = True
+            for brain in self.talk.brains.values():
+                brain.pause()
+            self.generation += 1  # words still arriving from a reply are not spoken
+            await self.broadcast_interruption()  # the voice goes silent at once, mid-word
+            self.brain.line("voice", "Paused")
+            await self.message({"type": "paused", "paused": True})
+            await self.say("Paused", force=True)
+        elif command == rules.RESUME:
+            was, self.paused = self.paused, False
+            self.greeted = True
+            await self.message({"type": "paused", "paused": False})
+            if was:
+                for brain in self.talk.brains.values():
+                    brain.paused = False
+                await self.run(self.brain.resume())
+            else:
+                await self.say("I'm listening.")
+
+    async def hang_up(self):
+        """"Cut the call": a tone on the page and no word from the voice, paused or not. The page hangs up as its End call button
+        does; this side ends the call a moment later if the page did not."""
+        if self.hung_up:
+            return
+        self.hung_up = True
+        await self.broadcast_interruption()
+        await self.message({"type": "hangup", "reason": "voice"})
+        self.spawn(self.end_soon())
+
+    async def end_soon(self):
+        await asyncio.sleep(HANGUP_GRACE_SECS)
+        if ACTIVE.get("layer") is self:
+            worker, connection = ACTIVE["worker"], ACTIVE["connection"]
+            self.close()
+            ACTIVE.clear()
+            for stop in (worker.cancel, connection.disconnect):
+                try:
+                    await stop()
+                except Exception:
+                    pass
 
     async def summarize(self, item: dict):
         started = time.monotonic()
@@ -325,6 +415,19 @@ class VoiceLayer(FrameProcessor):
         # The sentence belongs to the chat that was open when the owner began to speak.
         brain = self.talk.brain_for_turn()
         self.generation += 1
+        command = rules.call_command(text)
+        if command:
+            # Fixed rules, never a model; the sentence goes nowhere else, not to a brain, a chat or the reply model.
+            brain.reply_pending = False
+            self.fast_cancel()
+            done, self.fast_done = self.fast_done, None
+            if done and done[0] == command and time.monotonic() - done[1] < 10:
+                return  # already carried out, as soon as the words were known
+            await self.call_command(command, text_started=started)
+            return
+        if self.paused:
+            brain.reply_pending = False
+            return  # heard in a pause: dropped. Not kept, not logged, not sent anywhere, not carried into the first turn after it.
         if not text.strip():
             brain.reply_pending = False
             return
@@ -357,7 +460,7 @@ class VoiceLayer(FrameProcessor):
 
         async def speak(words: str):
             nonlocal opened
-            if not words or generation != self.generation or brain is not self.brain:
+            if not words or generation != self.generation or brain is not self.brain or self.paused or self.hung_up:
                 return
             if not opened:
                 opened, self.speak_asked_at = True, time.monotonic()
@@ -386,6 +489,10 @@ class VoiceLayer(FrameProcessor):
         brain.last_activity = time.monotonic()
         # A reply written for a chat the owner has since left still goes to that chat, and says nothing.
         await self.run(self.talk.outputs_of(brain, brain.on_reply(parser.spoken.strip(), parser.actions, utterance)))
+        if self.paused and brain.asked and brain.asked.get("kind") == "confirm":
+            # A read-back that could not be said in a pause is not asked later: the instruction is not sent.
+            brain.line("note", f"Not sent: {brain.asked['text']}")
+            brain.asked = None
 
     async def client(self, kind: str, data: dict, from_bridge: bool = False):
         brain = self.brain
@@ -404,7 +511,7 @@ class VoiceLayer(FrameProcessor):
             await self.run(brain.on_state(data))
             if not self.greeted:
                 self.greeted = True
-                if not any(q.get("missed") or q["kind"] in ("approval", "question") for q in brain.queue):
+                if not self.paused and not any(q.get("missed") or q["kind"] in ("approval", "question") for q in brain.queue):
                     brain.line("voice", "I'm listening.")
                     await self.say("I'm listening.")
         elif kind == "result":
@@ -412,6 +519,9 @@ class VoiceLayer(FrameProcessor):
             await self.run(self.talk.outputs_of(owner, owner.on_command_result(
                 str(data.get("id")), bool(data.get("ok")), str(data.get("error") or "")[:200],
                 str(data.get("messageId") or "")[:200])))
+        elif kind in ("pause", "resume"):
+            # The button on the screen: the same state as the spoken command.
+            await self.call_command(rules.PAUSE if kind == "pause" else rules.RESUME)
         elif kind == "stop_talking":
             times("stop_talking_tapped")
             await self.broadcast_interruption()
@@ -449,7 +559,7 @@ class VoiceLayer(FrameProcessor):
                     self.speak_asked_at = None
                     brain.bot_stopped(False)
                 await self.run(brain.tick())
-                if not self.speak_asked_at:
+                if not self.speak_asked_at and not self.paused and not self.hung_up:
                     text = brain.next_to_say()
                     if text:
                         times("speaks_up", chars=len(text))
@@ -463,6 +573,25 @@ class VoiceLayer(FrameProcessor):
                 raise
             except Exception:
                 logger.exception("tick")
+
+
+class FastCommands(FrameProcessor):
+    """Between speech to text and the turn detector: tells the layer what each segment said, and when the owner speaks again."""
+
+    def __init__(self, layer: VoiceLayer, **kwargs):
+        super().__init__(**kwargs)
+        self.layer = layer
+
+    async def process_frame(self, frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+        if isinstance(frame, VADUserStartedSpeakingFrame):
+            self.layer.speaking_now = True
+            self.layer.fast_cancel()
+        elif isinstance(frame, VADUserStoppedSpeakingFrame):
+            self.layer.speaking_now = False
+        elif isinstance(frame, TranscriptionFrame):
+            self.layer.command_seen(frame.text)
+        await self.push_frame(frame, direction)
 
 
 class SpokenWords(FrameProcessor):
@@ -487,7 +616,7 @@ def speech_services(choice: dict):
     return services.stt_service(choice), services.tts_service(choice)
 
 
-async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None):
+async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None, paused: bool = False):
     old = dict(ACTIVE)  # one call at a time: a new one ends the earlier one before loading anything
     ACTIVE.clear()
     if old:
@@ -509,9 +638,9 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
     # Turns as chosen; the default is Pipecat's own. No other stages.
     user, assistant = LLMContextAggregatorPair(context, user_params=LLMUserAggregatorParams(
         vad_analyzer=vad, user_turn_strategies=services.strategies(choice)))
-    layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge)
+    layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge, paused=paused)
     clock = layer.clock
-    stages = [transport.input(), Tap("mic", clock), stt, Tap("stt", clock), user, Tap("turns", clock), layer, tts,
+    stages = [transport.input(), Tap("mic", clock), stt, Tap("stt", clock), FastCommands(layer), user, Tap("turns", clock), layer, tts,
               Tap("tts", clock), SpokenWords(layer), transport.output(), Tap("out", clock), assistant]
     # A call never ends for being quiet: a task may take longer than Pipecat's 5 minute default.
     worker = PipelineWorker(Pipeline([s for s in stages if s is not None]),
@@ -584,6 +713,7 @@ def make_app():
         thread = str(requested.get("chat") or requested.get("threadKey") or "")[:200]
         choice = services.choose(requested.get("settings"))
         pc = requested.get("bridge") == "pc"
+        paused = requested.get("paused") is True  # a call that comes back after a drop during a pause is still paused
         # With the computer's chat bridge an empty chat means the default one (the assistant, else the owner's main Home chat).
         if not thread and not pc:
             raise HTTPException(400, "no chat")
@@ -603,7 +733,7 @@ def make_app():
                 raise HTTPException(503, "chat bridge")
 
         async def start(connection):
-            task = asyncio.create_task(run_call(connection, thread, choice, bridge))
+            task = asyncio.create_task(run_call(connection, thread, choice, bridge, paused))
             running.add(task)
             task.add_done_callback(running.discard)
 

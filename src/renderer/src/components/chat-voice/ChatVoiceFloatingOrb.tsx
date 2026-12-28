@@ -1,6 +1,6 @@
 // The call while the panel is closed: a small orb at the top. A tap opens the panel. Beside it
 // only what cannot wait: stop the voice, take back a spoken yes, answer a request.
-import { Square } from 'lucide-react'
+import { Play, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ChatVoiceOrbShape } from './ChatVoiceOrbShape'
@@ -17,6 +17,7 @@ export function ChatVoiceFloatingOrb(): React.JSX.Element {
   const cancel = useChatVoiceStore((s) => s.panel?.cancel ?? false)
   const asked = useChatVoiceStore((s) => s.panel?.asked ?? null)
   const waiting = useChatVoiceStore((s) => s.waiting)
+  const paused = status === 'paused' || status === 'pausedMuted'
   const chat = useChatVoiceStore((s) => s.chat)
   const open = useChatVoiceStore((s) => s.setPanelOpen)
   const label = chatVoiceStatusLabel(status, t)
@@ -61,7 +62,7 @@ export function ChatVoiceFloatingOrb(): React.JSX.Element {
             type="button"
             variant="ghost"
             size="xs"
-            onClick={() => chat && void useChatVoiceStore.getState().start(chat)}
+            onClick={() => chat && void useChatVoiceStore.getState().start(chat, { again: true })}
           >
             {t('components.chatVoice.again', 'Start again')}
           </Button>
@@ -72,6 +73,20 @@ export function ChatVoiceFloatingOrb(): React.JSX.Element {
             onClick={() => useChatVoiceStore.getState().end()}
           >
             {t('components.chatVoice.close', 'Close')}
+          </Button>
+        </div>
+      ) : paused ? (
+        <div data-chat-voice-paused="" className={PILL}>
+          <span className="min-w-0 truncate">{label}</span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            data-chat-voice-resume=""
+            onClick={() => useChatVoiceStore.getState().setPaused(false)}
+          >
+            <Play className="size-3 fill-current" />
+            {t('components.chatVoice.resume', 'Resume')}
           </Button>
         </div>
       ) : cancel ? (

@@ -9,11 +9,14 @@ export type ChatVoiceStatus =
   | 'thinking'
   | 'speaking'
   | 'muted'
+  | 'paused'
+  | 'pausedMuted'
   | 'ended'
 
 export function chatVoiceStatus(state: {
   phase: string
   muted: boolean
+  paused?: boolean
   panelStatus: string | undefined
 }): ChatVoiceStatus {
   if (state.phase === 'connecting') {
@@ -21,6 +24,11 @@ export function chatVoiceStatus(state: {
   }
   if (state.phase !== 'live') {
     return 'ended'
+  }
+  // Paused shows over everything: the voice says only "Paused" and then nothing. Mute and pause are two separate
+  // switches (microphone off, voice deaf), so both can be on and the label says so.
+  if (state.paused) {
+    return state.muted ? 'pausedMuted' : 'paused'
   }
   // The voice still speaks while you are muted, so its speech shows over the mute.
   if (state.panelStatus === 'speaking') {
@@ -37,7 +45,12 @@ export function chatVoiceStatus(state: {
 
 export function useChatVoiceStatus(): ChatVoiceStatus {
   return useChatVoiceStore((s) =>
-    chatVoiceStatus({ phase: s.phase, muted: s.muted, panelStatus: s.panel?.status })
+    chatVoiceStatus({
+      phase: s.phase,
+      muted: s.muted,
+      paused: s.paused,
+      panelStatus: s.panel?.status
+    })
   )
 }
 
@@ -53,6 +66,10 @@ export function chatVoiceStatusLabel(status: ChatVoiceStatus, t: Translate): str
       return t('components.chatVoice.status.speaking', 'Speaking')
     case 'muted':
       return t('components.chatVoice.status.muted', 'Muted')
+    case 'paused':
+      return t('components.chatVoice.status.paused', 'Paused')
+    case 'pausedMuted':
+      return t('components.chatVoice.status.pausedMuted', 'Paused · Muted')
     case 'ended':
       return t('components.chatVoice.status.ended', 'Call ended')
     default:

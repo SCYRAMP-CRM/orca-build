@@ -38,6 +38,8 @@ export type ChatVoicePanelData = {
   asked: string | null
   waitingToSay: number
   notesOff: boolean
+  /** The voice is paused (item 352): silent, and deaf except to three spoken commands. */
+  paused?: boolean
 }
 
 function read(key: string): string | null {

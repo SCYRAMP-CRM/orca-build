@@ -110,3 +110,32 @@ def speakable(detail: str) -> str | None:
         out = out.replace(mark, f" {word} ")
     out = " ".join(out.split())
     return out if len(out.split()) <= MAX_SPOKEN_WORDS else None
+
+
+# The three spoken call commands (item 352). Fixed words in code, never a model, never passed to a chat.
+# A command counts only when it is the WHOLE sentence: capitals and punctuation are ignored and "please" may come
+# before or after, nothing else may. "Stop", "um" and "start" mean nothing new.
+PAUSE, RESUME, END = "pause", "resume", "end"
+_COMMANDS = {"stop listening": PAUSE, "resume listening": RESUME, "start listening": RESUME, "cut the call": END, "end the call": END,
+             # What the speech recognition wrote for "cut the call" in 6 of 24 quiet trials (British voices): a whole-sentence match only.
+             "cut the caller": END, "cut the coal": END}
+
+
+def call_command(text: str) -> str | None:
+    """PAUSE, RESUME or END when the whole sentence is one of the three commands (with an optional please), else None."""
+    said = words(text)
+    while said and said[0] == "please":
+        said = said[1:]
+    while said and said[-1] == "please":
+        said = said[:-1]
+    return _COMMANDS.get(" ".join(said))
+
+
+# The answer to "A reply came in. Shall I read it?": only a plain yes, or a plain "read it".
+_READ = re.compile(r"^(?:(?:yes|yeah|yep)(?: please)?|(?:(?:yes|yeah|yep) )?(?:please )?read (?:it|that)(?: out| aloud)?(?: please)?"
+                   r"|(?:yes|yeah|yep) (?:go ahead|do it))$")
+
+
+def confirms_reading(text: str) -> bool:
+    said = normal(text)
+    return not holds_refusal_word(said) and bool(_READ.match(said))

@@ -6,6 +6,7 @@ import { chatVoiceKey } from './chat-voice-key'
 import { routeVoiceCommand } from './chat-voice-routing'
 import { keepLeft, leftBridge, leftKeys, releaseLeft } from './chat-voice-left'
 import { chatVoiceBridgeMode } from './chat-voice-service'
+import { handleCallMessage } from './chat-voice-pause'
 import type { ChatVoiceConnection } from './chat-voice-connection'
 import type { ChatVoiceSnapshot } from './chat-voice-snapshot'
 import {
@@ -28,6 +29,8 @@ export type ChatVoiceState = {
   panel: ChatVoicePanelData | null
   panelOpen: boolean
   muted: boolean
+  /** Paused (item 352): the voice is silent and deaf except to "resume listening" and the two hang-up commands. The service owns it; this is what it last said. */
+  paused: boolean
   echoCancellation: boolean | null
   microphone: string
   startedAt: number
@@ -41,9 +44,12 @@ export type ChatVoiceState = {
   microphoneId: string
   callMicrophoneId: string
   history: Record<string, ChatVoiceTurn[]>
-  start(chat: ChatVoiceChat): Promise<void>
+  /** `again`: a call that dropped comes back as it was, paused if it was paused. A new call starts listening. */
+  start(chat: ChatVoiceChat, options?: { again?: boolean }): Promise<void>
   end(): void
   toggleMuted(): void
+  /** The Pause and Resume buttons: the same state as saying "stop listening" and "resume listening". */
+  setPaused(paused: boolean): void
   stopTalking(): void
   cancelApproval(): void
   setPanelOpen(open: boolean): void
@@ -81,6 +87,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   panel: null,
   panelOpen: false,
   muted: false,
+  paused: false,
   echoCancellation: null,
   microphone: '',
   startedAt: 0,
@@ -92,7 +99,8 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   callMicrophoneId: '',
   history: loadVoiceHistory(),
 
-  start: async (chat) => {
+  start: async (chat, options) => {
+    const paused = options?.again === true && get().paused
     hangUp()
     const mine = generation
     set({
@@ -101,6 +109,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
       notice: null,
       panel: null,
       muted: false,
+      paused,
       echoCancellation: null,
       microphone: '',
       startedAt: Date.now(),
@@ -186,7 +195,8 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
           settings: get().settings,
           microphoneId: get().microphoneId,
           bridge: chatVoiceBridgeMode(),
-          title: chat.title
+          title: chat.title,
+          paused
         },
         {
           onOpen: () => {
@@ -197,6 +207,9 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
           },
           onMessage: (data) => {
             if (!current()) {
+              return
+            }
+            if (handleCallMessage(data, set, get().end)) {
               return
             }
             if (data.type === 'panel') {
@@ -274,6 +287,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
     hangUp()
     set({
       chat: null,
+      paused: false,
       phase: 'idle',
       notice: null,
       panel: null,
@@ -286,6 +300,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
     connection?.setMuted(muted)
     set({ muted })
   },
+  setPaused: (paused) => connection?.send(paused ? 'pause' : 'resume', {}),
   stopTalking: () => connection?.send('stop_talking', {}),
   cancelApproval: () => connection?.send('cancel_approval', {}),
   setPanelOpen: (panelOpen) => set({ panelOpen }),

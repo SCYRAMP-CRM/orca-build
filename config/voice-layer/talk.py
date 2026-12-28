@@ -50,12 +50,13 @@ class Talk:
         new = self.brains.get(key) or self.make_brain(key)
         new.key = key
         # the floor is the same: the owner and the voice are in the same talk
-        for field in ("user_speaking", "bot_speaking", "bot_started_at", "reply_pending", "last_activity", "user_turns"):
+        for field in ("user_speaking", "bot_speaking", "bot_started_at", "reply_pending", "last_activity", "user_turns", "paused"):
             setattr(new, field, getattr(old, field))
         # the list of chats is known before the new chat's first report arrives
         new.snapshot = {"chats": list(self.directory)}
         new.first_state = True
         new.heard = ""
+        new.reply_mark = None  # in a pause: the new chat's last reply is noted from its first report
         new.asked = new.approving = new.speaking = None
         new.queue = []
         self.away.returned(key)

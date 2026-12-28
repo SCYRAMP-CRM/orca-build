@@ -95,6 +95,8 @@ export async function openChatVoiceConnection(
     bridge: 'pc' | 'page'
     /** The chat's name, for a chat that is not an agent's: the computer's bridge has no other way to know it. */
     title: string
+    /** A call that comes back after a drop during a pause starts paused: silent, and deaf except to its three commands. */
+    paused?: boolean
   },
   handlers: ChatVoiceHandlers
 ): Promise<ChatVoiceConnection> {
@@ -242,6 +244,7 @@ export async function openChatVoiceConnection(
           settings: input.settings,
           bridge: input.bridge,
           title: input.title,
+          paused: input.paused === true,
           client: 'web'
         }
       })
