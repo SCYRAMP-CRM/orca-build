@@ -264,6 +264,84 @@ class NothingLandsInAnotherChat(unittest.TestCase):
         self.assertIs(talk.owner_of(command["id"]), old)
 
 
+# ---------------------------------------------------------------------------------------------- several agents
+def home(agent, bot, number, name=None, state="idle"):
+    label = f"{agent}, Home {number}" + (f" ({name})" if name else "")
+    return {"key": f"pc:{bot}{number}", "label": label, "title": f"Home {number}", "kind": "home", "number": number,
+            "name": name, "main": number == 1, "agent": agent, "state": state}
+
+
+LEAD = [home("Lead Bot", "l", 1, "Main"), home("Lead Bot", "l", 2, "Voice"), home("Lead Bot", "l", 3, "Context Sharing")]
+ORCA = [home("Orca Bot", "o", 1, "Main"), home("Orca Bot", "o", 2, "Voice"),
+        {"key": "pc:ofloor", "label": "Company", "title": "Company", "kind": "floor", "agent": "Orca Bot", "state": "idle"}]
+LEAD_FLOOR = {"key": "pc:lfloor", "label": "Company", "title": "Company", "kind": "floor", "agent": "Lead Bot", "state": "idle"}
+AGENTS = LEAD + ORCA + [{"key": "pc:plain", "label": "Fix login", "title": "Fix login", "kind": "chat", "state": "idle"}]
+
+
+def pick(said, here=None, chat_list=None):
+    target = chats.move_target(said)
+    found, hits = chats.match(target, chat_list or AGENTS, here)
+    return found, [chats.spoken_label(c) for c in hits]
+
+
+class SeveralAgents(unittest.TestCase):
+    def test_a_chat_is_said_with_its_agent_first(self):
+        self.assertEqual(chats.spoken_label(LEAD[1]), "Lead Bot, Home 2, Voice")
+        self.assertEqual(chats.spoken_label(LEAD[0]), "Lead Bot, Home 1, Main")
+
+    def test_the_agents_name_with_home_or_home_chat(self):
+        for said in ("move to Lead Bot home chat", "take me to the lead bot home", "go to lead bot", "open Lead Bot's home chat",
+                     "kindly shift to lead bot home chat once"):
+            self.assertEqual(pick(said, here=ORCA[0]), (chats.ONE, ["Lead Bot, Home 1, Main"]), said)
+        self.assertEqual(pick("move to orca bot home chat", here=LEAD[0]), (chats.ONE, ["Orca Bot, Home 1, Main"]))
+
+    def test_the_agents_name_with_a_number_or_a_bracket_name(self):
+        self.assertEqual(pick("go to lead bot home 2", here=ORCA[0]), (chats.ONE, ["Lead Bot, Home 2, Voice"]))
+        self.assertEqual(pick("go to lead bot home number three"), (chats.ONE, ["Lead Bot, Home 3, Context Sharing"]))
+        self.assertEqual(pick("talk to Lead Bot Voice"), (chats.ONE, ["Lead Bot, Home 2, Voice"]))
+        self.assertEqual(pick("talk to orca bot context"), (chats.NONE, []))
+        self.assertEqual(pick("open Lead Bot context sharing", here=ORCA[0]), (chats.ONE, ["Lead Bot, Home 3, Context Sharing"]))
+
+    def test_home_two_alone_is_the_agent_of_the_present_talk(self):
+        self.assertEqual(pick("go to home 2", here=LEAD[0]), (chats.ONE, ["Lead Bot, Home 2, Voice"]))
+        self.assertEqual(pick("go to home 2", here=ORCA[0]), (chats.ONE, ["Orca Bot, Home 2, Voice"]))
+        self.assertEqual(pick("go to home number two", here=ORCA[1]), (chats.ONE, ["Orca Bot, Home 2, Voice"]))
+
+    def test_home_chat_alone_is_the_present_agents_main_home(self):
+        self.assertEqual(pick("move to home chat", here=ORCA[1]), (chats.ONE, ["Orca Bot, Home 1, Main"]))
+        self.assertEqual(pick("take me to home chat", here=LEAD[2]), (chats.ONE, ["Lead Bot, Home 1, Main"]))
+
+    def test_a_number_the_present_agent_lacks_is_found_in_another_agent_if_only_one_has_it(self):
+        self.assertEqual(pick("go to home 3", here=ORCA[0]), (chats.ONE, ["Lead Bot, Home 3, Context Sharing"]))
+
+    def test_the_same_name_in_two_agents_is_asked_with_the_agent_first(self):
+        found, labels = pick("talk to voice")
+        self.assertEqual((found, labels), (chats.MANY, ["Lead Bot, Home 2, Voice", "Orca Bot, Home 2, Voice"]))
+        brain = brain_in("pc:l1", chat_list=AGENTS)
+        out = brain.on_user_turn("talk to voice", 100.0)
+        self.assertEqual(out, [("say", "Which one: Lead Bot, Home 2, Voice, or Orca Bot, Home 2, Voice?")])
+        out = brain.on_user_turn("orca bot", 105.0)
+        self.assertEqual(out[0][:2], ("move", "pc:o2"))
+
+    def test_the_same_floor_title_in_two_agents_is_asked_with_the_agent_first(self):
+        chat_list = LEAD + [LEAD_FLOOR] + ORCA
+        brain = brain_in("pc:l1", chat_list=chat_list)
+        out = brain.on_user_turn("open the company chat", 100.0)
+        self.assertEqual(out, [("say", "Which one: Lead Bot, Company, or Orca Bot, Company?")])
+        self.assertEqual(pick("open orca bot company", chat_list=chat_list), (chats.ONE, ["Company"]))
+
+    def test_a_move_says_the_agent_and_a_plain_chat_is_found_by_its_title(self):
+        brain = brain_in("pc:l1", chat_list=AGENTS)
+        out = brain.on_user_turn("go to home 2", 100.0)
+        self.assertEqual(out, [("move", "pc:l2", "Lead Bot, Home 2, Voice")])
+        self.assertEqual(pick("open the fix login chat"), (chats.ONE, ["Fix login"]))
+
+    def test_updates_name_the_agent(self):
+        brain = brain_in("pc:l1", chat_list=[{**LEAD[0]}, {**ORCA[1], "state": "needs you"}])
+        text = brain.on_user_turn("any updates", 100.0)[0][1]
+        self.assertEqual(text, "Lead Bot, Home 1, Main is quiet. Elsewhere, Orca Bot, Home 2, Voice needs you.")
+
+
 class Updates(unittest.TestCase):
     def test_what_is_happening_is_one_or_two_short_sentences_from_titles_and_states(self):
         brain = brain_in("h:2", runs=[{"id": "r1", "status": "running", "messageId": "m", "activity": "editing notes.md",

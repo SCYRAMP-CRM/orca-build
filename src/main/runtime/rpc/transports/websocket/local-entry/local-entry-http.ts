@@ -125,7 +125,7 @@ export function send(
   response: ServerResponse,
   status: number,
   body: Record<string, unknown>,
-  headers: Record<string, string | number> = {}
+  headers: Record<string, string | number | string[]> = {}
 ): void {
   const text = JSON.stringify(body)
   response.writeHead(status, {

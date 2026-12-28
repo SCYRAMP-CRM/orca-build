@@ -146,6 +146,66 @@ describe('the chats the voice may go to', () => {
     })
   })
 
+  // Shaped as the server answers (bots.chatTree: src/main/runtime/rpc/methods/bots-chat-tree.ts, applyHomeDisplays puts the owner's
+  // name on every numbered Home of the agent): Lead Bot's Homes 1, 2 and 3 and a Floor lead, each from the types in shared/bots.
+  it('gives each chat its agent’s name, so two agents’ Home 1 differ', () => {
+    const lead = { hostId: 'local', id: 'lead', name: 'Lead Bot' }
+    const orca = { hostId: 'local', id: 'orca', name: 'Orca Bot' }
+    const home = (id: string, ordinal: number, prefix: string, main: boolean, instanceId: string) =>
+      chat({
+        chatId: id,
+        title: `Home ${ordinal}`,
+        origin: 'home',
+        homeDisplay: { prefix, ordinal },
+        agentChat: { role: 'home', ordinal, main, instanceId, chatId: id, name: `Home ${ordinal}` }
+      })
+    const label = (b: typeof lead, c: ReturnType<typeof chat>) =>
+      describeVoiceChat(b, c, keyOf)?.label
+    expect(label(lead, home('l1', 1, 'Main', true, 'lead'))).toBe('Lead Bot, Home 1 (Main)')
+    expect(label(lead, home('l2', 2, 'Voice', false, 'lead'))).toBe('Lead Bot, Home 2 (Voice)')
+    expect(label(lead, home('l3', 3, 'Context Sharing', false, 'lead'))).toBe(
+      'Lead Bot, Home 3 (Context Sharing)'
+    )
+    expect(label(orca, home('o1', 1, 'Main', true, 'orca'))).toBe('Orca Bot, Home 1 (Main)')
+    expect(describeVoiceChat(lead, home('l2', 2, 'Voice', false, 'lead'), keyOf)).toMatchObject({
+      agent: 'Lead Bot',
+      kind: 'home',
+      number: 2,
+      name: 'Voice'
+    })
+    // an agent's only Home chat (no Agents record) is Home 1 of that agent too
+    expect(
+      label(
+        orca,
+        chat({
+          chatId: 'x',
+          title: 'Home Chat',
+          origin: 'home',
+          homeDisplay: { prefix: 'Main', ordinal: 1 }
+        })
+      )
+    ).toBe('Orca Bot, Home 1 (Main)')
+    // a Floor lead keeps its Floor's name and carries the agent for matching
+    const floor = describeVoiceChat(
+      lead,
+      chat({
+        chatId: 'f1',
+        agentChat: {
+          role: 'lead',
+          ordinal: 1,
+          main: true,
+          floorId: 'f',
+          floorName: 'Company',
+          instanceId: 'lead',
+          chatId: 'f1',
+          name: 'Company · Lead'
+        }
+      }),
+      keyOf
+    )
+    expect(floor).toMatchObject({ label: 'Company', agent: 'Lead Bot', kind: 'floor' })
+  })
+
   it('lists a floor chat by its title and a plain chat by its title', () => {
     const floor = describeVoiceChat(
       bot,

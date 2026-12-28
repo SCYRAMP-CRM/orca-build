@@ -21,6 +21,25 @@ export const chatKeyOf = (sessionId) => `${KEY_PREFIX}${sessionId}`
 const sessionOf = (key) =>
   typeof key === 'string' && key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : null
 
+/** A name for a chat that is not an agent's. What the page sends is used only when it is not the words of one of the chat's own messages. */
+export function namedChat(title, snapshot) {
+  const name = String(title ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120)
+  const texts = [snapshot?.lastReply, ...(snapshot?.recent ?? []).map((m) => m.text)]
+    .map((text) =>
+      String(text ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean)
+  const fromAMessage = (text) =>
+    name.length >= 6 &&
+    (text.startsWith(name) || name.startsWith(text.slice(0, Math.min(text.length, 30))))
+  return name && !texts.some(fromAMessage) ? name : 'This chat'
+}
+
 /** One call to the server on this computer, over its local socket. */
 export function createOrcaCaller({ userData, timeoutMs = 15_000 }) {
   return async function call(method, params) {
@@ -126,7 +145,7 @@ export function createChatBridge({
       }
       const tree = await call('bots.chatTree', { botId: bot.id })
       for (const entry of app.listVoiceChatsOf(
-        { hostId: bot.hostId ?? 'local', id: bot.id },
+        { hostId: bot.hostId ?? 'local', id: bot.id, name: bot.name },
         tree.chats ?? [],
         chatKeyOf
       )) {
@@ -267,7 +286,7 @@ export function createChatBridge({
     if (sessionId && !t.chats.some((chat) => chat.key === t.current)) {
       try {
         await call('agentSession.history', { sessionId, direction: 'tail', limit: 1 })
-        const label = String(title || 'This chat').slice(0, 120)
+        const label = namedChat(title, (await readChat(t.current)).snapshot)
         const entry = {
           key: t.current,
           label,

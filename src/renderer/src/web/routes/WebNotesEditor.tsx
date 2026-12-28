@@ -1,11 +1,4 @@
-import {
-  ArrowLeftIcon,
-  Loader2Icon,
-  PlusIcon,
-  SaveIcon,
-  StickyNoteIcon,
-  Trash2Icon
-} from 'lucide-react'
+import { ArrowLeftIcon, PlusIcon, SaveIcon, StickyNoteIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -19,17 +12,14 @@ export function WebNotesEditor({ state }: { state: WebNotesState }): React.JSX.E
   const {
     selected,
     title,
-    setTitle,
     content,
-    setContent,
-    dirty,
-    saving,
-    savedAt,
+    type,
+    save,
     confirmDelete,
     setConfirmDelete,
     phoneEditor,
     setPhoneEditor,
-    save,
+    flush,
     createNew,
     remove
   } = state
@@ -58,39 +48,42 @@ export function WebNotesEditor({ state }: { state: WebNotesState }): React.JSX.E
               size="icon"
               className="size-9 pointer-coarse:size-11 md:hidden"
               aria-label={t('web.notes.backToList', 'Back to the list of notes')}
-              onClick={() => void save().then((ok) => ok && setPhoneEditor(false))}
+              onClick={() => void flush().then(() => setPhoneEditor(false))}
             >
               <ArrowLeftIcon aria-hidden />
             </Button>
             <Input
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => type({ title: event.target.value })}
               placeholder={t('web.notes.titlePlaceholder', 'Note title')}
               aria-label={t('web.notes.titlePlaceholder', 'Note title')}
               className="h-9 min-w-0 flex-1 border-0 px-0 text-base font-medium shadow-none focus-visible:ring-0 pointer-coarse:h-11"
             />
-            <span role="status" className="text-[11px] whitespace-nowrap text-muted-foreground">
-              {saving ? (
-                <span className="flex items-center gap-1">
-                  <Loader2Icon aria-hidden className="size-3 animate-spin" />
-                  {t('web.notes.saving', 'Saving…')}
-                </span>
-              ) : dirty ? (
-                <span className="text-amber-600 dark:text-amber-400">
-                  {t('web.notes.unsaved', 'Unsaved')}
-                </span>
-              ) : savedAt ? (
-                t('web.notes.saved', 'Saved')
-              ) : (
-                ''
-              )}
+            <span
+              role="status"
+              title={save.reason ?? undefined}
+              className={`text-[11px] whitespace-nowrap ${
+                save.state === 'failed'
+                  ? 'text-destructive'
+                  : save.state === 'waiting'
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-muted-foreground'
+              }`}
+            >
+              {save.state === 'failed'
+                ? t('web.notes.couldNotSave', 'Could not save: {{reason}}', {
+                    reason: save.reason ?? ''
+                  })
+                : save.state === 'waiting'
+                  ? t('web.notes.waiting', 'Waiting to save')
+                  : t('web.notes.saved', 'Saved')}
             </span>
             <Button
               type="button"
               size="sm"
               className="h-9 pointer-coarse:h-11"
-              disabled={!dirty || saving}
-              onClick={() => void save()}
+              disabled={save.pending === 0}
+              onClick={() => void flush()}
             >
               <SaveIcon aria-hidden />
               {t('web.notes.save', 'Save')}
@@ -132,8 +125,8 @@ export function WebNotesEditor({ state }: { state: WebNotesState }): React.JSX.E
           </div>
           <Textarea
             value={content}
-            onChange={(event) => setContent(event.target.value)}
-            onBlur={() => void save()}
+            onChange={(event) => type({ content: event.target.value })}
+            onBlur={() => void flush()}
             placeholder={t('web.notes.contentPlaceholder', 'Start writing…')}
             aria-label={t('web.notes.contentLabel', 'Note text')}
             className="min-h-0 flex-1 resize-none rounded-none border-0 p-4 text-base leading-relaxed shadow-none focus-visible:ring-0 md:text-sm"

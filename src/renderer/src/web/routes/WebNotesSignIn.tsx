@@ -11,10 +11,12 @@ import type { NotesClient } from './web-notes-client'
  */
 export function WebNotesSignIn({
   client,
-  onSignedIn
+  onSignedIn,
+  onRefused
 }: {
   client: NotesClient
   onSignedIn: () => void
+  onRefused?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [username, setUsername] = useState('')
@@ -37,6 +39,9 @@ export function WebNotesSignIn({
       return
     }
     setPassword('')
+    if (result === 'wrong') {
+      onRefused?.()
+    }
     setProblem(
       result === 'wrong'
         ? t('web.notes.signInWrong', 'Sign-in failed. Check your CRM details and try again.')

@@ -46,7 +46,7 @@ export function readVoiceChat(
 }
 
 export function listVoiceChatsOf(
-  bot: { hostId: string; id: string },
+  bot: { hostId: string; id: string; name?: string },
   chats: readonly BotChatTreeChat[],
   keyOf: (sessionId: string) => string
 ): VoiceListedChat[] {

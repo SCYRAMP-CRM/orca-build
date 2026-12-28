@@ -80,9 +80,13 @@ def _num(token: str) -> int | None:
     return _UNAMBIGUOUS.get(token)
 
 
-def spoken_label(chat: dict) -> str:
-    """How the chat is said: "Home 2, Voice". Brackets and marks are not read out."""
+def spoken_label(chat: dict, with_agent: bool = False) -> str:
+    """How the chat is said: "Lead Bot, Home 2, Voice". Brackets and marks are not read out. `with_agent` puts the agent's name first
+    when the label does not already carry it (a Floor of the same name in two agents)."""
     label = chat.get("label") or chat.get("title") or "that chat"
+    agent = chat.get("agent")
+    if with_agent and agent and not label.lower().startswith(str(agent).lower()):
+        label = f"{agent}, {label}"
     label = re.sub(r"[()\[\]{}<>·|_*#]+", ", ", label)
     label = re.sub(r"\s+,", ",", label)
     label = re.sub(r"(?:,\s*){2,}", ", ", label)
@@ -91,7 +95,7 @@ def spoken_label(chat: dict) -> str:
 
 def _tokens_of(chat: dict) -> set[str]:
     out: set[str] = set()
-    for field in ("label", "title", "name", "floor"):
+    for field in ("label", "title", "name", "floor", "agent"):
         out.update(_words(str(chat.get(field) or "")))
     if chat.get("kind") in ("home", "lead") and chat.get("number"):
         out.update((chat["kind"], str(chat["number"])))
@@ -118,7 +122,8 @@ def _similar(a: str, b: str) -> bool:
 # ---------------------------------------------------------------------------------------------- matching
 def clean_target(target: str) -> list[str]:
     """The spoken name without lead-in and filler words, with "home number two" and "home to" turned into "home 2"."""
-    tokens = _words(target)
+    # "Lead Bot's home chat": the possessive is not part of the name
+    tokens = [t[:-2] if t.endswith("'s") and len(t) > 3 else t for t in _words(target)]
     # drop trailing politeness, then leading filler
     while tokens and tokens[-1] in ("please", "pls", "now", "once", "ok", "okay", "thanks", "ji", "yaar", "na", "bhai"):
         tokens.pop()
@@ -158,12 +163,38 @@ def _ordinal_home(tokens: list[str]) -> list[str]:
     return tokens
 
 
-def match(target: str, chats: list[dict]) -> tuple[str, list[dict]]:
-    """(ONE|MANY|NONE, the chats that fit). Decides by exact names first, then by every spoken word being part of
-    one chat's name; a close spelling (a speech recognition slip) counts last. Never guesses between two."""
+def _agent_in(tokens: list[str], chats: list[dict]) -> tuple[str, ...] | None:
+    """The agent a request names ("lead bot home chat"): the longest agent name whose words are all spoken."""
+    names = {tuple(_words(str(c["agent"]))) for c in chats if c.get("agent")}
+    for name in sorted((n for n in names if n), key=len, reverse=True):
+        if all(t in tokens for t in name):
+            return name
+    return None
+
+
+def match(target: str, chats: list[dict], here: dict | None = None) -> tuple[str, list[dict]]:
+    """(ONE|MANY|NONE, the chats that fit). An agent named in the request narrows everything to its chats. Without one, "home 2"
+    and "home chat" mean the agent of the present talk (`here`) when it has such a chat, else any agent's. Then exact names first, then
+    every spoken word being part of one chat's name; a close spelling (a speech recognition slip) counts last. Never guesses."""
     tokens = _ordinal_home(clean_target(target))
-    core = _strip_filler(tokens)
     chats = [c for c in chats if c.get("key")]
+    agent = _agent_in(tokens, chats)
+    if agent:
+        tokens = [t for t in tokens if t not in agent]
+        chats = [c for c in chats if tuple(_words(str(c.get("agent") or ""))) == agent]
+        # only the agent's name (or with "home"/"chat"): its main Home chat
+        if not _strip_filler(tokens) or _strip_filler(tokens) == ["home"]:
+            if len(chats) == 1:
+                return ONE, chats  # only one of the agent's chats was in question (an answer to "which one?")
+            tokens = ["home"]
+    core = _strip_filler(tokens)
+    present = here.get("agent") if here and not agent else None
+
+    def mine(items: list[dict]) -> list[dict]:
+        """The present agent's own, when it has any: "home 2" alone is that agent's."""
+        own = [c for c in items if present and c.get("agent") == present]
+        return own or items
+
     if not core and "home" not in tokens:
         return NONE, []
 
@@ -173,16 +204,18 @@ def match(target: str, chats: list[dict]) -> tuple[str, list[dict]]:
             rest = [t for t in core if t != kind]
             numbers = [n for n in (_num(t) for t in rest) if n is not None]
             if len(numbers) == 1 and len(rest) == 1:
-                hits = [c for c in chats if c.get("kind") == kind and c.get("number") == numbers[0]]
+                hits = mine([c for c in chats if c.get("kind") == kind and c.get("number") == numbers[0]])
                 if hits:
                     return (ONE if len(hits) == 1 else MANY), hits
                 return NONE, []
             if not rest:
                 # plain "home chat": the owner's main Home chat
-                homes = [c for c in chats if c.get("kind") == kind]
+                homes = mine([c for c in chats if c.get("kind") == kind])
                 main = [c for c in homes if c.get("main")] or [c for c in homes if c.get("number") == 1]
                 if len(main) == 1:
                     return ONE, main
+                if len(homes) == 1:
+                    return ONE, homes
                 if homes:
                     return MANY, homes if not main else main
                 return NONE, []

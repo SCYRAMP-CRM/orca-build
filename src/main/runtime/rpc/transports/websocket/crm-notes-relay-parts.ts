@@ -33,6 +33,8 @@ export type CrmNotesRelayOptions = {
   crmFetch?: typeof fetch
   /** The CRM credential of the person already signed in to this server (local-entry.ts), so Notes asks for no second sign-in. */
   sessionToken?: (request: IncomingMessage) => string | null
+  /** True while the one sign-in (local-entry.ts) is on: Notes has none of its own, its login route is closed. */
+  entryOn?: () => boolean
   now?: () => number
 }
 

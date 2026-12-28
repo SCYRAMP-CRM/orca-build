@@ -8,6 +8,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { CrmAccountBar } from '@/components/sidebar/chrome/CrmAccountRow'
 import { useNotesShortcut } from './web-notes-shortcut'
+import { ENTRY_SIGNED_IN_EVENT, peekReturnTo } from '../direct-entry/local-entry-profile'
+import { useNotesPrefetch } from './notes-prefetch'
 import { useAndroidWebView, openAndroidCrm } from '@/lib/phone-layout/android-web-view'
 import { WebViewActions } from './WebViewActions'
 import { WebBuildButton } from './WebBuildButton'
@@ -86,7 +88,19 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   const phoneLayout = usePhoneLayout()
   // Alt+N opens the CRM notes (a native screen); the CRM tools page opens only from its own button.
   const { open: notesOpen, setOpen: setNotesOpen } = useNotesShortcut()
+  useNotesPrefetch(privileged)
   const [crmToolsOpen, setCrmToolsOpen] = useState(false)
+  // The sign-in had ended while Notes was open: after the new sign-in the person lands in Notes again.
+  useEffect(() => {
+    const restore = (): void => {
+      if (privileged && peekReturnTo()?.notes) {
+        setNotesOpen(true)
+      }
+    }
+    restore()
+    window.addEventListener(ENTRY_SIGNED_IN_EVENT, restore)
+    return () => window.removeEventListener(ENTRY_SIGNED_IN_EVENT, restore)
+  }, [privileged, setNotesOpen])
   useEffect(() => {
     if (!privileged) {
       setNotesOpen(false)

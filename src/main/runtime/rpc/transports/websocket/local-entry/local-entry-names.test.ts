@@ -269,6 +269,22 @@ describe('local entry on a name of the list', () => {
     expect(profile.body).toMatchObject({ displayName: 'Test Owner' })
   })
 
+  it('hands the Notes relay the same sign-in on the name it was made on, and on no other name, never through Funnel', async () => {
+    confirmOwner()
+    const signedIn = await signIn(INTERNAL)
+    const cookie = cookieOf(signedIn)
+    const seen = (host: string, extra: Record<string, string> = {}, bind = true) =>
+      entry.crmToken({
+        headers: { host, cookie, ...(bind ? { 'x-orca-entry-bind': BIND } : {}), ...extra }
+      } as never)
+    expect(seen(INTERNAL)).toMatch(/^t-u-owner-/)
+    // A sign-in made on one name is not good on another name, an unlisted name, or without the page's second value.
+    expect(seen(NEW_NAME)).toBeNull()
+    expect(seen('evil.example:16787')).toBeNull()
+    expect(seen(INTERNAL, {}, false)).toBeNull()
+    expect(seen(INTERNAL, { 'tailscale-funnel-request': '?1' })).toBeNull()
+  })
+
   it('refuses another account, and a computer with no owner is never claimed from a name', async () => {
     expect((await signIn(INTERNAL, 'other')).status).toBe(403)
     // No owner recorded: nobody signs in from a name, and nothing is recorded.

@@ -53,6 +53,31 @@ describe('notes client', () => {
     expect(list.searchParams.get('entity_id')).toBe('u-1')
   })
 
+  it('reads only the pages asked for, 100 notes a page, keeps each note once, and reports the total', async () => {
+    const all = Array.from({ length: 230 }, (_, i) => noteRow(`n${i}`))
+    const { fetchImpl, calls } = fakeCrm((call) => {
+      if (call.url === '/sam-crm/api/auth/me') {
+        return { body: { user: { id: 'u-1' } } }
+      }
+      const query = new URL(call.url, 'http://x').searchParams
+      const page = Number(query.get('page'))
+      const limit = Number(query.get('limit'))
+      // a note added meanwhile pushes the last note of page 1 onto page 2 as well
+      const rows = all.slice((page - 1) * limit - (page > 1 ? 1 : 0), page * limit)
+      return { body: { notes: rows, pagination: { page, limit, total: 230, totalPages: 3 } } }
+    })
+    const client = createNotesClient(fetchImpl)
+    const one = await client.load()
+    expect(one.notes).toHaveLength(100)
+    expect(one.total).toBe(230)
+    expect(calls.filter((c) => c.url.includes('/org/notes')).length).toBe(1)
+    const query = new URL(calls[1].url, 'http://x').searchParams
+    expect([query.get('page'), query.get('limit')]).toEqual(['1', '100'])
+    const three = await client.load({ pages: 3 })
+    expect(three.notes).toHaveLength(230)
+    expect(new Set(three.notes.map((n) => n.id)).size).toBe(230)
+  })
+
   it('maps the CRM answers to sign-in, unavailable and failed', async () => {
     const answer = (status: number): ReturnType<typeof createNotesClient> =>
       createNotesClient(fakeCrm(() => ({ status, body: {} })).fetchImpl)

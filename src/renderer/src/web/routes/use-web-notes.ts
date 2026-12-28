@@ -1,4 +1,3 @@
-import { registerNotesBack } from '@/lib/phone-layout/android-web-view'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   KeyboardSensor,
@@ -8,62 +7,60 @@ import {
   type DragEndEvent
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { useTranslate } from '@/i18n/use-translate'
-import { useLatestHandler } from '@/lib/use-latest-handler'
-import { NotesError, type CrmNote, type NotesClient } from './web-notes-client'
-import { filterNotes, formatNoteStamp, isNotesShortcut, moveNote } from './web-notes-model'
+import type { NotesClient } from './web-notes-client'
+import { notesEngineFor, type NotesView, type SaveState } from './notes-engine'
+import { useNotesKeys } from './use-notes-keys'
+import { filterNotes, formatNoteStamp, moveNote } from './web-notes-model'
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'failed'; failure: 'signed-out' | 'unavailable' | 'failed' }
   | { kind: 'ready'; userId: string }
 
-/** State and actions of the notes screen: load, edit, save, create, delete, reorder, close keys. */
+const UNAVAILABLE: NotesView = { kind: 'failed', failure: 'unavailable' }
+const SAVED: SaveState = { state: 'saved', reason: null, pending: 0 }
+
+/** State and actions of the notes screen: open from the copy, edit, create, delete, reorder, close keys. */
 export function useWebNotes(api: NotesClient | null, onClose: () => void) {
-  const t = useTranslate()
   const root = useRef<HTMLDivElement>(null)
-  const [load, setLoad] = useState<Load>({ kind: 'loading' })
-  const [notes, setNotes] = useState<CrmNote[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const engine = useMemo(() => (api ? notesEngineFor(api) : null), [api])
+  const [view, setView] = useState<NotesView>(() => engine?.getView() ?? UNAVAILABLE)
   const [search, setSearch] = useState('')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [savedAt, setSavedAt] = useState<string | null>(null)
-  const [savingOrder, setSavingOrder] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [phoneEditor, setPhoneEditor] = useState(false)
-  const orderEpoch = useRef(0)
-  const savingMove = useRef(false)
-  const loadedFor = useRef<string | null>(null)
+  const shown = useRef<{ id: string; title: string; content: string } | null>(null)
+
+  const load: Load = view.kind === 'ready' ? { kind: 'ready', userId: view.userId } : (view as Load)
+  const notes = useMemo(() => (view.kind === 'ready' ? view.notes : []), [view])
+  const selectedId = view.kind === 'ready' ? view.selectedId : null
+  const checking = view.kind === 'ready' && view.checking
+  const checkError = view.kind === 'ready' ? view.checkError : null
+  const save = view.kind === 'ready' ? view.save : SAVED
+  const notices = view.kind === 'ready' ? view.notices : []
+  const more = view.kind === 'ready' ? view.more : null
 
   const refresh = useCallback(async (): Promise<void> => {
-    orderEpoch.current++
-    savingMove.current = false
-    setSavingOrder(false)
-    if (!api) {
-      setLoad({ kind: 'failed', failure: 'unavailable' })
+    await engine?.check(true)
+  }, [engine])
+
+  // Open from the copy on this device; the engine checks the CRM quietly afterwards when the copy is stale.
+  // Closing the screen sends what waits; the engine keeps going after the screen is gone.
+  useEffect(() => {
+    if (!engine) {
+      setView(UNAVAILABLE)
       return
     }
-    setLoad({ kind: 'loading' })
-    try {
-      const result = await api.load()
-      setNotes(result.notes)
-      setSelectedId((current) =>
-        current && result.notes.some((note) => note.id === current)
-          ? current
-          : (result.notes[0]?.id ?? null)
-      )
-      setLoad({ kind: 'ready', userId: result.userId })
-    } catch (error) {
-      setLoad({ kind: 'failed', failure: error instanceof NotesError ? error.kind : 'failed' })
+    setView(engine.getView())
+    const stop = engine.subscribe(setView)
+    void engine.open()
+    return () => {
+      stop()
+      engine.dismissNotices()
+      void engine.flush()
     }
-  }, [api])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  }, [engine])
 
   useEffect(() => {
     const previous = document.activeElement
@@ -76,144 +73,92 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
   }, [])
 
   const selected = notes.find((note) => note.id === selectedId) ?? null
-  // Load the chosen note into the editor once per choice, so a refresh never replaces what is typed.
+  // Load the chosen note into the editor once per choice. A check that changes the same note later only
+  // replaces the editor when nothing was typed here, so a quiet check never replaces what is being typed.
   useEffect(() => {
     if (!selected) {
-      loadedFor.current = null
+      shown.current = null
       setTitle('')
       setContent('')
       return
     }
-    if (loadedFor.current === selected.id) {
-      return
+    const last = shown.current
+    if (last?.id === selected.id) {
+      if (last.title === selected.title && last.content === selected.content) {
+        return
+      }
+      if (title !== last.title || content !== last.content) {
+        return
+      }
     }
-    loadedFor.current = selected.id
+    shown.current = { id: selected.id, title: selected.title, content: selected.content }
     setTitle(selected.title)
     setContent(selected.content)
-    setSavedAt(null)
-    setConfirmDelete(false)
+    if (last?.id !== selected.id) {
+      setConfirmDelete(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a changed note reloads the editor
   }, [selected])
 
-  const dirty = !!selected && (title !== selected.title || content !== selected.content)
   const visible = useMemo(() => filterNotes(notes, search), [notes, search])
   const canReorder = search.trim() === ''
 
-  const save = useCallback(async (): Promise<boolean> => {
-    if (!api || !selected || !dirty) {
-      return true
-    }
-    const next = { title: title.trim() || 'Untitled note', content }
-    setSaving(true)
-    setMessage(null)
-    try {
-      await api.update(selected.id, next)
-    } catch {
-      setSaving(false)
-      setMessage(t('web.notes.saveFailed', 'The note could not be saved.'))
-      return false
-    }
-    setSaving(false)
-    const now = new Date().toISOString()
-    setNotes((all) =>
-      all.map((note) => (note.id === selected.id ? { ...note, ...next, updatedAt: now } : note))
-    )
-    setTitle(next.title)
-    setSavedAt(now)
-    return true
-  }, [api, selected, dirty, title, content, t])
-
-  const requestClose = useCallback(async (): Promise<void> => {
-    if (await save()) {
-      onClose()
-    }
-  }, [save, onClose])
-
-  // Escape and Alt+N close it (capture phase), unless a menu or dialog inside the notes owns it.
-  const closeLatest = useLatestHandler(requestClose)
-  useEffect(() => registerNotesBack(() => void closeLatest()), [closeLatest])
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (isNotesShortcut(event) && !event.repeat) {
-        // Alt+N again closes the notes, saving first.
-        event.preventDefault()
-        event.stopPropagation()
-        void closeLatest()
-        return
-      }
-      if (event.key !== 'Escape' || event.isComposing) {
-        return
-      }
-      const layer = root.current
-      const inner = layer
-        ? [
-            ...layer.querySelectorAll(
-              '[role="menu"], [role="dialog"], [data-radix-popper-content-wrapper]'
-            )
-          ].some((el) => el !== layer && el.getAttribute('data-state') !== 'closed')
-        : false
-      if (inner) {
-        return
-      }
-      event.preventDefault()
-      event.stopPropagation()
-      void closeLatest()
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [closeLatest])
-
-  // Ctrl/Cmd+S saves, as in any editor.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-        event.preventDefault()
-        void save()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [save])
-
-  const choose = async (id: string): Promise<void> => {
-    if (id !== selectedId && !(await save())) {
+  /** The editor's words go into the copy at once; the engine sends them a couple of seconds after typing stops. */
+  const type = (fields: { title?: string; content?: string }): void => {
+    if (!selected || !engine) {
       return
     }
-    setSelectedId(id)
+    const next = { title: fields.title ?? title, content: fields.content ?? content }
+    shown.current = { id: selected.id, ...next }
+    setTitle(next.title)
+    setContent(next.content)
+    engine.edit(selected.id, next)
+  }
+
+  /** Sends what waits now (the Save button, Ctrl+S, leaving a note). Never blocks: the copy is already kept. */
+  const flush = useCallback(async (): Promise<boolean> => {
+    if (engine) {
+      void engine.flush()
+    }
+    return true
+  }, [engine])
+
+  const requestClose = useCallback(async (): Promise<void> => {
+    await flush()
+    onClose()
+  }, [flush, onClose])
+
+  useNotesKeys(root, requestClose, flush)
+
+  const choose = async (id: string): Promise<void> => {
+    if (id !== selectedId) {
+      await flush()
+    }
+    engine?.select(id)
+    if (id !== selectedId) {
+      engine?.noteOpened()
+    }
     setPhoneEditor(true)
   }
 
   const createNew = async (): Promise<void> => {
-    if (!api || load.kind !== 'ready' || !(await save())) {
+    if (!engine || load.kind !== 'ready') {
       return
     }
-    setMessage(null)
-    try {
-      const note = await api.create(load.userId, formatNoteStamp(new Date()))
-      loadedFor.current = null
-      setNotes((all) => [note, ...all])
-      setSelectedId(note.id)
+    const note = engine.create(formatNoteStamp(new Date()))
+    if (note) {
+      shown.current = null
       setSearch('')
       setPhoneEditor(true)
-    } catch {
-      setMessage(t('web.notes.createFailed', 'The note could not be created.'))
     }
   }
 
   const remove = async (): Promise<void> => {
-    if (!api || !selected) {
+    if (!engine || !selected) {
       return
     }
-    setMessage(null)
-    try {
-      await api.remove(selected.id)
-    } catch {
-      setMessage(t('web.notes.deleteFailed', 'The note could not be deleted.'))
-      return
-    }
-    const rest = notes.filter((note) => note.id !== selected.id)
-    loadedFor.current = null
-    setNotes(rest)
-    setSelectedId(rest[0]?.id ?? null)
+    shown.current = null
+    engine.remove(selected.id)
     setConfirmDelete(false)
     setPhoneEditor(false)
   }
@@ -225,49 +170,17 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
 
   const move = async (from: string, to: string): Promise<boolean> => {
     if (
-      !api ||
+      !engine ||
       !canReorder ||
       load.kind !== 'ready' ||
-      savingMove.current ||
       from === to ||
       !notes.some((note) => note.id === from) ||
       !notes.some((note) => note.id === to)
     ) {
       return false
     }
-    const epoch = orderEpoch.current
-    const before = notes.map((note) => note.id)
-    const after = moveNote(notes, from, to)
-    savingMove.current = true
-    setNotes(after)
-    setSavingOrder(true)
-    setMessage(null)
-    let saved = false
-    try {
-      await api.reorder(after.map((note) => note.id))
-      saved = epoch === orderEpoch.current
-    } catch {
-      if (epoch === orderEpoch.current) {
-        // Restore only the order. Preserve edits, deletions and new rows during the save.
-        setNotes((current) => {
-          const byId = new Map(current.map((note) => [note.id, note]))
-          const restored = before.flatMap((id) => byId.get(id) ?? [])
-          const original = new Set(before)
-          const ordered = restored.values()
-          return current.map((note) =>
-            original.has(note.id) ? (ordered.next().value ?? note) : note
-          )
-        })
-        setMessage(
-          t('web.notes.reorderFailed', 'The new order could not be saved; it is back as it was.')
-        )
-      }
-    }
-    if (epoch === orderEpoch.current) {
-      savingMove.current = false
-      setSavingOrder(false)
-    }
-    return saved
+    engine.reorder(moveNote(notes, from, to).map((note) => note.id))
+    return true
   }
   const onDragEnd = async ({ active, over }: DragEndEvent): Promise<void> => {
     if (over) {
@@ -279,6 +192,9 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
     root,
     load,
     refresh,
+    checking,
+    checkError,
+    engine,
     notes,
     visible,
     selected,
@@ -287,19 +203,17 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
     setSearch,
     canReorder,
     title,
-    setTitle,
     content,
-    setContent,
-    dirty,
-    saving,
-    savedAt,
-    savingOrder,
-    message,
+    type,
+    save,
+    notices,
+    more,
+    loadMore: () => void engine?.loadMore(),
     confirmDelete,
     setConfirmDelete,
     phoneEditor,
     setPhoneEditor,
-    save,
+    flush,
     requestClose,
     choose,
     createNew,

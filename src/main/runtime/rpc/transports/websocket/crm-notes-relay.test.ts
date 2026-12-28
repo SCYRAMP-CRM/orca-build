@@ -67,12 +67,16 @@ describe('crm notes relay', () => {
   let crm: ReturnType<typeof fakeCrm>
   let enabled = true
 
-  async function start(overrides: { loginStatus?: number } = {}): Promise<void> {
+  async function start(
+    overrides: { loginStatus?: number } = {},
+    more: Partial<Parameters<typeof createCrmNotesRelay>[0]> = {}
+  ): Promise<void> {
     crm = fakeCrm(overrides)
     const relay = createCrmNotesRelay({
       enabled: async () => enabled,
       crmFetch: crm.fetchImpl,
-      crmOrigin: 'https://crm.example.test'
+      crmOrigin: 'https://crm.example.test',
+      ...more
     })
     server = createServer((request, response) => {
       if (relay.handles(request.url)) {
@@ -210,6 +214,34 @@ describe('crm notes relay', () => {
         headers: { cookie: cookies }
       })
       expect(response.status).toBe(400)
+    }
+  })
+
+  it('passes the CRM paging for the notebook (page from 1, limit up to 200) and nothing else', async () => {
+    await start()
+    const cookies = await signedInCookies()
+    crm.seen.length = 0
+    const ok = await fetch(
+      `${base}/sam-crm/api/org/notes?entity_type=user&entity_id=user-1&limit=100&page=3`,
+      { headers: { cookie: cookies } }
+    )
+    expect(ok.status).toBe(200)
+    expect(crm.seen[0].path).toBe(
+      '/v1/org/notes?entity_type=user&entity_id=user-1&page=3&limit=100'
+    )
+    for (const extra of [
+      '&page=0',
+      '&page=x',
+      '&limit=201',
+      '&limit=0',
+      '&page=1&sort=x',
+      '&offset=5'
+    ]) {
+      const bad = await fetch(
+        `${base}/sam-crm/api/org/notes?entity_type=user&entity_id=user-1${extra}`,
+        { headers: { cookie: cookies } }
+      )
+      expect(bad.status).toBe(400)
     }
   })
 
@@ -353,6 +385,43 @@ describe('crm notes relay', () => {
     const cleared = response.headers.getSetCookie()
     expect(cleared).toHaveLength(2)
     expect(cleared.every((c) => /Max-Age=0/.test(c))).toBe(true)
+  })
+
+  describe('with the one sign-in of Orca switched on', () => {
+    const notesUrl = (): string => `${base}/sam-crm/api/org/notes?entity_type=user&entity_id=user-1`
+
+    it('has no sign-in of its own: the login route is closed and no CRM call is made', async () => {
+      await start({}, { entryOn: () => true, sessionToken: () => null })
+      const response = await post('/sam-crm/api/auth/login', { username: 'me', password: PASSWORD })
+      expect(response.status).toBe(410)
+      expect(await response.json()).toEqual({ error: 'use-orca-sign-in' })
+      expect(response.headers.getSetCookie()).toEqual([])
+      expect(crm.seen).toEqual([])
+    })
+
+    it('opens the notebook with the credential of the one sign-in, on any address it hands one for', async () => {
+      await start({}, { entryOn: () => true, sessionToken: () => TOKEN })
+      const response = await fetch(notesUrl())
+      expect(response.status).toBe(200)
+      expect(crm.seen[0].headers.cookie).toBe(`crm_token=${TOKEN}`)
+    })
+
+    it('does not fall back to a cookie of an older Notes-only sign-in', async () => {
+      await start({}, { entryOn: () => true, sessionToken: () => null })
+      const response = await fetch(notesUrl(), {
+        headers: { cookie: `orca_notes_session=${TOKEN}` }
+      })
+      expect(response.status).toBe(401)
+      expect(await response.json()).toEqual({ error: 'signed-out' })
+      expect(crm.seen).toEqual([])
+    })
+
+    it('still ends an older Notes-only cookie when asked to sign out', async () => {
+      await start({}, { entryOn: () => true, sessionToken: () => null })
+      const response = await post('/sam-crm/api/auth/logout', {})
+      expect(response.status).toBe(200)
+      expect(response.headers.getSetCookie().every((c) => /Max-Age=0/.test(c))).toBe(true)
+    })
   })
 
   it('maps CRM trouble to plain statuses and never leaks a token or password to the log', async () => {

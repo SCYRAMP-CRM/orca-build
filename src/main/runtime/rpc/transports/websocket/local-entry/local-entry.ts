@@ -25,6 +25,7 @@ import {
   sameSiteWrite,
   upgradeAllowed
 } from './local-entry-hosts'
+import { legacyNotesCookiesCleared } from '../crm-notes-relay-legacy'
 import { createCrmScreenAccess, type OwnerCrmCredential } from './local-entry-screen'
 import { createSignIn } from './local-entry-sign-in'
 import { createUpdateRelay, UPDATE_PATH } from './local-entry-update'
@@ -102,6 +103,14 @@ export function createLocalEntry(args: {
   }
 
   const endListeners = new Set<(ended: OwnerCrmCredential) => void>()
+  /** When this process began: a restart is not time the CRM was out of reach (see checkSessions). */
+  const startedAt = now()
+
+  /** The CRM credential a sign-in holds (in memory, or unsealed from the disk copy), or null when none is held. */
+  const credentialOf = (hash: string): string | null =>
+    store()
+      .all()
+      .find((row) => row.hash === hash)?.cookie ?? null
 
   function endSession(hash: string): void {
     const cookie =
@@ -259,6 +268,17 @@ export function createLocalEntry(args: {
     if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
       return send(response, 401, { code: 'sign_in_required' })
     }
+    // A sign-in whose CRM credential was not kept (a restart on a host that cannot seal it) cannot open any page. It ends
+    // here, so the person gets the one sign-in at once and not a half signed-in page that asks again later in Notes.
+    if (credentialOf(found.hash) === null) {
+      endSession(found.hash)
+      return send(
+        response,
+        401,
+        { code: 'sign_in_required' },
+        { 'Set-Cookie': entryCookie(request, '', 0) }
+      )
+    }
     send(response, 200, profileOf(found.session, found.hash))
   }
 
@@ -270,7 +290,12 @@ export function createLocalEntry(args: {
       }
       endSession(found.hash)
     }
-    send(response, 200, { ok: true }, { 'Set-Cookie': entryCookie(request, '', 0) })
+    send(
+      response,
+      200,
+      { ok: true },
+      { 'Set-Cookie': [entryCookie(request, '', 0), ...legacyNotesCookiesCleared(request)] }
+    )
   }
 
   return {
@@ -320,19 +345,27 @@ export function createLocalEntry(args: {
       )
     },
 
-    /** The CRM credential of this request's sign-in, for server-side callers only. Never sent to a page. */
+    /**
+     * The CRM credential of this request's sign-in, for server-side callers only (the Notes relay). Good on every address the
+     * sign-in itself is good on: this computer's own, or the one listed name it was made on. Never through Funnel.
+     */
     crmToken(request: IncomingMessage): string | null {
-      if (config() === null || !isLoopbackHostHeader(request.headers.host)) {
+      const cfg = config()
+      if (cfg === null) {
+        return null
+      }
+      const loopback = isLoopbackHostHeader(request.headers.host)
+      if (!loopback && !isEntryHost(request.headers.host, cfg)) {
+        return null
+      }
+      if (!loopback && request.headers['tailscale-funnel-request'] !== undefined) {
         return null
       }
       const found = sessionOf(request)
       if (!found || !isOwner(found.session) || !bindMatches(found.session, request)) {
         return null
       }
-      const cookie =
-        store()
-          .all()
-          .find((row) => row.hash === found.hash)?.cookie ?? null
+      const cookie = credentialOf(found.hash)
       return cookie?.startsWith('crm_token=') ? cookie.slice('crm_token='.length) : null
     },
 
@@ -403,7 +436,8 @@ export function createLocalEntry(args: {
             endSession(hash)
           } else if (check.status === 'ok') {
             store().update(hash, { okAt: now() })
-          } else if (now() - session.okAt > cfg.graceMs) {
+          } else if (now() - Math.max(session.okAt, startedAt) > cfg.graceMs) {
+            // The CRM could not be asked for longer than the grace time. Time this server was not running does not count.
             endSession(hash)
           }
         }

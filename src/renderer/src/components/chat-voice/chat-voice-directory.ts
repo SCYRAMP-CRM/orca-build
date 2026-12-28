@@ -7,6 +7,8 @@ export type VoiceListedChat = {
   key: string
   label: string
   title: string
+  /** The agent (bot) the chat belongs to, by name; absent for a chat that is not an agent's. */
+  agent?: string
   kind: 'home' | 'lead' | 'floor' | 'chat'
   number?: number
   /** The owner's own name for a Home chat, the part in brackets. */
@@ -30,7 +32,7 @@ function stateOf(chat: BotChatTreeChat): VoiceListedChat['state'] {
 
 /** One tree chat as a listed chat, or null for what the voice never goes to (closed, runs, other people's, workers). */
 export function describeVoiceChat(
-  bot: { hostId: string; id: string },
+  bot: { hostId: string; id: string; name?: string },
   chat: BotChatTreeChat,
   keyOf: (sessionId: string) => string
 ): VoiceListedChat | null {
@@ -39,7 +41,11 @@ export function describeVoiceChat(
     return null
   }
   const sessionId = chat.liveSessionId ?? chat.chatId
+  const agent = bot.name?.trim() || undefined
+  // Two agents both have a "Home 1": the agent's name goes first, in what is matched and in what is said.
+  const withAgent = (text: string): string => (agent ? `${agent}, ${text}` : text)
   const base = {
+    ...(agent ? { agent } : {}),
     key: keyOf(sessionId),
     sessionId,
     hostId: bot.hostId,
@@ -59,7 +65,7 @@ export function describeVoiceChat(
       main: true,
       ...(name ? { name } : {}),
       title: number,
-      label: name ? `${number} (${name})` : number
+      label: withAgent(name ? `${number} (${name})` : number)
     }
   }
   if (source?.role === 'home' && !source.floorId) {
@@ -72,7 +78,7 @@ export function describeVoiceChat(
       main: source.main,
       ...(name ? { name } : {}),
       title: number,
-      label: name ? `${number} (${name})` : number
+      label: withAgent(name ? `${number} (${name})` : number)
     }
   }
   if (source?.role === 'lead' && source.floorId) {

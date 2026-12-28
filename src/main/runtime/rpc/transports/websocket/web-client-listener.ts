@@ -19,7 +19,8 @@ export function createWebClientListener(
   const webClient = createWebClientServiceHandler(service)
   const notesRelay = createCrmNotesRelay({
     enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA),
-    sessionToken: (request) => getLocalEntry()?.crmToken(request) ?? null
+    sessionToken: (request) => getLocalEntry()?.crmToken(request) ?? null,
+    entryOn: () => getLocalEntry()?.enabled() === true
   })
   const crmScreen = createCrmScreen({
     profile: process.env.ORCA_USER_DATA,

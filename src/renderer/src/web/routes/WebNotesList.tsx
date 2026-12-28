@@ -6,7 +6,7 @@ import {
 } from '@/components/sidebar/SidebarOrder'
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Loader2Icon, PlusIcon, SearchIcon } from 'lucide-react'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
@@ -25,18 +25,20 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
     search,
     setSearch,
     canReorder,
-    savingOrder,
     phoneEditor,
     createNew,
     choose,
     sensors,
     onDragEnd,
     move,
-    load
+    load,
+    more,
+    loadMore,
+    checking
   } = state
   const keys = visible.map((note) => note.id)
   const lanes =
-    touch && canReorder && !savingOrder && load.kind === 'ready'
+    touch && canReorder && load.kind === 'ready'
       ? [
           {
             keys,
@@ -55,12 +57,7 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
           }
         ]
       : []
-  const revision = JSON.stringify([
-    load.kind === 'ready' ? load.userId : null,
-    keys,
-    search,
-    savingOrder
-  ])
+  const revision = JSON.stringify([load.kind === 'ready' ? load.userId : null, keys, search])
   return (
     <aside
       className={`${phoneEditor ? 'hidden md:flex' : 'flex'} min-h-0 w-full flex-col rounded-lg border border-border bg-card md:w-[280px] md:shrink-0`}
@@ -125,7 +122,7 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
                       touchGrip={touch}
                       note={note}
                       active={note.id === selectedId}
-                      canReorder={canReorder && !savingOrder}
+                      canReorder={canReorder}
                       onSelect={() => void choose(note.id)}
                     />
                   </WithOrderGrip>
@@ -137,17 +134,40 @@ export function WebNotesList({ state }: { state: WebNotesState }): React.JSX.Ele
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
         <span>
-          {notes.length === 1
-            ? t('web.notes.countOne', '1 note')
-            : t('web.notes.count', '{{count}} notes', { count: notes.length })}
+          {more
+            ? more.remaining !== null
+              ? t('web.notes.countMore', 'Showing {{count}} of {{total}} notes', {
+                  count: notes.length,
+                  total: notes.length + more.remaining
+                })
+              : t('web.notes.countMoreUnknown', 'Showing {{count}} notes, there are more', {
+                  count: notes.length
+                })
+            : notes.length === 1
+              ? t('web.notes.countOne', '1 note')
+              : t('web.notes.count', '{{count}} notes', { count: notes.length })}
         </span>
-        {savingOrder ? (
-          <span className="flex items-center gap-1">
-            <Loader2Icon aria-hidden className="size-3 animate-spin" />
-            {t('web.notes.savingOrder', 'Saving order…')}
-          </span>
+        {more ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 text-[11px] pointer-coarse:h-11"
+            disabled={checking}
+            onClick={loadMore}
+          >
+            {t('web.notes.showMore', 'Show more')}
+          </Button>
         ) : null}
       </div>
+      {more && search.trim() ? (
+        <p className="border-t border-border px-3 py-1.5 text-[11px] leading-tight text-muted-foreground">
+          {t(
+            'web.notes.searchShown',
+            'The search covers the notes shown. Show more to search the rest.'
+          )}
+        </p>
+      ) : null}
     </aside>
   )
 }

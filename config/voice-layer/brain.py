@@ -493,13 +493,16 @@ class Brain:
         target = chatlib.move_target(text)
         if target is None:
             return None
-        found, hits = chatlib.match(target, self.directory())
+        found, hits = chatlib.match(target, self.directory(), self.here())
         if found == chatlib.ONE:
             return self._go(hits[0])
         if found == chatlib.MANY:
             if len(hits) > 4:
                 return [("say", "That fits several chats. Please say more of the name.")]
             labels = [chatlib.spoken_label(c) for c in hits]
+            if len(set(labels)) < len(labels):
+                # the same name in two agents: said with the agent first
+                labels = [chatlib.spoken_label(c, with_agent=True) for c in hits]
             if len(set(labels)) < len(labels):
                 return [("say", "More than one chat has that name. Please choose on the screen.")]
             question = "Which one: " + ", or ".join(labels) + "?"

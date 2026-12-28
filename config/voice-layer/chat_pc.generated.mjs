@@ -15808,7 +15808,10 @@ function describeVoiceChat(bot, chat, keyOf) {
     return null;
   }
   const sessionId = chat.liveSessionId ?? chat.chatId;
+  const agent3 = bot.name?.trim() || void 0;
+  const withAgent = (text2) => agent3 ? `${agent3}, ${text2}` : text2;
   const base = {
+    ...agent3 ? { agent: agent3 } : {},
     key: keyOf(sessionId),
     sessionId,
     hostId: bot.hostId,
@@ -15827,7 +15830,7 @@ function describeVoiceChat(bot, chat, keyOf) {
       main: true,
       ...name ? { name } : {},
       title: number3,
-      label: name ? `${number3} (${name})` : number3
+      label: withAgent(name ? `${number3} (${name})` : number3)
     };
   }
   if (source?.role === "home" && !source.floorId) {
@@ -15840,7 +15843,7 @@ function describeVoiceChat(bot, chat, keyOf) {
       main: source.main,
       ...name ? { name } : {},
       title: number3,
-      label: name ? `${number3} (${name})` : number3
+      label: withAgent(name ? `${number3} (${name})` : number3)
     };
   }
   if (source?.role === "lead" && source.floorId) {

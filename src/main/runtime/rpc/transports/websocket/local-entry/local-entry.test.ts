@@ -981,6 +981,113 @@ describe('local entry', () => {
     expect(entry.ownerCrmState().waiting).toBe(false)
   })
 
+  it('asks for the one sign-in at once when a restart left a sign-in with no credential, and ends it', async () => {
+    confirmOwner()
+    const signIn = await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    await new Promise<void>((resolve) => entryServer.close(() => resolve()))
+    entry = build(false)
+    entryServer = await serve(entry, port)
+    port = (entryServer.address() as AddressInfo).port
+    const profile = await new Promise<{ status: number; setCookie: string[] }>((resolve) =>
+      httpRequest(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/orca-auth/profile',
+          headers: {
+            Host: `localhost:${port}`,
+            Cookie: signIn.cookie as string,
+            'x-orca-entry-bind': BIND
+          }
+        },
+        (res) => {
+          res.resume()
+          res.on('end', () =>
+            resolve({ status: res.statusCode ?? 0, setCookie: res.headers['set-cookie'] ?? [] })
+          )
+        }
+      ).end()
+    )
+    expect(profile.status).toBe(401)
+    expect(profile.setCookie[0]).toMatch(/Max-Age=0/)
+    expect((await post('/orca-connect', {}, withEntry(signIn))).status).toBe(401)
+  })
+
+  it('does not count the time this server was not running as time the CRM could not be reached', async () => {
+    confirmOwner()
+    await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    await new Promise<void>((resolve) => entryServer.close(() => resolve()))
+    // The server is off for five minutes (the grace time is one); when it starts again the CRM cannot be reached for a while
+    // (the network is not up yet).
+    writeFileSync(
+      join(dir, 'crm-entry.json'),
+      JSON.stringify({
+        crmUrl,
+        strictHosts: true,
+        hosts: ['pc.ts.net:1'],
+        graceMinutes: 1,
+        claimOrganizations: [OWNER.org]
+      })
+    )
+    clock += 5 * 60_000
+    entry = build()
+    entryServer = await serve(entry, port)
+    port = (entryServer.address() as AddressInfo).port
+    crm.state.down = true
+    await entry.checkSessions()
+    clock += 30_000
+    await entry.checkSessions()
+    // Still held (kept from before the start, waiting for a browser to show it).
+    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: true })
+    // Past the grace time of unreachable CRM since the start, it ends as before.
+    clock += 60_000
+    await entry.checkSessions()
+    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
+  })
+
+  it('clears the cookies of an older Notes-only sign-in when it signs out', async () => {
+    confirmOwner()
+    const signIn = await post('/orca-crm/sign-in', {
+      username: 'owner',
+      password: OWNER.password,
+      bindHash: BIND_HASH
+    })
+    const out = await new Promise<string[]>((resolve) => {
+      const req = httpRequest(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/orca-crm/sign-out',
+          method: 'POST',
+          headers: {
+            Host: `localhost:${port}`,
+            Origin: `http://localhost:${port}`,
+            'Sec-Fetch-Site': 'same-origin',
+            'Content-Type': 'application/json',
+            'Content-Length': 2,
+            Cookie: signIn.cookie as string,
+            'x-orca-entry-bind': BIND
+          }
+        },
+        (res) => {
+          res.resume()
+          res.on('end', () => resolve(res.headers['set-cookie'] ?? []))
+        }
+      )
+      req.end('{}')
+    })
+    expect(out.some((c) => /^orca_notes_session=;.*Max-Age=0/.test(c))).toBe(true)
+    expect(out.some((c) => /^orca_notes_csrf=;.*Max-Age=0/.test(c))).toBe(true)
+  })
+
   it('offers nothing after a restart on a host that cannot keep the credential, and does not say to wait', async () => {
     confirmOwner()
     await post('/orca-crm/sign-in', {

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { chatKeyOf, createChatBridge, startBridgeServer } from '../../voice-layer/chat_bridge.mjs'
+import {
+  chatKeyOf,
+  createChatBridge,
+  namedChat,
+  startBridgeServer
+} from '../../voice-layer/chat_bridge.mjs'
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -316,4 +321,27 @@ test('the loopback face needs its token, and a closed talk answers nothing', asy
   } finally {
     served.stop()
   }
+})
+
+test('a message preview is never used as a chat’s name', () => {
+  const snapshot = {
+    lastReply: 'All the tests passed after I fixed the login form validation.',
+    recent: [{ role: 'user', text: 'please fix the login form validation and run the tests' }]
+  }
+  assert.equal(namedChat('Fix the login', snapshot), 'Fix the login')
+  assert.equal(
+    namedChat('please fix the login form validation and run the tests', snapshot),
+    'This chat'
+  )
+  assert.equal(
+    namedChat('please fix the login form', snapshot),
+    'This chat',
+    'the beginning of a message'
+  )
+  assert.equal(
+    namedChat('All the tests passed after I fixed the login form validation. More', snapshot),
+    'This chat'
+  )
+  assert.equal(namedChat('   ', snapshot), 'This chat')
+  assert.equal(namedChat(undefined, snapshot), 'This chat')
 })

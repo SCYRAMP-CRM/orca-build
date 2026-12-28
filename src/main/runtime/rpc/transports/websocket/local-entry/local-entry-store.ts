@@ -227,6 +227,8 @@ export class SessionStore {
   private readonly sessions = new Map<string, StoredSession>()
   /** The CRM credential of a session, kept to ask the CRM again. In memory, and sealed on disk when the host can. */
   private readonly cookies = new Map<string, string>()
+  /** Disk copies of credentials the host could not open at the start; kept as they are and tried again later. */
+  private readonly unopened = new Map<string, string>()
   /** Sign-ins a request or a sign-in has used since this process started. Never saved: a restart empties it. */
   private readonly usedThisRun = new Set<string>()
 
@@ -254,6 +256,8 @@ export class SessionStore {
       const cookie = row.sealedCookie && this.sealer?.unseal(row.sealedCookie)
       if (cookie) {
         this.cookies.set(row.handleHash, cookie)
+      } else if (row.sealedCookie) {
+        this.unopened.set(row.handleHash, row.sealedCookie)
       }
     }
   }
@@ -262,7 +266,7 @@ export class SessionStore {
     mkdirSync(join(this.path, '..'), { recursive: true })
     const sessions: SessionFileRow[] = [...this.sessions].map(([hash, session]) => {
       const cookie = this.cookies.get(hash)
-      const sealed = cookie ? this.sealer?.seal(cookie) : null
+      const sealed = cookie ? this.sealer?.seal(cookie) : (this.unopened.get(hash) ?? null)
       return { ...session, handleHash: hash, ...(sealed ? { sealedCookie: sealed } : {}) }
     })
     writeJson(this.path, { version: 1, sessions })
@@ -313,8 +317,18 @@ export class SessionStore {
     return [...this.sessions].map(([hash, session]) => ({
       hash,
       session,
-      cookie: this.cookies.get(hash) ?? null
+      cookie: this.cookieOf(hash)
     }))
+  }
+
+  private cookieOf(hash: string): string | null {
+    const sealed = this.unopened.get(hash)
+    const opened = sealed ? this.sealer?.unseal(sealed) : null
+    if (opened) {
+      this.cookies.set(hash, opened)
+      this.unopened.delete(hash)
+    }
+    return this.cookies.get(hash) ?? null
   }
 
   update(hash: string, change: Partial<StoredSession>): void {
@@ -329,6 +343,7 @@ export class SessionStore {
     const session = this.sessions.get(hash) ?? null
     this.sessions.delete(hash)
     this.cookies.delete(hash)
+    this.unopened.delete(hash)
     this.usedThisRun.delete(hash)
     if (session) {
       this.save()

@@ -6,6 +6,10 @@ import { clearStoredWebRuntimeEnvironment } from '../pairing/web-runtime-environ
 // own CRM entry, so it asks who that is; the host answers with a name and initials.
 export const OPEN_CRM_CONNECTION_EVENT = 'orca:open-crm-connection'
 const HINT_KEY = 'orca-local-entry'
+// Where the person was when the sign-in ended: only which screen was open over the page (never a note, name or credential).
+// The address itself stays, because the page reloads on it. Good for 30 minutes.
+const RETURN_KEY = 'orca-return-to'
+const RETURN_MS = 30 * 60_000
 const CHECK_MS = 30_000
 
 export type LocalEntryProfile = {
@@ -32,6 +36,95 @@ const hinted = (): boolean => {
   } catch {
     return false
   }
+}
+
+let signingOut = false
+let notesShown = false
+/** The Notes screen tells whether it is open, so the sign-in that follows an ended one can open it again. */
+export function markNotesShown(shown: boolean): void {
+  notesShown = shown
+}
+
+function rememberReturn(): void {
+  try {
+    window.localStorage.setItem(RETURN_KEY, JSON.stringify({ at: Date.now(), notes: notesShown }))
+  } catch {
+    // Without storage the person lands on the same address, which is most of the way back.
+  }
+}
+
+/** Forgets the way back (the screen it led to is open again, or the person went elsewhere). */
+export function clearReturnTo(): void {
+  try {
+    window.localStorage.removeItem(RETURN_KEY)
+  } catch {
+    // Nothing to forget.
+  }
+}
+
+/** The same as `takeReturnTo` but leaves it kept, so a page that is still settling after the sign-in can ask again. */
+export function peekReturnTo(): { notes: boolean } | null {
+  // Only once this browser is signed in again: before that the sign-in card is on top and nothing may open behind it.
+  if (!hinted()) {
+    return null
+  }
+  try {
+    const raw = window.localStorage.getItem(RETURN_KEY)
+    const value: unknown = raw ? JSON.parse(raw) : null
+    if (
+      value &&
+      typeof value === 'object' &&
+      'at' in value &&
+      typeof value.at === 'number' &&
+      Date.now() - value.at < RETURN_MS
+    ) {
+      return { notes: 'notes' in value && value.notes === true }
+    }
+  } catch {
+    // Nothing usable was kept.
+  }
+  return null
+}
+
+/** Once, after a sign-in that followed an ended one: what was open. Null when nothing is to be restored. */
+export function takeReturnTo(): { notes: boolean } | null {
+  const found = peekReturnTo()
+  if (found) {
+    clearReturnTo()
+  }
+  return found
+}
+
+/**
+ * A screen got "sign in" from this host although the page believed it was signed in (the CRM ended the sign-in, or the host no
+ * longer holds it). Back to the one sign-in card, with the way back remembered. False when this page is not under the
+ * host's own sign-in: the caller then has its own way (an older host).
+ */
+export function endLocalEntrySession(): boolean {
+  if (!hinted() && profile === null) {
+    return false
+  }
+  if (signingOut) {
+    // A sign-out is already under way (chosen by the person, or this very call): it ends the session itself.
+    return true
+  }
+  signingOut = true
+  rememberReturn()
+  // The CRM no longer stands behind this sign-in, but the host may not have noticed yet (it looks once a minute). Tell it now, so the
+  // device it gave this browser ends with the sign-in and the page does not sit between the two. Then back to the one sign-in card.
+  void fetch('/orca-crm/sign-out', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+    credentials: 'same-origin',
+    signal: AbortSignal.timeout(5000)
+  })
+    .catch(() => {})
+    .finally(() => {
+      forgetLocalEntry()
+      window.location.reload()
+    })
+  return true
 }
 
 /** True once this browser has signed in through the host's CRM entry, before the host has answered who it is. */
@@ -91,8 +184,11 @@ function setHint(): void {
 }
 
 /** The sign-in card worked. The account button may already be asking (and got "not signed in"): ask again now. */
+export const ENTRY_SIGNED_IN_EVENT = 'orca:entry-signed-in'
+
 export function rememberLocalEntrySignIn(): void {
   setHint()
+  window.dispatchEvent(new Event(ENTRY_SIGNED_IN_EVENT))
   if (listeners.size > 0 && timer === null) {
     void check()
   }
@@ -137,6 +233,7 @@ async function check(): Promise<void> {
     }
     if (response.status === 401) {
       // The sign-in ended (sign-out, removal, expiry): back to the one sign-in card.
+      rememberReturn()
       forgetLocalEntry()
       window.location.reload()
       return
@@ -193,8 +290,19 @@ export function useLocalEntryProfile(): LocalEntryProfile | null {
   )
 }
 
+// Asked before a sign-out the person chose: false when something needs their say first (Notes changes the CRM has not received).
+let signOutGuard: (() => Promise<boolean>) | null = null
+export function setSignOutGuard(guard: (() => Promise<boolean>) | null): void {
+  signOutGuard = guard
+}
+
 /** One sign-out for everything the sign-in opened: the host ends its devices and its CRM session. */
-export async function signOutOfLocalEntry(): Promise<void> {
+export async function signOutOfLocalEntry(force = false): Promise<void> {
+  signingOut = true
+  if (!force && signOutGuard && !(await signOutGuard())) {
+    signingOut = false
+    return
+  }
   try {
     await fetch('/orca-crm/sign-out', {
       method: 'POST',

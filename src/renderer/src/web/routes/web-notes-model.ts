@@ -50,3 +50,14 @@ export function moveNote(notes: readonly CrmNote[], fromId: string, toId: string
   }
   return arrayMove([...notes], from, to)
 }
+
+/**
+ * Puts the ids that were in `before` back in their old order while every other id keeps its place, so a failed
+ * move does not undo notes added or removed meanwhile.
+ */
+export function restoreOrder(current: readonly string[], before: readonly string[]): string[] {
+  const here = new Set(current)
+  const kept = new Set(before)
+  const ordered = before.filter((id) => here.has(id))[Symbol.iterator]()
+  return current.map((id) => (kept.has(id) ? (ordered.next().value ?? id) : id))
+}

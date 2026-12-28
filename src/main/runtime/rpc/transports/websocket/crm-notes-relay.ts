@@ -28,6 +28,13 @@ import {
 
 export { NOTES_RELAY_PREFIX, crmNotesRelayConfigured } from './crm-notes-relay-parts'
 
+const LIST_KEYS = new Set([
+  'entity_id,entity_type',
+  'entity_id,entity_type,page',
+  'entity_id,entity_type,limit',
+  'entity_id,entity_type,limit,page'
+])
+
 /**
  * A small relay for the web app's Notes screen (the CRM's private notebook): only the routes of `route()`, always to the one
  * CRM address, an allow-list and not a proxy. It keeps nothing: the CRM token lives in an HttpOnly, SameSite=Strict cookie of
@@ -129,7 +136,13 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
     response: ServerResponse,
     url: URL
   ): Promise<void> {
+    const oneSignIn = options.entryOn?.() === true
     if (found.kind === 'login') {
+      if (oneSignIn) {
+        // One sign-in for everything: Orca's own. No page signs in here.
+        reply(response, 410, { error: 'use-orca-sign-in' })
+        return
+      }
       await signIn(request, response)
       return
     }
@@ -137,8 +150,9 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
       signOut(request, response)
       return
     }
-    const session =
-      options.sessionToken?.(request) ?? cookieValue(request.headers.cookie, SESSION_COOKIE)
+    const session = oneSignIn
+      ? (options.sessionToken?.(request) ?? null)
+      : (options.sessionToken?.(request) ?? cookieValue(request.headers.cookie, SESSION_COOKIE))
     if (!session || !TOKEN.test(session)) {
       reply(response, 401, { error: 'signed-out' })
       return
@@ -180,18 +194,25 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
     if (found.kind === 'me') {
       target = '/v1/auth/me'
     } else if (found.kind === 'list') {
-      // Why exact keys: only the person's own notebook (entity type "user") is ever asked for.
+      // Why exact keys: only the person's own notebook (entity type "user") is ever asked for. The only extras are
+      // the CRM's own paging (`page` from 1, `limit` up to 200) so a notebook of more than one page can be read.
       const keys = [...url.searchParams.keys()].sort().join(',')
       const entity = url.searchParams.get('entity_id') ?? ''
+      const page = url.searchParams.get('page')
+      const limit = url.searchParams.get('limit')
       if (
-        keys !== 'entity_id,entity_type' ||
+        !LIST_KEYS.has(keys) ||
         url.searchParams.get('entity_type') !== 'user' ||
-        !ID.test(entity)
+        !ID.test(entity) ||
+        (page !== null && !/^[1-9]\d{0,2}$/.test(page)) ||
+        (limit !== null && (!/^[1-9]\d{0,2}$/.test(limit) || Number(limit) > 200))
       ) {
         reply(response, 400, { error: 'bad-request' })
         return
       }
-      target = `/v1/org/notes?entity_type=user&entity_id=${encodeURIComponent(entity)}`
+      target = `/v1/org/notes?entity_type=user&entity_id=${encodeURIComponent(entity)}${
+        page ? `&page=${page}` : ''
+      }${limit ? `&limit=${limit}` : ''}`
     } else {
       // Every write needs the double-submit token: the header must equal this browser's own cookie.
       const sent = request.headers['x-csrf-token']
