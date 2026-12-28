@@ -10,6 +10,7 @@ from pipecat.transcriptions.language import Language
 from pipecat.utils.time import time_now_iso8601
 from websockets.asyncio.client import connect
 
+import own_words
 from parakeet_client import COMMIT, ParakeetClient, _append  # copy of the item 167 client
 
 
@@ -39,6 +40,11 @@ class SidecarSTTService(SegmentedSTTService):
         self._transcribing = False
         self._skip = False
         self.emitted = 0  # words handed on; the turn strategy counts the ones that arrived
+        # Only the owner's words (item 355): the cleaning of a manual turn, when the call has it, and whether that turn is still open.
+        self.own = None
+        self.own_open = lambda: False
+        self._own_live = self._own_seen = False
+        self._deaf = False  # between Done and the end of the turn: what is said now is no part of it
 
     @property
     def wants_wav_segments(self) -> bool:
@@ -73,13 +79,92 @@ class SidecarSTTService(SegmentedSTTService):
             self._segment_queue.get_nowait()
         self._speech_buffer.stop()
         self._skip = self._transcribing
+        self._own_live = self._deaf = False
+        if self.own is not None:
+            self.own.close()
+
+    def own_off(self):
+        """Only the owner's words was switched off: from here everything is read as it was heard."""
+        if self.own is not None:
+            self.own.close()
+        self.own, self._own_live = None, False
+
+    async def end(self):
+        """The turn is over: the piece being said ends here, without waiting for a pause that may never come."""
+        buffer = self._speech_buffer
+        if buffer.speaking and len(buffer._buffer) >= int(0.1 * self.sample_rate) * 2:
+            await self._handle_user_stopped_speaking(None)
+        self._deaf = True
+
+    def hear(self):
+        """The turn has ended: what is said from now on counts again."""
+        self._deaf = False
+
+    async def _handle_user_stopped_speaking(self, frame):
+        if self._deaf:
+            self._speech_buffer.stop()
+            return
+        await super()._handle_user_stopped_speaking(frame)
+
+    def turn_opened(self, speaking: bool = False):
+        """The owner pressed Listen: from here the sound is also cleaned, starting with what was kept from just before. When voice
+        detection hears people nearby without a pause (`speaking`) no new start will come, so the piece starts here."""
+        self._deaf = False
+        if speaking and not self._speech_buffer.speaking:
+            self._speech_buffer.start()
+            self._segment_count += 1
+        if self.own is None or self.sample_rate != own_words.SR:
+            return
+        self.own.open(bytes(self._speech_buffer._buffer))
+        self._own_live, self._own_seen = True, False
+
+    async def process_audio_frame(self, frame, direction):
+        await super().process_audio_frame(frame, direction)
+        if not self._own_live or self._muted:
+            return
+        self.own.feed(frame.audio)
+        if self.own_open():
+            self._own_seen = True
+        elif self._own_seen and not self.busy():  # the turn is over: nothing more is cleaned, and the page hears how it went
+            self._own_live = False
+            self.own.close()
+            await self.own.report()
+
+    async def _words(self, audio: bytes) -> str:
+        """The words of one piece of speech: of the owner only, when it belongs to a turn that is being cleaned."""
+        own = self.own  # it may be switched off while this piece is read
+        part = own.find(audio, len(self._trailing_silence())) if own is not None else None
+        if part is None:
+            return await self._client.transcribe(audio)
+        sound, kind, _ = await own.take(*part)
+        if sound is None:
+            own.left_out += 1  # someone else spoke, not the owner: the page says so at the end of the turn
+            return ""
+        own.heard += 1
+        if kind != "clean":
+            return await self._client.transcribe(audio)
+        # Now and then the recogniser writes nothing for speech that is plainly there. Then it is read again, slightly changed, and the
+        # untouched sound last: the owner's words are not lost to that.
+        best, counts = "", []
+        for attempt in own_words.readings(sound, *part):
+            text = await self._client.transcribe(own_words.as_pcm(attempt) + self._trailing_silence())
+            counts.append(len(text.split()))
+            if own_words.understood(text, sound):
+                best = text
+                break
+            best = max(best, text, key=lambda t: len(t.split()))
+        if len(counts) > 1:
+            own.log("own_words_reread", tries=len(counts), first=counts[0], used=len(best.split()))
+        if not best and own_words.active_seconds(sound) >= 1:
+            own.unread += 1  # the owner spoke and no words came: the page says so
+        return best
 
     async def run_stt(self, audio: bytes):
         if self.gate is not None and not self.gate():
             return
         self._transcribing = True
         try:
-            text = await self._client.transcribe(audio)
+            text = await self._words(audio)
         finally:
             self._transcribing = False
         skipped, self._skip = self._skip, False

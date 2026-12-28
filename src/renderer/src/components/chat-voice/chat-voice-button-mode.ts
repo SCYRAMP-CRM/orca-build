@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { ChatVoiceConnection } from './chat-voice-connection'
 import { saveVoiceSettings } from './chat-voice-memory'
 import { isChatVoiceMode, microphoneOpen, type ChatVoiceMode } from './chat-voice-mic'
+import { askOnlyYou, forgetOnlyYou, useOnlyYouStore } from './chat-voice-own-voice'
 import { createTalk, type Talk, type TalkLostReason } from './chat-voice-talk'
 
 export type ChatVoiceTalkState = {
@@ -36,6 +37,8 @@ let talk: Talk | null = null
 let unwatch: (() => void) | null = null
 /** A turn needs the microphone, from Listen until the tail after Done has passed. Not the same thing as the microphone being closed. */
 let turnOpen = false
+/** The voice sample is being recorded: the call does not hear the reading. */
+let held = false
 /** The mode the owner asked for and the service has not yet confirmed. */
 let awaiting: ChatVoiceMode | null = null
 let awaitTimer: ReturnType<typeof setTimeout> | null = null
@@ -65,20 +68,36 @@ function watchPage(): () => void {
 /** The microphone follows the mode, the open turn and the mute switch, in that one place. */
 export function syncMicrophone(): void {
   call?.setOpen(
-    microphoneOpen({
-      mode: useChatVoiceTalkStore.getState().mode,
-      turnOpen,
-      muted: view().muted
-    })
+    !held &&
+      microphoneOpen({
+        mode: useChatVoiceTalkStore.getState().mode,
+        turnOpen,
+        muted: view().muted
+      })
   )
 }
+
+/** While the voice sample is recorded the call's microphone is closed, and an open turn is dropped. */
+export function holdMicrophone(on: boolean): void {
+  if (on) {
+    cancelTalk()
+  }
+  held = on
+  syncMicrophone()
+}
+
+/** The sound of the call's own microphone, for the voice sample. Null outside a call. */
+export const sampleMicrophone = (): ReturnType<ChatVoiceConnection['sampleMicrophone']> | null =>
+  call?.sampleMicrophone() ?? null
 
 /** A call has started, in Normal. Its press is wired to its tones and its messages to the service; the microphone follows the policy. */
 export function bindTalk(next: ChatVoiceConnection | null, state: CallView): void {
   // What the service said before this call was bound is kept across the reset.
   const said = early
+  const onlyYou = useOnlyYouStore.getState()
   unbindTalk()
   early = said
+  useOnlyYouStore.setState(onlyYou)
   useChatVoiceTalkStore.setState({
     mode: 'normal',
     modeKnown: false,
@@ -123,7 +142,8 @@ export function unbindTalk(): void {
   talk?.dispose()
   talk = null
   call = null
-  turnOpen = false
+  turnOpen = held = false
+  forgetOnlyYou()
   awaiting = null
   early = null
   for (const timer of [awaitTimer, noteTimer]) {
@@ -253,13 +273,35 @@ export function changeNoisy(
   return { settings, callSettings: withNoisy(now.callSettings, on) }
 }
 
+/** Only your words on or off: remembered, and told to the call that is running. */
+export function changeOnlyYou(
+  connection: ChatVoiceConnection | null,
+  on: boolean,
+  now: { settings: Record<string, string>; callSettings: Record<string, string> }
+): { settings: Record<string, string>; callSettings: Record<string, string> } {
+  const settings = withSetting(now.settings, 'ownVoice', on)
+  saveVoiceSettings(settings)
+  if (connection) {
+    askOnlyYou(on)
+    connection.send('only_your_words', { on })
+  }
+  return { settings, callSettings: withSetting(now.callSettings, 'ownVoice', on) }
+}
+
 /** The saved choices with the noisy place on or off (only a choice that differs from the default is kept). */
-export function withNoisy(settings: Record<string, string>, on: boolean): Record<string, string> {
+export const withNoisy = (settings: Record<string, string>, on: boolean): Record<string, string> =>
+  withSetting(settings, 'noisy', on)
+
+function withSetting(
+  settings: Record<string, string>,
+  id: string,
+  on: boolean
+): Record<string, string> {
   const next = { ...settings }
   if (on) {
-    next.noisy = 'on'
+    next[id] = 'on'
   } else {
-    delete next.noisy
+    delete next[id]
   }
   return next
 }

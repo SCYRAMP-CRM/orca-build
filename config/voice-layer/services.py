@@ -292,6 +292,7 @@ class ButtonStop(BaseUserTurnStopStrategy):
         self.open = False
         self.task = None
         self.received = 0  # words that reached this point
+        self.on_closed = None  # told when the turn has ended, however it ended
 
     @property
     def requires_vad(self) -> bool:
@@ -302,6 +303,8 @@ class ButtonStop(BaseUserTurnStopStrategy):
 
     async def handle_user_turn_stopped(self):
         self.open = False
+        if self.on_closed:
+            self.on_closed()
         if self.flags is not None:
             self.flags.set_manual(False)
 
@@ -322,21 +325,26 @@ class ButtonStop(BaseUserTurnStopStrategy):
         elif isinstance(frame, TranscriptionFrame):
             self.received += 1
 
-    def send(self):
-        """The owner stopped: end the turn as soon as nothing more is coming."""
+    def send(self, end=None):
+        """The owner stopped: end the turn as soon as nothing more is coming. `end` (the speech-to-text's) closes the piece being said:
+        with people talking nearby and the microphone still open, voice detection may never see a pause to end it."""
         self.abandon()
-        self.task = asyncio.create_task(self.finish())
+        self.task = asyncio.create_task(self.finish(end))
 
-    async def finish(self):
+    async def finish(self, end=None):
         import time
 
         started = time.monotonic()
         await asyncio.sleep(SETTLE)
-        while (self.speaking or self.busy()) and time.monotonic() - started < SETTLE_MAX:
+        if end is not None:
+            await end()
+        while ((self.speaking and end is None) or self.busy()) and time.monotonic() - started < SETTLE_MAX:
             await asyncio.sleep(0.03)
         if self.open:
             await self.report_user_turn_stopped()
         elif self.flags is not None:
+            if self.on_closed:
+                self.on_closed()
             self.flags.set_manual(False)  # the press never opened a turn: Normal goes on as it was
 
 
@@ -382,6 +390,15 @@ def vad(choice: dict, flags: Flags | None = None):
     if flags is not None:
         flags.analyzer = analyzer
     return analyzer
+
+
+def noise_aside(noise, on: bool):
+    """The noise filter steps aside while the owner's words are being taken out of the untouched sound (item 355): it takes parts of
+    voices away, and what is left is harder to tell apart."""
+    from pipecat.frames.frames import FilterEnableFrame
+
+    if noise is not None:
+        asyncio.ensure_future(noise.process_frame(FilterEnableFrame(enable=not on)))
 
 
 def noise(choice: dict):

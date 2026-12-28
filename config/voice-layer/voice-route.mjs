@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 import http from 'node:http'
 
 const PREFIX = '/orca-voice/'
@@ -13,9 +14,14 @@ const ROUTES = new Map([
   ['/orca-voice/api/offer', ['POST', 'PATCH']],
   ['/orca-voice/api/end', ['POST']],
   ['/orca-voice/api/chats', ['GET']],
-  ['/orca-voice/api/options', ['GET']]
+  ['/orca-voice/api/options', ['GET']],
+  // Own voice only (item 350): what is set up, a recorded sample (raw sound, the only large body), delete the voice print.
+  ['/orca-voice/api/own-voice', ['GET']],
+  ['/orca-voice/api/own-voice/enroll', ['POST']],
+  ['/orca-voice/api/own-voice/delete', ['POST']]
 ])
 const MAX_BODY = 200_000
+const MAX_SAMPLE = 1_500_000 // 45 s of 16 kHz 16-bit sound
 
 export function createVoiceRoute({
   configFile,
@@ -230,7 +236,7 @@ export function createVoiceRoute({
     res.end(body === undefined ? undefined : JSON.stringify(body))
   }
 
-  function forward(req, res, port, path) {
+  function forward(req, res, port, path, session) {
     const upstream = http.request(
       {
         host: '127.0.0.1',
@@ -239,6 +245,19 @@ export function createVoiceRoute({
         path,
         // Nothing of the sign-in goes to the service.
         headers: {
+          // Who the voice print belongs to: a one-way hash of the sign-in's person, never the sign-in itself. Absent: one shared print.
+          ...(typeof session?.person === 'string' && session.person
+            ? {
+                'x-voice-person': createHash('sha256')
+                  .update(`orca-voice-person:${session.person}`)
+                  .digest('hex')
+                  .slice(0, 32)
+              }
+            : {}),
+          // Which microphone a voice sample was made on: a hash made by the page.
+          ...(/^[0-9a-f]{32}$/.test(req.headers['x-voice-microphone'] ?? '')
+            ? { 'x-voice-microphone': req.headers['x-voice-microphone'] }
+            : {}),
           ...(req.headers.origin ? { origin: req.headers.origin } : {}),
           ...(req.headers['content-type'] ? { 'content-type': req.headers['content-type'] } : {}),
           ...(req.headers['content-length']
@@ -284,7 +303,8 @@ export function createVoiceRoute({
       answer(res, allowed && !methods ? 404 : 403)
       return true
     }
-    if (Number(req.headers['content-length'] ?? 0) > MAX_BODY) {
+    const limit = pathname === '/orca-voice/api/own-voice/enroll' ? MAX_SAMPLE : MAX_BODY
+    if (Number(req.headers['content-length'] ?? 0) > limit) {
       answer(res, 413)
       return true
     }
@@ -305,7 +325,7 @@ export function createVoiceRoute({
     try {
       const port = await service.port
       pushToken()
-      forward(req, res, port, pathname)
+      forward(req, res, port, pathname, session)
     } catch (error) {
       log(error.message)
       answer(res, 503)

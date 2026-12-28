@@ -8,6 +8,7 @@ import { CHAT_VOICE_END_GRACE_MS, closeWhenAnswered, endingAnswered } from './ch
 import { keepLeft, releaseLeft } from './chat-voice-left'
 import { chatVoiceBridgeMode } from './chat-voice-service'
 import { handleCallMessage } from './chat-voice-pause'
+import { takeOwnVoiceMessage } from './chat-voice-own-voice'
 import type { ChatVoiceConnection } from './chat-voice-connection'
 import * as press from './chat-voice-button-mode'
 import type { ChatVoiceMode } from './chat-voice-mic'
@@ -58,6 +59,8 @@ export type ChatVoiceState = {
   setMode(mode: ChatVoiceMode): void
   /** The noisy place: remembered, and told to a call that is running when the service allows it. */
   setNoisy(on: boolean, live: boolean): void
+  /** Only your words, during the call and remembered. */
+  setOnlyYou(on: boolean): void
   /** The Pause and Resume buttons: the same state as saying "stop listening" and "resume listening". */
   setPaused(paused: boolean): void
   stopTalking(): void
@@ -221,7 +224,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
             if (!current()) {
               return
             }
-            if (handleCallMessage(data, set, get().finish)) {
+            if (handleCallMessage(data, set, get().finish) || takeOwnVoiceMessage(data)) {
               return
             }
             if (data.type === 'panel') {
@@ -305,6 +308,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   setNoisy: (on, live) => {
     set(press.changeNoisy(live && get().phase === 'live' ? connection : null, on, get()))
   },
+  setOnlyYou: (on) => set(press.changeOnlyYou(connection, on, get())),
   setPaused: (paused) => connection?.send(paused ? 'pause' : 'resume', {}),
   stopTalking: () => connection?.send('stop_talking', {}),
   cancelApproval: () => connection?.send('cancel_approval', {}),

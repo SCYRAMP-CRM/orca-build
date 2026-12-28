@@ -17,7 +17,8 @@ const call = {
   levels: () => ({ mic: 0, voice: 0 }),
   close: () => {},
   echoCancellation: true,
-  microphone: 'fake'
+  microphone: 'fake',
+  sampleMicrophone: () => Promise.reject(new Error('no microphone'))
 } as unknown as ChatVoiceConnection
 
 beforeEach(() => {

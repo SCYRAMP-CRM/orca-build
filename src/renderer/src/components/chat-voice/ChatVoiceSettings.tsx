@@ -9,6 +9,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
+import { ChatVoiceOwnVoiceSample } from './ChatVoiceOwnVoice'
 import { CHAT_VOICE_BASE } from './chat-voice-service'
 import { useChatVoiceStore } from './chat-voice-store'
 
@@ -149,29 +150,34 @@ export function ChatVoiceSettings(): React.JSX.Element {
           {t('components.chatVoice.settings.missing', 'The voice service did not answer.')}
         </p>
       ) : (
-        groups.map((group) => {
-          // A group such as the voice lists different choices for each text-to-speech model.
-          const parent = group.dependsOn
-          const by = parent
-            ? group.choicesBy?.[
-                settings[parent] ?? groups.find((other) => other.id === parent)?.default ?? ''
-              ]
-            : undefined
-          const choices = by?.choices ?? group.choices ?? []
-          const fallback = by?.default ?? group.default ?? ''
-          return (
-            <Row
-              key={group.id}
-              label={group.label}
-              value={settings[group.id] ?? fallback}
-              choices={choices}
-              onChange={(value) =>
-                useChatVoiceStore.getState().setSetting(group.id, value === fallback ? null : value)
-              }
-            />
-          )
-        })
+        groups
+          .filter((group) => group.id !== 'ownVoice') // the switch on the call screen
+          .map((group) => {
+            // A group such as the voice lists different choices for each text-to-speech model.
+            const parent = group.dependsOn
+            const by = parent
+              ? group.choicesBy?.[
+                  settings[parent] ?? groups.find((other) => other.id === parent)?.default ?? ''
+                ]
+              : undefined
+            const choices = by?.choices ?? group.choices ?? []
+            const fallback = by?.default ?? group.default ?? ''
+            return (
+              <Row
+                key={group.id}
+                label={group.label}
+                value={settings[group.id] ?? fallback}
+                choices={choices}
+                onChange={(value) =>
+                  useChatVoiceStore
+                    .getState()
+                    .setSetting(group.id, value === fallback ? null : value)
+                }
+              />
+            )
+          })
       )}
+      <ChatVoiceOwnVoiceSample />
       <p className="text-xs text-muted-foreground">
         {t('components.chatVoice.settings.nextCall', 'Changes apply from the next call.')}
         {microphone ? ` ${microphone}.` : ''}

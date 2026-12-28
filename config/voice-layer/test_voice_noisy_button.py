@@ -303,6 +303,27 @@ class Button(unittest.TestCase):
         finally:
             services.SETTLE = old
 
+    def test_done_ends_the_piece_being_said_when_people_nearby_never_pause(self):
+        services.SETTLE, old = 0.01, services.SETTLE
+        try:
+            ended, closed = [], []
+            s, reports = self.stop()
+            s.on_closed = lambda: closed.append(1)
+
+            async def end():
+                ended.append(1)
+
+            async def go():
+                s.speaking = True
+                s.send(end=end)
+                await asyncio.sleep(0.1)
+                await s.handle_user_turn_stopped()
+
+            run(go())
+            self.assertEqual((len(ended), len(reports), closed), (1, 1, [1]))
+        finally:
+            services.SETTLE = old
+
     def test_words_that_arrive_are_counted_so_none_is_lost_in_the_queue(self):
         s, _ = self.stop()
         run(s.process_frame(words("one")))

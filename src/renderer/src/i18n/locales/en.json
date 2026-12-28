@@ -26733,7 +26733,33 @@
         "cancelled": "cancelled"
       },
       "workingOn": "Working on",
-      "latest": "Latest"
+      "latest": "Latest",
+      "ownVoice": {
+        "tooShort": "The recording was too short. Read the whole text.",
+        "notEnough": "Not enough speech was heard. Read the whole text and speak up a little.",
+        "tooQuiet": "Nothing was heard. Check the microphone.",
+        "notOne": "That sounded like more than one voice, or too much noise. Record again somewhere quieter.",
+        "failed": "The voice service could not use the recording. Nothing was saved.",
+        "noMic": "The microphone could not be opened here.",
+        "how": "Read this aloud at your normal pace, about 15 seconds, into the microphone you use now. Each microphone has its own recording. Then tap Stop and save.",
+        "keeps": "Kept on the computer that runs the voice, and nowhere else: a voice print and 3 seconds of this recording. Delete in the settings removes it, for every microphone.",
+        "stop": "Stop and save",
+        "record": "Record",
+        "notNow": "Not now",
+        "deleted": "Your voice recordings are deleted, for every microphone.",
+        "notDeleted": "Your voice recordings could not be deleted.",
+        "again": "Record again",
+        "delete": "Delete my voice recordings"
+      },
+      "onlyYou": {
+        "title": "Only your words",
+        "nobody": "Your voice was not heard in that turn, so nothing was sent. If you did speak, record your voice again in settings.",
+        "unread": "You were heard, but some of it gave no words. Check what was sent.",
+        "failed": "It did not work in that turn: everyone was heard.",
+        "off": "It could not start here: everyone is heard.",
+        "otherMicrophone": "Everyone is heard: there is no recording of you on this microphone yet. Turn this on to make one.",
+        "normal": "Works with Listen for now. Hands-free follows."
+      }
     }
   },
   "dashboardPopout": {

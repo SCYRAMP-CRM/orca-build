@@ -22,6 +22,8 @@ from loguru import logger
 
 import haiku
 import hold
+import own_voice
+import own_words
 import prompts
 import reply_parser
 import rules
@@ -143,6 +145,7 @@ class VoiceLayer(FrameProcessor):
         # What can change during the call (the noisy place) and how the owner talks (hands-free or the button), item 350.
         self.flags = flags or services.Flags({"interrupt": "on", "vad": "silero-default"})
         self.stt = stt
+        self.only_you = None  # "Only your words" (item 355): own_words.Switch, where the service can do it
         self.button_down = False
         self.button_turn = False  # the turn being taken was opened by the owner's press: its request leaves at Done (hold.py)
         self.mode_sent = False
@@ -645,6 +648,8 @@ class VoiceLayer(FrameProcessor):
     async def client(self, kind: str, data: dict, from_bridge: bool = False):
         brain = self.brain
         if not self.mode_sent and not from_bridge:
+            if self.only_you:
+                await self.message({"type": "own_words", **self.only_you.state})
             self.mode_sent = True  # the page learns the way of taking turns as soon as it speaks to us, so a reconnect shows the truth
             await self.message({"type": "mode", "mode": self.flags.mode})
         if self.bridge and kind in ("state", "result") and not from_bridge:
@@ -694,6 +699,13 @@ class VoiceLayer(FrameProcessor):
             # The noisy place, changed during the call: stricter voice detection, two words to interrupt.
             if self.flags.set_noisy(data.get("on") is True):
                 times("noisy", on=self.flags.noisy)
+        elif kind == "only_your_words":
+            if self.only_you:
+                times("only_your_words", on=data.get("on") is True)
+                self.spawn(self.only_you.change(data.get("on") is True))
+        elif kind == "microphone":  # a headset was plugged in, or taken out
+            if self.only_you:
+                self.spawn(self.only_you.moved(own_voice.microphone_key(data.get("key"))))
         elif kind == "mode":
             await self.set_mode(str(data.get("mode") or ""))
         elif kind in ("ptt_start", "ptt_end", "ptt_cancel"):
@@ -715,6 +727,8 @@ class VoiceLayer(FrameProcessor):
             times("button_start")
             self.spawn(self.prewarm())  # the owner is about to speak: the Claude process starts now (nothing of the words goes to it yet)
             await self.message({"type": "turn", "open": True, "by": by})
+            if self.stt is not None and hasattr(self.stt, "turn_opened"):
+                self.stt.turn_opened(self.speaking_now)
             await start.press()  # stops the bot's speech and opens the turn
         elif kind == "ptt_end":
             if not self.button_down:
@@ -722,7 +736,8 @@ class VoiceLayer(FrameProcessor):
             self.button_down = False
             times("button_send")
             await self.message({"type": "turn", "open": False, "by": by, "ended": "done"})
-            stop.send()  # the turn ends once the sound on its way is heard and recognised, with no end-of-sentence check
+            # The turn ends once the sound on its way is heard and recognised, with no end-of-sentence check.
+            stop.send(end=getattr(self.stt, "end", None))
         elif kind == "ptt_cancel":
             was_down, self.button_down = self.button_down, False
             times("button_cancel")
@@ -831,7 +846,8 @@ def speech_services(choice: dict):
     return services.stt_service(choice), services.tts_service(choice)
 
 
-async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None, paused: bool = False):
+async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None, paused: bool = False, person: str = "default",
+                   microphone: str = ""):
     old = dict(ACTIVE)  # one call at a time: a new one ends the earlier one before loading anything
     ACTIVE.clear()
     if old:
@@ -864,6 +880,18 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
         stt.gate = lambda: not flags.active or flags.button_stop.open  # words count only while a press is open, when presses are the turns
     layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge, paused=paused, flags=flags, stt=stt)
     clock = layer.clock
+    flags.button_stop.on_closed = getattr(stt, "hear", None)
+    if stt is not None and hasattr(stt, "turn_opened"):
+        # Item 355: in a turn the owner opens and closes, other voices are taken out of the sound before it becomes text.
+        stt.own_open = lambda: flags.active and flags.button_stop.open
+        if own_words.available():
+            aside = lambda: services.noise_aside(noise, flags.active and stt.own is not None)
+            told = flags.on_active
+            flags.on_active = lambda active: (told(active), aside())
+            layer.only_you = own_words.Switch(
+                stt, lambda mic: own_words.for_call(ARGS.data, person, times, layer.message, mic), aside, layer.message, microphone)
+            if choice.get("ownVoice") == "on":
+                await layer.only_you.set(True)
     stages = [transport.input(), Tap("mic", clock), stt, Tap("stt", clock), FastCommands(layer), user, Tap("turns", clock), layer, tts,
               Tap("tts", clock), SpokenWords(layer), transport.output(), Tap("out", clock), assistant]
     # A call never ends for being quiet: a task may take longer than Pipecat's 5 minute default.
@@ -889,7 +917,7 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
             ACTIVE.clear()
         await worker.cancel()
 
-    ACTIVE.update(worker=worker, connection=connection, layer=layer)
+    ACTIVE.update(worker=worker, connection=connection, layer=layer, person=person)
     times("call_started", **{k: choice[k] for k in ("stt", "tts", "llm", "turn", "vad", "interrupt", "noise", "input", "noisy")})
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
@@ -898,7 +926,16 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
         await runner.run()
     finally:
         watcher.cancel()
+        if layer.only_you:
+            layer.only_you.shut()
         gc.collect()
+
+
+def forget_voice(person: str):
+    """The owner deleted their sample or recorded a new one: a running call of theirs forgets the old one at once."""
+    layer = ACTIVE.get("layer")
+    if layer is not None and ACTIVE.get("person") == person and layer.only_you:
+        layer.only_you.forget()
 
 
 def make_app():
@@ -913,7 +950,7 @@ def make_app():
 
     def cors(request: Request) -> dict:
         origin = request.headers.get("origin")
-        return {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "content-type",
+        return {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "content-type, x-voice-microphone",
                 "Access-Control-Allow-Methods": "POST, PATCH, GET, OPTIONS", "Vary": "Origin"} if origin in origins else {}
 
     def check_origin(request: Request):
@@ -936,6 +973,8 @@ def make_app():
         requested = body.get("requestData") or body.get("request_data") or {}
         thread = str(requested.get("chat") or requested.get("threadKey") or "")[:200]
         choice = services.choose(requested.get("settings"))
+        person = own_voice.person_key(request.headers.get("x-voice-person"))
+        microphone = own_voice.microphone_key(requested.get("microphone"))
         pc = requested.get("bridge") == "pc"
         paused = requested.get("paused") is True  # a call that comes back after a drop during a pause is still paused
         # With the computer's chat bridge an empty chat means the default one (the assistant, else the owner's main Home chat).
@@ -957,7 +996,7 @@ def make_app():
                 raise HTTPException(503, "chat bridge")
 
         async def start(connection):
-            task = asyncio.create_task(run_call(connection, thread, choice, bridge, paused))
+            task = asyncio.create_task(run_call(connection, thread, choice, bridge, paused, person, microphone))
             running.add(task)
             task.add_done_callback(running.discard)
 
@@ -1019,6 +1058,8 @@ def make_app():
     async def options(request: Request):
         check_origin(request)
         return JSONResponse(services.options(), headers=cors(request))
+
+    own_voice.add_routes(app, ARGS.data, check_origin, cors, times, changed=forget_voice)  # item 350
 
     @app.get("/orca-voice/api/health")
     async def health(request: Request):

@@ -373,6 +373,22 @@
           "label": "1.2 faster"
         }
       ]
+    },
+    {
+      "id": "ownVoice",
+      "label": "Only your words",
+      "default": "off",
+      "choices": [
+        {
+          "id": "off",
+          "label": "Off"
+        },
+        {
+          "id": "on",
+          "label": "On",
+          "note": "needs your voice sample"
+        }
+      ]
     }
   ]
 }

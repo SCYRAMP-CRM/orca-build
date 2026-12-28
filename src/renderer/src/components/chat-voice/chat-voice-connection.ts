@@ -1,5 +1,6 @@
 // A small WebRTC client for Pipecat's SmallWebRTC transport: one microphone track up, one voice
 // track down, and a data channel for the page's messages. Nothing is loaded from outside this page.
+import { microphoneKey, watchMicrophone } from './chat-voice-microphone-key'
 import { CHAT_VOICE_BASE } from './chat-voice-service'
 import { playChatVoiceTone } from './chat-voice-tone'
 
@@ -19,6 +20,8 @@ export type ChatVoiceConnection = {
   /** Whether the browser says it is removing the speaker's sound from the microphone. */
   readonly echoCancellation: boolean
   readonly microphone: string
+  /** The call's own microphone, for recording the voice sample: the same sound the call hears, open although the call's is held. */
+  sampleMicrophone(): Promise<{ stream: MediaStream; key: string }>
 }
 
 export type ChatVoiceHandlers = {
@@ -124,6 +127,7 @@ export async function openChatVoiceConnection(
   // The microphone comes first: the browser then offers its real network addresses.
   const microphone = await openMicrophone(input.microphoneId, input.settings.noisy === 'on')
   const track = microphone.getAudioTracks()[0]!
+  const key = await microphoneKey(track)
   // Every call starts in Normal: open. A later switch to Listen and Done closes it (chat-voice-mic.ts decides).
   const pc = new RTCPeerConnection({ iceServers: [] })
   const speaker = new Audio()
@@ -135,11 +139,13 @@ export async function openChatVoiceConnection(
   let blocked = false
   let ping: ReturnType<typeof setInterval> | undefined
   let report: ReturnType<typeof setInterval> | undefined
+  let unwatch = () => {}
 
   const release = () => {
     closed = true
     clearInterval(ping)
     clearInterval(report)
+    unwatch()
     for (const local of microphone.getTracks()) {
       local.stop()
     }
@@ -228,6 +234,9 @@ export async function openChatVoiceConnection(
         void sound.resume()
       }
     }, 3000)
+    unwatch = watchMicrophone(track, key, (next) =>
+      post('client-message', { t: 'microphone', d: { key: next } })
+    )
     handlers.onOpen()
   }
   channel.onclose = () => end('The call was closed.')
@@ -272,6 +281,7 @@ export async function openChatVoiceConnection(
           bridge: input.bridge,
           title: input.title,
           paused: input.paused === true,
+          microphone: key,
           client: 'web'
         }
       })
@@ -314,6 +324,11 @@ export async function openChatVoiceConnection(
       }
     },
     echoCancellation: Boolean(track.getSettings().echoCancellation),
-    microphone: track.label
+    microphone: track.label,
+    sampleMicrophone: async () => {
+      const copy = track.clone()
+      copy.enabled = true
+      return { stream: new MediaStream([copy]), key: await microphoneKey(track) }
+    }
   }
 }

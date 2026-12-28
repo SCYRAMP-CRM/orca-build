@@ -69,7 +69,7 @@ function json(response: ServerResponse, status: number, body: unknown): void {
 export function createVoiceScreen(options: VoiceScreenOptions) {
   const log = options.log ?? ((message: string) => console.warn(`[voice] ${message}`))
   // One stable object per sign-in, so the route can tell which sign-in began a talk (and end it when that sign-in ends).
-  const sessions = new Map<string, { hash: string }>()
+  const sessions = new Map<string, { hash: string; person: string }>()
   let unsubscribe: (() => void) | null = null
   let loaded: Promise<VoiceHandle | null> | null = null
 
@@ -169,7 +169,8 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
       }) ?? null
     let session = sessions.get(info.hash)
     if (!session) {
-      session = { hash: info.hash }
+      // `person` tells the voice service whose voice print to use (the route hashes it; it goes nowhere else).
+      session = { hash: info.hash, person: `${info.organizationId}:${info.userId}` }
       sessions.set(info.hash, session)
     }
     const handled = await ready.handle(request, response, session)

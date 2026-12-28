@@ -36,7 +36,8 @@ vi.mock('./chat-voice-connection', () => ({
       levels: () => ({ mic: 0, voice: 0 }),
       close: () => harness.calls.push('close'),
       echoCancellation: true,
-      microphone: 'fake'
+      microphone: 'fake',
+      sampleMicrophone: () => Promise.reject(new Error('no microphone'))
     }
   }
 }))

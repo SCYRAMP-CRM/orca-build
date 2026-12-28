@@ -121,3 +121,41 @@ call). In Normal a press sets `Flags.manual`: the ordinary start and end of turn
 other end), so a silence does not end it, and the call goes on in Normal. The page is told every open and close:
 `{type: "turn", open: true|false, by: "button"|"voice", ended: "done"|"cancel"}` (`ended` only on a close). In Listen and Done with the
 microphone left on between turns, `stt.gate` drops the words of anything said while no turn is open.
+## Only your words (items 350 and 355)
+
+One switch on the call screen, off by default, changed during the call and remembered (`ownVoice` in the call's settings). It only filters
+what is heard: it is not proof of who is speaking and never makes a permission request easier to approve (`rules.py` does not know about it).
+
+- In a turn the owner opens and closes (`Flags.active`: Listen and Done, or one Listen turn in Normal) other people's voices are taken out of
+  the sound before it becomes text, also while the owner is speaking. Hands-free turns in Normal are not filtered yet.
+- The page sends `only_your_words {on}`; the service answers `{type: "own_words", state: "on"|"off", why}`, and says the same when the page first
+  speaks. It says nothing when a model is not in place: the page then shows no switch. `why: "no_sample"` after a tap opens the recording.
+  `own_words.Switch` holds this: on counts from the next turn, off at once; switched off, the models stay loaded for the call.
+- One recording of about 15 seconds. Kept in `<dataDir>/voiceprints/`, one pair of files per signed-in person and microphone: `<hash>-<microphone>.json` (a voice print, 256
+  numbers, `NOTICE-own-voice.md`) and `.sample` (3 seconds of the sound, which the model needs). Never in a backup or a release. Delete
+  removes all of the person's, the sound first, and a running call forgets them at once; so does recording again.
+- A sample fits only the microphone it was made on (from a full to a telephone sound: 1.5 to 9.4 wrong words per 100), so the page names the
+  microphone the call opened: a hash of its name and a random mark of the browser (`chat-voice-microphone-key.ts`), in the offer
+  (`microphone`), with the recording (`x-voice-microphone`) and as message `microphone {key}` when it changes during the call. Without a sample for
+  it the answer is `no_sample`: everyone is heard and the page says so. The recording is made from the call's own microphone track. A phone
+  that gives the same name with and without a headset cannot be told apart.
+- The person comes from `x-voice-person`, a hash the route adds from the sign-in (`session.person`; Build's `voice-screen.ts` sets it).
+  Without it all callers share `default` (the Dev connector).
+- Calls and addresses: `GET /orca-voice/api/own-voice`, `POST .../enroll` (raw 16 kHz 16-bit sound, up to 1.5 MB), `POST .../delete`.
+- `own_voice.py` also holds a check of whole stretches of speech for hands-free turns (`Gate`, `stage`). It is not joined to the call: it
+  silences the owner when someone else is already talking.
+- `own_words.py`: the model (`NOTICE-own-words.md`), the rules and their numbers. `stt_sidecar.py` starts it at Listen (`turn_opened`), feeds
+  it every sound frame, and asks for the cleaned sound of each piece of speech just before it is read. The cleaning runs on its own
+  thread, about half a second behind the owner, so nearly nothing is left at Done. Processor only.
+  The model hears the 3 second sample once per call and every turn starts from a third of that memory (`REMEMBER`); the exact silence of
+  a closed microphone is not given to it. Without these two it could take the first voice after a silent start for the owner's.
+- In a turn that is cleaned the noise filter steps aside (`services.noise_aside`): it takes parts of voices away and leaves less to go by.
+- At Done the piece being said is read at once (`stt_sidecar.end`), also when people nearby never pause; what they say after Done is dropped.
+- For each piece of speech one of three things is read (log event `own_words`, numbers only):
+  `clean`, the cleaned sound; `raw`, the untouched sound (nobody else was there, or the model took the owner out by mistake, or it failed or
+  took longer than `WAIT_SECS`); `nobody`, nothing, because the cleaned and the untouched sound both clearly do not match the voice print.
+  When the recogniser gives too few words for the length of the cleaned sound (it sometimes writes nothing at all), it is read again with
+  10% of the untouched sound added back, then untouched (`own_words_reread`).
+- After every finished turn the page gets `{type: "own_words", heard, leftOut, unread, failed}`. `heard: 0` means nothing was sent, `unread` that the owner spoke and no words came; the page says so.
+- Not in place or not matching: the call goes on with the untouched sound, and the page says that everyone is heard.
+- Checks: `test_own_words.py` (stand-in models; the real one too when `VOICE_OWN_WORDS_MODEL_DIR` names its folder).
