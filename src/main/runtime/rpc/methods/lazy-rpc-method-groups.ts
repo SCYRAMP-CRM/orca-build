@@ -162,6 +162,11 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
         .CLAUDE_SUBSCRIPTION_METHODS
   ),
   group(
+    ['knowledgeClaude.'],
+    async () =>
+      (await import('./claude-subscriptions/knowledge-claude-methods')).KNOWLEDGE_CLAUDE_METHODS
+  ),
+  group(
     ['voiceClaude.'],
     async () => (await import('./claude-subscriptions/voice-claude-methods')).VOICE_CLAUDE_METHODS
   ),

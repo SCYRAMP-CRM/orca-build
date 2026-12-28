@@ -73,8 +73,10 @@ to newer words is being written, or the words of the last speech may still arriv
 - "So put this to the main chat" (also without "so": "put this in the main chat", "send this to the main chat"): everything that follows is
   collected across pauses with `PHRASE_SILENCE_SECS` (4.0 s, plus the same grace), the voice stays silent, and the owner's own words are sent in full without
   the phrase and without the model. "Main chat" is the chat the call is on. Only the phrase: it asks what to send.
-- A risky request is read back, with the complete request, when the gate opens; a clear yes sends it after `CONFIRMED_SILENCE_SECS`, and
-  "Passing it on" is said at the moment it leaves. "Stop" drops a waiting request.
+- The voice is the chat (item 357, `one_voice.py`): it speaks in the first person, never names a second chat and never asks whether to send.
+  When a request leaves it says "I'm on it", "Let me check" (a question), "I'll do that next" (the chat is busy) or "Got it, I'll take that in"
+  (joined to the running work). Only deleting, publishing, pushing, paying and writing to a person are checked first, when the gate opens:
+  "Did you say delete the old drafts?" A clear yes starts it after `CONFIRMED_SILENCE_SECS`; "stop" drops a waiting request.
 - After `HOLD_LIMIT_SECS` (`PHRASE_LIMIT_SECS` for a collected message) of speech or noise without a quiet moment, the words are kept and
   the owner is asked; nothing is sent in part. A message over `MAX_REQUEST_CHARS` is never cut: it is not sent and the owner is told.
 - The call ends: when the service is told the owner pressed End (an `end` client message just before the page closes the call, or

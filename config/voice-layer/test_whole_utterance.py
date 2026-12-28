@@ -321,7 +321,7 @@ class Phrase(unittest.TestCase):
         sim = Sim(send_words=lambda text: "SOMETHING ELSE")
         sim.say("so put this to the main chat. ship the build tomorrow, nothing else", 1.0, 3.0)
         sim.play(30)
-        self.assertEqual(len(sim.sends), 0)          # "ship" is risky: read back first, with the complete words
+        self.assertEqual(len(sim.sends), 0)          # "ship" is checked first, with the complete words
         asked = sim.brain.asked
         self.assertEqual(asked["kind"], "confirm")
         self.assertEqual(asked["text"], "ship the build tomorrow, nothing else")
@@ -378,7 +378,7 @@ class ReadBackAndSaying(unittest.TestCase):
         self.assertIn("delete the old build folder and the cache next to it", sim.says[0][1])
         self.assertGreaterEqual(sim.says[0][0], 6.6 + hold.SILENCE_SECS - 0.011)   # not said over the owner, not before the gate
 
-    def test_a_clear_yes_sends_the_complete_request_and_the_voice_says_passing_it_on_only_then(self):
+    def test_a_clear_yes_sends_the_complete_request_and_the_voice_says_so_only_then(self):
         sim = Sim()
         sim.say("delete the old build folder", 1.0, 2.0)
         sim.play(10)
@@ -395,7 +395,7 @@ class ReadBackAndSaying(unittest.TestCase):
             if SENT(out):
                 break
         self.assertEqual([c["text"] for c in SENT(out)], ["delete the old build folder"])
-        self.assertEqual(SAYS(out), ["Passing it on. I'll get back to you."])   # the same moment as the send, not before
+        self.assertEqual(SAYS(out), ["I'm on it."])   # the same moment as the send, not before
 
     def test_the_voice_does_not_speak_up_while_a_request_waits(self):
         b = Sim().brain
@@ -424,8 +424,8 @@ class NoiseAndLimits(unittest.TestCase):
         self.assertEqual(sim.sends, [])                          # never sent while there was speech about
         self.assertIsNotNone(sim.brain.asked)                    # and then, in the quiet after, asked
         self.assertEqual(sim.brain.asked["text"], "run the tests on the voice folder")
-        self.assertTrue(any("I held back what you said" in w for _, w in sim.says))
-        self.assertGreaterEqual(min(tt for tt, w in sim.says if "held back" in w), 140 - 1.8 + 1.4)
+        self.assertTrue(any("talk around me" in w for _, w in sim.says))
+        self.assertGreaterEqual(min(tt for tt, w in sim.says if "talk around" in w), 140 - 1.8 + 1.4)
 
     def test_noise_that_has_no_words_only_delays_a_little(self):
         sim = Sim()
@@ -463,7 +463,7 @@ class NothingIsOverwritten(unittest.TestCase):
         sim = Sim()
         b, clock = sim.brain, sim.clock
         b._send("run the tests", "queue", utterance="run the tests")
-        b._send("delete the old build", "queue", confirmed=True, say="Passing it on. I'll get back to you.")
+        b._send("delete the old build", "queue", confirmed=True, say=hold.ON_IT)
         got = []
         for _ in range(500):
             clock.t += 0.01
@@ -505,7 +505,7 @@ class ChatsAndEnds(unittest.TestCase):
         self.assertIsNotNone(first.held)
         talk.attach("h:1")
         clock.t += 1.0
-        self.assertEqual(SAYS(first.gate_tick())[0][:19], "Before I pass that ")
+        self.assertEqual(SAYS(first.gate_tick())[0][:19], "Did you say delete ")
 
     def test_ending_the_call_right_after_a_finished_request_sends_it(self):
         sim = Sim()
@@ -543,7 +543,7 @@ class ChatsAndEnds(unittest.TestCase):
         out = back.recover()
         self.assertIn("did not", out[0][1].replace("have not", "did not").replace("was not", "did not")) if False else None
         self.assertIn("run the tests on the voice folder", out[0][1])
-        self.assertIn("not sent", out[0][1].lower().replace("never sent", "not sent").replace("i have not sent it", "not sent"))
+        self.assertIn("before i could start", out[0][1].lower())
         self.assertEqual(back.asked["kind"], "confirm")
 
     def test_a_collected_message_waits_through_a_drop_and_is_kept(self):
@@ -582,7 +582,7 @@ class WithTheSpokenCommands(unittest.TestCase):
     def test_a_risky_request_is_not_read_out_in_a_pause_and_is_asked_after_it(self):
         sim = Sim()
         b, clock = sim.brain, sim.clock
-        b._send("delete the old build folder", "queue", utterance="delete the old build folder", risky=True, lead="Before I pass that on. ")
+        b._send("delete the old build folder", "queue", utterance="delete the old build folder", risky=True)
         b.pause()
         clock.t += 10
         self.assertEqual(b.gate_tick(), [])             # nothing is said in a pause, nothing is sent

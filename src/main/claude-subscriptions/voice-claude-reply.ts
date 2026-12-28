@@ -8,9 +8,12 @@ import { spawnProcess } from '@orca/process-host'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { readClaudeRateLimitEventWindows } from '../claude/structured/lifecycle/claude-structured-acquisition-message'
 import { CLAUDE_SUBSCRIPTION_TOKEN_ISOLATION } from '../claude/cli-capabilities/claude-cli-flag-support'
 
 export const VOICE_CLAUDE_MODEL = 'claude-haiku-5-5'
+/** Told nothing, this model thinks at medium effort before every spoken answer; low skips it where it is not needed. */
+const VOICE_CLAUDE_EFFORT = 'low'
 const TOKEN_ENV = 'CLAUDE_CODE_OAUTH_TOKEN'
 const TURN_TIMEOUT_MS = 45_000
 const KEEP = new Set(
@@ -120,6 +123,14 @@ export function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<b
   })
 }
 
+/** What one reply took from the subscription, for a caller that keeps a budget. */
+export type VoiceClaudeUse = {
+  tokensIn: number
+  tokensOut: number
+  weekPercent: number | null
+  fiveHourPercent: number | null
+}
+
 export type VoiceReplyRequest = {
   token: string
   system: string
@@ -129,7 +140,14 @@ export type VoiceReplyRequest = {
   onText: (text: string) => void
   /** The subscription's allowance is used up (`resetsAt` in ms where Claude said). */
   onLimit: (resetsAt: number | undefined) => void
+  /** The voice always answers with its own model; the knowledge worker names one of its two. */
+  model?: string
+  timeoutMs?: number
+  onUse?: (use: VoiceClaudeUse) => void
 }
+
+const count = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 
 /** Runs one turn and resolves with the whole text. Rejects with `VoiceReplyRefused` for a plain reason. */
 export function runVoiceClaudeReply(
@@ -137,9 +155,12 @@ export function runVoiceClaudeReply(
   deps: VoiceClaudeReplyDeps
 ): Promise<{ text: string }> {
   const run = deps.spawn ?? spawn
+  const model = request.model ?? VOICE_CLAUDE_MODEL
   return new Promise((resolve, reject) => {
     const { command, prefixArgs = [] } = deps.program()
     mkdirSync(deps.workDir, { recursive: true })
+    let week: number | null = null
+    let fiveHour: number | null = null
     const child = run(
       command,
       [
@@ -166,7 +187,9 @@ export function runVoiceClaudeReply(
         '--system-prompt-snapshot',
         'off',
         '--model',
-        VOICE_CLAUDE_MODEL,
+        model,
+        '--effort',
+        VOICE_CLAUDE_EFFORT,
         '--system-prompt',
         request.system
       ],
@@ -176,7 +199,7 @@ export function runVoiceClaudeReply(
         cwd: deps.workDir,
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'ignore'],
-        timeout: TURN_TIMEOUT_MS,
+        timeout: request.timeoutMs ?? TURN_TIMEOUT_MS,
         ...(request.signal ? { signal: request.signal } : {})
       }
     )
@@ -207,7 +230,7 @@ export function runVoiceClaudeReply(
         }
         if (event.subtype === 'init') {
           if (
-            event.model !== VOICE_CLAUDE_MODEL ||
+            event.model !== model ||
             event.apiKeySource !== 'none' ||
             event.tools?.length ||
             event.mcp_servers?.length
@@ -217,6 +240,9 @@ export function runVoiceClaudeReply(
           checked = true
         } else if (event.type === 'rate_limit_event') {
           const info = event.rate_limit_info ?? {}
+          const windows = readClaudeRateLimitEventWindows(event)
+          week = windows?.sevenDay?.used_percentage ?? week
+          fiveHour = windows?.fiveHour?.used_percentage ?? fiveHour
           if (info.isUsingOverage !== false || !String(info.status ?? '').startsWith('allowed')) {
             const at = typeof info.resetsAt === 'number' ? info.resetsAt : undefined
             request.onLimit(at === undefined ? undefined : at < 1e12 ? at * 1000 : at)
@@ -233,6 +259,16 @@ export function runVoiceClaudeReply(
           request.onText(text)
         } else if (event.type === 'result') {
           final = event
+          const used = event.usage ?? {}
+          request.onUse?.({
+            tokensIn:
+              count(used.input_tokens) +
+              count(used.cache_creation_input_tokens) +
+              count(used.cache_read_input_tokens),
+            tokensOut: count(used.output_tokens),
+            weekPercent: week,
+            fiveHourPercent: fiveHour
+          })
         }
       }
     })

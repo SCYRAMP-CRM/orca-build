@@ -42,8 +42,8 @@ class SidecarSTTService(SegmentedSTTService):
         self.emitted = 0  # words handed on; the turn strategy counts the ones that arrived
         # Only the owner's words (item 355): the cleaning of a manual turn, when the call has it, and whether that turn is still open.
         self.own = None
-        self.own_open = lambda: False
-        self._own_live = self._own_seen = False
+        self._own_live = False
+        self._telling = None
         self._deaf = False  # between Done and the end of the turn: what is said now is no part of it
 
     @property
@@ -97,8 +97,19 @@ class SidecarSTTService(SegmentedSTTService):
         self._deaf = True
 
     def hear(self):
-        """The turn has ended: what is said from now on counts again."""
+        """The turn has ended: what is said from now on counts again, and the page hears how the turn went. That does not wait for more
+        sound: a page that closes its microphone at Done sends none."""
         self._deaf = False
+        if self._own_live:
+            self._own_live = False
+            self.own.close()  # nothing more is cleaned
+            self._telling = asyncio.ensure_future(self._tell(self.own))
+
+    async def _tell(self, own):
+        while self.busy():  # a turn may end before its last words are read
+            await asyncio.sleep(0.03)
+        if own.turn is None:  # else the next turn is open already, and counts anew
+            await own.report()
 
     async def _handle_user_stopped_speaking(self, frame):
         if self._deaf:
@@ -116,19 +127,12 @@ class SidecarSTTService(SegmentedSTTService):
         if self.own is None or self.sample_rate != own_words.SR:
             return
         self.own.open(bytes(self._speech_buffer._buffer))
-        self._own_live, self._own_seen = True, False
+        self._own_live = True
 
     async def process_audio_frame(self, frame, direction):
         await super().process_audio_frame(frame, direction)
-        if not self._own_live or self._muted:
-            return
-        self.own.feed(frame.audio)
-        if self.own_open():
-            self._own_seen = True
-        elif self._own_seen and not self.busy():  # the turn is over: nothing more is cleaned, and the page hears how it went
-            self._own_live = False
-            self.own.close()
-            await self.own.report()
+        if self._own_live and not self._muted:
+            self.own.feed(frame.audio)
 
     async def _words(self, audio: bytes) -> str:
         """The words of one piece of speech: of the owner only, when it belongs to a turn that is being cleaned."""

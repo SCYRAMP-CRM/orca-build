@@ -322,8 +322,8 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
               onOpenNotes={() => privileged && setNotesOpen(true)}
               agentsOnly={!privileged}
             />
-            {/* Splits the open chat view into columns: only on the Orca screen, never on a phone-sized screen. */}
-            {route === 'orca' && paired && privileged && !phoneLayout ? <LayoutButton /> : null}
+            {/* The Layout window (saved layouts, screens): only on the Orca screen; a phone gets the icon alone. */}
+            {route === 'orca' && paired && privileged ? <LayoutButton compact={phoneLayout} /> : null}
             {embedded && privileged ? (
               <WebViewActions
                 onNotes={() => setNotesOpen(true)}

@@ -1,0 +1,16 @@
+/*
+ * The tab row of each screen sits above its chat. The workspace's own tab strip would repeat it in the screen that
+ * shows the app's chat view, so it is hidden there while the workspace holds chats only; a workspace with a terminal
+ * or a file keeps its strip, because that is the only way to reach them.
+ */
+[data-layout-frame][data-layout-engaged][data-layout-hide-strip] [data-tab-group-strip-id] {
+  display: none;
+}
+
+[data-layout-tab-row] [role='tablist'] {
+  scrollbar-width: none;
+}
+
+[data-layout-tab-row] [role='tablist']::-webkit-scrollbar {
+  display: none;
+}

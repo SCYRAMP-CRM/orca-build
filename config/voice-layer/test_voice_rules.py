@@ -45,7 +45,7 @@ class SentMessages(unittest.TestCase):
         command = brain._deliver("run the tests", "queue")[0][1]
         brain.on_command_result(command["id"], False, "busy")
         self.assertEqual(brain.tasks[0]["state"], "failed")
-        self.assertIn("couldn't send", brain.queue[0]["text"])
+        self.assertIn("couldn't start", brain.queue[0]["text"])
 
     def test_a_voice_refusal_is_not_logged_again_as_a_screen_answer(self):
         brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)

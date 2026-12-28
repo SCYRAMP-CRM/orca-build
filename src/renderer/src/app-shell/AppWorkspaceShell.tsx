@@ -16,7 +16,7 @@ import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
 import RightSidebar from '../components/right-sidebar/RightSidebar'
 import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
-import { LayoutColumns } from '../components/layout-page/LayoutColumns'
+import { LayoutFrame } from '../components/layout-page/LayoutFrame'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
@@ -310,60 +310,67 @@ export function AppWorkspaceShell(props: {
                     <RightSidebarToggle />
                   </div>
                 )}
-                <div
-                  ref={pageColumnRef}
-                  data-app-page-column=""
-                  // Isolate non-workspace pages so sticky headers stay below the rail, sidebar handles, and floating panels.
-                  className={
-                    layout.terminalWorkbenchVisible
-                      ? 'relative flex flex-1 min-w-0 min-h-0 flex-col'
-                      : 'relative isolate flex flex-1 min-w-0 min-h-0 flex-col'
-                  }
+                {/* Screens and their chat tabs (web client only): the page column below is the first screen's ordinary chat view. */}
+                <LayoutFrame
+                  reserveLeft={layout.leftTitlebarChromeLayout.isFloating}
+                  reserveRight={showsFloatingRightSidebarToggle(layout)}
                 >
-                  {layout.shouldMountTerminalWorkbench ? (
-                    <TerminalWorkbenchContainer isVisible={layout.terminalWorkbenchVisible}>
-                      <Suspense fallback={null}>
-                        <RecoverableRenderErrorBoundary
-                          boundaryId="terminal.workbench"
-                          surface="terminal-workbench"
-                          resetKey="terminal"
-                          title={t('auto.App.5a9519aef0', 'The workspace workbench hit an error.')}
-                          description={t(
-                            'auto.App.98d4ea2823',
-                            'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
-                          )}
-                        >
-                          <Terminal />
-                        </RecoverableRenderErrorBoundary>
-                      </Suspense>
-                    </TerminalWorkbenchContainer>
-                  ) : null}
-                  <Suspense
-                    fallback={
-                      layout.activeView === 'quick' ? (
-                        <div className="m-auto p-4 text-sm text-muted-foreground" role="status">
-                          {t('agents.state.loading', 'Loading…')}
-                        </div>
-                      ) : null
+                  <div
+                    ref={pageColumnRef}
+                    data-app-page-column=""
+                    // Isolate non-workspace pages so sticky headers stay below the rail, sidebar handles, and floating panels.
+                    className={
+                      layout.terminalWorkbenchVisible
+                        ? 'relative flex flex-1 min-w-0 min-h-0 flex-col'
+                        : 'relative isolate flex flex-1 min-w-0 min-h-0 flex-col'
                     }
                   >
-                    <RecoverableRenderErrorBoundary
-                      boundaryId={`page.${layout.activeView}`}
-                      surface="page"
-                      resetKey={layout.activeView}
-                      title={t('auto.App.b7a714db1e', 'This page hit an error.')}
-                      description={t(
-                        'auto.App.03a14f6b5b',
-                        'Retry the page or navigate to another Orca surface.'
-                      )}
+                    {layout.shouldMountTerminalWorkbench ? (
+                      <TerminalWorkbenchContainer isVisible={layout.terminalWorkbenchVisible}>
+                        <Suspense fallback={null}>
+                          <RecoverableRenderErrorBoundary
+                            boundaryId="terminal.workbench"
+                            surface="terminal-workbench"
+                            resetKey="terminal"
+                            title={t(
+                              'auto.App.5a9519aef0',
+                              'The workspace workbench hit an error.'
+                            )}
+                            description={t(
+                              'auto.App.98d4ea2823',
+                              'Terminal, browser, or editor rendering failed in this workspace. Retry to remount it.'
+                            )}
+                          >
+                            <Terminal />
+                          </RecoverableRenderErrorBoundary>
+                        </Suspense>
+                      </TerminalWorkbenchContainer>
+                    ) : null}
+                    <Suspense
+                      fallback={
+                        layout.activeView === 'quick' ? (
+                          <div className="m-auto p-4 text-sm text-muted-foreground" role="status">
+                            {t('agents.state.loading', 'Loading…')}
+                          </div>
+                        ) : null
+                      }
                     >
-                      <ActivePage layout={layout} />
-                    </RecoverableRenderErrorBoundary>
-                  </Suspense>
-                  <SharedBotPendingPage />
-                </div>
-                {/* The Layout button's extra columns sit beside the open chat view, in the same row. */}
-                <LayoutColumns />
+                      <RecoverableRenderErrorBoundary
+                        boundaryId={`page.${layout.activeView}`}
+                        surface="page"
+                        resetKey={layout.activeView}
+                        title={t('auto.App.b7a714db1e', 'This page hit an error.')}
+                        description={t(
+                          'auto.App.03a14f6b5b',
+                          'Retry the page or navigate to another Orca surface.'
+                        )}
+                      >
+                        <ActivePage layout={layout} />
+                      </RecoverableRenderErrorBoundary>
+                    </Suspense>
+                    <SharedBotPendingPage />
+                  </div>
+                </LayoutFrame>
               </div>
             </div>
           </div>

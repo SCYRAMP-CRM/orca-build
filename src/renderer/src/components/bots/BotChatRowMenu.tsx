@@ -8,6 +8,7 @@ import { RenameHomeDialog } from '../agents/HomeChatName'
 import { homeDisplayName } from '../../../../shared/agents/home-prefix'
 import {
   ArrowUpRight,
+  SquarePlus,
   Ellipsis,
   GitMerge,
   ListCollapse,
@@ -25,6 +26,8 @@ import type { AgentChatInstance } from '../../../../shared/agents/agents-contrac
 import { folderIdOfSelector } from '../../../../shared/workspace/identity/workspace-scope'
 import { addNumberedHome } from './bot-add-numbered-home'
 import { openBotChatTabIn } from './bot-floor-chat-open'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { markNextChatOpenInNewTab } from '../layout-page/open-layout-chat'
 import { mergeableBotChat, openBotChatMerge } from './bot-chat-merge'
 import { Button } from '@/components/ui/button'
 import {
@@ -189,6 +192,17 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      {isWebClientLocation() && !chat.closed ? (
+        <Item
+          onSelect={() => {
+            markNextChatOpenInNewTab(bot, chat)
+            onOpen()
+          }}
+        >
+          <SquarePlus className="size-3.5" />
+          {t('components.layoutPage.openInNewTab', 'Open in new tab')}
+        </Item>
+      ) : null}
       {rename ? (
         <Item onSelect={rename}>
           <Pencil className="size-3.5" />

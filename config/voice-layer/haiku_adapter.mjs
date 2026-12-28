@@ -142,6 +142,8 @@ export async function startAdapter({ port, token, work, onLimit = () => {}, prog
           'off',
           '--model',
           MODEL,
+          '--effort',
+          'low',
           '--system-prompt',
           system
         ],

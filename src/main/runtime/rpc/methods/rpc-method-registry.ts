@@ -97,6 +97,7 @@ import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
 import { AGENTS_METHODS } from './agents/agents-methods'
 import { CHAT_NAMES_METHODS } from './chat-names/chat-names-methods'
 import { CLAUDE_SUBSCRIPTION_METHODS } from './claude-subscriptions/claude-subscription-methods'
+import { KNOWLEDGE_CLAUDE_METHODS } from './claude-subscriptions/knowledge-claude-methods'
 import { VOICE_CLAUDE_METHODS } from './claude-subscriptions/voice-claude-methods'
 
 const CORE_RPC_METHODS = [
@@ -122,6 +123,7 @@ const CORE_RPC_METHODS = [
   ...AGENTS_METHODS,
   ...CHAT_NAMES_METHODS,
   ...CLAUDE_SUBSCRIPTION_METHODS,
+  ...KNOWLEDGE_CLAUDE_METHODS,
   ...VOICE_CLAUDE_METHODS,
   ...ORCAD_TERMINAL_CENSUS_METHODS,
   ...SESSION_TERMINAL_SCROLLBACK_METHODS,

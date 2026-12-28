@@ -23,6 +23,7 @@ import {
   claudeLaunchCanTakeSubscription,
   claudeLaunchWithSubscription
 } from './claude-subscription-launch'
+import { isKnowledgeModel, KnowledgeClaudeDoor } from './knowledge-claude-door'
 import { VoiceClaudeTalks } from './voice-claude-talks'
 import { defaultVoiceClaudeProgram } from './voice-claude-reply'
 import { getLocalEntry } from '../runtime/rpc/transports/websocket/local-entry/local-entry-instance'
@@ -71,6 +72,31 @@ export const voiceClaudeTalks = new VoiceClaudeTalks({
   }
 })
 
+/**
+ * The knowledge tree's overnight worker asks through its own door (knowledge-claude-door.ts), shut unless this computer's file asks for it.
+ * It has a talk of its own, so a night's run and the owner's voice call never end each other.
+ */
+export const knowledgeClaudeTalks = new VoiceClaudeTalks({
+  owner: () => getLocalEntry()?.ownerCrmState() ?? { credential: null, waiting: false },
+  source: () => claudeSubscriptions.source,
+  passes: claudeSubscriptionPasses,
+  computer: hostname,
+  mayUse: isKnowledgeModel,
+  leaseName: 'knowledge',
+  replyTimeoutMs: 5 * 60_000,
+  onReplyEnd: (use, full) => knowledgeClaudeDoor.replyEnded(use, full),
+  reply: {
+    program: defaultVoiceClaudeProgram,
+    workDir: join(process.env.ORCA_USER_DATA ?? tmpdir(), 'knowledge-claude')
+  }
+})
+
+export const knowledgeClaudeDoor = new KnowledgeClaudeDoor({
+  folder: () => process.env.ORCA_USER_DATA ?? null,
+  talks: () => knowledgeClaudeTalks,
+  callIsOn: () => voiceClaudeTalks.isOn
+})
+
 /** The person's choice of subscription: whether they may make it, and saving it in the CRM. */
 export const claudeSubscriptionChoice = new ClaudeSubscriptionPreferredChoice({
   client: claudeSubscriptionPreferredClient({ fetch: (input, init) => fetch(input, init) }),
@@ -88,7 +114,9 @@ export function bindClaudeSubscriptionChats(startedByOwner: (sessionId: string) 
   endedWatch ??= getLocalEntry()?.onSessionEnded((ended) => {
     void claudeSubscriptions.signInEnded(ended).catch(() => {})
     void voiceClaudeTalks.signInEnded(ended).catch(() => {})
+    void knowledgeClaudeTalks.signInEnded(ended).catch(() => {})
   })
+  knowledgeClaudeDoor.begin()
 }
 
 /** The connection launch for a chat's new agent: with a subscription's token, or as it was. */

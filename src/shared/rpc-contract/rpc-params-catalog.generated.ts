@@ -477,6 +477,12 @@ import {
   ClaudeSubscriptionStatusParams
 } from './claude-subscriptions/claude-subscription-params'
 import {
+  KnowledgeClaudeAskParams,
+  KnowledgeClaudeReadParams,
+  KnowledgeClaudeStartParams,
+  KnowledgeClaudeTalkParams
+} from './claude-subscriptions/knowledge-claude-params'
+import {
   VoiceClaudeAskParams,
   VoiceClaudeCancelParams,
   VoiceClaudeReadParams,
@@ -2208,6 +2214,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.status': null,
   'jira.testConnection': SiteSelection,
   'jira.updateIssue': IssueUpdate,
+  'knowledgeClaude.ask': KnowledgeClaudeAskParams,
+  'knowledgeClaude.end': KnowledgeClaudeTalkParams,
+  'knowledgeClaude.read': KnowledgeClaudeReadParams,
+  'knowledgeClaude.start': KnowledgeClaudeStartParams,
+  'knowledgeClaude.status': KnowledgeClaudeTalkParams,
+  'knowledgeClaude.today': KnowledgeClaudeStartParams,
   'layout.apply': LayoutApplyParams,
   'layout.getRemoteSnapshots': null,
   'layout.reopenHeldPanes': LayoutReopenHeldPanesParams,

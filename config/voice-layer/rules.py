@@ -4,6 +4,8 @@ and whether a permission request can be said aloud in full. Word lists follow Or
 
 import re
 
+import one_voice
+
 REFUSAL_WORDS = {"no", "not", "nope", "nah", "don't", "dont", "never", "deny", "reject", "refuse", "stop", "cancel", "wait",
                  "nahi", "nahin", "mat", "ruk", "ruko", "but", "hold"}
 
@@ -34,7 +36,7 @@ def explicitly_approves(text: str) -> bool:
     return bool(said) and not holds_refusal_word(said) and bool(_YES.match(said))
 
 
-# Answers to "Should I pass it on?" only. It never approves a permission request.
+# Answers to "Did you say ...?" only. It never approves a permission request.
 _PASS_ON = re.compile(r"^(?:yes|yeah|yep)(?: please)? (?:send|pass) (?:it|that)(?: on| through)?(?: please)?$")
 
 
@@ -64,15 +66,9 @@ def sounds_like_an_answer(text: str) -> bool:
     return 0 < len(said) <= 8 and any(w in _ANSWERISH for w in said)
 
 
-# Spoken requests that delete, publish, push, pay or send are read back before they are handed down.
-_RISKY = re.compile(
-    r"\b(delete|deleting|remove|removing|erase|wipe|drop|truncate|purge|destroy|uninstall|format|reset|revert|overwrite|"
-    r"force|publish|release|deploy|push|pushing|merge|ship|pay|buy|purchase|order|transfer|charge|refund|"
-    r"send|sending|email|e-mail|mail|message|post|tweet|reply to|text|invite|share|upload|rm|shutdown|restart)\b", re.I)
-
-
 def is_risky(*texts: str) -> bool:
-    return any(_RISKY.search(t or "") for t in texts)
+    """Hard to undo, or reaches other people: checked with the owner first (one_voice.py)."""
+    return one_voice.needs_check(*texts)
 
 
 def is_bare_stop(text: str) -> bool:

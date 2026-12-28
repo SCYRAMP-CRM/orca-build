@@ -1,4 +1,8 @@
-import { acceptSidebarChatPress, type SidebarChatPress } from './bot-sidebar-chat-press'
+import {
+  acceptSidebarChatPress,
+  newTabPress,
+  type SidebarChatPress
+} from './bot-sidebar-chat-press'
 import { useFloorWorkerGroups } from './use-floor-worker-groups'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -330,6 +334,7 @@ function BotSidebarChat({
   const trailing = trailingText(t, view.trailing, intlLocale)
   // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
   // its chat is already in front, it flashes that chat's pane so the press visibly lands.
+  const newTab = newTabPress(bot, chat)
   const pressRow = (event: SidebarChatPress): void => {
     if (!acceptSidebarChatPress(lastTouchRow, chat, event)) {
       return
@@ -337,6 +342,7 @@ function BotSidebarChat({
     if (active) {
       highlight()
     }
+    newTab.mark(event)
     if (openSatelliteChat(bot, chat)) {
       return
     }
@@ -371,6 +377,7 @@ function BotSidebarChat({
             active && 'bg-sidebar-accent'
           )}
           onClick={pressRow}
+          {...newTab.middle(() => pressRow({ detail: 1 }))}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()

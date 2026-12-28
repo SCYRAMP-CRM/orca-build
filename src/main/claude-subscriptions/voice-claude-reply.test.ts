@@ -37,28 +37,65 @@ describe('one voice reply, started by Orca with the lent token', () => {
 
   it('puts the token in the process environment only, with its own empty Claude folder', async () => {
     const calls: Array<{ args: string[]; env: Record<string, string> }> = []
-    const spy = vi.fn((command: string, args: string[], options: { env?: Record<string, string> }) => {
-      calls.push({ args, env: options.env ?? {} })
-      return spawn(command, args, options as never)
-    })
+    const spy = vi.fn(
+      (command: string, args: string[], options: { env?: Record<string, string> }) => {
+        calls.push({ args, env: options.env ?? {} })
+        return spawn(command, args, options as never)
+      }
+    )
     const pieces: string[] = []
     const result = await runVoiceClaudeReply(
-      { token: TOKEN, system: 'be short', prompt: 'hi', onText: (t) => pieces.push(t), onLimit: () => {} },
+      {
+        token: TOKEN,
+        system: 'be short',
+        prompt: 'hi',
+        onText: (t) => pieces.push(t),
+        onLimit: () => {}
+      },
       { ...deps(), spawn: spy as never }
     )
     expect(result.text).toBe(pieces.join(''))
     expect(result.text).toContain(`fingerprint ${finger(TOKEN)}`)
     expect(result.text).toMatch(/foreign none; config own/)
     expect(calls).toHaveLength(1)
+    expect(calls[0]!.args[calls[0]!.args.indexOf('--effort') + 1]).toBe('low')
     expect(JSON.stringify(calls[0]!.args)).not.toContain(TOKEN)
     expect(calls[0]!.env.CLAUDE_CODE_OAUTH_TOKEN).toBe(TOKEN)
     expect(calls[0]!.env.ANTHROPIC_API_KEY).toBeUndefined()
   })
 
+  it('says what a reply took when the caller asks, and refuses a Claude that runs another model', async () => {
+    const onUse = vi.fn()
+    const ask = {
+      token: TOKEN,
+      system: 'x',
+      prompt: 'hi',
+      onText: () => {},
+      onLimit: () => {},
+      onUse
+    }
+    await runVoiceClaudeReply(ask, deps())
+    expect(onUse).toHaveBeenCalledWith({
+      tokensIn: 0,
+      tokensOut: 0,
+      weekPercent: null,
+      fiveHourPercent: null
+    })
+    // The stand-in says it is Haiku whatever it was asked for.
+    await expect(
+      runVoiceClaudeReply({ ...ask, model: 'claude-sonnet-5-6' }, deps())
+    ).rejects.toThrow(/locked-down/)
+  })
+
   it('refuses a Claude too old to keep the token from its tools', async () => {
     expect(await probeVoiceClaudeIsolation(deps(['--fake-version=2.1.200']))).toBe(false)
     expect(await probeVoiceClaudeIsolation(deps())).toBe(true)
-    expect(await probeVoiceClaudeIsolation({ program: () => ({ command: join(dir, 'missing') }), workDir: dir })).toBe(false)
+    expect(
+      await probeVoiceClaudeIsolation({
+        program: () => ({ command: join(dir, 'missing') }),
+        workDir: dir
+      })
+    ).toBe(false)
   })
 
   it('a full subscription is told to the caller and refused in plain words', async () => {

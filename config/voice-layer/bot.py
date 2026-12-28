@@ -588,7 +588,7 @@ class VoiceLayer(FrameProcessor):
 
         # "Checking that, I'll get back to you" is a promise that the request is on its way: it is not said before the request has left.
         # The words that begin like an acknowledgement are held until the reply is over: a reply that hands a request down drops them
-        # (the voice says "Passing it on" at the moment the request leaves); any other reply says them after all.
+        # (the voice says "I'm on it" at the moment the request leaves); any other reply says them after all.
         held_words, mode = "", None
 
         async def hear(words: str, final: bool = False):
@@ -610,7 +610,7 @@ class VoiceLayer(FrameProcessor):
         async def release_held():
             nonlocal held_words
             words, held_words = held_words, ""
-            if words and not any(a.get("name") == "send_to_agent" for a in parser.actions):
+            if words and not any(a.get("name") in ("start_work", "send_to_agent") for a in parser.actions):
                 await speak(words)
             elif words:
                 parser.spoken = parser.spoken.replace(words, "").strip()
@@ -642,7 +642,7 @@ class VoiceLayer(FrameProcessor):
             await self.run(self.talk.outputs_of(brain, brain.gate_tick()))  # Done was said: the request leaves now, not at the next tick
         if self.paused and brain.asked and brain.asked.get("kind") == "confirm":
             # A read-back that could not be said in a pause is not asked later: the instruction is not sent.
-            brain.line("note", f"Not sent: {brain.asked['text']}")
+            brain.line("note", f"Not done: {brain.asked['text']}")
             brain.asked = None
 
     async def client(self, kind: str, data: dict, from_bridge: bool = False):
@@ -883,7 +883,6 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
     flags.button_stop.on_closed = getattr(stt, "hear", None)
     if stt is not None and hasattr(stt, "turn_opened"):
         # Item 355: in a turn the owner opens and closes, other voices are taken out of the sound before it becomes text.
-        stt.own_open = lambda: flags.active and flags.button_stop.open
         if own_words.available():
             aside = lambda: services.noise_aside(noise, flags.active and stt.own is not None)
             told = flags.on_active

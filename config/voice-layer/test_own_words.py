@@ -249,8 +249,6 @@ class Service(unittest.TestCase):
 
             s._client.transcribe = transcribe
             s.gate = lambda: True
-            state = {"open": True}
-            s.own_open = lambda: state["open"]
             s.own = ow.OwnWords(FakeModel(**how), FakeEmbedder(), OWNER, {}, None, tell) if own else None
             frame = lambda x: s.process_audio_frame(InputAudioRawFrame(audio=pcm(x), sample_rate=SR, num_channels=1), None)
             s.turn_opened()
@@ -262,9 +260,8 @@ class Service(unittest.TestCase):
                 await s._handle_user_stopped_speaking(VADUserStoppedSpeakingFrame())
                 audio, _ = await s._segment_queue.get()
                 texts.append([f.text async for f in s.run_stt(audio)])
-            state["open"] = False
-            await frame(quiet(0.02))
-            await frame(quiet(0.02))
+            s.hear()  # the turn has ended; no more sound comes, as when the page closes its microphone at Done
+            await asyncio.sleep(0.01)
             live = s._own_live
             if s.own:
                 s.own.shut()
@@ -283,6 +280,39 @@ class Service(unittest.TestCase):
         texts, told, _, _ = self.talk([tone(OTHER, 4)])
         self.assertEqual(texts, [""])
         self.assertEqual((told[0]["heard"], told[0]["leftOut"]), (0, 1))
+
+    def test_the_report_waits_for_the_last_words_and_a_cancelled_turn_has_none(self):
+        import stt_sidecar
+
+        told = []
+
+        async def tell(data):
+            told.append(data["heard"])
+
+        async def run():
+            s = stt_sidecar.SidecarSTTService(url="ws://none", model="parakeet-unified")
+            s._sample_rate = SR
+            s.own = ow.OwnWords(FakeModel(), FakeEmbedder(), OWNER, {}, None, tell)
+            s.turn_opened()
+            s._transcribing = True
+            s.hear()
+            await asyncio.sleep(0.05)
+            self.assertEqual(told, [])
+            s.own.heard, s._transcribing = 1, False
+            await asyncio.sleep(0.05)
+            self.assertEqual(told, [1])
+            s.hear()  # it is told once
+            s.turn_opened()
+            s.drop()  # cancelled
+            s.hear()
+            s.turn_opened()
+            s.hear()
+            s.turn_opened()  # the next turn is open before the last could be told
+            await asyncio.sleep(0.05)
+            self.assertEqual(told, [1])
+            s.own.shut()
+
+        asyncio.run(run())
 
     def test_a_piece_is_found_however_it_was_cut_and_a_strange_one_is_not(self):
         async def work(own):

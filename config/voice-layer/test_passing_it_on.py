@@ -1,4 +1,4 @@
-"""Item 344: "Checking that, I'll get back to you" is not said before the request has left; "Passing it on" is said once, when it leaves.
+"""Item 344: "Checking that, I'll get back to you" is not said before the request has left; "I'm on it" is said once, when it leaves.
 python -B -m unittest test_passing_it_on   (no sound, no network, a controlled clock; uses the clock simulation of test_whole_utterance)"""
 
 import unittest
@@ -15,7 +15,7 @@ class PassingItOn(unittest.TestCase):
         self.assertEqual(len(sim.sends), 1)
         self.assertEqual(len(sim.says), 1)
         send_at, say_at = sim.sends[0][0], sim.says[0][0]
-        self.assertEqual(sim.says[0][1], hold.PASSING_IT_ON)
+        self.assertEqual(sim.says[0][1], "I'm on it.")
         self.assertEqual(send_at, say_at)                        # the same moment, not earlier, not later
 
     def test_a_request_in_two_parts_leaves_once_and_says_it_once(self):
@@ -24,7 +24,7 @@ class PassingItOn(unittest.TestCase):
         sim.say("and then fix the lint errors", 5.4, 2.0)
         sim.play(25)
         self.assertEqual(len(sim.sends), 1)
-        self.assertEqual([w for _, w in sim.says], [hold.PASSING_IT_ON])
+        self.assertEqual([w for _, w in sim.says], ["I'm on it."])
         self.assertEqual(sim.sends[0][0], sim.says[0][0])
 
     def test_two_requests_say_it_twice_each_when_it_leaves(self):

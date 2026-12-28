@@ -39,6 +39,8 @@ export type VoiceClaudeLeaseDeps = {
   passes?: ClaudeSubscriptionPasses
   /** Names the lease at the service (`voice-<talk>`); one talk, one lease. */
   talkId: string
+  /** Another caller's own name in place of `voice`. */
+  name?: string
   computer: () => string
   /** The newest token: at the start, and again after every move to another subscription. */
   onToken: (token: string) => void
@@ -94,7 +96,7 @@ export class VoiceClaudeLease {
       onHeld: () => {}
     })
     this.chat = newClaudeSubscriptionChat(
-      `voice-${deps.talkId}`,
+      `${deps.name ?? 'voice'}-${deps.talkId}`,
       new ClaudeSubscriptionUsageMeter(() => {}, now)
     )
     // There is no agent to stop or move: an order that says "now" ends the talk.

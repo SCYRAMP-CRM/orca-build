@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeSubscriptionCredential } from './claude-subscription-broker-client'
 import { ClaudeSubscriptionPasses } from './claude-subscription-pass'
-import { VoiceClaudeTalks, type VoiceClaudeOwner } from './voice-claude-talks'
+import {
+  VoiceClaudeTalks,
+  type VoiceClaudeOwner,
+  type VoiceClaudeTalksDeps
+} from './voice-claude-talks'
 import { VoiceReplyRefused, type VoiceReplyRequest } from './voice-claude-reply'
 
 const token = (letter: string): string => `sk-ant-oat01-${letter.repeat(40)}`
@@ -87,7 +91,14 @@ const credential = (id = 'sign-in-1'): ClaudeSubscriptionCredential => ({
   displayName: 'Owner'
 })
 
-function setup(options: { ttlMs?: number; sweepMs?: number; source?: 'crm' | 'local' } = {}) {
+function setup(
+  options: {
+    ttlMs?: number
+    sweepMs?: number
+    source?: 'crm' | 'local'
+    more?: Partial<VoiceClaudeTalksDeps>
+  } = {}
+) {
   const { state, standIn } = world()
   const owner: { value: VoiceClaudeOwner } = { value: { credential: credential(), waiting: false } }
   const seen: string[] = []
@@ -114,7 +125,8 @@ function setup(options: { ttlMs?: number; sweepMs?: number; source?: 'crm' | 'lo
     renewMs: 3_600_000,
     holdMs: 150,
     ...(options.ttlMs ? { ttlMs: options.ttlMs } : {}),
-    ...(options.sweepMs ? { sweepMs: options.sweepMs } : {})
+    ...(options.sweepMs ? { sweepMs: options.sweepMs } : {}),
+    ...options.more
   })
   return { talks, state, owner, seen, runReply }
 }
@@ -374,5 +386,48 @@ describe('a reply prepared while the person is still speaking', () => {
       rig.talks.ask(talkId, { replyId: second.replyId, prompt: 'late' })
     ).rejects.toBeInstanceOf(VoiceReplyRefused)
     expect(aborted.length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('the knowledge worker’s own talk beside the voice', () => {
+  it('names a model of its own, tells what a reply took, and neither talk ends the other', async () => {
+    const voice = make()
+    const ended = vi.fn()
+    const mine = make({
+      more: { mayUse: (model) => model === 'small', leaseName: 'knowledge', onReplyEnd: ended }
+    })
+    const call = await started(voice)
+    expect([voice.talks.isOn, mine.talks.isOn]).toEqual([true, false])
+    const night = await started(mine)
+    expect(voice.talks.status(call)).toEqual({ state: 'active' })
+    const took = { tokensIn: 5, tokensOut: 2, weekPercent: 9, fiveHourPercent: null }
+    mine.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
+      expect(request.model).toBe('small')
+      request.onUse?.(took)
+      return { text: '' }
+    })
+    await mine.talks.ask(night, { system: 's', prompt: 'p', model: 'small' })
+    await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(took, false))
+    await expect(
+      mine.talks.ask(night, { system: 's', prompt: 'p', model: 'large' })
+    ).rejects.toThrow(/not offered/)
+    await expect(
+      voice.talks.ask(call, { system: 's', prompt: 'p', model: 'small' })
+    ).rejects.toThrow(/not offered/)
+    await mine.talks.end(night)
+    expect(voice.talks.status(call)).toEqual({ state: 'active' })
+    expect(voice.talks.isOn).toBe(true)
+  })
+
+  it('says when the subscription had no more to give', async () => {
+    const ended = vi.fn()
+    const mine = make({ more: { onReplyEnd: ended } })
+    const night = await started(mine)
+    mine.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
+      request.onLimit(undefined)
+      throw new VoiceReplyRefused('full')
+    })
+    await mine.talks.ask(night, { system: 's', prompt: 'p' })
+    await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(undefined, true))
   })
 })

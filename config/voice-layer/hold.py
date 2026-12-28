@@ -17,6 +17,7 @@ i353-whole-utterance-report.md.
 
 import re
 
+import one_voice
 import rules
 
 SILENCE_SECS = 2.0            # a pause of this length (from the end of their last speech) still joins what they say next
@@ -32,10 +33,10 @@ LONG_UTTERANCE_CHARS = 1100   # the model sees at most 1200 characters of what w
                               # utterance is passed on in the owner's own words, whole, never as the model's cut-down version
 KEEP_UNSENT = 3               # requests kept per chat for the owner's return
 
-DROPPED = "Okay, I've dropped that. Nothing was sent."
-ASK_WHAT = "What should I send?"
-NOTHING_TO_SEND = "Okay, there is nothing to send."
-PASSING_IT_ON = "Passing it on."   # said once, at the moment a request leaves: never before ("Checking that" was a promise too early)
+DROPPED = "Okay, I've dropped that."
+ASK_WHAT = "What would you like?"
+NOTHING_TO_SEND = "Okay, never mind."
+ON_IT = "on it"   # said once, at the moment a request leaves (one_voice.starting gives the words), never before
 
 # The start of a reply that promises the request is on its way. It is not said when the reply hands a request down.
 _ACKNOWLEDGEMENT = re.compile(
@@ -123,9 +124,9 @@ class Holding:
         if not text:
             return []
         if len(text) > MAX_REQUEST_CHARS:
-            self.line("note", f"Not sent, too long: {len(text.split())} words")
-            return [("say", f"That is too long for me to pass on in one piece, about {len(text.split())} words. "
-                            "I have not sent any of it. Please say it in shorter parts.")]
+            self.line("note", f"Too long, not taken: {len(text.split())} words")
+            return [("say", f"That is too long for me in one piece, about {len(text.split())} words. "
+                            "I have not started on any of it. Please say it in shorter parts.")]
         now = self.now()
         before = self.held if self.held and self.held["mergeable"] and not confirmed else None
         # Button mode: every Done is its own request, never joined to another, and it leaves at once (see gate_tick).
@@ -217,17 +218,21 @@ class Holding:
                                           "risky": held["risky"], "chars": len(held["text"])}))
         if held["parked"]:
             return self._ask_confirm(held["text"], held["delivery"],
-                                     "I held back what you said because there was talk around me. ")
+                                     "I wasn't sure, because there was talk around me. ")
         if held["risky"]:
-            return self._ask_confirm(held["text"], held["delivery"], held["lead"] or "Before I pass that on. ")
+            return self._ask_confirm(held["text"], held["delivery"], held["lead"])
+        run = self.active_run()
+        busy = run is not None or bool(self.open_tasks())
         out = self._deliver(held["text"], held["delivery"])
         if held["say"]:
-            self.line("voice", held["say"])
-            out.append(("say", held["say"]))
+            words = one_voice.starting(held["utterance"], busy, held["delivery"] == "steer" and run is not None) \
+                if held["say"] == ON_IT else held["say"]
+            self.line("voice", words)
+            out.append(("say", words))
         return out
 
     def _ask_confirm(self, text: str, delivery: str, lead: str) -> list:
-        question = f"{lead}I understood: {text.rstrip('.')}. Should I pass it on?"
+        question = one_voice.check_question(text, lead)
         self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question}
         self.line("voice", question)
         return [("say", question)]
@@ -321,6 +326,6 @@ class Holding:
             return []
         item = self.unsent.pop(0)
         self.unsent.clear()
-        lead = "Welcome back. The call ended before this was sent, so I have not sent it. "
-        self.line("note", "A request from the last call was not sent")
+        lead = "Welcome back. The call ended before I could start on this. "
+        self.line("note", "A request from the last call was not started")
         return self._ask_confirm(item["text"], item.get("delivery", "queue"), lead)

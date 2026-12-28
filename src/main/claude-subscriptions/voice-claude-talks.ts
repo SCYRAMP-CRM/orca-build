@@ -23,7 +23,8 @@ import {
   probeVoiceClaudeIsolation,
   runVoiceClaudeReply,
   VoiceReplyRefused,
-  type VoiceClaudeReplyDeps
+  type VoiceClaudeReplyDeps,
+  type VoiceClaudeUse
 } from './voice-claude-reply'
 
 /** The voice service asks for its talk at least this often (a status check every few seconds); silence for this long ends the talk. */
@@ -48,6 +49,14 @@ export type VoiceClaudeTalksDeps = {
   sweepMs?: number
   renewMs?: number
   readWaitMs?: number
+  /** Models a caller may name besides the voice's own (the knowledge worker's talk); none for the voice. */
+  mayUse?: (model: string) => boolean
+  /** Whose lease this is at the service (`voice` unless said). */
+  leaseName?: string
+  /** A reply is over: what it took where Claude said so, and whether the subscription had no more to give. */
+  onReplyEnd?: (use: VoiceClaudeUse | undefined, full: boolean) => void
+  /** How long one reply may take. */
+  replyTimeoutMs?: number
   /** How long a prepared reply waits for its words (tests make it short). */
   holdMs?: number
   /** Tests only: stand-ins for the version check and the Claude process. */
@@ -72,9 +81,12 @@ export type VoiceClaudeRead = {
   done: boolean
   /** Set when the reply failed; `plain` words are meant to be said as they are. */
   error?: { message: string; plain: boolean }
+  /** With the last words of a finished reply: what it took. */
+  use?: VoiceClaudeUse
 }
 
 type Reply = {
+  use?: VoiceClaudeUse
   id: string
   /** Set while the Claude process is started and waiting for the words (`ask` with a system only). */
   hold?: {
@@ -121,6 +133,11 @@ export class VoiceClaudeTalks {
     return (this.deps.now ?? Date.now)()
   }
 
+  /** Whether a talk is on right now. */
+  get isOn(): boolean {
+    return [...this.talks.values()].some((talk) => talk.stopped === null)
+  }
+
   /** A new talk for the signed-in owner. Any older talk ends first: the voice service has one talk at a time. */
   async start(): Promise<VoiceClaudeStart> {
     const owner = this.deps.owner()
@@ -163,6 +180,7 @@ export class VoiceClaudeTalks {
         ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}),
         passes: this.deps.passes,
         talkId: id,
+        ...(this.deps.leaseName ? { name: this.deps.leaseName } : {}),
         computer: this.deps.computer,
         onToken: (token) => {
           talk.token = token
@@ -197,7 +215,7 @@ export class VoiceClaudeTalks {
   /** Starts one reply; its words are read with `read`. Refuses with a plain message when the talk is over. */
   async ask(
     talkId: string,
-    request: { system?: string; prompt?: string; replyId?: string }
+    request: { system?: string; prompt?: string; replyId?: string; model?: string }
   ): Promise<{ replyId: string }> {
     const talk = this.talks.get(talkId)
     if (!talk) {
@@ -225,6 +243,9 @@ export class VoiceClaudeTalks {
       held.hold = undefined
       hold.resolve(request.prompt)
       return { replyId: held.id }
+    }
+    if (request.model !== undefined && !this.deps.mayUse?.(request.model)) {
+      throw new VoiceReplyRefused('That model is not offered here.')
     }
     if (request.system === undefined) {
       throw new VoiceReplyRefused(NO_PREPARED_REPLY)
@@ -271,17 +292,24 @@ export class VoiceClaudeTalks {
       }
     }
     const run = this.deps.runReply ?? runVoiceClaudeReply
+    let full = false
     void run(
       {
         token: talk.token,
         system,
         prompt,
         signal: reply.abort.signal,
+        ...(request.model !== undefined ? { model: request.model } : {}),
+        ...(this.deps.replyTimeoutMs ? { timeoutMs: this.deps.replyTimeoutMs } : {}),
+        onUse: (use) => {
+          reply.use = use
+        },
         onText: (text) => {
           reply.text += text
           wake()
         },
         onLimit: (resetsAt) => {
+          full = true
           talk.moving = talk.lease
             .limitReached(resetsAt)
             .catch(() => {})
@@ -294,6 +322,7 @@ export class VoiceClaudeTalks {
     ).then(
       () => {
         reply.done = true
+        this.deps.onReplyEnd?.(reply.use, full)
         wake()
       },
       (error: unknown) => {
@@ -304,6 +333,7 @@ export class VoiceClaudeTalks {
               : { message: 'Claude did not answer', plain: false }
         }
         reply.done = true
+        this.deps.onReplyEnd?.(reply.use, full)
         wake()
       }
     )
@@ -334,7 +364,8 @@ export class VoiceClaudeTalks {
       text,
       next: after + text.length,
       done: reply.done && reply.text.length <= after + text.length,
-      ...(reply.done && reply.error ? { error: reply.error } : {})
+      ...(reply.done && reply.error ? { error: reply.error } : {}),
+      ...(reply.done && reply.use ? { use: reply.use } : {})
     }
   }
 

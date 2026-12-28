@@ -1,18 +1,22 @@
 import { useMemo, useRef, useState } from 'react'
 import { MessageSquare } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { chatRowMatches, type LayoutChatRow } from './layout-model'
+import { chatRowMatches, type LayoutChatRow } from './layout-chats'
 
 /** An empty column's content: a searchable list of every chat of every workspace. Picking one only points the window at it. */
 export function LayoutChatPicker({
   rows,
   windowOf,
-  onPick
+  onPick,
+  numberedScreens = true
 }: {
   rows: readonly LayoutChatRow[]
   /** The 1-based column already showing a chat, or null. */
   windowOf: (row: LayoutChatRow) => number | null
   onPick: (row: LayoutChatRow) => void
+  /** False on one screen (a phone): a chat that is a tab already says so without naming a screen. */
+  numberedScreens?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
@@ -20,7 +24,7 @@ export function LayoutChatPicker({
   const matches = useMemo(() => rows.filter((row) => chatRowMatches(row, query)), [rows, query])
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 p-3" data-layout-picker="">
-      <input
+      <Input
         ref={inputRef}
         type="search"
         value={query}
@@ -33,7 +37,7 @@ export function LayoutChatPicker({
         }}
         placeholder={t('components.layoutPage.searchChats', 'Search chats and workspaces')}
         aria-label={t('components.layoutPage.searchChats', 'Search chats and workspaces')}
-        className="h-8 w-full min-w-0 rounded-md border border-border bg-transparent px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-8 w-full min-w-0 text-sm"
       />
       {matches.length === 0 ? (
         <p className="px-1 text-sm text-muted-foreground" role="status">
@@ -58,15 +62,18 @@ export function LayoutChatPicker({
                 >
                   <MessageSquare className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{row.workspaceName}</span>
+                    <span className="block truncate font-medium">{row.title}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {row.projectName ? `${row.projectName} · ` : ''}
-                      {row.title}
+                      {[row.workspaceName, row.projectName].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   {shownIn !== null ? (
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {t('components.layoutPage.shownInColumn', 'In column {{n}}', { n: shownIn })}
+                      {numberedScreens
+                        ? t('components.layoutPage.shownOnScreen', 'On screen {{n}}', {
+                            n: shownIn
+                          })
+                        : t('components.layoutPage.alreadyATab', 'Already a tab')}
                     </span>
                   ) : null}
                 </button>

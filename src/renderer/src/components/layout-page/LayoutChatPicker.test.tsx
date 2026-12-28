@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LayoutChatPicker } from './LayoutChatPicker'
-import type { LayoutChatRow } from './layout-model'
+import type { LayoutChatRow } from './layout-chats'
 
 const rows: LayoutChatRow[] = [
   {
@@ -62,7 +62,7 @@ describe('LayoutChatPicker', () => {
     expect(onPick).toHaveBeenLastCalledWith(rows[2])
   })
 
-  it('marks a chat that another window already shows', () => {
+  it('marks a chat that a screen already shows', () => {
     render(
       <LayoutChatPicker
         rows={rows}
@@ -70,7 +70,7 @@ describe('LayoutChatPicker', () => {
         onPick={vi.fn()}
       />
     )
-    expect(screen.getByText('In column 3')).toBeTruthy()
+    expect(screen.getByText('On screen 3')).toBeTruthy()
   })
 
   it('says so when there are no chats at all', () => {

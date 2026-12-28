@@ -10,10 +10,12 @@ const talks = vi.hoisted(() => ({
   end: vi.fn()
 }))
 vi.mock('../../../../claude-subscriptions/claude-subscriptions', () => ({
-  voiceClaudeTalks: talks
+  voiceClaudeTalks: talks,
+  knowledgeClaudeDoor: talks
 }))
 
 import { VoiceReplyRefused } from '../../../../claude-subscriptions/voice-claude-reply'
+import { KNOWLEDGE_CLAUDE_METHODS } from './knowledge-claude-methods'
 import { VOICE_CLAUDE_METHODS } from './voice-claude-methods'
 
 const method = (name: string) => {
@@ -29,7 +31,7 @@ const local = as({ kind: 'local-cli' } as never)
 describe('the voice talk’s calls', () => {
   it('are never shared, and none can be made from a phone or another computer', async () => {
     const phone = as({ kind: 'paired-device', deviceId: 'd' } as never)
-    for (const entry of VOICE_CLAUDE_METHODS) {
+    for (const entry of [...VOICE_CLAUDE_METHODS, ...KNOWLEDGE_CLAUDE_METHODS]) {
       expect(entry.share).toBe('not-shared')
       await expect(
         (async () =>

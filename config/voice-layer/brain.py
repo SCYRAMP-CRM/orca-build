@@ -19,6 +19,7 @@ from datetime import datetime
 
 import chats as chatlib
 import hold
+import one_voice
 import rules
 
 QUIET_SECS = 1.5          # silence before the voice speaks up by itself
@@ -28,7 +29,7 @@ FIRST_NOTE_SECS = 60.0    # first progress note
 NEXT_NOTE_SECS = 180.0    # later notes at most this often, and only when something changed
 RANK = {"approval": 0, "question": 1, "notice": 1, "failed": 2, "result": 3, "progress": 4}
 KIND_WORDS = {"command": "run this command", "file-change": "change this file", "file-read": "read this file"}
-FALLBACK_RESULT = "The chat has finished. The answer is on screen."
+FALLBACK_RESULT = "That's finished. The answer is on screen."
 CHECKING = re.compile(r"get back to you|i'?ll (check|look|ask)|checking (that|it|on)|passing (that|it) on|let me (check|ask)", re.I)
 
 
@@ -249,10 +250,10 @@ class Brain(hold.Holding):
             spoken = rules.speakable(a.get("detail") or "")
         detail = a.get("detail") or a.get("reason") or a.get("kind", "something")
         if spoken:
-            text = f"The chat is asking for permission to {KIND_WORDS[a['kind']]}: {spoken}. What do you say?"
+            text = f"I need your permission to {KIND_WORDS[a['kind']]}: {spoken}. What do you say?"
         else:
             what = KIND_WORDS.get(a.get("kind"), "do something")
-            text = (f"The chat is asking for permission to {what.replace('this', 'a') }, and it is not one I can read out in full. "
+            text = (f"I need your permission to {what.replace('this', 'a') }, and it is not one I can read out in full. "
                     "It is on screen. Please tap your answer there, or say no to refuse.")
         item = self.enqueue("approval", request=a["id"], digest=digest(a), voice_allow=bool(spoken), what=detail)
         item["text"] = text
@@ -262,7 +263,7 @@ class Brain(hold.Holding):
         labels = [o.get("label", "") for o in first.get("options", [])]
         simple = len(q.get("questions", [])) == 1 and not first.get("multiSelect") and 0 < len(labels) <= 5 \
             and q.get("answerable", True)
-        text = f"The chat has a question: {short(first.get('question', ''), 220)}"
+        text = f"I have a question: {short(first.get('question', ''), 220)}"
         if simple:
             text += " The choices are: " + "; ".join(f"{i + 1}, {short(l, 60)}" for i, l in enumerate(labels)) + "."
         else:
@@ -286,7 +287,7 @@ class Brain(hold.Holding):
             if task:
                 task.update(state="failed", told=True, ended=self.wall(), result=error)
             item = self.enqueue("notice")
-            item["text"] = "Sorry, I couldn't send that to the chat. Nothing is being done on it."
+            item["text"] = "Sorry, I couldn't start on that. Nothing is being done on it."
         else:
             item = self.enqueue("notice")
             item["text"] = "Sorry, that didn't go through. Please check the screen."
@@ -669,14 +670,14 @@ class Brain(hold.Holding):
 
     def _answer_confirm(self, text: str, early: bool, late: bool):
         asked, self.asked = self.asked, None
-        if not early and not late and (rules.explicitly_approves(text) or rules.confirms_passing_on(text)):
-            # said only when it leaves: the voice never says "passing it on" before the request has really gone
-            return self._send(asked["text"], asked["delivery"], confirmed=True, say="Passing it on. I'll get back to you.")
+        if not early and not late and (rules.explicitly_approves(text) or rules.confirms_passing_on(text)
+                                       or one_voice.said_yes(rules.normal(text))):
+            return self._send(asked["text"], asked["delivery"], confirmed=True, say=hold.ON_IT)  # said when it leaves
         if rules.clearly_refuses(text):
-            return [("say", "Okay, I won't send it.")]
-        self.line("note", f"Not sent: {asked['text']}")
-        if rules.sounds_like_an_answer(text):
-            return [("say", "I didn't hear a clear yes, so I have not sent it.")]
+            return [("say", "Okay, I'll leave it.")]
+        self.line("note", f"Not done: {asked['text']}")
+        if rules.sounds_like_an_answer(text) and not one_voice.corrects(rules.normal(text)):
+            return [("say", "I didn't hear a clear yes, so I've left it.")]
         return None
 
     def _unprompted(self, text: str, started_at: float):
@@ -802,7 +803,7 @@ class Brain(hold.Holding):
             name, data = action.get("name"), action.get("input") or {}
             if not isinstance(data, dict):
                 continue
-            if name == "send_to_agent" and not sent:
+            if name in ("start_work", "send_to_agent") and not sent:
                 text = str(data.get("text", "")).strip()   # never cut: a message that is too long is said so (hold.py)
                 if not text:
                     continue
@@ -838,36 +839,35 @@ class Brain(hold.Holding):
         return out
 
     def _send_or_read_back(self, text: str, delivery: str, utterance: str, spoken: str) -> list:
-        """Every request waits in the gate. A risky one is read back, with the complete request, when the gate opens."""
+        """Every request waits in the gate. The few that are hard to undo or reach people are checked when it opens."""
         if len(utterance) > hold.LONG_UTTERANCE_CHARS:
             # the model was shown only the start of it: what it wrote may be cut. The owner's own words go, complete.
             text = " ".join(utterance.split())
-            self.line("note", "A long request is passed on in your own words")
+            self.line("note", "Taken in your own words")
         risky = rules.is_risky(utterance, text)
-        lead = ("Hold on, I have not sent it yet. " if CHECKING.search(spoken or "") else "Before I pass that on. ") if risky else ""
-        # said once, when the request leaves (a read-back says its own words): the model's "Checking that" is not said before
-        return self._send(text, delivery, utterance=utterance, risky=risky, lead=lead, say=None if risky else hold.PASSING_IT_ON)
+        # said once, when the request leaves: the model's own "Checking that" is not said before
+        return self._send(text, delivery, utterance=utterance, risky=risky, say=None if risky else hold.ON_IT)
 
     # ------------------------------------------------------------------ what Haiku is told
     def state_text(self) -> str:
         snap = self.snapshot
-        rows = [f"Chat title: {snap.get('title') or 'untitled'}. Model below: {snap.get('model') or 'unknown'}. "
+        rows = [f"This chat's title: {snap.get('title') or 'untitled'}. Model you work with: {snap.get('model') or 'unknown'}. "
                 f"Access: {snap.get('access') or 'unknown'}."]
         run = self.active_run()
-        rows.append(f"The chat is {'working' if run else 'idle'}" + (f": {short(run.get('activity', ''), 100)}" if run and run.get('activity') else "."))
+        rows.append(f"You are {'working' if run else 'not working on anything'}" + (f": {short(run.get('activity', ''), 100)}" if run and run.get('activity') else "."))
         if self.tasks:
-            rows.append("Tasks you handed down: " + " | ".join(
+            rows.append("Jobs the owner gave you in this call: " + " | ".join(
                 f"{t['n']}. {short(t['text'], 80)} [{t['state']}{'' if t.get('told') or t['state'] not in ('completed', 'failed') else ', not yet told'}"
                 f", sent {max(0, int(self.wall() - t['at']))} seconds ago]"
                 for t in self.tasks[-5:]))
         waiting = [a.get("detail") or a.get("kind") for a in snap.get("approvals", [])]
         if waiting:
-            rows.append("Waiting for the owner's permission: " + " | ".join(short(w, 120) for w in waiting))
+            rows.append("You are waiting for the owner's permission: " + " | ".join(short(w, 120) for w in waiting))
         asked = [q for x in snap.get("questions", []) for q in x.get("questions", [])]
         if asked:
-            rows.append("The chat asks: " + " | ".join(short(q.get("question", ""), 120) for q in asked))
+            rows.append("You asked the owner: " + " | ".join(short(q.get("question", ""), 120) for q in asked))
         for m in snap.get("recent", [])[-6:]:
-            rows.append(f"{m['role']}: {short(m['text'], 500)}")
+            rows.append(f"{'You wrote' if m['role'] == 'assistant' else 'The owner wrote'}: {short(m['text'], 500)}")
         if snap.get("lastReply"):
-            rows.append("Latest reply from the chat below: " + short(snap["lastReply"], 2500))
+            rows.append("Your latest full answer: " + short(snap["lastReply"], 2500))
         return "\n".join(rows)
