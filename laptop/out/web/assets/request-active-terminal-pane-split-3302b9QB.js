@@ -1,0 +1,1 @@
+import{bd as e}from"./web-index-BAavN9br.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};

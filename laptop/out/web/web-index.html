@@ -6,12 +6,34 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Orca" />
     <title>Orca Web</title>
-    <script type="module" crossorigin src="./assets/web-index-BxM70Z_d.js"></script>
+    <!-- Keeps the browser's install offer: it can fire before the app's scripts have loaded. See web/install/web-app-install.ts. -->
+    <script>
+      window.__orcaInstall = { event: null, installed: false }
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault()
+        window.__orcaInstall.event = event
+        window.dispatchEvent(new Event('orca:install-change'))
+      })
+      window.addEventListener('appinstalled', function () {
+        window.__orcaInstall.event = null
+        window.__orcaInstall.installed = true
+        window.dispatchEvent(new Event('orca:install-change'))
+      })
+    </script>
+    <script type="module" crossorigin src="./assets/web-index-BAavN9br.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-9C0vUP4u.js">
-    <link rel="modulepreload" crossorigin href="./assets/agents-api-QKf4art7.js">
-    <link rel="stylesheet" crossorigin href="./assets/agents-api-D6j-xmOC.css">
-    <link rel="stylesheet" crossorigin href="./assets/web-index-WCz-8zSS.css">
+    <link rel="modulepreload" crossorigin href="./assets/agents-api-Dn7bzEyh.js">
+    <link rel="stylesheet" crossorigin href="./assets/agents-api-Bw_jKMX9.css">
+    <link rel="stylesheet" crossorigin href="./assets/web-index-CY1l6paX.css">
+    <link rel="manifest" href="./assets/orca-app-manifest-a0731933.webmanifest" crossorigin="use-credentials">
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/orca-app-apple-touch-icon-604a0e5b.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/orca-app-icon-192-959070c4.png">
   </head>
   <body>
     <div id="root"></div>

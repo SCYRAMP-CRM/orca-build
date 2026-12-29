@@ -1,0 +1,1 @@
+var e=null,t=new Set;function n(n){e=n,t.forEach(e=>e())}function r(){return e}function i(e){return t.add(e),()=>t.delete(e)}function a(e){let t=document.activeElement;n({...e,returnFocus:t instanceof HTMLElement&&t!==document.body?t:null,cancelled:!1})}export{i,r as n,n as r,a as t};

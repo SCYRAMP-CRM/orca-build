@@ -1,13 +1,10 @@
 {
-  "sourceRepo": "SCYRAMP-CRM/orca-dev",
-  "sourceCommit": "1319a236b00ee6c77d513c307835346cf65d6594",
+  "sourceRepo": "SCYRAMP-CRM/orca-build",
+  "sourceCommit": "d9ece179d15b9dcf8b3903eee60e74bbcd0846fe",
   "platform": "win32-x64",
-  "packagedAtUtc": "2026-12-20T05:29:44Z",
-  "fileCount": 3053,
-  "bytes": 323415274,
-  "orcadVersion": "0.1.0+e54603e83e25",
-  "filesSha256": "4408b69d0a9fe93643a648103f8c4eb8d1c7179042b134f695440280e3553afd",
-  "patches": [
-    "1319a236"
-  ]
+  "packagedAtUtc": "2026-12-29T13:01:54Z",
+  "fileCount": 2762,
+  "bytes": 279675636,
+  "orcadVersion": "0.1.0+a92975fdf009",
+  "filesSha256": "84219b966665dd5d7b97d053979d3e5fe58945d38b90552696cf62edb50133a9"
 }

@@ -1,0 +1,1 @@
+import{Eo as e,Uo as t}from"./agents-api-Dn7bzEyh.js";import{Vi as n,Zo as r}from"./web-index-BAavN9br.js";var i=t(),a=e();function o(e){let t=(0,i.c)(3),{template:o,className:s}=e,c=s===void 0?`size-8 rounded-lg`:s,l=r[o.mascot],u;return t[0]!==c||t[1]!==l?(u=(0,a.jsx)(n,{src:l,fallback:``,className:c}),t[0]=c,t[1]=l,t[2]=u):u=t[2],u}export{o as t};

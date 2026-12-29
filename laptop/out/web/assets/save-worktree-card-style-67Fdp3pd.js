@@ -1,0 +1,1 @@
+import{$M as e,dV as t,uV as n}from"./web-index-BAavN9br.js";import{_a as r}from"./App-CtyyBow7.js";function i(i,a,o){let s=n(e.getState().settings);Promise.resolve(o(t(i))).then(()=>{let t=e.getState();n(t.settings)===i&&(t.setWorktreeCardsIntroChoice(null),i!==s&&r(i,a))})}export{i as t};

@@ -1,0 +1,1 @@
+import{$M as e}from"./web-index-BAavN9br.js";import{no as t}from"./agents-api-Dn7bzEyh.js";function n(n,r=t){return{label:r(`components.native-chat.install.openAgentSettings`,`Open Settings`),disabled:!1,onClick:()=>{let{openSettingsTarget:t,openSettingsPage:r}=e.getState();t({pane:`agents`,repoId:null,...n?{hostScope:n}:{}}),r()}}}export{n as t};

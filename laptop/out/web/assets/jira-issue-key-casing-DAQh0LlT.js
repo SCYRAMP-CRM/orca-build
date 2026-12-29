@@ -1,0 +1,1 @@
+import{$M as e}from"./web-index-BAavN9br.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};

@@ -1,0 +1,1 @@
+function e(e){return e?.workspaceBoardAvailable!==!1}function t(e){return e.keybindingSnapshot?.floatingWorkspaceShortcutsActive===!0}export{e as n,t};

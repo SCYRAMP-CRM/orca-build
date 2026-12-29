@@ -1,1 +1,0 @@
-import{Zg as e}from"./web-index-BxM70Z_d.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};
