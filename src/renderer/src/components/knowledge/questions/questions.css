@@ -1,0 +1,68 @@
+.knowledge-questions {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--kt-background);
+}
+.knowledge-question {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  text-align: left;
+}
+.knowledge-questions-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-height: 240px;
+  flex: 1;
+  field-sizing: content;
+  padding: 8px 12px;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+  resize: none;
+}
+.knowledge-questions-text::placeholder {
+  color: var(--kt-dim);
+}
+.knowledge-field:focus-within {
+  border-color: var(--kt-line);
+}
+.knowledge-questions-new {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--kt-text) 12%, transparent);
+  border-radius: 8px;
+  background: var(--kt-panel);
+}
+.knowledge-questions-preview {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.knowledge-questions-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  accent-color: var(--kt-text);
+}
+@media (pointer: coarse) {
+  .knowledge-touch,
+  .knowledge-questions .knowledge-tab {
+    height: 44px;
+  }
+  /* Below 16 px a phone zooms into the field. */
+  .knowledge-questions-text,
+  .knowledge-questions .knowledge-field {
+    font-size: 16px;
+  }
+}

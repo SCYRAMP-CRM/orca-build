@@ -6,6 +6,7 @@ import { registerBotTools } from './bot-tools'
 import { registerChatTools } from './chat-tools'
 import { readControlCaller, type ControlPrincipal } from './control-caller'
 import { registerItemTools } from './item-tools'
+import { registerKnowledgeTools } from './knowledge-tools'
 import { registerHandoffTools } from './handoff-tools'
 import { registerMailTools } from './mail-tools'
 import { registerDispatchTools } from './dispatch-tools'
@@ -27,6 +28,7 @@ export function registerControlTools(
   registerBotReplyTools(server, client, caller)
   registerChatTools(server, client, caller)
   registerItemTools(server, client, caller)
+  registerKnowledgeTools(server, client, caller)
   registerMailTools(server, client, caller)
   registerHandoffTools(server, client, caller)
   registerWorkerTools(server, client, caller)

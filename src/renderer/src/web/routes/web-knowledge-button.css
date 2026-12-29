@@ -1,0 +1,21 @@
+/* As the Goals button beside it: pressed while its page is open, an icon alone where the bar is narrow. */
+button[data-web-knowledge][aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+@media (max-width: 639.98px) {
+  button[data-web-knowledge] {
+    padding-inline: 0;
+  }
+}
+/* The Android bar shows the label too. */
+[data-web-view-bar] > button[data-web-knowledge] [data-slot='web-knowledge-label'] {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: nowrap;
+}

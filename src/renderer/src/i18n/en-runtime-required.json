@@ -4460,6 +4460,14 @@
     }
   },
   "web": {
+    "knowledge": {
+      "showOld_one": "{{count}} that was true before",
+      "showOld_other": "{{count}} that were true before",
+      "taken_one": "{{count}} node placed",
+      "taken_other": "{{count}} nodes placed",
+      "wentBack_one": "Gone back, {{count}} node moved",
+      "wentBack_other": "Gone back, {{count}} nodes moved"
+    },
     "routes": {
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",

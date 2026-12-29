@@ -7,6 +7,7 @@ import { WebRouteSpotlight } from './WebRouteSpotlight'
 import { webSearchChoices, type WebSearchChoice } from './web-route-search-model'
 import { crmBrowserGateEnabled } from './crm-profile-store'
 import { useFilesPageOn } from './files-enabled'
+import { useKnowledgeOn } from './web-knowledge-enabled'
 import { webDevDestinationUrl, type WebRoute } from './web-route'
 
 export function WebRouteSearch({
@@ -25,9 +26,10 @@ export function WebRouteSearch({
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const filesOn = useFilesPageOn()
+  const knowledgeOn = useKnowledgeOn()
   const choices = useMemo(
-    () => webSearchChoices(t, crmBrowserGateEnabled(), agentsOnly, filesOn),
-    [t, agentsOnly, filesOn]
+    () => webSearchChoices(t, crmBrowserGateEnabled(), agentsOnly, filesOn, knowledgeOn),
+    [t, agentsOnly, filesOn, knowledgeOn]
   )
 
   useEffect(() => {

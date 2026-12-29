@@ -25,6 +25,7 @@ import {
 } from './sam-crm-route'
 import { useSamCrmAddress } from './use-sam-crm-address'
 import { WebGoalsButton } from './WebGoalsButton'
+import { WebKnowledgeButton } from './WebKnowledgeButton'
 import { WebCrmSignIn } from '../direct-entry/WebCrmSignIn'
 import { useLocalEntryCrmScreens, useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { whatsappEnabled } from './whatsapp-route'
@@ -48,6 +49,7 @@ const WebFeaturePage = lazyWithRetry(() => import('./WebFeaturePage'))
 const WebWhatsApp = lazyWithRetry(() => import('./WebWhatsApp'))
 const WebAgents = lazyWithRetry(() => import('./WebAgents'))
 const WebFiles = lazyWithRetry(() => import('./WebFiles'))
+const WebKnowledge = lazyWithRetry(() => import('./WebKnowledge'))
 const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default: m.WebNotes })))
 
 export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.Element {
@@ -172,19 +174,19 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
   }, [setCrmToolsOpen])
 
   // Going to the Agents page from the Orca screen and Back must return to the same conversation, draft and panes:
-  // the Orca screen stays mounted (hidden) while Agents shows, and only then. Any other page, a device that may
-  // only use Agents, and a cold load of the Agents page mount no Orca screen, as before.
+  // the Orca screen stays mounted (hidden) while Agents shows, and only then. Knowledge does the same. Any other page,
+  // a device that may only use Agents, and a cold load of the Agents page mount no Orca screen, as before.
+  const coversOrca = route === 'agents' || route === 'knowledge'
   const [orcaShown, setOrcaShown] = useState(false)
   useEffect(() => {
     if (route === 'orca') {
       setOrcaShown(true)
-    } else if (route !== 'agents') {
+    } else if (!coversOrca) {
       setOrcaShown(false)
     }
-  }, [route])
-  const keepOrcaBehindAgents = privileged && route === 'agents' && orcaShown
-  const mountOrca =
-    privileged && ((route === 'orca' && !showDrive) || keepOrcaBehindAgents || coverChat)
+  }, [route, coversOrca])
+  const keepOrcaBehind = privileged && coversOrca && orcaShown
+  const mountOrca = privileged && ((route === 'orca' && !showDrive) || keepOrcaBehind || coverChat)
 
   useEffect(() => {
     if (!document.documentElement.matches('.dark, .light')) {
@@ -278,6 +280,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             <WebFiles />
           </Suspense>
         )
+      case 'knowledge':
+        return (
+          <Suspense fallback={null}>
+            <WebKnowledge />
+          </Suspense>
+        )
       case 'home':
         return <WebHome />
       default:
@@ -291,7 +299,7 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
         <main
           data-web-route-main=""
           className={
-            showSamCrm || route === 'whatsapp'
+            showSamCrm || route === 'whatsapp' || route === 'knowledge'
               ? 'relative min-h-0 flex-1 overflow-hidden'
               : 'relative min-h-0 flex-1 overflow-y-auto scrollbar-sleek'
           }
@@ -300,8 +308,8 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             <div
               data-web-view-chat=""
               className="h-full min-w-0"
-              hidden={route === 'agents'}
-              inert={route === 'agents' || coverChat}
+              hidden={coversOrca}
+              inert={coversOrca || coverChat}
             >
               {orca}
             </div>
@@ -339,6 +347,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             ) : null}
             {privileged && crmScreensAvailable ? (
               <WebGoalsButton active={goalsOpen} onPress={openGoals} />
+            ) : null}
+            {privileged ? (
+              <WebKnowledgeButton
+                active={route === 'knowledge'}
+                onPress={() => navigate(route === 'knowledge' ? 'orca' : 'knowledge')}
+              />
             ) : null}
             {showSamCrm ? (
               <Button

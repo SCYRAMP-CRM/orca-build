@@ -128,7 +128,8 @@ describe("the knowledge worker's door to Claude", () => {
     expect(readFileSync(join(folder, 'knowledge-claude', 'use.json'), 'utf8')).toBe(
       '{"day":"2026-12-29","tokens":5000,"waitUntil":0}'
     )
-    expect(talks.ask).toHaveBeenCalledWith('t', request)
+    // The worker's replies run at the effort it was tried with, not at the voice's low one.
+    expect(talks.ask).toHaveBeenCalledWith('t', { ...request, effort: 'medium' })
   })
 
   it('the ticket is worth nothing once the worker ended; the next one gets another, not at once', async () => {

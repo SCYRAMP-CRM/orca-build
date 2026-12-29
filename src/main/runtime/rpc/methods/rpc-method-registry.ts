@@ -99,6 +99,7 @@ import { CHAT_NAMES_METHODS } from './chat-names/chat-names-methods'
 import { CLAUDE_SUBSCRIPTION_METHODS } from './claude-subscriptions/claude-subscription-methods'
 import { KNOWLEDGE_CLAUDE_METHODS } from './claude-subscriptions/knowledge-claude-methods'
 import { VOICE_CLAUDE_METHODS } from './claude-subscriptions/voice-claude-methods'
+import { KNOWLEDGE_METHODS } from './knowledge/knowledge-methods'
 
 const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
@@ -125,6 +126,7 @@ const CORE_RPC_METHODS = [
   ...CLAUDE_SUBSCRIPTION_METHODS,
   ...KNOWLEDGE_CLAUDE_METHODS,
   ...VOICE_CLAUDE_METHODS,
+  ...KNOWLEDGE_METHODS,
   ...ORCAD_TERMINAL_CENSUS_METHODS,
   ...SESSION_TERMINAL_SCROLLBACK_METHODS,
   ...WORKTREE_AUTO_NAME_METHODS,

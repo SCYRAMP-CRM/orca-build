@@ -137,6 +137,47 @@ test('the MCP folder must ship once the source has the MCP server', async () => 
   await assert.rejects(verifyRelease({ releaseDir, manifest }))
 })
 
+test('the knowledge tree folders ship as program text only: no tests, no data, and a secret in them stops the pack', async () => {
+  const folders = {
+    'src/knowledge-engine/main.ts': 'engine',
+    'src/knowledge-engine/package.json': '{"type":"module"}',
+    'src/knowledge-engine/lookup.ts': 'lookup',
+    'src/knowledge-engine/lookup.test.ts': 'a test',
+    'src/knowledge-engine/engine-test-tree.ts': 'a test helper',
+    'src/knowledge-engine/tsconfig.json': '{}',
+    'src/knowledge-engine/tree.db': 'real data would be here',
+    'src/knowledge-worker/main.ts': 'worker',
+    'src/knowledge-worker/package.json': '{"type":"module"}',
+    'src/knowledge-worker/rules/one.ts': 'rule',
+    'src/knowledge-worker/test/run.test.ts': 'a test',
+    'src/knowledge-worker/test/fixture.json': '{"made":"up"}',
+    'src/main/not-carried.ts': 'ordinary source stays out'
+  }
+  const at = await published(folders)
+  const { releaseDir } = await install({ from: at.mock, commit, releases: join(at.root, 'build-releases') })
+  const names = at.manifest.files.map((file) => file.path).filter((path) => path.startsWith('src/'))
+  assert.deepEqual(names, [
+    'src/knowledge-engine/lookup.ts',
+    'src/knowledge-engine/main.ts',
+    'src/knowledge-engine/package.json',
+    'src/knowledge-worker/main.ts',
+    'src/knowledge-worker/package.json',
+    'src/knowledge-worker/rules/one.ts'
+  ])
+  assert.equal(await readFile(join(releaseDir, 'src/knowledge-worker/rules/one.ts'), 'utf8'), 'rule')
+  assert.equal(existsSync(join(releaseDir, 'src/knowledge-engine/tree.db')), false)
+  assert.equal(existsSync(join(releaseDir, 'src/knowledge-worker/test')), false)
+  // Without package.json the folder cannot start: the pack refuses instead of shipping half of it.
+  const half = await fixture(folders)
+  await rm(join(half.release, 'src/knowledge-worker/package.json'))
+  await assert.rejects(pack({ release: half.release, out: half.out }), /knowledge-worker\/package\.json/)
+  // A token inside the shipped program text stops the pack.
+  const leak = await fixture({ ...folders, 'src/knowledge-worker/rules/one.ts': `const k="ghp_${'a1'.repeat(18)}"` })
+  await assert.rejects(pack({ release: leak.release, out: leak.out }), /Not safe to publish/)
+  // A release from before the knowledge tree needs neither folder.
+  assert.ok((await pack({ release: (await fixture()).release, out: join(at.root, 'old') })).manifest)
+})
+
 test('GitHub publishing is refused without the owner’s approval of that commit', async () => {
   const at = await fixture()
   await pack({ release: at.release, out: at.out })

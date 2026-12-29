@@ -4,6 +4,7 @@ import {
   HomeIcon,
   LaptopIcon,
   ListChecksIcon,
+  ListTreeIcon,
   BotIcon,
   MessageCircleIcon,
   StickyNoteIcon,
@@ -33,10 +34,11 @@ export function webSearchChoices(
   t: Translate,
   crmSignedIn = false,
   agentsOnly = false,
-  filesOn = false
+  filesOn = false,
+  knowledgeOn = false
 ): WebSearchChoice[] {
   const choices: WebSearchChoice[] = [
-    ...webRouteChoices(t, filesOn).map((choice): WebSearchChoice => ({
+    ...webRouteChoices(t, filesOn, knowledgeOn).map((choice): WebSearchChoice => ({
       ...choice,
       id: choice.route
     })),
@@ -68,7 +70,11 @@ const AGENTS_ALIASES = ['bot', 'bots']
 const WHATSAPP_ALIASES = ['wacrm']
 
 /** `filesOn`: the host serves the Files page and the owner has it on (files-enabled.ts); only then is the page listed. */
-export function webRouteChoices(t: Translate, filesOn = false): WebRouteChoice[] {
+export function webRouteChoices(
+  t: Translate,
+  filesOn = false,
+  knowledgeOn = false
+): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
     home: {
       label: t('web.routes.home', 'Home'),
@@ -111,10 +117,18 @@ export function webRouteChoices(t: Translate, filesOn = false): WebRouteChoice[]
       hint: t('web.routes.whatsappHint', 'Shared inbox, contacts, broadcasts and automations'),
       icon: MessageCircleIcon,
       aliases: WHATSAPP_ALIASES
+    },
+    knowledge: {
+      label: t('web.routes.knowledge', 'Knowledge'),
+      hint: t('web.routes.knowledgeHint', 'The knowledge tree: find, add and ask'),
+      icon: ListTreeIcon
     }
   }
   return WEB_ROUTES.filter(
-    (route) => (route !== 'whatsapp' || whatsappEnabled()) && (route !== 'files' || filesOn)
+    (route) =>
+      (route !== 'whatsapp' || whatsappEnabled()) &&
+      (route !== 'files' || filesOn) &&
+      (route !== 'knowledge' || knowledgeOn)
   ).map((route) => ({
     route,
     ...details[route]

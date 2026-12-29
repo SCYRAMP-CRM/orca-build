@@ -771,6 +771,7 @@ import {
 } from './jira/jira-params'
 import { JiraQuickFilterStateParam } from './jira/jira-quick-filter-params'
 import { JiraSavedFilterMutationParam } from './jira/jira-saved-filter-params'
+import { KnowledgeCallParams } from './knowledge/knowledge-params'
 import {
   AgentIssueContext,
   AgentSearchIssues,
@@ -2220,6 +2221,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.status': null,
   'jira.testConnection': SiteSelection,
   'jira.updateIssue': IssueUpdate,
+  'knowledge.call': KnowledgeCallParams,
   'knowledgeClaude.ask': KnowledgeClaudeAskParams,
   'knowledgeClaude.end': KnowledgeClaudeTalkParams,
   'knowledgeClaude.read': KnowledgeClaudeReadParams,

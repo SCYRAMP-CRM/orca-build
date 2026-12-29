@@ -5,7 +5,8 @@ export const WEB_ROUTES = [
   'files',
   'features',
   'agents',
-  'whatsapp'
+  'whatsapp',
+  'knowledge'
 ] as const
 export type WebRoute = (typeof WEB_ROUTES)[number]
 

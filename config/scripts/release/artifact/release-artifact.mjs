@@ -29,8 +29,30 @@ export const RELEASE_INPUTS = [
     requiredWhenSource: 'src/cli/mcp/orca-control',
     must: ['orca-control-server.js', 'orca-control-tools.json', 'README.md']
   },
+  // The folders exist in every release that has the knowledge tree and then must be carried whole (minus tests).
+  ...['src/knowledge-engine', 'src/knowledge-worker'].map((path) => ({
+    path,
+    optional: true,
+    requiredWhenSource: `${path}/main.ts`,
+    must: ['main.ts', 'package.json'],
+    keep: knowledgeSourceFile
+  })),
   { path: 'orca-build-release.json', file: true }
 ]
+
+// Knowledge tree (items 360, 363): the server starts these two folders as source with node, so a downloaded release must carry
+// them. Only program text goes in: `.ts` files and package.json, never tests, test helpers, test folders or data of any kind.
+export function knowledgeSourceFile(rel) {
+  const parts = rel.split('/')
+  const name = parts[parts.length - 1]
+  if (parts.some((part) => part === 'test' || part === 'tests')) {
+    return false
+  }
+  if (name === 'package.json') {
+    return true
+  }
+  return name.endsWith('.ts') && !/\.test\.ts$|-test-tree\.ts$|\.d\.ts$/.test(name)
+}
 
 const COMMIT = /^[a-f0-9]{40}$/
 const SHA256 = /^[a-f0-9]{64}$/
@@ -58,18 +80,20 @@ export function webTreeHash(files) {
   return { sha256: createHash('sha256').update(listing, 'utf8').digest('hex'), count: web.length }
 }
 
-async function walk(root, rel, into) {
+async function walk(root, rel, into, keep, base = rel) {
   const path = join(root, rel)
   const info = await lstat(path)
   if (info.isSymbolicLink()) {
     throw new Error(`Release inputs cannot contain links: ${rel}`)
   }
   if (info.isFile()) {
-    into.push({ path: rel, source: path })
+    if (!keep || keep(rel.slice(base.length + 1))) {
+      into.push({ path: rel, source: path })
+    }
     return
   }
   for (const name of (await readdir(path)).sort()) {
-    await walk(root, `${rel}/${name}`, into)
+    await walk(root, `${rel}/${name}`, into, keep, base)
   }
 }
 
@@ -82,7 +106,7 @@ export async function collectInputs(releaseDir) {
       (input.requiredWhenSource && existsSync(join(releaseDir, input.requiredWhenSource)))
     const before = files.length
     if (existsSync(join(releaseDir, input.path))) {
-      await walk(releaseDir, input.path, files)
+      await walk(releaseDir, input.path, files, input.keep)
     }
     if (needed) {
       if (files.length === before) {

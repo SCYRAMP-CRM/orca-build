@@ -1,6 +1,7 @@
 import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
 import { BotItemError } from '../../../bots/bot-item-error'
+import { KnowledgeCallError } from '../../../knowledge/knowledge-call-error'
 import { AgentsError } from '../../../agents/agents-error'
 import { BotSessionRefusedError } from '../../../bots/bot-session-refused-error'
 import { AgentConversationRefusal } from '../../agent-conversations/agent-conversation-refusal'
@@ -63,6 +64,9 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
   }
   if (error instanceof BotItemError) {
     return errorResponse(id, meta, error.code, message, error.data)
+  }
+  if (error instanceof KnowledgeCallError) {
+    return errorResponse(id, meta, error.code, message)
   }
   if (error instanceof AgentsError) {
     return errorResponse(id, meta, error.code, message, error.data)

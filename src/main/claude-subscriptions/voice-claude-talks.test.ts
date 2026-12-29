@@ -407,10 +407,11 @@ describe('the knowledge worker’s own talk beside the voice', () => {
     const took = { tokensIn: 5, tokensOut: 2, weekPercent: 9, fiveHourPercent: null }
     mine.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
       expect(request.model).toBe('small')
+      expect(request.effort).toBe('medium')
       request.onUse?.(took)
       return { text: '' }
     })
-    await mine.talks.ask(night, { system: 's', prompt: 'p', model: 'small' })
+    await mine.talks.ask(night, { system: 's', prompt: 'p', model: 'small', effort: 'medium' })
     await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(took, false))
     await expect(
       mine.talks.ask(night, { system: 's', prompt: 'p', model: 'large' })

@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
-import type { VoiceClaudeUse } from './voice-claude-reply'
+import type { VoiceClaudeEffort, VoiceClaudeUse } from './voice-claude-reply'
 import type { VoiceClaudeRead, VoiceClaudeStart, VoiceClaudeStatus } from './voice-claude-talks'
 
 export const KNOWLEDGE_WORKER_FILE = 'knowledge-worker.json'
@@ -24,6 +24,8 @@ const CHECK_EVERY_MS = 60_000
 const START_AGAIN_AFTER_MS = 10 * 60_000
 const HOUR_MS = 60 * 60_000
 /** What a reply is taken to cost beyond its words until Claude says what it took. */
+/** The worker was built and tried with Claude's own default, which is medium; the voice's low would make its arranging and summaries thinner. */
+export const KNOWLEDGE_CLAUDE_EFFORT: VoiceClaudeEffort = 'medium'
 const REPLY_RESERVE = 4_000
 /** All the worker sees of Orca's own surroundings: enough to run, and nothing that could hold a secret. */
 const PASSED_ON = [
@@ -56,7 +58,7 @@ export type KnowledgeClaudeTalks = {
   status: (talkId: string) => VoiceClaudeStatus
   ask: (
     talkId: string,
-    request: { system: string; prompt: string; model: string }
+    request: { system: string; prompt: string; model: string; effort: VoiceClaudeEffort }
   ) => Promise<{ replyId: string }>
   read: (talkId: string, replyId: string, after: number) => Promise<VoiceClaudeRead>
   end: (talkId: string) => Promise<void>
@@ -148,7 +150,7 @@ export class KnowledgeClaudeDoor {
     this.reserved = cost
     this.add(cost)
     try {
-      return await this.deps.talks().ask(talkId, request)
+      return await this.deps.talks().ask(talkId, { ...request, effort: KNOWLEDGE_CLAUDE_EFFORT })
     } catch (error) {
       this.replyEnded(undefined, false)
       this.add(-cost)

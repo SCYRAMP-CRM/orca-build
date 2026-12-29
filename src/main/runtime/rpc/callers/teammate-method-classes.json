@@ -1061,6 +1061,7 @@
     "jira.status",
     "jira.testConnection",
     "jira.updateIssue",
+    "knowledge.call",
     "knowledgeClaude.ask",
     "knowledgeClaude.end",
     "knowledgeClaude.read",
