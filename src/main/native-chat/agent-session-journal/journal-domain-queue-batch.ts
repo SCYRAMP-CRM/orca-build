@@ -1,5 +1,4 @@
 import type Database from '../../sqlite/sync-database'
-import { typedOnAnotherDevice } from '../../bots/bot-typed-in-orca'
 import { isBotGroupMemberSession } from '../../../shared/bots/bot-group'
 import {
   personTypistOf,
@@ -21,6 +20,7 @@ import {
   readJournalDomainLiveQueueRows,
   readJournalDomainQueuePauses
 } from './journal-domain-queue-reads'
+import { queueBatchSpeaker } from './journal-queue-batch-speaker'
 import { JournalSqlScope } from './journal-sql-scope'
 import {
   insertJournalDomainQueueRow,
@@ -121,14 +121,7 @@ function combinedQueueBody(cards: readonly QueuedMessageRow[]): AgentJournalMess
   if (!parsed.success) {
     refuseBatch('limits')
   }
-  const typedBy =
-    cards.find(typedOnAnotherDevice)?.body.typedBy ??
-    cards.find(({ body }) => body.typedBy?.by === 'agent')?.body.typedBy
-  const normalizedTypedBy =
-    typedBy?.by === 'device'
-      ? { by: 'device' as const, deviceId: typedBy.deviceId, own: typedBy.own }
-      : typedBy
-  return { ...parsed.data, ...(normalizedTypedBy ? { typedBy: normalizedTypedBy } : {}) }
+  return { ...parsed.data, ...queueBatchSpeaker(cards) }
 }
 
 /** The displayed batch and current-work check share the submission transaction. */

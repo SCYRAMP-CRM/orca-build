@@ -3,6 +3,7 @@ import type {
   AgentJournalSkillRef,
   AgentJournalSubmission
 } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalSpoken } from '../../../../../../../shared/agent-session/journal/agent-journal-spoken'
 import type { AgentSessionWriteFailure } from '../../../../../../../shared/agent-session/failures/agent-session-write-failure'
 import type { StructuredAgentSessionFirstMessage } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import { createStructuredAgentSessionOperationId } from '../../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
@@ -53,6 +54,8 @@ export type StructuredAgentSessionSendInput = {
   usageLimitContinuationOfTurnItemId?: string
   /** Skills picked from the menu, by file; only to a host that takes them. */
   skills?: readonly AgentJournalSkillRef[]
+  /** Said aloud in a voice call; only to a host that takes it. */
+  spoken?: AgentJournalSpoken
   /** Made while the chat read Stopping: drawn after that turn until the host records it. */
   sentWhileStopping?: true
   onCreated?: (clientMessageId: string) => void
@@ -120,7 +123,10 @@ export function takeStructuredAgentSessionSendSlot(
   const entry: StructuredAgentSessionPendingSend = {
     clientMessageId: createStructuredAgentSessionOperationId(createBrowserUuid),
     sessionId: input.sessionId,
-    body: structuredAgentSessionSendBody(input.text, attachments, input.skills),
+    body: {
+      ...structuredAgentSessionSendBody(input.text, attachments, input.skills),
+      ...(input.spoken ? { spoken: input.spoken } : {})
+    },
     previewUris: attachments.map((attachment) => attachment.previewUri),
     queuedAt: input.now ?? Date.now(),
     ...(input.delivery ? { delivery: input.delivery } : {}),

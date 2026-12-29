@@ -6,6 +6,7 @@ import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { NativeChatBlock } from '../../../../shared/native-chat/native-chat-types'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { isRootAgentJournalItem } from '../../../../shared/agent-session/journal/agent-session-journal-producer'
 import { dispatchWasWithdrawn } from '../../../../shared/agent-session/requests/structured-agent-session-dispatch-rejection'
@@ -14,6 +15,7 @@ import {
   type ChatVoiceApproval,
   type ChatVoiceQuestion
 } from './chat-voice-approvals'
+import { chatVoiceJobs, type ChatVoiceJob } from './chat-voice-jobs'
 import { redactVoiceText } from './chat-voice-redaction'
 import type { VoiceListedChat } from './chat-voice-directory'
 
@@ -51,6 +53,10 @@ export type ChatVoiceSnapshot = {
   access: string
   runs: ChatVoiceRun[]
   background: boolean
+  /** The work behind the conversation, running and just ended. */
+  jobs: ChatVoiceJob[]
+  /** Messages the chat holds until their turn. */
+  queued: { id: string; text: string }[]
   approvals: ChatVoiceApproval[]
   questions: ChatVoiceQuestion[]
   recent: { role: string; text: string }[]
@@ -67,13 +73,15 @@ function clip(text: string, max: number): string {
   return redacted.length > max ? `${redacted.slice(0, max)}…` : redacted
 }
 
+function blocksText(blocks: readonly NativeChatBlock[]): string {
+  return blocks
+    .map((block) => (block.type === 'text' ? block.text : ''))
+    .join(' ')
+    .trim()
+}
+
 function messageText(item: AgentJournalRenderItem): string {
-  return item.body.kind === 'message'
-    ? item.body.blocks
-        .map((block) => (block.type === 'text' ? block.text : ''))
-        .join(' ')
-        .trim()
-    : ''
+  return item.body.kind === 'message' ? blocksText(item.body.blocks) : ''
 }
 
 /** A few words on what a tool call is doing, safe to say aloud. */
@@ -108,23 +116,30 @@ function turnStatus(turn: TurnRow['body'], waiting: boolean): ChatVoiceRunStatus
   return 'completed'
 }
 
+/** A message's key as the voice's own send knows it: the provider's key once accepted is mapped back to the send's key. */
+export function ownMessageKeyOf(
+  submissions: readonly AgentJournalSubmission[]
+): (key: string) => string {
+  const byProvider = new Map<string, AgentJournalSubmission>()
+  for (const submission of submissions) {
+    if (submission.providerItemId) {
+      byProvider.set(submission.providerItemId, submission)
+    }
+  }
+  return (key) => {
+    const submission = byProvider.get(key)
+    return submission ? agentJournalSubmissionKey(submission.clientMessageId) : key
+  }
+}
+
 export function chatVoiceRuns(
   state: StructuredAgentSessionState,
   waiting: boolean
 ): ChatVoiceRun[] {
   const items = state.items.filter((item) => isRootAgentJournalItem(item))
   const turns = items.filter((item): item is TurnRow => item.body.kind === 'turn')
-  const byProvider = new Map<string, AgentJournalSubmission>()
-  for (const submission of state.submissions) {
-    if (submission.providerItemId) {
-      byProvider.set(submission.providerItemId, submission)
-    }
-  }
   // A turn names its opening message by the provider's key once accepted; ours is the send's key.
-  const ownKey = (key: string): string => {
-    const submission = byProvider.get(key)
-    return submission ? agentJournalSubmissionKey(submission.clientMessageId) : key
-  }
+  const ownKey = ownMessageKeyOf(state.submissions)
 
   const runs: ChatVoiceRun[] = []
   const answered = new Set<string>()
@@ -221,6 +236,11 @@ export function chatVoiceSnapshot(
     access: '',
     runs: chatVoiceRuns(state, requests.approvals.length + requests.questions.length > 0),
     background: (state.backgroundTasks?.tasks?.length ?? 0) > 0,
+    jobs: chatVoiceJobs(state),
+    queued: (state.queuedMessages ?? []).slice(0, RUNS).map((card) => ({
+      id: agentJournalSubmissionKey(card.messageId),
+      text: clip(blocksText(card.body.blocks), 300)
+    })),
     ...requests,
     recent: spoken.slice(-RECENT).map((item) => ({
       role: item.body.kind === 'message' ? item.body.role : '',

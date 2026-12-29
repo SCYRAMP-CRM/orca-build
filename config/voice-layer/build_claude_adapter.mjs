@@ -66,7 +66,16 @@ export function createOrcaCaller({ userData, timeoutMs = 25_000 }) {
 }
 
 /** An answer meant to be heard as it is (409), not a fault of this connector (502). */
-class Plain extends Error {}
+class Plain extends Error {
+  constructor(message, code) {
+    super(message)
+    this.code = code
+  }
+}
+
+/** The words Orca's server uses when the open conversation is gone or was never opened (see voice-claude-talks.ts). */
+const NOT_OPEN_WORDS = ['The conversation is not open', 'There is no talk to answer for']
+const isNotOpenWords = (words) => NOT_OPEN_WORDS.some((start) => String(words).startsWith(start))
 
 export async function startAdapter({
   port,
@@ -76,6 +85,10 @@ export async function startAdapter({
   call = createOrcaCaller({ userData }),
   // Whether a call is going on (the call server's own health); the talk is handed back a little after it ends.
   callOn = async () => true,
+  // How much Claude thinks before it speaks ('low', 'medium', 'high'); read for every reply, so a change needs no restart.
+  effort = () => undefined,
+  // Which Claude answers (haiku, sonnet, opus or a full id; never Fable), read when the conversation opens.
+  model = () => undefined,
   askMs = 4000,
   endAfterMs = 20_000
 }) {
@@ -83,9 +96,32 @@ export async function startAdapter({
   let stopped = ''
   let lastCall = Date.now()
   let starting = null
+  // The one conversation kept open for the call (/v1/live/*): the talk it was opened for, and the answer now being written.
+  let liveTalk = null
+  let liveReply = null
 
   const textOf = (content) =>
     typeof content === 'string' ? content : (content || []).map((part) => part.text || '').join(' ')
+
+  const effortNow = () => {
+    const level = effort()
+    return ['low', 'medium', 'high'].includes(level) ? { effort: level } : {}
+  }
+
+  const MODEL_IDS = {
+    haiku: 'claude-haiku-5-5',
+    sonnet: 'claude-sonnet-5-6',
+    opus: 'claude-opus-5-6'
+  }
+  /** A family name or a full id for the voice's model; anything else (and every Fable) is left out, which means Haiku. */
+  const modelId = (name) => {
+    const id = MODEL_IDS[String(name ?? '').toLowerCase()] ?? String(name ?? '')
+    return /^claude-(haiku|sonnet|opus)-[0-9-]+$/.test(id) ? id : undefined
+  }
+  const modelNow = () => {
+    const id = modelId(model())
+    return id ? { model: id } : {}
+  }
 
   const systemOf = (messages) =>
     messages
@@ -109,7 +145,7 @@ export async function startAdapter({
     held = null
     try {
       const talk = await ensureTalk()
-      const asked = await call('voiceClaude.ask', { talkId: talk, system })
+      const asked = await call('voiceClaude.ask', { talkId: talk, system, ...effortNow() })
       if (asked.refused) {
         return false
       }
@@ -123,6 +159,8 @@ export async function startAdapter({
   async function endTalk() {
     const id = talkId
     talkId = null
+    liveTalk = null
+    liveReply = null
     if (id) {
       await call('voiceClaude.end', { talkId: id }).catch(() => {})
     }
@@ -163,6 +201,7 @@ export async function startAdapter({
       if (status.state !== 'active') {
         stopped = status.message
         talkId = null
+        liveTalk = null
       }
     } catch {
       // Orca did not answer: try again at the next beat; the server hands the talk back if this goes on.
@@ -203,29 +242,36 @@ export async function startAdapter({
       })
       return
     }
+    const readJson = (then) => {
+      let body = ''
+      req.on('data', (d) => {
+        body += d
+        if (body.length > 400000) {
+          req.destroy()
+        }
+      })
+      req.on('end', () => {
+        let parsed
+        try {
+          parsed = JSON.parse(body || '{}')
+        } catch {
+          return reply(400, { error: { message: 'bad json' } })
+        }
+        void then(parsed)
+      })
+    }
+    // The open conversation (/v1/live/*): the instructions and the chat go in once, then each turn adds only what is new.
+    if (req.method === 'POST' && req.url?.startsWith('/v1/live/')) {
+      const action = req.url.slice('/v1/live/'.length)
+      if (!['open', 'turn', 'note', 'interrupt', 'close', 'model'].includes(action)) {
+        return reply(404, { error: { message: 'not found' } })
+      }
+      return readJson((parsed) => live(action, parsed, req, res, reply))
+    }
     if (req.method !== 'POST' || req.url !== '/v1/chat/completions') {
       return reply(404, { error: { message: 'not found' } })
     }
-    let body = ''
-    req.on('data', (d) => {
-      body += d
-      if (body.length > 400000) {
-        req.destroy()
-      }
-    })
-    req.on('end', async () => {
-      const controller = new AbortController()
-      res.on('close', () => {
-        if (!res.writableEnded) {
-          controller.abort()
-        }
-      }) // interrupted by new speech
-      let request
-      try {
-        request = JSON.parse(body)
-      } catch {
-        return reply(400, { error: { message: 'bad json' } })
-      }
+    readJson((request) => {
       const messages = request.messages || []
       const system = systemOf(messages)
       const turns = messages
@@ -238,16 +284,9 @@ export async function startAdapter({
           ? 'Reply with only the one or two spoken sentences that report what happened. No instruction lines.'
           : 'Reply with only your next spoken answer to the last user message.'
       const prompt = `Conversation so far:\n${turns}\n\n${closing}`.slice(-20000)
-      const id = `chatcmpl-${Date.now()}`
-      const chunk = (delta, finish = null) =>
-        res.write(
-          `data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: MODEL, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
-        )
-      let replyId = null
-      let talk = null
-      try {
+      return answerAs(req, res, reply, request.stream, async () => {
         lastCall = Date.now()
-        talk = await ensureTalk()
+        const talk = await ensureTalk()
         const ready = heldFor(system)
         held = null
         let asked =
@@ -258,88 +297,192 @@ export async function startAdapter({
             : null
         if (!asked || asked.refused) {
           // Nothing was prepared, or its time ran out: the ordinary way.
-          asked = await call('voiceClaude.ask', { talkId: talk, system, prompt })
+          asked = await call('voiceClaude.ask', { talkId: talk, system, prompt, ...effortNow() })
         }
         if (asked.refused) {
           stopped = asked.refused
           talkId = null
           throw new Plain(asked.refused)
         }
-        replyId = asked.replyId
-        let text = ''
-        let after = 0
-        let open = false
-        const begin = () => {
-          if (open) {
-            return
-          }
-          open = true
-          if (request.stream) {
-            res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
-            chunk({ role: 'assistant', content: '' })
-          }
-        }
-        for (;;) {
-          const part = await call(
-            'voiceClaude.read',
-            { talkId: talk, replyId, after },
-            controller.signal
-          )
-          if (part.text) {
-            begin()
-            text += part.text
-            if (request.stream) {
-              chunk({ content: part.text })
-            }
-          }
-          after = part.next
-          if (part.error) {
-            if (part.error.plain) {
-              stopped = part.error.message
-              if (open && request.stream) {
-                // Words already went out: the rest is the reason, said as it is.
-                chunk({ content: ` ${part.error.message}` })
-                chunk({}, 'stop')
-                return void res.end('data: [DONE]\n\n')
-              }
-              throw new Plain(part.error.message)
-            }
-            throw new Error(part.error.message)
-          }
-          if (part.done) {
-            break
-          }
-        }
-        if (!request.stream) {
-          return reply(200, {
-            id,
-            object: 'chat.completion',
-            created: Math.floor(Date.now() / 1000),
-            model: MODEL,
-            choices: [
-              { index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }
-            ],
-            usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
-          })
-        }
-        begin()
-        chunk({}, 'stop')
-        res.end('data: [DONE]\n\n')
-      } catch (error) {
-        if (controller.signal.aborted) {
-          if (talk && replyId) {
-            void call('voiceClaude.cancel', { talkId: talk, replyId }).catch(() => {})
-          }
-          return
-        }
-        if (res.headersSent) {
-          res.end()
-        } else {
-          reply(error instanceof Plain ? 409 : 502, { error: { message: error.message } })
-        }
-      }
+        return { talk, replyId: asked.replyId }
+      })
     })
   })
+
+  /** Words the server refused that mean "this conversation is gone": the caller opens it again and asks once more. */
+  const refusal = (words) =>
+    isNotOpenWords(words) ? new Plain(words, 'not_open') : new Plain(words)
+
+  async function live(action, parsed, req, res, reply) {
+    try {
+      if (action === 'open') {
+        lastCall = Date.now()
+        const talk = await ensureTalk()
+        const opened = await call('voiceClaude.open', {
+          talkId: talk,
+          system: String(parsed.system ?? '').slice(0, 24000),
+          first: String(parsed.first ?? ''),
+          ...effortNow(),
+          // The call's own choice (the page's), else the setting: a full id or a family name, never Fable.
+          ...(modelId(parsed.model) ? { model: modelId(parsed.model) } : modelNow())
+        })
+        if (opened.refused) {
+          stopped = opened.refused
+          talkId = null
+          throw refusal(opened.refused)
+        }
+        liveTalk = talk
+        liveReply = null
+        return reply(200, { ok: true })
+      }
+      if (action === 'close') {
+        await endTalk()
+        return reply(200, { ok: true })
+      }
+      // Every other call is for the conversation that was opened, on the talk it was opened for.
+      if (!liveTalk || liveTalk !== talkId) {
+        throw new Plain(stopped || 'The conversation is not open.', 'not_open')
+      }
+      lastCall = Date.now()
+      if (action === 'model') {
+        // From the next answer on; the answer says which model is in force, so a switch that failed is told as it is.
+        const id = modelId(parsed.model)
+        if (!id) {
+          throw new Plain('That model is not offered for the voice.')
+        }
+        const done = await call('voiceClaude.model', { talkId: liveTalk, model: id })
+        if (done.refused) {
+          throw refusal(done.refused)
+        }
+        return reply(200, { ok: true, model: done.model, changed: done.changed })
+      }
+      if (action === 'note') {
+        await call('voiceClaude.note', { talkId: liveTalk, text: String(parsed.text ?? '') })
+        return reply(200, { ok: true })
+      }
+      if (action === 'interrupt') {
+        // Answers only once Orca has stopped the answer, so the next turn cannot meet the old one.
+        const replyId = liveReply
+        liveReply = null
+        if (replyId) {
+          await call('voiceClaude.cancel', { talkId: liveTalk, replyId })
+        }
+        return reply(200, { ok: true })
+      }
+      return answerAs(req, res, reply, true, async () => {
+        const talk = liveTalk
+        const said = await call('voiceClaude.say', { talkId: talk, text: String(parsed.text ?? '') })
+        if (said.refused) {
+          if (!isNotOpenWords(said.refused)) {
+            stopped = said.refused
+            talkId = null
+            liveTalk = null
+          }
+          throw refusal(said.refused)
+        }
+        liveReply = said.replyId
+        return { talk, replyId: said.replyId }
+      })
+    } catch (error) {
+      if (!res.headersSent) {
+        reply(
+          error instanceof Plain ? 409 : 502,
+          { error: { message: error.message, ...(error.code ? { code: error.code } : {}) } }
+        )
+      }
+    }
+  }
+
+  /** Starts a reply with `start`, then streams its words as they grow (or answers whole when `stream` is off). */
+  async function answerAs(req, res, reply, stream, start) {
+    const controller = new AbortController()
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        controller.abort()
+      }
+    }) // interrupted by new speech
+    const id = `chatcmpl-${Date.now()}`
+    const chunk = (delta, finish = null) =>
+      res.write(
+        `data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: MODEL, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
+      )
+    let replyId = null
+    let talk = null
+    try {
+      ;({ talk, replyId } = await start())
+      let text = ''
+      let after = 0
+      let open = false
+      const begin = () => {
+        if (open) {
+          return
+        }
+        open = true
+        if (stream) {
+          res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
+          chunk({ role: 'assistant', content: '' })
+        }
+      }
+      for (;;) {
+        const part = await call('voiceClaude.read', { talkId: talk, replyId, after }, controller.signal)
+        if (part.text) {
+          begin()
+          text += part.text
+          if (stream) {
+            chunk({ content: part.text })
+          }
+        }
+        after = part.next
+        if (part.error) {
+          if (part.error.plain) {
+            stopped = part.error.message
+            if (open && stream) {
+              // Words already went out: the rest is the reason, said as it is.
+              chunk({ content: ` ${part.error.message}` })
+              chunk({}, 'stop')
+              return void res.end('data: [DONE]\n\n')
+            }
+            throw refusal(part.error.message)
+          }
+          throw new Error(part.error.message)
+        }
+        if (part.done) {
+          break
+        }
+      }
+      if (liveReply === replyId) {
+        liveReply = null
+      }
+      if (!stream) {
+        return reply(200, {
+          id,
+          object: 'chat.completion',
+          created: Math.floor(Date.now() / 1000),
+          model: MODEL,
+          choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+        })
+      }
+      begin()
+      chunk({}, 'stop')
+      res.end('data: [DONE]\n\n')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        if (talk && replyId) {
+          void call('voiceClaude.cancel', { talkId: talk, replyId }).catch(() => {})
+        }
+        return
+      }
+      if (res.headersSent) {
+        res.end()
+      } else {
+        reply(error instanceof Plain ? 409 : 502, {
+          error: { message: error.message, ...(error.code ? { code: error.code } : {}) }
+        })
+      }
+    }
+  }
+
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
   return {
     server,

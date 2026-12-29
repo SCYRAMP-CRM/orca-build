@@ -78,12 +78,236 @@ def check_question(text: str, lead: str = "") -> str:
     return f"{lead}Did you say {said}?"
 
 
-def starting(text: str, busy: bool, steer: bool) -> str:
-    """Said once, at the moment the work starts or takes its place: never before, so it is always true."""
-    if steer:
+def starting(text: str, waits: bool, change: bool) -> str:
+    """Said once, at the moment the work starts, when nothing was said about it before. `waits`: a permission question is open, so
+    the chat takes it after the answer."""
+    if change:
         return "Got it, I'll take that in."
     asks = bool(_ASKING.match(text or "")) or (text or "").strip().endswith("?")
-    if busy:
+    if waits:
         return "I'll look at that next." if asks else "I'll do that next."
     return "Let me check." if asks else "I'm on it."
 
+
+# ------------------------------------------------------------------ jobs: their names, and what is said the moment one is understood
+MAX_NAME = 48
+
+
+def job_name(name) -> str:
+    """The short spoken name of a job, "the feasibility report". Empty when there is none that can be said."""
+    said = " ".join(re.sub(r"[^\w\s'+&.-]", " ", str(name or "")).split()).strip(" .")
+    return said if 0 < len(said) <= MAX_NAME else ""
+
+
+def understood(parts: list[dict], after_okay: bool = False) -> str:
+    """Said at once when the speaking model gave no words of its own. It says what was heard, and promises nothing yet: the job may
+    still be waiting for the owner to finish."""
+    names = {kind: list(dict.fromkeys(p["title"] for p in parts if p["kind"] == kind and p["title"])) for kind in ("new", "change", "stop")}
+    said = []
+    if after_okay:
+        # "Okay." was said a moment ago: no second "Got it" or "Okay"; what is true now, and nothing about having started
+        if names["new"]:
+            said.append("I'm on " + " and ".join(names["new"]) + ".")
+        if names["change"]:
+            said.append("I'm changing " + " and ".join(names["change"]) + ".")
+        if names["stop"]:
+            said.append("I'm stopping " + " and ".join(names["stop"]) + ".")
+        return " ".join(said) or "I'm on it."
+    if names["new"]:
+        said.append("Got it, " + " and ".join(names["new"]) + ".")
+    if names["change"]:
+        said.append("Right, I'll change " + " and ".join(names["change"]) + ".")
+    if names["stop"]:
+        said.append("Okay, I'll stop " + " and ".join(names["stop"]) + ".")
+    return " ".join(said) or "Got it."
+
+
+# "Got it, the report." said first, with the instruction line behind it. When no valid line follows, the words claimed work that did not start.
+_CLAIMS_WORK = re.compile(r"^\W*(?:(?:ok|okay|right|sure|alright)\W+)?(?:got it|on it|i'?m on it|will do|right away|i'?m starting|starting)\b", re.I)
+# An order the owner can be taken at their word for: it starts with a verb that asks for work to be done.
+_ORDER_START = re.compile(r"^\W*(?:(?:and|also|then|now|just|please|ok|okay|so|can you|could you|would you|will you|i want you to)\b[\s,]*)*"
+                          r"(?:make|write|create|add|build|find|search|draw|plan|list|run|prepare|compile|summari[sz]e|look up|open|fix|update|"
+                          r"generate|design|calculate|compare|translate|draft|show|read|get|set up|start|check|count|work out|put together)\b\s+(?!(?:it|them|that|this|those|these|one|the same|another|more|some more|less)\b)\S", re.I)   # not a change of something earlier
+NOT_STARTED = "Sorry, I didn't get that started. Say it again?"
+
+
+# The made-ready "Okay." (item 357): played when an order has been heard and no word of the model has come 1.2 s after the end of speech.
+OPENER = "Okay."
+_OPENER_VERB = (r"(?:make|write|create|add|build|find|search|draw|plan|list|run|prepare|compile|summari[sz]e|look up|open|fix|update|generate|design|"
+                r"calculate|compare|translate|draft|show|read|get|set up|start|check|count|work out|put together|stop|drop|cancel|forget|change|replace|"
+                r"use|put|switch|rename|move|keep|leave|finish|continue|redo|undo|take out|remove the|do)")
+_OPENER_START = re.compile(r"^\W*(?:(?:and|also|then|now|just|please|ok|okay|so|actually|no wait|no|wait)\b[\s,]*)*"
+                           r"(?:(?:can you|could you|would you|will you|i want you to|i'd like you to)\s+)?" + _OPENER_VERB + r"\b", re.I)
+_QUESTION_START = re.compile(r"^\W*(?:what|who|whom|whose|which|when|where|why|how|is|are|was|were|do|does|did|has|have|had|am|will|would|shall|should)\b", re.I)
+_LEAD_ACK = re.compile(r"^\W*(got it|okay|ok|sure|right|alright|yes)\b[\s,.!]*", re.I)
+
+
+def wants_opener(utterance: str, looks_whole: bool = True) -> bool:
+    """A clear order (a new job, a change or a stop), not a question, not one of the risky ones that are asked about first."""
+    said = " ".join((utterance or "").split())
+    if not said or not looks_whole or needs_check(said):
+        return False
+    polite = re.match(r"^\W*(?:(?:please|ok|okay|and|also|so|now)\b[\s,]*)*(?:can|could|would|will) you\b", said, re.I)
+    if (said.endswith("?") and not polite) or _QUESTION_START.match(said):
+        return False
+    return bool(_OPENER_START.match(said))
+
+
+def after_opener(words: str) -> str:
+    """What the model wrote, once "Okay." has been said: no second "Got it," / "Okay," / "Sure,". "Got it, the report." becomes "I'm on the report."."""
+    found = _LEAD_ACK.match(words or "")
+    if not found:
+        return words
+    rest = (words[found.end():]).lstrip()
+    if found.group(1).lower() == "got it" and re.match(r"the\b", rest, re.I):
+        return "I'm on " + rest
+    return rest[:1].upper() + rest[1:]
+
+
+# A claim about a stop or a change that has not been confirmed: "Dropped the packing list.", "I'll stop it.", "I've cancelled it."
+_CLAIMS_PAST = re.compile(r"^\W*(?:(?:ok|okay|right|sure|alright)\W+)?(?:i'?ve |i have )?(?:dropped|stopped|cancell?ed|removed|scrapped|changed|updated)\b", re.I)
+_CLAIMS_STOP_CHANGE = re.compile(r"^\W*(?:(?:ok|okay|right|sure|alright)\W+)?(?:(?:i'?ve |i have )?(?:dropped|stopped|cancell?ed|scrapped|changed|updated)\b|"
+                                 r"(?:i'?ll|i will|i'?m going to|let me|i'?m) (?:stop|drop|cancel|change|update|scrap|stopping|dropping|cancell?ing|changing|updating)\b)", re.I)
+_STOP_INTENT = re.compile(r"\b(?:stop|drop|cancel|never ?mind|forget|leave|scrap|kill|end|abandon)\b", re.I)
+_CHANGE_INTENT = re.compile(r"\b(?:instead|rather than|change|make it|use|add|shorter|longer|bigger|smaller|taller|only|not|but)\b|\d+", re.I)
+# A half sentence that is only a change: "15 instead of 10", "no, the other one".
+_FRAGMENT = re.compile(r"^\W*(?:(?:and|no|ok|okay|so|sorry|wait|actually)\b[\s,]*)*(?:\w+(?:[- ]\w+)? (?:instead of|rather than|not) \w+(?:[- ]\w+)?|"
+                       r"(?:the )?(?:other|first|second|last|same|previous) (?:one|job)|that one|this one|the one before)\W*$", re.I)
+
+
+_Q_START = re.compile(r"^\W*(?:(?:and|so|but|ok|okay|also|now)\b[\s,]*)*(?:what|who|whom|whose|which|when|where|why|how|did|do|does|have|has|had|is|are|was|were|am)\b", re.I)
+_POLITE = re.compile(r"^\W*(?:(?:please|ok|okay|and|also|so|now)\b[\s,]*)*(?:can|could|would|will) you\b", re.I)
+_ORDER_LIKE = re.compile(r"^\W*(?:(?:no|ok|okay|so|and|please|now|wait|actually)\b[\s,]*)*(?:never ?mind|forget (?:it|that|about)|scrap (?:it|that)|leave (?:it|that)|"
+                         r"(?:can|could|would|will) you\b|stop|drop|cancel|scrap|abandon)", re.I)
+
+
+def is_question(utterance: str) -> bool:
+    """A question about something, not an order: a question word or "did / have / are you ..." first, or a question mark; the polite
+    "can you / could you / would you / will you ..." is an order."""
+    said = " ".join((utterance or "").split())
+    if _POLITE.match(said):
+        return False
+    return said.endswith("?") or bool(_Q_START.match(said))
+
+
+def is_order_like(utterance: str) -> bool:
+    """The words give an order (an order verb first, or stop / drop / never mind ...); a statement or a question does not."""
+    said = " ".join((utterance or "").split())
+    return bool(_ORDER_LIKE.match(said) or _OPENER_START.match(said))
+
+
+def unsettled_claim(utterance: str, spoken: str) -> bool:
+    """The reply claims a stop or a change that has no line behind it, and the owner's words were an order (not a question or a remark)."""
+    return (claims_past(spoken) or claims_stop_or_change(spoken)) and not is_question(utterance) and is_order_like(dedupe_sentences(utterance))
+
+
+def claims_past(spoken: str) -> bool:
+    return bool(_CLAIMS_PAST.match(spoken or ""))
+
+
+def claims_stop_or_change(spoken: str) -> bool:
+    return bool(_CLAIMS_STOP_CHANGE.search(spoken or ""))
+
+
+def stop_intent(utterance: str) -> bool:
+    return bool(_STOP_INTENT.search(utterance or ""))
+
+
+def change_intent(utterance: str) -> bool:
+    return bool(_CHANGE_INTENT.search(utterance or ""))
+
+
+def is_fragment(utterance: str) -> bool:
+    return bool(_FRAGMENT.match(" ".join((utterance or "").split())))
+
+
+def dedupe_sentences(utterance: str) -> str:
+    """The same sentence twice in a row (the recogniser under load) counts once."""
+    parts, last = [], None
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join((utterance or "").split())):
+        key = re.sub(r"[^a-z0-9 ]+", "", sentence.lower()).strip()
+        if sentence and key != last:
+            parts.append(sentence)
+        last = key
+    return " ".join(parts)
+
+
+_WORD_NUMBERS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+                                             "eighteen nineteen twenty".split())}
+_WORD_NUMBERS.update({"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100})
+
+
+def numbers(text: str) -> set:
+    """The figures in these words, as numbers: "10" and "ten" are the same."""
+    found = {int(n) for n in re.findall(r"\d+", text or "")}
+    found |= {_WORD_NUMBERS[w] for w in re.findall(r"[a-z]+", (text or "").lower()) if w in _WORD_NUMBERS}
+    return found
+
+
+# The rest of a sentence that left too early ("in a file called water." after "Write a one page note about saving water at home."): it starts with
+# a preposition or a joining word and holds no order verb of its own.
+_CONTINUATION = re.compile(r"^\W*(?:(?:and|but|also|then|plus)\b[\s,]*)?(?:in|on|for|with|to|at|by|using|called|named|about|from|into|as|of|under|inside|within|"
+                           r"without|than|containing|including|saved|written|titled)\b", re.I)
+
+
+_SET_PHRASES = re.compile(r"^\W*(?:(?:and|but|so|well|oh|ok|okay)\b[\s,]*)*(?:by the way|on second thoughts?|to be honest|to be fair|to be frank|for now|for example|for instance|for what it'?s worth|"
+                          r"for sure|for real|in fact|in general|in any case|in the meantime|in my opinion|in that case|in other words|at the moment|at least|at first|at once|"
+                          r"as i said|as i mentioned|as far as i know|as well|with pleasure|of course|on the other hand|on reflection|on top of that)\b", re.I)
+
+
+def is_set_phrase(utterance: str) -> bool:
+    """"By the way, who won yesterday": it begins like a continuation and is not one."""
+    return bool(_SET_PHRASES.match(utterance or ""))
+
+
+def is_continuation(utterance: str) -> bool:
+    said = " ".join((utterance or "").split())
+    return (bool(said) and len(said.split()) <= 12 and bool(_CONTINUATION.match(said)) and not said.endswith("?") and not _QUESTION_START.match(said)
+            and not is_set_phrase(said))
+
+
+def is_not_an_order(text: str) -> bool:
+    """"No need to do anything." / "There is nothing to do." / "That's all.": said after something was asked for, it asks for nothing. Only a sentence
+    that ENDS there counts: "There is nothing to do on the roof, so start with the basement." is a request."""
+    return bool(re.match(r"^\W*(?:(?:ok|okay|and|so|well|oh)\b[\s,]*)*(?:no need(?: to (?:do )?(?:anything|that|it|more))?|don'?t do anything|do nothing|"
+                         r"nothing (?:else |more )?to do|there(?:'s| is| are) nothing (?:else |more )?to do|that'?s (?:all|it|enough)|that is (?:all|it|enough)|"
+                         r"that will be all|that'?ll be all)\W*$", " ".join((text or "").split()), re.I))
+
+
+NOT_UNDERSTOOD = "Sorry, I didn't get that. Which one do you mean?"
+
+
+def claims_work(spoken: str) -> bool:
+    return bool(_CLAIMS_WORK.match(spoken or ""))
+
+
+def is_plain_order(utterance: str) -> bool:
+    return bool(_ORDER_START.match(utterance or ""))
+
+
+def job_label(task: dict) -> str:
+    """The name the chat gives the job's own agent, by which its end is recognised."""
+    return f"Job {task['n']}: {task.get('title') or 'spoken request'}"
+
+
+def job_note(kind: str, task: dict, others: list[dict]) -> str:
+    """What the chat's own Claude is told beside the owner's words, never shown and never spoken: which job they are about, and how
+    to keep several going. Nothing here gives permission for anything."""
+    label = job_label(task)
+    going = "; ".join(f'"{job_label(t)}"' for t in others[-8:])
+    rows = ["The owner said this in a live voice call and may say the next thing at any moment."]
+    if kind == "stop":
+        rows.append(f'It is about "{label}" only: stop its agent and start nothing new for it.')
+    elif kind == "change":
+        rows.append(f'It changes "{label}" and is not a new job. If the agent with that description is still running, give it the change now '
+                    "with SendMessage, so that it keeps the work that still fits. If you are doing that job yourself, take the change in. If the job is over, "
+                    "go on from its result, in a background agent with the same description.")
+    else:
+        rows.append(f'It is a new job, "{label}". Unless it is only a quick look or a small edit, start it now with the Agent tool as a '
+                    f'background agent (run_in_background true) with exactly the description "{label}" and all it needs to know in its prompt, so '
+                    "that you stay free for what the owner says next.")
+    if going:
+        rows.append(f"Still going on: {going}. Do not stop, repeat or wait for them, and carry on with any step of your own that this interrupted. "
+                    "Only when two jobs would change the same files does the later one wait for the earlier.")
+    rows.append("Say in one short line that you have it. When a job is over, write its report here at once, beginning with its name without the number.")
+    return " ".join(rows)[:2000]

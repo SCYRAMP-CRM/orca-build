@@ -1,6 +1,8 @@
 // What this browser remembers for the voice: the choices for the voice pipeline, the microphone, and
 // the spoken turns of recent chats so the panel still shows them after a call.
 
+import { reconcileKeptTurns } from './in-chat/chat-voice-reconcile'
+
 const SETTINGS = 'orca:chat-voice:settings'
 const MICROPHONE = 'orca:chat-voice:microphone'
 const HISTORY = 'orca:chat-voice:history'
@@ -12,6 +14,12 @@ export type ChatVoiceTurn = {
   text: string
   /** Seconds since 1970, by the voice service's clock. */
   at: number
+  /** A "sent" line: the chat's own id for the message it became, once the chat gave it (item 358). */
+  messageId?: string
+  /** The service replaced this line with a joined one: the chat's own view of the call leaves it out (item 358). */
+  gone?: boolean
+  /** The end of a call, this page's own line: how many seconds it lasted (item 358). */
+  ended?: number
 }
 
 export type ChatVoiceRecord = {
@@ -82,6 +90,9 @@ export function loadVoiceSettings(): Record<string, string> {
 export const saveVoiceSettings = (settings: Record<string, string>): void =>
   write(SETTINGS, JSON.stringify(settings))
 
+export const saveVoiceHistory = (history: Record<string, ChatVoiceTurn[]>): void =>
+  write(HISTORY, JSON.stringify(history))
+
 export const loadMicrophoneId = (): string => read(MICROPHONE) ?? ''
 export const saveMicrophoneId = (id: string): void => write(MICROPHONE, id)
 
@@ -99,7 +110,13 @@ export function mergeVoiceHistory(
   chatKey: string,
   panel: Pick<ChatVoicePanelData, 'lines' | 'records'>
 ): Record<string, ChatVoiceTurn[]> {
-  const known = history[chatKey] ?? []
+  const kept = history[chatKey] ?? []
+  const known = reconcileKeptTurns(
+    chatKey,
+    kept,
+    panel.lines,
+    new Set(panel.records.map((record) => record.at))
+  )
   const seen = new Set(known.map((turn) => `${turn.at} ${turn.who}`))
   const fresh: ChatVoiceTurn[] = []
   const add = (turn: ChatVoiceTurn) => {
@@ -110,7 +127,12 @@ export function mergeVoiceHistory(
     }
   }
   for (const line of panel.lines) {
-    add({ who: line.who, text: line.text, at: line.at })
+    add({
+      who: line.who,
+      text: line.text,
+      at: line.at,
+      ...(line.messageId ? { messageId: line.messageId } : {})
+    })
   }
   for (const record of panel.records) {
     const words = record.words ? `, you said “${record.words}”` : ''
@@ -120,7 +142,7 @@ export function mergeVoiceHistory(
       text: `${record.answer === 'approved' ? 'Approved' : record.answer} by ${record.by}${words} · ${record.what}`
     })
   }
-  if (fresh.length === 0) {
+  if (fresh.length === 0 && known === kept) {
     return history
   }
   const turns = [...known, ...fresh].sort((a, b) => a.at - b.at).slice(-TURNS_PER_CHAT)

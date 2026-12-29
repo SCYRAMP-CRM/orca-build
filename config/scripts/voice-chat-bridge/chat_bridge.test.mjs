@@ -10,12 +10,21 @@ import {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 
 // A server of two chats that records every call, and the app's reading/writing code replaced by small stand-ins.
-function world({ failFirstWrite = false, refuseWrite = false, unknownChats = false } = {}) {
+function world({
+  failFirstWrite = false,
+  refuseWrite = false,
+  unknownChats = false,
+  capabilities = [],
+  writeAnswer = { ok: true }
+} = {}) {
   const calls = []
   const chats = { a: { v: 1, fence: 5 }, b: { v: 1, fence: 6 } }
   let writes = 0
   const call = async (method, params) => {
     calls.push({ method, params })
+    if (method === 'status.get') {
+      return { capabilities }
+    }
     if (method === 'bots.list') {
       return { bots: [{ id: 'bot', hostId: 'local', agent: 'claude' }] }
     }
@@ -37,10 +46,11 @@ function world({ failFirstWrite = false, refuseWrite = false, unknownChats = fal
       error.code = 'stale'
       throw error
     }
-    return { ok: true }
+    return writeAnswer
   }
   let n = 0
   const app = {
+    takesSpokenMark: (capabilities) => capabilities?.includes('spoken') === true,
     listVoiceChatsOf: (_bot, list, keyOf) =>
       list.map((c) => ({
         key: keyOf(c.id),
@@ -56,9 +66,9 @@ function world({ failFirstWrite = false, refuseWrite = false, unknownChats = fal
     }),
     newOperationId: () => `op-${(n += 1)}`,
     chatHoldsRequest: () => false,
-    sendWrite: ({ sessionId, operationId, fence, text, queue }) => ({
+    sendWrite: ({ sessionId, operationId, fence, text, queue, spoken }) => ({
       method: 'agentSession.send',
-      params: { sessionId, operationId, fence, text, queue },
+      params: { sessionId, operationId, fence, text, queue, ...(spoken ? { spoken } : {}) },
       messageKey: `msg-${operationId}`
     }),
     commandWrite: (command, read, sessionId, operationId) =>
@@ -345,3 +355,64 @@ test('a message preview is never used as a chat’s name', () => {
   assert.equal(namedChat('   ', snapshot), 'This chat')
   assert.equal(namedChat(undefined, snapshot), 'This chat')
 })
+
+test('a request carries the call since the last one to a server that takes it, and nothing extra to an older one', async () => {
+  for (const capabilities of [['spoken'], []]) {
+    const w = world({ capabilities })
+    const { talkId } = await w.bridge.open(A)
+    const call = [{ who: 'owner', text: 'make it taller' }]
+    const command = {
+      id: 's1',
+      op: 'send',
+      chatKey: A,
+      text: 'Make it taller.',
+      mode: 'queue',
+      call
+    }
+    assert.equal((await w.bridge.command(talkId, command)).ok, true)
+    assert.deepEqual(
+      w.writes().at(-1).params.spoken,
+      capabilities.length ? { call, job: undefined } : undefined
+    )
+    w.bridge.close(talkId)
+  }
+})
+
+test('a request with no call lines to carry stores no `call` field with the message (the server keeps the lines and a colleague reads none)', async () => {
+  const w = world({ capabilities: ['spoken'] })
+  const { talkId } = await w.bridge.open(A)
+  for (const call of [[], undefined]) {
+    const command = {
+      id: `s-${String(call)}`,
+      op: 'send',
+      chatKey: A,
+      text: 'Make it taller.',
+      mode: 'queue',
+      ...(call ? { call } : {})
+    }
+    assert.equal((await w.bridge.command(talkId, command)).ok, true)
+    assert.equal('call' in w.writes().at(-1).params.spoken, false)
+  }
+  w.bridge.close(talkId)
+})
+
+// cancel_queued: the server answers ok even when it took nothing out of the queue (structured-agent-session-queued-mutations.ts)
+for (const [name, answer, taken] of [
+  ['deleted', { deleted: true, messageId: 'm' }, true],
+  ['withdrawn already', { deleted: false, messageId: 'm', disposition: 'withdrawn' }, true],
+  ['already handed to Claude', { deleted: false, messageId: 'm', disposition: 'dispatched' }, false],
+  ['not in the queue any more', { deleted: false, messageId: 'm', disposition: 'missing' }, false],
+  ['wrapped in a value', { ok: true, value: { deleted: false, messageId: 'm', disposition: 'dispatched' } }, false],
+  ['wrapped, deleted', { ok: true, value: { deleted: true, messageId: 'm' } }, true]
+]) {
+  test(`a cancel of a waiting message that the server answers "${name}" is ${taken ? 'a success' : 'a failure, so the voice follows it with a stop message'}`, async () => {
+    const w = world({ writeAnswer: answer })
+    const talk = await w.bridge.open(A)
+    const out = await w.bridge.command(talk.talkId, { id: 'c1', op: 'cancel_queued', chatKey: A, runId: 'queued:m' })
+    assert.equal(out.ok, taken)
+    if (!taken) {
+      assert.equal(out.error, 'It was already handed over.')
+    }
+    w.bridge.close(talk.talkId)
+  })
+}

@@ -196,16 +196,19 @@ class OrdinaryRequests(unittest.TestCase):
         self.assertGreater(runs, 100)
 
     def test_voice_detection_that_notices_speech_late_cannot_make_a_request_leave_in_the_blind_window(self):
-        # speech starts again `gap` seconds after the last one ended, but detection notices it only 0.8 s later
-        for gap in (1.0, 1.5, 1.9, hold.SILENCE_SECS):
+        # speech starts again `gap` seconds after the last one ended, but detection notices it only `onset` later. Up to the whole wait
+        # the two are one request; past it the first has really left, and then it is two whole ones, neither of them lost or doubled.
+        first, second = "run the tests on the voice folder", "and then fix the lint errors"
+        for gap in (1.0, 1.5, 1.7, 1.9, hold.SILENCE_SECS):
             for onset in (0.3, 0.6, 0.8, 0.85):
+                joins = gap + onset < hold.SILENCE_SECS + hold.ONSET_GRACE_SECS
                 sim = Sim(onset=onset)
-                sim.say("run the tests on the voice folder", 1.0, 2.5)
-                sim.say("and then fix the lint errors", 3.5 + gap, 2.0)
+                sim.say(first, 1.0, 2.5)
+                sim.say(second, 3.5 + gap, 2.0)
                 sim.play(30)
-                self.assertEqual([t for _, t in sim.sends], ["run the tests on the voice folder and then fix the lint errors"],
-                                 f"gap {gap} onset {onset}")
-                sim.never_while_speaking()
+                self.assertEqual([t for _, t in sim.sends], [f"{first} {second}"] if joins else [first, second], f"gap {gap} onset {onset}")
+                if joins:
+                    sim.never_while_speaking()
 
     def test_a_pause_longer_than_the_silence_gives_two_whole_requests_never_a_partial_one(self):
         words = "please go through the voice folder and run every test".split()
@@ -244,9 +247,9 @@ class OrdinaryRequests(unittest.TestCase):
         clock.t += 1.0
         b.voice_stopped(0.2)
         b._send("run the tests", "queue", utterance="run the tests")
-        clock.t += hold.SILENCE_SECS + hold.ONSET_GRACE_SECS     # quiet for 3.1 s since the speech ended: the silence has passed
+        clock.t += hold.SILENCE_SECS + hold.ONSET_GRACE_SECS     # the silence has passed
         self.assertEqual(SENT(b.tick()), [])     # but the words may still be on their way (3.5 s from the stop frame)
-        clock.t += 0.6
+        clock.t += hold.RECOGNISE_SECS - hold.SILENCE_SECS - hold.ONSET_GRACE_SECS + 0.1
         self.assertEqual([c["text"] for c in SENT(b.tick())], ["run the tests"])
         # and words that do arrive end the wait for words at once
         b2 = Sim().brain
@@ -371,12 +374,14 @@ class ReadBackAndSaying(unittest.TestCase):
     def test_a_risky_request_is_read_back_after_the_silence_with_the_complete_request(self):
         sim = Sim()
         sim.say("delete the old build folder", 1.0, 2.0)
-        sim.say("and the cache next to it", 5.0, 1.6)            # 0.5 s after 3.0+2.0: still one request, read back whole
+        sim.say("and the cache next to it", 5.0, 1.6)            # 2 s after the first part: its question (0.8 s) was already asked
         sim.play(25)
         self.assertEqual(sim.sends, [])
-        self.assertEqual(len(sim.says), 1)
-        self.assertIn("delete the old build folder and the cache next to it", sim.says[0][1])
-        self.assertGreaterEqual(sim.says[0][0], 6.6 + hold.SILENCE_SECS - 0.011)   # not said over the owner, not before the gate
+        self.assertEqual(len(sim.says), 2)                       # the first question, then the one with all the words
+        self.assertIn("delete the old build folder", sim.says[0][1])
+        self.assertIn("delete the old build folder and the cache next to it", sim.says[1][1])
+        self.assertGreaterEqual(sim.says[0][0], 3.2 + hold.ORDER_SILENCE_SECS - 0.011)     # not said over the owner, not before the gate
+        self.assertGreaterEqual(sim.says[1][0], 6.8 + hold.ORDER_SILENCE_SECS - 0.011)
 
     def test_a_clear_yes_sends_the_complete_request_and_the_voice_says_so_only_then(self):
         sim = Sim()

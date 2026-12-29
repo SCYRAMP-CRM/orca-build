@@ -110,6 +110,7 @@ const ordinaryBatchFields = {
   blocks: true,
   skills: true,
   typedBy: true,
+  spoken: true,
   command: true,
   state: true,
   completedAt: true

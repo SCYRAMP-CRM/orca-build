@@ -21,7 +21,9 @@ import chats as chatlib
 import hold
 import one_voice
 import rules
+import said_in_call
 
+PROGRESS_QUIET_SECS = 8.0  # a note about a job still going on waits until nobody has spoken for this long
 QUIET_SECS = 1.5          # silence before the voice speaks up by itself
 ANSWER_SECS = 30.0        # a yes must start within this after the question ends
 CANCEL_SECS = 2.0         # "no" or a tap cancels an approval in this time
@@ -29,8 +31,18 @@ FIRST_NOTE_SECS = 60.0    # first progress note
 NEXT_NOTE_SECS = 180.0    # later notes at most this often, and only when something changed
 RANK = {"approval": 0, "question": 1, "notice": 1, "failed": 2, "result": 3, "progress": 4}
 KIND_WORDS = {"command": "run this command", "file-change": "change this file", "file-read": "read this file"}
+REPORT_WAIT_SECS = 20.0   # after a job's own agent has ended, how long the chat has to begin its written report
+REPORT_LIMIT_SECS = 120.0 # and how long it has to finish it; then the agent's own last words are the result
+CONTINUE_SECS = 3.0       # the rest of a sentence that left too early: the new speech began this soon after the end of the speech that gave the job
+CANCEL_QUEUED_WAIT = 4.0  # a cancel_queued that has not taken the message out of the chat's queue by then is followed by a stop message
+STOP_AGAIN_SECS = 20.0    # a stop the chat has not followed counts as pending for this long; after it a new order sends the stop again
+SAME_AGAIN_SECS = 90.0    # the same job heard twice within this time is one job
+OPEN = ("sending", "queued", "running", "needs you")
 FALLBACK_RESULT = "That's finished. The answer is on screen."
-CHECKING = re.compile(r"get back to you|i'?ll (check|look|ask)|checking (that|it|on)|passing (that|it) on|let me (check|ask)", re.I)
+PROMISE = re.compile(r"^\W*(?:by the way\W+)?(?:(?:ok|okay|sure|right|alright)\W+)?(?:let me (?:check|look|see|find|have a look|think|get)|i'?ll (?:check|look|find|get back|have a look)|"
+                     r"one moment|just a (?:moment|second)|checking|looking into|hang on)", re.I)
+_STRONG_CANCEL = {"drop it", "drop that", "cancel that", "cancel it", "cancel", "scrap that"}     # "never mind" and "forget it" stop nothing by themselves
+CHECKING = re.compile(r"get back to you|i'?ll (check|look|ask)|checking (that|it|on)|passing (that|it) on|let me (check|ask|look|see|find|think|have a look)", re.I)
 
 
 def digest(value) -> str:
@@ -49,6 +61,7 @@ class Brain(hold.Holding):
         self.tasks: list[dict] = saved.get("tasks", [])
         self.records: list[dict] = saved.get("records", [])
         self.lines: list[dict] = saved.get("lines", [])
+        self.server_keeps_lines = False        # the Orca server keeps the call's lines and adds them to the next message itself (call_lines.py)
         self.notes_off: bool = saved.get("notes_off", False)
         # a request still waiting when the last call closed is asked again in this one
         self.seen_requests: dict = {k: v for k, v in saved.get("seen_requests", {}).items() if v != "waiting"}
@@ -57,7 +70,15 @@ class Brain(hold.Holding):
         self.speaking: dict | None = None      # the queued item being played now
         self.asked: dict | None = None         # the one question the voice has put to the owner
         self.approving: dict | None = None     # inside the cancel window
+        self.waiting_looked = 0.0
+        self.held_claim = False                # a past-tense claim ("Dropped it.") was held back by bot.py and not said
+        self.swallowed = None                  # (job, when): a repeat of a job's words that was held back as the same job
+        self.opener_on = True                  # the made-ready "Okay." (bot.py reply): a setting, on by default
+        self.opener_said = False               # "Okay." was said for the words now being answered
+        self.opener_noted = False              # and has not yet been written at the start of a voice line
+        self.offered: list = []                # finished jobs whose result the next reply was asked to tell
         self.sent: dict = {}                   # command id -> what it was
+        self.sent_lines: dict = {}             # command id -> its "sent" line, which learns the chat's message id (item 358)
         self.user_speaking = False
         self.reply_pending = False
         self.bot_speaking = False
@@ -69,6 +90,8 @@ class Brain(hold.Holding):
         self.left: set[str] = set()            # requests left on screen: not asked again
         self.key = ""                          # the chat this brain belongs to; every command names it
         self.seen_runs: dict[str, str] = {}    # runs nobody here handed down: id -> last status
+        self.over_runs: set[str] = set()       # runs that were over at the last report of the chat
+        self.report_runs: set[str] = set()     # runs whose answer was a job's report: told once, as that job
         self.paused = False                    # item 352: "stop listening" - the voice is silent and deaf except to three commands
         self.reply_mark: str | None = None     # the chat's last reply when the pause began (or was first seen)
         self.init_holding(saved)               # the gate every request to the chat passes (hold.py)
@@ -89,7 +112,7 @@ class Brain(hold.Holding):
         return None
 
     def panel(self) -> dict:
-        tasks = [{"n": t["n"], "title": short(t["text"]), "state": t["state"], "since": t["at"], "ended": t.get("ended"),
+        tasks = [{"n": t["n"], "title": short(t.get("title") or t["text"]), "state": t["state"], "since": t["at"], "ended": t.get("ended"),
                   "told": t.get("told", False)} for t in self.tasks[-6:]]
         status = ("paused" if self.paused else "speaking" if self.bot_speaking else "listening" if self.user_speaking else
                   "thinking" if self.reply_pending else "ready")
@@ -111,7 +134,67 @@ class Brain(hold.Holding):
         return runs[-1] if runs else None
 
     def open_tasks(self) -> list[dict]:
-        return [t for t in self.tasks if t["state"] in ("sending", "queued", "running", "needs you")]
+        return [t for t in self.tasks if t["state"] in OPEN]
+
+    def job(self, number) -> dict | None:
+        """The open or finished job of that number. With one open job there is nothing to mix up: that is the one."""
+        named = next((t for t in reversed(self.tasks) if str(t["n"]) == str(number)), None)
+        if named:
+            return named
+        going = self.open_tasks()
+        return going[0] if len(going) == 1 else None
+
+    def child_of(self, task: dict) -> dict | None:
+        """The chat's own agent that does this job, known by the name it was given (one_voice.job_label)."""
+        mark = re.compile(rf"\bjob\s*{task['n']}\b", re.I)
+        hits = [c for c in self.snapshot.get("jobs") or [] if isinstance(c, dict) and mark.search(str(c.get("name") or ""))
+                and not (c.get("ended") and c.get("id") in task.get("past_agents", []))]
+        found = next((c for c in hits if not c.get("ended")), hits[-1] if hits else None)
+        if found:
+            task["seen_child"] = {k: found.get(k) for k in ("id", "name", "outcome", "result")}
+            return found
+        seen = task.get("seen_child")
+        if seen and "jobs" in self.snapshot and seen.get("id") not in task.get("past_agents", []):
+            # The agent has left the list altogether (a reader that came late): it has ended, as far as anyone can tell.
+            return {**seen, "ended": True, "outcome": seen.get("outcome") or "completed", "gone": True}
+        return None
+
+    def holds_request(self) -> bool:
+        return bool(self.snapshot.get("approvals") or self.snapshot.get("questions"))
+
+    def working(self) -> bool:
+        """Something is going on, in the chat's own turn or in an agent of a job."""
+        return bool(self.active_run() or self.snapshot.get("background") or any(not c.get("ended") for c in self.snapshot.get("jobs") or []))
+
+    def activity_of(self, task: dict) -> str:
+        child = self.child_of(task)
+        run = next((r for r in self.snapshot.get("runs", []) if r["id"] == task.get("run_id")), None)
+        return short(str((child or {}).get("activity") or (run or {}).get("activity") or ""), 90)
+
+    def jobs_text(self) -> str:
+        """The owner's jobs, one line each, for the speaking model: number, name, state, what is going on."""
+        rows = []
+        self.offered = []     # the finished jobs whose result this reply may tell (on_reply settles it)
+        for t in self.tasks[-8:]:
+            state = {"sending": "about to start", "queued": "waiting for its turn", "running": "you are working on it", "needs you": "needs the owner's answer",
+                     "completed": "done", "failed": "failed", "cancelled": "stopped"}[t["state"]]
+            told = "" if t.get("told") or t["state"] not in ("completed", "failed") else ", not yet told"
+            step = self.activity_of(t) if t["state"] == "running" else ""
+            if told and t.get("result"):
+                self.offered.append(t["n"])
+                told += f" (its result: {short(t['result'], 500)})"
+            mins = max(0, int(self.wall() - t["at"])) // 60
+            rows.append(f"Job {t['n']}, {t.get('title') or short(t['text'], 60)}: {state}{told}{', now ' + step if step else ''}, "
+                        f"given {'just now' if mins < 1 else str(mins) + ' minutes ago'}. Asked: {short(t['text'], 160)}"
+                        + (f" Changed: {short('; '.join(t['changes'][-3:]), 200)}" if t.get("changes") else ""))
+        if self.offered:
+            rows.append("A finished job is not yet told: after you have answered what the owner just said, tell its result in the same reply, "
+                        "in one or two plain sentences, beginning with its name. It is told once; do not tell it again later.")
+        have = {rules.normal(t["text"]) for t in self.tasks[-8:] if t["state"] in OPEN}
+        for h in ([self.held] if self.held else []) + self.backlog:
+            rows += [f"Just heard, starting in a moment: {p.get('title') or short(p['text'], 80)}" for p in (h, *h["extra"])
+                     if rules.normal(p["text"]) not in have]
+        return "\n".join(rows)
 
     def approval(self, rid: str) -> dict | None:
         return next((a for a in self.snapshot.get("approvals", []) if a["id"] == rid), None)
@@ -138,46 +221,132 @@ class Brain(hold.Holding):
         opening, self.first_state = self.first_state, False
         if self.paused and self.reply_mark is None:
             self.reply_mark = digest(snapshot.get("lastReply") or "")
-        runs = {r.get("messageId"): r for r in snapshot.get("runs", [])}
-        by_id = {r["id"]: r for r in snapshot.get("runs", [])}
         for task in self.tasks:
             if task["state"] in ("completed", "failed", "cancelled"):
                 if opening and task["state"] != "cancelled" and not task.get("told"):
                     out.append(self._ended(task, task.get("result", ""), task["state"], missed=True))
                 continue
-            run = runs.get(task["id"]) or by_id.get(task.get("run_id"))
-            if not run:
-                continue
-            task["run_id"] = run["id"]
-            status = run["status"]
-            if status in ("queued", "preparing", "starting"):
-                task["state"] = "queued"
-            elif status == "running" or (status == "completed" and snapshot.get("background")):
-                task["state"] = "running"
-            elif status == "waiting":
-                task["state"] = "needs you"
+            status, result, run = self._job_now(task, snapshot)
+            if run:
+                task["run_id"] = run["id"]
+            if status in OPEN:
+                task["state"] = status
             elif status in ("completed", "failed"):
-                result = run.get("result") or "" if status == "completed" else run.get("error") or ""
                 task.update(state=status, ended=self.wall(), result=result[:6000])
-                self.drop(kind="progress")
+                if run and run.get("messageId") not in self._messages_of(task):
+                    self.report_runs.add(run["id"])
+                self.drop(kind="progress", job=task["n"])
                 out.append(self._ended(task, result, status, missed=opening))
-            else:  # interrupted, cancelled, rolled back
+            elif status:  # interrupted, cancelled, rolled back
                 task.update(state="cancelled", ended=self.wall(), told=True)
-                self.drop(kind="progress")
+                self.drop(kind="progress", job=task["n"])
         out.extend(self._requests(snapshot))
         out.extend(self._other_runs(snapshot, opening))
+        self.over_runs = {r["id"] for r in snapshot.get("runs", []) if r["status"] in ("completed", "failed", "cancelled")}
         return [o for o in out if o]
+
+    @staticmethod
+    def _messages_of(task: dict) -> set:
+        return {task["id"], *task.get("also", [])}
+
+    def _job_now(self, task: dict, snapshot: dict) -> tuple:
+        """(state, result, run) of one job as the chat is now; (None, "", None) when nothing is known yet. A job is over when its own
+        agent has ended and the chat has written the report, or, without an agent, when the turn that took it is over."""
+        all_runs, now = snapshot.get("runs", []), self.now()
+        mine = [r for r in all_runs if r.get("messageId") in self._messages_of(task)] or \
+            [r for r in all_runs if r["id"] == task.get("run_id")]
+        newest, child = (mine[-1] if mine else None), self.child_of(task)
+        if child and not child.get("ended") and child.get("id") in task.get("past_agents", []):
+            task["past_agents"].remove(child["id"])      # the same agent was woken up for the change: its next end counts
+        busy = [r for r in mine if r["status"] in ("running", "waiting")]
+        if any(r["status"] == "waiting" for r in busy):
+            return "needs you", "", busy[-1]
+        if busy:
+            task.pop("agent_over", None)
+            return "running", "", busy[-1]
+        if any(r["status"] in ("queued", "preparing", "starting") for r in mine):
+            return ("running" if child and not child.get("ended") else "queued"), "", newest
+        if child and not child.get("ended"):
+            task.pop("agent_over", None)
+            return "running", "", newest
+        if child and child.get("ended"):
+            # From this moment the reports that count are the ones written after it, even while a change has not been taken up yet.
+            task.setdefault("agent_over", {"at": now, "runs": sorted(self.over_runs)})
+        late = set(task.get("unread", [])) - {r.get("messageId") for r in all_runs}
+        if late and now - task.get("unread_at", now) < REPORT_WAIT_SECS:
+            return "running", "", newest          # a change has gone in and the chat has not taken it up yet
+        behind = not child and bool(newest) and newest["status"] == "completed" and self._unnamed_background(snapshot)
+        if behind:
+            task["behind"] = True                 # an agent the chat did not name: it may be this job's
+            task.pop("agent_over", None)
+            return "running", "", newest
+        if child or task.get("behind"):
+            child = child or {}
+            if child.get("outcome") == "cancelled":
+                return "cancelled", "", newest
+            over = task.setdefault("agent_over", {"at": now, "runs": sorted(self.over_runs)})
+            owned = set().union(*(self._messages_of(t) for t in self.tasks))
+            after = [r for r in all_runs if r["id"] not in over["runs"] and r.get("messageId") not in owned]
+            written = self._report_of(task, [r for r in after if r["status"] in ("completed", "failed") and r.get("result")])
+            if written:
+                return "completed", written["result"], written
+            waited = now - over["at"]
+            if waited < REPORT_WAIT_SECS or (waited < REPORT_LIMIT_SECS and self._running(all_runs)):
+                return "running", "", newest
+            words = str(child.get("result") or "") or (newest or {}).get("result") or ""
+            return ("failed" if child.get("outcome") == "failed" else "completed"), words, newest
+        if not newest:
+            return None, "", None
+        if newest["status"] == "completed":
+            return "completed", newest.get("result") or "", newest
+        if newest["status"] == "failed":
+            return "failed", newest.get("error") or "", newest
+        return "cancelled", "", newest
+
+    def _next_number(self) -> int:
+        """The next job number. Agents of an earlier call may still run in this chat under their old numbers: never reuse one of them."""
+        seen = [int(m) for c in self.snapshot.get("jobs") or [] if isinstance(c, dict)
+                for m in re.findall(r"\bjob\s*(\d+)\b", str(c.get("name") or ""), re.I)]
+        return max([self.tasks[-1]["n"] if self.tasks else 0, *seen]) + 1
+
+    @staticmethod
+    def _is_about(task: dict, run: dict) -> bool:
+        """The chat begins a job's report with the job's name (the note asks it to)."""
+        name = re.sub(r"^(?:the|a|an)\s+", "", str(task.get("title") or "").lower().strip())
+        return bool(name) and name in str(run.get("result") or "")[:80].lower()
+
+    def _report_of(self, task: dict, written: list) -> dict | None:
+        """Which of the reports just written is this job's: the one that begins with its name; else the first that is not plainly another
+        open job's. One report for two jobs is the same run for both."""
+        mine = next((r for r in written if self._is_about(task, r)), None)
+        if mine:
+            return mine
+        others = [t for t in self.tasks[-8:] if t is not task]
+        return next((r for r in written if not any(self._is_about(t, r) for t in others)), None)
+
+    @staticmethod
+    def _running(runs: list) -> bool:
+        return any(r["status"] in ("running", "waiting", "starting", "preparing") for r in runs)
+
+    def _unnamed_background(self, snapshot: dict) -> bool:
+        """Work behind the chat that no job's name is on: it may belong to any job that has no agent of its own."""
+        if "jobs" not in snapshot:
+            return bool(snapshot.get("background"))
+        return any(not c.get("ended") and not re.search(r"\bjob\s*\d+\b", str(c.get("name") or ""), re.I) for c in snapshot["jobs"] or [])
 
     def _other_runs(self, snapshot: dict, opening: bool) -> list:
         """Work in this chat that nobody handed down here (typed on screen, or running when the owner arrived):
         when it finishes it is told in a short summary, like a task."""
-        ours = {t["id"] for t in self.tasks} | {t.get("run_id") for t in self.tasks}
+        ours = set().union({t.get("run_id") for t in self.tasks}, *(self._messages_of(t) for t in self.tasks)) | self.report_runs
+        writing = any(t.get("agent_over") and t["state"] == "running" for t in self.tasks)
         out = []
         for run in snapshot.get("runs", []):
             rid, status = run["id"], run["status"]
             if rid in ours or run.get("messageId") in ours:
                 continue
             before = self.seen_runs.get(rid)
+            if writing and status in ("completed", "failed"):
+                continue          # it may be the report of a job whose agent has just ended: decided there
             self.seen_runs[rid] = status
             busy = ("queued", "preparing", "starting", "running", "waiting")
             if before in busy and status in ("completed", "failed") and not opening:
@@ -194,11 +363,17 @@ class Brain(hold.Holding):
             if item["kind"] in ("result", "failed") and item.get("run") and item.get("run") == task.get("run_id"):
                 item["tasks"].append(task["n"])
                 return None
-        item = self.enqueue("failed" if state == "failed" else "result", run=task.get("run_id"), title=task["text"],
+        item = self.enqueue("failed" if state == "failed" else "result", run=task.get("run_id"), title=self._asked_for(task),
                             result=(result or "")[:4000], missed=missed, turns=task.get("turns", 0))
         item["tasks"] = [task["n"]]
         item["held"] = self.paused  # told during a pause: offered after it, never spoken unasked
         return ("summarize", item)
+
+    @staticmethod
+    def _asked_for(task: dict) -> str:
+        """What a report is about: the job's name and every word asked for it."""
+        words = " ".join([task["text"], *(f"Then changed: {c}" for c in task.get("changes", []))])
+        return f"{task['title']}: {words}" if task.get("title") else words
 
     def _requests(self, snapshot: dict) -> list:
         approvals = {a["id"]: a for a in snapshot.get("approvals", [])}
@@ -273,21 +448,51 @@ class Brain(hold.Holding):
 
     def on_command_result(self, cid: str, ok: bool, error: str = "", message_id: str = "") -> list:
         what = self.sent.pop(cid, None)
+        line = self.sent_lines.pop(cid, None)
+        if line is not None and ok and message_id:
+            line["messageId"] = message_id   # additive: the page matches the spoken request to its chat message by this
         if not what or ok:
             if what and what["op"] == "send":
                 task = next((t for t in self.tasks if t["id"] == cid), None)
+                for changed in self.tasks:
+                    for field in ("also", "unread"):
+                        if cid in changed.get(field, []):
+                            changed[field] = [(message_id or cid) if m == cid else m for m in changed[field]]
                 if task:
                     # The chat names the message itself; its runs are matched by that name from here on.
                     task["id"] = message_id or cid
                     if task["state"] == "sending":
                         task["state"] = "queued"
             return []
+        if what["op"] == "stop_background" and "was" in what:
+            # The stop of one job was refused: the job goes on, and is said to.
+            task = next((t for t in self.tasks if t["n"] == what.get("job")), None)
+            if task:
+                for key in ("state", "ended", "told"):
+                    task.pop(key, None)
+                task.update(what["was"])
+                item = self.enqueue("notice")
+                item["text"] = f"Sorry, {task.get('title') or 'job ' + str(task['n'])} is still going on."
+                return []
         if what["op"] == "send":
+            changed = next((t for t in self.tasks if cid in t.get("also", [])), None)
             task = next((t for t in self.tasks if t["id"] == cid), None)
             if task:
                 task.update(state="failed", told=True, ended=self.wall(), result=error)
             item = self.enqueue("notice")
-            item["text"] = "Sorry, I couldn't start on that. Nothing is being done on it."
+            name = (task or changed or {}).get("title") or ""
+            if changed:
+                changed["also"].remove(cid)
+                changed["unread"] = [m for m in changed.get("unread", []) if m != cid]
+                changed.pop("stop_asked", None)
+                changed["changes"] = changed["changes"][:-1]
+                item["text"] = f"Sorry, that change to {name or 'the work'} didn't go through. It goes on as before."
+            else:
+                item["text"] = f"Sorry, I couldn't start on {name or 'that'}. Nothing is being done on it."
+        elif what["op"] == "cancel_queued" and what.get("job") is not None:
+            task = next((t for t in self.tasks if t["n"] == what["job"]), None)
+            if task and task.get("cancel_queued"):
+                return self._stop_by_message(task, f"The chat would not take {task.get('title') or 'it'} out of its queue, so I'm telling it to stop.")
         else:
             item = self.enqueue("notice")
             item["text"] = "Sorry, that didn't go through. Please check the screen."
@@ -348,11 +553,34 @@ class Brain(hold.Holding):
     # ------------------------------------------------------------------ speaking up
     def item_ready(self, item: dict, text: str | None):
         text = " ".join((text or "").split()) or FALLBACK_RESULT
+        if item["kind"] in ("result", "failed") and PROMISE.match(text):
+            # "Let me look into that." is a promise, never a report of a finished job: tell the job itself, in the chat's own words.
+            names = [t.get("title") or "" for t in self.tasks if t["n"] in item.get("tasks", []) and t.get("title")]
+            first = re.split(r"(?<=[.!?])\s", " ".join(str(item.get("result") or "").split()), maxsplit=1)[0]
+            name = " and ".join(names)
+            if item["kind"] == "failed":
+                text = f"I couldn't finish {name}. The details are on screen." if name else "That didn't work. The details are on screen."
+            elif first:
+                text = short(first, 200)
+            else:
+                text = f"I've finished {name}. The answer is on screen." if name else FALLBACK_RESULT
         item["text"] = text
 
     def tick(self) -> list:
         out = self.gate_tick()
         now = self.now()
+        # The chat publishes its state only when it changes. A job whose agent has ended waits for the written report for a set time:
+        # the end of that wait is a change that nobody publishes, so it is looked at again here.
+        if any(t["state"] == "running" and t.get("agent_over") for t in self.tasks) and now - self.waiting_looked >= 0.9:
+            self.waiting_looked = now
+            out.extend(self.on_state(self.snapshot))
+        for t in self.tasks[-8:]:
+            mark = t.get("cancel_queued")
+            if mark and now - mark["at"] >= CANCEL_QUEUED_WAIT:
+                if self._still_there(t):
+                    out.extend(self._stop_by_message(t, f"{(t.get('title') or 'It')[:1].upper() + (t.get('title') or 'It')[1:]} was already under way, so I'm telling the chat to stop it."))
+                else:
+                    t.pop("cancel_queued", None)             # gone from the queue and not started: taken out
         if self.approving and self.approving.get("deadline") is None and now - self.approving["at"] > 8:
             self.approving["deadline"] = now + CANCEL_SECS
         if self.approving and self.approving.get("deadline") and now >= self.approving["deadline"] and not self.user_speaking:
@@ -381,17 +609,19 @@ class Brain(hold.Holding):
         for task in self.open_tasks():
             if task["state"] != "running":
                 continue
-            run = next((r for r in self.snapshot.get("runs", []) if r["id"] == task.get("run_id")), None)
-            activity = short((run or {}).get("activity", ""), 90)
+            activity = self.activity_of(task)
             started = task.setdefault("running_at", now)
+            if now - self.last_activity < PROGRESS_QUIET_SECS:
+                continue    # the owner has only just spoken or been spoken to: a note now would be talked into their next words
             last = task.get("noted_at")
             due = (last is None and now - started >= FIRST_NOTE_SECS) or \
                   (last is not None and now - last >= NEXT_NOTE_SECS and activity != task.get("noted_activity"))
             if not due:
                 continue
             task["noted_at"], task["noted_activity"] = now, activity
-            item = self.enqueue("progress")
-            item["text"] = f"Still on it. Current step: {activity.rstrip('.')}." if activity else "Still on it. I'll tell you when it's done."
+            item = self.enqueue("progress", job=task["n"])
+            still = f"Still on {task.get('title') or 'it'}."
+            item["text"] = f"{still} Current step: {activity.rstrip('.')}." if activity else f"{still} I'll tell you when it's done."
             return
 
     def floor_free(self) -> bool:
@@ -447,8 +677,10 @@ class Brain(hold.Holding):
             return []  # nothing heard in a pause is kept or acted on (the layer drops it before it gets here)
         self.user_turns += 1
         self.last_activity = self.now()
+        if not self.open_lines:                # words that join an earlier thought keep what was said for it
+            self.opener_said = self.opener_noted = False
         mine = self.line("you", text)
-        for handler in (self._cancel_window, self._dictation, self._navigate, self._answer_asked, self._unprompted):
+        for handler in (self._cancel_window, self._dictation, self._navigate, self._answer_asked, self._unprompted, self._continuation):
             out = handler(text, started_at)
             if out is not None:
                 for o in out:
@@ -545,7 +777,7 @@ class Brain(hold.Holding):
         run = self.active_run()
         waiting = len(self.snapshot.get("approvals", [])) + len(self.snapshot.get("questions", []))
         return chatlib.overview(self.here() or {"key": self.key, "label": self.snapshot.get("title") or "This chat",
-                                                "state": "working" if run else "idle"},
+                                                "state": "working" if self.working() else "idle"},
                                 short((run or {}).get("activity", ""), 90), waiting, self.directory())
 
     def _cancel_window(self, text: str, started_at: float):
@@ -672,13 +904,40 @@ class Brain(hold.Holding):
         asked, self.asked = self.asked, None
         if not early and not late and (rules.explicitly_approves(text) or rules.confirms_passing_on(text)
                                        or one_voice.said_yes(rules.normal(text))):
-            return self._send(asked["text"], asked["delivery"], confirmed=True, say=hold.ON_IT)  # said when it leaves
+            return self._send(asked["text"], asked["delivery"], confirmed=True, say=hold.ON_IT, **asked.get("about", {}))  # said when it leaves
         if rules.clearly_refuses(text):
             return [("say", "Okay, I'll leave it.")]
+        if early and not rules.sounds_like_an_answer(text):
+            # The owner went on speaking over the question: it stops, and is asked again with the whole sentence, after the usual wait.
+            joined = hold.join([asked["text"], text])
+            self.line("note", "The owner went on: the question is asked again with all the words")
+            return self._send(joined, asked["delivery"], utterance=joined, risky=True, **asked.get("about", {}))
         self.line("note", f"Not done: {asked['text']}")
         if rules.sounds_like_an_answer(text) and not one_voice.corrects(rules.normal(text)):
             return [("say", "I didn't hear a clear yes, so I've left it.")]
         return None
+
+    def _continuation(self, text: str, started_at: float):
+        """The rest of a sentence that left too early: "in a file called water." a moment after "Write a one page note about saving water at home."
+        Only when the new speech began at most CONTINUE_SECS after the end of the speech that gave the job, it starts like a continuation and is
+        no set phrase ("by the way ...", "on second thought ...") and no question; every other sentence goes to the model as usual.
+        It is then that job's change in the owner's words, not a request of its own."""
+        if self.button or self.held or self.dictation or self.paused or not self.tasks or not one_voice.is_continuation(text) or self.speech_start_at is None:
+            return None
+        clean = one_voice.dedupe_sentences(text)
+        swallowed = self.swallowed
+        if swallowed and swallowed[0] in self.tasks and self.now() - swallowed[1] <= 20.0 and rules.normal(clean).rstrip(".") in rules.normal(swallowed[0]["text"]):
+            self.line("note", "The rest of a sentence repeated: it belongs to the job held back as the same")
+            return []                                    # the whole sentence was sent before: this half is in it already
+        last = self.tasks[-1]
+        began = self.speech_start_at - last.get("speech_end", float("-inf"))
+        if last["state"] not in OPEN or last.get("stop_asked") or not (0.0 <= began <= CONTINUE_SECS):
+            return None
+        title = last.get("title") or f"job {last['n']}"
+        part = {"text": f"Add to {title}: {clean}", "kind": "change", "job": last["n"], "title": last.get("title") or ""}
+        self.line("note", "The rest of a sentence went to the job it belongs to")
+        out = self._send(part["text"], "steer", utterance=clean, kind="change", job=last["n"], title=part["title"])
+        return [*out, ("say", one_voice.understood([part]))]
 
     def _unprompted(self, text: str, started_at: float):
         if rules.wants_only_done(text):
@@ -688,7 +947,7 @@ class Brain(hold.Holding):
         waiting = self.snapshot.get("approvals", [])
         # A request left on screen was announced with "say no to refuse", so a plain no still counts.
         plain_no = (not self.asked and len(waiting) == 1 and waiting[0]["id"] in self.left
-                    and rules.normal(text) in ("no", "nope", "nah", "no thanks"))
+                    and (getattr(rules, "sounds_like_no", None) or (lambda t: rules.normal(t) in ("no", "nope", "nah", "no thanks")))(text))
         if plain_no or re.match(r"^(?:no )?(?:deny|refuse|reject|don't allow|do not allow)(?: (?:it|that|this))?$", rules.normal(text)):
             if len(waiting) == 1:
                 a = waiting[0]
@@ -705,7 +964,7 @@ class Brain(hold.Holding):
                 return [("say", "That came too late to count, so nothing is allowed yet. I'll ask again.")]
         if rules.is_bare_stop(text):
             # the sound has already stopped by the interruption; the work is a separate question
-            if not self.active_run():
+            if not self.working():
                 return []
             question = "Okay. Should the work stop too?"
             self.asked = {"kind": "stop", "ended": None, "prompt": question}
@@ -774,62 +1033,434 @@ class Brain(hold.Holding):
         return None  # something else was said: that is dealt with as usual
 
     # ------------------------------------------------------------------ Haiku's reply
-    def _deliver(self, text: str, delivery: str) -> list:
-        """The request goes to the chat. Called only by the gate (hold.py), once the owner has been silent long enough."""
-        busy = self.open_tasks()
-        run = self.active_run()
-        steer = delivery == "steer" and run is not None
-        command = self.command("send", text=text, mode="steer" if steer else "queue")
+    def _deliver(self, text: str, delivery: str = "steer", *, kind: str = "new", job: int | None = None, title: str = "") -> list:
+        """The request goes to the chat. Called only by the gate (hold.py), once the owner has been silent long enough.
+
+        It joins the running turn (steer): the chat reads it at once, and Orca moves the command or agent that is running into the
+        background first, so nothing is broken off. Waiting for the turn to end (queue) would let a short job wait for a long one."""
+        about = self.job(job) if kind != "new" else None
+        if kind == "new" and self._again({"kind": "new", "text": text}):
+            return []                                     # the same job word for word a moment ago: one job
+        if kind == "stop" and (about is None or about["state"] not in OPEN):
+            return []                                     # nothing to stop: it never starts a job of its own
+        kind = kind if about else "new"
+        mode = "queue" if self._waits_its_turn(kind, about) else "steer"
+        if about is None:
+            number = self._next_number()
+            task = {"n": number, "text": text, "title": title, "state": "sending", "at": self.wall(), "told": False, "run_id": None,
+                    "turns": self.user_turns, "speech_end": self.speech_end_at}
+        else:
+            task = about
+        others = [t for t in self.open_tasks() if t is not task]
+        command = self.command("send", text=text, mode=mode, call=[] if self.server_keeps_lines else said_in_call.since_last_request(self.lines), job=one_voice.job_note(kind, task, others))
         cid = command[1]["id"]
-        number = (self.tasks[-1]["n"] + 1) if self.tasks else 1
-        self.tasks.append({"n": number, "id": cid, "text": text, "state": "sending", "at": self.wall(), "told": False,
-                           "run_id": run["id"] if steer else None, "turns": self.user_turns,
-                           "after": busy[0]["n"] if busy and not steer else None})
-        del self.tasks[:-40]
-        self.line("sent", text)
+        if about is None:
+            task["id"] = cid
+            self.tasks.append(task)
+            del self.tasks[:-40]
+        else:
+            task.setdefault("also", []).append(cid)
+            task.setdefault("unread", []).append(cid)
+            task["unread_at"] = self.now()
+            if kind == "stop":
+                task.update(state="cancelled", ended=self.wall(), told=True, stop_at=self.now())
+            else:
+                task.pop("stop_asked", None)
+                task.pop("stop_at", None)
+                task.setdefault("changes", []).append(text)
+                task["changed_at"] = self.wall()
+                child = self.child_of(task)
+                if child and child.get("ended"):     # its result is the old one: the change gives a new one, with or without an agent
+                    task["past_agents"] = [*task.get("past_agents", []), child.get("id")][-10:]
+                # A finished job that is changed is open again, and gets a new report.
+                self.queue = [q for q in self.queue if q["kind"] not in ("result", "failed") or q["tasks"] != [task["n"]]]
+                task.update(state="queued" if task["state"] not in OPEN else task["state"], told=False, turns=self.user_turns)
+                task.pop("agent_over", None)
+                task.pop("behind", None)
+        line = self.line("sent", text)
+        if line:
+            self.sent_lines[cid] = line
+            for old in list(self.sent_lines)[:-40]:
+                del self.sent_lines[old]
         return [command]
 
+    def _waits_its_turn(self, kind: str, about: dict | None) -> bool:
+        if about is not None and about["state"] == "queued" and about.get("run_id", "") and str(about["run_id"]).startswith("queued:"):
+            return True      # the job itself still waits: its change must not come before it
+        model = str(self.snapshot.get("model") or "").lower()
+        return kind == "new" and bool(re.match(r"(codex|gpt|o\d|gemini|grok)", model))   # they have no agents of their own beside a turn
+
     def _stop_work(self) -> list:
+        out = self._stop_all()
+        return [*out, ("say", "Stopping the work.")] if out else [("say", "Nothing is running right now.")]
+
+    def _stop_all(self) -> list:
+        """Everything in this chat: its turn, and the agents of the jobs behind it."""
         run = self.active_run()
-        if not run:
-            return [("say", "Nothing is running right now.")]
-        return [self.command("interrupt", runId=run["id"]), ("say", "Stopping the work.")]
+        out = [self.command("interrupt", runId=run["id"])] if run else []
+        if self.snapshot.get("background") or any(not c.get("ended") for c in self.snapshot.get("jobs") or []):
+            out.append(self.command("stop_background"))
+        return out
+
+    def _going_on(self, task: dict) -> bool:
+        """The chat is still working on this job (its agent runs, or a turn about it runs), whatever it was told."""
+        child = self.child_of(task)
+        if child and not child.get("ended"):
+            return True
+        mine = self._messages_of(task)
+        return any(r["status"] in ("running", "waiting", "starting", "preparing") and (r.get("messageId") in mine or r["id"] == task.get("run_id"))
+                   for r in self.snapshot.get("runs", []))
+
+    def _other_work(self, task: dict) -> bool:
+        """Work in this chat that is not this job's: another agent, or a turn about something else (typed on screen, for instance)."""
+        child, mine = self.child_of(task), self._messages_of(task)
+        agents = [c for c in self.snapshot.get("jobs") or [] if isinstance(c, dict) and not c.get("ended") and c is not child
+                  and (child is None or c.get("id") != child.get("id"))]
+        turns = [r for r in self.snapshot.get("runs", []) if r["status"] in ("running", "waiting", "starting", "preparing", "queued")
+                 and r.get("messageId") not in mine and r["id"] != task.get("run_id")]
+        return bool(agents or turns)
+
+    def _stoppable(self, task: dict | None) -> bool:
+        """Is there something to stop? An open job: yes. A job stopped a while ago that the chat has not followed and that goes on: yes,
+        it is open again. A job that is over, or stopped a moment ago: no."""
+        if task is None:
+            return False
+        if task["state"] in OPEN:
+            return True
+        if task["state"] == "cancelled" and self.now() - task.get("stop_at", self.now()) >= STOP_AGAIN_SECS and self._going_on(task):
+            task.update(state="running")
+            for key in ("ended", "told", "stop_asked", "stop_at"):
+                task.pop(key, None)
+            return True
+        return False
+
+    def _queued_run(self, task: dict) -> dict | None:
+        """The chat's queue holds this job's message and its turn has not begun: the waiting message itself (its id starts with "queued:")."""
+        mine = self._messages_of(task)
+        return next((r for r in self.snapshot.get("runs", []) if r["status"] == "queued" and str(r["id"]).startswith("queued:")
+                     and (r.get("messageId") in mine or r["id"] == task.get("run_id"))), None)
+
+    def _stop_job(self, task: dict, say: bool = False) -> list:
+        """One job of several, and nothing else: never the interrupt of the chat's turn, which would stop the others too. A message that waits
+        in the chat's queue is taken out of it (cancel_queued); an agent is stopped by its task id; a job the chat does in its own turn is told
+        to stop in a message. `say`: "I'm stopping X." is said, and only when something really goes out (or is certain to leave)."""
+        name = task.get("title") or f"job {task['n']}"
+        if task["state"] not in OPEN or (task.get("stop_asked") is not None and self.now() - task["stop_asked"] < STOP_AGAIN_SECS):
+            return []                                    # over, already stopped, or a stop is already on its way
+        words = [("say", f"I'm stopping {name}.")] if say else []
+        queued = self._queued_run(task) or ({"id": task["run_id"]} if task["state"] == "queued" and str(task.get("run_id") or "").startswith("queued:") else None)
+        if queued:
+            task.update(state="cancelled", told=True, ended=self.wall(), stop_at=self.now())      # waiting in the queue: only taken out, no message goes
+            command = self.command("cancel_queued", runId=queued["id"])
+            self.sent[command[1]["id"]]["job"] = task["n"]
+            task["cancel_queued"] = {"run": queued["id"], "at": self.now()}
+            return [command, *words]
+        child = self.child_of(task)
+        if child and not child.get("ended") and child.get("id"):
+            was = {k: task[k] for k in ("state", "ended", "told") if k in task}     # kept until the chat has said yes
+            task.update(state="cancelled", ended=self.wall(), told=True, stop_at=self.now())
+            out = self.command("stop_background", taskId=child["id"])
+            self.sent[out[1]["id"]]["job"], self.sent[out[1]["id"]]["was"] = task["n"], was
+            return [out, *words]
+        task["stop_asked"] = self.now()
+        return self._send(f"Stop {name}.", "steer", confirmed=True, kind="stop", job=task["n"], title=task.get("title", ""),
+                          say=words[0][1] if words else None)
+
+    def _still_there(self, task: dict) -> bool:
+        """After a cancel_queued: the message is still in the chat's queue, or its turn has begun. The chat did not take it out."""
+        mine, queued = self._messages_of(task), (task.get("cancel_queued") or {}).get("run")
+        return any((r["id"] == queued and r["status"] == "queued") or (r.get("messageId") in mine and r["status"] in ("running", "waiting", "starting", "preparing"))
+                   for r in self.snapshot.get("runs", []))
+
+    def _stop_by_message(self, task: dict, why: str) -> list:
+        """The waiting message could not be taken out of the queue: the chat is told to stop the job, in a message, once."""
+        task.pop("cancel_queued", None)
+        task.update(state="running")
+        for key in ("ended", "told", "stop_at"):
+            task.pop(key, None)
+        task["stop_asked"] = self.now()
+        self.enqueue("notice")["text"] = why
+        name = task.get("title") or f"job {task['n']}"
+        return self._send(f"Stop {name}.", "steer", confirmed=True, kind="stop", job=task["n"], title=task.get("title", ""))
+
+    def _stop_target(self, number, utterance: str):
+        """Which job a stop is about: the one the owner's words name; else the one just stopped ("Drop it."); else the model's number; else
+        the only job open. Never a guess between several."""
+        clean = one_voice.dedupe_sentences(utterance)
+        task = self.job(number) if number is not None else None
+        named = self._named_jobs(clean)
+        recent = self._recent_stops()
+        if len(named) == 1:
+            return named[0]
+        if not named and len(recent) == 1 and one_voice.stop_intent(clean):
+            return recent[0]
+        if task is not None:
+            return task
+        going = self.open_tasks()
+        return going[0] if number is None and len(going) == 1 else None
+
+    def _withdraw_stop(self, number: int):
+        """The owner changed their mind about a job whose stop has not left yet: the stop is taken back, the job goes on."""
+        task = self.job(number)
+        if task:
+            task.pop("stop_asked", None)
+        for h in [self.held, *self.backlog]:
+            if h:
+                h["extra"] = [e for e in h["extra"] if not (e["kind"] == "stop" and e["job"] == number)]
+        if self.held and self.held["kind"] == "stop" and self.held["job"] == number:
+            rest = self.held["extra"]
+            self.held = {**self.held, **rest[0], "extra": rest[1:]} if rest else None
+        self.backlog[:] = [h for h in self.backlog if not (h["kind"] == "stop" and h["job"] == number)]
+
+    # What the speaking model writes. The old names are still understood.
+    @staticmethod
+    def _is_cancel_phrase(text: str) -> bool:
+        """Nothing but a cancel phrase ("Drop it.", "Cancel that.", "Never mind."): never a request of its own. "Drop the second lift." is one."""
+        return rules.normal(one_voice.dedupe_sentences(text)) in hold._CANCEL or rules.is_bare_stop(text)
+
+    def _requests_in(self, actions: list[dict]) -> list[dict]:
+        parts = []
+        for action in actions:
+            name, data = action.get("name"), action.get("input") or {}
+            if name not in ("start_work", "send_to_agent", "change_work") or not isinstance(data, dict):
+                continue
+            text = str(data.get("text", "")).strip()   # never cut: a message that is too long is said so (hold.py)
+            if not text or one_voice.is_not_an_order(text) or self._is_cancel_phrase(text):
+                continue
+            about = None
+            if name == "change_work" or data.get("delivery") == "steer":
+                about = self.job(data.get("job"))
+            title = (about or {}).get("title") or one_voice.job_name(data.get("title"))
+            part = {"text": text, "kind": "change" if about else "new", "job": about["n"] if about else None, "title": title, "risky": False}
+            if not any((p["text"], p["job"]) == (text, part["job"]) for p in parts):
+                parts.append(part)
+        return parts
+
+    def _again(self, part: dict) -> dict | None:
+        """The job this one only repeats, word for word, a moment after it was given: one job, not two. The same for a change."""
+        said = rules.normal(part["text"])
+        if part["kind"] == "change":
+            task = self.job(part["job"])
+            return task if task and task.get("changes") and rules.normal(task["changes"][-1]) == said \
+                and self.wall() - task.get("changed_at", 0) < SAME_AGAIN_SECS else None
+        return next((t for t in self.open_tasks() if part["kind"] == "new" and rules.normal(t["text"]) == said and not t.get("stop_asked")
+                     and self.wall() - t["at"] < SAME_AGAIN_SECS), None)
+
+    def _recent_stops(self) -> list:
+        """Jobs whose stop was ordered a moment ago (15 s): "Drop it." right after it is about them."""
+        now = self.now()
+        return [t for t in self.tasks[-8:] if now - max(t.get("stop_at", float("-inf")), t.get("stop_asked") or float("-inf")) < 15.0]
+
+    def _named_jobs(self, utterance: str) -> list:
+        """The jobs (of the last eight) whose name is in these words."""
+        said = set(re.findall(r"[a-z]{3,}", (utterance or "").lower()))
+        found = []
+        for t in self.tasks[-8:]:
+            name = {w for w in re.findall(r"[a-z]{3,}", str(t.get("title") or "").lower()) if w not in ("the", "and", "job")}
+            if name and name <= said:
+                found.append(t)
+        return found
+
+    def _claim_without_line(self, spoken: str, utterance: str):
+        """None when nothing here applies; else (parts, outputs)."""
+        clean = one_voice.dedupe_sentences(utterance)
+        fragment = one_voice.is_fragment(clean) and (not (spoken or "").strip() or bool(CHECKING.search(spoken or "")) or one_voice.claims_stop_or_change(spoken))
+        claim = one_voice.unsettled_claim(utterance, spoken)      # never for a question or a remark: they are answered, not sent
+        if not fragment and not claim:
+            return None
+        going = self.open_tasks()
+        if fragment and not claim:
+            # "15 instead of 10": the job that has the 10 in it, if exactly one
+            figures = one_voice.numbers(clean.lower().split(" instead of ")[-1].split(" rather than ")[-1])
+            fits = [t for t in going if figures and figures & one_voice.numbers(t["text"] + " " + " ".join(t.get("changes", [])))]
+            if len(fits) == 1:
+                job = fits[0]
+                text = f"For {job.get('title') or 'that job'}: {clean}"
+                if job.get("changes") and rules.normal(job["changes"][-1]) == rules.normal(text) and self.wall() - job.get("changed_at", 0) < SAME_AGAIN_SECS:
+                    return ([], [("say", "I'm on that already.")])      # the same half sentence again: one change
+                return ([{"text": text, "kind": "change", "job": job["n"], "title": job.get("title") or "", "risky": False}], [])
+            return ([], [("say", one_voice.NOT_UNDERSTOOD)])
+        named = self._named_jobs(clean)
+        recent = self._recent_stops()
+        if len(named) == 1:
+            job = named[0]
+        elif not named and len(recent) == 1 and one_voice.stop_intent(clean):
+            # "Drop it." a moment after a stop (one sentence heard as two): it is the job that was just stopped, not another one
+            return ([], [])                              # nothing more is sent, nothing more is said
+        elif not named and len(going) == 1:
+            job = going[0]
+        else:
+            return ([], [("say", one_voice.NOT_UNDERSTOOD)])
+        title = job.get("title") or f"job {job['n']}"
+        if one_voice.stop_intent(clean):
+            if not self._stoppable(job):
+                what = "stopped" if job["state"] == "cancelled" else "finished"
+                return ([], [("say", f"{title[:1].upper() + title[1:]} was already {what}.")])
+            if len(going) > 1 or self._other_work(job):
+                return ([], self._stop_job(job, say=True))
+            sent = self._stop_all()
+            return ([], [*sent, *([("say", f"I'm stopping {title}.")] if sent else [])])
+        if one_voice.change_intent(clean) and job in going:
+            return ([{"text": clean, "kind": "change", "job": job["n"], "title": job.get("title") or "", "risky": False}], [])
+        return ([], [("say", one_voice.NOT_UNDERSTOOD)])
+
+    _RUNNING = re.compile(r"^\W*(?:(?:ok|okay|right|sure|well|and|so)\W+)?(?:the |your )?(?P<name>[^,.;:?!]{3,60}?) (?:is|are) still (?:being (?:written|made|worked on|done|prepared)|"
+                          r"going|running|in progress|under way|underway|on)\b", re.I)
+
+    def _claims_a_job_that_is_not_there(self, spoken: str) -> str | None:
+        """"The water note is still being written." about a job the voice never sent: its name, when no job of that name is in the list."""
+        found = self._RUNNING.match(spoken or "")
+        if not found:
+            return None
+        words = {w for w in re.findall(r"[a-z]{3,}", found.group("name").lower()) if w not in ("the", "and", "job", "your", "feasibility")} or \
+            set(re.findall(r"[a-z]{3,}", found.group("name").lower()))
+        for t in self.tasks[-8:]:
+            title = set(re.findall(r"[a-z]{3,}", str(t.get("title") or t.get("text") or "").lower()))
+            if t["state"] in OPEN and words & title:
+                return None
+        return found.group("name").strip()
+
+    def _with_opener(self, words: str) -> str:
+        """"Okay." is never a line of its own: it is the start of the first line of the reply."""
+        if self.opener_said and not self.opener_noted and (words or "").strip():
+            self.opener_noted = True
+            return one_voice.OPENER + " " + words
+        return words
+
+    def opener_wanted(self, utterance: str, looks_whole: bool = True) -> bool:
+        """May "Okay." be played now for these words? Not in a pause, not for a question, a risky or a doubtful sentence, and not twice for
+        one thought."""
+        return bool(self.opener_on and not self.opener_said and not self.paused and self.current and not self.asked and not self.dictation
+                    and one_voice.wants_opener(utterance, looks_whole))
+
+    def _told_in_reply(self, spoken: str):
+        """A finished job whose result the reply has just told, by its name, is told: it is not said again by itself."""
+        words = (spoken or "").lower()
+        offered, self.offered = set(self.offered), []
+        for q in list(self.queue):
+            if q["kind"] not in ("result", "failed") or not q["tasks"] or not set(q["tasks"]) <= offered:
+                continue
+            mine = [t for t in self.tasks if t["n"] in q["tasks"]]
+            if all(any(w in words for w in re.findall(r"[a-z]{4,}", str(t.get("title") or "").lower())) for t in mine):
+                self.queue.remove(q)
+                for t in mine:
+                    t["told"] = True
 
     def on_reply(self, spoken: str, actions: list[dict], utterance: str) -> list:
-        voiced = self.line("voice", spoken)
+        held_claim, self.held_claim = self.held_claim, False
+        missing = self._claims_a_job_that_is_not_there(spoken) if not (actions or self.held) else None
+        voiced = self.line("voice", self._with_opener(one_voice.after_opener(spoken) if self.opener_said else spoken))
+        self._told_in_reply(spoken)
         out = []
-        sent = False
+        parts = self._requests_in(actions)
+        again = [p for p in parts if self._again(p)]
+        for p in again:
+            held_as = self._again(p)
+            if held_as:
+                self.swallowed = (held_as, self.now())
+        parts = [p for p in parts if p not in again]
+        for part in parts:
+            if part["kind"] == "change" and part["job"] is not None:
+                self._withdraw_stop(part["job"])      # "no wait, make it shorter instead": the stop is taken back, the job goes on
         for action in actions:
             name, data = action.get("name"), action.get("input") or {}
             if not isinstance(data, dict):
                 continue
-            if name in ("start_work", "send_to_agent") and not sent:
-                text = str(data.get("text", "")).strip()   # never cut: a message that is too long is said so (hold.py)
-                if not text:
+            if name == "stop_work":
+                if rules.is_bare_stop(utterance):
                     continue
-                sent = True
-                delivery = "steer" if data.get("delivery") == "steer" else "queue"
-                out.extend(self._send_or_read_back(text, delivery, utterance, spoken))
-            elif name == "stop_work":
-                if rules.is_bare_stop(utterance) or not self.active_run():
-                    continue
-                out.append(self.command("interrupt", runId=self.active_run()["id"]))
+                everything = bool(re.search(r"\b(?:everything|all of (?:it|them)|all (?:the )?(?:jobs|work|of)|both|every ?thing|every job)\b",
+                                            one_voice.dedupe_sentences(utterance), re.I))
+                told = bool(held_claim or one_voice.unsettled_claim(utterance, spoken))      # the model's own words were held back: only what is true is said
+                if data.get("job") is None and (everything or not self.open_tasks()):
+                    stopped = self._stop_all()                 # the owner said everything
+                    out.extend(stopped)
+                    if stopped and told:
+                        out.append(("say", "I'm stopping everything."))
+                else:
+                    task = self._stop_target(data.get("job"), utterance)
+                    if task is None:
+                        if data.get("job") is None:
+                            out.append(("say", one_voice.NOT_UNDERSTOOD))     # no number, no name, several jobs: asked, never everything
+                    elif self._stoppable(task):
+                        going = self.open_tasks()
+                        if len(going) > 1 or self._other_work(task):
+                            out.extend(self._stop_job(task, say=told))    # another job runs or waits: only this one, by name or task id
+                        else:
+                            stopped = self._stop_all()
+                            out.extend(stopped)
+                            if stopped and told:
+                                out.append(("say", f"I'm stopping {task.get('title') or 'it'}."))
+                    elif task in self._recent_stops():
+                        pass                                  # the second half of "Never mind the packing list. Drop it.": already on its way, nothing more said
+                    elif not re.search(r"already|finished|done|stopped|over|ready", spoken or "", re.I):
+                        what = {"cancelled": "stopped"}.get(task["state"], "finished")
+                        name = (task.get("title") or f"job {task['n']}")
+                        out.append(("say", f"{name[:1].upper() + name[1:]} was already {what}."))
             elif name == "cancel_task":
                 task = next((t for t in self.open_tasks() if str(t["n"]) == str(data.get("number"))), None)
-                if task and task["state"] == "queued" and task.get("run_id"):
-                    out.append(self.command("cancel_queued", runId=task["run_id"]))
-                    task.update(state="cancelled", told=True, ended=self.wall())
-                elif task:
-                    self.enqueue("notice")["text"] = "That one is already running. Say stop the work if you want it stopped."
+                if task:
+                    out.extend(self._stop_job(task))
             elif name == "quiet_notes":
                 self.notes_off = True
                 self.drop(kind="progress")
-        # it said it was checking but sent nothing: send the owner's own words, so the promise is true
-        if not sent and not actions and utterance and CHECKING.search(spoken or "") and "?" not in (spoken or ""):
-            out.extend(self._send_or_read_back(utterance, "queue", utterance, spoken))
+        # A claim to have stopped, dropped or changed something with no valid stop or change line behind it, and a half sentence that is only a
+        # change ("15 instead of 10"): the owner's own words decide which job, or the voice asks back. Nothing is claimed that did not happen.
+        handled = False
+        cancelled_only = bool(utterance and self._is_cancel_phrase(utterance) and not rules.is_bare_stop(utterance)
+                              and not any(a.get("name") == "stop_work" for a in actions))
+        if cancelled_only:
+            # The owner only said a cancel phrase and the model wrote no stop line: it is never a request of its own, however the model took it.
+            parts, again = [], []
+            wrote = any(a.get("name") in ("start_work", "change_work", "send_to_agent") for a in actions)
+            strong = rules.normal(one_voice.dedupe_sentences(utterance)) in _STRONG_CANCEL
+            if len(self._recent_stops()) == 1:
+                handled = True                            # the second half of a stop: already on its way, nothing more is sent or said
+            elif self.held or self.backlog:
+                handled = True
+                self.drop_held()
+                out.append(("say", hold.DROPPED))
+            elif wrote:
+                handled = True
+                going = self.open_tasks()
+                if strong:                                # "drop it", "cancel that": the model took it for work; it cancels, if that is clear
+                    if len(going) == 1:
+                        out.extend(self._stop_job(going[0], say=True))
+                    elif len(going) > 1:
+                        out.append(("say", one_voice.NOT_UNDERSTOOD))
+                # "never mind", "forget it": nothing is stopped and nothing is sent; a long job never dies of them
+            # no line at all: the model's own words stand; only a claim of a stop is settled (below), exactly as for any other sentence
+        if not handled and not parts and not again and not actions and utterance:
+            extra = self._claim_without_line(spoken, utterance)
+            if extra is not None:
+                handled = True
+                parts, said_out = extra
+                out.extend(said_out)
+        # it said it was checking but started nothing: the owner's own words are the work, so the promise is true
+        if (not handled and not cancelled_only and not parts and not actions and utterance and CHECKING.search(spoken or "") and "?" not in (spoken or "")
+                and not one_voice.is_not_an_order(one_voice.dedupe_sentences(utterance))):
+            parts = [{"text": utterance, "kind": "new", "job": None, "title": "", "risky": False}]
+        # "Got it, the report." with no valid line behind it claimed work that did not start. An ordinary order is then sent in the owner's
+        # own words; anything else (a risky one, a change, an unclear one) is said not to have started, never claimed.
+        if (not cancelled_only and not parts and not again and not actions and utterance
+                and (one_voice.claims_work(spoken) or (self.opener_said and not (spoken or "").strip()))):
+            if one_voice.is_plain_order(utterance) and not rules.is_risky(utterance) and len(utterance) <= hold.LONG_UTTERANCE_CHARS:
+                parts = [{"text": " ".join(utterance.split()), "kind": "new", "job": None, "title": "", "risky": False}]
+                self.line("note", "Got it without a valid line: the owner's own words go as the job")
+            else:
+                out.append(("say", one_voice.NOT_STARTED))
+        if parts:
+            out.extend(self._take(parts, utterance, spoken))
+        elif again and not (spoken or "").strip():
+            out.append(("say", "I'm on it already."))
+        out.extend(self.not_forgotten(utterance, settled=bool(parts or again or actions)))
+        if missing:
+            # A job of that name is not in this call's list. It may still be real (typed on screen, or started before the call), so nothing is
+            # said against it; the line is a number only, and the state the model reads says what a job in neither list is.
+            self.metrics.append(("claim_not_in_list", {"words": len(missing.split())}))
         for o in out:
             if o[0] == "say":
-                self.line("voice", o[1])
+                self.line("voice", self._with_opener(o[1]))
         if self.held and self.held["utterance"] == utterance:
             if voiced:
                 self.open_lines.append(voiced)
@@ -838,15 +1469,30 @@ class Brain(hold.Holding):
             self.born_carry = None
         return out
 
-    def _send_or_read_back(self, text: str, delivery: str, utterance: str, spoken: str) -> list:
-        """Every request waits in the gate. The few that are hard to undo or reach people are checked when it opens."""
+    def _take(self, parts: list[dict], utterance: str, spoken: str) -> list:
+        """Every request waits in the gate until the owner has finished. That it was understood is said at once, not then: the owner
+        never waits in silence for the gate. The few that are hard to undo or reach people are checked when it opens."""
         if len(utterance) > hold.LONG_UTTERANCE_CHARS:
             # the model was shown only the start of it: what it wrote may be cut. The owner's own words go, complete.
-            text = " ".join(utterance.split())
+            parts = [{**parts[0], "text": " ".join(utterance.split())}]
             self.line("note", "Taken in your own words")
-        risky = rules.is_risky(utterance, text)
-        # said once, when the request leaves: the model's own "Checking that" is not said before
-        return self._send(text, delivery, utterance=utterance, risky=risky, say=None if risky else hold.ON_IT)
+        for part in parts:
+            part["risky"] = rules.is_risky(part["text"])
+        if rules.is_risky(utterance) and not any(p["risky"] for p in parts):
+            for part in parts:           # the dangerous word is in what was said and in no request: all of them are checked
+                part["risky"] = True
+        easy = [p for p in parts if not p["risky"]]
+        said = bool((spoken or "").strip()) and not hold.begins_like_acknowledgement(spoken)
+        out, late = [], False
+        if easy and not said:
+            if self.voice_must_wait() or self.paused or not self.current:
+                late = True              # the owner is speaking again: said when it leaves
+            else:
+                out = [("say", one_voice.understood(easy, self.opener_said))]
+        first, *rest = parts
+        refused = self._send(first["text"], "steer", utterance=utterance, risky=first["risky"], kind=first["kind"], job=first["job"],
+                             title=first["title"], extra=rest, say=hold.ON_IT if late else None)
+        return refused or out
 
     # ------------------------------------------------------------------ what Haiku is told
     def state_text(self) -> str:
@@ -855,11 +1501,10 @@ class Brain(hold.Holding):
                 f"Access: {snap.get('access') or 'unknown'}."]
         run = self.active_run()
         rows.append(f"You are {'working' if run else 'not working on anything'}" + (f": {short(run.get('activity', ''), 100)}" if run and run.get('activity') else "."))
-        if self.tasks:
-            rows.append("Jobs the owner gave you in this call: " + " | ".join(
-                f"{t['n']}. {short(t['text'], 80)} [{t['state']}{'' if t.get('told') or t['state'] not in ('completed', 'failed') else ', not yet told'}"
-                f", sent {max(0, int(self.wall() - t['at']))} seconds ago]"
-                for t in self.tasks[-5:]))
+        if self.tasks or self.held:
+            rows.append("Jobs the owner gave you in this call:\n" + self.jobs_text())
+        rows.append("A job that is in neither this list nor what the chat is doing now is not running: call it not started, and never say that it is "
+                    "still being written or made.")
         waiting = [a.get("detail") or a.get("kind") for a in snap.get("approvals", [])]
         if waiting:
             rows.append("You are waiting for the owner's permission: " + " | ".join(short(w, 120) for w in waiting))

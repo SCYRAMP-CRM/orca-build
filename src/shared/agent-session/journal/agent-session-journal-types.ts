@@ -1,4 +1,5 @@
 import type { AgentJournalBotMessageFields } from './agent-journal-bot-message-fields'
+import type { AgentJournalSpoken } from './agent-journal-spoken'
 import type { AgentJournalTypedBy } from './agent-journal-typed-by'
 import type { AgentJournalStatusItemFields } from './agent-journal-status-item-fields'
 import type {
@@ -86,6 +87,8 @@ export type AgentJournalMessageItem = {
   from?: AgentMessageSource
   /** Where a sent message was typed, from its transport; host-written like `from`. */
   typedBy?: AgentJournalTypedBy
+  /** Said aloud in a voice call. Outside every fingerprint; the agent gets it as a note ahead of the words. */
+  spoken?: AgentJournalSpoken
   /** Reasoning rows only: absence means unknown, never live. observedAt marks the start. */
   state?: AgentJournalMessageState
   /** Host-observed message/turn/stream end; absent for history or crash recovery without a live end, so no duration is claimed. */

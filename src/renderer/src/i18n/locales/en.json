@@ -26690,6 +26690,30 @@
       }
     },
     "chatVoice": {
+      "inChat": {
+        "saidByVoice": "Said by voice",
+        "voiceSaid": "The voice said",
+        "callEnded": "Call ended · {{time}}",
+        "sentByVoice": "Sent by voice",
+        "byVoice": "By voice",
+        "youSaid": "You said",
+        "showCall": "Show the call",
+        "separate": "Separate",
+        "inTheChat": "In the chat",
+        "showCallNoteChat": "The spoken lines stand among the chat’s messages and are kept on this device only. Claude does not see them.",
+        "showCallNoteSeparate": "Changes at once. The call is shown in its own panel; its lines are kept on this device only.",
+        "forget": "Delete the saved call text",
+        "forgetSure": "Tap again to delete",
+        "speakOrType": "Listening. Speak, or type here",
+        "spokenSummary": "Spoken summary of the answer above",
+        "showCallNoteOnly": "A call is shown in the chat: what you say, what the voice answers and what the chat answers stand in one list. The spoken lines are kept on this device only, and Claude does not see them.",
+        "bar": {
+          "label": "Voice call",
+          "more": "More call controls",
+          "back": "Back to the call controls",
+          "answerAbove": "The chat is waiting for your answer. Answer it above."
+        }
+      },
       "status": {
         "connecting": "Connecting…",
         "hearing": "Hearing you",
@@ -26740,6 +26764,12 @@
         "echoOn": "Echo cancel is on.",
         "echoOff": "Echo cancel is off in this browser, so approvals need a tap.",
         "reconnect": "Reconnect to apply",
+        "voiceModel": "Voice model",
+        "voiceModelHaiku": "Haiku (standard)",
+        "voiceModelSonnet": "Sonnet",
+        "voiceModelOpus": "Opus",
+        "voiceModelNextReply": "A new voice model speaks from your next reply.",
+        "voiceModelNextCall": "A new voice model speaks from your next call.",
         "noisy": "Noisy place",
         "noisyNote": "Other people no longer interrupt the voice: it stops only after two words or “stop”. Nearby talk can still be heard as yours."
       },

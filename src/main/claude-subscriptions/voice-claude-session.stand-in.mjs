@@ -14,11 +14,23 @@ if (process.argv.includes('--input-format')) {
   const finger = createHash('sha256').update(process.env.CLAUDE_CODE_OAUTH_TOKEN ?? '').digest('hex').slice(0, 10)
   let told = []
   let answers = 0
+  // The model it says it runs; a `set_model` request changes it, except to one that does not exist (answered with an error).
+  let model = process.argv[process.argv.indexOf('--model') + 1] || 'claude-haiku-5-5'
   let running = null
+  // Like the real program: a note (told, not asked) ends with an init line and an empty result of its own, after any answer in progress.
+  // The session never writes a note on its own any more; a test fails if anybody does.
+  let owed = 0
+  const noteEnd = () => {
+    say({ type: 'system', subtype: 'init', model, apiKeySource: 'none', tools: [], mcp_servers: [] })
+    say({ type: 'result', subtype: 'success', is_error: false, result: '' })
+  }
   const finish = (subtype) => {
     clearInterval(running)
     running = null
     say({ type: 'result', subtype, is_error: subtype !== 'success', result: '' })
+    for (; owed > 0; owed -= 1) {
+      noteEnd()
+    }
   }
   let rest = ''
   process.stdin.on('data', (d) => {
@@ -27,7 +39,11 @@ if (process.argv.includes('--input-format')) {
     for (const line of lines) {
       const m = JSON.parse(line)
       if (m.type === 'control_request') {
-        say({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id } })
+        const known = m.request.subtype !== 'set_model' || /^claude-(haiku|sonnet|opus)-[0-9-]+$/.test(m.request.model) && !m.request.model.includes('refused')
+        if (m.request.subtype === 'set_model' && known) {
+          model = m.request.model
+        }
+        say({ type: 'control_response', response: { subtype: known ? 'success' : 'error', request_id: m.request_id } })
         if (m.request.subtype === 'interrupt' && running) {
           finish('error_during_execution')
         }
@@ -35,10 +51,15 @@ if (process.argv.includes('--input-format')) {
       }
       if (m.shouldQuery === false) {
         told.push(m.message.content)
+        if (running) {
+          owed += 1
+        } else {
+          noteEnd()
+        }
         continue
       }
       answers += 1
-      say({ type: 'system', subtype: 'init', model: 'claude-haiku-5-5', apiKeySource: 'none', tools: has('--fake-tools') ? ['Bash'] : [], mcp_servers: [] })
+      say({ type: 'system', subtype: 'init', model, apiKeySource: 'none', tools: has('--fake-tools') ? ['Bash'] : [], mcp_servers: [] })
       if (has('--fake-limit')) {
         say({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', isUsingOverage: false, resetsAt: 2000000000 } })
         continue
@@ -47,12 +68,16 @@ if (process.argv.includes('--input-format')) {
       if (m.message.content.includes('DIE')) {
         process.exit(1)
       }
+      if (m.message.content.includes('ERROR')) {
+        finish('error_during_execution')
+        continue
+      }
       if (m.message.content.includes('SLOWLY')) {
         text('slow ')
         running = setInterval(() => text('slow '), 20)
         continue
       }
-      text(`${finger} answer ${answers} told [${told.join(' | ')}] to ${m.message.content}`)
+      text(`${finger} answer ${answers} told [${told.join(' | ')}] to ${m.message.content}${model === 'claude-haiku-5-5' ? '' : ` (on ${model})`}`)
       told = []
       finish('success')
     }

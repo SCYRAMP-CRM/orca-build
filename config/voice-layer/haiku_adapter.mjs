@@ -35,7 +35,7 @@ export const versionIsolated = (text) => {
 }
 
 // `program` and `programArgs` are for tests only: they stand in for the Claude program.
-export async function startAdapter({ port, token, work, onLimit = () => {}, program, programArgs = [] }) {
+export async function startAdapter({ port, token, work, onLimit = () => {}, effort = () => undefined, program, programArgs = [] }) {
   mkdirSync(work, { recursive: true })
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([k]) => KEEP.includes(k.toUpperCase()))
@@ -143,7 +143,7 @@ export async function startAdapter({ port, token, work, onLimit = () => {}, prog
           '--model',
           MODEL,
           '--effort',
-          'low',
+          ['low', 'medium', 'high'].includes(effort()) ? effort() : 'low',
           '--system-prompt',
           system
         ],

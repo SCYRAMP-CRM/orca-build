@@ -112,10 +112,12 @@ export function createVoiceRoute({
   // The sign-in that started the talk now running: signing out ends it.
   let talkSession = null
 
-  /** "pc" when the server's data folder is known here, so the voice service can read and write chats itself. */
+  /** "pc" when the server's data folder is known here, so the voice service can read and write chats itself. The folder is the one the
+   *  runner is started with (as the runner reads it: its argument first), else the settings file's. */
   function bridgeOf(config) {
-    return typeof config.orcaUserData === 'string' &&
-      existsSync(join(config.orcaUserData, 'orca-runtime.json'))
+    const at = runnerArgs.indexOf('--orca-user-data')
+    const folder = at !== -1 ? runnerArgs[at + 1] : config.orcaUserData
+    return typeof folder === 'string' && existsSync(join(folder, 'orca-runtime.json'))
       ? 'pc'
       : 'page'
   }

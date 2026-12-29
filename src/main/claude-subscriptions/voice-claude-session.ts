@@ -50,8 +50,12 @@ type Turn = {
 
 export class VoiceClaudeSession {
   private readonly child: ChildProcess
-  private readonly model: string
+  private model: string
   private turn: Turn | null = null
+  /** What the session was told without being asked (the chat, a job that ended): it goes at the start of the next question, in the same
+   *  message. The program ends a message that is not a question with a result of its own, which would be taken for the end of a question
+   *  written after it; so no such message is ever written. */
+  private kept: string[] = []
   /** Counts every question and every interrupt: a question that finds the count moved when it gets its turn was dropped. */
   private asked = 0
   private unread = ''
@@ -108,7 +112,9 @@ export class VoiceClaudeSession {
 
   /** Text Claude is told without answering: the chat so far, a job that ended. It is read together with the next turn. */
   note(text: string): void {
-    this.write(text, false)
+    if (text.trim()) {
+      this.kept.push(text)
+    }
   }
 
   /** The owner's words (with whatever is new before them). One answer at a time: an answer still being written is stopped first. */
@@ -136,7 +142,9 @@ export class VoiceClaudeSession {
       }, this.request.turnMs ?? TURN_MS)
       timer.unref?.()
       this.turn = { onText, resolve, reject, text: '', stopped: false, timer }
-      this.write(text, true)
+      // What was told since the last question, an empty line, then the question: one message, one result.
+      const told = this.kept.splice(0)
+      this.write(told.length > 0 ? `${told.join('\n\n')}\n\n${text}` : text, true)
     })
   }
 
@@ -168,6 +176,29 @@ export class VoiceClaudeSession {
       }
       this.idle.push(done)
     })
+  }
+
+  /**
+   * The model for the next answer, in this very program: it keeps the whole conversation and the effort. The program says the new
+   * model in its next `init` line, which the lock-down check then expects. A switch it refuses changes nothing.
+   */
+  async setModel(model: string): Promise<{ model: string; changed: boolean }> {
+    await this.opened
+    if (this.gone) {
+      throw this.gone
+    }
+    if (model === this.model) {
+      return { model, changed: false }
+    }
+    const was = this.model
+    // Expected from now on: the program's reply may come before the next init line, never after it.
+    this.model = model
+    const ok = await this.control({ subtype: 'set_model', model }, STOP_MS)
+    if (!ok) {
+      this.model = was
+      return { model: was, changed: false }
+    }
+    return { model, changed: true }
   }
 
   /** Resolves when no answer is being written. */

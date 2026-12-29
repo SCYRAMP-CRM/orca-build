@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type {
   AgentJournalItemBody,
@@ -5,14 +6,17 @@ import type {
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import { EMPTY_STRUCTURED_AGENT_SESSION } from '../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import { structuredAgentSessionPayloadFingerprint } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
+import { CancelParams } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-core-params'
 import {
   chatHoldsRequest,
   commandWrite,
+  newOperationId,
   readVoiceChat,
   sendWrite,
   type PcRead
 } from './chat-voice-pc'
 
+const CHAT_ID = 'ddebf123-1e74-4856-80a3-50a7a2405b36'
 const options = [
   { id: 'yes', label: 'Allow', intent: 'allow_once' },
   { id: 'always', label: 'Always allow', intent: 'allow_always' },
@@ -166,5 +170,72 @@ describe('what the chat bridge writes', () => {
     expect(out.fence).toBe(12)
     expect(out.snapshot).toMatchObject({ key: 'pc:s', title: 'Home 2' })
     expect(out.snapshot.approvals).toHaveLength(1)
+  })
+
+  it('still says the chat works when a long job has pushed its own turn off the page', () => {
+    const result = {
+      ok: true,
+      page: {
+        sessionId: 's',
+        epoch: 'e',
+        fence: 12,
+        direction: 'tail',
+        items: [
+          {
+            itemId: 'step-90',
+            revision: 1,
+            sequence: 90,
+            observedAt: 90,
+            turnScope: { kind: 'turn', turnItemId: 'turn-1' },
+            body: {
+              kind: 'message',
+              role: 'assistant',
+              blocks: [{ type: 'text', text: 'Going on.' }]
+            }
+          }
+        ],
+        removedItemIds: [],
+        submissions: [],
+        latestTurn: {
+          itemId: 'turn-1',
+          observedAt: 1,
+          turn: { turnId: 't', userItemId: 'u1', state: 'running' }
+        },
+        window: { oldest: null, newest: null, nextCursor: { epoch: 'e', sequence: 90 } },
+        hasOlder: true,
+        hasNewer: false
+      }
+    } as never
+    const { snapshot } = readVoiceChat(
+      result,
+      { title: 'Home 2', agent: 'claude' },
+      { key: 'pc:s', chats: [] }
+    )
+    expect(snapshot.runs.map((run) => run.status)).toEqual(['running'])
+  })
+
+  it('stops one background job, or all of them, the way the app’s own Stop does', () => {
+    const one = commandWrite(
+      { op: 'stop_background', taskId: 'a1' },
+      read([]),
+      CHAT_ID,
+      newOperationId(randomUUID)
+    )
+    expect(one).toMatchObject({
+      method: 'agentSession.cancel',
+      params: { turnId: 'background-tasks', scope: 'background-tasks', taskId: 'a1' }
+    })
+    const all = commandWrite(
+      { op: 'stop_background' },
+      read([]),
+      CHAT_ID,
+      newOperationId(randomUUID)
+    )
+    expect(all).toMatchObject({ params: { scope: 'background-tasks' } })
+    expect((all as { params: object }).params).not.toHaveProperty('taskId')
+    // The server's own check takes both.
+    for (const write of [one, all]) {
+      expect(CancelParams.safeParse((write as { params: object }).params).error).toBeUndefined()
+    }
   })
 })

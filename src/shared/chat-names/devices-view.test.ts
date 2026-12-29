@@ -35,7 +35,7 @@ const chat = (
   ...extra
 })
 
-const base = { thisDeviceId: 'pc', thisComputerName: 'DESKTOP-VU3GCA0' }
+const base = { thisDeviceId: 'pc', thisComputerName: 'Test-PC-One' }
 
 describe('groupChatsByDevice', () => {
   it('puts this computer first, named by its own name, with nothing drawn from the CRM copy', () => {
@@ -45,7 +45,7 @@ describe('groupChatsByDevice', () => {
       computers: [computer('lap', 'LAP')]
     })
     expect(sections.map((s) => [s.deviceId, s.thisPc, s.computerName])).toEqual([
-      ['pc', true, 'DESKTOP-VU3GCA0'],
+      ['pc', true, 'Test-PC-One'],
       ['lap', false, 'LAP']
     ])
     expect(sections[0]?.projects).toEqual([])
@@ -62,7 +62,7 @@ describe('groupChatsByDevice', () => {
     const sections = groupChatsByDevice({
       ...base,
       chats: [chat('pc', 'own', 'App', '2026-12-17T10:00:00Z'), chat('lap', 'a', 'App', null)],
-      computers: [computer('pc', 'DESKTOP-VU3GCA0'), computer('lap', 'LAP')]
+      computers: [computer('pc', 'Test-PC-One'), computer('lap', 'LAP')]
     })
     expect(sections.map((s) => s.deviceId)).toEqual(['pc', 'lap'])
     expect(sections[1]?.chatCount).toBe(1)
@@ -170,7 +170,7 @@ describe('groupChatsByDevice', () => {
       chats: [],
       computers: [computer('z', 'ZED'), computer('a', 'ALPHA')]
     })
-    expect(sections.map((s) => s.computerName)).toEqual(['DESKTOP-VU3GCA0', 'ALPHA', 'ZED'])
+    expect(sections.map((s) => s.computerName)).toEqual(['Test-PC-One', 'ALPHA', 'ZED'])
   })
 })
 

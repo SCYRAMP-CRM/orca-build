@@ -180,3 +180,20 @@ it('a send joining a running turn carries nothing, and the next thread send carr
   expect(joined.blocks).toEqual(MAIL.blocks)
   expect(text((await bot.send(MAIL, 'agent')).blocks)).toContain(ADDED)
 })
+
+it('tells the agent that a message was spoken, ahead of the words and on every send', async () => {
+  const body: AgentJournalMessageItem = {
+    ...words('Make it 25 floors.'),
+    spoken: { call: [{ who: 'voice', text: 'I am on the tenth floor.' }] }
+  }
+  const ctx = { sessionId: 'plain', journal: { automationResults: async () => [] } } as never
+  const ride = structuredAgentSessionRideAlong(ctx, submission('client'), body)
+  const [block, ...rest] = ride.outgoing(body).blocks
+  expect(rest).toEqual([])
+  const text = block?.type === 'text' ? block.text : ''
+  expect(text).toMatch(/^<orca_context>The person said the message below aloud/)
+  expect(text).toContain('You said: I am on the tenth floor.')
+  expect(text.endsWith('</orca_context>\n\nMake it 25 floors.')).toBe(true)
+  const command = { ...body, command: { name: '/compact' } }
+  expect(ride.outgoing(command).blocks).toEqual(command.blocks)
+})

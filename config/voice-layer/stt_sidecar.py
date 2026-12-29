@@ -45,6 +45,7 @@ class SidecarSTTService(SegmentedSTTService):
         self._own_live = False
         self._telling = None
         self._deaf = False  # between Done and the end of the turn: what is said now is no part of it
+        self.on_nothing = None  # told when the last sound held no words
 
     @property
     def wants_wav_segments(self) -> bool:
@@ -177,3 +178,5 @@ class SidecarSTTService(SegmentedSTTService):
         if text:
             self.emitted += 1
             yield TranscriptionFrame(text, self._user_id, time_now_iso8601(), Language.EN)
+        elif self.on_nothing is not None and self._transcribing_segment == self._segment_count:
+            await self.on_nothing()  # a cough, a door: nobody waits for words that do not come (item 357)

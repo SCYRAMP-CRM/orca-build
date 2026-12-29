@@ -11,6 +11,13 @@ import {
   agentSessionSendDeliversStoppedHistory,
   isPromptCommand
 } from '../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
+import {
+  callLinesNote,
+  spokenMessageNote,
+  type AgentJournalCallLine
+} from '../../../shared/agent-session/journal/agent-journal-spoken'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
+import { markCallLinesTold, unsentCallLines } from '../chat-voice-lines/chat-voice-lines-store'
 import type { AgentJournalTurnScope } from '../../../shared/agent-session/journal/agent-session-journal-turn-scope'
 import type { AgentSessionHandoverContext } from './host/structured-agent-session-host-types'
 import { agentSessionInstructionsContext } from '../../runtime/agent-session/records/agent-session-instructions-receipt'
@@ -46,6 +53,11 @@ export function structuredAgentSessionRideAlong(
   ctx: Pick<AgentSessionHandoverContext, 'sessionId' | 'journal' | 'turnContext'> &
     Partial<Pick<AgentSessionHandoverContext, 'record' | 'recordRanOptions'>> & {
       catchUpFailures?: BoundedMap<string, number>
+      /** The lines of a voice call the chat has not been told yet, and the mark that it now was; the host's own by default. */
+      callLines?: {
+        unsent: (sessionId: string) => Promise<{ lines: AgentJournalCallLine[]; upTo: number }>
+        told: (sessionId: string, upTo: number) => Promise<void>
+      }
     },
   submission: AgentJournalSubmission,
   body: AgentJournalMessageItem
@@ -81,6 +93,29 @@ export function structuredAgentSessionRideAlong(
     | undefined
   let replacementPreparedLinkId: string | undefined
   let catchUp: Awaited<ReturnType<typeof readReplacementCatchUp>> = null
+  // Lines of a call since the chat was last told, read for a person's own message (never mail from another agent, never a command).
+  const callLines = ctx.callLines ?? {
+    unsent: (sessionId: string) => unsentCallLines(getProfileUserDataPath(), sessionId),
+    told: (sessionId: string, upTo: number) =>
+      markCallLinesTold(getProfileUserDataPath(), sessionId, upTo)
+  }
+  let owedCallLines: { lines: AgentJournalCallLine[]; upTo: number } | null = null
+  const readCallLines = async (): Promise<void> => {
+    // Only the owner's own messages: not mail from an agent, not a command, and not a colleague's message in a shared chat
+    // (another account on a paired computer, or an agent's CLI).
+    const typist = body.typedBy
+    const colleague = typist?.by === 'agent' || (typist?.by === 'device' && typist.own === false)
+    if (body.from || colleague || isPromptCommand(body) || body.role !== 'user') {
+      return
+    }
+    try {
+      const unsent = await callLines.unsent(ctx.sessionId)
+      owedCallLines = unsent.upTo > 0 ? unsent : null
+    } catch {
+      // The lines are an addition: a message is never held back for them.
+      owedCallLines = null
+    }
+  }
   return {
     claim: async (fence, scope) => {
       const record = ctx.record?.()
@@ -112,6 +147,7 @@ export function structuredAgentSessionRideAlong(
       ])
       plan = read
       mentions = named ?? null
+      await readCallLines()
       results = await carriedAutomationResults(ctx.journal, scope, submission, body)
       await markAutomationResultsRead(ctx.journal, results, submission.clientMessageId, fence)
     },
@@ -145,7 +181,21 @@ export function structuredAgentSessionRideAlong(
     outgoing: (sent, handoff) => {
       // A plan may only vouch for what the launch gave, with nothing to say.
       const text = plan?.text || null
-      const ahead = [handoff, catchUp?.text, mentions].filter((part): part is string => !!part)
+      // What the voice service sent with a spoken message stands; otherwise the call's lines the chat was not told yet ride along,
+      // whether the message was spoken or typed.
+      const told = owedCallLines?.lines ?? []
+      const spoken =
+        sent.spoken && !isPromptCommand(sent)
+          ? spokenMessageNote(
+              sent.spoken.call?.length || told.length === 0
+                ? sent.spoken
+                : { ...sent.spoken, call: told }
+            )
+          : null
+      const typed = !sent.spoken && told.length > 0 ? callLinesNote(told) : null
+      const ahead = [handoff, catchUp?.text, mentions, spoken, typed].filter(
+        (part): part is string => !!part
+      )
       if (!carried && text) {
         // One context block ahead of the words: merging them would glue it on with a single `\n`.
         return {
@@ -159,6 +209,11 @@ export function structuredAgentSessionRideAlong(
       )
     },
     taken: async (fence) => {
+      if (owedCallLines) {
+        const { upTo } = owedCallLines
+        owedCallLines = null
+        await callLines.told(ctx.sessionId, upTo).catch(() => {})
+      }
       if (catchUp) {
         await markReplacementCaughtUp(
           ctx.journal,

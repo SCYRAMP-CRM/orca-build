@@ -14,6 +14,8 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createConnection } from 'node:net'
 import { join } from 'node:path'
+import { createChatReader } from './chat_reader.mjs'
+import { createLinesWriter } from './chat_lines.mjs'
 
 const REPLY_LIMIT = 8 * 1024 * 1024
 const KEY_PREFIX = 'pc:'
@@ -111,13 +113,26 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function createChatBridge({
   call,
   app,
-  pollMs = 1000,
+  pollMs = 200,
+  fullMs = 1000,
   listMs = 5000,
   idleCloseMs = 15_000,
+  openWaitMs = 1500,
+  pageMs = 20,
+  recordCap = 24_000_000,
   now = Date.now,
   log = () => {}
 }) {
   let talk = null
+  const appendLines = createLinesWriter({ call, sessionOf })
+  const { readChat, newRecord, newsSince, lookUp } = createChatReader({
+    call,
+    app,
+    sessionOf,
+    getTalk: () => talk,
+    pageMs,
+    recordCap
+  })
 
   const bump = (t) => {
     t.seq += 1
@@ -164,18 +179,13 @@ export function createChatBridge({
     t.meta = meta
   }
 
-  async function readChat(key) {
-    const sessionId = sessionOf(key)
-    const entry = talk?.chats.find((chat) => chat.key === key)
-    if (!sessionId) {
-      throw new Error('unknown chat')
+  /** A step now, after one that may be running has ended. */
+  async function fresh(t) {
+    while (t.stepping && !t.closed) {
+      await new Promise((resolve) => setTimeout(resolve, 5))
     }
-    const result = await call('agentSession.history', { sessionId, direction: 'tail', limit: 75 })
-    return app.readVoiceChat(
-      result,
-      { title: entry?.label ?? 'chat', agent: talk?.meta.get(key)?.agent ?? 'claude' },
-      { key, chats: talk?.chats ?? [] }
-    )
+    t.stale = true
+    await step(t)
   }
 
   async function step(t) {
@@ -185,18 +195,37 @@ export function createChatBridge({
     t.stepping = true
     try {
       const began = now()
-      if (now() - t.listedAt >= listMs || t.chats.length === 0) {
+      if (t.chats.length === 0) {
         await readChats(t)
         t.listedAt = now()
+      } else if (now() - t.listedAt >= listMs && !t.listing) {
+        // The chat list is read beside the chat, never in front of it.
+        t.listing = readChats(t)
+          .catch(() => {})
+          .finally(() => {
+            t.listedAt = now()
+            t.listing = null
+          })
       }
       if (t.closed) {
         return
       }
       const key = t.current
-      const read = await readChat(key)
+      const quick =
+        t.record && t.cursor && t.snapshot && !t.error && !t.stale && now() - t.fullAt < fullMs
+      if (quick && !(await newsSince(t, key))) {
+        if (!t.closed && t.current === key) {
+          t.latencyMs = now() - began
+          t.reads += 1
+        }
+        return
+      }
+      const read = await readChat(key, t)
       if (t.closed || t.current !== key) {
         return
       }
+      t.fullAt = now()
+      t.stale = false
       t.latencyMs = now() - began
       t.reads += 1
       if (!same(read.snapshot, t.snapshot)) {
@@ -227,6 +256,15 @@ export function createChatBridge({
       closed: false,
       stepping: false,
       error: null,
+      record: null,
+      recordKey: '',
+      paging: null,
+      more: false,
+      cursor: null,
+      sig: null,
+      fullAt: 0,
+      stale: false,
+      listing: null,
       waiters: [],
       timer: null,
       lastContact: now(),
@@ -306,10 +344,16 @@ export function createChatBridge({
       end(t)
       throw Object.assign(new Error('that chat is not in the list'), { status: 404 })
     }
-    await step(t)
+    newRecord(t, t.current)
+    await fresh(t)
     if (t.error) {
       end(t)
       throw Object.assign(new Error(t.error), { status: 503 })
+    }
+    // The older part of the chat is given a moment: what is read by then is in the first report.
+    if (t.paging) {
+      await Promise.race([t.paging, new Promise((resolve) => setTimeout(resolve, openWaitMs))])
+      await fresh(t)
     }
     return { talkId: t.id, seq: t.seq, snapshot: t.snapshot, chats: t.chats, current: t.current }
   }
@@ -329,7 +373,12 @@ export function createChatBridge({
     }
     t.current = key
     t.snapshot = null
-    await step(t)
+    newRecord(t, key)
+    await fresh(t)
+    if (t.paging) {
+      await Promise.race([t.paging, new Promise((resolve) => setTimeout(resolve, openWaitMs))])
+      await fresh(t)
+    }
     return { seq: t.seq, snapshot: t.snapshot, current: t.current }
   }
 
@@ -358,6 +407,15 @@ export function createChatBridge({
     }
   }
 
+  /** Whether this server takes the spoken mark, asked once in a talk; an older one would refuse the whole message. */
+  function takesSpoken(t) {
+    t.takesSpoken ??= call('status.get').then(
+      (status) => app.takesSpokenMark(status?.capabilities),
+      () => false
+    )
+    return t.takesSpoken
+  }
+
   async function attempt(t, command) {
     const { id, op, chatKey } = command
     const sessionId = sessionOf(chatKey)
@@ -382,7 +440,13 @@ export function createChatBridge({
         operationId,
         fence: read.fence,
         text: command.text,
-        queue: command.mode === 'queue' || app.chatHoldsRequest(read)
+        queue: command.mode === 'queue' || app.chatHoldsRequest(read),
+        ...((await takesSpoken(t))
+          ? // No `call` at all when the server keeps the lines (the command carries none): nothing of the call is stored with the message.
+            {
+              spoken: { ...(command.call?.length ? { call: command.call } : {}), job: command.job }
+            }
+          : {})
       })
       messageId = write.messageKey
     } else {
@@ -419,6 +483,21 @@ export function createChatBridge({
     if (outcome.ok === false) {
       return { id: command.id, ok: false, error: 'The chat did not accept it.' }
     }
+    if (command.op === 'cancel_queued') {
+      // The server answers ok even when it took nothing out of the queue: { deleted: false, disposition: 'dispatched' | 'missing' | 'withdrawn' }.
+      // 'dispatched' (already handed to Claude) and 'missing' mean the job was NOT withdrawn; 'withdrawn' and deleted: true are fine.
+      const value =
+        outcome && typeof outcome === 'object' && outcome.value && typeof outcome.value === 'object'
+          ? outcome.value
+          : outcome
+      if (
+        value &&
+        value.deleted === false &&
+        (value.disposition === 'dispatched' || value.disposition === 'missing')
+      ) {
+        return { id: command.id, ok: false, error: 'It was already handed over.' }
+      }
+    }
     return { id: command.id, ok: true, error: '', ...(messageId ? { messageId } : {}) }
   }
 
@@ -446,6 +525,26 @@ export function createChatBridge({
     return running
   }
 
+  /** What the talk's chat holds about some words ("Let me check"). Only for the chat the talk is in; 409 when the talk is over. */
+  async function recall(talkId, key, words, limit = 5) {
+    const t = live(talkId)
+    if (key !== t.current || key !== t.recordKey || !t.record) {
+      throw Object.assign(new Error('that is not the chat of this talk'), { status: 403 })
+    }
+    return {
+      found: await lookUp(t, String(words ?? '').slice(0, 400), Math.min(Math.max(limit, 1), 8))
+    }
+  }
+
+  /** The lines of the call, for the server to keep with the chat the talk is in. Another chat's key is refused. */
+  async function keepLines(talkId, key, lines) {
+    const t = live(talkId)
+    if (key !== t.current) {
+      throw Object.assign(new Error('that is not the chat of this talk'), { status: 403 })
+    }
+    return appendLines(t, key, lines)
+  }
+
   function close(talkId) {
     if (talk && talk.id === talkId) {
       end(talk)
@@ -458,6 +557,8 @@ export function createChatBridge({
     attach,
     latest,
     command,
+    recall,
+    keepLines,
     close,
     /** For tests and measurements. */
     stats: () => (talk ? { reads: talk.reads, readMs: talk.latencyMs, seq: talk.seq } : null),
@@ -508,6 +609,22 @@ export async function startBridgeServer({ bridge, token, log = () => {} }) {
             )
           case '/bridge/command':
             return send(200, await bridge.command(String(body.talkId), body.command ?? {}))
+          case '/bridge/recall': {
+            const began = Date.now()
+            const answer = await bridge.recall(
+              String(body.talkId),
+              String(body.key ?? ''),
+              String(body.words ?? ''),
+              Number(body.limit ?? 5)
+            )
+            log(`bridge recall: ${answer.found.length} found in ${Date.now() - began} ms`)
+            return send(200, answer)
+          }
+          case '/bridge/lines':
+            return send(
+              200,
+              await bridge.keepLines(String(body.talkId), String(body.key ?? ''), body.lines)
+            )
           case '/bridge/close':
             bridge.close(String(body.talkId))
             return send(200, { ok: true })

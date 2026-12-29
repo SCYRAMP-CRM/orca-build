@@ -9,16 +9,18 @@ import { keepLeft, releaseLeft } from './chat-voice-left'
 import { chatVoiceBridgeMode } from './chat-voice-service'
 import { handleCallMessage } from './chat-voice-pause'
 import { takeOwnVoiceMessage } from './chat-voice-own-voice'
+import { sendWantedVoiceModel, takeVoiceModelMessage } from './chat-voice-voice-model'
 import type { ChatVoiceConnection } from './chat-voice-connection'
 import * as press from './chat-voice-button-mode'
 import type { ChatVoiceMode } from './chat-voice-mic'
 import { reportOf } from './chat-voice-report'
+import { endedPatch } from './in-chat/chat-voice-in-chat-history'
+import { createPanelGate } from './in-chat/chat-voice-panel-gate'
 import type { ChatVoiceSnapshot } from './chat-voice-snapshot'
 import {
   loadMicrophoneId,
   loadVoiceHistory,
   loadVoiceSettings,
-  mergeVoiceHistory,
   saveMicrophoneId,
   saveVoiceSettings,
   type ChatVoicePanelData,
@@ -84,6 +86,10 @@ export function chatVoiceLevels(): { mic: number; voice: number } {
 }
 
 export { CHAT_VOICE_END_GRACE_MS }
+
+/** A message to the running call's voice service (the settings' voice model choice). */
+export const sendChatVoiceMessage = (type: string, data: unknown): void =>
+  connection?.send(type, data)
 
 function hangUp(closeAfterMs = 0): void {
   generation += 1
@@ -160,6 +166,8 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
       const send = (type: string, data: unknown) => connection?.send(type, data)
       // "pc": the voice service reads and writes the chats on this computer; this page only shows and follows.
       const pc = chatVoiceBridgeMode() === 'pc'
+      // The lines of the chat a call moves to must not be filed under the one it leaves (item 358): panels wait for the move.
+      const gate = createPanelGate({ get, set }, chat)
       const follow = async (entry: Record<string, unknown>): Promise<void> => {
         const sessionId = typeof entry.sessionId === 'string' ? entry.sessionId : ''
         const here = get().chat
@@ -213,6 +221,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
           onOpen: () => {
             if (current()) {
               set({ phase: 'live' })
+              sendWantedVoiceModel(send)
               bridge?.report()
             }
           },
@@ -222,21 +231,23 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
               return
             }
             if (!current()) {
-              return
+              return void gate.late(data)
             }
-            if (handleCallMessage(data, set, get().finish) || takeOwnVoiceMessage(data)) {
+            if (
+              handleCallMessage(data, set, get().finish) ||
+              takeOwnVoiceMessage(data) ||
+              takeVoiceModelMessage(data)
+            ) {
               return
             }
             if (data.type === 'panel') {
               const panel = data as unknown as ChatVoicePanelData
-              set({
-                panel,
-                history: mergeVoiceHistory(get().history, chatVoiceKey(chat), panel)
-              })
+              set({ panel })
+              gate.panel(panel)
               return
             }
             if (data.type === 'follow' && data.chat && typeof data.chat === 'object') {
-              void follow(data.chat as Record<string, unknown>)
+              void gate.during(() => follow(data.chat as Record<string, unknown>))
               return
             }
             if (data.type === 'command') {
@@ -291,6 +302,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   finish: () => {
     hangUp()
     set({
+      ...endedPatch(get()),
       chat: null,
       paused: false,
       phase: 'idle',

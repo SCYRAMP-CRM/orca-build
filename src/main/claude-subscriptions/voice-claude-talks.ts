@@ -283,6 +283,23 @@ export class VoiceClaudeTalks {
     })
   }
 
+  /**
+   * The model the open conversation answers with from its next answer on. The conversation, the effort and the cache of what was
+   * said stay; the first answer after a switch may be a little slower. A switch that fails keeps the old model, which is said back.
+   */
+  async setModel(talkId: string, model: string): Promise<{ model: string; changed: boolean }> {
+    const talk = this.talks.get(talkId)
+    if (!talk) {
+      throw new VoiceReplyRefused(NO_TALK)
+    }
+    talk.lastSeen = this.now()
+    this.checkSignIn(talk)
+    if (!talk.live || talk.stopped !== null) {
+      throw new VoiceReplyRefused(talk.stopped ?? CONVERSATION_NOT_OPEN)
+    }
+    return talk.live.setModel(model)
+  }
+
   /** Something the conversation should know; it is not answered. */
   note(talkId: string, text: string): void {
     const talk = this.talks.get(talkId)

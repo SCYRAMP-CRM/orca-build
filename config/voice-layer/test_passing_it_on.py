@@ -1,4 +1,5 @@
-"""Item 344: "Checking that, I'll get back to you" is not said before the request has left; "I'm on it" is said once, when it leaves.
+"""Items 344 and 357: "I'm on it" is a promise that the work has started, so it is never said before the request has left. What was
+understood ("Got it, the feasibility report") is true at once, and is said at once: the owner never waits in silence for the gate.
 python -B -m unittest test_passing_it_on   (no sound, no network, a controlled clock; uses the clock simulation of test_whole_utterance)"""
 
 import unittest
@@ -8,39 +9,46 @@ from test_whole_utterance import Sim
 
 
 class PassingItOn(unittest.TestCase):
-    def test_said_once_at_the_moment_the_request_leaves_and_never_before(self):
+    def test_understood_is_said_at_once_and_the_request_still_waits_for_the_silence(self):
         sim = Sim()
         sim.say("run the tests on the voice folder", 1.0, 2.5)
         sim.play(15)
         self.assertEqual(len(sim.sends), 1)
-        self.assertEqual(len(sim.says), 1)
-        send_at, say_at = sim.sends[0][0], sim.says[0][0]
-        self.assertEqual(sim.says[0][1], "I'm on it.")
-        self.assertEqual(send_at, say_at)                        # the same moment, not earlier, not later
+        self.assertEqual([w for _, w in sim.says], ["Got it."])            # once: nothing more when it leaves
+        self.assertLess(sim.says[0][0], 3.5 + hold.SILENCE_SECS)
+        self.assertGreaterEqual(sim.sends[0][0], 3.5 + hold.SILENCE_SECS)
 
-    def test_a_request_in_two_parts_leaves_once_and_says_it_once(self):
+    def test_a_request_in_two_parts_leaves_once(self):
         sim = Sim()
         sim.say("run the tests on the voice folder", 1.0, 2.5)
         sim.say("and then fix the lint errors", 5.4, 2.0)
         sim.play(25)
         self.assertEqual(len(sim.sends), 1)
-        self.assertEqual([w for _, w in sim.says], ["I'm on it."])
-        self.assertEqual(sim.sends[0][0], sim.says[0][0])
 
-    def test_two_requests_say_it_twice_each_when_it_leaves(self):
+    def test_i_am_on_it_is_never_said_before_the_request_has_left(self):
         sim = Sim()
         sim.say("run the tests on the voice folder", 1.0, 2.5)
         sim.say("also look at the readme", 9.0, 1.5)
         sim.play(30)
         self.assertEqual(len(sim.sends), 2)
-        self.assertEqual([t for t, _ in sim.says], [t for t, _ in sim.sends])
+        self.assertFalse([w for _, w in sim.says if "on it" in w])
 
-    def test_nothing_is_said_while_a_request_waits(self):
+    def test_it_is_not_said_over_the_owner_but_when_the_request_leaves(self):
         sim = Sim()
-        sim.say("run the tests on the voice folder", 1.0, 2.5)
-        sim.play(5.0)                                            # reply written, the silence has not passed
-        self.assertEqual(sim.sends, [])
-        self.assertEqual(sim.says, [])
+        b = sim.brain
+        b.voice_started()
+        out = b.on_reply("", [{"name": "start_work", "input": {"text": "run the tests", "title": "the tests"}}], "run the tests")
+        self.assertEqual(out, [])
+        b.voice_stopped(0.2)
+        said = []
+        for _ in range(700):
+            sim.clock.t += 0.01
+            out = b.tick()
+            said += [o[1] for o in out if o[0] == "say"]
+            if said:
+                self.assertEqual([o[0] for o in out], ["command", "say"])
+                break
+        self.assertEqual(said, ["I'm on it."])
 
 
 class Acknowledgements(unittest.TestCase):

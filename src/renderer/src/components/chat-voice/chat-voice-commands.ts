@@ -5,6 +5,11 @@ import type { StructuredAgentSessionState } from '../../../../shared/agent-sessi
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import {
+  AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY,
+  spokenOf,
+  type AgentJournalCallLine
+} from '../../../../shared/agent-session/journal/agent-journal-spoken'
 import { AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-stop-capabilities'
 import {
   sendStructuredAgentSessionMessage,
@@ -20,7 +25,13 @@ export type ChatVoiceCommand = {
   /** The chat this was said for. A command is carried out there or refused; see chat-voice-routing. */
   chatKey?: string
 } & (
-  | { op: 'send'; text: string; mode: 'queue' | 'steer' }
+  | {
+      op: 'send'
+      text: string
+      mode: 'queue' | 'steer'
+      call?: AgentJournalCallLine[]
+      job?: string
+    }
   | { op: 'interrupt'; runId: string }
   | { op: 'cancel_queued'; runId: string }
   | { op: 'approve'; requestId: string; decision: 'accept' | 'decline' }
@@ -45,12 +56,18 @@ export type ChatVoiceChat = {
   worktreeId?: string | null
 }
 
+const CAPABILITY = {
+  queue: AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
+  'conversation-stop': AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY,
+  spoken: AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY
+} as const
+
 /** Kept free of the app's stores so the rules can be tested with stand-ins. */
 export type ChatVoiceCommandPorts = {
   state(): StructuredAgentSessionState
   send: typeof sendStructuredAgentSessionMessage
   stopSends: typeof stopStructuredAgentSessionSends
-  supports(capability: 'queue' | 'conversation-stop'): Promise<boolean>
+  supports(capability: 'queue' | 'conversation-stop' | 'spoken'): Promise<boolean>
   writeFor(fence: number): ChatWrite
   respond: typeof respondToStructuredAgentSessionPrompt
 }
@@ -64,12 +81,7 @@ export function chatVoiceCommandPorts(
     send: sendStructuredAgentSessionMessage,
     stopSends: stopStructuredAgentSessionSends,
     supports: (capability) =>
-      structuredAgentSessionHostSupports(
-        chat.target,
-        capability === 'queue'
-          ? AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY
-          : AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY
-      ),
+      structuredAgentSessionHostSupports(chat.target, CAPABILITY[capability]),
     writeFor: (fence) =>
       chatWriterFor({ sessionId: chat.sessionId, target: chat.target, fence }).writeToChat,
     respond: respondToStructuredAgentSessionPrompt
@@ -112,11 +124,13 @@ async function send(
       throw new Refused('The chat is busy and cannot queue.')
     }
   }
+  const spoken = await ports.supports('spoken')
   const sent = ports.send({
     sessionId: chat.sessionId,
     target: chat.target,
     text: command.text,
     callerKeepsText: true,
+    ...(spoken ? { spoken: spokenOf(command.call, command.job) } : {}),
     ...(delivery ? { delivery } : {})
   })
   if (!sent) {

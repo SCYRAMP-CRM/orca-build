@@ -9,6 +9,7 @@ import type {
 import {
   VoiceClaudeAskParams,
   VoiceClaudeCancelParams,
+  VoiceClaudeModelParams,
   VoiceClaudeOpenParams,
   VoiceClaudeReadParams,
   VoiceClaudeSayParams,
@@ -88,10 +89,24 @@ export const VOICE_CLAUDE_METHODS = [
         await voiceClaudeTalks.open(params.talkId, {
           system: params.system,
           first: params.first,
-          ...(params.effort !== undefined ? { effort: params.effort } : {})
+          ...(params.effort !== undefined ? { effort: params.effort } : {}),
+          ...(params.model !== undefined ? { model: params.model } : {})
         })
         return { ok: true as const }
       })
+    }
+  }),
+  defineMethod({
+    name: 'voiceClaude.model',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: VoiceClaudeModelParams,
+    handler: (
+      params,
+      context
+    ): Promise<{ model: string; changed: boolean } | { refused: string }> => {
+      onThisComputer(context)
+      return orRefused(() => voiceClaudeTalks.setModel(params.talkId, params.model))
     }
   }),
   defineMethod({

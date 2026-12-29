@@ -57,6 +57,7 @@ import { NativeChatPullRequestChangeContext } from './tools/pull-requests/Native
 import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-transcript-tail-row'
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
+import { useChatVoiceTimedRows } from '../chat-voice/in-chat/use-chat-voice-timed-rows'
 
 const NO_SLOTS: readonly NativeChatTranscriptSlot[] = []
 
@@ -76,7 +77,7 @@ export function NativeChatMessageList({
   workingStartedAt,
   settledTurns: journalSettledTurns,
   deliveryNotices,
-  timedRows,
+  timedRows: listTimedRows,
   awaitingInput = null,
   turnActivity,
   stopping = false,
@@ -128,6 +129,14 @@ export function NativeChatMessageList({
   // Ids never change with a reply's text, so the set holds while one streams.
   const saved = turnRows.structureMessages ?? messages
   const loadedMessageIds = useMemo(() => new Set(saved.map(({ id }) => id)), [saved])
+  // With the call shown in the chat, its spoken lines stand among the rows by time (display only; a subagent's view has none).
+  const timedRows = useChatVoiceTimedRows(
+    session.sessionId,
+    saved,
+    listTimedRows,
+    subagentId === null,
+    runtimeContext?.target
+  )
   const taskListPredecessors = useNativeChatTaskListPredecessors(messages)
   const { liveTurnKey } = turnRows
   const shown = useNativeChatShownRows(turnRows)

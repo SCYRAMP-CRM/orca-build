@@ -17,6 +17,7 @@ import {
 } from './composer/native-chat-composer-types'
 import type { NativeChatComposerNotice } from './composer/controls/native-chat-composer-notice'
 import { useBotChatPillChecks } from './native-chat-mention-chats'
+import { useCallTypeHint } from '../chat-voice/in-chat/use-call-bar-here'
 import type { ComposerAutocomplete } from '../../../../shared/native-chat/input/composer/native-chat-composer-autocomplete'
 // The composer pane provides the room it reads here.
 export { NativeChatRoomContext } from './native-chat-room-context'
@@ -264,6 +265,9 @@ export function useNativeChatComposerMentions(
     return t('components.native-chat.composer.mentionChecking', "Checking the agent's chat…")
   }, [chosen.held, t])
 
+  // While a call is shown in this chat, the empty box says it stays open for typing.
+  const callHint = useCallTypeHint()
+
   return {
     autocomplete,
     notices: allNotices,
@@ -274,7 +278,7 @@ export function useNativeChatComposerMentions(
     mentionFiles,
     chooseMention,
     roomContext,
-    hint: room?.placeholder,
+    hint: callHint ?? room?.placeholder,
     handleKey,
     /** A picked chat Send can't carry yet: still being checked, or unavailable. */
     sendHeld: chosen.held !== null,

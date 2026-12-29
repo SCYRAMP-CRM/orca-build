@@ -72,6 +72,14 @@ class PcBridge:
             await asyncio.sleep(0.5 * (attempt + 1))
         return {"id": command.get("id"), "ok": False, "error": "That did not go through."}
 
+    async def recall(self, key: str, words: str) -> list:
+        """What this talk's chat holds about `words`: [{who, text, at}], best first. Raises when the talk is over or the chat is not this talk's."""
+        return (await self._post("/bridge/recall", {"talkId": self.talk_id, "key": key, "words": words}, 3.0))["found"]
+
+    async def keep_lines(self, key: str, lines: list) -> int:
+        """Hands lines of the call to the Orca server to keep with the chat; how many it keeps in all (0: an older server, nothing kept)."""
+        return int((await self._post("/bridge/lines", {"talkId": self.talk_id, "key": key, "lines": lines}, 5.0)).get("kept") or 0)
+
     async def close(self):
         if self.closed or not self.talk_id:
             return

@@ -19,11 +19,19 @@ import {
   nativeChatScratchFolderName,
   nativeChatScratchRootFor
 } from '../conversation-files/native-chat-scratch-folder'
+import { isOrcaSessionId } from '../../../shared/agent-session/identity/orca-session-address'
+import {
+  chatVoiceLinesRoot,
+  isChatVoiceLinesFileName,
+  removeChatVoiceLines
+} from '../chat-voice-lines/chat-voice-lines-store'
 import type { ChatFileCleanupCandidate, ChatFileCleanupEntry } from './chat-file-cleanup'
 
 // Legacy visuals cleanup renamed folders before removal; interrupted removals leave these behind.
 const EXPIRED_SUFFIX = '.expired'
 const AGY_UNOWNED_GRACE_MS = 15 * 60_000
+// A call's lines are written all through the call: a file that was touched lately belongs to a chat still in use.
+const VOICE_LINES_GRACE_MS = 15 * 60_000
 const YIELD_EVERY = 32
 
 const defaultRemove = (path: string): Promise<void> =>
@@ -138,6 +146,24 @@ export function createOrcaDataChatFileEntries(deps: {
           }
           return null
         })
+    },
+    {
+      name: 'chat-voice-lines',
+      removeForChat: async (record) => {
+        if (isOrcaSessionId(record.sessionId)) {
+          await removeChatVoiceLines(stateDirectory, record.sessionId)
+        }
+      },
+      listCandidates: () =>
+        mapDirentsYielding(chatVoiceLinesRoot(stateDirectory), (entry) =>
+          entry.isFile() && isChatVoiceLinesFileName(entry.name)
+            ? {
+                path: join(chatVoiceLinesRoot(stateDirectory), entry.name),
+                folderName: entry.name.slice(0, entry.name.lastIndexOf('.')),
+                minAgeMs: VOICE_LINES_GRACE_MS
+              }
+            : null
+        )
     },
     {
       name: 'handoff-snapshot',

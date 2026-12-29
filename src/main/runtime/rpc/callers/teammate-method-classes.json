@@ -719,9 +719,9 @@
     "agents.chat.create",
     "agents.chat.list",
     "agents.chat.merge",
+    "agents.chat.mergePreview",
     "agents.chat.mergedHistory",
     "agents.chat.mergedMessages",
-    "agents.chat.mergePreview",
     "agents.chat.open",
     "agents.chat.read",
     "agents.chat.send",
@@ -932,6 +932,8 @@
     "chatNames.setComputerAddress",
     "chatNames.signIn",
     "chatNames.status",
+    "chatVoiceLines.append",
+    "chatVoiceLines.read",
     "claudeSubscription.chats",
     "claudeSubscription.setPreferred",
     "claudeSubscription.setSource",
@@ -1374,16 +1376,17 @@
     "updater.getStatus",
     "updater.install",
     "updater.restartImpact",
+    "usage.call",
     "voiceClaude.ask",
     "voiceClaude.cancel",
     "voiceClaude.end",
+    "voiceClaude.model",
     "voiceClaude.note",
     "voiceClaude.open",
     "voiceClaude.read",
     "voiceClaude.say",
     "voiceClaude.start",
     "voiceClaude.status",
-    "usage.call",
     "webhooks.call",
     "workspaceCleanup.codexHistoryDiskUsage",
     "workspaceCleanup.deleteOldOrcaChats",
@@ -1403,18 +1406,31 @@
     "worktree.resolveCallerParent"
   ],
   "hostWindow": {
-    "refused": ["terminal.reveal"],
+    "refused": [
+      "terminal.reveal"
+    ],
     "conditional": {
-      "activatesOnlyForCaller": ["worktree.create"],
-      "callerNavigation": ["agentSession.reveal", "worktree.activate"],
-      "clientPlacement": ["browser.tabCreate"],
+      "activatesOnlyForCaller": [
+        "worktree.create"
+      ],
+      "callerNavigation": [
+        "agentSession.reveal",
+        "worktree.activate"
+      ],
+      "clientPlacement": [
+        "browser.tabCreate"
+      ],
       "ownClientPage": [
         "browser.clientPage.initializationAction",
         "browser.clipboardRead",
         "browser.clipboardWrite"
       ],
-      "unfocusedInOwnList": ["browser.tabSwitch"],
-      "namedTerminal": ["terminal.split"],
+      "unfocusedInOwnList": [
+        "browser.tabSwitch"
+      ],
+      "namedTerminal": [
+        "terminal.split"
+      ],
       "ownOrShownHostPage": [
         "browser.addWordToDictionary",
         "browser.back",
@@ -2077,8 +2093,14 @@
       "terminal.createAgentSession",
       "terminal.ensureAgentSession"
     ],
-    "hostList": ["session.tabs.closeLifecycle", "terminal.adoptOrphans", "worktree.sleep"],
-    "none": ["session.tabs.terminalShellChoices"]
+    "hostList": [
+      "session.tabs.closeLifecycle",
+      "terminal.adoptOrphans",
+      "worktree.sleep"
+    ],
+    "none": [
+      "session.tabs.terminalShellChoices"
+    ]
   },
   "viewOwnerWindow": {
     "ownFacts": [
@@ -2094,7 +2116,9 @@
       "ui.get",
       "workspacePorts.probePage"
     ],
-    "quietStreams": ["agentSession.subscribeTurnCompletions"]
+    "quietStreams": [
+      "agentSession.subscribeTurnCompletions"
+    ]
   },
   "accountWide": [
     "bots.composio.removeKey",

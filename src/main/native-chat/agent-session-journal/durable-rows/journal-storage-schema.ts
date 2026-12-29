@@ -13,6 +13,7 @@ import type {
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { StorageDeclaresAll, UndeclaredStorageKeys } from './journal-storage-strict'
 import { storedRefusalReference } from './journal-storage-refusal-schema'
+import { storedSpoken, storedTypedBy } from './journal-storage-speaker-schema'
 import {
   storedAutomationSaved,
   storedBotStatusNotes,
@@ -207,25 +208,8 @@ export const storedMessageBody = lazyZodSchema(() =>
   messageBody.extend({
     blocks: z.array(block),
     from: messageSource.nullable().optional(),
-    typedBy: z
-      .discriminatedUnion('by', [
-        z.object({ by: z.literal('host') }),
-        z.object({
-          by: z.literal('device'),
-          deviceId: z.string(),
-          account: z.string().optional(),
-          accountId: z.string().optional(),
-          own: z.boolean().optional(),
-          computer: z.string().optional(),
-          phone: z.string().optional()
-        }),
-        z.object({
-          by: z.literal('agent'),
-          deviceId: z.string().optional(),
-          own: z.boolean().optional()
-        })
-      ])
-      .optional(),
+    typedBy: storedTypedBy,
+    spoken: storedSpoken,
     origin: text,
     asker: storedConnectorAsker.optional(),
     connectorConversation: z.object({ source: z.string(), externalId: z.string() }).optional(),

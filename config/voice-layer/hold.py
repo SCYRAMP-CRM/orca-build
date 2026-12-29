@@ -20,9 +20,17 @@ import re
 import one_voice
 import rules
 
-SILENCE_SECS = 2.0            # a pause of this length (from the end of their last speech) still joins what they say next
+try:                       # part 4's judge of a finished sentence; until it is there, every sentence counts as doubtful
+    import turn_end
+except ImportError:
+    turn_end = None
+
+SILENCE_SECS = 2.2            # a pause of this length (from the end of their last speech) still joins what they say next. In the live
+                              # logs of one evening 48 gaps in speech were shorter than 3.0 s; this wait and the next joined all but one of them
+ORDER_SILENCE_SECS = 0.8      # the same before a question "Did you say delete ...?" about a sentence that starts with an order word
+SHORT_SILENCE_SECS = 1.2      # the same after a sentence that turn_end calls finished (ONSET_GRACE_SECS comes on top, as on every wait)
 PHRASE_SILENCE_SECS = 4.0     # the same after "so put this to the main chat"
-ONSET_GRACE_SECS = 1.0        # voice detection says speech began 0.3-0.84 s (median 0.49) after it did, in clean speech: wait for it too
+ONSET_GRACE_SECS = 0.4        # voice detection says speech began 0.26 s (typical; worst 0.8 of 204 clips) after it did: wait for it too
 CONFIRMED_SILENCE_SECS = 0.8  # after a clear yes to the read-back (the request itself cannot change any more)
 RECOGNISE_SECS = 3.5          # how long after speech ends its words may still be on their way (a slow recogniser)
 HOLD_LIMIT_SECS = 60.0        # an ordinary request that has waited this long (noise, other talk) is kept and asked about
@@ -69,6 +77,31 @@ def drops_collecting(text: str) -> bool:
     return rules.is_bare_stop(text) or rules.normal(text) in _CANCEL
 
 
+# A sentence that begins with one of these and has an object ("Delete the old drafts"): a question about it starts nothing, so it
+# may be asked before the full stop is known.
+_ORDER = re.compile(r"^\W*(?:(?:and|then|ok|okay|so|now|just|please|can you|could you|would you|will you|i want you to|you should)\b[\s,]*)*"
+                    r"(?:delete|publish|release|push|pay|send|remove|erase|post|email|text|forward|transfer)\b\s+\S", re.I)
+
+
+def asks_at_once(utterance: str) -> bool:
+    return bool(_ORDER.match(utterance or ""))
+
+
+def silence_for(utterance: str, risky: bool = False, only_asks: bool = False) -> float:
+    """How long the owner must be quiet before a request leaves. The short wait only when turn_end calls the whole thought finished
+    and nothing in it is risky; the long one for everything else, and whenever turn_end is missing or fails.
+    `only_asks`: everything in it is risky, so all that leaves is the question "Did you say ...?", and a question starts nothing:
+    after an order word with an object it is asked after ORDER_SILENCE_SECS, whether the sentence looks finished or not."""
+    if only_asks and asks_at_once(utterance):
+        return ORDER_SILENCE_SECS
+    if risky or turn_end is None or not (utterance or "").strip():
+        return SILENCE_SECS
+    try:
+        return SHORT_SILENCE_SECS if turn_end.look(utterance) == turn_end.FINISHED else SILENCE_SECS
+    except Exception:
+        return SILENCE_SECS
+
+
 def join(parts) -> str:
     return " ".join(" ".join(p.split()) for p in parts if p and p.strip())
 
@@ -81,10 +114,12 @@ class Holding:
         self.vad_speaking = False
         self.vad_seen = False                   # voice detection has reported in this call
         self.speech_end_at = float("-inf")      # when the last speech ended, as voice detection saw it
+        self.speech_start_at = None             # when the speech now being heard began
         self.recognise_until = 0.0              # words of the last speech may still arrive until then
         self.held: dict | None = None           # the ordinary request waiting
         self.dictation: dict | None = None      # a message being collected after the opening phrase
         self.backlog: list[dict] = []           # requests that cannot be joined to the one waiting: they follow it, in order
+        self.taken: dict | None = None          # the request the owner's next words took back: it must come again, or be cancelled
         self.born_carry: float | None = None    # when the first half of a joined request began to wait
         self.open_lines: list[dict] = []        # the owner's words (and our answer) since the unsettled utterance began
         self.current = True                     # the talk is in this chat
@@ -94,6 +129,7 @@ class Holding:
     # ------------------------------------------------------------------ what voice detection says
     def voice_started(self):
         self.vad_speaking = self.vad_seen = True
+        self.speech_start_at = self.now()
 
     def voice_stopped(self, stop_secs: float = 0.0):
         """VAD confirms the speech ended `stop_secs` ago: that is the end of the speech, not the moment it was confirmed."""
@@ -118,8 +154,10 @@ class Holding:
 
     # ------------------------------------------------------------------ the gate
     def _send(self, text: str, delivery: str, *, confirmed: bool = False, say: str | None = None, utterance: str = "",
-              risky: bool = False, lead: str = "") -> list:
-        """The only way a request reaches a chat. It waits here; Brain._deliver is called from nowhere else."""
+              risky: bool = False, lead: str = "", kind: str = "new", job: int | None = None, title: str = "", extra=()) -> list:
+        """The only way a request reaches a chat. It waits here; Brain._deliver is called from nowhere else.
+        `kind`: a new job, a change to job number `job`, or its stop. `extra`: further requests out of the same words; they wait,
+        leave and are taken back together with this one."""
         text = (text or "").strip()
         if not text:
             return []
@@ -130,13 +168,26 @@ class Holding:
         now = self.now()
         before = self.held if self.held and self.held["mergeable"] and not confirmed else None
         # Button mode: every Done is its own request, never joined to another, and it leaves at once (see gate_tick).
+        extra = list(extra)
         if before:
             # A second request arrived while one waited (two replies overlapped): never lose either, never send twice.
-            text, utterance = join([before["text"], text]), join([before["utterance"], utterance])
-            risky, lead, delivery = risky or before["risky"], lead or before["lead"], before["delivery"]
+            if (before["kind"], before["job"], before["title"]) == (kind, job, title):
+                if rules.normal(text) != rules.normal(before["text"]):           # the same words again are not said twice
+                    text = join([before["text"], text])
+                else:
+                    text = before["text"]
+                risky = risky or before["risky"]
+                extra = before["extra"] + extra
+            else:                             # not the same job: both leave, in order
+                extra = before["extra"] + [{"text": text, "kind": kind, "job": job, "title": title, "risky": risky}] + extra
+                text, kind, job, title, risky = before["text"], before["kind"], before["job"], before["title"], before["risky"]
+            utterance = join([before["utterance"], utterance or text])
+            lead, delivery = lead or before["lead"], before["delivery"]
             self.born_carry = before["born"]
         new = {"text": text, "delivery": delivery, "utterance": utterance or text, "risky": risky, "lead": lead,
-               "say": say, "mergeable": not confirmed and not self.button, "silence": CONFIRMED_SILENCE_SECS if confirmed else SILENCE_SECS,
+               "kind": kind, "job": job, "title": title, "extra": extra,
+               "say": say, "mergeable": not confirmed and not self.button,
+               "silence": CONFIRMED_SILENCE_SECS if confirmed else self._silence(utterance or text, risky, extra),
                "born": self.born_carry if self.born_carry is not None else now, "ready": now, "parked": False}
         self.born_carry = None
         if self.held and not before:
@@ -145,12 +196,18 @@ class Holding:
             self.held = new
         return []
 
+    @staticmethod
+    def _silence(utterance: str, risky: bool, extra) -> float:
+        everything_risky = bool(risky and all(e.get("risky") for e in extra))
+        return silence_for(utterance, bool(risky or any(e.get("risky") for e in extra)) and not everything_risky, everything_risky)
+
     def take_held(self) -> dict | None:
         """The owner spoke again while a request waited: it is cancelled and its words are joined with the new ones."""
         held = self.held
         if not held or not held["mergeable"]:
             return None
         self.held = None
+        self.taken = held
         self.born_carry = held["born"]
         self.metrics.append(("merged", {"waitedMs": round((self.now() - held["ready"]) * 1000)}))
         return held
@@ -165,9 +222,21 @@ class Holding:
             self.merge_lines(text)
         return text
 
+    def not_forgotten(self, utterance: str, settled: bool) -> list:
+        """The words after a pause took a request back, to be answered together. When that answer holds no request ("Who is ...?" said
+        while a job waited, or no answer came at all), the job is still wanted, unless those words called it off."""
+        taken, self.taken = self.taken, None
+        if settled or not taken or self.held or not utterance.startswith(taken["utterance"]):
+            return []
+        since = utterance[len(taken["utterance"]):]
+        if drops_collecting(since) or rules.holds_refusal_word(since) or any(rules.normal(since).startswith(c) for c in _CANCEL):
+            return []
+        return self._send(taken["text"], taken["delivery"], utterance=utterance, risky=taken["risky"], lead=taken["lead"], kind=taken["kind"],
+                          job=taken["job"], title=taken["title"], extra=taken["extra"], say=taken["say"])
+
     def drop_held(self) -> bool:
         had = bool(self.held or self.dictation or self.backlog)
-        self.held = self.dictation = self.born_carry = None
+        self.held = self.dictation = self.born_carry = self.taken = None
         self.backlog.clear()
         self.open_lines.clear()
         return had
@@ -190,7 +259,7 @@ class Holding:
         out = []
         now = self.now()
         out.extend(self._dictation_tick(now))
-        if not self.held and self.backlog and not self.dictation:
+        if not self.held and self.backlog and not self.dictation and not (self.asked and self.asked.get("kind") == "confirm"):
             self.held = self.backlog.pop(0)
         held = self.held
         if not held or self.dictation:       # a message being collected goes first; nothing else leaves meanwhile
@@ -216,24 +285,28 @@ class Holding:
         self.metrics.append(("released", {"kind": 1 if kind == "phrase" else 0, "waitedMs": round((now - held["ready"]) * 1000),
                                           "quietMs": round(min(now - self.speech_end_at, 600) * 1000), "parked": held["parked"],
                                           "risky": held["risky"], "chars": len(held["text"])}))
-        if held["parked"]:
-            return self._ask_confirm(held["text"], held["delivery"],
-                                     "I wasn't sure, because there was talk around me. ")
-        if held["risky"]:
-            return self._ask_confirm(held["text"], held["delivery"], held["lead"])
-        run = self.active_run()
-        busy = run is not None or bool(self.open_tasks())
-        out = self._deliver(held["text"], held["delivery"])
-        if held["say"]:
-            words = one_voice.starting(held["utterance"], busy, held["delivery"] == "steer" and run is not None) \
-                if held["say"] == ON_IT else held["say"]
+        parts = [held, *held["extra"]]
+        ask = parts if held["parked"] else [p for p in parts if p["risky"]]
+        waits = self.holds_request()
+        out = []
+        for part in parts:
+            if part not in ask:
+                out += self._deliver(part["text"], held["delivery"], kind=part["kind"], job=part["job"], title=part["title"])
+        if ask:
+            # One question at a time: a further one that needs the owner's yes follows after this answer.
+            self.backlog[:0] = [{**held, **p, "extra": [], "risky": True, "mergeable": False} for p in ask[1:]]
+            lead = "I wasn't sure, because there was talk around me. " if held["parked"] else held["lead"]
+            return out + self._ask_confirm(ask[0]["text"], held["delivery"], lead, ask[0])
+        if held["say"] and any(o[0] == "command" for o in out):      # said only when something really went out
+            words = one_voice.starting(held["utterance"], waits, held["kind"] != "new") if held["say"] == ON_IT else held["say"]
             self.line("voice", words)
             out.append(("say", words))
         return out
 
-    def _ask_confirm(self, text: str, delivery: str, lead: str) -> list:
+    def _ask_confirm(self, text: str, delivery: str, lead: str, part: dict | None = None) -> list:
         question = one_voice.check_question(text, lead)
-        self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question}
+        about = {k: (part or {}).get(k, default) for k, default in (("kind", "new"), ("job", None), ("title", ""))}
+        self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question, "about": about}
         self.line("voice", question)
         return [("say", question)]
 
@@ -281,7 +354,7 @@ class Holding:
             return []
         text = join(d["parts"])
         self.dictation = None
-        held = {"text": text, "delivery": "queue", "utterance": text, "risky": rules.is_risky(text), "lead": "", "say": None,
+        held = {"text": text, "delivery": "queue", "kind": "new", "job": None, "title": "", "extra": [], "utterance": text, "risky": rules.is_risky(text), "lead": "", "say": None,
                 "mergeable": False, "silence": PHRASE_SILENCE_SECS, "born": d["born"], "ready": d["ready"], "parked": d["parked"]}
         return self._release(held, now, "phrase")
 
@@ -299,10 +372,13 @@ class Holding:
                 out += self._deliver(text, "queue")
                 self.metrics.append(("released_on_end", {"chars": len(text)}))
         h = self.held
-        if finished and h and not h["risky"] and not h["parked"] and not self.dictation:
-            self.held = None
-            out += self._deliver(h["text"], h["delivery"])
-            self.metrics.append(("released_on_end", {"chars": len(h["text"])}))
+        if finished and h and not h["parked"] and not self.dictation:
+            parts = [h, *h["extra"]]
+            for part in [p for p in parts if not p["risky"]]:
+                out += self._deliver(part["text"], h["delivery"], kind=part["kind"], job=part["job"], title=part["title"])
+                self.metrics.append(("released_on_end", {"chars": len(part["text"])}))
+            risky = [p for p in parts if p["risky"]]
+            self.held = {**h, **risky[0], "extra": risky[1:]} if risky else None
         return out
 
     def take_unsent(self) -> list[dict]:
@@ -312,7 +388,8 @@ class Holding:
         if d and d["parts"]:
             kept.append({"text": join(d["parts"]), "delivery": "queue", "at": self.wall()})
         for each in ([h] if h else []) + self.backlog:
-            kept.append({"text": each["text"], "delivery": each["delivery"], "at": self.wall()})
+            for part in (each, *each["extra"]):
+                kept.append({"text": part["text"], "delivery": each["delivery"], "at": self.wall()})
         self.dictation = self.held = self.born_carry = None
         self.backlog.clear()
         self.open_lines.clear()

@@ -18,6 +18,8 @@ export type VoiceClaudeLiveRequest = {
   first: string
   effort?: VoiceClaudeEffort
   model?: string
+  /** How long one answer may take before the session is given up (tests make it short). */
+  turnMs?: number
 }
 
 export type VoiceClaudeLiveDeps = {
@@ -34,6 +36,8 @@ export class VoiceClaudeLive {
   private session: { token: string; it: VoiceClaudeSession } | null = null
   private readonly past: { owner?: string; voice?: string; note?: string }[] = []
   private ended = false
+  /** The model new sessions open with, and the one the open session was last told to use. */
+  private model: string | undefined
   /** Counts every question and interrupt: a question that waited for a move and finds it changed was stopped, and asks nothing. */
   private said = 0
 
@@ -41,6 +45,7 @@ export class VoiceClaudeLive {
     private readonly request: VoiceClaudeLiveRequest,
     private readonly deps: VoiceClaudeLiveDeps
   ) {
+    this.model = request.model
     this.ready()
   }
 
@@ -91,6 +96,20 @@ export class VoiceClaudeLive {
     await this.session?.it.interrupt()
   }
 
+  /** The model from the next answer on. When the open program refuses the switch the old model stays and is said back. */
+  async setModel(model: string): Promise<{ model: string; changed: boolean }> {
+    const held = this.session
+    if (held?.it.usable) {
+      const now = await held.it.setModel(model)
+      if (!now.changed) {
+        return now
+      }
+    }
+    // A session opened later (a move, a lost program) starts on the model chosen last.
+    this.model = model
+    return { model, changed: true }
+  }
+
   /** The talk has another token: the next answer comes from a session on it, opened now so that nobody waits for its start. */
   tokenChanged(): void {
     if (!this.ended && this.deps.token() !== null) {
@@ -127,7 +146,8 @@ export class VoiceClaudeLive {
             token,
             system: this.request.system,
             ...(this.request.effort ? { effort: this.request.effort } : {}),
-            ...(this.request.model ? { model: this.request.model } : {}),
+            ...(this.model ? { model: this.model } : {}),
+            ...(this.request.turnMs ? { turnMs: this.request.turnMs } : {}),
             onLimit: this.deps.onLimit
           },
           this.deps.reply

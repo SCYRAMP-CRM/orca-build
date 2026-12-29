@@ -40,6 +40,31 @@ class SentMessages(unittest.TestCase):
         brain.on_state({"runs": [{"id": "turn-1", "messageId": "journal-key-1", "status": "running"}]})
         self.assertEqual(brain.tasks[0]["state"], "running")
 
+    def test_the_sent_line_learns_the_chats_message_id_for_the_page_to_match_by(self):
+        brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
+        command = brain._deliver("run the tests", "queue")[0][1]
+        self.assertNotIn("messageId", brain.lines[-1])
+        brain.on_command_result(command["id"], True, "", "journal-key-1")
+        self.assertEqual(brain.lines[-1]["who"], "sent")
+        self.assertEqual(brain.lines[-1]["messageId"], "journal-key-1")
+        self.assertEqual(brain.panel()["lines"][-1]["messageId"], "journal-key-1")
+
+    def test_a_sent_line_stays_without_an_id_when_the_chat_gave_none_or_refused(self):
+        brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
+        first = brain._deliver("run the tests", "queue")[0][1]
+        brain.on_command_result(first["id"], True, "", "")
+        self.assertNotIn("messageId", brain.lines[-1])
+        second = brain._deliver("run them again", "queue")[0][1]
+        brain.on_command_result(second["id"], False, "busy", "ignored")
+        self.assertNotIn("messageId", brain.lines[-1])
+        self.assertEqual(brain.sent_lines, {})
+
+    def test_a_joined_line_replaces_the_first_half_in_the_service(self):
+        brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
+        brain.on_user_turn("check the", 99.0)
+        brain.merge_lines("check the tests")
+        self.assertEqual([l["text"] for l in brain.lines if l["who"] == "you"], ["check the tests"])
+
     def test_a_refused_send_is_said_and_marked_failed(self):
         brain = Brain(now=lambda: 100.0, wall=lambda: 1000.0)
         command = brain._deliver("run the tests", "queue")[0][1]

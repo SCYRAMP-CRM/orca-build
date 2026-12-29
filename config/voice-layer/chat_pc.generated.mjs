@@ -252,7 +252,7 @@ var AGENT_TURN_OUTCOMES = [
   "unconfirmed"
 ];
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/util.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -378,8 +378,8 @@ var Cached = class {
 function cached(getter) {
   return new Cached(getter);
 }
-function nullish(input) {
-  return input === null || input === void 0;
+function nullish(input2) {
+  return input2 === null || input2 === void 0;
 }
 function cleanRegex(source) {
   const start = source.startsWith("^") ? 1 : 0;
@@ -516,8 +516,8 @@ function randomString(length = 10) {
 function esc(str) {
   return JSON.stringify(str);
 }
-function slugify(input) {
-  return input.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
+function slugify(input2) {
+  return input2.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 var captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {
 };
@@ -885,12 +885,12 @@ function finalizeIssue(iss, ctx, config2) {
   }
   return full;
 }
-function getSizableOrigin(input) {
-  if (input instanceof Set)
+function getSizableOrigin(input2) {
+  if (input2 instanceof Set)
     return "set";
-  if (input instanceof Map)
+  if (input2 instanceof Map)
     return "map";
-  if (input instanceof File)
+  if (input2 instanceof File)
     return "file";
   return "unknown";
 }
@@ -908,10 +908,10 @@ function codePointLength(str) {
   }
   return count;
 }
-function getLengthableOrigin(input) {
-  if (Array.isArray(input))
+function getLengthableOrigin(input2) {
+  if (Array.isArray(input2))
     return "array";
-  if (typeof input === "string")
+  if (typeof input2 === "string")
     return "string";
   return "unknown";
 }
@@ -937,12 +937,12 @@ function parsedType(data) {
   return t;
 }
 function issue(...args) {
-  const [iss, input, inst] = args;
+  const [iss, input2, inst] = args;
   if (typeof iss === "string") {
     return {
       message: iss,
       code: "custom",
-      input,
+      input: input2,
       inst
     };
   }
@@ -1108,7 +1108,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/core.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -1229,7 +1229,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/errors.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -1344,7 +1344,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/parse.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -1492,7 +1492,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
   return _safeParseAsync(_Err)(schema, value, _ctx);
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/regexes.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/;
@@ -1551,7 +1551,7 @@ var _null = /^null$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/checks.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -1631,23 +1631,23 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
   const origin = isInt ? "int" : "number";
   const [minimum, maximum] = NUMBER_FORMAT_RANGES[def.format];
   inst._zod.check = (payload) => {
-    const input = payload.value;
+    const input2 = payload.value;
     if (isInt) {
-      if (!Number.isInteger(input)) {
+      if (!Number.isInteger(input2)) {
         payload.issues.push({
           expected: origin,
           format: def.format,
           code: "invalid_type",
           continue: false,
-          input,
+          input: input2,
           inst
         });
         return;
       }
-      if (!Number.isSafeInteger(input)) {
-        if (input > 0) {
+      if (!Number.isSafeInteger(input2)) {
+        if (input2 > 0) {
           payload.issues.push({
-            input,
+            input: input2,
             code: "too_big",
             maximum: Number.MAX_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -1658,7 +1658,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
           });
         } else {
           payload.issues.push({
-            input,
+            input: input2,
             code: "too_small",
             minimum: Number.MIN_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -1671,10 +1671,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         return;
       }
     }
-    if (input < minimum) {
+    if (input2 < minimum) {
       payload.issues.push({
         origin: "number",
-        input,
+        input: input2,
         code: "too_small",
         minimum,
         inclusive: true,
@@ -1682,10 +1682,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         continue: !def.abort
       });
     }
-    if (input > maximum) {
+    if (input2 > maximum) {
       payload.issues.push({
         origin: "number",
-        input,
+        input: input2,
         code: "too_big",
         maximum,
         inclusive: true,
@@ -1700,18 +1700,18 @@ var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (ins
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
   inst._zod.check = (payload) => {
-    const input = payload.value;
-    const units = input.length;
-    const length = typeof input === "string" && units > def.maximum ? codePointLength(input) : units;
+    const input2 = payload.value;
+    const units = input2.length;
+    const length = typeof input2 === "string" && units > def.maximum ? codePointLength(input2) : units;
     if (length <= def.maximum)
       return;
-    const origin = getLengthableOrigin(input);
+    const origin = getLengthableOrigin(input2);
     payload.issues.push({
       origin,
       code: "too_big",
       maximum: def.maximum,
       inclusive: true,
-      input,
+      input: input2,
       inst,
       continue: !def.abort
     });
@@ -1722,18 +1722,18 @@ var $ZodCheckMinLength = /* @__PURE__ */ $constructor("$ZodCheckMinLength", (ins
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
   inst._zod.check = (payload) => {
-    const input = payload.value;
-    const units = input.length;
-    const length = typeof input === "string" && units >= def.minimum && units < def.minimum * 2 ? codePointLength(input) : units;
+    const input2 = payload.value;
+    const units = input2.length;
+    const length = typeof input2 === "string" && units >= def.minimum && units < def.minimum * 2 ? codePointLength(input2) : units;
     if (length >= def.minimum)
       return;
-    const origin = getLengthableOrigin(input);
+    const origin = getLengthableOrigin(input2);
     payload.issues.push({
       origin,
       code: "too_small",
       minimum: def.minimum,
       inclusive: true,
-      input,
+      input: input2,
       inst,
       continue: !def.abort
     });
@@ -1744,12 +1744,12 @@ var $ZodCheckLengthEquals = /* @__PURE__ */ $constructor("$ZodCheckLengthEquals"
   $ZodCheck.init(inst, def);
   (_a3 = inst._zod.def).when ?? (_a3.when = _whenHasLength);
   inst._zod.check = (payload) => {
-    const input = payload.value;
-    const units = input.length;
-    const length = typeof input === "string" && units >= def.length && units <= def.length * 2 ? codePointLength(input) : units;
+    const input2 = payload.value;
+    const units = input2.length;
+    const length = typeof input2 === "string" && units >= def.length && units <= def.length * 2 ? codePointLength(input2) : units;
     if (length === def.length)
       return;
-    const origin = getLengthableOrigin(input);
+    const origin = getLengthableOrigin(input2);
     const tooBig = length > def.length;
     payload.issues.push({
       origin,
@@ -1871,7 +1871,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/doc.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -1912,14 +1912,14 @@ ${content.join("\n")}
   }
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/versions.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/schemas.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -2104,11 +2104,11 @@ var $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
 });
 var URL_BAD_FORMAT = 1;
 var URL_UNPARSEABLE = 2;
-function canParseURL(input) {
+function canParseURL(input2) {
   try {
     if (typeof URL !== "undefined" && typeof URL.canParse === "function")
-      return URL.canParse(input);
-    new URL(input);
+      return URL.canParse(input2);
+    new URL(input2);
     return true;
   } catch {
     return false;
@@ -2417,15 +2417,15 @@ var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
         payload.value = Number(payload.value);
       } catch (_) {
       }
-    const input = payload.value;
-    if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
+    const input2 = payload.value;
+    if (typeof input2 === "number" && !Number.isNaN(input2) && Number.isFinite(input2)) {
       return payload;
     }
-    const received = typeof input === "number" ? Number.isNaN(input) ? "NaN" : !Number.isFinite(input) ? String(input) : void 0 : void 0;
+    const received = typeof input2 === "number" ? Number.isNaN(input2) ? "NaN" : !Number.isFinite(input2) ? String(input2) : void 0 : void 0;
     payload.issues.push({
       expected: "number",
       code: "invalid_type",
-      input,
+      input: input2,
       inst,
       ...received ? { received } : {}
     });
@@ -2445,13 +2445,13 @@ var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
         payload.value = Boolean(payload.value);
       } catch (_) {
       }
-    const input = payload.value;
-    if (typeof input === "boolean")
+    const input2 = payload.value;
+    if (typeof input2 === "boolean")
       return payload;
     payload.issues.push({
       expected: "boolean",
       code: "invalid_type",
-      input,
+      input: input2,
       inst
     });
     return payload;
@@ -2462,13 +2462,13 @@ var $ZodNull = /* @__PURE__ */ $constructor("$ZodNull", (inst, def) => {
   inst._zod.pattern = _null;
   inst._zod.values = /* @__PURE__ */ new Set([null]);
   inst._zod.parse = (payload, _ctx) => {
-    const input = payload.value;
-    if (input === null)
+    const input2 = payload.value;
+    if (input2 === null)
       return payload;
     payload.issues.push({
       expected: "null",
       code: "invalid_type",
-      input,
+      input: input2,
       inst
     });
     return payload;
@@ -2512,7 +2512,7 @@ function capSize(inst, size) {
     return parse3(payload, ctx);
   };
 }
-var arraySize = (input) => Array.isArray(input) ? input.length : -1;
+var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
 function handleArrayResult(result, final, index) {
   if (result.issues.length) {
     final.issues.push(...prefixIssues(index, result.issues));
@@ -2524,21 +2524,21 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
-    const input = payload.value;
-    if (!Array.isArray(input)) {
+    const input2 = payload.value;
+    if (!Array.isArray(input2)) {
       payload.issues.push({
         expected: "array",
         code: "invalid_type",
-        input,
+        input: input2,
         inst
       });
       return payload;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, Array(input.length), ctx) : Array(input.length);
+    payload.value = memo2 ? memo2.alloc(inst, payload, Array(input2.length), ctx) : Array(input2.length);
     const proms = [];
     const abortEarly = ctx?.abortEarly;
-    for (let i = 0; i < input.length; i++) {
-      const item = input[i];
+    for (let i = 0; i < input2.length; i++) {
+      const item = input2[i];
       const result = def.element._zod.run({
         value: item,
         issues: []
@@ -2558,8 +2558,8 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   };
   capSize(inst, arraySize);
 });
-function handlePropertyResult(result, final, key, input, optin, optout) {
-  const isPresent = key in input;
+function handlePropertyResult(result, final, key, input2, optin, optout) {
+  const isPresent = key in input2;
   const isOptionalOut = optout === "optional";
   if (!isPresent && isOptionalOut && optin === "optional") {
     return;
@@ -2611,7 +2611,7 @@ function normalizeDef(def) {
     optionalKeys: new Set(okeys)
   };
 }
-function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
+function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
   const unrecognized = [];
   const keySet = def.keySet;
   const _catchall = def.catchall._zod;
@@ -2619,7 +2619,7 @@ function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
   const optin = _catchall.optin;
   const optout = _catchall.optout;
   let seen = 0;
-  for (const key in input) {
+  for (const key in input2) {
     if (abortEarly && payload.issues.length !== seen) {
       if (aborted(payload, seen))
         break;
@@ -2636,18 +2636,18 @@ function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
       unrecognized.push(key);
       continue;
     }
-    const r = _catchall.run({ value: input[key], issues: [] }, ctx);
+    const r = _catchall.run({ value: input2[key], issues: [] }, ctx);
     if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
+      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
     } else {
-      handlePropertyResult(r, payload, key, input, optin, optout);
+      handlePropertyResult(r, payload, key, input2, optin, optout);
     }
   }
   if (unrecognized.length) {
     payload.issues.push({
       code: "unrecognized_keys",
       keys: unrecognized,
-      input,
+      input: input2,
       inst,
       // Describes the shape of the input, not the validity of the parsed value, so it never aborts. The parse still fails; the schema's own checks just get to run first, and an enclosing intersection can reconcile the key against a sibling operand.
       continue: true
@@ -2678,14 +2678,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key in shape) {
-      const field = shape[key]._zod;
-      if (field.values) {
+      const field2 = shape[key]._zod;
+      if (field2.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
         }
-        for (const v of field.values)
+        for (const v of field2.values)
           propValues[key].add(v);
-        if (field.optin !== void 0)
+        if (field2.optin !== void 0)
           propValues[key].add(void 0);
       }
     }
@@ -2698,12 +2698,12 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   memo2?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
-    const input = payload.value;
-    if (!isObject2(input)) {
+    const input2 = payload.value;
+    if (!isObject2(input2)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
-        input,
+        input: input2,
         inst
       });
       return payload;
@@ -2724,17 +2724,17 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       const el = shape[key];
       const optin = el._zod.optin;
       const optout = el._zod.optout;
-      const r = el._zod.run({ value: input[key], issues: [] }, ctx);
+      const r = el._zod.run({ value: input2[key], issues: [] }, ctx);
       if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
+        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
       } else {
-        handlePropertyResult(r, payload, key, input, optin, optout);
+        handlePropertyResult(r, payload, key, input2, optin, optout);
       }
     }
     if (!catchall) {
       return proms.length ? Promise.all(proms).then(() => payload) : payload;
     }
-    return handleCatchall(proms, input, payload, ctx, _normalized.value, inst, abortEarly === true);
+    return handleCatchall(proms, input2, payload, ctx, _normalized.value, inst, abortEarly === true);
   };
 });
 var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) => {
@@ -2843,12 +2843,12 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   let value;
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
-    const input = payload.value;
-    if (!isObject2(input)) {
+    const input2 = payload.value;
+    if (!isObject2(input2)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
-        input,
+        input: input2,
         inst
       });
       return payload;
@@ -2859,7 +2859,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
       payload = fastpass(payload, ctx);
       if (!catchall)
         return payload;
-      return handleCatchall([], input, payload, ctx, value, inst, ctx?.abortEarly === true);
+      return handleCatchall([], input2, payload, ctx, value, inst, ctx?.abortEarly === true);
     }
     return superParse(payload, ctx);
   };
@@ -2981,17 +2981,17 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
   });
   const disc = cached(() => discriminatorMap(def));
   inst._zod.parse = (payload, ctx) => {
-    const input = payload.value;
-    if (!isObject(input)) {
+    const input2 = payload.value;
+    if (!isObject(input2)) {
       payload.issues.push({
         code: "invalid_type",
         expected: "object",
-        input,
+        input: input2,
         inst
       });
       return payload;
     }
-    const value = input?.[def.discriminator];
+    const value = input2?.[def.discriminator];
     const opt = disc.value.get(value);
     if (opt && (value !== void 0 || ctx.direction !== "backward")) {
       return opt._zod.run(payload, ctx);
@@ -3005,7 +3005,7 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
       note: "No matching discriminator",
       discriminator: def.discriminator,
       options: Array.from(disc.value.keys()).filter((value2) => disc.value.get(value2) !== null),
-      input,
+      input: input2,
       path: [def.discriminator],
       inst
     });
@@ -3015,9 +3015,9 @@ var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnio
 var $ZodIntersection = /* @__PURE__ */ $constructor("$ZodIntersection", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload, ctx) => {
-    const input = payload.value;
-    const left = def.left._zod.run({ value: input, issues: [] }, ctx);
-    const right = def.right._zod.run({ value: input, issues: [] }, ctx);
+    const input2 = payload.value;
+    const left = def.left._zod.run({ value: input2, issues: [] }, ctx);
+    const right = def.right._zod.run({ value: input2, issues: [] }, ctx);
     const async = left instanceof Promise || right instanceof Promise;
     if (async) {
       return Promise.all([left, right]).then(([left2, right2]) => {
@@ -3132,10 +3132,10 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
-    const input = payload.value;
-    if (!Array.isArray(input)) {
+    const input2 = payload.value;
+    if (!Array.isArray(input2)) {
       payload.issues.push({
-        input,
+        input: input2,
         inst,
         expected: "tuple",
         code: "invalid_type"
@@ -3147,23 +3147,23 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     const optinStart = getTupleOptStart(items, "optin");
     const optoutStart = getTupleOptStart(items, "optout");
     if (!def.rest) {
-      if (input.length < optinStart) {
+      if (input2.length < optinStart) {
         payload.issues.push({
           code: "too_small",
           minimum: optinStart,
           inclusive: true,
-          input,
+          input: input2,
           inst,
           origin: "array"
         });
         return payload;
       }
-      if (input.length > items.length) {
+      if (input2.length > items.length) {
         payload.issues.push({
           code: "too_big",
           maximum: items.length,
           inclusive: true,
-          input,
+          input: input2,
           inst,
           origin: "array"
         });
@@ -3173,7 +3173,7 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     const abortEarly = def.rest ? ctx?.abortEarly : void 0;
     let itemAborted = false;
     for (let i = 0; i < items.length; i++) {
-      const r = items[i]._zod.run({ value: input[i], issues: [] }, ctx);
+      const r = items[i]._zod.run({ value: input2[i], issues: [] }, ctx);
       if (r instanceof Promise) {
         proms.push(r.then((rr) => {
           itemResults[i] = rr;
@@ -3186,7 +3186,7 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
     }
     if (def.rest && !itemAborted) {
       let i = items.length - 1;
-      const rest = input.slice(items.length);
+      const rest = input2.slice(items.length);
       let seen = payload.issues.length;
       for (const el of rest) {
         if (abortEarly && payload.issues.length !== seen) {
@@ -3204,9 +3204,9 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
       }
     }
     if (proms.length) {
-      return Promise.all(proms).then(() => handleTupleResults(itemResults, payload, items, input, optoutStart));
+      return Promise.all(proms).then(() => handleTupleResults(itemResults, payload, items, input2, optoutStart));
     }
-    return handleTupleResults(itemResults, payload, items, input, optoutStart);
+    return handleTupleResults(itemResults, payload, items, input2, optoutStart);
   };
 });
 function getTupleOptStart(items, key) {
@@ -3223,10 +3223,10 @@ function handleTupleResult(result, final, index) {
   }
   final.value[index] = result.value;
 }
-function handleTupleResults(itemResults, final, items, input, optoutStart) {
+function handleTupleResults(itemResults, final, items, input2, optoutStart) {
   for (let i = 0; i < items.length; i++) {
     const r = itemResults[i];
-    const isPresent = i < input.length;
+    const isPresent = i < input2.length;
     if (!isPresent && i >= optoutStart && items[i]._zod.optin === "optional") {
       final.value.length = i;
       break;
@@ -3240,7 +3240,7 @@ function handleTupleResults(itemResults, final, items, input, optoutStart) {
     }
     final.value[i] = r.value;
   }
-  for (let i = final.value.length - 1; i >= input.length; i--) {
+  for (let i = final.value.length - 1; i >= input2.length; i--) {
     if (items[i]._zod.optout === "optional" && final.value[i] === void 0) {
       final.value.length = i;
     } else {
@@ -3254,12 +3254,12 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
   const memo2 = globalConfig.memoizer;
   memo2?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
-    const input = payload.value;
-    if (!isPlainObject(input)) {
+    const input2 = payload.value;
+    if (!isPlainObject(input2)) {
       payload.issues.push({
         expected: "record",
         code: "invalid_type",
-        input,
+        input: input2,
         inst
       });
       return payload;
@@ -3292,7 +3292,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           const outKey = keyResult.value;
           if (outKey === "__proto__")
             continue;
-          const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
+          const result = def.valueType._zod.run({ value: input2[key], issues: [] }, ctx);
           if (result instanceof Promise) {
             proms.push(result.then((result2) => {
               if (result2.issues.length) {
@@ -3309,12 +3309,12 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
       }
       let unrecognized;
-      for (const key in input) {
+      for (const key in input2) {
         if (!recordKeys.has(key)) {
           if (def.mode === "loose") {
             if (key === "__proto__")
               continue;
-            payload.value[key] = input[key];
+            payload.value[key] = input2[key];
           } else {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
@@ -3324,7 +3324,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       if (unrecognized && unrecognized.length > 0) {
         payload.issues.push({
           code: "unrecognized_keys",
-          input,
+          input: input2,
           inst,
           keys: unrecognized,
           continue: true
@@ -3333,10 +3333,10 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
     } else {
       payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
       let unrecognized;
-      for (const key of Reflect.ownKeys(input)) {
+      for (const key of Reflect.ownKeys(input2)) {
         if (key === "__proto__")
           continue;
-        if (!Object.prototype.propertyIsEnumerable.call(input, key))
+        if (!Object.prototype.propertyIsEnumerable.call(input2, key))
           continue;
         let keyResult = def.keyType._zod.run({ value: key, issues: [] }, ctx);
         if (keyResult instanceof Promise) {
@@ -3354,7 +3354,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
         if (keyResult.issues.length) {
           if (def.mode === "loose") {
-            payload.value[key] = input[key];
+            payload.value[key] = input2[key];
           } else if (values) {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
@@ -3373,7 +3373,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         const outKey = keyResult.value;
         if (outKey === "__proto__")
           continue;
-        const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
+        const result = def.valueType._zod.run({ value: input2[key], issues: [] }, ctx);
         if (result instanceof Promise) {
           proms.push(result.then((result2) => {
             if (result2.issues.length) {
@@ -3391,7 +3391,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       if (unrecognized && unrecognized.length > 0) {
         payload.issues.push({
           code: "unrecognized_keys",
-          input,
+          input: input2,
           inst,
           keys: unrecognized,
           continue: true
@@ -3414,14 +3414,14 @@ var $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
     return new RegExp(patternValues.length ? `^(${patternValues.map((o) => escapeRegex(o.toString())).join("|")})$` : "^[^\\s\\S]$");
   });
   inst._zod.parse = (payload, _ctx) => {
-    const input = payload.value;
-    if (valuesSet.has(input)) {
+    const input2 = payload.value;
+    if (valuesSet.has(input2)) {
       return payload;
     }
     payload.issues.push({
       code: "invalid_value",
       values,
-      input,
+      input: input2,
       inst
     });
     return payload;
@@ -3436,14 +3436,14 @@ var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
     return new RegExp(vals.length ? `^(${vals.map((o) => typeof o === "string" ? escapeRegex(o) : o ? escapeRegex(o.toString()) : String(o)).join("|")})$` : "^[^\\s\\S]$");
   });
   inst._zod.parse = (payload, _ctx) => {
-    const input = payload.value;
-    if (values.has(input)) {
+    const input2 = payload.value;
+    if (values.has(input2)) {
       return payload;
     }
     payload.issues.push({
       code: "invalid_value",
       values: def.values,
-      input,
+      input: input2,
       inst
     });
     return payload;
@@ -3679,20 +3679,20 @@ var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
     return payload;
   };
   inst._zod.check = (payload) => {
-    const input = payload.value;
-    const r = def.fn(input);
+    const input2 = payload.value;
+    const r = def.fn(input2);
     if (r instanceof Promise) {
-      return r.then((r2) => handleRefineResult(r2, payload, input, inst));
+      return r.then((r2) => handleRefineResult(r2, payload, input2, inst));
     }
-    handleRefineResult(r, payload, input, inst);
+    handleRefineResult(r, payload, input2, inst);
     return;
   };
 });
-function handleRefineResult(result, payload, input, inst) {
+function handleRefineResult(result, payload, input2, inst) {
   if (!result) {
     const _iss = {
       code: "custom",
-      input,
+      input: input2,
       inst,
       // incorporates params.error into issue reporting
       path: [...inst._zod.def.path ?? []],
@@ -3706,7 +3706,7 @@ function handleRefineResult(result, payload, input, inst) {
   }
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/memoizer.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -3921,8 +3921,8 @@ var memo = {
           else
             rechecked = true;
         }
-        const input = payload.value;
-        if (!isRef(input))
+        const input2 = payload.value;
+        if (!isRef(input2))
           return base(payload, ctx);
         let state = ctx[STATE];
         if (!state) {
@@ -3937,7 +3937,7 @@ var memo = {
           lastCtx = ctx;
           lastBucket = bucket;
         }
-        const hit = bucket.get(input);
+        const hit = bucket.get(input2);
         if (hit) {
           payload.value = hit.value;
           if (hit.issues) {
@@ -3980,7 +3980,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/locales/en.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -4031,9 +4031,9 @@ var error = () => {
     nan: "NaN"
     // All other type names omitted - they fall back to raw values via ?? operator
   };
-  function getTypeName(type, input) {
-    if (type === "number" && typeof input === "number" && !Number.isFinite(input)) {
-      return String(input);
+  function getTypeName(type, input2) {
+    if (type === "number" && typeof input2 === "number" && !Number.isFinite(input2)) {
+      return String(input2);
     }
     return TypeDictionary[type] ?? type;
   }
@@ -4105,7 +4105,7 @@ function en_default() {
   };
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/registries.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -4153,7 +4153,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/api.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -4597,23 +4597,23 @@ function _overwrite(tx) {
 }
 // @__NO_SIDE_EFFECTS__
 function _normalize(form) {
-  return /* @__PURE__ */ _overwrite((input) => input.normalize(form));
+  return /* @__PURE__ */ _overwrite((input2) => input2.normalize(form));
 }
 // @__NO_SIDE_EFFECTS__
 function _trim() {
-  return /* @__PURE__ */ _overwrite((input) => input.trim());
+  return /* @__PURE__ */ _overwrite((input2) => input2.trim());
 }
 // @__NO_SIDE_EFFECTS__
 function _toLowerCase() {
-  return /* @__PURE__ */ _overwrite((input) => input.toLowerCase());
+  return /* @__PURE__ */ _overwrite((input2) => input2.toLowerCase());
 }
 // @__NO_SIDE_EFFECTS__
 function _toUpperCase() {
-  return /* @__PURE__ */ _overwrite((input) => input.toUpperCase());
+  return /* @__PURE__ */ _overwrite((input2) => input2.toUpperCase());
 }
 // @__NO_SIDE_EFFECTS__
 function _slugify() {
-  return /* @__PURE__ */ _overwrite((input) => slugify(input));
+  return /* @__PURE__ */ _overwrite((input2) => slugify(input2));
 }
 // @__NO_SIDE_EFFECTS__
 function _array(Class2, element, params) {
@@ -4680,7 +4680,7 @@ function _check(fn, params) {
   return ch;
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/to-json-schema.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -5210,7 +5210,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -5504,8 +5504,8 @@ var objectProcessor = (schema, ctx, _json, params) => {
   }
   const requiredKeys = [];
   for (const key of Object.keys(shape)) {
-    const field = def.shape[key];
-    if (ctx.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
+    const field2 = def.shape[key];
+    if (ctx.io === "input" ? inputOptin(field2) === void 0 : field2._zod.optout === void 0) {
       requiredKeys.push(key);
     }
   }
@@ -5812,7 +5812,7 @@ var optionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/errors.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -5857,7 +5857,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/parse.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/parse.js
 var parse = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -5871,7 +5871,7 @@ var safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/schemas.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/zod/4.6.7/4c9f15c99caaca8b83ba8ab68f247a75121c86fb7e498876ed36daccd0f3d3ce/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -7188,8 +7188,8 @@ function foldStructuredAgentSubagentRoster(roster, items, removedItemIds = [], p
   }
   const take = (candidate) => {
     const held = (draft.next ?? roster).get(candidate.entry.id);
-    const order = held ? compareAgentJournalPositions(candidate.rosterPosition, held.rosterPosition) : -1;
-    if (order < 0 || held?.rosterItemId === candidate.rosterItemId && candidate.rosterRevision > held.rosterRevision) {
+    const order2 = held ? compareAgentJournalPositions(candidate.rosterPosition, held.rosterPosition) : -1;
+    if (order2 < 0 || held?.rosterItemId === candidate.rosterItemId && candidate.rosterRevision > held.rosterRevision) {
       writable().set(candidate.entry.id, candidate);
     }
   };
@@ -7331,10 +7331,10 @@ function decodeOperation(value, observedAt) {
   if (!operation || !toolName) {
     return void 0;
   }
-  const input = text(operation.input);
+  const input2 = text(operation.input);
   return {
     toolName,
-    ...input ? { input } : {},
+    ...input2 ? { input: input2 } : {},
     // Only `open` promises an end edge; an arm this build does not know promises nothing.
     basis: arm(BASES, operation.basis) ?? "reported",
     observedAt: clock(operation.observedAt) ?? observedAt
@@ -7516,11 +7516,11 @@ function rowIndexAt(rows, item) {
   let high = rows.length - 1;
   while (low <= high) {
     const middle = low + high >>> 1;
-    const order = compareAgentJournalItems(rows[middle], item);
-    if (order === 0) {
+    const order2 = compareAgentJournalItems(rows[middle], item);
+    if (order2 === 0) {
       return rows[middle].itemId === item.itemId ? middle : -1;
     }
-    if (order < 0) {
+    if (order2 < 0) {
       low = middle + 1;
     } else {
       high = middle - 1;
@@ -7728,9 +7728,9 @@ function sameAgentSessionTurnActivity(left, right) {
   }
   return leftRetry?.kind === rightRetry?.kind && leftRetry?.attempt === rightRetry?.attempt && leftRetry?.maxAttempts === rightRetry?.maxAttempts && leftRetry?.retryAt === rightRetry?.retryAt && leftRetry?.rawMessage === rightRetry?.rawMessage;
 }
-function isNoopAgentSessionBatch(input) {
-  const { state, event } = input;
-  return event.batch.cursor.sequence === state.cursor?.sequence && input.journalUnchanged && input.subagentRoster === (state.subagentRoster ?? NO_STRUCTURED_AGENT_SUBAGENT_ROSTER) && (event.fence === void 0 || event.fence === state.fence) && (event.commands === void 0 || event.commands === state.commands) && (event.queuedMessages === void 0 || event.queuedMessages === state.queuedMessages) && (event.queuePause === void 0 || event.queuePause === state.queuePause) && (event.nextQueuedMessageId === void 0 || event.nextQueuedMessageId === state.nextQueuedMessageId) && backgroundTaskStatesEqual(input.backgroundTasks, state.backgroundTasks) && restatesStructuredAgentSessionHostWork(event, state) && sameAgentSessionTurnActivity(input.activity, state.activity) && input.promptSuggestion?.id === state.promptSuggestion?.id && sameAgentSessionContextUsage(input.liveContextUsage, state.liveContextUsage) && state.status === "ready" && state.error === void 0 && input.requests.currentRequests === state.currentRequests && input.requests.requestMarker === state.requestMarker && input.requests.requestAuthority === state.requestAuthority;
+function isNoopAgentSessionBatch(input2) {
+  const { state, event } = input2;
+  return event.batch.cursor.sequence === state.cursor?.sequence && input2.journalUnchanged && input2.subagentRoster === (state.subagentRoster ?? NO_STRUCTURED_AGENT_SUBAGENT_ROSTER) && (event.fence === void 0 || event.fence === state.fence) && (event.commands === void 0 || event.commands === state.commands) && (event.queuedMessages === void 0 || event.queuedMessages === state.queuedMessages) && (event.queuePause === void 0 || event.queuePause === state.queuePause) && (event.nextQueuedMessageId === void 0 || event.nextQueuedMessageId === state.nextQueuedMessageId) && backgroundTaskStatesEqual(input2.backgroundTasks, state.backgroundTasks) && restatesStructuredAgentSessionHostWork(event, state) && sameAgentSessionTurnActivity(input2.activity, state.activity) && input2.promptSuggestion?.id === state.promptSuggestion?.id && sameAgentSessionContextUsage(input2.liveContextUsage, state.liveContextUsage) && state.status === "ready" && state.error === void 0 && input2.requests.currentRequests === state.currentRequests && input2.requests.requestMarker === state.requestMarker && input2.requests.requestAuthority === state.requestAuthority;
 }
 
 // src/shared/agent-session/requests/structured-agent-session-queue-publication-field.ts
@@ -9745,6 +9745,42 @@ function isAgentSessionOptions(value) {
   );
 }
 
+// src/shared/agent-session/journal/agent-journal-spoken.ts
+var MAX_SPOKEN_CALL_LINES = 40;
+var MAX_SPOKEN_CALL_LINE_CHARS = 1200;
+var MAX_SPOKEN_JOB_CHARS = 2e3;
+var AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY = "agent-session.spoken-send.v1";
+var callLine = lazyZodSchema(
+  () => object({
+    who: _enum(["owner", "voice"]),
+    text: string2().min(1).max(MAX_SPOKEN_CALL_LINE_CHARS)
+  }).strict()
+);
+var SpokenMark = lazyZodSchema(
+  () => object({
+    call: array(callLine).max(MAX_SPOKEN_CALL_LINES).optional(),
+    job: string2().min(1).max(MAX_SPOKEN_JOB_CHARS).optional()
+  }).strict()
+);
+function spokenCallLines(lines) {
+  if (!Array.isArray(lines)) {
+    return [];
+  }
+  const kept = [];
+  for (const line3 of lines) {
+    const text2 = typeof line3?.text === "string" ? line3.text.trim() : "";
+    if (text2 && (line3.who === "owner" || line3.who === "voice")) {
+      kept.push({ who: line3.who, text: text2.slice(0, MAX_SPOKEN_CALL_LINE_CHARS) });
+    }
+  }
+  return kept.slice(-MAX_SPOKEN_CALL_LINES);
+}
+function spokenOf(call, job) {
+  const lines = spokenCallLines(call);
+  const note = typeof job === "string" ? job.trim().slice(0, MAX_SPOKEN_JOB_CHARS) : "";
+  return { ...lines.length > 0 ? { call: lines } : {}, ...note ? { job: note } : {} };
+}
+
 // src/shared/rpc-contract/structured-agent-session/structured-agent-session-message-params.ts
 var AgentSessionOptions = lazyZodSchema(
   () => record(string2(), string2()).refine(isAgentSessionOptions)
@@ -9783,7 +9819,8 @@ var SendBodyStructure = lazyZodSchema(
     kind: literal("message"),
     role: literal("user"),
     blocks: array(SendBlock).min(1).max(MAX_BLOCKS),
-    skills: array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional()
+    skills: array(SendSkillRef).min(1).max(MAX_SKILL_REFS).optional(),
+    spoken: SpokenMark.optional()
   }).strict()
 );
 function structuredAgentSessionBlocksTooLarge(blocks) {
@@ -9885,15 +9922,15 @@ function sha256Js(message) {
   const view = new DataView(bytes.buffer);
   view.setUint32(paddedLength - 4, bitLength >>> 0, false);
   view.setUint32(paddedLength - 8, Math.floor(bitLength / 4294967296), false);
-  const words = new Uint32Array(64);
+  const words2 = new Uint32Array(64);
   for (let offset = 0; offset < paddedLength; offset += 64) {
     for (let index = 0; index < 16; index += 1) {
-      words[index] = view.getUint32(offset + index * 4, false);
+      words2[index] = view.getUint32(offset + index * 4, false);
     }
     for (let index = 16; index < 64; index += 1) {
-      const s0 = rotateRight(words[index - 15], 7) ^ rotateRight(words[index - 15], 18) ^ words[index - 15] >>> 3;
-      const s1 = rotateRight(words[index - 2], 17) ^ rotateRight(words[index - 2], 19) ^ words[index - 2] >>> 10;
-      words[index] = words[index - 16] + s0 + words[index - 7] + s1 | 0;
+      const s0 = rotateRight(words2[index - 15], 7) ^ rotateRight(words2[index - 15], 18) ^ words2[index - 15] >>> 3;
+      const s1 = rotateRight(words2[index - 2], 17) ^ rotateRight(words2[index - 2], 19) ^ words2[index - 2] >>> 10;
+      words2[index] = words2[index - 16] + s0 + words2[index - 7] + s1 | 0;
     }
     let a = hash[0];
     let b = hash[1];
@@ -9906,7 +9943,7 @@ function sha256Js(message) {
     for (let index = 0; index < 64; index += 1) {
       const sigma1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
       const choice = e & f ^ ~e & g;
-      const first = h + sigma1 + choice + K[index] + words[index] | 0;
+      const first = h + sigma1 + choice + K[index] + words2[index] | 0;
       const sigma0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
       const majority = a & b ^ a & c ^ b & c;
       const second = sigma0 + majority | 0;
@@ -9951,10 +9988,10 @@ function canonicalize(value) {
   const entries = Object.entries(value).filter(([, entry]) => entry !== void 0).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonicalize(entry)}`).join(",")}}`;
 }
-function structuredAgentSessionPayloadFingerprint(input) {
+function structuredAgentSessionPayloadFingerprint(input2) {
   const bytes = sha256(
     new TextEncoder().encode(
-      canonicalize({ method: input.method, sessionId: input.sessionId, fields: input.fields })
+      canonicalize({ method: input2.method, sessionId: input2.sessionId, fields: input2.fields })
     )
   );
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -9988,6 +10025,7 @@ function agentSessionMessagePayload(body) {
   const {
     from: _sender,
     typedBy: _typedBy,
+    spoken: _spoken,
     origin: _origin,
     asker: _asker,
     connectorConversation: _connectorConversation,
@@ -11183,7 +11221,7 @@ var DSH_LAUNCH_OPTION_CATALOG = {
   ]
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/error.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/error.js
 function getLineColFromPtr(string3, ptr) {
   let lines = string3.slice(0, ptr).split(/\r?\n/);
   return [lines.length, lines.pop().length + 1];
@@ -11227,7 +11265,7 @@ ${codeblock}`, options);
   }
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/primitive.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/primitive.js
 function parseString(ctx) {
   let startPtr = ctx.p;
   let c = ctx.s.charCodeAt(ctx.p++);
@@ -11328,7 +11366,7 @@ function parseString(ctx) {
   TomlError.x("unfinished string", ctx, startPtr);
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/date.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/date.js
 var DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})?[Tt ]?(?:(\d{2}):\d{2}(?::\d{2}(?:\.\d+)?)?)?(Z|z|[-+]\d{2}:\d{2})?$/i;
 var TomlDate = class _TomlDate extends Date {
   #hasDate = false;
@@ -11443,7 +11481,7 @@ var TomlDate = class _TomlDate extends Date {
   }
 };
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/extract.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/extract.js
 function isDigit(char, base = 10) {
   return base === 16 ? char > 47 && char < 58 || char > 64 && char < 71 || char > 96 && char < 103 : char > 47 && char < 48 + base;
 }
@@ -11652,7 +11690,7 @@ function readDate(ctx, str, type, unsafeDelim, errPtr, temporalSuffix) {
   }
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/util.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/util.js
 function skipComment(ctx) {
   for (; ctx.p < ctx.s.length; ctx.p++) {
     let c = ctx.s.charCodeAt(ctx.p);
@@ -11678,7 +11716,7 @@ function skipVoid(ctx, banNewLines, banComments) {
   }
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/struct.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/struct.js
 function parseKey(ctx, end = 61) {
   let startPtr;
   let state = 0;
@@ -11795,7 +11833,7 @@ function parseArray(ctx) {
   TomlError.x("unfinished array", ctx, startPtr);
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/parse.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/parse.js
 function peekTable(ctx, key, table, meta2, type) {
   let t = table;
   let m = meta2;
@@ -11938,7 +11976,7 @@ function parse2(toml, options = {}) {
   return res;
 }
 
-// ../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/stringify.js
+// ../../../../../../AppData/Local/pnpm/store/v11/links/@/smol-toml/1.9.1/fa94d276f4c30d74115397fc2102813ef003ba4d93c033087bab3ff43914644f/node_modules/smol-toml/dist/stringify.js
 var HAS_WELLFORMED = !!"".isWellFormed;
 
 // src/shared/cli/command-option-occurrence.ts
@@ -14538,19 +14576,19 @@ var chatPaneKey = memoizeStringResult(
 var CHAT_PANE_ADDRESS_PREFIX = chatPaneAddressTabId("");
 
 // src/shared/native-chat/tools/native-chat-tool-summary.ts
-function normalizeToolInput(input) {
-  if (typeof input !== "string") {
-    return input;
+function normalizeToolInput(input2) {
+  if (typeof input2 !== "string") {
+    return input2;
   }
-  const first = input.trimStart()[0];
+  const first = input2.trimStart()[0];
   if (first !== "{" && first !== "[") {
-    return input;
+    return input2;
   }
   try {
-    const parsed = JSON.parse(input);
-    return parsed !== null && typeof parsed === "object" ? parsed : input;
+    const parsed = JSON.parse(input2);
+    return parsed !== null && typeof parsed === "object" ? parsed : input2;
   } catch {
-    return input;
+    return input2;
   }
 }
 
@@ -14924,8 +14962,8 @@ function attachmentProblemSentence(say, context, problem) {
 
 // src/shared/agent-session/failures/agent-session-model-failure-words.ts
 function modelUnavailableSentence(context, fact, _surface, say) {
-  const words = { ...agent2(say, context), detail: fact.detail?.text ?? say("selectedModel") };
-  return fact.agentUpdate ? say("modelUnavailableUpdate", { ...words, minimumVersion: fact.agentUpdate }) : say("modelUnavailable", words);
+  const words2 = { ...agent2(say, context), detail: fact.detail?.text ?? say("selectedModel") };
+  return fact.agentUpdate ? say("modelUnavailableUpdate", { ...words2, minimumVersion: fact.agentUpdate }) : say("modelUnavailable", words2);
 }
 
 // src/shared/agent-session/failures/agent-session-setup-refusal-words.ts
@@ -15624,11 +15662,11 @@ function readShellApprovalDetail(detail, toolName, description) {
   if (toolName === void 0 || !isCommandToolName(toolName)) {
     return null;
   }
-  const input = normalizeToolInput(detail);
-  if (!isRecord4(input)) {
+  const input2 = normalizeToolInput(detail);
+  if (!isRecord4(input2)) {
     return null;
   }
-  const { command, dangerouslyDisableSandbox, description: modelDescription, ...rest } = input;
+  const { command, dangerouslyDisableSandbox, description: modelDescription, ...rest } = input2;
   if (typeof command !== "string") {
     return null;
   }
@@ -15728,15 +15766,15 @@ function singleApprovalOption(options, decision) {
 }
 function exactCommand(body) {
   const detail = body.detail ?? "";
-  const input = normalizeToolInput(detail);
-  if (!isRecord4(input)) {
+  const input2 = normalizeToolInput(detail);
+  if (!isRecord4(input2)) {
     return null;
   }
   const shell = readShellApprovalDetail(detail, body.toolName, body.description);
-  if (!shell || input.command !== shell.command) {
+  if (!shell || input2.command !== shell.command) {
     return null;
   }
-  const extra = Object.entries(input).some(
+  const extra = Object.entries(input2).some(
     ([key, value]) => key !== "command" && !(key === "description" && typeof value === "string") && !(key === "dangerouslyDisableSandbox" && value === false)
   );
   return extra ? null : shell.command;
@@ -15745,8 +15783,8 @@ function chatVoiceApproval(item) {
   const { body } = item;
   const command = exactCommand(body);
   const spoken = command !== null && redactVoiceText(command) === command && !body.personOnly && body.subject === void 0 && body.blockedPath === void 0 && !item.shortened && singleApprovalOption(body.options, "accept") !== null;
-  const input = normalizeToolInput(body.detail ?? "");
-  const path2 = isRecord4(input) && typeof input.file_path === "string" ? input.file_path : null;
+  const input2 = normalizeToolInput(body.detail ?? "");
+  const path2 = isRecord4(input2) && typeof input2.file_path === "string" ? input2.file_path : null;
   const title = [
     .../* @__PURE__ */ new Set([
       body.displayName ?? body.title,
@@ -15862,6 +15900,53 @@ function describeVoiceChat(bot, chat, keyOf) {
   return { ...base, kind: "chat", title: chat.title, label: chat.title };
 }
 
+// src/renderer/src/components/chat-voice/chat-voice-jobs.ts
+var JOBS = 20;
+var OUTCOMES2 = { succeeded: "completed", failed: "failed", cancelled: "cancelled" };
+var words = (text2, max) => {
+  const plain = redactVoiceText(text2 ?? "").replace(/\s+/g, " ").trim();
+  return plain.length > max ? `${plain.slice(0, max)}\u2026` : plain;
+};
+function chatVoiceJobs(state) {
+  const background = state.backgroundTasks;
+  const children = new Map(
+    (background?.children ?? []).flatMap(
+      (child) => child.providerId ? [[child.providerId, child]] : []
+    )
+  );
+  const jobs = /* @__PURE__ */ new Map();
+  const add = (task, ended) => {
+    const child = children.get(task.id);
+    const outcome = child?.outcome;
+    jobs.set(task.id, {
+      id: task.id,
+      name: words(
+        task.description || child?.description || task.name || child?.name || "a job",
+        160
+      ),
+      activity: ended || !child?.operation ? "" : words(
+        [child.operation.toolName, child.operation.input].filter(Boolean).join(": "),
+        160
+      ),
+      ended,
+      outcome: ended && outcome && outcome !== "unknown" ? OUTCOMES2[outcome] : "",
+      result: ended ? words(child?.lastMessage, 600) : ""
+    });
+  };
+  for (const [id, child] of children) {
+    if (!child.parentChildWorkId) {
+      add({ id }, child.membership === "settled");
+    }
+  }
+  for (const task of background?.settledTasks ?? []) {
+    add(task, true);
+  }
+  for (const task of background?.tasks ?? []) {
+    add(task, false);
+  }
+  return [...jobs.values()].slice(-JOBS);
+}
+
 // src/renderer/src/components/chat-voice/chat-voice-snapshot.ts
 var RUNS = 20;
 var RECENT = 6;
@@ -15871,8 +15956,11 @@ function clip(text2, max) {
   const redacted = redactVoiceText(text2);
   return redacted.length > max ? `${redacted.slice(0, max)}\u2026` : redacted;
 }
+function blocksText(blocks) {
+  return blocks.map((block) => block.type === "text" ? block.text : "").join(" ").trim();
+}
 function messageText(item) {
-  return item.body.kind === "message" ? item.body.blocks.map((block) => block.type === "text" ? block.text : "").join(" ").trim() : "";
+  return item.body.kind === "message" ? blocksText(item.body.blocks) : "";
 }
 function activityOf(item) {
   const { body } = item;
@@ -15882,8 +15970,8 @@ function activityOf(item) {
   if (body.kind !== "tool-call") {
     return "";
   }
-  const input = body.input && typeof body.input === "object" ? body.input : {};
-  const described = typeof input.description === "string" ? input.description : "";
+  const input2 = body.input && typeof body.input === "object" ? body.input : {};
+  const described = typeof input2.description === "string" ? input2.description : "";
   return clip(described || `using ${body.name}`, 160);
 }
 function turnStatus(turn, waiting) {
@@ -15898,19 +15986,22 @@ function turnStatus(turn, waiting) {
   }
   return "completed";
 }
-function chatVoiceRuns(state, waiting) {
-  const items = state.items.filter((item) => isRootAgentJournalItem(item));
-  const turns = items.filter((item) => item.body.kind === "turn");
+function ownMessageKeyOf(submissions) {
   const byProvider = /* @__PURE__ */ new Map();
-  for (const submission of state.submissions) {
+  for (const submission of submissions) {
     if (submission.providerItemId) {
       byProvider.set(submission.providerItemId, submission);
     }
   }
-  const ownKey = (key) => {
+  return (key) => {
     const submission = byProvider.get(key);
     return submission ? agentJournalSubmissionKey(submission.clientMessageId) : key;
   };
+}
+function chatVoiceRuns(state, waiting) {
+  const items = state.items.filter((item) => isRootAgentJournalItem(item));
+  const turns = items.filter((item) => item.body.kind === "turn");
+  const ownKey = ownMessageKeyOf(state.submissions);
   const runs = [];
   const answered = /* @__PURE__ */ new Set();
   let carried = [];
@@ -15993,6 +16084,11 @@ function chatVoiceSnapshot(state, status, chat, where = { key: "", chats: [] }) 
     access: "",
     runs: chatVoiceRuns(state, requests.approvals.length + requests.questions.length > 0),
     background: (state.backgroundTasks?.tasks?.length ?? 0) > 0,
+    jobs: chatVoiceJobs(state),
+    queued: (state.queuedMessages ?? []).slice(0, RUNS).map((card) => ({
+      id: agentJournalSubmissionKey(card.messageId),
+      text: clip(blocksText(card.body.blocks), 300)
+    })),
     ...requests,
     recent: spoken.slice(-RECENT).map((item) => ({
       role: item.body.kind === "message" ? item.body.role : "",
@@ -16003,50 +16099,609 @@ function chatVoiceSnapshot(state, status, chat, where = { key: "", chats: [] }) 
   };
 }
 
+// src/renderer/src/components/chat-voice/chat-voice-record-words.ts
+var WHOLE_CHARS = 48e3;
+var SHORT_CHARS = 16e3;
+var SHORT_TEXT = 240;
+var OPEN_CLIP = 600;
+var RUNNING_STEPS = 30;
+var WORK_CHARS = 12e3;
+var FILES_NAMED = 8;
+function digestOf(text2) {
+  let a = 2166136261;
+  let b = 16777619;
+  for (let i = 0; i < text2.length; i += 1) {
+    const unit = text2.charCodeAt(i);
+    a = Math.imul(a ^ unit, 16777619);
+    b = Math.imul(b + unit, 2246822507) ^ b >>> 13;
+  }
+  return `${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}${text2.length.toString(16)}`;
+}
+var baseName = (path2) => path2.split(/[\\/]/).findLast(Boolean) ?? "a file";
+var oneLine = (text2, max) => {
+  const flat = text2.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}\u2026` : flat;
+};
+function messageTextOf(item) {
+  const { body } = item;
+  if (body.kind !== "message") {
+    return "";
+  }
+  return body.blocks.map((block) => block.type === "text" ? block.text : "").filter(Boolean).join("\n").trim();
+}
+var input = (item) => item.body.kind === "tool-call" && item.body.input && typeof item.body.input === "object" ? item.body.input : {};
+var field = (item, ...names) => {
+  const given = input(item);
+  const name = names.find((key) => typeof given[key] === "string" && given[key]);
+  return name ? String(given[name]) : "";
+};
+function changedFiles(item) {
+  if (item.body.kind === "diff") {
+    return (item.body.paths?.length ? item.body.paths : [item.body.path]).map(baseName);
+  }
+  if (item.body.kind === "tool-call" && /^(edit|write|multiedit|notebookedit)$/i.test(item.body.name)) {
+    const path2 = field(item, "file_path", "path", "notebook_path");
+    return path2 ? [baseName(path2)] : [];
+  }
+  return [];
+}
+function readFile(item) {
+  return item.body.kind === "tool-call" && /^read$/i.test(item.body.name) ? baseName(field(item, "file_path", "path")) : "";
+}
+function workSummary(steps) {
+  const changed = [...new Set(steps.flatMap(changedFiles))];
+  const read = [...new Set(steps.map(readFile).filter(Boolean))];
+  const names = (list, max) => `${list.slice(0, max).join(", ")}${list.length > max ? ", \u2026" : ""}`;
+  return `${steps.length} ${steps.length === 1 ? "step" : "steps"}${changed.length ? `; files changed: ${names(changed, FILES_NAMED)}` : ""}${read.length ? `; files read: ${names(read, 5)}` : ""}`;
+}
+function stepWords(item) {
+  const { body } = item;
+  if (body.kind === "diff") {
+    return `changed ${changedFiles(item).join(", ")}`;
+  }
+  if (body.kind !== "tool-call") {
+    return "";
+  }
+  const described = field(item, "description");
+  const file = field(item, "file_path", "path", "notebook_path");
+  let words2 = described ? oneLine(described, 160) : `used ${body.name}`;
+  if (!described) {
+    if (/^read$/i.test(body.name)) {
+      words2 = `read ${baseName(file)}`;
+    } else if (changedFiles(item).length > 0) {
+      words2 = `changed ${changedFiles(item).join(", ")}`;
+    } else if (/^(grep|glob)$/i.test(body.name)) {
+      words2 = `searched for ${oneLine(field(item, "pattern", "query"), 80)}`;
+    } else if (/^web/i.test(body.name)) {
+      words2 = /search/i.test(body.name) ? `searched for ${oneLine(field(item, "query"), 80)}` : "read a web page";
+    } else if (/^(task|agent)$/i.test(body.name)) {
+      words2 = `helper: ${oneLine(field(item, "subagent_type"), 60) || "a task"}`;
+    } else if (/^(bash|powershell|shell)$/i.test(body.name)) {
+      words2 = "ran a command";
+    }
+  }
+  return `${words2}${body.state === "running" ? ", still running" : body.state === "failed" ? ", failed" : ""}`;
+}
+var order = (a, b) => a.sequence - b.sequence || (a.sequenceIndex ?? 0) - (b.sequenceIndex ?? 0);
+var isStep = (item) => item.body.kind === "tool-call" || item.body.kind === "diff";
+function weigh(item) {
+  const body = item.body;
+  return body.kind === "message" ? messageTextOf(item).length : body.kind === "tool-call" ? (body.output?.head.length ?? 0) + 200 : 200;
+}
+
+// src/renderer/src/components/chat-voice/chat-voice-record-budget.ts
+function fitToBudget(rows, unloaded) {
+  const kept = /* @__PURE__ */ new Set();
+  const shortened = /* @__PURE__ */ new Set();
+  let used = 0;
+  let older = 0;
+  let oldest = rows.length;
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i];
+    if (row.who !== "owner" && row.who !== "you" && row.who !== "mail") {
+      continue;
+    }
+    if (used < WHOLE_CHARS) {
+      used += row.text.length;
+      kept.add(i);
+      oldest = i;
+    } else if (used < WHOLE_CHARS + SHORT_CHARS) {
+      used += Math.min(row.text.length, SHORT_TEXT);
+      shortened.add(i);
+      oldest = i;
+    } else {
+      older += 1;
+    }
+  }
+  let work = 0;
+  for (let i = rows.length - 1; i >= oldest; i -= 1) {
+    const row = rows[i];
+    if (row.who === "step" || row.who === "steps" || row.who === "note") {
+      work += row.text.length;
+      if (work <= WORK_CHARS || row.who === "step") {
+        kept.add(i);
+      }
+    }
+  }
+  const entries = rows.flatMap((row, i) => {
+    if (shortened.has(i)) {
+      return [
+        {
+          ...row,
+          text: row.text.length > SHORT_TEXT ? `${row.text.slice(0, SHORT_TEXT)}\u2026` : row.text,
+          ...row.text.length > SHORT_TEXT ? { short: true } : {}
+        }
+      ];
+    }
+    return kept.has(i) ? [row] : [];
+  });
+  return { entries, older, more: unloaded };
+}
+
+// src/renderer/src/components/chat-voice/chat-voice-find.ts
+var K1 = 1.2;
+var B = 0.75;
+var PIECE_CHARS = 600;
+var TOTAL_CHARS = 4e3;
+var FIELD_CHARS = 4e3;
+var FILLER = new Set(
+  "the is are was were be been it its this that these those you your he she we they my me did do does say said how which who when where what and or of to in on at for with from about not any".split(
+    " "
+  )
+);
+var TOKEN = new RegExp("\\p{N}+(?:[.,]\\p{N}+)*|[\\p{L}\\p{N}]+", "gu");
+var isNumber = (term) => new RegExp("^\\p{N}", "u").test(term);
+var stem = (word) => word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+function termsOf(text2) {
+  return (text2.toLowerCase().match(TOKEN) ?? []).filter((word) => !FILLER.has(word) && (word.length > 1 || isNumber(word))).map(stem);
+}
+function searchTextOf(item, cap = FIELD_CHARS) {
+  const { body } = item;
+  if (body.kind === "message") {
+    return body.role === "user" || body.role === "assistant" ? messageTextOf(item) : "";
+  }
+  const words2 = stepWords(item);
+  if (body.kind === "diff") {
+    return `${words2} ${body.patch.head.slice(0, cap)}`;
+  }
+  if (body.kind !== "tool-call") {
+    return "";
+  }
+  const given = body.input && typeof body.input === "object" ? body.input : {};
+  const fields = ["description", "file_path", "path", "notebook_path", "pattern", "query", "url"].map(
+    (name) => typeof given[name] === "string" ? name.endsWith("path") ? baseName(given[name]) : given[name].slice(0, cap) : ""
+  ).filter((field2) => field2 && !words2.includes(field2));
+  return `${words2} ${fields.join(" ")} ${body.output?.head.slice(0, cap) ?? ""}`;
+}
+var isCut = (item) => item.shortened === true || item.body.kind === "tool-call" && item.body.output?.truncated === true || item.body.kind === "diff" && item.body.patch.truncated;
+function pieceOf(text2, wanted) {
+  const hits = [];
+  for (const match of text2.toLowerCase().matchAll(TOKEN)) {
+    if (wanted.has(stem(match[0]))) {
+      hits.push(match.index);
+    }
+  }
+  let start = 0;
+  let best = -1;
+  for (const at of hits) {
+    const count = hits.filter((other) => other >= at && other < at + PIECE_CHARS - 60).length;
+    if (count > best) {
+      best = count;
+      start = at;
+    }
+  }
+  start = Math.max(0, start - 60);
+  const space = text2.lastIndexOf(" ", start);
+  start = start > 0 && start - space < 60 ? space + 1 : start;
+  const end = Math.min(text2.length, start + PIECE_CHARS);
+  const cut = end < text2.length ? text2.lastIndexOf(" ", end) : end;
+  return `${start > 0 ? "\u2026" : ""}${text2.slice(start, cut > start ? cut : end).trim()}${end < text2.length ? "\u2026" : ""}`;
+}
+function createFinder(itemOf, whoOf) {
+  const docs = /* @__PURE__ */ new Map();
+  const postings = /* @__PURE__ */ new Map();
+  const texts = /* @__PURE__ */ new Map();
+  let total = 0;
+  let built = false;
+  const drop = (id) => {
+    const doc = docs.get(id);
+    if (!doc) {
+      return;
+    }
+    for (const term of doc.terms.keys()) {
+      const rows = postings.get(term);
+      rows?.delete(id);
+      if (rows?.size === 0) {
+        postings.delete(term);
+      }
+    }
+    total -= doc.length;
+    docs.delete(id);
+  };
+  function index(item, text2 = searchTextOf(item)) {
+    drop(item.itemId);
+    const words2 = termsOf(text2);
+    if (words2.length === 0) {
+      return;
+    }
+    const terms = /* @__PURE__ */ new Map();
+    for (const word of words2) {
+      terms.set(word, (terms.get(word) ?? 0) + 1);
+    }
+    for (const [term, count] of terms) {
+      const rows = postings.get(term) ?? /* @__PURE__ */ new Map();
+      rows.set(item.itemId, count);
+      postings.set(term, rows);
+    }
+    docs.set(item.itemId, { terms, length: words2.length });
+    total += words2.length;
+  }
+  return {
+    /** Keeps the index up to date once it exists; before the first question there is none to keep. */
+    update: (item) => {
+      texts.delete(item.itemId);
+      if (built) {
+        index(item);
+      }
+    },
+    remove: (id) => {
+      drop(id);
+      texts.delete(id);
+    },
+    /** Whole text of an item the server had cut: searched in place of its head, shown nowhere else. */
+    supply: (item, text2) => {
+      texts.set(item.itemId, text2);
+      if (built) {
+        index(item, text2);
+      }
+    },
+    search(allItems, words2, limit = 5) {
+      if (!built) {
+        for (const item of allItems()) {
+          index(item, texts.get(item.itemId));
+        }
+        built = true;
+      }
+      const asked = [...new Set(termsOf(words2))];
+      const scores = /* @__PURE__ */ new Map();
+      const average = total / Math.max(1, docs.size);
+      for (const term of asked) {
+        const rows = postings.get(term);
+        if (!rows) {
+          continue;
+        }
+        const idf = Math.log(1 + (docs.size - rows.size + 0.5) / (rows.size + 0.5));
+        for (const [id, count] of rows) {
+          const length = docs.get(id)?.length ?? 1;
+          const part = idf * count * (K1 + 1) / (count + K1 * (1 - B + B * length / average));
+          scores.set(id, (scores.get(id) ?? 0) + (isNumber(term) ? 2 : 1) * part);
+        }
+      }
+      const order2 = (id) => itemOf(id)?.sequence ?? 0;
+      const best = [...scores].sort((a, b) => b[1] - a[1] || order2(b[0]) - order2(a[0])).slice(0, limit);
+      const wanted = new Set(asked);
+      const found = [];
+      let used = 0;
+      for (const [id] of best) {
+        const item = itemOf(id);
+        if (!item) {
+          continue;
+        }
+        const text2 = texts.get(id) ?? searchTextOf(item);
+        const part = pieceOf(text2, wanted);
+        const piece = redactVoiceText(
+          item.body.kind !== "message" && part.startsWith("\u2026") ? `${stepWords(item)}: ${part}` : part
+        );
+        if (used + piece.length > TOTAL_CHARS) {
+          break;
+        }
+        used += piece.length;
+        const doc = docs.get(id);
+        found.push({
+          who: whoOf(item),
+          text: piece,
+          at: item.observedAt,
+          itemId: id,
+          cut: isCut(item) && !texts.has(id),
+          missing: asked.filter((term) => !doc?.terms.has(term)).length
+        });
+      }
+      return found;
+    }
+  };
+}
+
+// src/renderer/src/components/chat-voice/chat-voice-record.ts
+var WHOLE_ITEM_CHARS = 4e5;
+function createChatRecord() {
+  const items = /* @__PURE__ */ new Map();
+  const gone = /* @__PURE__ */ new Set();
+  const submissions = /* @__PURE__ */ new Map();
+  let latest = null;
+  let chars = 0;
+  let sorted = null;
+  let seen = null;
+  const supplied = /* @__PURE__ */ new Map();
+  const finder = createFinder(
+    (id) => items.get(id) ?? supplied.get(id),
+    (item) => item.body.kind !== "message" ? "step" : item.body.role === "assistant" ? "you" : item.body.from?.kind === "agent" ? "mail" : "owner"
+  );
+  const put = (item) => {
+    const known = items.get(item.itemId);
+    if (gone.has(item.itemId) || known && known.revision >= item.revision) {
+      return;
+    }
+    chars += weigh(item) - (known ? weigh(known) : 0);
+    items.set(item.itemId, item);
+    finder.update(item);
+    sorted = null;
+    seen = null;
+  };
+  function add(page) {
+    for (const id of page.removedItemIds ?? []) {
+      const known = items.get(id);
+      if (known) {
+        chars -= weigh(known);
+      }
+      items.delete(id);
+      finder.remove(id);
+      gone.add(id);
+      sorted = null;
+      seen = null;
+    }
+    for (const item of page.items) {
+      if (isRootAgentJournalItem(item)) {
+        put(item);
+      }
+    }
+    for (const submission of page.submissions ?? []) {
+      const known = submissions.get(submission.clientMessageId);
+      if ((page.direction !== "before" || !known) && known?.providerItemId !== submission.providerItemId) {
+        seen = null;
+      }
+      if (page.direction !== "before" || !known) {
+        submissions.set(submission.clientMessageId, submission);
+      }
+    }
+    if (page.direction !== "before" && page.latestTurn !== void 0) {
+      if (JSON.stringify(latest) !== JSON.stringify(page.latestTurn)) {
+        seen = null;
+      }
+      latest = page.latestTurn;
+      if (latest && !items.has(latest.itemId)) {
+        put({
+          itemId: latest.itemId,
+          revision: 0,
+          body: { kind: "turn", ...latest.turn },
+          sequence: 0,
+          observedAt: latest.observedAt
+        });
+      }
+    }
+  }
+  const all = () => sorted ??= [...items.values()].sort(order);
+  function build() {
+    const ownKey = ownMessageKeyOf([...submissions.values()]);
+    const turns = /* @__PURE__ */ new Map();
+    const byTurn = /* @__PURE__ */ new Map();
+    const list = all();
+    for (const item of list) {
+      if (item.body.kind === "turn") {
+        turns.set(item.itemId, item);
+      } else if (item.turnScope?.kind === "turn") {
+        const group = byTurn.get(item.turnScope.turnItemId) ?? [];
+        group.push(item);
+        byTurn.set(item.turnScope.turnItemId, group);
+      }
+    }
+    const newest = latest?.itemId ?? list.findLast((item) => item.body.kind === "turn")?.itemId;
+    const running = (turnId) => {
+      const turn = turns.get(turnId);
+      return turnId === newest && turn?.body.kind === "turn" && turn.body.state === "running";
+    };
+    const out = /* @__PURE__ */ new Map();
+    const place = (pos, entry) => {
+      out.set(entry.id, { pos, entry });
+    };
+    const key = (item) => item.sequence + (item.sequenceIndex ?? 0) / 1e3;
+    for (const item of list) {
+      const { body } = item;
+      if (body.kind === "message" && (body.role === "user" || body.role === "assistant")) {
+        const full = redactVoiceText(messageTextOf(item));
+        if (!full) {
+          continue;
+        }
+        const scope = item.turnScope?.kind === "turn" ? item.turnScope.turnItemId : "";
+        const last = scope && running(scope) ? byTurn.get(scope)?.findLast(
+          (it) => it.body.kind !== "status" && !(it.body.kind === "message" && it.body.role === "reasoning")
+        ) : void 0;
+        const writing = body.role === "assistant" && last === item;
+        const text2 = writing ? full.slice(0, OPEN_CLIP) : full;
+        const id = body.role === "user" ? ownKey(item.itemId) : item.itemId;
+        place(key(item), {
+          id,
+          rev: digestOf(text2),
+          who: body.role === "assistant" ? "you" : body.from?.kind === "agent" ? "mail" : "owner",
+          text: full,
+          at: item.observedAt,
+          ...item.shortened ? { short: true } : {},
+          ...writing ? { open: true, text: text2 } : {},
+          ...body.role === "user" && body.spoken ? { spoken: true } : {}
+        });
+      } else if ((body.kind === "approval" || body.kind === "question") && body.resolution.state !== "pending") {
+        const asked = body.kind === "approval" ? body.title : body.question;
+        const how = body.resolution.state === "cancelled" ? "not answered" : body.options.find((o) => o.id === body.resolution.selectedOptionId)?.label ?? "answered";
+        const text2 = redactVoiceText(
+          oneLine(
+            `${body.kind === "approval" ? "Permission asked" : "You asked"}: ${asked} (${how})`,
+            240
+          )
+        );
+        place(key(item), {
+          id: item.itemId,
+          rev: digestOf(text2),
+          who: "note",
+          text: text2,
+          at: item.observedAt
+        });
+      }
+    }
+    for (const [turnId, group] of byTurn) {
+      const steps = group.filter(isStep);
+      if (steps.length === 0) {
+        continue;
+      }
+      const live = running(turnId);
+      if (!live) {
+        const text2 = redactVoiceText(workSummary(steps));
+        place(key(steps[0]), {
+          id: `steps:${turnId}`,
+          rev: digestOf(text2),
+          who: "steps",
+          text: text2,
+          at: steps.at(-1).observedAt
+        });
+        continue;
+      }
+      const early = steps.slice(0, -RUNNING_STEPS);
+      if (early.length > 0) {
+        place(key(early[0]), {
+          id: `steps:${turnId}:early`,
+          rev: "early",
+          who: "steps",
+          text: `${early.length} earlier steps in this turn`,
+          at: early.at(-1).observedAt
+        });
+      }
+      for (const step of steps.slice(-RUNNING_STEPS)) {
+        const text2 = redactVoiceText(stepWords(step));
+        place(key(step), {
+          id: step.itemId,
+          rev: digestOf(text2),
+          who: "step",
+          text: text2,
+          at: step.observedAt
+        });
+      }
+    }
+    for (const [turnId, turn] of turns) {
+      const body = turn.body;
+      if (body.kind !== "turn" || running(turnId) || body.steered || body.outcome !== "failure" && body.outcome !== "cancellation" && body.state !== "interrupted") {
+        continue;
+      }
+      const group = byTurn.get(turnId) ?? [];
+      const failure2 = group.findLast((item) => item.body.kind === "status" && item.body.failure);
+      const why = failure2?.body.kind === "status" ? `: ${oneLine(failure2.body.text, 160)}` : "";
+      const text2 = redactVoiceText(
+        body.outcome === "cancellation" ? "A turn was stopped." : `A turn did not finish${why}`
+      );
+      place((group.at(-1) ? key(group.at(-1)) : key(turn)) + 5e-4, {
+        id: `note:turn:${turnId}`,
+        rev: digestOf(text2),
+        who: "note",
+        text: text2,
+        at: body.completedAt ?? turn.observedAt
+      });
+    }
+    return [...out.values()].sort((a, b) => a.pos - b.pos).map((row) => row.entry);
+  }
+  const view = (unloaded = false) => {
+    if (seen?.unloaded !== unloaded) {
+      seen = { view: fitToBudget(build(), unloaded), unloaded };
+    }
+    return seen.view;
+  };
+  const find = (words2, limit = 5) => finder.search(all, words2, limit);
+  const supply = (item) => {
+    if (!items.has(item.itemId) && !gone.has(item.itemId)) {
+      supplied.set(item.itemId, item);
+    }
+    finder.supply(item, searchTextOf(item, WHOLE_ITEM_CHARS));
+  };
+  return {
+    add,
+    view,
+    find,
+    supply,
+    has: (id) => items.has(id),
+    items: all,
+    size: () => chars,
+    count: () => items.size
+  };
+}
+
 // src/renderer/src/components/chat-voice/chat-voice-pc.ts
+function withLatestTurn(state, page) {
+  const latest = page.latestTurn;
+  if (!latest || state.items.some((item) => item.itemId === latest.itemId)) {
+    return state;
+  }
+  const first = state.items[0];
+  return {
+    ...state,
+    items: [
+      {
+        itemId: latest.itemId,
+        revision: 0,
+        body: { kind: "turn", ...latest.turn },
+        sequence: Math.max(0, (first?.sequence ?? 1) - 1),
+        observedAt: latest.observedAt
+      },
+      ...state.items
+    ]
+  };
+}
 function readVoiceChat(result, chat, where) {
   const page = result.page;
-  const state = reduceStructuredAgentSession(EMPTY_STRUCTURED_AGENT_SESSION, {
+  const read = reduceStructuredAgentSession(EMPTY_STRUCTURED_AGENT_SESSION, {
     type: "history-page",
     page
   });
+  const state = withLatestTurn(read, page);
   return { snapshot: chatVoiceSnapshot(state, void 0, chat, where), fence: state.fence, state };
+}
+function withChatRecord(read, record3, unloaded) {
+  return { ...read, snapshot: { ...read.snapshot, record: record3.view(unloaded) } };
 }
 function listVoiceChatsOf(bot, chats, keyOf) {
   return chats.flatMap((chat) => describeVoiceChat(bot, chat, keyOf) ?? []);
 }
+var takesSpokenMark = (capabilities) => Array.isArray(capabilities) && capabilities.includes(AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY);
 function newOperationId(randomUuid) {
   return createStructuredAgentSessionOperationId(randomUuid);
 }
-function sendWrite(input) {
+function sendWrite(input2) {
   const params = structuredAgentSessionMessageSendMutation({
-    sessionId: input.sessionId,
-    clientOperationId: input.operationId,
-    expectedRuntimeFence: input.fence,
-    body: structuredAgentSessionSendBody(input.text, []),
-    ...input.queue ? { delivery: "queue-if-active" } : {}
+    sessionId: input2.sessionId,
+    clientOperationId: input2.operationId,
+    expectedRuntimeFence: input2.fence,
+    body: {
+      ...structuredAgentSessionSendBody(input2.text, []),
+      ...input2.spoken ? { spoken: spokenOf(input2.spoken.call, input2.spoken.job) } : {}
+    },
+    ...input2.queue ? { delivery: "queue-if-active" } : {}
   });
   return {
     method: "agentSession.send",
     params,
-    messageKey: agentJournalSubmissionKey(input.operationId)
+    messageKey: agentJournalSubmissionKey(input2.operationId)
   };
 }
-function mutation(input) {
+function mutation(input2) {
   return {
-    method: input.method,
+    method: input2.method,
     params: {
       envelope: {
-        sessionId: input.sessionId,
-        clientOperationId: input.operationId,
-        expectedRuntimeFence: input.fence,
+        sessionId: input2.sessionId,
+        clientOperationId: input2.operationId,
+        expectedRuntimeFence: input2.fence,
         payloadFingerprint: structuredAgentSessionPayloadFingerprint({
-          method: input.fingerprintMethod,
-          sessionId: input.sessionId,
-          fields: input.fields
+          method: input2.fingerprintMethod,
+          sessionId: input2.sessionId,
+          fields: input2.fields
         })
       },
-      ...input.fields
+      ...input2.fields
     }
   };
 }
@@ -16062,6 +16717,20 @@ function commandWrite(command, read, sessionId, operationId) {
       method: "agentSession.cancel",
       fingerprintMethod: "agentSession.cancel",
       fields: {}
+    });
+  }
+  if (command.op === "stop_background") {
+    const { taskId } = command;
+    return mutation({
+      ...base,
+      method: "agentSession.cancel",
+      fingerprintMethod: "agentSession.cancel",
+      // The server wants a turn named here too; this is the name the app's own Stop button gives.
+      fields: {
+        turnId: "background-tasks",
+        scope: "background-tasks",
+        ...taskId ? { taskId } : {}
+      }
     });
   }
   if (command.op === "cancel_queued") {
@@ -16109,8 +16778,11 @@ function chatHoldsRequest(read) {
 export {
   chatHoldsRequest,
   commandWrite,
+  createChatRecord,
   listVoiceChatsOf,
   newOperationId,
   readVoiceChat,
-  sendWrite
+  sendWrite,
+  takesSpokenMark,
+  withChatRecord
 };

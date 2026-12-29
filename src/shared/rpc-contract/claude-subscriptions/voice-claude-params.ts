@@ -7,6 +7,12 @@ const ReplyId = z.string().min(1).max(64)
 /** How much Claude thinks before it speaks. Haiku 5.5 cannot switch thinking off on a subscription; this is the control there is. */
 export const VoiceClaudeEffort = z.enum(['low', 'medium', 'high'])
 
+/** A Claude family and version, never anything else (no Fable): the voice may use Haiku, Sonnet or Opus. */
+export const VoiceClaudeModel = z
+  .string()
+  .max(64)
+  .regex(/^claude-(haiku|sonnet|opus)-[0-9-]+$/)
+
 export const VoiceClaudeStartParams = lazyZodSchema(() => z.object({}))
 export const VoiceClaudeTalkParams = lazyZodSchema(() => z.object({ talkId: TalkId }))
 // A reply is asked in one call (system and prompt), or in two: first the system alone (Orca starts the Claude process and holds it
@@ -31,8 +37,13 @@ export const VoiceClaudeOpenParams = lazyZodSchema(() =>
     // The instructions go on the program's command line, which Windows limits; the chat goes in as a message.
     system: z.string().min(1).max(24_000),
     first: z.string().max(CHAT_CHARS),
-    effort: VoiceClaudeEffort.optional()
+    effort: VoiceClaudeEffort.optional(),
+    model: VoiceClaudeModel.optional()
   })
+)
+// The model the open conversation answers with from its next answer on; the effort and everything said so far stay.
+export const VoiceClaudeModelParams = lazyZodSchema(() =>
+  z.object({ talkId: TalkId, model: VoiceClaudeModel })
 )
 export const VoiceClaudeSayParams = lazyZodSchema(() =>
   z.object({ talkId: TalkId, text: z.string().min(1).max(TURN_CHARS) })

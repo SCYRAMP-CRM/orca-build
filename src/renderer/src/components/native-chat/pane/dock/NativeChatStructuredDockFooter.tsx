@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
 import { ChatVoiceComposerScope } from '@/components/chat-voice/ChatVoiceComposerScope'
+import { ChatVoiceCallBar } from '@/components/chat-voice/in-chat/ChatVoiceCallBar'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
@@ -65,6 +66,7 @@ export function NativeChatStructuredDockFooter({
       >
         {composerShown ? (
           <ChatVoiceComposerScope pane={pane}>
+            <ChatVoiceCallBar />
             <NativeChatComposer
               ref={composerRef}
               terminalTabId={pane.tabId}

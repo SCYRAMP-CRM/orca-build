@@ -32,7 +32,7 @@ class Talk:
         and asks nothing, because the owner is somewhere else now."""
         if brain is self.brain:
             return outputs
-        return [o for o in outputs if o[0] == "command" and o[1]["op"] in ("send", "interrupt", "cancel_queued")
+        return [o for o in outputs if o[0] == "command" and o[1]["op"] in ("send", "interrupt", "cancel_queued", "stop_background")
                 and o[1].get("chatKey") == brain.key]
 
     def owner_of(self, command_id: str):

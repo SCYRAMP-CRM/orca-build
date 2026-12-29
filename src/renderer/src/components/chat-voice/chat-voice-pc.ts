@@ -19,16 +19,49 @@ import {
   structuredAgentSessionPayloadFingerprint
 } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { agentJournalSubmissionKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import {
+  AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY,
+  spokenOf
+} from '../../../../shared/agent-session/journal/agent-journal-spoken'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { pendingPromptItems, singleApprovalOption } from './chat-voice-approvals'
 import { describeVoiceChat, type VoiceListedChat } from './chat-voice-directory'
 import { chatVoiceSnapshot, type ChatVoiceSnapshot } from './chat-voice-snapshot'
+import type { ChatRecord, VoiceRecordView } from './chat-voice-record'
+
+export { createChatRecord } from './chat-voice-record'
 
 export type PcRead = {
-  snapshot: ChatVoiceSnapshot
+  snapshot: ChatVoiceSnapshot & { record?: VoiceRecordView }
   /** The chat's own fence at this read: a write made from it is refused if the chat has moved on since. */
   fence: number | null
   state: StructuredAgentSessionState
+}
+
+/** A long job pushes its own turn's row off the page, and the chat would then look idle while it works. The page names its latest
+ *  turn apart from the rows, so that row is put back. */
+function withLatestTurn(
+  state: StructuredAgentSessionState,
+  page: AgentSessionHistoryPage
+): StructuredAgentSessionState {
+  const latest = page.latestTurn
+  if (!latest || state.items.some((item) => item.itemId === latest.itemId)) {
+    return state
+  }
+  const first = state.items[0]
+  return {
+    ...state,
+    items: [
+      {
+        itemId: latest.itemId,
+        revision: 0,
+        body: { kind: 'turn', ...latest.turn },
+        sequence: Math.max(0, (first?.sequence ?? 1) - 1),
+        observedAt: latest.observedAt
+      },
+      ...state.items
+    ]
+  }
 }
 
 /** A history page as the chat's state, and the report the voice service reads. */
@@ -38,11 +71,17 @@ export function readVoiceChat(
   where: { key: string; chats: VoiceListedChat[] }
 ): PcRead {
   const page: AgentSessionHistoryPage = result.page
-  const state = reduceStructuredAgentSession(EMPTY_STRUCTURED_AGENT_SESSION, {
+  const read = reduceStructuredAgentSession(EMPTY_STRUCTURED_AGENT_SESSION, {
     type: 'history-page',
     page
   })
+  const state = withLatestTurn(read, page)
   return { snapshot: chatVoiceSnapshot(state, undefined, chat, where), fence: state.fence, state }
+}
+
+/** The same read with the whole chat's record in its report. Only the bridge's report carries it: the page's own report stays small. */
+export function withChatRecord(read: PcRead, record: ChatRecord, unloaded: boolean): PcRead {
+  return { ...read, snapshot: { ...read.snapshot, record: record.view(unloaded) } }
 }
 
 export function listVoiceChatsOf(
@@ -52,6 +91,9 @@ export function listVoiceChatsOf(
 ): VoiceListedChat[] {
   return chats.flatMap((chat) => describeVoiceChat(bot, chat, keyOf) ?? [])
 }
+
+export const takesSpokenMark = (capabilities: unknown): boolean =>
+  Array.isArray(capabilities) && capabilities.includes(AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY)
 
 export type PcWrite = { method: string; params: Record<string, unknown> }
 
@@ -66,12 +108,17 @@ export function sendWrite(input: {
   fence: number
   text: string
   queue: boolean
+  /** Set for a server that takes the spoken mark: what was said in the call since the last message. */
+  spoken?: { call?: unknown; job?: unknown }
 }): PcWrite & { messageKey: string } {
   const params = structuredAgentSessionMessageSendMutation({
     sessionId: input.sessionId,
     clientOperationId: input.operationId,
     expectedRuntimeFence: input.fence,
-    body: structuredAgentSessionSendBody(input.text, []),
+    body: {
+      ...structuredAgentSessionSendBody(input.text, []),
+      ...(input.spoken ? { spoken: spokenOf(input.spoken.call, input.spoken.job) } : {})
+    },
     ...(input.queue ? { delivery: 'queue-if-active' as const } : {})
   })
   return {
@@ -110,6 +157,8 @@ function mutation(input: {
 export type PcCommand =
   | { op: 'interrupt' }
   | { op: 'cancel_queued'; runId: string }
+  /** Stops the work behind the conversation: one job by its task id, or all of it. */
+  | { op: 'stop_background'; taskId?: string }
   | { op: 'approve'; requestId: string; decision: 'accept' | 'decline' }
   | { op: 'answer'; requestId: string; answers: Record<string, string> }
 
@@ -131,6 +180,20 @@ export function commandWrite(
       method: 'agentSession.cancel',
       fingerprintMethod: 'agentSession.cancel',
       fields: {}
+    })
+  }
+  if (command.op === 'stop_background') {
+    const { taskId } = command
+    return mutation({
+      ...base,
+      method: 'agentSession.cancel',
+      fingerprintMethod: 'agentSession.cancel',
+      // The server wants a turn named here too; this is the name the app's own Stop button gives.
+      fields: {
+        turnId: 'background-tasks',
+        scope: 'background-tasks',
+        ...(taskId ? { taskId } : {})
+      }
     })
   }
   if (command.op === 'cancel_queued') {

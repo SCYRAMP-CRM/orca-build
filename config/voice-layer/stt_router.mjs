@@ -3,6 +3,7 @@
 // transcribe.cpp engines (engines.mjs, unmodified); the protocol is the same as the item 170 stt_server.mjs.
 //   node stt_router.mjs <port>
 import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
 import { loadEngine } from './engines.mjs'
 
@@ -27,10 +28,24 @@ async function engineFor(name) {
   await loading
   return loaded.engine
 }
+// While a call is open the recogniser runs at High priority, so a busy computer does not make it wait; when the last call closes it goes back
+// to Normal. VOICE_STT_PRIORITY=0 switches it off (trials).
+let open = 0
+const setPriority = (value) => {
+  if (process.env.VOICE_STT_PRIORITY === '0') {
+    return
+  }
+  try {
+    os.setPriority(0, value)
+  } catch {}
+}
 let turns = 0
 new WebSocketServer({ host: '127.0.0.1', port }).on('connection', (socket, request) => {
   if (request.headers.origin) {
     return socket.close()
+  }
+  if (++open === 1) {
+    setPriority(os.constants.priority.PRIORITY_HIGH)
   }
   const send = (event) => socket.readyState === 1 && socket.send(JSON.stringify(event))
   let turn = null,
@@ -83,11 +98,14 @@ new WebSocketServer({ host: '127.0.0.1', port }).on('connection', (socket, reque
       })
     }
   })
-  socket.on('close', () =>
+  socket.on('close', () => {
+    if (--open === 0) {
+      setPriority(os.constants.priority.PRIORITY_NORMAL)
+    }
     step(async () => {
       await turn?.drop()
       turn = null
     })
-  )
+  })
 })
 console.log(`stt router ready on 127.0.0.1:${port} (model loads on the first session)`)

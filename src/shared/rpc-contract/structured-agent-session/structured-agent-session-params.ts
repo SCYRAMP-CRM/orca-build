@@ -93,6 +93,13 @@ export const SwitchToTerminalParams = lazyZodSchema(() =>
   }).strict()
 )
 
+/** The lines of a voice call, kept with the chat: what the voice service adds (at most 200 at a time; the host keeps its own shape of each). */
+export const VoiceLinesAppendParams = lazyZodSchema(() =>
+  OptionsParams.extend({
+    lines: z.array(z.record(z.string(), z.unknown())).min(1).max(200)
+  }).strict()
+)
+
 export const ItemParams = lazyZodSchema(() =>
   OptionsParams.extend({ itemId: z.string().min(1) }).strict()
 )

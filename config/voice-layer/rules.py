@@ -52,8 +52,17 @@ _NO = re.compile(
     r"|(?:deny|reject|refuse|cancel|stop)(?: (?:it|that|this))?)$")
 
 
+# What the recogniser writes when somebody says a lone "no" (made-up and real voices: "Novo", "Nova", "Know"). After a question from the voice a lone
+# word that sounds like no is a no. Never the other way round: nothing unclear counts as yes.
+_SOUNDS_LIKE_NO = {"no", "nope", "nah", "naw", "nay", "noh", "novo", "nova", "know", "gnaw", "now", "no no", "no thanks", "no thank you"}
+
+
+def sounds_like_no(text: str) -> bool:
+    return normal(text) in _SOUNDS_LIKE_NO
+
+
 def clearly_refuses(text: str) -> bool:
-    return bool(_NO.match(normal(text)))
+    return sounds_like_no(text) or bool(_NO.match(normal(text)))
 
 
 _ANSWERISH = {"yes", "yeah", "yep", "ok", "okay", "sure", "allow", "approve", "ahead", "go", "no", "nope", "nah", "don't", "dont",

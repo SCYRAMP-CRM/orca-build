@@ -50,10 +50,56 @@ describe('a Claude kept open for the call', () => {
     const first = await it.ask('one', (t) => pieces.push(t))
     it.note('a job ended')
     const second = await it.ask('two', () => {})
-    expect(first.text).toBe(`${finger(TOKEN)} answer 1 told [the chat so far] to one`)
+    expect(first.text).toBe(`${finger(TOKEN)} answer 1 told [] to the chat so far\n\none`)
     expect(pieces.join('')).toBe(first.text)
-    expect(second.text).toContain('answer 2 told [a job ended] to two')
+    expect(second.text).toContain('answer 2 told [] to a job ended\n\ntwo')
     expect(started).toHaveLength(1)
+  })
+
+  it('a note is never written on its own (the program ends it with a result of its own): it goes with the next question, one message, one result', async () => {
+    const it = session()
+    it.note('first note')
+    it.note('second note')
+    it.note('third note')
+    // No wait after the notes: the question is written at once, with the notes before it.
+    const first = await it.ask('one', () => {})
+    expect(first.text).toBe(`${finger(TOKEN)} answer 1 told [] to first note\n\nsecond note\n\nthird note\n\none`)
+    // A note while an answer is being written waits for the next question.
+    const pieces: string[] = []
+    const slow = it.ask('SLOWLY', (t) => pieces.push(t))
+    await vi.waitFor(() => expect(pieces.length).toBeGreaterThan(1))
+    it.note('a job ended')
+    await it.interrupt()
+    await slow
+    // A question dropped before it was written keeps the notes for the next one.
+    it.note('a new chat line')
+    const dropped = it.ask('never written', () => {})
+    await it.interrupt()
+    expect(await dropped).toEqual({ text: '', dropped: true })
+    const next = await it.ask('three', () => {})
+    expect(next.text).toContain('answer 3 told [] to a job ended\n\na new chat line\n\nthree')
+    // An empty note writes and keeps nothing.
+    it.note('  ')
+    expect((await it.ask('four', () => {})).text).toContain('to four')
+    expect(it.usable).toBe(true)
+  })
+
+  it('an answer is the answer to its own question after an interrupt before the first word and in the middle, right after a new question', async () => {
+    const it = session()
+    it.note('the chat')
+    const pieces: string[] = []
+    const first = it.ask('SLOWLY', (t) => pieces.push(t))
+    await it.interrupt() // before the first word may even have come
+    await first
+    expect((await it.ask('two', () => {})).text).toContain('two')
+    const second = it.ask('SLOWLY', (t) => pieces.push(t))
+    await vi.waitFor(() => expect(pieces.length).toBeGreaterThan(1))
+    const stopped = it.interrupt() // in the middle
+    const third = await it.ask('three', () => {}) // asked at once, before the stop was answered
+    await stopped
+    await second
+    expect(third.text).toContain('to three')
+    expect((await it.ask('four', () => {})).text).toContain('to four')
   })
 
   it('keeps the lock-down, and the token off the command line', async () => {
@@ -161,7 +207,7 @@ describe('the conversation of a call', () => {
     state.token = `${TOKEN}2`
     it.tokenChanged()
     const heard = await say(it, 'two')
-    expect(heard).toContain(`${finger(`${TOKEN}2`)} answer 1 told [the chat | What was said`)
+    expect(heard).toContain(`${finger(`${TOKEN}2`)} answer 1 told [] to the chat\n\nWhat was said`)
     expect(heard).toContain('The owner: one')
     expect(heard).toContain('a job ended')
     expect(started).toHaveLength(2)
@@ -186,7 +232,7 @@ describe('the conversation of a call', () => {
     await waiting
     expect(heard).toBe('')
     const next = await say(it, 'three')
-    expect(next).toContain('answer 2 told [')
+    expect(next).toContain('answer 2 told []')
     expect(next).toContain('to three')
     expect(next).not.toContain('two, which is stopped')
     expect(started).toHaveLength(1)
@@ -196,6 +242,45 @@ describe('the conversation of a call', () => {
     expect(await say(it, 'four')).not.toContain('two, which is stopped')
   })
 
+  it('an error result, and an answer that never ends (the time limit), each leave the next question with its own answer', async () => {
+    const state = { token: TOKEN as string | null }
+    const it = new VoiceClaudeLive(
+      { system: 'be short', first: 'the chat', turnMs: 250 },
+      { token: () => state.token, moving: () => null, onLimit: () => {}, reply: deps() }
+    )
+    open.push(it)
+    expect(await say(it, 'one')).toContain('to the chat')
+    // An error result: the question is not answered, and the next one is its own.
+    await expect(say(it, 'ERROR')).rejects.toThrow()
+    expect(await say(it, 'two')).toMatch(/told \[\] to two$/)
+    // An answer that never ends: after the time limit the session is given up, and the next question gets its own on a new one.
+    await expect(say(it, 'SLOWLY')).rejects.toThrow()
+    const after = await say(it, 'three')
+    expect(after).toContain('three')
+    expect(after).not.toContain('slow')
+    expect(after).toContain('The owner: one')
+  })
+
+  it('the model changes from the next answer on, in the same program, with the conversation kept; a refused switch keeps the old one', async () => {
+    const state = { token: TOKEN as string | null }
+    const it = live(state)
+    await say(it, 'one')
+    expect(await it.setModel('claude-sonnet-5-6')).toEqual({ model: 'claude-sonnet-5-6', changed: true })
+    const next = await say(it, 'two')
+    expect(next).toContain('answer 2')
+    expect(next).toContain('(on claude-sonnet-5-6)')
+    expect(started).toHaveLength(1)
+    // A model the program does not accept: nothing changes and the old name is said back.
+    expect(await it.setModel('claude-opus-5-6-refused')).toEqual({ model: 'claude-sonnet-5-6', changed: false })
+    expect(await say(it, 'three')).toContain('(on claude-sonnet-5-6)')
+    // A new session after a move starts on the model chosen last.
+    state.token = `${TOKEN}2`
+    it.tokenChanged()
+    const after = await say(it, 'four')
+    expect(after).toContain('(on claude-sonnet-5-6)')
+    expect(after).toContain('The owner: one')
+  })
+
   it('opens another program when the one it had is lost, and asks again by itself', async () => {
     const it = live({ token: TOKEN })
     await say(it, 'one')
@@ -203,7 +288,7 @@ describe('the conversation of a call', () => {
     await vi.waitFor(() =>
       expect(started[0]!.child.signalCode ?? started[0]!.child.exitCode).not.toBeNull()
     )
-    expect(await say(it, 'two')).toContain('to two')
+    expect(await say(it, 'two')).toMatch(/answer 1 told \[\] to the chat[\s\S]*two$/)
     expect(started).toHaveLength(2)
   })
 

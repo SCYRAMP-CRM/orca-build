@@ -25,6 +25,7 @@ import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-cha
 import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
 import { NativeChatAgentMessageSenders } from '../agent-senders/NativeChatAgentMessageSenders'
 import { NativeChatConnectorAskerTag } from '../../NativeChatConnectorAskerTag'
+import { ChatVoiceSentTag } from '../../../chat-voice/in-chat/ChatVoiceSentTag'
 import { NativeChatTypedByTag, useOtherPersonTypist } from '../../NativeChatTypedByTag'
 import {
   NativeChatSlackMirrorPostLine,
@@ -168,6 +169,7 @@ export function NativeChatUserMessageRow({
           ) : null}
         </div>
       ) : null}
+      {from ? null : <ChatVoiceSentTag messageId={message.id} spoken={message.spoken} />}
       {message.asker?.noAccess ? (
         <NativeChatConnectorNoAccessNote messageId={message.id} asker={message.asker} />
       ) : null}

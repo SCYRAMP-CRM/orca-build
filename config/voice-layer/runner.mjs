@@ -21,6 +21,7 @@ import { startAdapter as startHaiku } from './haiku_adapter.mjs'
 import { startAdapter as startStandIn } from './stand_in_adapter.mjs'
 import { startAdapter as startOrcaClaude } from './build_claude_adapter.mjs'
 import { startAdapter as startCodex } from './codex_adapter.mjs'
+import { startAdapter as startApi } from './api_adapter.mjs'
 
 const here = import.meta.dirname
 const { values: args } = parseArgs({
@@ -41,6 +42,14 @@ const { values: args } = parseArgs({
 // Where this computer keeps the models and Python. It is not part of the source.
 const config = JSON.parse(readFileSync(args.config, 'utf8').replace(/^\uFEFF/, ''))
 const data = config.dataDir
+// Settings that may change while the service runs are read again when they are needed; an unreadable file changes nothing.
+const settings = () => {
+  try {
+    return JSON.parse(readFileSync(args.config, 'utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    return config
+  }
+}
 const logs = path.join(data, 'logs')
 mkdirSync(logs, { recursive: true })
 const note = (text) =>
@@ -154,13 +163,30 @@ const [botPort, haikuPort, codexPort, sttPort] = [
   await freePort()
 ]
 const token = randomBytes(24).toString('hex')
+// "voiceWay" in voice.json: "subscription" (default) or "api" (the owner's own key: it costs money, so only when named). Read once at
+// the start of the service.
+const voiceWay = settings().voiceWay === 'api' && !args['stand-in-reply'] ? 'api' : 'subscription'
 adapter = await (
-  args['stand-in-reply'] ? startStandIn : args['claude-from-orca'] ? startOrcaClaude : startHaiku
+  args['stand-in-reply']
+    ? startStandIn
+    : voiceWay === 'api'
+      ? startApi
+      : args['claude-from-orca']
+        ? startOrcaClaude
+        : startHaiku
 )({
   port: haikuPort,
   token,
   work: path.join(logs, 'haiku-work'),
   userData: args['orca-user-data'] ?? config.orcaUserData,
+  // "replyEffort" in voice.json: how much Claude thinks before it speaks. Without it: low.
+  effort: () => settings().replyEffort,
+  // "voiceModel": haiku (default), sonnet, opus or a full id; never Fable. Read for every reply, so a change applies from the next one.
+  model: () => settings().voiceModel,
+  // The API way only: "disabled" (default, Haiku 5.5 only) or "omit"; an optional hard stop {maxReplies, maxUsd, file}; faults by kind.
+  thinking: () => settings().voiceThinking,
+  budget: settings().voiceApiBudget,
+  onFault: (kind) => note(`api way fault: ${kind}`),
   callOn: async () => {
     try {
       return Boolean(
@@ -174,6 +200,7 @@ adapter = await (
   onLimit: (resetsAt) =>
     process.stdout.write(`${JSON.stringify({ claudeLimit: true, resetsAt })}\n`)
 })
+note(`voice way: ${voiceWay}`)
 if (lent) {
   adapter?.setToken?.(lent.token, lent.message)
 }
@@ -215,6 +242,19 @@ const voice = {
   VOICE_ORIGINS: args.origins,
   VOICE_MODEL_CACHE: cache,
   VOICE_KOKORO_DIR: config.kokoroDir,
+  VOICE_CARD_PACKAGES: config.cardPackages ?? '',
+  VOICE_WAY: voiceWay,
+  // "keptOpen": false in voice.json: every reply takes the old way, a new Claude program per reply (read when the voice service starts; no build needed).
+  VOICE_LIVE: settings().keptOpen === false ? '0' : '1',
+  // The voice's model: the family now chosen (haiku by default) and the ids the page's choices stand for. Never Fable.
+  VOICE_MODEL: settings().voiceModel ?? 'haiku',
+  VOICE_MODELS: JSON.stringify(
+    settings().voiceModels ?? {
+      haiku: 'claude-haiku-5-5',
+      sonnet: 'claude-sonnet-5-6',
+      opus: 'claude-opus-5-6'
+    }
+  ),
   VOICE_EXTRA_PACKAGES: config.extraPackages ?? '',
   VOICE_WHISPER_MODELS: JSON.stringify(config.whisperModels ?? {}),
   // Tests and trials of the speed work can switch a part off from the runner's own environment.

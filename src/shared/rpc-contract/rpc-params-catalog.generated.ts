@@ -485,6 +485,7 @@ import {
 import {
   VoiceClaudeAskParams,
   VoiceClaudeCancelParams,
+  VoiceClaudeModelParams,
   VoiceClaudeOpenParams,
   VoiceClaudeReadParams,
   VoiceClaudeSayParams,
@@ -1165,7 +1166,8 @@ import {
   SubscribeTurnCompletionsParams,
   ThreadGoalParams,
   ToolCallerParams,
-  UnsubscribeParams
+  UnsubscribeParams,
+  VoiceLinesAppendParams
 } from './structured-agent-session/structured-agent-session-params'
 import { RespondToQuestionParams } from './structured-agent-session/structured-agent-session-question-params'
 import {
@@ -1884,6 +1886,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'chatNames.setComputerAddress': ChatNamesComputerAddressParams,
   'chatNames.signIn': ChatNamesSignInParams,
   'chatNames.status': null,
+  'chatVoiceLines.append': VoiceLinesAppendParams,
+  'chatVoiceLines.read': OptionsParams,
   'claudeSubscription.chats': ClaudeSubscriptionChatsParams,
   'claudeSubscription.setPreferred': ClaudeSubscriptionSetPreferredParams,
   'claudeSubscription.setSource': ClaudeSubscriptionSetSourceParams,
@@ -2671,6 +2675,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'voiceClaude.ask': VoiceClaudeAskParams,
   'voiceClaude.cancel': VoiceClaudeCancelParams,
   'voiceClaude.end': VoiceClaudeTalkParams,
+  'voiceClaude.model': VoiceClaudeModelParams,
   'voiceClaude.note': VoiceClaudeSayParams,
   'voiceClaude.open': VoiceClaudeOpenParams,
   'voiceClaude.read': VoiceClaudeReadParams,

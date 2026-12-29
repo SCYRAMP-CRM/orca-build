@@ -10,8 +10,10 @@ import {
 } from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { ChatVoiceOwnVoiceSample } from './ChatVoiceOwnVoice'
+import { ChatVoiceVoiceModel } from './ChatVoiceVoiceModel'
 import { CHAT_VOICE_BASE } from './chat-voice-service'
 import { useChatVoiceStore } from './chat-voice-store'
+import { ChatVoiceShowCall } from './in-chat/ChatVoiceShowCall'
 
 type Choice = { id: string; label: string; note?: string }
 type Group = {
@@ -177,6 +179,8 @@ export function ChatVoiceSettings(): React.JSX.Element {
             )
           })
       )}
+      <ChatVoiceVoiceModel />
+      <ChatVoiceShowCall />
       <ChatVoiceOwnVoiceSample />
       <p className="text-xs text-muted-foreground">
         {t('components.chatVoice.settings.nextCall', 'Changes apply from the next call.')}

@@ -5,6 +5,7 @@ import type { ChatVoiceConnection } from './chat-voice-connection'
 import { saveVoiceSettings } from './chat-voice-memory'
 import { isChatVoiceMode, microphoneOpen, type ChatVoiceMode } from './chat-voice-mic'
 import { askOnlyYou, forgetOnlyYou, useOnlyYouStore } from './chat-voice-own-voice'
+import { forgetVoiceModel } from './chat-voice-voice-model'
 import { createTalk, type Talk, type TalkLostReason } from './chat-voice-talk'
 
 export type ChatVoiceTalkState = {
@@ -144,6 +145,7 @@ export function unbindTalk(): void {
   call = null
   turnOpen = held = false
   forgetOnlyYou()
+  forgetVoiceModel()
   awaiting = null
   early = null
   for (const timer of [awaitTimer, noteTimer]) {
