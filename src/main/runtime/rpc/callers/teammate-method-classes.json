@@ -933,6 +933,7 @@
     "chatNames.signIn",
     "chatNames.status",
     "chatVoiceLines.append",
+    "chatVoiceLines.delete",
     "chatVoiceLines.read",
     "claudeSubscription.chats",
     "claudeSubscription.setPreferred",

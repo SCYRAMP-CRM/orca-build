@@ -18,6 +18,7 @@ import {
 export const CHAT_VOICE_LINES_DIR = 'chat-voice-lines'
 const FILE_SUFFIX = '.jsonl'
 const TOLD_SUFFIX = '.told'
+const CLEARED_SUFFIX = '.cleared'
 export const MAX_CHAT_VOICE_LINES = 2000
 export const MAX_CHAT_VOICE_LINE_CHARS = 4000
 const WHO = new Set(['you', 'voice', 'sent', 'note'])
@@ -48,9 +49,11 @@ export function chatVoiceLinesPath(stateDirectory: string, sessionId: string): s
 
 /** Beside the lines: how far the chat has been told them (one number). */
 const toldPathOf = (path: string): string => `${path.slice(0, -FILE_SUFFIX.length)}${TOLD_SUFFIX}`
+/** Beside the lines: up to when the owner deleted them (one number). Lines at or before it are never kept again, whoever sends them. */
+const clearedPathOf = (path: string): string => `${path.slice(0, -FILE_SUFFIX.length)}${CLEARED_SUFFIX}`
 
 export function isChatVoiceLinesFileName(name: string): boolean {
-  const suffix = [FILE_SUFFIX, TOLD_SUFFIX].find((candidate) => name.endsWith(candidate))
+  const suffix = [FILE_SUFFIX, TOLD_SUFFIX, CLEARED_SUFFIX].find((candidate) => name.endsWith(candidate))
   return suffix !== undefined && isNativeChatScratchFolderName(name.slice(0, -suffix.length))
 }
 
@@ -114,6 +117,24 @@ function serial<T>(path: string, task: () => Promise<T>): Promise<T> {
   return run
 }
 
+async function readClearedAt(path: string): Promise<number> {
+  try {
+    const value = Number(JSON.parse(await readFile(clearedPathOf(path), 'utf8')).upTo)
+    return Number.isFinite(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
+}
+
+/** Up to when the owner deleted the lines of this chat (seconds, by the voice service's clock; 0 when never). */
+export async function readChatVoiceLinesClearedAt(
+  stateDirectory: string,
+  sessionId: string
+): Promise<number> {
+  const path = chatVoiceLinesPath(stateDirectory, sessionId)
+  return serial(path, () => readClearedAt(path))
+}
+
 export async function readChatVoiceLines(
   stateDirectory: string,
   sessionId: string
@@ -139,8 +160,11 @@ export async function appendChatVoiceLines(
   incoming: readonly unknown[]
 ): Promise<number> {
   const path = chatVoiceLinesPath(stateDirectory, sessionId)
-  const added = incoming.flatMap((value) => chatVoiceLineOf(value) ?? [])
+  const sent = incoming.flatMap((value) => chatVoiceLineOf(value) ?? [])
   return serial(path, async () => {
+    // What the owner deleted never comes back, however late a call sends it (a call still open, a page's old copy).
+    const clearedAt = await readClearedAt(path)
+    const added = sent.filter((line) => line.at > clearedAt)
     let kept = ''
     try {
       kept = await readFile(path, 'utf8')
@@ -168,6 +192,36 @@ export async function removeChatVoiceLines(
   await serial(path, async () => {
     await rm(path, { force: true, maxRetries: 3 })
     await rm(toldPathOf(path), { force: true, maxRetries: 3 })
+    await rm(clearedPathOf(path), { force: true, maxRetries: 3 })
+  })
+}
+
+/** The owner deletes the lines of this chat: the file and what it was told are removed, and everything up to `now` (or the newest line,
+ *  if later) is marked deleted, so that it is not kept again and every device that still holds a copy drops it. Survives a restart. */
+export async function clearChatVoiceLines(
+  stateDirectory: string,
+  sessionId: string,
+  nowSeconds: number
+): Promise<{ removed: number; clearedAt: number }> {
+  const path = chatVoiceLinesPath(stateDirectory, sessionId)
+  return serial(path, async () => {
+    let lines: ChatVoiceLine[] = []
+    try {
+      lines = parseChatVoiceLines(await readFile(path, 'utf8'))
+    } catch (error) {
+      if (!isDefinitiveAbsence(error)) {
+        throw error
+      }
+    }
+    const before = await readClearedAt(path)
+    const clearedAt = Math.max(nowSeconds, before, lines.at(-1)?.at ?? 0)
+    await mkdir(chatVoiceLinesRoot(stateDirectory), { recursive: true })
+    const temporary = `${clearedPathOf(path)}.tmp`
+    await writeFile(temporary, JSON.stringify({ upTo: clearedAt }), 'utf8')
+    await rename(temporary, clearedPathOf(path))
+    await rm(path, { force: true, maxRetries: 3 })
+    await rm(toldPathOf(path), { force: true, maxRetries: 3 })
+    return { removed: lines.length, clearedAt }
   })
 }
 

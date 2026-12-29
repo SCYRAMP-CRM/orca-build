@@ -140,6 +140,17 @@ export function chatVoiceRuns(
   const turns = items.filter((item): item is TurnRow => item.body.kind === 'turn')
   // A turn names its opening message by the provider's key once accepted; ours is the send's key.
   const ownKey = ownMessageKeyOf(state.submissions)
+  // A message that waited as a queued card is sent again under a key of its own when its turn comes; that send says which card it came from.
+  // The voice knows its request by the card's key, so the turn answers to both.
+  const cardOf = new Map<string, string>()
+  for (const submission of state.submissions) {
+    if (submission.queuedMessageId) {
+      cardOf.set(
+        agentJournalSubmissionKey(submission.clientMessageId),
+        agentJournalSubmissionKey(submission.queuedMessageId)
+      )
+    }
+  }
 
   const runs: ChatVoiceRun[] = []
   const answered = new Set<string>()
@@ -154,6 +165,12 @@ export function chatVoiceRuns(
     for (const submission of state.submissions) {
       if (submission.answeredInTurn?.turnItemId === turn.itemId) {
         messages.push(agentJournalSubmissionKey(submission.clientMessageId))
+      }
+    }
+    for (const message of messages.slice()) {
+      const card = cardOf.get(message)
+      if (card && !messages.includes(card)) {
+        messages.push(card)
       }
     }
     if ((turn.body.steered || turn.body.outcome === 'superseded') && turn !== turns.at(-1)) {
@@ -184,6 +201,9 @@ export function chatVoiceRuns(
   const empty = { activity: '', result: '', error: '' }
   for (const card of state.queuedMessages ?? []) {
     const messageId = agentJournalSubmissionKey(card.messageId)
+    if (answered.has(messageId)) {
+      continue // its turn has come: the run of that turn answers to this key
+    }
     answered.add(messageId)
     runs.push({
       ...empty,

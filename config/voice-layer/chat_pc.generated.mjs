@@ -16002,6 +16002,15 @@ function chatVoiceRuns(state, waiting) {
   const items = state.items.filter((item) => isRootAgentJournalItem(item));
   const turns = items.filter((item) => item.body.kind === "turn");
   const ownKey = ownMessageKeyOf(state.submissions);
+  const cardOf = /* @__PURE__ */ new Map();
+  for (const submission of state.submissions) {
+    if (submission.queuedMessageId) {
+      cardOf.set(
+        agentJournalSubmissionKey(submission.clientMessageId),
+        agentJournalSubmissionKey(submission.queuedMessageId)
+      );
+    }
+  }
   const runs = [];
   const answered = /* @__PURE__ */ new Set();
   let carried = [];
@@ -16014,6 +16023,12 @@ function chatVoiceRuns(state, waiting) {
     for (const submission of state.submissions) {
       if (submission.answeredInTurn?.turnItemId === turn.itemId) {
         messages.push(agentJournalSubmissionKey(submission.clientMessageId));
+      }
+    }
+    for (const message of messages.slice()) {
+      const card = cardOf.get(message);
+      if (card && !messages.includes(card)) {
+        messages.push(card);
       }
     }
     if ((turn.body.steered || turn.body.outcome === "superseded") && turn !== turns.at(-1)) {
@@ -16043,6 +16058,9 @@ function chatVoiceRuns(state, waiting) {
   const empty = { activity: "", result: "", error: "" };
   for (const card of state.queuedMessages ?? []) {
     const messageId = agentJournalSubmissionKey(card.messageId);
+    if (answered.has(messageId)) {
+      continue;
+    }
     answered.add(messageId);
     runs.push({
       ...empty,

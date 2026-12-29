@@ -14,7 +14,7 @@ class PassingItOn(unittest.TestCase):
         sim.say("run the tests on the voice folder", 1.0, 2.5)
         sim.play(15)
         self.assertEqual(len(sim.sends), 1)
-        self.assertEqual([w for _, w in sim.says], ["Got it."])            # once: nothing more when it leaves
+        self.assertEqual([w for _, w in sim.says], ["Got it, the tests on the voice folder."])            # once: nothing more when it leaves
         self.assertLess(sim.says[0][0], 3.5 + hold.SILENCE_SECS)
         self.assertGreaterEqual(sim.sends[0][0], 3.5 + hold.SILENCE_SECS)
 

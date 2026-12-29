@@ -2,6 +2,8 @@
 import type { ChatVoiceTurn } from '../chat-voice-memory'
 
 export const SAVED_LINES_CAPABILITY = 'chat-voice-lines.v1'
+/** A server with this one can delete the saved lines of a chat (chatVoiceLines.delete). */
+export const SAVED_LINES_DELETE_CAPABILITY = 'chat-voice-lines-delete.v1'
 const TURNS_PER_CHAT = 200
 const NONE: readonly ChatVoiceTurn[] = []
 
@@ -12,8 +14,16 @@ const NONE: readonly ChatVoiceTurn[] = []
  */
 export function mergeSavedLines(
   kept: readonly ChatVoiceTurn[],
-  saved: readonly ChatVoiceTurn[]
+  saved: readonly ChatVoiceTurn[],
+  /** The server's "deleted up to": nothing at or before it is shown, whichever copy holds it. */
+  clearedAt = 0
 ): readonly ChatVoiceTurn[] {
+  if (clearedAt > 0) {
+    const live = (turn: ChatVoiceTurn): boolean => turn.at > clearedAt
+    if (kept.some((turn) => !live(turn)) || saved.some((turn) => !live(turn))) {
+      return mergeSavedLines(kept.filter(live), saved.filter(live))
+    }
+  }
   if (saved.length === 0) {
     return kept
   }
@@ -45,4 +55,10 @@ export function savedLinesOf(answer: unknown): readonly ChatVoiceTurn[] {
       typeof line.at === 'number' &&
       (line.who === 'you' || line.who === 'voice' || line.who === 'sent' || line.who === 'note')
   )
+}
+
+/** Up to when the owner deleted this chat's lines (seconds), from what a host answered; 0 when never. */
+export function clearedAtOf(answer: unknown): number {
+  const at = (answer as { clearedAt?: unknown } | null)?.clearedAt
+  return typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : 0
 }

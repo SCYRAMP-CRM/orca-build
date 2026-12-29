@@ -1,11 +1,12 @@
 // "Show the call" in the call settings (item 358): the panel as today, or the whole call inside the chat. It changes at once, also
-// during a call, and is remembered on this device. The lines the chat shows are kept on this device only, and can be deleted here.
+// during a call, and is remembered on this device. The lines the chat shows are saved with the chat on the owner's server and can be
+// deleted here: from the server, from this device and from the call that is open.
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import { useChatVoiceStore } from '../chat-voice-store'
-import { forgetHistory } from './chat-voice-in-chat-history'
+import { deleteSavedCallText } from './chat-voice-delete-lines-run'
 import { OFFER_SEPARATE, useShowCallStore, type ShowCall } from './chat-voice-in-chat-store'
 
 export function ChatVoiceShowCall(): React.JSX.Element {
@@ -13,6 +14,7 @@ export function ChatVoiceShowCall(): React.JSX.Element {
   const mode = useShowCallStore((s) => s.mode)
   const kept = useChatVoiceStore((s) => Object.values(s.history).some((turns) => turns.length > 0))
   const [sure, setSure] = useState(false)
+  const [notDeleted, setNotDeleted] = useState(0)
   return (
     <div data-chat-voice-show-call="" className="flex flex-col gap-1.5">
       {OFFER_SEPARATE ? (
@@ -46,16 +48,16 @@ export function ChatVoiceShowCall(): React.JSX.Element {
         {!OFFER_SEPARATE
           ? t(
               'components.chatVoice.inChat.showCallNoteOnly',
-              'A call is shown in the chat: what you say, what the voice answers and what the chat answers stand in one list. The spoken lines are kept on this device only, and Claude does not see them.'
+              'A call is shown in the chat: what you say, what the voice answers and what the chat answers stand in one list. The lines are saved with this chat on your Orca server, so your other devices show them too. Claude in this chat can read them. People you share the chat with do not see them on the page.'
             )
           : mode === 'chat'
             ? t(
                 'components.chatVoice.inChat.showCallNoteChat',
-                'Changes at once. The spoken lines stand among the chat’s messages and are kept on this device only. Claude does not see them.'
+                'Changes at once. The spoken lines stand among the chat’s messages. They are saved with this chat on your Orca server. Claude in this chat can read them. People you share the chat with do not see them on the page.'
               )
             : t(
                 'components.chatVoice.inChat.showCallNoteSeparate',
-                'Changes at once. The call is shown in its own panel; its lines are kept on this device only.'
+                'Changes at once. The call is shown in its own panel; its lines are saved with this chat on your Orca server.'
               )}
       </p>
       {kept ? (
@@ -71,9 +73,7 @@ export function ChatVoiceShowCall(): React.JSX.Element {
               return
             }
             setSure(false)
-            useChatVoiceStore.setState({
-              history: forgetHistory(useChatVoiceStore.getState().history)
-            })
+            void deleteSavedCallText().then((result) => setNotDeleted(result.notDeleted.length))
           }}
           onBlur={() => setSure(false)}
         >
@@ -81,6 +81,23 @@ export function ChatVoiceShowCall(): React.JSX.Element {
             ? t('components.chatVoice.inChat.forgetSure', 'Tap again to delete')
             : t('components.chatVoice.inChat.forget', 'Delete the saved call text')}
         </Button>
+      ) : null}
+      {kept || notDeleted > 0 ? (
+        <p className="text-xs text-muted-foreground" data-chat-voice-forget-note="">
+          {t(
+            'components.chatVoice.inChat.forgetNote',
+            'Deleting removes the lines from your Orca server and from this device. What Claude has already read in this chat stays in its conversation.'
+          )}
+        </p>
+      ) : null}
+      {notDeleted > 0 ? (
+        <p className="text-xs text-destructive" role="status" data-chat-voice-forget-failed="">
+          {t(
+            'components.chatVoice.inChat.forgetFailed',
+            'Deleted on this device only. {{count}} chat could not be deleted on its server.',
+            { count: notDeleted }
+          )}
+        </p>
       ) : null}
     </div>
   )

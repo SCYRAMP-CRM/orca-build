@@ -37,6 +37,17 @@ export function forgetHistory(history: History, chatKey?: string): History {
   return next
 }
 
+/** Drops the lines of one chat that are at or before `clearedAt` (the server's "deleted up to"); the same history comes back when nothing goes. */
+export function forgetHistoryUpTo(history: History, chatKey: string, clearedAt: number): History {
+  const turns = history[chatKey]
+  if (!turns || !turns.some((turn) => turn.at <= clearedAt)) {
+    return history
+  }
+  const next = { ...history, [chatKey]: turns.filter((turn) => turn.at > clearedAt) }
+  saveVoiceHistory(next)
+  return next
+}
+
 /** Whether a call leaves a quiet "Call ended" line in the chat. Off: the lines just stay, as in the Claude app. */
 export const LINE_AT_END = false
 

@@ -16,6 +16,8 @@ export const AGENT_SESSION_SPOKEN_SEND_RUNTIME_CAPABILITY = 'agent-session.spoke
 
 /** Hosts that keep the lines of a voice call with the chat (chatVoiceLines.append and .read); a client without it keeps its own copy. */
 export const CHAT_VOICE_LINES_RUNTIME_CAPABILITY = 'chat-voice-lines.v1' as const
+/** Hosts that delete the lines of a call for real (chatVoiceLines.delete); a client without it can only delete its own browser copy. */
+export const CHAT_VOICE_LINES_DELETE_RUNTIME_CAPABILITY = 'chat-voice-lines-delete.v1' as const
 
 const callLine = lazyZodSchema(() =>
   z

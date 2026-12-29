@@ -1,8 +1,9 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { spawnProcess } from '@orca/process-host'
 import type { Core } from './core.ts'
 
 export const MODEL = 'Xenova/multilingual-e5-small'
@@ -33,9 +34,10 @@ export class Embedder {
     }
     this.state = 'starting'
     const script = fileURLToPath(new URL('./embed-process.ts', import.meta.url))
-    const child = spawn(process.execPath, ['--no-warnings', script, this.kit, MODEL], {
-      stdio: ['pipe', 'pipe', 'ignore'],
-      windowsHide: true
+    const child = spawnProcess({
+      program: process.execPath,
+      args: ['--no-warnings', script, this.kit, MODEL],
+      stdio: ['pipe', 'pipe', 'ignore']
     })
     this.child = child
     child.stdin!.on('error', () => {})

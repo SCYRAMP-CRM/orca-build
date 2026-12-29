@@ -5,6 +5,7 @@ nothing. python -B -m unittest test_cancel"""
 import unittest
 
 import one_voice
+from brain import Brain
 from test_jobs import Chat, work
 
 STOP = {"name": "stop_work", "input": {}}
@@ -85,7 +86,8 @@ class WhenTheChatDoesNotTakeItOut(unittest.TestCase):
         c.take(c.brain.on_command_result(command["id"], False, "It was already handed over."))
         c.wait(10)                                                      # the queued run is still there: the 4 s check must not send a second stop
         self.assertEqual([s["text"] for s in c.sends if s["text"].startswith("Stop")], ["Stop the packing list."])
-        self.assertTrue(any("would not take" in w for w in c.spoken_up()))
+        heard = c.spoken_up()
+        self.assertFalse(any("would not take" in w or "the chat" in w.lower() or "already under way" in w for w in heard), heard)
 
     def test_a_job_that_started_in_the_meantime_is_stopped_by_a_message(self):
         c = two_jobs(packing_waits=True)
@@ -279,6 +281,88 @@ class NothingToDo(unittest.TestCase):
             self.assertIn(said, [s["text"] for s in c.sends], said)
 
 
+class CopiedMarker(unittest.TestCase):
+    MARK = "(They heard nothing of your last answer; forget it. What follows is the whole of what they said.)\n"
+
+    def test_a_job_text_that_copies_the_voices_own_marker_line_is_still_no_request(self):
+        for said in ("There is nothing to do.", "No need to do anything.", "Nothing else.", "That's all."):
+            self.assertTrue(one_voice.is_not_an_order(self.MARK + said), said)
+            self.assertTrue(one_voice.is_not_an_order('(They heard only this of your last answer: "Right, ten.")\n' + said), said)
+            c = two_jobs()
+            n = len(c.sends)
+            c.hear(said, "Got it.", work(self.MARK + said, "nothing"))
+            c.wait(5)
+            self.assertEqual(len(c.sends), n, said)
+
+    def test_the_owners_words_decide_whatever_the_model_wrote(self):
+        c = two_jobs()
+        n = len(c.sends)
+        c.hear("No need to do anything.", "Got it, the roof.", work("Make the roof green", "the roof"))      # the model invents a job
+        c.wait(5)
+        self.assertEqual(len(c.sends), n)
+
+    def test_a_real_request_with_the_marker_in_front_is_not_hurt(self):
+        self.assertFalse(one_voice.is_not_an_order(self.MARK + "Make a roof plan."))
+        self.assertFalse(one_voice.is_not_an_order(self.MARK + "There is nothing to do on the roof, so start with the basement."))
+
+
+class MarkerLines(unittest.TestCase):
+    """r11: a model that copies one of the voice's own marker lines into the text of a job: it is taken out before anything else looks at it."""
+    LINES = {
+        "heard only": '(They heard only this of your last answer: "Right, twenty-five floors for the building.")',
+        "heard nothing": "(They heard nothing of your last answer; forget it. What follows is the whole of what they said.)",
+        "cut short": "(Your last answer was cut short by what follows.)",
+        "two things": "They said these two things one after the other, before you could answer the first. Take each as its own thing, unless the second plainly goes on from the first:",
+    }
+
+    def test_each_marker_line_is_taken_out_and_the_rest_goes(self):
+        for name, line in self.LINES.items():
+            c = two_jobs()
+            c.hear("Make a roof plan.", "Got it, the roof plan.", work(line + "\nMake a roof plan.", "the roof plan"))
+            c.wait(5)
+            texts = [s["text"] for s in c.sends]
+            self.assertIn("Make a roof plan.", texts, name)
+            self.assertFalse(any("They heard" in t or "cut short" in t or "two things" in t for t in texts), (name, texts))
+
+    def test_nothing_left_after_the_marker_is_no_request(self):
+        for name, line in self.LINES.items():
+            c = two_jobs()
+            n = len(c.sends)
+            c.hear("Hmm.", "Got it.", work(line, "the roof plan"))
+            c.wait(5)
+            self.assertEqual(len(c.sends), n, name)
+
+    def test_the_rules_for_no_order_and_cancel_see_the_clean_words(self):
+        for name, line in self.LINES.items():
+            for said in ("There is nothing to do.", "No need to do anything.", "Drop it.", "Nothing else.", "That's all."):
+                self.assertTrue(one_voice.is_not_an_order(line + " " + said) or Brain._is_cancel_phrase(line + " " + said), (name, said))
+            c = two_jobs()
+            n = len(c.sends)
+            c.hear("No need to do anything.", "Got it.", work(line + "\nNo need to do anything.", "nothing"))
+            c.wait(5)
+            self.assertEqual(len(c.sends), n, name)
+
+    def test_a_job_text_of_three_lines_keeps_its_line_breaks_with_and_without_a_marker(self):
+        body = "Make a list:\n1. the roof\n2. the basement"
+        self.assertEqual(one_voice.strip_markers(body), body)
+        for name, line in self.LINES.items():
+            self.assertEqual(one_voice.strip_markers(line + "\n" + body), body, name)
+            self.assertEqual(one_voice.strip_markers(body + "\n" + line), body, name)
+            self.assertEqual(one_voice.strip_markers("Make a list:\n" + line + "\n1. the roof\n2. the basement"), "Make a list:\n1. the roof\n2. the basement", name)
+            self.assertEqual(one_voice.strip_markers(line + " Make a roof plan."), "Make a roof plan.", name)
+        c = two_jobs()
+        c.hear("Make a list", "Got it.", work(self.LINES["heard nothing"] + "\n" + body, "the list"))
+        c.wait(5)
+        self.assertIn(body, [s["text"] for s in c.sends])
+        d = two_jobs()
+        d.hear("Make a list", "Got it.", work(body, "the list"))
+        d.wait(5)
+        self.assertIn(body, [s["text"] for s in d.sends])
+
+    def test_a_text_with_no_marker_is_not_touched(self):
+        self.assertEqual(one_voice.strip_markers("Make a roof plan, (green), with 3 floors."), "Make a roof plan, (green), with 3 floors.")
+
+
 class NoNeed(unittest.TestCase):
     def test_no_need_to_do_anything_is_no_request(self):
         c = Chat()
@@ -351,7 +435,7 @@ class SaidOnlyWhenSomethingWent(unittest.TestCase):
         c.hear("Drop it.", "Dropped.", dict(STOP))                          # two jobs, no name: asked, nothing goes
         c.wait(5)
         self.assertEqual(ops(c, "interrupt", "stop_background", "cancel_queued"), [])
-        self.assertIn(one_voice.NOT_UNDERSTOOD, c.says)
+        self.assertIn("Which one should I stop, the building or the packing list?", c.says)
         c2 = two_jobs()
         c2.hear("Stop everything", "Okay, I'll stop everything.", dict(STOP))
         self.assertTrue(ops(c2, "interrupt", "stop_background"))

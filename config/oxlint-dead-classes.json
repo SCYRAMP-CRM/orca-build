@@ -45,6 +45,7 @@
               "has-review-notes",
               "has-rich-markdown-review-notes",
               "is-*",
+              "knowledge-*",
               "linear-issue-markdown-*",
               "markdown-annotation-*",
               "markdown-body",

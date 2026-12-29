@@ -99,6 +99,8 @@ export async function startAdapter({
   // The one conversation kept open for the call (/v1/live/*): the talk it was opened for, and the answer now being written.
   let liveTalk = null
   let liveReply = null
+  // The live question that is still being handed to Orca (its replyId is not known yet): an interrupt that comes now must wait for it and cancel it.
+  let liveStart = null
 
   const textOf = (content) =>
     typeof content === 'string' ? content : (content || []).map((part) => part.text || '').join(' ')
@@ -364,14 +366,31 @@ export async function startAdapter({
         // Answers only once Orca has stopped the answer, so the next turn cannot meet the old one.
         const replyId = liveReply
         liveReply = null
-        if (replyId) {
+        const starting = liveStart
+        liveStart = null
+        if (starting) {
+          // The question was cut before Orca had named its reply (the cut came at 0 to a few hundred ms): wait for the name, then stop that reply.
+          const said = await starting.catch(() => null)
+          if (said?.replyId) {
+            await call('voiceClaude.cancel', { talkId: liveTalk, replyId: said.replyId })
+          }
+        } else if (replyId) {
           await call('voiceClaude.cancel', { talkId: liveTalk, replyId })
         }
         return reply(200, { ok: true })
       }
       return answerAs(req, res, reply, true, async () => {
         const talk = liveTalk
-        const said = await call('voiceClaude.say', { talkId: talk, text: String(parsed.text ?? '') })
+        const saying = call('voiceClaude.say', { talkId: talk, text: String(parsed.text ?? '') })
+        liveStart = saying
+        let said
+        try {
+          said = await saying
+        } finally {
+          if (liveStart === saying) {
+            liveStart = null
+          }
+        }
         if (said.refused) {
           if (!isNotOpenWords(said.refused)) {
             stopped = said.refused

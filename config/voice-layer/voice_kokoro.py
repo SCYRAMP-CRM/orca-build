@@ -168,8 +168,11 @@ class Voice(KokoroTTSService):
             stored = _MADE.get(self._key(text, first))
             pieces = say_words.pieces(say_words.spoken(text), cut_short, 9 if first else SECOND_HEAD_MIN)
             for number, (piece, quiet) in enumerate(pieces):
+                head = _MADE.get(self._key(piece, number == 0 and opens)) if number == 0 and len(pieces) > 1 else None
                 if stored and len(stored) == len(pieces):
                     sound, where = stored[number][0], "stored"
+                elif head and len(head) == 1:
+                    sound, where = head[0][0], "stored"        # "Right," / "Got it," at the head of a longer sentence is ready-made too
                 else:
                     sound, where = await asyncio.get_running_loop().run_in_executor(self._makers, self._make, piece, number == 0 and opens, time.monotonic())
                 if not len(sound):

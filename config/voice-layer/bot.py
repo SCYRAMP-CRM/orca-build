@@ -24,6 +24,10 @@ import card
 
 card.prepare()  # before anything brings in onnxruntime
 
+import quick_voice_in
+
+quick_voice_in.install()  # the owner's voice leaves aiortc's jitter buffer 0.06 s sooner (falls back to aiortc's own if it looks different)
+
 import haiku
 import hold
 import one_voice
@@ -105,6 +109,7 @@ ACK_LOOK_CHARS = 16  # how much of a reply is read before it is known whether it
 SLOW_MOMENT_SECS = 2.5   # no word of the answer yet this long after the sentence was accepted: "One moment." is said, once
 SLOW_FIRST_WORD_SECS = 12.0  # no word at all by now: the conversation is opened again and the question asked once more
 SLOW_MOMENT = "One moment."
+EMPTY_SAID = "Sorry, I couldn't get an answer just now."
 CARRY_SECS = 8.0         # words of a reply that was cut before it was acted on are carried into the next reply for this long
 RETRY_CUT_SECS = 3.0     # and, when nothing more is said, asked again after this long
 RETRY_CUT_MAX_SECS = 20.0  # waiting for speech that goes on (it may turn out to be a cough): at most this long in all
@@ -942,6 +947,33 @@ class VoiceLayer(FrameProcessor):
                 times("one_moment")
                 await speak(SLOW_MOMENT)
 
+        async def play_opener(own_gate: bool = True) -> bool:
+            """The ready-made "Okay." now. The marks are set at once (a word that comes now loses its own "Got it") and taken back if nothing was said."""
+            nonlocal okay
+            # The ready-made "Okay." is its own gate: it is played 1.2 s after the end of speech by the clock of the opener, while the sound gate
+            # (turn_end, 0.2 to 0.3 s later by the clock of the turn) would hold it again. It begins at once.
+            if own_gate:
+                self.flags.sound_from = min(self.flags.sound_from, time.monotonic())
+            okay = brain.opener_said = True
+            self.opened_for, self.opened_at = utterance, time.monotonic()
+            if await speak(one_voice.OPENER):
+                times("opener", afterMs=round(max(0.0, brain.now() - brain.speech_end_at) * 1000))
+                return True
+            okay = brain.opener_said = False
+            self.opened_for = None
+            return False
+
+        async def line_opener():
+            """The first thing the answer gives is the marker of an instruction line for an order (start_work, change_work, send_to_agent) and no
+            word has been spoken: "Okay." is said at that moment, not when the answer has ended. Not for stop_work or look_back."""
+            if okay or said_real or os.environ.get("VOICE_OPENER", "1") == "0" or not brain.opener_on:
+                return
+            head = parser.pending.lstrip(" `\t")
+            if not head.startswith(self.marker) or not re.search(r'"name"\s*:\s*"(?:start_work|change_work|send_to_agent)"', head):
+                return
+            if self.opener_allowed(utterance, brain):
+                await play_opener(own_gate=False)        # the turn's own sound gate stays: it is not before the end of speech plus its wait
+
         async def opening():
             """The made-ready "Okay." for a clear order, when the model is slow: said 1.2 s after the end of speech, never when a word is already
             there, never for a question or a risky or doubtful sentence, never twice for one thought."""
@@ -950,13 +982,7 @@ class VoiceLayer(FrameProcessor):
                 return
             await asyncio.sleep(max(0.0, float(os.environ.get("VOICE_OPENER_SECS") or OPENER_SECS) - (brain.now() - brain.speech_end_at)))
             if first is None and not moment and not okay and self.opener_allowed(utterance, brain):
-                okay = brain.opener_said = True      # at once, so that a word that comes now loses its own "Got it"; taken back if nothing was said
-                self.opened_for, self.opened_at = utterance, time.monotonic()
-                if await speak(one_voice.OPENER):
-                    times("opener", afterMs=round(max(0.0, brain.now() - brain.speech_end_at) * 1000))
-                else:
-                    okay = brain.opener_said = False
-                    self.opened_for = None
+                await play_opener()
 
         async def feed(stream, patient: bool):
             """The answer's words into the voice. No word at all within 12 s: the stream is dropped and `Slow` says so."""
@@ -976,9 +1002,11 @@ class VoiceLayer(FrameProcessor):
                         first = time.monotonic()
                         self.reply_first_at = first
                 await hear(parser.push(piece))
+                await line_opener()
 
         filler = asyncio.ensure_future(waiting())
         opener = asyncio.ensure_future(opening())
+        conversation = None
         try:
             conversation = await self.ensure_live()
             state = warm = None
@@ -1060,7 +1088,8 @@ class VoiceLayer(FrameProcessor):
             await speak(LOST_CONNECTION)
         except Empty:
             logger.warning("The answer was empty, twice")
-            await speak("Sorry, I couldn't get an answer just now.")
+            if await speak(EMPTY_SAID):
+                brain.line("voice", EMPTY_SAID)           # a spoken sentence like any other: it is in the list
         except Exception as error:
             logger.warning("Haiku did not answer: {}", type(error).__name__)
             await speak("Sorry, I couldn't get an answer just now.")
@@ -1084,7 +1113,7 @@ class VoiceLayer(FrameProcessor):
         if opened:
             await self.push_frame(LLMFullResponseEndFrame())
         times("reply", firstMs=round(((first or time.monotonic()) - began) * 1000), totalMs=round((time.monotonic() - began) * 1000),
-              actions=len(parser.actions))
+              actions=len(parser.actions), kept=1 if conversation is not None else 0)  # kept: 1 = the open conversation answered, 0 = a new Claude program
         brain.reply_pending = False
         brain.last_activity = time.monotonic()
         self.retell()
@@ -1148,6 +1177,15 @@ class VoiceLayer(FrameProcessor):
             times("page", **{k: v for k, v in data.items() if k in PAGE_KEYS and isinstance(v, (int, float, bool))})
         elif kind == "notes":
             brain.notes_off = bool(data.get("off"))
+        elif kind == "forget_lines":
+            # The owner deleted the saved call text (the page asked the server to delete it): what this call holds of it goes too, so that
+            # nothing of it is told to the chat with the next message and nothing is sent to the server again.
+            keys = data.get("keys")
+            gone = [b for b in self.talk.brains.values() if not isinstance(keys, list) or b.key in keys]
+            for each in gone:
+                each.forget_lines()
+                self.keepers.pop(each.key, None)
+            times("lines_forgotten", chats=len(gone))
         elif kind == "noisy":
             # The noisy place, changed during the call: stricter voice detection, two words to interrupt.
             if self.flags.set_noisy(data.get("on") is True):

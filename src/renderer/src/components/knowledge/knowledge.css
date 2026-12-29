@@ -269,7 +269,8 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.knowledge-markdown > * + * {
+/* Space between blocks. Not `* + *`: a universal sibling selector makes the browser recheck siblings on every page change. */
+.knowledge-markdown > :is(p, ul, ol, pre, blockquote, table, hr, h1, h2, h3, h4, h5, h6):not(:first-child) {
   margin-top: 0.6em;
 }
 .knowledge-markdown ul {

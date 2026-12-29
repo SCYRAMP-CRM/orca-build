@@ -1888,6 +1888,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'chatNames.signIn': ChatNamesSignInParams,
   'chatNames.status': null,
   'chatVoiceLines.append': VoiceLinesAppendParams,
+  'chatVoiceLines.delete': OptionsParams,
   'chatVoiceLines.read': OptionsParams,
   'claudeSubscription.chats': ClaudeSubscriptionChatsParams,
   'claudeSubscription.setPreferred': ClaudeSubscriptionSetPreferredParams,

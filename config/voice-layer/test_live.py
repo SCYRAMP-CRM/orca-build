@@ -29,6 +29,9 @@ class Connector:
         self.runner = None
         self.url = ""
         self.release = asyncio.Event()
+        self.head_delay = 0.0       # the response head comes only with the first word, this long after the question
+        self.stale_until = 0.0      # a question that comes before the cut of the old one has finished is "dropped": 200, no words
+        self.dropped = 0
 
     async def handle(self, request: web.Request):
         action = request.match_info["action"]
@@ -45,6 +48,7 @@ class Connector:
                 if self.slow_cancel:
                     await asyncio.sleep(self.slow_cancel)
                 self.cancel_done += 1
+                self.stale_until = 0.0          # the old answer has completely ended, its cancel included
             if action == "note" and not self.is_open:
                 return web.json_response({"error": {"message": "not open", "code": "not_open"}}, status=409)
             if action == "close":
@@ -57,7 +61,20 @@ class Connector:
                 self.lose_next_turn = False
                 self.is_open = False
                 return web.json_response({"error": {"message": "The conversation is not open.", "code": "not_open"}}, status=409)
+            loop = asyncio.get_running_loop()
+            if self.stale_until > loop.time():
+                self.dropped += 1                      # the old reply is still being cancelled: this question comes back empty
+                response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+                await response.prepare(request)
+                await response.write(b"data: [DONE]\n\n")
+                return response
             response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+            if self.head_delay:
+                try:
+                    await asyncio.sleep(self.head_delay)
+                except asyncio.CancelledError:
+                    self.stale_until = loop.time() + 1.5      # the connector learns of the cut only from the closed socket
+                    raise
             await response.prepare(request)
             for piece in self.words:
                 chunk = {"choices": [{"delta": {"content": piece}}]}
@@ -112,6 +129,41 @@ def run(test):
 
 async def said(session, message):
     return "".join([piece async for piece in session.turn(message)])
+
+
+class CutBeforeTheHead(unittest.TestCase):
+    """The connector sends its response head only with the first word. A question cut before that must still be told to the connector, and the next
+    question must wait for its word: it may not come back empty (the lost job of r10c)."""
+
+    @run
+    async def test_the_next_question_always_gets_words_whenever_the_old_one_was_cut(self, c, s):
+        c.head_delay, c.slow_cancel = 1.0, 0.1
+        await s.open("s", "f")
+        for cut_after in (0.0, 0.05, 0.2, 0.7):
+            c.dropped = 0
+            old = asyncio.ensure_future(said(s, f"one at {cut_after}"))
+            await asyncio.sleep(cut_after)
+            old.cancel()                                          # the owner went on: the reply to the first words is cancelled
+            with self.assertRaises(asyncio.CancelledError):
+                await old
+            c.head_delay = 0.0                                    # the new question gets its words at once
+            text = await said(s, f"two after {cut_after}")
+            c.head_delay = 1.0
+            self.assertEqual(text, "Hello there.", cut_after)
+            self.assertEqual(c.dropped, 0, cut_after)
+            self.assertTrue(c.actions()[-3:] == ["turn", "interrupt", "turn"], (cut_after, c.actions()[-4:]))
+
+    @run
+    async def test_a_cut_at_once_is_told_too(self, c, s):
+        c.head_delay = 1.0
+        await s.open("s", "f")
+        first = s.turn("one")
+        waiting = asyncio.ensure_future(first.__anext__())
+        await asyncio.sleep(0)
+        await s.interrupt("")
+        with self.assertRaises((live.Interrupted, StopAsyncIteration, asyncio.CancelledError)):
+            await waiting
+        self.assertGreaterEqual(c.cancelled, 1)
 
 
 class LiveConversation(unittest.TestCase):

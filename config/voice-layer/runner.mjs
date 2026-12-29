@@ -232,6 +232,8 @@ if (orcaUserData && existsSync(path.join(orcaUserData, 'orca-runtime.json'))) {
   note('chat bridge ready')
 }
 
+// Which way replies take, in the log (numbers and words of the setting only): "keptOpen": false in voice.json = a new Claude program per reply.
+note(`reply way: ${settings().keptOpen === false ? 'a new Claude program per reply (keptOpen false)' : 'one open conversation per call (keptOpen true)'}`)
 const cache = config.modelCache
 const voice = {
   ...codex,

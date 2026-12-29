@@ -53,6 +53,12 @@ class FakeLive:
         for piece in script:
             if piece is live.Interrupted:
                 raise live.Interrupted()
+            if isinstance(piece, (int, float)):
+                await asyncio.sleep(piece)       # the answer stays open for this long
+                continue
+            if callable(piece):
+                piece()                          # a probe: the test looks at what has been said so far
+                continue
             await asyncio.sleep(0)
             yield piece
 
@@ -380,6 +386,43 @@ class Heard(Reset):
 
         go(scenario())
         self.assertEqual(FakeLive.made[0].heard, ["Sure th"])
+
+
+class TheWayIsLogged(Reset):
+    """Every `reply` event in the numbers-only log says which way answered: kept=1 the open conversation, kept=0 a new program."""
+
+    def events(self):
+        import glob, json
+        rows = []
+        for path in glob.glob(os.path.join(bot.ARGS.data, "logs", "voice-times-*.jsonl")):
+            rows += [json.loads(line) for line in open(path, encoding="utf-8")]
+        return [r for r in rows if r.get("event") == "reply"]
+
+    def test_the_open_conversation_is_logged_as_kept_1_and_the_old_way_as_kept_0(self):
+        made, out = layer()
+        before = len(self.events())
+        go(made.reply("hello", made.generation, made.brain))
+        os.environ["VOICE_LIVE"] = "0"          # keptOpen false in voice.json: the runner sets this when the service starts
+        try:
+            made2, out2 = layer()
+            old = []
+
+            async def stream(msgs, kind="turn", model="haiku"):
+                old.append(msgs)
+                yield "Old way."
+
+            keep, bot.haiku.stream = bot.haiku.stream, stream
+            try:
+                go(made2.reply("hello again", made2.generation, made2.brain))
+            finally:
+                bot.haiku.stream = keep
+        finally:
+            os.environ.pop("VOICE_LIVE", None)
+        rows = self.events()[before:]
+        self.assertEqual([r["kept"] for r in rows], [1, 0])
+        self.assertEqual(len(FakeLive.made), 1)                 # the second call never opened a conversation
+        self.assertEqual(len(old), 1)                           # it used a new program: haiku.stream
+        self.assertIn("LLMTextFrame:Old way.", out2["frames"])
 
 
 if __name__ == "__main__":

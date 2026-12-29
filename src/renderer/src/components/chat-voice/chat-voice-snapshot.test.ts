@@ -121,6 +121,51 @@ describe('chatVoiceRuns', () => {
       ['failed', agentJournalSubmissionKey('x')]
     ])
   })
+
+  // Recorded in a made-up chat (a job sent while another ran waits as a card, and its turn comes under a message key of its own):
+  // the turn names the key the voice knows, the card's.
+  it('names the turn of a queued message by the card it came from, and shows the card no more', () => {
+    const runs = chatVoiceRuns(
+      state({
+        items: [
+          item('t1', turn('turn-1', 'provider-a')),
+          item('r1', reply('The fruits are done.'), 't1'),
+          item('t2', turn('turn-2', 'provider-b2')),
+          item('r2', reply('The water note is done.'), 't2')
+        ],
+        queuedMessages: [
+          { messageId: 'b', state: 'dispatched' }
+        ] as unknown as StructuredAgentSessionState['queuedMessages'],
+        submissions: [
+          submission('a'),
+          submission('b2', { queuedMessageId: 'b' })
+        ]
+      }),
+      false
+    )
+    expect(runs.map((run) => [run.id, run.status, run.messageId])).toEqual([
+      ['turn-1', 'completed', agentJournalSubmissionKey('a')],
+      ['turn-2', 'completed', agentJournalSubmissionKey('b2')],
+      ['turn-2', 'completed', agentJournalSubmissionKey('b')]
+    ])
+  })
+
+  it('still shows a card whose turn has not come as waiting', () => {
+    const runs = chatVoiceRuns(
+      state({
+        items: [item('t1', turn('turn-1', 'provider-a', { state: 'running' }))],
+        queuedMessages: [
+          { messageId: 'b', state: 'queued' }
+        ] as unknown as StructuredAgentSessionState['queuedMessages'],
+        submissions: [submission('a')]
+      }),
+      false
+    )
+    expect(runs.map((run) => [run.status, run.messageId])).toEqual([
+      ['running', agentJournalSubmissionKey('a')],
+      ['queued', agentJournalSubmissionKey('b')]
+    ])
+  })
 })
 
 const options = [

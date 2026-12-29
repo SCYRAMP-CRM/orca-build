@@ -12,7 +12,16 @@ import { constants, setPriority } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import type { VoiceClaudeEffort, VoiceClaudeUse } from './voice-claude-reply'
+import type {
+  Count,
+  KnowledgeClaudeAsked,
+  KnowledgeClaudeDoorDeps,
+  KnowledgeClaudeTalks,
+  Settings
+} from './knowledge-claude-door-types'
 import type { VoiceClaudeRead, VoiceClaudeStart, VoiceClaudeStatus } from './voice-claude-talks'
+
+export type { KnowledgeClaudeAsked, KnowledgeClaudeDoorDeps, KnowledgeClaudeTalks }
 
 export const KNOWLEDGE_WORKER_FILE = 'knowledge-worker.json'
 /** The most a day may ever take, whatever the file says; the file can only ask for less. */
@@ -23,9 +32,9 @@ export const KNOWLEDGE_STOP_AT_PERCENT = 70
 const CHECK_EVERY_MS = 60_000
 const START_AGAIN_AFTER_MS = 10 * 60_000
 const HOUR_MS = 60 * 60_000
-/** What a reply is taken to cost beyond its words until Claude says what it took. */
 /** The worker was built and tried with Claude's own default, which is medium; the voice's low would make its arranging and summaries thinner. */
 export const KNOWLEDGE_CLAUDE_EFFORT: VoiceClaudeEffort = 'medium'
+/** What a reply is taken to cost beyond its words until Claude says what it took. */
 const REPLY_RESERVE = 4_000
 /** All the worker sees of Orca's own surroundings: enough to run, and nothing that could hold a secret. */
 const PASSED_ON = [
@@ -41,39 +50,6 @@ const PASSED_ON = [
   'LOCALAPPDATA',
   'ORCA_USER_DATA'
 ]
-
-type Settings = {
-  program?: string
-  script: string
-  args: string[]
-  models: { small: string; large: string }
-  dailyTokens: number
-}
-type Count = { day: string; tokens: number; waitUntil: number }
-
-export type KnowledgeClaudeAsked = { replyId: string } | { refused: string; again: number }
-
-export type KnowledgeClaudeTalks = {
-  start: () => Promise<VoiceClaudeStart>
-  status: (talkId: string) => VoiceClaudeStatus
-  ask: (
-    talkId: string,
-    request: { system: string; prompt: string; model: string; effort: VoiceClaudeEffort }
-  ) => Promise<{ replyId: string }>
-  read: (talkId: string, replyId: string, after: number) => Promise<VoiceClaudeRead>
-  end: (talkId: string) => Promise<void>
-  dispose: () => Promise<void>
-}
-
-export type KnowledgeClaudeDoorDeps = {
-  /** Orca's own data folder, or null when it has none (then the door stays shut). */
-  folder: () => string | null
-  talks: () => KnowledgeClaudeTalks
-  /** A voice call is on: the worker waits. */
-  callIsOn: () => boolean
-  now?: () => number
-  spawn?: typeof spawnProcess
-}
 
 const words = (value: unknown): value is string => typeof value === 'string' && value.length > 0
 

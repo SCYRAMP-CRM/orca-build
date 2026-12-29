@@ -55,6 +55,7 @@ _SHORT = r"(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bNo\.)(?
 _SENTENCE = re.compile(_SHORT + r"(?<=[.!?])[\"')]*\s+(?=[\"'(]?[A-Z0-9₹$£€])")
 _CLAUSE = re.compile(r"[,;:]\s+|\s[–—-]\s")
 _LINK = re.compile(r"\s(?=(?:and|but|because|so that|so|which|while|with|then|or|that|when|where)\s)")
+_ACK_HEAD = re.compile(r"^(?:Right|Got it|Okay|Sure|Yes),\s+")
 FIRST_LONG = 38     # a first sentence shorter than this is not cut
 LONG = 180
 
@@ -63,6 +64,11 @@ def cut_first(text: str, head_min: int = 9) -> tuple[str, str]:
     """The first piece and the rest. Only where a speaker would take a breath: a comma, else before a linking word."""
     if len(text) <= FIRST_LONG:
         return text, ""
+    # "Right," / "Got it," / "Okay," / "Sure," / "Yes," at the start of a longer sentence: that head is ready-made (voice_kokoro.READY_MADE) and begins
+    # at once, the rest is made while it plays. Not shorter heads of other words, and never a sentence of up to FIRST_LONG characters.
+    found = _ACK_HEAD.match(text)
+    if found and len(text[found.end():].split()) >= 2:
+        return text[:found.end()].strip(), text[found.end():].strip()
     for pattern, least in ((_CLAUSE, 2), (_LINK, 4)):
         for found in pattern.finditer(text):
             head, rest = text[:found.end()].strip(), text[found.end():].strip()

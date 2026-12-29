@@ -37,6 +37,17 @@ export const RELEASE_INPUTS = [
     must: ['main.ts', 'package.json'],
     keep: knowledgeSourceFile
   })),
+  // The engine starts as plain program text and asks for @orca/process-host (item 360): in a release folder that name is a link
+  // to the workspace package, so the package is carried as the real folder it points to (program text of the package only).
+  {
+    path: 'node_modules/@orca/process-host',
+    followRoot: true,
+    enter: (folder) => folder === 'dist',
+    optional: true,
+    requiredWhenSource: 'src/knowledge-engine/main.ts',
+    must: ['package.json', 'dist/run-process.js'],
+    keep: processHostRuntimeFile
+  },
   { path: 'orca-build-release.json', file: true }
 ]
 
@@ -52,6 +63,11 @@ export function knowledgeSourceFile(rel) {
     return true
   }
   return name.endsWith('.ts') && !/\.test\.ts$|-test-tree\.ts$|\.d\.ts$/.test(name)
+}
+
+// `package.json` and the compiled `dist/*.js` only: no sources, maps, declarations or tests.
+export function processHostRuntimeFile(rel) {
+  return rel === 'package.json' || (/^dist\/[^/]+\.js$/.test(rel))
 }
 
 const COMMIT = /^[a-f0-9]{40}$/
@@ -80,20 +96,26 @@ export function webTreeHash(files) {
   return { sha256: createHash('sha256').update(listing, 'utf8').digest('hex'), count: web.length }
 }
 
-async function walk(root, rel, into, keep, base = rel) {
+async function walk(root, rel, into, input, base = rel) {
   const path = join(root, rel)
   const info = await lstat(path)
-  if (info.isSymbolicLink()) {
+  // Only the top of an input may be a link (and only where the input says so); nothing inside it may be one.
+  if (info.isSymbolicLink() && !(input.followRoot === true && rel === base)) {
     throw new Error(`Release inputs cannot contain links: ${rel}`)
   }
+  const inside = rel.slice(base.length + 1)
   if (info.isFile()) {
-    if (!keep || keep(rel.slice(base.length + 1))) {
+    if (!input.keep || input.keep(inside)) {
       into.push({ path: rel, source: path })
     }
     return
   }
+  // A folder the input does not want is not walked at all (a package's own node_modules can be huge).
+  if (rel !== base && input.enter && !input.enter(inside)) {
+    return
+  }
   for (const name of (await readdir(path)).sort()) {
-    await walk(root, `${rel}/${name}`, into, keep, base)
+    await walk(root, `${rel}/${name}`, into, input, base)
   }
 }
 
@@ -106,7 +128,7 @@ export async function collectInputs(releaseDir) {
       (input.requiredWhenSource && existsSync(join(releaseDir, input.requiredWhenSource)))
     const before = files.length
     if (existsSync(join(releaseDir, input.path))) {
-      await walk(releaseDir, input.path, files, input.keep)
+      await walk(releaseDir, input.path, files, input)
     }
     if (needed) {
       if (files.length === before) {

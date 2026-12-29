@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeSavedLines, savedLinesOf } from './chat-voice-saved-lines'
+import { clearedAtOf, mergeSavedLines, savedLinesOf } from './chat-voice-saved-lines'
 
 describe('the lines of a call, server and browser', () => {
   it('lets the server win on the same entry, keeps what only the browser has and a local messageId, in time order', () => {
@@ -37,5 +37,35 @@ describe('the lines of a call, server and browser', () => {
     ).toEqual([{ who: 'you', text: 'a', at: 1 }])
     expect(savedLinesOf(null)).toEqual([])
     expect(savedLinesOf({ lines: 'no' })).toEqual([])
+  })
+})
+
+describe('lines the owner deleted', () => {
+  it('shows nothing at or before the cleared time, from either copy, and keeps later lines', () => {
+    const kept = [
+      { who: 'you' as const, text: 'old here', at: 5 },
+      { who: 'you' as const, text: 'new here', at: 12 }
+    ]
+    const saved = [
+      { who: 'voice' as const, text: 'old there', at: 8 },
+      { who: 'voice' as const, text: 'new there', at: 13 }
+    ]
+    expect(mergeSavedLines(kept, saved, 10).map((turn) => turn.text)).toEqual([
+      'new here',
+      'new there'
+    ])
+    expect(mergeSavedLines(kept, saved, 0)).toHaveLength(4)
+  })
+
+  it('leaves the list as it was when nothing is cleared that is in it (same identity)', () => {
+    const kept = [{ who: 'you' as const, text: 'late', at: 50 }]
+    expect(mergeSavedLines(kept, [], 10)).toBe(kept)
+  })
+
+  it('reads the cleared time leniently', () => {
+    expect(clearedAtOf({ lines: [], clearedAt: 42.5 })).toBe(42.5)
+    expect(clearedAtOf({ clearedAt: -1 })).toBe(0)
+    expect(clearedAtOf({ clearedAt: 'x' })).toBe(0)
+    expect(clearedAtOf(null)).toBe(0)
   })
 })

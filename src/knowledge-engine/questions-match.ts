@@ -1,9 +1,9 @@
 import type { Vector } from './questions-row.ts'
 import { askedWords, wantOf } from './ask-words.ts'
-import { type Core } from './core.ts'
+import type { Core } from './core.ts'
 import { MODEL_NAME } from './embed.ts'
 import { joinWords, meantBy } from './known-words.ts'
-import { type Row } from './store.ts'
+import type { Row } from './store.ts'
 import { isNumber, nameKey, negative, words } from './words.ts'
 
 /** So near in meaning, with every name and number the same, that it is one question. */

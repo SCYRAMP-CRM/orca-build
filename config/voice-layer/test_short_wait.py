@@ -56,7 +56,7 @@ class ShortWait(unittest.TestCase):
         sim.say("For a housing project on one acre.", 3.0 + 1.9 + 0.2, 2.0)     # the first has left by then
         sim.play(30)
         # the rest of the sentence, a moment after the job left, is that job's change in the owner's words, not a request of its own
-        self.assertEqual([t for _, t in sim.sends], ["Make a feasibility report.", "Add to job 1: For a housing project on one acre."])
+        self.assertEqual([t for _, t in sim.sends], ["Make a feasibility report.", "Add to the feasibility report: For a housing project on one acre."])
         sim.never_while_speaking(minimum=hold.SHORT_SILENCE_SECS)
 
     def test_the_same_pause_after_an_unfinished_sentence_is_one_whole_request(self):

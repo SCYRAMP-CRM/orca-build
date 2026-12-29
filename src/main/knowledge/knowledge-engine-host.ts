@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { spawnProcess } from '@orca/process-host'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { KnowledgeReply } from '../../shared/knowledge/knowledge-types'
@@ -108,7 +109,9 @@ export class KnowledgeEngineHost {
     if (await this.answers(settings)) {
       return settings
     }
-    const child = spawn(process.execPath, ['--no-warnings', engine], {
+    const child = spawnProcess({
+      program: process.execPath,
+      args: ['--no-warnings', engine],
       env: {
         ...process.env,
         ORCA_KNOWLEDGE_DIR: settings.dir,
@@ -118,8 +121,7 @@ export class KnowledgeEngineHost {
         // This server can be Electron: its own program then runs the engine as plain Node.
         ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {})
       },
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true
+      stdio: ['pipe', 'pipe', 'pipe']
     })
     this.child = child
     const log = this.options.log ?? ((message: string) => console.warn(`[knowledge] ${message}`))

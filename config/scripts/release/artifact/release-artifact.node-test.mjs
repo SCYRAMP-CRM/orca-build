@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -151,7 +151,14 @@ test('the knowledge tree folders ship as program text only: no tests, no data, a
     'src/knowledge-worker/rules/one.ts': 'rule',
     'src/knowledge-worker/test/run.test.ts': 'a test',
     'src/knowledge-worker/test/fixture.json': '{"made":"up"}',
-    'src/main/not-carried.ts': 'ordinary source stays out'
+    'src/main/knowledge/knowledge.ts': 'ordinary source stays out',
+    // The engine asks for @orca/process-host by name, so the package's program text travels with it (nothing else of it).
+    'node_modules/@orca/process-host/package.json': '{"name":"@orca/process-host"}',
+    'node_modules/@orca/process-host/dist/run-process.js': 'host',
+    'node_modules/@orca/process-host/dist/run-process.js.map': 'a map',
+    'node_modules/@orca/process-host/dist/run-process.d.ts': 'types',
+    'node_modules/@orca/process-host/src/run-process.ts': 'source',
+    'node_modules/@orca/process-host/node_modules/tsx/index.js': 'a build tool'
   }
   const at = await published(folders)
   const { releaseDir } = await install({ from: at.mock, commit, releases: join(at.root, 'build-releases') })
@@ -167,6 +174,10 @@ test('the knowledge tree folders ship as program text only: no tests, no data, a
   assert.equal(await readFile(join(releaseDir, 'src/knowledge-worker/rules/one.ts'), 'utf8'), 'rule')
   assert.equal(existsSync(join(releaseDir, 'src/knowledge-engine/tree.db')), false)
   assert.equal(existsSync(join(releaseDir, 'src/knowledge-worker/test')), false)
+  assert.deepEqual(
+    at.manifest.files.map((file) => file.path).filter((path) => path.startsWith('node_modules/')),
+    ['node_modules/@orca/process-host/dist/run-process.js', 'node_modules/@orca/process-host/package.json']
+  )
   // Without package.json the folder cannot start: the pack refuses instead of shipping half of it.
   const half = await fixture(folders)
   await rm(join(half.release, 'src/knowledge-worker/package.json'))
@@ -176,6 +187,35 @@ test('the knowledge tree folders ship as program text only: no tests, no data, a
   await assert.rejects(pack({ release: leak.release, out: leak.out }), /Not safe to publish/)
   // A release from before the knowledge tree needs neither folder.
   assert.ok((await pack({ release: (await fixture()).release, out: join(at.root, 'old') })).manifest)
+  // The engine without the host package would not start: the pack refuses.
+  const bare = await fixture({ ...folders })
+  await rm(join(bare.release, 'node_modules/@orca/process-host/dist/run-process.js'))
+  await assert.rejects(pack({ release: bare.release, out: bare.out }), /process-host/)
+})
+
+test('in a release folder the host package is a link to the workspace package: the pack carries the real files, never a link inside', async () => {
+  const pkg = 'src/packages/process-host'
+  const folders = {
+    'src/knowledge-engine/main.ts': 'engine',
+    'src/knowledge-engine/package.json': '{"type":"module"}',
+    'src/knowledge-worker/main.ts': 'worker',
+    'src/knowledge-worker/package.json': '{"type":"module"}',
+    [`${pkg}/package.json`]: '{"name":"@orca/process-host"}',
+    [`${pkg}/dist/run-process.js`]: 'host',
+    [`${pkg}/dist/run-process.js.map`]: 'a map',
+    [`${pkg}/node_modules/tsx/index.js`]: 'a build tool'
+  }
+  const at = await fixture(folders)
+  await mkdir(join(at.release, 'node_modules/@orca'), { recursive: true })
+  await symlink(join(at.release, pkg), join(at.release, 'node_modules/@orca/process-host'), 'junction')
+  const packed = await pack({ release: at.release, out: at.out })
+  assert.deepEqual(
+    packed.manifest.files.map((file) => file.path).filter((path) => path.startsWith('node_modules/')),
+    ['node_modules/@orca/process-host/dist/run-process.js', 'node_modules/@orca/process-host/package.json']
+  )
+  // A link inside the package is still refused.
+  await symlink(join(at.release, 'src/knowledge-engine'), join(at.release, `${pkg}/dist/inner`), 'junction')
+  await assert.rejects(pack({ release: at.release, out: join(at.root, 'again') }), /cannot contain links/)
 })
 
 test('GitHub publishing is refused without the owner’s approval of that commit', async () => {

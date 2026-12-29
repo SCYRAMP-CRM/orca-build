@@ -56,7 +56,8 @@ class _Turn:
         self.answer = ""
         self.response = None
         self.cut = False
-        self.sent = False       # the connector took the question
+        self.posted = False     # the question was posted (the connector may be working on it before it sends a head)
+        self.sent = False       # the connector took the question (its head came)
         self.finished = False   # the answer came to its end
         self.told = False       # the connector was told to stop it
         self.heard: str | None = None   # what the owner heard of it, once said
@@ -218,6 +219,7 @@ class Live:
         return f"{line}\n{message}" if line else message
 
     async def _words(self, turn: _Turn):
+        turn.posted = True
         reply = await self._session().post(f"{self._base()}/live/turn", json={"text": turn.text}, headers=self._headers(),
                                            timeout=aiohttp.ClientTimeout(total=None, sock_read=50, sock_connect=5))
         turn.response = reply
@@ -247,7 +249,7 @@ class Live:
         turn.cut = True
         if turn.response is not None:
             turn.response.close()
-        if turn.sent and not turn.finished and not turn.told:
+        if (turn.sent or turn.posted) and not turn.finished and not turn.told:       # also before the head: the connector sends it with the first word
             turn.told = True
             before = self._after_cut
             self._after_cut = asyncio.ensure_future(self._tell_cut(before))

@@ -322,7 +322,10 @@ class LiveVADStart(VADUserTurnStartStrategy):
 
 
 def only_listening(text: str) -> bool:
-    return " ".join(re.findall(r"[a-z'-]+", text.lower())) in LISTENING
+    said = " ".join(re.findall(r"[a-z'-]+", text.lower()))
+    # The recogniser spells a hum many ways ("Mmhum", "Mhmm", "Uhhuh", "Humm"): letters m, h and u only, and short, is a hum.
+    letters = said.replace(" ", "").replace("-", "")
+    return said in LISTENING or (0 < len(letters) <= 8 and set(letters) <= set("mhu") and ("h" in letters or "mm" in letters))
 
 
 class WordsAndSmartTurn(TurnAnalyzerUserTurnStopStrategy):

@@ -381,6 +381,14 @@ class WhichOne(unittest.TestCase):
         self.assertEqual(self.card.best("f", True)[1], "cpu")
 
 
+class Hum(unittest.TestCase):
+    def test_every_spelling_of_a_hum_is_only_listening_and_words_are_not(self):
+        for text in ("Mm.", "Mmhum", "Mhmm.", "Uhhuh", "Humm", "Mm-hmm", "Hmm", "mm hmm", "Uh-huh"):
+            self.assertTrue(services.only_listening(text), text)
+        for text in ("Muhammad", "Hum a tune", "Make it", "No", "Wait", "Hush", "Uh no", "Mum"):
+            self.assertFalse(services.only_listening(text), text)
+
+
 class LoneNo(unittest.TestCase):
     def test_a_lone_word_that_sounds_like_no_is_a_no(self):
         import rules
@@ -450,6 +458,25 @@ class ReadyMade(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls), before + 1)   # anything else is still made when asked
         self.assertTrue(other)
         vk._MADE.clear()
+
+    async def test_a_sentence_the_app_says_begins_with_its_ready_made_head_and_the_rest_is_made_while_it_plays(self):
+        voice, calls, vk = self.make_voice()
+        vk._MADE.clear()
+        voice._make_ready()                                    # "Right," and the other ready-made heads
+        before = len(calls)
+        frames = [f async for f in voice.run_tts("Right, I'll change the G plus 22 building.", "c9") if f.__class__.__name__ == "TTSAudioRawFrame"]
+        self.assertEqual(calls[before:], ["I'll change the G plus 22 building."])          # only the rest was made on the spot
+        self.assertEqual(len(frames), 2)                       # the head first, then the rest
+        vk._MADE.clear()
+
+    def test_where_the_head_is_cut_and_where_it_is_not(self):
+        import say_words
+        for text, head in (("Right, I'll change the G plus 22 building.", "Right,"), ("Got it, I'll start on the feasibility report now.", "Got it,"),
+                           ("Okay, I'll stop the packing list now please.", "Okay,"), ("Sure, make the building taller than the first one.", "Sure,")):
+            self.assertEqual(say_words.pieces(say_words.spoken(text), True)[0][0], head, text)
+        for text in ("Yes, it is done.", "Got it, the building.", "Right now the roof is green and wide enough today"):
+            self.assertNotEqual(say_words.pieces(say_words.spoken(text), True)[0][0], text.split(",")[0] + ",", text)
+        self.assertEqual(say_words.pieces("Yes, it is done.", True)[0][0], "Yes, it is done.")             # short sentences are not cut
 
 
 if __name__ == "__main__":

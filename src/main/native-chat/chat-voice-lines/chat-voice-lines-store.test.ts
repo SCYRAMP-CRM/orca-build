@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createOrcaDataChatFileEntries } from '../chat-files/chat-file-cleanup-entries'
 import {
   appendChatVoiceLines,
+  clearChatVoiceLines,
   chatVoiceLinesPath,
+  readChatVoiceLinesClearedAt,
   chatVoiceLinesRoot,
   isChatVoiceLinesFileName,
   markCallLinesTold,
@@ -170,5 +172,54 @@ describe('the lines of a call, kept with the chat', () => {
       lines: [{ who: 'owner', text: 'after the restart' }],
       upTo: 3
     })
+  })
+})
+
+describe('the owner deletes the lines of a call', () => {
+  it('removes them from the store, from what waits to go with the next message, and keeps them away for good', async () => {
+    await appendChatVoiceLines(folder, A, [
+      { who: 'you', text: 'the roof is green', at: 10 },
+      { who: 'voice', text: 'noted', at: 11 }
+    ])
+    expect((await unsentCallLines(folder, A)).lines).toHaveLength(2)
+    const done = await clearChatVoiceLines(folder, A, 20)
+    expect(done).toEqual({ removed: 2, clearedAt: 20 })
+    expect(await readChatVoiceLines(folder, A)).toEqual([])
+    expect((await unsentCallLines(folder, A)).lines).toEqual([]) // nothing waits for the chat's next message
+    expect(await readChatVoiceLinesClearedAt(folder, A)).toBe(20)
+    // a call still open sends its lines again (a newer version of an old line, or an old one late): they do not come back
+    expect(await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'the roof is green', at: 10, messageId: 'm' }])).toBe(0)
+    expect(await readChatVoiceLines(folder, A)).toEqual([])
+    // what is said after the deletion is kept as usual
+    expect(await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'a new call', at: 25 }])).toBe(1)
+    expect((await unsentCallLines(folder, A)).lines).toEqual([{ who: 'owner', text: 'a new call' }])
+  })
+
+  it('stays deleted after a restart: the marker is on disk, and only this chat is touched', async () => {
+    await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'a', at: 10 }])
+    await appendChatVoiceLines(folder, B, [{ who: 'you', text: 'b', at: 10 }])
+    await clearChatVoiceLines(folder, A, 30)
+    // a restart forgets every in-memory queue: the answers come from the files alone
+    expect(await readChatVoiceLinesClearedAt(folder, A)).toBe(30)
+    expect(await appendChatVoiceLines(folder, A, [{ who: 'voice', text: 'late', at: 29 }])).toBe(0)
+    expect((await readChatVoiceLines(folder, B)).map((line) => line.text)).toEqual(['b'])
+    expect(await readChatVoiceLinesClearedAt(folder, B)).toBe(0)
+  })
+
+  it('takes the newest line when it is later than the clock, never marks less than an earlier deletion, and deletes an empty chat quietly', async () => {
+    await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'future', at: 100 }])
+    expect((await clearChatVoiceLines(folder, A, 50)).clearedAt).toBe(100)
+    expect((await clearChatVoiceLines(folder, A, 60)).clearedAt).toBe(100)
+    expect(await clearChatVoiceLines(folder, B, 5)).toEqual({ removed: 0, clearedAt: 5 })
+  })
+
+  it('the marker is a chat file like the others: found by the cleanup and removed with the chat', async () => {
+    await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'a', at: 10 }])
+    await clearChatVoiceLines(folder, A, 30)
+    const names = await readdir(chatVoiceLinesRoot(folder))
+    expect(names.filter((name) => name.endsWith('.cleared'))).toHaveLength(1)
+    expect(names.every((name) => isChatVoiceLinesFileName(name))).toBe(true)
+    await removeChatVoiceLines(folder, A)
+    expect(await readdir(chatVoiceLinesRoot(folder))).toEqual([])
   })
 })

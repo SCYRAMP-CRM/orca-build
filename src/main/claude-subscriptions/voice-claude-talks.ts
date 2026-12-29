@@ -129,6 +129,8 @@ type Talk = {
   moving: Promise<void> | null
   /** The one conversation kept open for the whole call, once the voice service has opened it. */
   live: VoiceClaudeLive | null
+  /** The newest question asked in it. A cancel of an older reply must not stop the conversation's newer question that waits. */
+  lastLive: string | null
 }
 
 const NOT_SIGNED_IN = 'Sign in to the CRM in Orca first, then start the talk again.'
@@ -192,6 +194,7 @@ export class VoiceClaudeTalks {
       replies: new Map(),
       moving: null,
       live: null,
+      lastLive: null,
       lease: new VoiceClaudeLease({
         // The sign-in that began the talk, read again for every call: once it is gone (or another person signed in) nothing is asked.
         credential: () => {
@@ -317,6 +320,7 @@ export class VoiceClaudeTalks {
       throw new VoiceReplyRefused(CONVERSATION_NOT_OPEN)
     }
     const { reply, wake } = this.newReply(talk, true)
+    talk.lastLive = reply.id
     this.follow(
       talk,
       reply,
@@ -507,7 +511,9 @@ export class VoiceClaudeTalks {
     reply?.abort.abort()
     if (talk) {
       talk.lastSeen = this.now()
-      if (reply?.live && !reply.done) {
+      // Only the newest question of the conversation is stopped by this: a cancel of an older reply reaches the server after a newer question
+      // was asked (the cancel comes from a closed socket), and stopping the conversation now would drop that newer question, unanswered.
+      if (reply?.live && !reply.done && talk.lastLive === replyId) {
         await talk.live?.interrupt()
       }
     }

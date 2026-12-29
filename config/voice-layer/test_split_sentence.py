@@ -199,6 +199,7 @@ class EmptyAnswer(Reset):
         FakeLive.scripts = [[], []]
         asyncio.run(made.reply(self.WHOLE, made.generation, made.brain))
         self.assertEqual(self.spoken(out), ["Sorry, I couldn't get an answer just now."])
+        self.assertEqual([l["text"] for l in made.brain.lines if l["who"] == "voice"], ["Sorry, I couldn't get an answer just now."])     # and it is in the list
         self.assertIsNone(made.brain.held)
         self.assertEqual(len([t for c in FakeLive.made for t in c.turns]), 2)
 

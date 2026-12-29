@@ -96,7 +96,56 @@ MAX_NAME = 48
 def job_name(name) -> str:
     """The short spoken name of a job, "the feasibility report". Empty when there is none that can be said."""
     said = " ".join(re.sub(r"[^\w\s'+&.-]", " ", str(name or "")).split()).strip(" .")
+    if _NAME_IS_QUESTION.match(said):
+        return ""                                    # "the When was the pump" is no name: a question is named by what it is about
     return said if 0 < len(said) <= MAX_NAME else ""
+
+
+_LEAD_VERB = re.compile(r"^(?:(?:please|also|and|now|then|so|okay|ok|can you|could you|would you|i want you to|i'd like you to|i would like you to|go and)\s+)*"
+                        r"(?:make|write|create|build|save|add|prepare|draft|find|put together|compose|generate|produce|list|give me|get me|do|run|start|set up|plan|work out)(?:\s+|$)", re.I)
+_LEAD_ARTICLE = re.compile(r"^(?:a|an|the|some|one|me)\s+", re.I)
+_CUT_AT = re.compile(r"(?:[,;:]|\s(?:in|into|to|as|inside) (?:a |an |the )?(?:text |new |separate )?(?:file|document|doc|folder)\b|\sand (?:save|put|then|write)\b|"
+                     r"\s(?:that|which|with|so that|where|using)\s)", re.I)
+_TRAILING = {"a", "an", "the", "of", "for", "and", "to", "in", "on", "with", "about", "at", "from", "by", "or", "that", "which"}
+
+
+_NAME_IS_QUESTION = re.compile(r"^(?:the\s+)?(?:when|what|where|who|whom|whose|why|how|which|is|are|was|were|do|does|did|can|could|will|would|should)\b", re.I)
+_PREPOSITION = {"of", "in", "on", "at", "for", "with", "from", "to", "by", "about", "last", "was", "is", "are", "were"}
+
+
+def _question_name(said: str) -> str:
+    """"When was the pump last serviced?" is "your question about the pump"; with nothing to name it by, "your question"."""
+    words = re.sub(r"[^\w\s'-]", " ", said).split()
+    for i, word in enumerate(words):
+        if word.lower() in ("the", "a", "an", "my", "our", "this", "that") and i + 1 < len(words):
+            rest = []
+            for w in words[i + 1:i + 4]:
+                if w.lower() in _PREPOSITION and rest:
+                    break
+                rest.append(w)
+            if rest:
+                return job_name("your question about " + ("the " if word.lower() in ("the", "this", "that") else word.lower() + " ") + " ".join(rest))
+    return "your question"
+
+
+def title_from(text) -> str:
+    """The spoken name of a job from its own words, when the speaking model gave none: "Write a short poem about the monsoon in a file called
+    Poem." is "the short poem about the monsoon". Empty when nothing sayable is left. A job number is never a name."""
+    said = " ".join(re.split(r"(?<=[.!?])\s", " ".join(str(text or "").split()), maxsplit=1)[:1])
+    if said.strip().endswith("?") or _NAME_IS_QUESTION.match(said.strip()):
+        return _question_name(said)
+    said = _LEAD_VERB.sub("", said.strip(" .!?"), count=1)
+    said = _LEAD_ARTICLE.sub("", said, count=1)
+    cut = _CUT_AT.search(said)
+    words = (said[:cut.start()] if cut else said).replace(".", " ").split()[:8]
+    while words and words[-1].lower() in _TRAILING:
+        words.pop()
+    while words:
+        name = job_name("the " + " ".join(words))
+        if name:
+            return name
+        words.pop()
+    return ""
 
 
 def understood(parts: list[dict], after_okay: bool = False) -> str:
@@ -260,18 +309,61 @@ def is_set_phrase(utterance: str) -> bool:
     return bool(_SET_PHRASES.match(utterance or ""))
 
 
+# The second half of a sentence that began with its own words and not a joining word ("Make a feasibility report." / "It should cover the Bhubaneshwar plot.",
+# "Open the soil report." / "And read the part about water."): "it/they should ..." and "and/then read ...". A remark ("It should be fine.", "It should work now.")
+# is none of the job's.
+_MODAL_SECOND_HALF = re.compile(r"^\W*(?:(?:and|also|then)\b[\s,]*)*(?:it|they)\s+(?:should|must|has to|have to|needs to|need to|shall)\s+(.+)$", re.I)
+_REMARK_AFTER_MODAL = re.compile(r"^(?:(?:also|just|all|really|probably|still|now)\s+)*(?:be\s+(?:(?:all|just|pretty|quite|more than)\s+)*(?:fine|okay|ok|alright|good|enough|done)\b|work\b|works\b)", re.I)
+_VERB_SECOND_HALF = re.compile(r"^\W*(?:and|then)\b[\s,]*(?:read|show|include|use|put|save|mark|highlight|compare)\s+\S", re.I)
+
+
+def _second_half(said: str) -> bool:
+    modal = _MODAL_SECOND_HALF.match(said)
+    if modal:
+        return not _REMARK_AFTER_MODAL.match(modal.group(1).strip())
+    return bool(_VERB_SECOND_HALF.match(said))
+
+
 def is_continuation(utterance: str) -> bool:
     said = " ".join((utterance or "").split())
-    return (bool(said) and len(said.split()) <= 12 and bool(_CONTINUATION.match(said)) and not said.endswith("?") and not _QUESTION_START.match(said)
-            and not is_set_phrase(said))
+    return (bool(said) and len(said.split()) <= 12 and (bool(_CONTINUATION.match(said)) or _second_half(said)) and not said.endswith("?")
+            and not _QUESTION_START.match(said) and not is_set_phrase(said))
+
+
+# The lines the voice itself puts in front of a message to the model (live.py: HEARD_LINE, NOTHING_LINE, CUT_LINE; bot.py: TWO_THINGS). A model may copy
+# them into the text of a job; they are taken out before anything else looks at that text.
+_MARKERS = (
+    re.compile(r'\(They heard only this of your last answer: ".*?"\)', re.I | re.S),
+    re.compile(r"\(They heard nothing of your last answer; forget it\. What follows is the whole of what they said\.\)", re.I),
+    re.compile(r"\(Your last answer was cut short by what follows\.\)", re.I),
+    re.compile(r"They said these two things one after the other, before you could answer the first\. Take each as its own thing, "
+               r"unless the second plainly goes on from the first:", re.I),
+)
+
+
+def strip_markers(text: str) -> str:
+    """The text without the voice's own marker lines. A text with no marker in it is returned exactly as it is (its line breaks stay); where a marker
+    is found it is taken out with the blank space around it, and the other line breaks stay."""
+    out = str(text or "")
+    found = False
+    for marker in _MARKERS:
+        spaced = re.compile(r"[ \t]*(?:" + marker.pattern + r")[ \t]*(\r?\n)?", marker.flags)
+        out, n = spaced.subn(lambda m: "" if m.group(1) else " ", out)
+        found = found or n > 0
+    return out.strip() if found else str(text or "")
+
+
+def plain_words(text: str) -> str:
+    """The owner's words without the voice's own marker lines, on one line (for the rules that read words)."""
+    return " ".join(strip_markers(text).split())
 
 
 def is_not_an_order(text: str) -> bool:
     """"No need to do anything." / "There is nothing to do." / "That's all.": said after something was asked for, it asks for nothing. Only a sentence
     that ENDS there counts: "There is nothing to do on the roof, so start with the basement." is a request."""
     return bool(re.match(r"^\W*(?:(?:ok|okay|and|so|well|oh)\b[\s,]*)*(?:no need(?: to (?:do )?(?:anything|that|it|more))?|don'?t do anything|do nothing|"
-                         r"nothing (?:else |more )?to do|there(?:'s| is| are) nothing (?:else |more )?to do|that'?s (?:all|it|enough)|that is (?:all|it|enough)|"
-                         r"that will be all|that'?ll be all)\W*$", " ".join((text or "").split()), re.I))
+                         r"nothing (?:else |more )?to do|nothing (?:else|more)|there(?:'s| is| are) nothing (?:else |more )?to do|that'?s (?:all|it|enough)|that is (?:all|it|enough)|"
+                         r"that will be all|that'?ll be all)\W*$", plain_words(text), re.I))
 
 
 NOT_UNDERSTOOD = "Sorry, I didn't get that. Which one do you mean?"
@@ -287,7 +379,7 @@ def is_plain_order(utterance: str) -> bool:
 
 def job_label(task: dict) -> str:
     """The name the chat gives the job's own agent, by which its end is recognised."""
-    return f"Job {task['n']}: {task.get('title') or 'spoken request'}"
+    return f"Job {task['n']}: {task.get('title') or title_from(task.get('text')) or 'your request'}"
 
 
 def job_note(kind: str, task: dict, others: list[dict]) -> str:

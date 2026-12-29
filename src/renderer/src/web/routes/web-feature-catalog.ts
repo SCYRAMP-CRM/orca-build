@@ -149,13 +149,16 @@ export function buildWebFeatureCatalog(
   const statusForRail = (id: (typeof APP_RAIL_DESTINATION_IDS)[number]): FeatureStatus =>
     id === 'plugins' ? 'preview' : id === 'mobile' ? 'setup' : 'available'
   const entries: CatalogFeature[] = [
-    ...webRouteChoices(t).map((page): CatalogFeature => ({
+    // Knowledge is always listed (it is a feature of Orca); it shows as "setup" because a computer only offers
+    // the page once its owner has switched the knowledge tree on (knowledge.json in the profile).
+    ...webRouteChoices(t, false, true).map((page): CatalogFeature => ({
       id: `web:${page.route}`,
       source: 'web',
       title: page.label,
       description: page.hint,
       group: 'pages',
-      status: page.route === 'crm' && !samCrm ? 'setup' : 'available',
+      status:
+        (page.route === 'crm' && !samCrm) || page.route === 'knowledge' ? 'setup' : 'available',
       destination: page.route === 'features' ? undefined : { route: page.route }
     })),
     ...APP_RAIL_DESTINATION_IDS.map((id): CatalogFeature => ({

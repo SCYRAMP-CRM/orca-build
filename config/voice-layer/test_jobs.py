@@ -256,7 +256,7 @@ class Several(unittest.TestCase):
         self.assertNotIn("ended", c.brain.tasks[1])
         self.assertFalse(c.brain.tasks[1].get("told"))
         said = c.spoken_up()
-        self.assertEqual([w for w in said if "still going on" in w], ["Sorry, the report is still going on."])
+        self.assertEqual([w for w in said if "couldn't stop" in w], ["I couldn't stop the report in time."])
         c.agent_over(2)                              # and it ends like any other job
         c.turn("", "completed", "The report is ready.")
         self.assertEqual([t["state"] for t in c.brain.tasks], ["running", "completed", "running"])
@@ -266,7 +266,7 @@ class Several(unittest.TestCase):
         c.hear("stop the report", "Okay, I'll stop the report.", {"name": "stop_work", "input": {"job": 2}})
         c.take(c.brain.on_command_result(c.ops[-1]["id"], True))
         self.assertEqual([t["state"] for t in c.brain.tasks], ["running", "cancelled", "running"])
-        self.assertEqual([w for w in c.spoken_up() if "still going on" in w], [])
+        self.assertEqual([w for w in c.spoken_up() if "stop the report" in w], [])
 
     def test_stop_everything_reaches_the_agents_although_the_chats_own_turn_is_over(self):
         c = self.three()
@@ -611,6 +611,52 @@ class GotItFirst(unittest.TestCase):
         self.assertEqual([s["text"] for s in c.sends], ["make a floor list for a G plus 22 tower"])      # one job, with all the words
 
 
+class ReportsTellTheirJob(unittest.TestCase):
+    def two(self):
+        c = Chat()
+        c.start("make a building", "the G plus 22 building")
+        c.start("make a report", "the feasibility report")
+        return c
+
+    def test_an_empty_report_is_told_by_the_jobs_name_never_as_that_is_finished(self):
+        c = self.two()
+        item = {"kind": "result", "tasks": [2], "result": "", "text": ""}
+        c.brain.item_ready(item, "")
+        self.assertEqual(item["text"], "I've finished the feasibility report. The answer is on screen.")
+        failed = {"kind": "failed", "tasks": [1], "result": "", "text": ""}
+        c.brain.item_ready(failed, None)
+        self.assertEqual(failed["text"], "I couldn't finish the G plus 22 building. The details are on screen.")
+
+    def test_the_old_sentence_only_when_there_really_is_no_name(self):
+        c = self.two()
+        item = {"kind": "result", "tasks": [], "result": "", "text": ""}
+        c.brain.item_ready(item, "")
+        self.assertEqual(item["text"], "That's finished. The answer is on screen.")
+        unnamed = {"kind": "result", "tasks": [-1], "result": "", "text": ""}
+        c.brain.item_ready(unnamed, "")
+        self.assertEqual(unnamed["text"], "That's finished. The answer is on screen.")
+
+    def test_a_report_that_names_none_of_its_jobs_gets_the_name_in_front_when_there_are_two_or_more_jobs(self):
+        c = self.two()
+        item = {"kind": "result", "tasks": [2], "result": "", "text": ""}
+        c.brain.item_ready(item, "One page, 180 homes, and the plot works.")
+        self.assertEqual(item["text"], "The feasibility report: One page, 180 homes, and the plot works.")
+        both = {"kind": "result", "tasks": [1, 2], "result": "", "text": ""}
+        c.brain.item_ready(both, "Both are ready.")
+        self.assertEqual(both["text"], "The G plus 22 building and the feasibility report: Both are ready.")
+
+    def test_a_report_that_names_its_job_or_a_single_job_call_is_left_as_it_is(self):
+        c = self.two()
+        item = {"kind": "result", "tasks": [2], "result": "", "text": ""}
+        c.brain.item_ready(item, "The feasibility report is one page, 180 homes.")
+        self.assertEqual(item["text"], "The feasibility report is one page, 180 homes.")
+        alone = Chat()
+        alone.start("make a building", "the building")
+        one = {"kind": "result", "tasks": [1], "result": "", "text": ""}
+        alone.brain.item_ready(one, "It has 23 floors.")
+        self.assertEqual(one["text"], "It has 23 floors.")
+
+
 class ReportsAndTheList(unittest.TestCase):
     def test_a_let_me_check_line_is_never_spoken_as_a_job_report(self):
         c = Chat()
@@ -738,7 +784,11 @@ class NothingLostOrDoubled(unittest.TestCase):
             c.start(said, title)
         c.hear("make it blue", "", change(9, "make it blue"))
         c.wait(4)
-        self.assertEqual(c.sends[-1]["text"], "make it blue")
+        self.assertEqual(len(c.sends), 2)                                   # a number that is no job's attaches nothing; the owner is asked
+        self.assertIn("Which one should I change, the building or the report?", c.says)
+        c.hear("the report", "", change(2, "make the report blue"))
+        c.wait(4)
+        self.assertEqual(c.sends[-1]["text"], "make the report blue")
 
     def test_what_was_waiting_when_the_call_broke_off_is_kept_all_of_it(self):
         c = Chat()

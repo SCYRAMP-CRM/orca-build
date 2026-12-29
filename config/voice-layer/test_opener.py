@@ -159,6 +159,28 @@ class InTheCall(Reset):
             self.assertLessEqual(text.count("Got it"), 1, (delay, spoken))
             self.assertFalse("Okay." in spoken and "Got it" in text, (delay, spoken))
 
+    def test_the_sound_gate_does_not_hold_the_opener_again(self):
+        import time
+        made, out = layer()
+        made.brain.speech_end_at = made.brain.now()
+        made.flags.sound_from = time.monotonic() + 5.0            # the turn's own gate: an order's answer may be heard 5 s from now
+        FakeLive.delays = [0.7]
+        FakeLive.script = ["Got it, the building." + LINE.format(marker=made.marker)]
+        go(made.reply("Make a G plus 22 building", made.generation, made.brain))
+        self.assertIn("Okay.", [f[len("LLMTextFrame:"):] for f in out["frames"] if f.startswith("LLMTextFrame:")])
+        self.assertLessEqual(made.flags.sound_from, time.monotonic())          # "Okay." may sound at once
+
+    def test_a_quick_model_leaves_the_gate_as_it_is(self):
+        import time
+        made, out = layer()
+        made.brain.speech_end_at = made.brain.now()
+        later = time.monotonic() + 5.0
+        made.flags.sound_from = later
+        FakeLive.delays = [0.0]
+        FakeLive.script = ["Got it, the building." + LINE.format(marker=made.marker)]
+        go(made.reply("Make a G plus 22 building", made.generation, made.brain))
+        self.assertEqual(made.flags.sound_from, later)
+
     def test_one_moment_follows_okay_only_after_four_seconds(self):
         made, spoken = self.run_reply("Make a G plus 22 building", 1.4)      # past OPENER_MOMENT_SECS (0.9 here)
         self.assertEqual(spoken[:2], ["Okay.", "One moment."])
@@ -205,6 +227,77 @@ class Claims(Reset):
         FakeLive.script = ["Changed my mind about nothing; the answer is four."]
         go(made.reply("What is two plus two", made.generation, made.brain))
         self.assertIn("answer is four", self.spoken(out))
+
+
+class SilentInstructionLine(Reset):
+    """r12: the first thing an answer gives is the marker of an instruction line, with no word: "Okay." is said at that moment."""
+
+    def setUp(self):
+        super().setUp()
+        self.keep = (bot.OPENER_SECS, bot.SLOW_MOMENT_SECS)
+        bot.OPENER_SECS, bot.SLOW_MOMENT_SECS = 30.0, 30.0           # the timer does not play it: only the line does
+        os.environ.pop("VOICE_OPENER", None)
+
+    def tearDown(self):
+        bot.OPENER_SECS, bot.SLOW_MOMENT_SECS = self.keep
+        os.environ.pop("VOICE_OPENER", None)
+        super().tearDown()
+
+    def run_line(self, said, marker_line, extra_after=0.3):
+        made, out = layer()
+        made.brain.speech_end_at = made.brain.now()
+        seen = []
+        FakeLive.delays = [0.0]
+        FakeLive.script = [marker_line.format(marker=made.marker), lambda: seen.append(list(out["frames"])), extra_after, "\n"]
+        go(made.reply(said, made.generation, made.brain))
+        return made, out, seen
+
+    CHANGE = '{marker} {{"name":"change_work","input":{{"job":1,"text":"Make it G plus 25 instead."}}}}'
+    START = '{marker} {{"name":"start_work","input":{{"title":"the building","text":"Make a G plus 22 building."}}}}'
+
+    def spoken(self, frames):
+        return [f[len("LLMTextFrame:"):] for f in frames if f.startswith("LLMTextFrame:")]
+
+    def test_okay_is_said_when_the_marker_comes_not_when_the_answer_ends(self):
+        for line in (self.CHANGE, self.START):
+            made, out, seen = self.run_line("Make it G plus 25 instead", line)
+            self.assertEqual(self.spoken(seen[0]), ["Okay."], line)              # before the answer had ended
+            self.assertTrue(made.brain.opener_said)
+
+    def test_after_it_the_apps_sentence_has_no_second_right_or_got_it_and_okay_is_one_line_with_it(self):
+        made, out, seen = self.run_line("Make a G plus 22 building", self.START)
+        says = [o[1] for o in out["ran"] if o[0] == "say"]
+        self.assertEqual(says, ["I'm on the building."])
+        self.assertEqual([l["text"] for l in made.brain.lines if l["who"] == "voice"], ["Okay. I'm on the building."])
+
+    def test_not_for_stop_work_look_back_a_question_or_when_a_word_was_spoken_first(self):
+        stop = '{marker} {{"name":"stop_work","input":{{"job":1}}}}'
+        back = '{marker} {{"name":"look_back","input":{{"words":"the roof"}}}}'
+        for said, line in (("Make it G plus 25 instead", stop), ("Make it G plus 25 instead", back), ("Who is the mayor?", self.START),
+                           ("Delete the old drafts", self.START)):
+            made, out, seen = self.run_line(said, line)
+            self.assertNotIn("Okay.", self.spoken(seen[0]), (said, line))
+        made, out = layer()
+        made.brain.speech_end_at = made.brain.now()
+        seen = []
+        FakeLive.delays = [0.0]
+        FakeLive.script = ["Got it, the building.\n", self.START.format(marker=made.marker), lambda: seen.append(list(out["frames"])), 0.2, "\n"]
+        go(made.reply("Make a G plus 22 building", made.generation, made.brain))
+        self.assertNotIn("Okay.", self.spoken(seen[0]))                          # it had spoken: no "Okay." on top of it
+
+    def test_a_line_that_proves_invalid_or_a_repeat_never_leaves_a_claim(self):
+        made, out, seen = self.run_line("Make a G plus 22 building", '{marker} {{"name":"start_work","input":{{"title":"x"}}}}')      # no text: invalid
+        says = [o[1] for o in out["ran"] if o[0] == "say"]
+        self.assertEqual(self.spoken(seen[0]), ["Okay."])
+        self.assertEqual(len([o for o in out["ran"] if o[0] == "command"]), 0)       # nothing was sent yet
+        self.assertIsNotNone(made.brain.held)                                         # the owner's own words wait to go as the job: "Okay." is kept true
+        self.assertEqual(made.brain.held["text"], "Make a G plus 22 building")
+        self.assertEqual(says, ["I'm on the G plus 22 building."])
+
+    def test_off_with_the_setting(self):
+        os.environ["VOICE_OPENER"] = "0"
+        made, out, seen = self.run_line("Make a G plus 22 building", self.START)
+        self.assertNotIn("Okay.", self.spoken(seen[0]))
 
 
 class Sounded(unittest.IsolatedAsyncioTestCase):

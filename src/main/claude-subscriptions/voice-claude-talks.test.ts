@@ -517,6 +517,37 @@ describe('the one conversation of a call', () => {
     await rig.talks.end(talkId)
     expect(opened[0]!.closed).toBe(true)
   })
+
+  it('never drops a newer question that waits: only the newest reply of the conversation stops the conversation', async () => {
+    const { opened, openLive } = conversations(false)
+    const rig = make({ openLive })
+    const talkId = await started(rig)
+    await rig.talks.open(talkId, { system: 's', first: 'the chat' })
+    const first = await rig.talks.say(talkId, 'long')
+    const second = await rig.talks.say(talkId, 'two') // asked at once, before the cut of the first reached the server
+    await rig.talks.cancel(talkId, first.replyId) // the old reply's cancel comes after the newer question was asked
+    expect(opened[0]!.stops).toBe(0) // the conversation is not stopped by it
+    let heard = ''
+    for (let after = 0; ; ) {
+      const part = await rig.talks.read(talkId, second.replyId, after)
+      heard += part.text
+      after = part.next
+      if (part.done) {
+        break
+      }
+    }
+    expect(heard).toBe('two!') // and the newer question was asked and answered
+  })
+
+  it('still stops the newest reply, and an older one cancelled alone', async () => {
+    const { opened, openLive } = conversations(false)
+    const rig = make({ openLive })
+    const talkId = await started(rig)
+    await rig.talks.open(talkId, { system: 's', first: 'the chat' })
+    const only = await rig.talks.say(talkId, 'long')
+    await rig.talks.cancel(talkId, only.replyId)
+    expect(opened[0]!.stops).toBe(1)
+  })
 })
 
 describe('the same person signing in again keeps the talk (item 357)', () => {

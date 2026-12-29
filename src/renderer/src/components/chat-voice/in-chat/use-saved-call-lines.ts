@@ -6,7 +6,15 @@ import { structuredAgentSessionHostSupports } from '@/runtime/native-chat/host-c
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import type { ChatVoiceTurn } from '../chat-voice-memory'
 import { useChatVoiceStore } from '../chat-voice-store'
-import { mergeSavedLines, SAVED_LINES_CAPABILITY, savedLinesOf } from './chat-voice-saved-lines'
+import { chatVoiceKey } from '../chat-voice-key'
+import { useClearedLinesStore } from './chat-voice-cleared-store'
+import { forgetHistoryUpTo } from './chat-voice-in-chat-history'
+import {
+  clearedAtOf,
+  mergeSavedLines,
+  SAVED_LINES_CAPABILITY,
+  savedLinesOf
+} from './chat-voice-saved-lines'
 
 const NONE: readonly ChatVoiceTurn[] = []
 
@@ -18,11 +26,31 @@ export function useSavedCallLines(
   enabled: boolean
 ): readonly ChatVoiceTurn[] {
   const [saved, setSaved] = useState<readonly ChatVoiceTurn[]>(NONE)
+  const [clearedAt, setClearedAt] = useState(0)
   // A call that ends is a moment the server has the call's last lines.
   const ended = useChatVoiceStore((state) => state.phase === 'ended' || state.phase === 'idle')
+  // This page's own delete: the lines it had loaded go at once, without a reload.
+  const chatKey = target && sessionId ? chatVoiceKey({ sessionId, target }) : ''
+  const clearedHere = useClearedLinesStore((state) => state.at[chatKey] ?? 0)
+  // Back on the page (another device may have deleted meanwhile): the server's word is read again.
+  const [returns, setReturns] = useState(0)
+  useEffect(() => {
+    const back = (): void => {
+      if (document.visibilityState !== 'hidden') {
+        setReturns((n) => n + 1)
+      }
+    }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    return () => {
+      document.removeEventListener('visibilitychange', back)
+      window.removeEventListener('focus', back)
+    }
+  }, [])
   useEffect(() => {
     if (!enabled || !target || !sessionId) {
       setSaved(NONE)
+      setClearedAt(0)
       return
     }
     let stale = false
@@ -35,7 +63,18 @@ export function useSavedCallLines(
           sessionId
         })
         if (!stale) {
+          const cleared = clearedAtOf(answer)
           setSaved(savedLinesOf(answer))
+          setClearedAt(cleared)
+          if (cleared > 0) {
+            // Deleted on another device of the owner (or earlier here): this device's own copy goes too.
+            const key = chatVoiceKey({ sessionId, target })
+            const state = useChatVoiceStore.getState()
+            const next = forgetHistoryUpTo(state.history, key, cleared)
+            if (next !== state.history) {
+              useChatVoiceStore.setState({ history: next })
+            }
+          }
         }
       } catch {
         // A server that cannot answer leaves the browser's own copy as it is.
@@ -44,6 +83,7 @@ export function useSavedCallLines(
     return () => {
       stale = true
     }
-  }, [enabled, target, sessionId, ended])
-  return useMemo(() => mergeSavedLines(kept, saved), [kept, saved])
+  }, [enabled, target, sessionId, ended, returns])
+  const cleared = Math.max(clearedAt, clearedHere)
+  return useMemo(() => mergeSavedLines(kept, saved, cleared), [kept, saved, cleared])
 }
