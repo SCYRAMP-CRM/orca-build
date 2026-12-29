@@ -15,6 +15,9 @@ import type { AccountsPlatforms } from '../accounts-tabs/platforms'
 import type { AccountsPlatformWrite } from '../accounts-tabs/platform-write'
 import type { AccountsDatabases } from '../accounts-tabs/databases'
 import type { DbSource } from '../accounts-tabs/db-source'
+import type { AccountsImport } from '../accounts-tabs/email-import'
+import type { CodebaseImport } from '../accounts-tabs/codebase-import'
+import type { GiftActor, GiftsService } from '../accounts-tabs/gifts-service'
 import { AccountsHttpError } from './errors'
 
 const BODY_LIMIT = 400_000
@@ -25,12 +28,20 @@ export type RouteArgs = {
   actor: Actor
   /** The person id the records are asked for (the owner's CRM account, unless one was typed on the form). */
   person: string
+  /** Who asks, as the gifts' rules see them: the owner (with the list of people) or a person who was given a setup. */
+  gift: GiftActor
   params: string[]
   query: URLSearchParams
   body: unknown
 }
 type Handler = (args: RouteArgs) => Promise<unknown> | unknown
-type Route = { method: 'GET' | 'POST' | 'PUT'; pattern: RegExp; run: Handler }
+/** `who` says which kind of caller the route is for: the owner's routes refuse a gifted person, and the other way round. */
+export type Route = {
+  method: 'GET' | 'POST' | 'PUT'
+  pattern: RegExp
+  run: Handler
+  who: 'owner' | 'guest'
+}
 
 export type RouteDeps = {
   connection: ConnectionService
@@ -43,12 +54,18 @@ export type RouteDeps = {
   platformWrite: AccountsPlatformWrite
   databases: AccountsDatabases
   source: DbSource
+  gifts: GiftsService
+  emailImport: AccountsImport
+  codebaseImport: CodebaseImport
 }
 
 const re = (path: string): RegExp => new RegExp(`^${path}$`)
 const ID = '([^/]+)'
-const notOffered = (): never => {
-  throw new AccountsHttpError('not_found', 'Copying from the CRM is not available in this version.')
+const crmOf = (actor: Actor): ((path: string) => Promise<unknown>) => {
+  if (actor?.crmGet) {
+    return actor.crmGet
+  }
+  throw new AccountsHttpError('unavailable', 'The CRM cannot be read from here right now.')
 }
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -63,12 +80,22 @@ export function buildRoutes(deps: RouteDeps): Route[] {
     emailWrite,
     platforms,
     platformWrite,
-    databases
+    databases,
+    gifts,
+    emailImport,
+    codebaseImport
   } = deps
   const r = (method: Route['method'], path: string, run: Handler): Route => ({
     method,
     pattern: re(path),
-    run
+    run,
+    who: 'owner'
+  })
+  const g = (method: Route['method'], path: string, run: Handler): Route => ({
+    method,
+    pattern: re(path),
+    run,
+    who: 'guest'
   })
   return [
     r('GET', '/connection', ({ actor }) => c.connectionSummary(actor)),
@@ -79,9 +106,17 @@ export function buildRoutes(deps: RouteDeps): Route[] {
     r('POST', '/key/load', ({ actor, body }) => c.loadKey(actor, body)),
     r('POST', '/key/backup', ({ actor, body }) => c.keyBackup(actor, body)),
 
-    // Copying from the CRM is not offered here yet: these answer "not found", which the page words as "not available".
-    r('POST', '/codebases/import', () => notOffered()),
-    r('POST', '/email/import', () => notOffered()),
+    // Copying from the CRM: reads it with the owner's own CRM sign-in and only adds what is missing. {apply: true} copies; anything else checks.
+    r('POST', '/codebases/import', ({ actor, person, body }) =>
+      codebaseImport.run({
+        person,
+        apply: isObject(body) && body.apply === true,
+        crm: crmOf(actor)
+      })
+    ),
+    r('POST', '/email/import', ({ actor, person, body }) =>
+      emailImport.run({ person, apply: isObject(body) && body.apply === true, crm: crmOf(actor) })
+    ),
 
     r('GET', '/codebases', ({ person }) => codebases.list(person)),
     r('POST', '/codebases', ({ person, body }) => codebaseWrite.create(person, body)),
@@ -159,7 +194,19 @@ export function buildRoutes(deps: RouteDeps): Route[] {
     ),
 
     r('GET', '/databases', () => databases.list()),
+    r('PUT', '/databases/second', ({ body }) => databases.saveSecond(body)),
+    r('POST', '/databases/second/forget', () => databases.forgetSecond()),
     r('POST', `/databases/${ID}/ping`, ({ person, params }) => databases.ping(person, params[0])),
+
+    r('GET', '/people', async ({ gift }) => ({ people: await gifts.people(gift) })),
+    r('GET', '/gifts', async ({ gift }) => ({ gifts: await gifts.list(gift) })),
+    r('POST', '/gifts', ({ gift, person, body }) => gifts.give(gift, person, body)),
+    r('POST', `/gifts/${ID}/take-back`, ({ gift, params }) => gifts.takeBack(gift, params[0])),
+    g('GET', '/mine', async ({ gift }) => ({ gifts: await gifts.mineList(gift) })),
+    g('POST', `/mine/${ID}/open`, ({ gift, params }) => gifts.mineOpen(gift, params[0])),
+    g('POST', `/mine/${ID}/reveal`, ({ gift, params, body }) =>
+      gifts.mineReveal(gift, params[0], body)
+    ),
 
     r('POST', `/codebases/${ID}/env`, ({ person, params, body }) =>
       tabs.addEnv(person, params[0], body)

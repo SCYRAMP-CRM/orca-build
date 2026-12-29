@@ -28,6 +28,7 @@ import {
 } from './titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '../root-surfaces/use-latched-open'
 import { usePhoneLayout } from '@/lib/phone-layout/phone-layout'
+import { getRunningAppName } from '../../../../shared/app-brand/app-brand'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -179,8 +180,8 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div className="titlebar-app-name" aria-label={getRunningAppName()} title={getRunningAppName()}>
+                <span className="titlebar-app-name-main">{getRunningAppName()}</span>
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (

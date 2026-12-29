@@ -2,6 +2,7 @@ import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import logo from '../../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
+import { getRunningAppName } from '../../../../../shared/app-brand/app-brand'
 
 export type LandingShortcutItem = {
   id: string
@@ -26,8 +27,8 @@ export function LandingBrand(): React.JSX.Element {
           className="size-12"
         />
       </div>
-      <h1 className="text-4xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
+      <h1 className="text-4xl font-bold text-foreground tracking-tight text-center">
+        {getRunningAppName().toUpperCase()}
       </h1>
     </>
   )

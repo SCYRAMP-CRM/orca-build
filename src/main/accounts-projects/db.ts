@@ -5,6 +5,7 @@ import {
   withPostgres,
   type PostgresSession
 } from '../accounts-page/postgres-read-client'
+import { brandText } from '../../shared/app-brand/app-brand'
 import type { ConnectionForm } from '../../shared/accounts-page/accounts-connection-types'
 import { AccountsHttpError } from './errors'
 
@@ -42,7 +43,9 @@ export function databaseProblem(error: unknown): AccountsHttpError {
   if (code === '42P06') {
     return new AccountsHttpError(
       'conflict',
-      'A schema named orca_accounts is already in this database and was not made by Orca. Nothing was changed.'
+      brandText(
+        'A schema named orca_accounts is already in this database and was not made by Orca. Nothing was changed.'
+      )
     )
   }
   if (code === '23505') {

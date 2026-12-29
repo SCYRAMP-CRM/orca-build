@@ -1,6 +1,6 @@
 import { motion } from '../motion'
 import { spring } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // Progress grows by scaleX from the left, never by width.
 export function ProgressBar({

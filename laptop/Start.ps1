@@ -9,22 +9,29 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# The launcher's texts say this app's name from the same file as the app; the original name if it is not there.
+$orcaBrand = @{ Name = 'Orca'; Build = 'Orca Build' }
+try {
+    $orcaBrandFile = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\src\shared\app-brand\app-brand.json') | ConvertFrom-Json
+    if ($orcaBrandFile.name -and $orcaBrandFile.build) { $orcaBrand = @{ Name = $orcaBrandFile.name; Build = $orcaBrandFile.build } }
+} catch { }
+
 $orcaOutput = Join-Path $PSScriptRoot 'out'
 $orcaNodeMarker = Join-Path $orcaOutput 'orcad\.runtime-node'
 $orcaSupervisor = Join-Path $PSScriptRoot 'laptop-supervisor.mjs'
 if (!(Test-Path -LiteralPath $orcaNodeMarker -PathType Leaf) -or
     !(Test-Path -LiteralPath $orcaSupervisor -PathType Leaf)) {
-    throw 'Orca Build is incomplete. Pull the Build checkout and try again.'
+    throw "$($orcaBrand.Build) is incomplete. Pull the Build checkout and try again."
 }
 $orcaNodeDigest = (Get-Content -LiteralPath $orcaNodeMarker -Raw).Trim()
 if ($orcaNodeDigest -notmatch '\A[a-f0-9]{64}\z') {
-    throw 'The Orca Build runtime marker is invalid.'
+    throw "The $($orcaBrand.Build) runtime marker is invalid."
 }
 $orcaBundledNode = Join-Path $orcaOutput "runtimes\node-$orcaNodeDigest\node.exe"
 $orcaCache = Join-Path $env:LOCALAPPDATA "OrcaLaptopBuild\runtimes\node-$orcaNodeDigest"
 $orcaSupervisorNode = Join-Path $orcaCache 'node.exe'
 if (!(Test-Path -LiteralPath $orcaBundledNode -PathType Leaf)) {
-    throw 'Orca Build is incomplete. The bundled Node runtime is missing.'
+    throw "$($orcaBrand.Build) is incomplete. The bundled Node runtime is missing."
 }
 if (!(Test-Path -LiteralPath $orcaSupervisorNode -PathType Leaf)) {
     New-Item -ItemType Directory -Path $orcaCache -Force | Out-Null
@@ -48,7 +55,7 @@ if (!(Test-Path -LiteralPath $orcaSupervisorNode -PathType Leaf)) {
     }
 }
 if ((Get-FileHash -LiteralPath $orcaSupervisorNode).Hash -ine $orcaNodeDigest) {
-    throw "The cached Orca runtime failed verification. Remove $orcaSupervisorNode and retry Start.cmd."
+    throw "The cached $($orcaBrand.Name) runtime failed verification. Remove $orcaSupervisorNode and retry Start.cmd."
 }
 
 $orcaProfile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ProfilePath)
@@ -67,7 +74,7 @@ if (!$NoBrowser -and $env:ORCA_BACKGROUND_LAUNCH -ne '1') {
     }
 
     $orcaPort = [int] $orcaReady.port
-    Write-Host "Orca Build is running at http://127.0.0.1:$orcaPort/orca"
+    Write-Host "$($orcaBrand.Build) is running at http://127.0.0.1:$orcaPort/orca"
     $orcaBrowserUri = $null
     if ($orcaReady.browser -and
         [Uri]::TryCreate([string] $orcaReady.browser, [UriKind]::Absolute, [ref] $orcaBrowserUri) -and
@@ -76,10 +83,10 @@ if (!$NoBrowser -and $env:ORCA_BACKGROUND_LAUNCH -ne '1') {
         try {
             Start-Process -FilePath $orcaBrowserUri.AbsoluteUri -ErrorAction Stop
         } catch {
-            Write-Warning 'Could not open the browser. Start Orca again from a session that can open your browser.'
+            Write-Warning "Could not open the browser. Start $($orcaBrand.Name) again from a session that can open your browser."
         }
     }
 }
 if ($LASTEXITCODE -ne 0) {
-    throw "Orca stopped with exit code $LASTEXITCODE."
+    throw "$($orcaBrand.Name) stopped with exit code $LASTEXITCODE."
 }

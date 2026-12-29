@@ -1,5 +1,8 @@
 // Email, Platform accounts and Databases on the records' own structure, with made-up rows. Skipped without the throwaway Postgres.
 import { randomBytes } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountsHttpError } from '../accounts-projects/errors'
 import { decryptPassword } from './crypto-v1'
@@ -175,6 +178,113 @@ describe.skipIf(!pgAvailable)(
       const ping = await rig.databases.ping('person-1', 'other')
       expect(ping).toMatchObject({ key: 'other', state: 'up', reason: null })
       expect(await code(rig.databases.ping('person-1', 'crm'))).toBe('not_found:404')
+    })
+
+    it('databases: the owner adds a second one, kept sealed, checked by its port only, its link opened by the browser, never fetched by the server', async () => {
+      const twin = newRig(rig.sealer)
+      const calls: string[] = []
+      const { createAccountsDatabases } = await import('./databases')
+      const databases = createAccountsDatabases({
+        source: twin.source,
+        files: twin.files,
+        port: async () => 0,
+        checks: {
+          tcp: async (host, port) => {
+            calls.push(`${host}:${port}`)
+            if (port === 9) {
+              throw new Error('closed')
+            }
+          }
+        }
+      })
+      expect((await databases.list()).second).toEqual({
+        saved: false,
+        name: null,
+        port: null,
+        link: null
+      })
+      await expect(
+        databases.saveSecond({ name: '', host: 'db.example.test', port: 5432 })
+      ).rejects.toThrow()
+      await expect(
+        databases.saveSecond({ name: 'CRM', host: 'http://x', port: 5432 })
+      ).rejects.toThrow()
+      await expect(
+        databases.saveSecond({ name: 'CRM', host: 'db.example.test', port: 99999 })
+      ).rejects.toThrow()
+      await expect(
+        databases.saveSecond({
+          name: 'CRM',
+          host: 'db.example.test',
+          port: 5432,
+          url: 'https://u:p@x.example.test'
+        })
+      ).rejects.toThrow()
+      const list = await databases.saveSecond({
+        name: 'The CRM',
+        host: 'db.example.test',
+        port: 6543,
+        url: 'https://crm.example.test/api'
+      })
+      expect(list.databases.map((d) => d.label)).toEqual(['Records database', 'The CRM'])
+      expect(list.second).toEqual({
+        saved: true,
+        name: 'The CRM',
+        port: 6543,
+        link: 'https://crm.example.test/api'
+      })
+      expect(JSON.stringify(list)).not.toContain('db.example.test')
+      const saved = readdirSync(join(twin.dataDir, 'accounts-projects'))
+        .map((f) => readFileSync(join(twin.dataDir, 'accounts-projects', f), 'utf8'))
+        .join('\n')
+      expect(saved).not.toContain('db.example.test')
+      expect((await databases.ping('person-1', 'crm')).state).toBe('up')
+      expect(calls).toEqual(['db.example.test:6543'])
+      await databases.saveSecond({ name: 'Down', host: 'db.example.test', port: 9 })
+      expect(await databases.ping('person-1', 'crm')).toMatchObject({
+        state: 'down',
+        reason: 'The port does not answer.'
+      })
+      // A saved link is never fetched: a listener on a port of its own sees nothing, however the ping goes.
+      const seen: string[] = []
+      const listener = createServer((request, response) => {
+        seen.push(`${request.method} ${request.url}`)
+        response.statusCode = 302
+        response.setHeader('location', 'http://127.0.0.1:9/')
+        response.end()
+      })
+      await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve))
+      const listenerPort = (listener.address() as { port: number }).port
+      try {
+        const real = createAccountsDatabases({
+          source: twin.source,
+          files: twin.files,
+          port: async () => 0
+        })
+        await real.saveSecond({
+          name: 'Link',
+          host: '127.0.0.1',
+          port: listenerPort,
+          url: `http://127.0.0.1:${listenerPort}/secret`
+        })
+        expect(await real.ping('person-1', 'crm')).toMatchObject({ state: 'up', reason: null })
+        expect((await real.list()).second?.link).toBe(`http://127.0.0.1:${listenerPort}/secret`)
+        expect(seen).toEqual([])
+        // Only the saved host and port are tried: a link on another host is not even resolved.
+        await real.saveSecond({
+          name: 'Elsewhere',
+          host: '127.0.0.1',
+          port: listenerPort,
+          url: 'http://link-that-is-never-looked-up.invalid/'
+        })
+        expect(await real.ping('person-1', 'crm')).toMatchObject({ state: 'up' })
+        expect(seen).toEqual([])
+        expect((await real.ping('person-1', 'crm')).checked).not.toContain('web address')
+      } finally {
+        await new Promise<void>((resolve) => listener.close(() => resolve()))
+      }
+      expect((await databases.forgetSecond()).second?.saved).toBe(false)
+      expect(await code(databases.ping('person-1', 'crm'))).toBe('not_found:404')
     })
 
     it('left the database structure exactly as the original made it', () => {

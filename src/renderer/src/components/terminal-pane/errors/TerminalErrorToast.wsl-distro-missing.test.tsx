@@ -31,7 +31,7 @@ function refusal(source: 'project-override' | 'global-default'): string {
 const NOT_INSTALLED =
   'Ubuntu is not installed in WSL. Choose an installed distro or switch this floor to Windows.'
 const FOLLOWS_DEFAULT = 'This floor follows the default in Settings > Floor Runtime.'
-const SHARE_STEPS = 'reinstall or import it, or remove the floor from Orca'
+const SHARE_STEPS = 'reinstall or import it, or remove the floor from Bhole AI'
 
 it('gives a floor override the setting copy, without share steps or an issue link', () => {
   const text = renderToast(refusal('project-override'))

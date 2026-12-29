@@ -1,13 +1,14 @@
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { translate } from '@/i18n/i18n'
 import { noopUnsubscribe } from '../web-storage'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 function desktopOnlyExtensionsResult(): { ok: false; error: string } {
   return {
     ok: false,
     error: translate(
       'settings.browser.extensions.desktopOnly',
-      'Browser extensions run only in the Orca desktop app.'
+      brandText('Browser extensions run only in the Orca desktop app.')
     )
   }
 }

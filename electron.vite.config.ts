@@ -22,6 +22,7 @@ import { createMainLocaleSubsetPlugin } from './config/build-plugins/main-locale
 import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-english-source-guard'
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createWebAppManifestPlugin } from './config/build-plugins/web-app-manifest'
+import { createAppBrandHtmlPlugin, createAppBrandToastPlugin } from './config/build-plugins/app-brand'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
@@ -284,7 +285,9 @@ export const electronViteConfig: UserConfig = {
       createInlinedWasmAssetsPlugin({ keepInlined: ['pierre-highlights-emitter'] }),
       createPierreHighlightsCoreAliasPlugin(),
       createViteCacheRetentionPlugin(),
-      createWebAppManifestPlugin()
+      createWebAppManifestPlugin(),
+      createAppBrandToastPlugin(),
+      createAppBrandHtmlPlugin()
     ],
     worker: {
       format: 'es',

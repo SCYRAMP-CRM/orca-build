@@ -16,6 +16,7 @@ import {
   VOICE_SERVICE_KEY_ENV
 } from '../../../../../claude-subscriptions/voice-service-key'
 import type { LocalEntry } from '../local-entry/local-entry'
+import { brandText } from '../../../../../../shared/app-brand/app-brand'
 
 const BASE = '/orca-voice'
 // Used only if a request has no origin the entry accepts (the route then refuses it before it asks).
@@ -144,7 +145,7 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
       if (status) {
         json(response, 200, { voice: false })
       } else {
-        json(response, 401, { error: 'Sign in to Orca first.', code: 'sign_in_required' })
+        json(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
       }
       return
     }

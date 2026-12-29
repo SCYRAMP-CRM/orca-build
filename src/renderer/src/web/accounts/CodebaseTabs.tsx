@@ -12,7 +12,7 @@ import {
 import { toast } from './ui/sonner'
 import { Tabs } from './ui/tabs'
 import { Button } from './ui/button'
-import { cn } from './utils'
+import { cn } from './class-names'
 import {
   ENV_SUGGESTIONS,
   envRank,

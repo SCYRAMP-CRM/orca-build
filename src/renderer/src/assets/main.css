@@ -2775,7 +2775,11 @@ html.native-shell .app-layout {
 }
 
 .titlebar-app-name-main {
-  flex: 0 0 auto;
+  /* The full name ("Bhole AI Build") is longer than the old one: it may shrink with an ellipsis in the narrowest side bar. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .titlebar-icon-button {

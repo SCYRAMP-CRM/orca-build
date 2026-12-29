@@ -20,10 +20,10 @@ const areaClass =
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export const PROBLEM_TITLES: Record<ConnectionProblem, string> = {
-  login_refused: 'The new database refused the login',
-  unreachable: "Can't reach the new database",
-  certificate: "The new database's certificate was not accepted",
-  unavailable: "Can't use the new database right now"
+  login_refused: 'Your records database refused the login',
+  unreachable: "Can't reach your records database",
+  certificate: 'The certificate of your records database was not accepted',
+  unavailable: "Can't use your records database right now"
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
@@ -122,7 +122,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
   }
   const ok = f.host.trim() && Number(f.port) > 0 && f.database.trim() && f.user.trim() && f.password
   return (
-    <Card title="Connect the new database">
+    <Card title="Connect your records database">
       <p className="text-body-sm text-body">
         The records are kept in a database you own. What you type here is sent once, kept sealed on
         this computer, and never shown again.
@@ -198,6 +198,10 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
             onChange={(e) => set({ keyText: e.target.value })}
           />
         </label>
+        <p className="-mt-2 text-caption text-body">
+          The key is checked against a sealed value that is already in the database. When there is
+          none yet, it cannot be checked and is taken as you give it: make sure it is the right one.
+        </p>
         <label className="flex flex-col gap-1 text-caption text-body">
           Certificate file text (optional)
           <textarea
@@ -440,7 +444,7 @@ export function AccountsSetup({
           <>
             <Notice
               icon={DatabaseIcon}
-              title="Not connected to the new database yet"
+              title="Not connected to your records database yet"
               detail="Connect the database the records are kept in. Nothing is made or changed in it."
               className="pb-0"
             />
@@ -466,7 +470,7 @@ export function AccountsSetup({
         {status.state === 'tables-missing' && (
           <Notice
             icon={DatabaseIcon}
-            title="The records tables are not in the new database yet"
+            title="The records tables are not in your database yet"
             detail="Connected, but the tables of the records are not there (or the login may not read them). Nothing is changed by this page."
           >
             <Button variant="secondary" onClick={reload}>
@@ -478,7 +482,7 @@ export function AccountsSetup({
           <>
             <Notice
               icon={KeyRoundIcon}
-              title="This computer has no key for the new database"
+              title="This computer has no key for your records database"
               detail="The values are sealed in the database and this computer has no key file yet."
               className="pb-0"
             />
@@ -490,7 +494,7 @@ export function AccountsSetup({
             <Notice
               icon={KeyRoundIcon}
               tone="error"
-              title="The key here does not open the new database"
+              title="The key here does not open your records database"
               detail="Nothing was saved and nothing is shown. Give the right key, or restore it from a backup."
               className="pb-0"
             />

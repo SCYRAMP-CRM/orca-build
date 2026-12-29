@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MobilePushRegistration } from '../../../shared/notifications/mobile-push-contract'
 import { PushDispatcher } from './push-dispatcher'
 import type { PushGatewayClient, PushSendNotification } from './push-gateway-client'
+import { APP_NAME } from '../../../shared/app-brand/app-brand'
 
 describe('PushDispatcher', () => {
   const NOW = Date.UTC(2026, 0, 1)
@@ -120,7 +121,7 @@ describe('PushDispatcher', () => {
 
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({
-      title: 'Orca',
+      title: APP_NAME,
       body: 'An agent finished. Open Orca to view.'
     })
     expect(sent[0]).not.toHaveProperty('worktreeId')

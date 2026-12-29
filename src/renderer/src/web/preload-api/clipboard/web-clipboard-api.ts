@@ -23,6 +23,7 @@ import { assertClipboardTextWriteWithinLimitWithYield } from '../../../../../sha
 import { blobToBase64, convertImageBlobToPng } from '@/lib/clipboard/images/image-blob-png'
 import { copyClipboardTextViaExecCommand } from './web-clipboard-copy-fallback'
 import { callRuntimeEnvelope, callRuntimeResult } from '../../runtime/client/web-runtime-calls'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 export const CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS = 512 * 1024
 
@@ -244,7 +245,7 @@ export async function saveWebClipboardImageAsTempFile(args?: {
   // A drawn notes image passes the same whole-PNG, size and decoded-rows check as on desktop before
   // it is sent.
   if (args?.png && !(await generatedNoteImageRowsDecode(args.png))) {
-    throw new Error('Notes image is not a PNG Orca can save.')
+    throw new Error(brandText('Notes image is not a PNG Orca can save.'))
   }
   const rawPngBlob = args?.png
     ? new Blob([new Uint8Array(args.png)], { type: 'image/png' })

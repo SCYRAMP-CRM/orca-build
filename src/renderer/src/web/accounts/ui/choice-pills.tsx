@@ -1,6 +1,6 @@
 import { CheckIcon } from 'lucide-react'
 import { humanOnly, isHuman } from '../human'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 type Choice<T extends string> = { value: T; label: string }
 

@@ -16,6 +16,7 @@ import { SKILL_DELETE_CAPABILITY } from '../../../../../shared/skills/capabiliti
 import { callRuntimeResult, getRemoteRuntimeStatus } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
 import { getBrowserPlatform } from '../web-storage'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 export function createPreflightApi(): NonNullable<Partial<PreloadApi>['preflight']> {
   const fallbackStatus: PreflightStatus = {
@@ -138,7 +139,7 @@ export function createComputerUsePermissionsApi(): NonNullable<
           helperAppPath: null,
           openedSettings: false,
           launchedHelper: false,
-          nextStep: 'Computer-use permissions are managed on the Orca server.'
+          nextStep: brandText('Computer-use permissions are managed on the Orca server.')
         }
       }),
     reset: () =>
@@ -157,11 +158,11 @@ export function createSkillsApi(): NonNullable<Partial<PreloadApi>['skills']> {
     discover: (target) =>
       callRuntimeResult<SkillDiscoveryResult>('skills.discover', target, 15_000),
     // Why: browser clients have no local skill homes; remote hosts plan their own (not here).
-    bundledPlan: () => Promise.reject(new Error('Updating Orca skills requires the desktop app.')),
+    bundledPlan: () => Promise.reject(new Error(brandText('Updating Orca skills requires the desktop app.'))),
     bundledExecute: () =>
-      Promise.reject(new Error('Updating Orca skills requires the desktop app.')),
+      Promise.reject(new Error(brandText('Updating Orca skills requires the desktop app.'))),
     bundledAutoUpdate: () =>
-      Promise.reject(new Error('Updating Orca skills requires the desktop app.')),
+      Promise.reject(new Error(brandText('Updating Orca skills requires the desktop app.'))),
     prepareShare: () => Promise.reject(new Error('Skill publishing requires the desktop app.')),
     publishShare: () => Promise.reject(new Error('Skill publishing requires the desktop app.')),
     cancelShare: () => Promise.resolve(),

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // shadcn's button, re-tokened to DESIGN.md › Buttons. At most one primary per view, shell
 // included. Hover and press are opacity-faded layers (state-layer); press also scales.

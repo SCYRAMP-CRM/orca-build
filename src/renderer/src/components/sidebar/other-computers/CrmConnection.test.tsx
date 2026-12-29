@@ -101,13 +101,13 @@ describe('the CRM connection under the other devices', () => {
 
     expect(screen.getByRole('button', { name: 'Disconnect this computer' })).toBeTruthy()
     expect(screen.queryByLabelText('CRM password')).toBeNull()
-    expect(screen.queryByText(/after the next Orca release/)).toBeNull()
+    expect(screen.queryByText(/after the next Bhole AI release/)).toBeNull()
   })
 
   it('an older server offers no form and says when signing in will work', async () => {
     await open(status({ signIn: undefined }), 'Sign in to CRM')
 
-    expect(screen.getByText(/works here after the next Orca release/)).toBeTruthy()
+    expect(screen.getByText(/works here after the next Bhole AI release/)).toBeTruthy()
     expect(screen.queryByLabelText('CRM password')).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 export type Status = 'running' | 'waiting' | 'done' | 'idle' | 'error'
 

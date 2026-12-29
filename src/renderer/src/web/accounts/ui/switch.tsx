@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Switch as SwitchPrimitive } from 'radix-ui'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // The "on" track is a second layer that fades in; the thumb slides on transform. Both are
 // CSS transitions, so a fast double-tap reverses from wherever they are.

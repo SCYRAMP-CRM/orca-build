@@ -173,3 +173,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* The page's root element carries this class (its tokens and base styles are in accounts-scope.css); declared here so the class is known to the build. */
+@utility accounts-orig {
+  --accounts-page: 1;
+}

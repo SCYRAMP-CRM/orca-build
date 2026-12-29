@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 function Kbd({ className, ...props }: ComponentProps<'kbd'>) {
   return (

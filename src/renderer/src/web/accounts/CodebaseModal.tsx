@@ -12,7 +12,9 @@ import {
 } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import { Button } from './ui/button'
-import { cn } from './utils'
+import { useGiftsOn } from './gifts-context'
+import { GiveButton } from './GiveDialog'
+import { cn } from './class-names'
 import { useDockRoom } from './dock'
 import { useBackToClose, useRestoreFocus } from './modal-back'
 import { inPane, useCodebaseWindowWay } from './codebase-window'
@@ -94,6 +96,7 @@ export function CodebaseModal({
   tab?: string | null
 }) {
   const open = codebase !== null
+  const giftsOn = useGiftsOn()
   useBackToClose(open, onClose)
   const restore = useRestoreFocus(open)
   // Opened at a tab: the Setup section scrolls into view once the window has drawn (the window's own scroll box takes it; a few frames are allowed for the dialog to mount).
@@ -177,6 +180,7 @@ export function CodebaseModal({
                   <span>Updated {dateWords(c.updatedAt)}</span>
                 </DialogDescription>
               </div>
+              {giftsOn && <GiveButton codebaseId={c.id} codebaseName={c.name} />}
               {onEdit && (
                 <Button
                   type="button"

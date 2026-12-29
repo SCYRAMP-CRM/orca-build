@@ -1,6 +1,7 @@
 import { pipeline } from 'node:stream/promises'
 import { SAM_CRM_API } from './sam-crm-paths.mjs'
 import { uploadSamCrmFile } from './sam-crm-upload.mjs'
+import { APP_DEV_NAME } from '../app-brand/app-brand.mjs'
 
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'content-range', 'accept-ranges']
 const REQUEST_HEADERS = ['accept', 'content-type', 'x-csrf-token', 'range']
@@ -100,7 +101,7 @@ export function createSamCrmApi({ gate, publicOrigin, originOf = () => publicOri
     const path = upstreamPath(url.pathname, method)
     const upload = url.pathname === `${SAM_CRM_API}/upload` && method === 'POST'
     if (!path && !upload) {
-      answer(res, 404, { error: 'CRM endpoint unavailable in Orca Dev' })
+      answer(res, 404, { error: `CRM endpoint unavailable in ${APP_DEV_NAME}` })
       return
     }
     if (path === '/v1/auth/logout') {

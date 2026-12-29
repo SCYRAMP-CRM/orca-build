@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { MobileNotificationEvent } from './notifications/runtime-mobile-notification-controller'
 import type { PushSendNotification } from './push-gateway-client'
+import { APP_NAME } from '../../../shared/app-brand/app-brand'
 
 export type MobilePushDeliveryMode = 'full' | 'redacted' | 'disabled'
 
@@ -60,7 +61,7 @@ export function buildMobilePushNotificationPayload(
       ...(event.notificationId
         ? { notificationId: redactedMobilePushNotificationId(event.notificationId) }
         : {}),
-      title: 'Orca',
+      title: APP_NAME,
       body: redactedMobilePushBody(content)
     }
   }

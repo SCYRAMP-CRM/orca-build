@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { whatsappOrigin } from './whatsapp-route'
+import { runningNameText } from '../../../../shared/app-brand/app-brand'
 
 const statusSchema = z.object({
   state: z.enum([
@@ -162,7 +163,7 @@ export default function WebWhatsApp(): React.JSX.Element {
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'WhatsApp | Orca'
+    document.title = runningNameText('WhatsApp | Orca')
     return () => {
       document.title = previous
     }

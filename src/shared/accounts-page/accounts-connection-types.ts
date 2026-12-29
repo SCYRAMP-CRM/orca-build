@@ -49,8 +49,15 @@ export type OwnerState =
   | { state: 'ready'; codebases: number; personIdTyped: boolean }
 
 export type StatusAnswer =
-  | ({ role: 'owner'; ownerName: string; giftsOn: false } & OwnerState)
-  | { role: 'none'; guestSignIn: false }
+  | ({
+      role: 'owner'
+      ownerName: string
+      giftsOn: boolean
+      /** Where another person can open this page (https, with the page's path): the names the server lists for itself, and the one the owner opened it on, if it is one of them. Empty when only this computer's own address is known. */
+      giftAddress?: { opened: string | null; known: string[] }
+    } & OwnerState)
+  | { role: 'guest'; personName: string; expiresAt: string }
+  | { role: 'none'; guestSignIn: boolean }
 
 export type KeyLoadBody = { keyText: string }
 export type KeyBackupBody = { passphrase: string }

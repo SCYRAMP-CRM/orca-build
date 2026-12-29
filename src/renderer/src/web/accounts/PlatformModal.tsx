@@ -12,7 +12,7 @@ import {
 import { IdCardIcon } from './icons'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import { Button } from './ui/button'
-import { cn } from './utils'
+import { cn } from './class-names'
 import { dateWords } from '../../../../shared/accounts-tabs/accounts-table'
 import {
   PART_LABEL,

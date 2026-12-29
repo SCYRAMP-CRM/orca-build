@@ -7,6 +7,25 @@ import { isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 
+// The app's name for the texts the Update panel shows. This script also runs as a copy in the support folder, where the source
+// tree is not next to it: it then reads an app-brand.json placed beside it, and uses the original name if there is neither.
+const APP_NAME = await (async () => {
+  for (const place of ['../../app-brand/app-brand.mjs', './app-brand.json']) {
+    try {
+      const loaded = place.endsWith('.json')
+        ? JSON.parse((await readFile(new URL(place, import.meta.url), 'utf8')).replace(/^\uFEFF/, ''))
+        : { APP_NAME: (await import(place)).APP_NAME }
+      const name = loaded.APP_NAME ?? loaded.name
+      if (typeof name === 'string' && name) {
+        return name
+      }
+    } catch {
+      // try the next place
+    }
+  }
+  return 'Orca'
+})()
+
 const exec = promisify(execFile)
 const endpoint = '/orca-update'
 const commitPattern = /^[a-f0-9]{40}$/
@@ -219,13 +238,13 @@ async function main(configFile) {
 
   async function install(commit) {
     phase = 'staging'
-    message = 'Preparing the release. Orca remains available during this step.'
+    message = `Preparing the release. ${APP_NAME} remains available during this step.`
     try {
       if (!(await download(commit))) {
         await runUpdate('stage', commit)
       }
       phase = 'restarting'
-      message = 'Restarting the shared Orca server.'
+      message = `Restarting the shared ${APP_NAME} server.`
       await runUpdate('publish', commit)
       await confirmInstalled()
       if ((await installed()) !== commit) {

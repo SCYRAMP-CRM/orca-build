@@ -1,6 +1,7 @@
 // Why: what a person sees when the CRM screens cannot open is said in plain words, and says that Orca itself is fine.
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { brandText } from '../../../../../../shared/app-brand/app-brand'
 
 export function sendJson(
   response: ServerResponse,
@@ -56,12 +57,13 @@ const MESSAGES: Record<ScreenProblem, { title: string; text: string }> = {
   }
 }
 
-export const CRM_UNREACHABLE_TEXT =
+export const CRM_UNREACHABLE_TEXT = brandText(
   "The CRM can't be reached right now. Orca and your chats work as usual. Try again in a moment."
+)
 
 /** The whole message in one string, for the calls and the status answer. */
 export function problemText(problem: ScreenProblem): string {
-  return `${MESSAGES[problem].title}. ${MESSAGES[problem].text}`
+  return brandText(`${MESSAGES[problem].title}. ${MESSAGES[problem].text}`)
 }
 
 const escapeHtml = (text: string): string =>
@@ -82,7 +84,8 @@ export function sendProblemPage(
   problem: ScreenProblem,
   status = 503
 ): void {
-  const { title, text } = MESSAGES[problem]
+  const { title } = MESSAGES[problem]
+  const text = brandText(MESSAGES[problem].text)
   const nonce = randomBytes(16).toString('base64')
   const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRM</title><style nonce="${nonce}">:root{color-scheme:light dark}html,body{margin:0;height:100%}body{display:grid;place-content:center;text-align:center;gap:.75rem;padding:1rem;font:.9rem system-ui,sans-serif}h1{font-size:1rem;margin:0}p{margin:0;max-width:34rem}a{color:inherit}</style></head><body><main role="alert"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p><p><a href="">Try again</a></p></main></body></html>`
   const bytes = Buffer.from(body, 'utf8')

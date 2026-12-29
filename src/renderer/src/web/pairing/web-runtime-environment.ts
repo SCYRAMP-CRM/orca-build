@@ -15,6 +15,7 @@ import { createNonSecureContextUuid as createBrowserUuid } from '../../../../sha
 import { translate } from '@/i18n/i18n'
 import { IS_LOCAL_WEB_PREVIEW } from '../web-local-preview'
 import { scopedCrmStorageKey } from '../routes/crm-account-storage'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 export type StoredWebRuntimeEnvironment = Omit<PublicKnownRuntimeEnvironment, 'endpoints'> & {
   /** Ids minted by re-pairs before re-pairing kept the id; read-only, never extended. */
@@ -175,7 +176,7 @@ export function createStoredWebRuntimeEnvironment(args: {
   const compatibleEnvironmentIds = sameHost?.compatibleEnvironmentIds ?? []
   return {
     id,
-    name: args.name.trim() || 'Orca Server',
+    name: args.name.trim() || brandText('Orca Server'),
     createdAt: sameHost?.createdAt ?? now,
     updatedAt: now,
     // Why bump: request fences compare revisions, and the device token they captured is gone.

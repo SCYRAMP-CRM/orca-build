@@ -22,6 +22,7 @@ import {
   type CrmScreenSettings,
   type CrmScreenSwitch
 } from './crm-screen-settings'
+import { brandText } from '../../../../../../shared/app-brand/app-brand'
 
 const BASE = '/sam-crm'
 const BIND_SCRIPT_PATH = `${BASE}/__bind.js`
@@ -184,7 +185,7 @@ export function createCrmScreen(options: CrmScreenOptions) {
     const info = options.entry()?.crmSession(request) ?? null
     if (!info) {
       if (api || url.pathname === STATUS_PATH) {
-        sendJson(response, 401, { error: 'Sign in to Orca first.', code: 'sign_in_required' })
+        sendJson(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
       } else if (request.headers['sec-fetch-dest'] === 'document') {
         response
           .writeHead(303, {

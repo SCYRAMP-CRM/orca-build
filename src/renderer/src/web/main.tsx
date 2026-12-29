@@ -25,9 +25,12 @@ import { CrmBrowserGuard } from './routes/CrmBrowserGuard'
 import { DevShareEntry } from './routes/DevShareEntry'
 import { OpenChatFromLink } from '../components/sidebar/other-computers/OpenChatFromLink'
 import { installThemeColorSync } from './install/web-app-theme-color'
+import { readRunningAppFlavorFromPage } from '../../../shared/app-brand/app-brand'
 
 // Why: the Home and Orca paths do not end in /web-index.html, so path-based web detection would miss them.
 ;(window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__ = true
+// Which app this is (Dev or Build) comes from the page the host served; read it before anything draws a name.
+readRunningAppFlavorFromPage(document)
 canonicalizeWebClientLocation(window.location, window.history)
 
 installEntryBindFetch()

@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from '../motion'
 import { distance, dur, ease, spring } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 type Tab = { value: string; label: string; content: ReactNode }
 

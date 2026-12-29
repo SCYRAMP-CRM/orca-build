@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { LayoutGroup, motion } from '../motion'
 import { spring } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 type Option<T extends string> = { value: T; label: ReactNode; icon?: ReactNode }
 

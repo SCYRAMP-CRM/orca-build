@@ -7,7 +7,12 @@ import { accountsFetch } from './api'
 
 // What the server says about this browser and the database: who it is, and which screen the owner has (the first-use screens, or the page itself).
 
-export type OwnerStatus = { role: 'owner'; ownerName: string } & OwnerState
+export type OwnerStatus = {
+  role: 'owner'
+  ownerName: string
+  giftsOn?: boolean
+  giftAddress?: { opened: string | null; known: string[] }
+} & OwnerState
 export type StatusData =
   | { kind: 'loading' }
   | { kind: 'owner'; status: OwnerStatus }

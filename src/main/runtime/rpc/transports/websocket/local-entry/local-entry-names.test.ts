@@ -237,6 +237,21 @@ describe('local entry on a name of the list', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
+  it('tells the Accounts page the names it lists for itself and the one a request was opened on', () => {
+    expect(entry.entryHosts()).toEqual(PAGES.map((page) => page.toLowerCase()))
+    const opened = (host: string, address?: string) =>
+      entry.openedAddress({
+        headers: { host, ...(address ? { 'x-orca-entry-address': address } : {}) }
+      } as never)
+    expect(opened(PAGES[0])).toBe(PAGES[0])
+    expect(opened(INTERNAL, PAGES[3])).toBe(PAGES[3])
+    // This computer's own address, an address that is not listed and a made-up header name nothing.
+    expect(opened('127.0.0.1:16787')).toBeNull()
+    expect(opened('localhost:16787')).toBeNull()
+    expect(opened('unlisted.example.net:16787')).toBeNull()
+    expect(opened(INTERNAL, 'unlisted.example.net:16787')).toBeNull()
+  })
+
   it('opens Orca for the recorded owner with the CRM sign-in alone, in the name the page was opened on', async () => {
     confirmOwner()
     const signedIn = await signIn(INTERNAL)

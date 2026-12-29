@@ -5,7 +5,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Switch } from './ui/switch'
-import { cn } from './utils'
+import { cn } from './class-names'
 import { EMAIL_EDIT_LIMITS } from '../../../../shared/accounts-tabs/email-edit'
 import type { EmailAccountRow } from '../../../../shared/accounts-tabs/email-accounts'
 import {

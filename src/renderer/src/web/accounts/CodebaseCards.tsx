@@ -1,6 +1,6 @@
 import { CheckIcon, ExternalLinkIcon, PlusIcon } from 'lucide-react'
 import { ProgressBar } from './ui/progress-bar'
-import { cn } from './utils'
+import { cn } from './class-names'
 import { dateWords } from '../../../../shared/accounts-tabs/accounts-table'
 import type { CodebaseRow } from '../../../../shared/accounts-tabs/codebase-accounts'
 import {

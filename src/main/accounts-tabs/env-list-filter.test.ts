@@ -31,6 +31,29 @@ describe('what the list may show in plain', () => {
     expect(listed('LOG_LEVEL', 'info')).toBe(true)
   })
 
+  it('hides the spellings and shapes the second check found (PSW, PSWD, BEARER, a short mixed value, an authenticator seed)', () => {
+    for (const name of [
+      'VITE_PSW',
+      'NEXT_PUBLIC_PSWD',
+      'VITE_P4SS',
+      'VITE_PSSWD',
+      'NEXT_PUBLIC_ROOT',
+      'NEXT_PUBLIC_ADMIN',
+      'VITE_BEARER',
+      'VITE_RECOVERY',
+      'VITE_MNEMONIC',
+      'VITE_CVV',
+      'PUBLIC_ACCESS_TOTP',
+      'VITE_OTP'
+    ]) {
+      expect(listed(name, 'abc'), name).toBe(false)
+    }
+    expect(listed('VITE_ID', 'a1b2c3d4e5f6g7h8')).toBe(false)
+    expect(listed('VITE_ID', 'JBSWY3DPEHPK3PXP')).toBe(false)
+    expect(listed('VITE_NAME', 'Made Up Shop')).toBe(true)
+    expect(listed('PORT', '4000')).toBe(true)
+  })
+
   it('hides more whenever there is doubt', () => {
     for (const name of [
       'NEXT_PUBLIC_PWD',

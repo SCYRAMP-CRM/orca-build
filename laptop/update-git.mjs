@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { realpath } from 'node:fs/promises'
 import { promisify } from 'node:util'
+import { APP_BUILD_NAME, APP_NAME } from './app-brand.mjs'
 
 export const buildOrigin = 'https://github.com/SCYRAMP-CRM/orca-build.git'
 export const buildBranch = 'main'
@@ -61,13 +62,13 @@ export function createBuildGit(repo, { origin = buildOrigin } = {}) {
       branch = await git(['symbolic-ref', '--quiet', 'HEAD'])
       configuredOrigin = await git(['remote', 'get-url', 'origin'])
     } catch {
-      throw new BuildUpdateError('Open Orca Build from a Git checkout on the main branch.')
+      throw new BuildUpdateError(`Open ${APP_BUILD_NAME} from a Git checkout on the main branch.`)
     }
     if (root !== (await realpath(repo)) || branch !== branchRef) {
-      throw new BuildUpdateError('Open Orca Build from a Git checkout on the main branch.')
+      throw new BuildUpdateError(`Open ${APP_BUILD_NAME} from a Git checkout on the main branch.`)
     }
     if (configuredOrigin !== origin && `${configuredOrigin}.git` !== origin) {
-      throw new BuildUpdateError('The checkout must use the Orca Build GitHub remote.')
+      throw new BuildUpdateError(`The checkout must use the ${APP_BUILD_NAME} GitHub remote.`)
     }
     for (const ref of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD']) {
       const active = await git(['rev-parse', '--verify', ref]).catch(() => null)
@@ -99,12 +100,12 @@ export function createBuildGit(repo, { origin = buildOrigin } = {}) {
       ])
     } catch {
       throw new BuildUpdateError(
-        'Could not check Orca Build on GitHub. Check your connection and try again.'
+        `Could not check ${APP_BUILD_NAME} on GitHub. Check your connection and try again.`
       )
     }
     const [latest, ref] = remote.split(/\s+/)
     if (ref !== branchRef || !commitPattern.test(latest)) {
-      throw new BuildUpdateError('GitHub did not report a valid Orca Build revision.')
+      throw new BuildUpdateError(`GitHub did not report a valid ${APP_BUILD_NAME} revision.`)
     }
     return { current, latest }
   }
@@ -127,7 +128,7 @@ export function createBuildGit(repo, { origin = buildOrigin } = {}) {
           10 * 60_000
         )
       } catch {
-        throw new BuildUpdateError('Could not download Orca Build from GitHub.')
+        throw new BuildUpdateError(`Could not download ${APP_BUILD_NAME} from GitHub.`)
       }
       if ((await git(['rev-parse', '--verify', tempRef])) !== latest) {
         throw new BuildUpdateError('GitHub has a different build now. Check for updates again.')
@@ -167,12 +168,12 @@ export function createBuildGit(repo, { origin = buildOrigin } = {}) {
       await git(['merge', '--ff-only', '--no-edit', latest], 120_000)
     } catch {
       throw new BuildUpdateError(
-        'Git could not update the Build checkout. Check the checkout before restarting Orca.'
+        `Git could not update the Build checkout. Check the checkout before restarting ${APP_NAME}.`
       )
     }
     if ((await head()) !== latest) {
       throw new BuildUpdateError(
-        'Git stopped on a different revision. Check the checkout before restarting Orca.'
+        `Git stopped on a different revision. Check the checkout before restarting ${APP_NAME}.`
       )
     }
   }

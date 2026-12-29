@@ -4,6 +4,7 @@ import { AccountsRoute } from './AccountsRoute'
 import { AccountsSettings } from './AccountsSettings'
 import { AccountsSetup } from './AccountsSetup'
 import { useAccountsStatus } from './AccountsStatus'
+import { GiftAddressContext, GiftsOnContext } from './gifts-context'
 import { Notice } from './ui/notice'
 import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
@@ -63,7 +64,13 @@ export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Elem
         params.get('settings') === 'pages' && <AccountsSettings onForgotten={reload} />}
       {data.kind === 'owner' &&
         data.status.state === 'ready' &&
-        params.get('settings') !== 'pages' && <AccountsRoute />}
+        params.get('settings') !== 'pages' && (
+          <GiftsOnContext value={data.status.giftsOn === true}>
+            <GiftAddressContext value={data.status.giftAddress ?? null}>
+              <AccountsRoute />
+            </GiftAddressContext>
+          </GiftsOnContext>
+        )}
     </AccountsRoot>
   )
 }

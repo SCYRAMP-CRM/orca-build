@@ -15,7 +15,7 @@ import {
   PencilIcon
 } from 'lucide-react'
 import { Button } from './ui/button'
-import { cn } from './utils'
+import { cn } from './class-names'
 import {
   ariaSort,
   layoutFor,

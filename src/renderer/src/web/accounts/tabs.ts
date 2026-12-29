@@ -42,7 +42,7 @@ export const ACCOUNT_TABS: readonly AccountTab[] = [
     id: 'databases',
     label: 'Databases',
     blurb:
-      "Two fixed databases: the CRM and the app's. Ping checks each one; nothing is read from either.",
+      'The databases this page uses: the records database, and one more that you can add here. Ping checks each one; nothing is read from either.',
     icon: DatabaseIcon,
     Panel: lazy(() => import('./DatabasesTab').then((m) => ({ default: m.DatabasesTab })))
   }

@@ -234,7 +234,7 @@ export function createTabsEnv(ctx: TabsContext) {
     },
 
     /** The one way a secret value leaves the server: when the owner asks for it (reveal). One line is logged (who, which row, when), never the value. */
-    async reveal(person: string, varId: string): Promise<{ value: string }> {
+    async reveal(person: string, varId: string, how?: { by?: string }): Promise<{ value: string }> {
       const id = uuid(varId)
       if (!id) {
         throw apiError(400, 'That variable id is not valid.')
@@ -254,7 +254,7 @@ export function createTabsEnv(ctx: TabsContext) {
       })
       // The reveal is logged: who, which row, when. Never the value.
       o.log?.info?.(
-        `environment variable revealed: row ${id} by ${person} at ${new Date().toISOString()}`
+        `environment variable revealed: row ${id} by ${how?.by ?? person} at ${new Date().toISOString()}`
       )
       return out
     },
@@ -265,7 +265,8 @@ export function createTabsEnv(ctx: TabsContext) {
      */
     async revealSet(
       person: string,
-      subsetId: string
+      subsetId: string,
+      how?: { by?: string }
     ): Promise<{ values: Record<string, string>; unreadable: string[] }> {
       const id = uuid(subsetId)
       if (!id) {
@@ -292,7 +293,7 @@ export function createTabsEnv(ctx: TabsContext) {
         return { values, unreadable }
       })
       o.log?.info?.(
-        `environment set revealed: set ${id} by ${person} at ${new Date().toISOString()}: ${Object.keys(out.values).length} values`
+        `environment set revealed: set ${id} by ${how?.by ?? person} at ${new Date().toISOString()}: ${Object.keys(out.values).length} values`
       )
       return out
     }

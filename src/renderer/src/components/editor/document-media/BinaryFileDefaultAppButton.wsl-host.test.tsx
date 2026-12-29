@@ -39,7 +39,7 @@ beforeEach(() => {
   openFilePath.mockClear()
   statRemoteRuntimeFile.mockReset()
   toastError.mockReset()
-  setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Orca')
+  setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Bhole AI')
   registerWindowsPathAccessEnvironments(() => [WSL_HOST])
   Object.defineProperty(window, 'api', {
     value: { ...originalApi, shell: { ...originalApi?.shell, openFilePath } },
@@ -69,7 +69,7 @@ it('refuses before the share is touched when the stopped host cannot answer (E9)
   render(<BinaryFileDefaultAppButton source={source} />)
   fireEvent.click(screen.getByRole('button', { name: 'Open with default app' }))
   await waitFor(() =>
-    expect(toastError).toHaveBeenCalledWith("Orca couldn't check whether Ubuntu is running")
+    expect(toastError).toHaveBeenCalledWith("Bhole AI couldn't check whether Ubuntu is running")
   )
   expect(openFilePath).not.toHaveBeenCalled()
 })

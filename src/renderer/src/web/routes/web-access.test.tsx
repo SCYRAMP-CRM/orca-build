@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 const call = vi.hoisted(() => vi.fn())
 vi.mock('./web-agents-client', () => ({ callAgents: call }))
@@ -161,7 +162,9 @@ describe('web access (what this device may open)', () => {
     expect(screen.queryByTestId('orca-screen')).toBeNull()
     expect(
       screen.getByText(
-        'This computer no longer answers what this device may open. Ask the owner to update Orca on it.'
+        brandText(
+          'This computer no longer answers what this device may open. Ask the owner to update Orca on it.'
+        )
       )
     ).toBeTruthy()
     // Also after a reload of the page (a new module state): the memory is in storage, per host.

@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { LocalEntry } from '../local-entry/local-entry'
 import { createScreenGate, type ScreenSession } from './crm-screen-gate'
 import { findSharedFolder } from './crm-screen-shared'
+import { brandText } from '../../../../../../shared/app-brand/app-brand'
 
 const BASE = '/orca-files'
 // Used only if a request has no origin the entry accepts (the routes refuse such a write before they ask).
@@ -133,7 +134,7 @@ export function createFilesScreen(options: FilesScreenOptions) {
     }
     const info = options.entry()?.crmSession(request) ?? null
     if (!info) {
-      json(response, 401, { error: 'Sign in to Orca first.', code: 'sign_in_required' })
+      json(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
       return
     }
     // Every call needs the page's own second value, which a copied cookie lacks. The one exception is the download itself,

@@ -100,6 +100,26 @@ export function createLocalFiles(args: {
         return null
       }
     },
+    /** Any other small thing kept sealed in this folder (the list of gifts, the second database). Names only: `name` is a fixed word of ours. */
+    async saveSealed(name: string, value: unknown): Promise<void> {
+      const sealed = await args.sealer.seal(JSON.stringify(value))
+      write(join(folder, `${name}.json`), { version: 1, savedAt: now().toISOString(), sealed })
+    },
+    /** Null when none is saved or it cannot be opened. */
+    async loadSealed<T>(name: string): Promise<T | null> {
+      const file = readJson<{ sealed?: string }>(join(folder, `${name}.json`))
+      if (!file?.sealed) {
+        return null
+      }
+      try {
+        return JSON.parse(await args.sealer.open(file.sealed)) as T
+      } catch {
+        return null
+      }
+    },
+    forgetSealed(name: string): void {
+      rmSync(join(folder, `${name}.json`), { force: true })
+    },
     forgetConnection(): void {
       rmSync(connectionPath, { force: true })
     },

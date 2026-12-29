@@ -1,12 +1,13 @@
 // Every sentence the core speaks itself, never model wording. English in phase 1.
 import type { VoiceActionRefusal, VoiceErrorCode } from '../contracts'
+import { APP_NAME } from '../../../../../shared/app-brand/app-brand'
 
 export const VOICE_LINES = {
   failedTurn: "Sorry, I couldn't answer that. Try again.",
   endingSoon: 'Voice mode will end soon unless you say something.',
   ending: 'Ending voice mode.',
   hearMyself: 'I can hear myself, so I will wait until I finish.',
-  lostConnection: 'I lost the connection to Orca.',
+  lostConnection: `I lost the connection to ${APP_NAME}.`,
   gettingReady: 'One moment, I am still getting ready.',
   noPreviousReply: 'There is no previous reply to continue with this bot.'
 } as const

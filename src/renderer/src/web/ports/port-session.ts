@@ -13,6 +13,7 @@ import {
 } from '../runtime/client/web-runtime-session'
 import { callEnvironmentEnvelope } from '../runtime/client/web-runtime-calls'
 import type { WebRuntimeTransportSubscriptionHandle } from '../runtime/client/web-runtime-subscription-contract'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 const preview = z
   .object({
@@ -26,9 +27,9 @@ export type Preview = z.infer<typeof preview>
 const catalog = z.object({ version: z.literal(1), previews: z.array(preview) }).strict()
 const errors = {
   unsupported:
-    'This computer needs an Orca host with isolated browser streaming. Localhost cannot open directly on your phone.',
+    brandText('This computer needs an Orca host with isolated browser streaming. Localhost cannot open directly on your phone.'),
   denied:
-    'Full Orca access is required on this computer. Check the pairing and device access in Orca.',
+    brandText('Full Orca access is required on this computer. Check the pairing and device access in Orca.'),
   offline: 'This computer is offline or its connection changed.',
   stopped: 'The app stopped or changed. Refresh Ports to check again.',
   scan: 'This computer could not check its workspace ports.'

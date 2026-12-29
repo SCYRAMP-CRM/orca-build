@@ -101,6 +101,8 @@ async function main(configFile) {
         ghExe,
         // Test setups only: a local folder stands in for the GitHub release (the config key is never set live).
         mock: config.testAssetsDir,
+        // The laptop package is part of every release; only a config that says false (an old Build without a laptop) leaves it out.
+        laptop: config.laptop !== false,
         liveCommit: await live(),
         compile,
         workDir: join(workDir, commit.slice(0, 8)),

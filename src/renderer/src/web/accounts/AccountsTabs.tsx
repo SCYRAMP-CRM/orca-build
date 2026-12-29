@@ -3,7 +3,7 @@ import { useSearchParams } from './nav'
 import { ErrorBoundary } from './ui/error-boundary'
 import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
-import { cn } from './utils'
+import { cn } from './class-names'
 import { tabAfterKey, tabFromParam } from '../../../../shared/accounts-tabs/accounts-tabs'
 import { ACCOUNT_TABS } from './tabs'
 

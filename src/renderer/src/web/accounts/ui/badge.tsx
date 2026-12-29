@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // Badges are the one place for uppercase (DESIGN.md › Typography). Each tone's text passes
 // 4.5:1 on its own soft fill in every theme (design/tools/check-contrast.mjs).

@@ -26,7 +26,7 @@ it('does not say the lines stay on this device or that Claude cannot see them', 
   const text = container.textContent ?? ''
   expect(text).not.toMatch(/this device only/i)
   expect(text).not.toMatch(/does not see/i)
-  expect(text).toMatch(/saved with this chat on your Orca server/)
+  expect(text).toMatch(/saved with this chat on your Bhole AI server/)
   expect(text).toMatch(/Claude in this chat can read them/)
   expect(text).toMatch(/People you share the chat with do not see them on the page/)
 })

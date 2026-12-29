@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { BuildUpdateError, commitPattern } from './update-git.mjs'
+import { APP_BUILD_NAME, APP_NAME } from './app-brand.mjs'
 
 const loopback = '127.0.0.1'
 
@@ -40,13 +41,13 @@ export async function startUpdateBroker({ git, runtime }) {
         return
       }
       state.phase = 'restarting'
-      failure = 'Orca did not shut down in time. The downloaded revision was not installed.'
+      failure = `${APP_NAME} did not shut down in time. The downloaded revision was not installed.`
       await runtime.stop()
       originalStopped = true
       if (closed) {
         return
       }
-      failure = 'Git could not apply the Build. Check the terminal before starting Orca again.'
+      failure = `Git could not apply the Build. Check the terminal before starting ${APP_NAME} again.`
       await git.fastForward(candidate)
       advanced = true
       state.current = candidate.latest
@@ -65,7 +66,7 @@ export async function startUpdateBroker({ git, runtime }) {
           await runtime.restart()
         } catch {
           process.stderr.write(
-            'Orca could not resume the previous Build. Check the checkout before restarting.\n'
+            `${APP_NAME} could not resume the previous Build. Check the checkout before restarting.\n`
           )
         }
       }
@@ -129,7 +130,7 @@ export async function startUpdateBroker({ git, runtime }) {
         fail(
           error instanceof BuildUpdateError
             ? error.message
-            : 'Could not check Orca Build. Verify the Git checkout and try again.'
+            : `Could not check ${APP_BUILD_NAME}. Verify the Git checkout and try again.`
         )
       } finally {
         checking = false

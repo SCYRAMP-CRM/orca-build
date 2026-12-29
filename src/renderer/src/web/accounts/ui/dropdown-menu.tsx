@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from '../motion'
 import { DropdownMenu as MenuPrimitive } from 'radix-ui'
 import { useOpenState } from '../lib/use-open-state'
 import { distance, dur, ease, scale, spring } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 import { usePortalRoot } from './portal-root'
 
 // DESIGN.md › Motion › Popover, menu: opacity + scale 0.96->1 + a 4px drift from the

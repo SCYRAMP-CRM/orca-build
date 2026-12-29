@@ -3,6 +3,13 @@ import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { basename, extname, isAbsolute, posix, relative, resolve } from 'node:path'
 import { readBundledWebClientFiles } from '../../../../../shared/web-client/bundled-web-client-manifest'
+import {
+  APP_FLAVOR_ENV_NAME,
+  APP_FLAVOR_META_NAME,
+  appNameForFlavor,
+  parseAppFlavor,
+  type AppFlavor
+} from '../../../../../shared/app-brand/app-brand'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../shared/workspace-layout/layout-owner-switch'
 import { LAYOUT_OWNER_META_NAME } from '../../../../../shared/workspace-layout/layout-owner-startup'
 
@@ -111,9 +118,16 @@ async function handleStaticRequest(
     return
   }
 
-  // The browser client draws with its serving host's layout path; it has no other way to learn it before its modules run.
-  if (ORCA_LAYOUT_OWNER_IS_MAIN && pathname === '/web-index.html') {
-    await sendWebIndexForLayoutOwner(absolutePath, request, response)
+  const flavor = parseAppFlavor(process.env[APP_FLAVOR_ENV_NAME])
+  // The browser client draws with its serving host's layout path and learns which app it is (Dev or Build) from the page it
+  // was served in; it has no other way to learn either before its modules run.
+  if ((ORCA_LAYOUT_OWNER_IS_MAIN || flavor !== null) && pathname === '/web-index.html') {
+    await sendWebIndex(absolutePath, request, response, flavor)
+    return
+  }
+  // The installed web app carries the full name of the running app, the same one the page shows.
+  if (flavor !== null && extname(absolutePath) === '.webmanifest') {
+    await sendWebManifest(absolutePath, request, response, flavor)
     return
   }
 
@@ -157,10 +171,29 @@ async function handleStaticRequest(
   stream.pipe(response)
 }
 
-async function sendWebIndexForLayoutOwner(
+/** The page, with the layout owner and the app flavor put in by the host, and the tab title and home-screen name set to the full name. */
+export function stampWebIndex(html: string, flavor: AppFlavor | null): string {
+  let stamped = html
+  if (flavor !== null) {
+    const name = appNameForFlavor(flavor)
+    stamped = stamped
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${name}</title>`)
+      .replace(
+        /(<meta name="apple-mobile-web-app-title" content=")[^"]*(")/,
+        (_whole, open: string, close: string) => `${open}${name}${close}`
+      )
+  }
+  const metas =
+    (ORCA_LAYOUT_OWNER_IS_MAIN ? `<meta name="${LAYOUT_OWNER_META_NAME}" content="main" />` : '') +
+    (flavor !== null ? `<meta name="${APP_FLAVOR_META_NAME}" content="${flavor}" />` : '')
+  return stamped.includes('<head>') ? stamped.replace('<head>', `<head>${metas}`) : metas + stamped
+}
+
+async function sendWebIndex(
   absolutePath: string,
   request: IncomingMessage,
-  response: ServerResponse
+  response: ServerResponse,
+  flavor: AppFlavor | null
 ): Promise<void> {
   let html: string
   try {
@@ -169,15 +202,41 @@ async function sendWebIndexForLayoutOwner(
     writeHttpStatus(response, 500)
     return
   }
-  const meta = `<meta name="${LAYOUT_OWNER_META_NAME}" content="main" />`
-  const body = Buffer.from(
-    html.includes('<head>') ? html.replace('<head>', `<head>${meta}`) : meta + html
-  )
+  const body = Buffer.from(stampWebIndex(html, flavor))
   if (response.destroyed) {
     return
   }
   response.statusCode = 200
   response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  response.setHeader('Content-Length', body.byteLength)
+  response.setHeader('Cache-Control', 'no-cache')
+  response.end(request.method === 'HEAD' ? undefined : body)
+}
+
+export function nameWebManifest(manifestJson: string, flavor: AppFlavor): string {
+  const manifest = JSON.parse(manifestJson) as Record<string, unknown>
+  const name = appNameForFlavor(flavor)
+  return JSON.stringify({ ...manifest, name, short_name: name }, null, 2) + '\n'
+}
+
+async function sendWebManifest(
+  absolutePath: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+  flavor: AppFlavor
+): Promise<void> {
+  let body: Buffer
+  try {
+    body = Buffer.from(nameWebManifest(await readFile(absolutePath, 'utf8'), flavor))
+  } catch {
+    writeHttpStatus(response, 500)
+    return
+  }
+  if (response.destroyed) {
+    return
+  }
+  response.statusCode = 200
+  response.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
   response.setHeader('Content-Length', body.byteLength)
   response.setHeader('Cache-Control', 'no-cache')
   response.end(request.method === 'HEAD' ? undefined : body)

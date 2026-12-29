@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { CheckIcon } from 'lucide-react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // DESIGN.md › Forms: 16px, a hairline-control edge on surface-strong; checked, the primary
 // fill with an on-primary check. The fill fades in and the check scales up from `swap`

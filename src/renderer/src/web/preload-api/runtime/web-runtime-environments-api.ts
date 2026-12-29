@@ -4,6 +4,7 @@ import {
   createWebRuntimeSubscriptionApiControl,
   type WebRuntimeSubscriptionRegistration
 } from './web-runtime-crew-subscription'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 const pendingSubscriptions = new Map<string, WebRuntimeSubscriptionRegistration>()
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { parseHostAccessLink } from '../../../../../shared/remote-runtime/pairing/remote-pairing-address'
@@ -52,7 +53,7 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
       }
       const offer = parseWebPairingInput(pairingCode)
       if (!offer) {
-        throw new Error('Invalid Orca pairing code.')
+        throw new Error(brandText('Invalid Orca pairing code.'))
       }
       const previousEnvironment = webRuntimeState.activeEnvironment
       closeActiveRuntimeClients()

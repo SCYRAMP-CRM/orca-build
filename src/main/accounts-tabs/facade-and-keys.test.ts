@@ -87,3 +87,32 @@ describe('the key and its backup', () => {
     expect(passphraseProblem('a made up passphrase 42')).toBeNull()
   })
 })
+
+describe('the key holder', () => {
+  it('is let go when the key cannot be read, and wiped when the last call ends', async () => {
+    const { createDbSource } = await import('./db-source')
+    const key = Buffer.alloc(32, 7)
+    let fail = true
+    const files = {
+      loadKey: async () => {
+        if (fail) {
+          throw new Error('unreadable')
+        }
+        return key
+      },
+      hasKey: () => true
+    }
+    const source = createDbSource({ files: files as never })
+    await expect(source.refreshKey()).rejects.toThrow()
+    expect(source.keyCached()).toEqual({ ok: false, missing: true })
+    fail = false
+    await source.refreshKey()
+    await source.refreshKey()
+    expect(source.keyCached().ok).toBe(true)
+    source.releaseKey()
+    expect(source.keyCached().ok).toBe(true)
+    source.releaseKey()
+    expect(source.keyCached().ok).toBe(false)
+    expect(key.every((byte) => byte === 0)).toBe(true)
+  })
+})

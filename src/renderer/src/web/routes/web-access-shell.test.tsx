@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
+import { APP_NAME } from '../../../../shared/app-brand/app-brand'
 
 type Answer = unknown
 const env = vi.hoisted((): { id: string | null } => ({ id: 'env-1' }))
@@ -220,7 +221,7 @@ describe('a paired device gets the privileged shell only on an explicit orcaScre
     const labels = (await screen.findAllByRole('option')).map((o) => o.textContent?.split('\n')[0])
     // Five routes (Dev's CRM and Features pages among them) plus the Notes action.
     expect(labels).toHaveLength(6)
-    for (const expected of ['Home', 'Orca', 'CRM', 'Features', 'Agents', 'Notes']) {
+    for (const expected of ['Home', APP_NAME, 'CRM', 'Features', 'Agents', 'Notes']) {
       expect(labels, expected).toContainEqual(expect.stringMatching(new RegExp(`^${expected}`)))
     }
   })

@@ -7,6 +7,7 @@ import { FeatureDifferences } from './FeatureDifferences'
 import { WebMovingParts } from './WebMovingParts'
 import WebFeatures from './WebFeatures'
 import type { WebRoute } from './web-route'
+import { runningNameText } from '../../../../shared/app-brand/app-brand'
 
 type FeatureView = 'features' | 'moving-parts'
 type Audience = 'shubham' | 'company' | 'differences'
@@ -45,7 +46,7 @@ export default function WebFeaturePage({
   }, [])
   useEffect(() => {
     const previous = document.title
-    document.title = `${currentTitle} | Orca`
+    document.title = runningNameText(`${currentTitle} | Orca`)
     return () => {
       document.title = previous
     }

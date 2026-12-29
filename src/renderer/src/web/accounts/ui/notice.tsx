@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import { motion } from '../motion'
 import { dur, ease } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // DESIGN.md › Empty, loading and error states, inside a page column or a panel: a 48px plate with
 // a 20px icon, a title, a line or two, and an action. The plate is the error tone for a failure.

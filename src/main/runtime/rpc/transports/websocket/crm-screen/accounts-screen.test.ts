@@ -36,6 +36,10 @@ function startHost(
     files: rig.files,
     entry: () => ({
       enabled: () => true,
+      crmOrigin: () => 'http://127.0.0.1',
+      crmSessionAlive: () => true,
+      endCrmSession: () => undefined,
+      verifyOrgMember: async () => null,
       crmSession: (request: { headers: Record<string, string | string[] | undefined> }) =>
         fake.signedIn && request.headers['x-test-owner'] === '1'
           ? ({
@@ -170,26 +174,9 @@ describe('accounts screen (no database)', () => {
     ).toBe(400)
     expect((await call(h.port, 'GET', '/orca-accounts/nothing')).status).toBe(404)
     expect((await call(h.port, 'GET', '/orca-accounts/key/load')).status).toBe(405)
-    // The old project, set and gift routes are gone; the import routes are not offered.
-    for (const p of [
-      '/projects',
-      '/setup/plan',
-      '/gifts',
-      '/people',
-      '/mine',
-      '/codebases/import'
-    ]) {
-      expect(
-        (
-          await call(
-            h.port,
-            p.endsWith('import') ? 'POST' : 'GET',
-            `/orca-accounts${p}`,
-            p.endsWith('import') ? {} : undefined
-          )
-        ).status,
-        p
-      ).toBe(404)
+    // The old project and set routes are gone; the gift routes answer "not found" while the owner's switch is off.
+    for (const p of ['/projects', '/setup/plan', '/gifts', '/people', '/mine']) {
+      expect((await call(h.port, 'GET', `/orca-accounts${p}`)).status, p).toBe(404)
     }
     fake.signedIn = false
   })

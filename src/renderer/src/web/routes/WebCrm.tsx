@@ -12,6 +12,7 @@ import {
   type CrmConnectionSummary,
   type CrmViewState
 } from './WebCrmParts'
+import { runningNameText } from '../../../../shared/app-brand/app-brand'
 
 export { ConnectionList } from './WebCrmParts'
 export type { CrmConnectionSummary, CrmViewState } from './WebCrmParts'
@@ -78,7 +79,7 @@ export function WebCrm({
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'CRM | Orca'
+    document.title = runningNameText('CRM | Orca')
     return () => {
       document.title = previous
     }

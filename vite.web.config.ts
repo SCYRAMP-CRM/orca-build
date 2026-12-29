@@ -10,6 +10,7 @@ import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wa
 import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pierre-highlights-core-alias'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
 import { createWebAppManifestPlugin } from './config/build-plugins/web-app-manifest'
+import { createAppBrandHtmlPlugin, createAppBrandToastPlugin } from './config/build-plugins/app-brand'
 import { samCrmBuild } from './config/build-plugins/sam-crm-build'
 import { featureCatalogWatch } from './config/build-plugins/feature-catalog-watch'
 import {
@@ -60,6 +61,8 @@ export default defineConfig({
     featureCatalogWatch(),
     samCrmBuild(),
     createWebAppManifestPlugin(),
+    createAppBrandToastPlugin(),
+    createAppBrandHtmlPlugin(),
     webClientRoutePreviewFallback()
   ],
   define: {

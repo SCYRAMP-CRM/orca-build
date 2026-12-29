@@ -28,7 +28,7 @@ export function AccountsSettings({ onForgotten }: { onForgotten: () => void }) {
       const body = (await res.json().catch(() => null)) as { ok?: boolean; ms?: number } | null
       if (res.ok && body?.ok)
         toast.success(`Up${typeof body.ms === 'number' ? ` (${body.ms} ms).` : '.'}`)
-      else toast.error('The new database did not answer.')
+      else toast.error('Your records database did not answer.')
     } catch {
       toast.error("The main PC can't be reached right now.")
     } finally {
@@ -60,7 +60,7 @@ export function AccountsSettings({ onForgotten }: { onForgotten: () => void }) {
         <CodebaseTabsSetting />
         <CodebaseEnvSetting />
         <CodebaseWindowSetting />
-        <h2 className="mt-8 text-title-md text-ink">The new database</h2>
+        <h2 className="mt-8 text-title-md text-ink">Your records database</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="secondary" disabled={pinging} onClick={() => void ping()}>
             {pinging ? 'Pinging…' : 'Ping'}

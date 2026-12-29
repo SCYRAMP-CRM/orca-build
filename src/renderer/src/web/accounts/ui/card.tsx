@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // Cards sit one small step off the canvas; the hairline does the separating (Expo's
 // white-on-white cards). Interactive cards add state-layer and a hover ring.

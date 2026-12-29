@@ -16,7 +16,7 @@ import { SegmentedControl } from './ui/segmented-control'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Skeleton } from './ui/skeleton'
-import { cn } from './utils'
+import { cn } from './class-names'
 import { dateWords, type SortState } from '../../../../shared/accounts-tabs/accounts-table'
 import {
   CODEBASE_STATUS_FILTERS,

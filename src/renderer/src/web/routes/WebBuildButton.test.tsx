@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { WebBuildButton } from './WebBuildButton'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 const CURRENT = 'a'.repeat(40)
 const LATEST = 'b'.repeat(40)
@@ -48,7 +49,9 @@ it('shows the button signed out once the server answers, with the same panel as 
   expect(screen.getByText('Installed revision aaaaaaaa')).toBeTruthy()
   expect(
     screen.getByText(
-      'Installing restarts the shared Orca server and may interrupt active agent sessions.'
+      brandText(
+        'Installing restarts the shared Orca server and may interrupt active agent sessions.'
+      )
     )
   ).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Check for updates' })).toBeTruthy()

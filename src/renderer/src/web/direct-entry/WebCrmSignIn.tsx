@@ -8,6 +8,7 @@ import { signInToLocalEntry, type LocalSignInResult } from './direct-entry-sign-
 import type { EntryFailureReason } from './direct-entry'
 import { rememberLocalEntrySignIn } from './local-entry-profile'
 import { InstallAppLine } from '../install/WebAppInstall'
+import { UNBRANDED_TEXT, runningNameText } from '../../../../shared/app-brand/app-brand'
 
 type WebCrmSignInProps = {
   /** The sign-in worked; the host now gives this browser its own access. */
@@ -79,7 +80,9 @@ export function WebCrmSignIn({ onSignedIn }: WebCrmSignInProps): React.JSX.Eleme
             {t('web.crmSignIn.title', 'Sign in with your CRM account')}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {t('web.crmSignIn.description', 'Sign in to open Orca on this computer.')}
+            {runningNameText(
+              t('web.crmSignIn.description', 'Sign in to open Orca on this computer.', UNBRANDED_TEXT)
+            )}
           </p>
         </div>
         <div className="grid gap-2">
@@ -191,7 +194,9 @@ export function WebCrmUnreachable({
         <p className="text-sm">
           {reason
             ? messages[reason]
-            : t('web.crmSignIn.cannotConnect', 'Orca could not connect. Try again.')}
+            : runningNameText(
+                t('web.crmSignIn.cannotConnect', 'Orca could not connect. Try again.', UNBRANDED_TEXT)
+              )}
         </p>
         <Button type="button" onClick={onRetry}>
           {t('web.crmSignIn.retry', 'Try again')}

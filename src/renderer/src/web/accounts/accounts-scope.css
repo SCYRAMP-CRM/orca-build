@@ -374,3 +374,23 @@
     --dur-base: 120ms;
   }
 }
+
+/* Orca styles its own toasts (padding, shadow, wrapping); the page's toasts keep the look the page was made with (sonner's own box). */
+.accounts-orig [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 16px;
+  box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.1);
+}
+.accounts-orig [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
+  margin-top: 0;
+}
+.accounts-orig [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-content] {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+.accounts-orig [data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+  line-height: 1.5;
+}

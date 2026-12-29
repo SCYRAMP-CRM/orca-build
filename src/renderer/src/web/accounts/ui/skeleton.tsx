@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // An opacity pulse (a loop, so keyframes are fine); static at 0.7 under reduced motion.
 function Skeleton({ className, ...props }: ComponentProps<'div'>) {

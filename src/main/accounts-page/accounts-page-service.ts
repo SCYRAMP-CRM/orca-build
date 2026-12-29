@@ -52,15 +52,6 @@ function reachPort(host: string, port: number): Promise<void> {
   })
 }
 
-async function reachUrl(url: string): Promise<void> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(PING_TIMEOUT_MS) })
-  await response.body?.cancel().catch(() => undefined)
-  // Without a key a live service answers 401: anything below 500 means it is there.
-  if (response.status >= 500) {
-    throw new Error('server error')
-  }
-}
-
 const pings = new Map<string, AccountsPing>()
 
 export function accountsStatus(dataDir: string): AccountsStatus {
@@ -152,12 +143,8 @@ export async function pingAccountsDatabase(
     if (!other) {
       return null
     }
-    check = async () => {
-      await reachPort(other.host, other.port)
-      if (other.url) {
-        await reachUrl(other.url)
-      }
-    }
+    // Only the port of the saved host is tried: a saved web address is never requested by this server.
+    check = () => reachPort(other.host, other.port)
   }
   const started = Date.now()
   let problem: AccountsProblem | null = null

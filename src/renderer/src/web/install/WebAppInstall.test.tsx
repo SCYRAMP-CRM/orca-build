@@ -77,14 +77,14 @@ describe('InstallAppLine (sign-in page)', () => {
   it('a browser with no install: one sentence and no button', () => {
     setup(FIREFOX_ANDROID)
     render(<InstallAppLine />)
-    expect(screen.getByText(/cannot install Orca as an app/)).toBeTruthy()
+    expect(screen.getByText(/cannot install Bhole AI as an app/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('Chrome that has not offered the install yet: one sentence and no dead button', () => {
     setup(CHROME_ANDROID)
     render(<InstallAppLine />)
-    expect(screen.getByText(/not offering to install Orca right now/)).toBeTruthy()
+    expect(screen.getByText(/not offering to install Bhole AI right now/)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -108,7 +108,7 @@ describe('InstallAppLine (sign-in page)', () => {
     expect(container.textContent).toBe('')
   })
 
-  it("Orca's own Android app: nothing", () => {
+  it("Bhole AI's own Android app: nothing", () => {
     setup(CHROME_ANDROID, { prompt: true })
     ;(window as { __orcaWebViewInjected?: boolean }).__orcaWebViewInjected = true
     const { container } = render(<InstallAppLine />)

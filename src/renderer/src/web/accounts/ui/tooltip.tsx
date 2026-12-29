@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from '../motion'
 import { Tooltip as TooltipPrimitive } from 'radix-ui'
 import { useOpenState } from '../lib/use-open-state'
 import { dur, ease, scale } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 import { usePortalRoot } from './portal-root'
 
 // DESIGN.md › Motion › Tooltip: after 400ms (0 once one is showing), opacity + scale 0.96->1

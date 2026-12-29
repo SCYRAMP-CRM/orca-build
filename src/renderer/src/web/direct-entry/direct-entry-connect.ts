@@ -11,6 +11,7 @@ import {
   type DirectEntryOutcome,
   type DirectEntryPage
 } from './direct-entry'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 export type DirectEntryAttempt =
   | { kind: 'connected' }
@@ -21,7 +22,7 @@ type ProbeResult = 'ok' | 'unauthorized' | 'error'
 // Why probe first: a dead or refused offer must leave nothing stored, so the normal card or a retry starts clean.
 async function probeAndSave(offer: WebPairingOffer): Promise<ProbeResult> {
   const environment = createStoredWebRuntimeEnvironment({
-    name: 'Orca Server',
+    name: brandText('Orca Server'),
     offer,
     previousEnvironment: null
   })

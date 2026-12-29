@@ -4,6 +4,7 @@ import {
   WEB_APP_THEME_COLOR_LIGHT,
   buildWebAppManifest
 } from './web-app-manifest'
+import { APP_NAME } from '../app-brand/app-brand'
 
 const manifest = buildWebAppManifest({
   any192: 'a-192.png',
@@ -21,9 +22,9 @@ const manifest = buildWebAppManifest({
 }
 
 describe('web app manifest', () => {
-  it('is an installable standalone app called Orca', () => {
-    expect(manifest.name).toBe('Orca')
-    expect(manifest.short_name).toBe('Orca')
+  it('is an installable standalone app with the app name from the one brand file', () => {
+    expect(manifest.name).toBe(APP_NAME)
+    expect(manifest.short_name).toBe(APP_NAME)
     expect(manifest.display).toBe('standalone')
   })
 

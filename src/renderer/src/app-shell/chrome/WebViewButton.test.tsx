@@ -18,13 +18,13 @@ describe('WebViewButton', () => {
     delete (window as unknown as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__
   })
 
-  it('opens the Web View with the Orca server as the only device in the desktop app', () => {
+  it('opens the Web View with the Bhole AI server as the only device in the desktop app', () => {
     renderButton()
     fireEvent.click(screen.getByRole('button', { name: 'Web View' }))
     const tabs = screen.getAllByRole('tab')
     expect(tabs).toHaveLength(1)
-    expect(tabs[0].textContent).toContain('Orca server')
-    expect(screen.getByTitle('Orca server').getAttribute('src')).toBe('http://127.0.0.1:16787/')
+    expect(tabs[0].textContent).toContain('Bhole AI server')
+    expect(screen.getByTitle('Bhole AI server').getAttribute('src')).toBe('http://127.0.0.1:16787/')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

@@ -1,6 +1,7 @@
 import { request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { isTrulyLocalRequest } from '../../runtime/rpc/transports/websocket/local-entry/local-entry-update'
 import type { WebClientRequestHandler } from '../../runtime/rpc/transports/websocket/static-web-client-handler'
 
 const LOOPBACK = '127.0.0.1'
@@ -111,7 +112,9 @@ function isLocalBrowserRequest(request: IncomingMessage): boolean {
     localAddress === LOOPBACK &&
     remoteAddress === LOOPBACK &&
     request.headers.host === `${LOOPBACK}:${localPort}` &&
-    request.headers.origin === `http://${LOOPBACK}:${localPort}`
+    request.headers.origin === `http://${LOOPBACK}:${localPort}` &&
+    // The same test the CRM entry makes: one Host and one Origin, no proxy or Tailscale header, no cross-site fetch.
+    isTrulyLocalRequest(request)
   )
 }
 

@@ -133,16 +133,16 @@ describe('the Accounts page', () => {
   it('shows the first-use connection form while nothing is connected, and sends nothing before Connect', async () => {
     status = { role: 'owner', ownerName: 'Sample Owner', giftsOn: false, state: 'no-connection' }
     render(<AccountsPage />)
-    expect(await screen.findByText('Not connected to the new database yet')).toBeTruthy()
+    expect(await screen.findByText('Not connected to your records database yet')).toBeTruthy()
     expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe('password')
     expect(calls.map((c) => c.url)).toEqual(['/orca-accounts/status'])
   })
 
   it.each([
-    ['connection-problem', "Can't reach the new database"],
-    ['tables-missing', 'The records tables are not in the new database yet'],
-    ['key-missing', 'This computer has no key for the new database'],
-    ['key-mismatch', 'The key here does not open the new database']
+    ['connection-problem', "Can't reach your records database"],
+    ['tables-missing', 'The records tables are not in your database yet'],
+    ['key-missing', 'This computer has no key for your records database'],
+    ['key-mismatch', 'The key here does not open your records database']
   ])('has a screen for %s', async (state, title) => {
     status = {
       role: 'owner',
@@ -169,7 +169,7 @@ describe('the Accounts page', () => {
     render(<AccountsPage />)
     const set = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(new RegExp(label)), { target: { value } })
-    await screen.findByText('Connect the new database')
+    await screen.findByText('Connect your records database')
     set('Server name', 'db.example.test')
     set('Database', 'records')
     set('User', 'reader')
@@ -232,5 +232,126 @@ describe('an ENV value on the Env tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Hide/ }))
     await waitFor(() => expect(page()).not.toContain(SECRET_NAME_VALUE))
     if (trusted) Object.defineProperty(Event.prototype, 'isTrusted', trusted)
+  })
+})
+
+describe('giving a setup to a person', () => {
+  const people = [{ id: 'u1', name: 'Sample Person', email: null }]
+  function serveGifts(): void {
+    const base = globalThis.fetch as unknown as (
+      url: string,
+      init?: RequestInit
+    ) => Promise<Response>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 })
+        if (url === '/orca-accounts/people') return json({ people })
+        if (url === '/orca-accounts/gifts' && (init?.method ?? 'GET') === 'GET')
+          return json({ gifts: [] })
+        if (url === '/orca-accounts/gifts' && init?.method === 'POST') {
+          calls.push({ url, method: 'POST', body: init.body as string })
+          return json({
+            id: 'g1',
+            codebaseId: 'cb1',
+            codebaseName: 'Sample shop',
+            setNames: ['Dev'],
+            personId: 'u1',
+            personName: 'Sample Person',
+            givenAt: '2026-12-29T00:00:00Z',
+            expiresAt: '2027-01-05T00:00:00Z',
+            state: 'active',
+            takenBackAt: null,
+            firstOpenedAt: null,
+            lastOpenedAt: null,
+            opens: 0,
+            recentOpens: []
+          })
+        }
+        return base(url, init)
+      })
+    )
+  }
+
+  it('has no Give button while the server says giving is off', async () => {
+    render(<AccountsPage />)
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Sample shop/ }, { timeout: 8000 }))[0]
+    )
+    await screen
+      .findByRole('button', { name: 'Edit this codebase' }, { timeout: 8000 })
+      .catch(() => null)
+    expect(screen.queryByRole('button', { name: 'Give this codebase to a person' })).toBeNull()
+  })
+
+  it('gives the chosen environments to the chosen person for 7 days to start with', async () => {
+    status = { ...ready, giftsOn: true }
+    serve()
+    serveGifts()
+    render(<AccountsPage />)
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Sample shop/ }, { timeout: 8000 }))[0]
+    )
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Give this codebase to a person' },
+        { timeout: 8000 }
+      )
+    )
+    fireEvent.click(await screen.findByLabelText(/Dev/))
+    fireEvent.change(await screen.findByLabelText('Person'), { target: { value: 'u1' } })
+    expect((screen.getByLabelText('For how many days') as HTMLInputElement).value).toBe('7')
+    fireEvent.click(screen.getByRole('button', { name: 'Give' }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/orca-accounts/gifts' && c.method === 'POST')).toBe(true)
+    )
+    const sent = JSON.parse(
+      calls.find((c) => c.url === '/orca-accounts/gifts' && c.method === 'POST')!.body!
+    )
+    expect(sent).toEqual({ codebaseId: 'cb1', subsetIds: ['s1'], personId: 'u1', days: 7 })
+  })
+
+  it('offers the address the owner opened if it is a listed name, and says so plainly when only a local address is known', async () => {
+    status = { ...ready, giftsOn: true, giftAddress: { opened: null, known: [] } }
+    serve()
+    serveGifts()
+    render(<AccountsPage />)
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Sample shop/ }, { timeout: 8000 }))[0]
+    )
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Give this codebase to a person' },
+        { timeout: 8000 }
+      )
+    )
+    expect(await screen.findByText(/nobody else can open that one/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Copy address' })).toBeNull()
+    cleanup()
+    status = {
+      ...ready,
+      giftsOn: true,
+      giftAddress: {
+        opened: 'https://b.example.test/accounts',
+        known: ['https://a.example.test/accounts', 'https://b.example.test/accounts']
+      }
+    }
+    serve()
+    serveGifts()
+    render(<AccountsPage />)
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Sample shop/ }, { timeout: 8000 }))[0]
+    )
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Give this codebase to a person' },
+        { timeout: 8000 }
+      )
+    )
+    expect(await screen.findByText('https://b.example.test/accounts')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy()
   })
 })

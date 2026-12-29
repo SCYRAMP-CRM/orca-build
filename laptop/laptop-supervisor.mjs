@@ -7,6 +7,7 @@ import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
 import { createBuildGit } from './update-git.mjs'
 import { startUpdateBroker } from './update-broker.mjs'
+import { APP_BUILD_NAME, APP_NAME } from './app-brand.mjs'
 
 const loopback = '127.0.0.1'
 const launcherRoot = import.meta.dirname
@@ -62,7 +63,7 @@ function exitWithChildFailure(result) {
     if (result.error || result.code !== 0) {
       process.exitCode = 1
       process.stderr.write(
-        'Orca stopped before the supervisor exited. See the runtime output above.\n'
+        `${APP_NAME} stopped before the supervisor exited. See the runtime output above.\n`
       )
     }
     broker.close()
@@ -72,11 +73,11 @@ function exitWithChildFailure(result) {
 
 async function launch(firstLaunch = false) {
   if (shuttingDown) {
-    throw new Error('Orca is shutting down.')
+    throw new Error(`${APP_NAME} is shutting down.`)
   }
   const node = await runtimeNode()
   if (shuttingDown) {
-    throw new Error('Orca is shutting down.')
+    throw new Error(`${APP_NAME} is shutting down.`)
   }
   child = spawn(
     node,
@@ -98,6 +99,8 @@ async function launch(firstLaunch = false) {
       env: {
         ...process.env,
         ORCA_USER_DATA: arguments_.profile,
+        // This package is the Build: the page names the app by this (item 381).
+        ORCA_APP_FLAVOR: 'build',
         ORCA_LAPTOP_UPDATE_PORT: String(broker.port),
         ORCA_LAPTOP_UPDATE_TOKEN: broker.token
       },
@@ -131,11 +134,11 @@ async function launch(firstLaunch = false) {
   })
   const readiness = await Promise.race([ready, exited.then(() => null)])
   if (!readiness) {
-    throw new Error('Orca exited before the laptop browser server was ready.')
+    throw new Error(`${APP_NAME} exited before the laptop browser server was ready.`)
   }
   const endpoint = new URL(readiness.boundEndpoint)
   if (endpoint.hostname !== loopback || !endpoint.port) {
-    throw new Error('Orca did not start on a loopback address.')
+    throw new Error(`${APP_NAME} did not start on a loopback address.`)
   }
   port = Number(endpoint.port)
   const pairing = readiness.pairing?.webClientUrl
@@ -168,11 +171,11 @@ async function stop() {
       const result = await Promise.race([
         requested,
         new Promise((resolve, reject) => {
-          deadline = setTimeout(() => reject(new Error('Orca shutdown timed out.')), 45_000)
+          deadline = setTimeout(() => reject(new Error(`${APP_NAME} shutdown timed out.`)), 45_000)
         })
       ])
       if (result.code !== 0 || result.signal || result.error) {
-        throw new Error('Orca did not exit cleanly.')
+        throw new Error(`${APP_NAME} did not exit cleanly.`)
       }
     } finally {
       clearTimeout(deadline)
@@ -198,10 +201,10 @@ try {
 } catch (error) {
   if (error.code === 'EADDRINUSE' || error.code === 'EACCES') {
     throw new Error(
-      'Orca is already running from this checkout. Stop that copy before starting another.'
+      `${APP_NAME} is already running from this checkout. Stop that copy before starting another.`
     )
   }
-  throw new Error('Could not reserve this checkout for Orca Build.')
+  throw new Error(`Could not reserve this checkout for ${APP_BUILD_NAME}.`)
 }
 
 async function shutdown() {
@@ -215,7 +218,7 @@ async function shutdown() {
     await stop()
   } catch {
     process.exitCode = 1
-    process.stderr.write('Orca did not shut down cleanly. See the runtime output above.\n')
+    process.stderr.write(`${APP_NAME} did not shut down cleanly. See the runtime output above.\n`)
   }
 }
 process.once('SIGINT', () => void shutdown())

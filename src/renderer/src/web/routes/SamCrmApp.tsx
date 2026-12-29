@@ -3,6 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useLocalEntryProfile } from '../direct-entry/local-entry-profile'
 import { refreshCrmBrowserProfile, useCrmBrowserProfile } from './crm-profile-store'
 import { SAM_CRM_ADDRESS_EVENT, SAM_CRM_BASE, samCrmPath, samCrmUrl } from './sam-crm-route'
+import { runningNameText } from '../../../../shared/app-brand/app-brand'
 
 /** Asks the open CRM screens to move to another page (the Goals button); a new `id` is a new request. */
 export type SamCrmGoTo = { path: string; id: number }
@@ -103,7 +104,7 @@ function SamCrmFrame({
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'CRM | Orca'
+    document.title = runningNameText('CRM | Orca')
     return () => {
       document.title = previous
     }

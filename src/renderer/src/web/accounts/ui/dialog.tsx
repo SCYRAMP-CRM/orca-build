@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from '../motion'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useOpenState } from '../lib/use-open-state'
 import { distance, dur, ease, scale, spring } from '../lib/motion'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 import { usePortalRoot } from './portal-root'
 import { Button } from './button'
 

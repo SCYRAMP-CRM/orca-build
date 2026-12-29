@@ -1,3 +1,4 @@
+import { APP_NAME } from '../app-brand/app-brand'
 // Why: the web client can be installed on a phone and opens like an app. This is the one place that says what the installed app is:
 // its name, where it starts and which addresses belong to it. Nothing here names a computer, a person or an address.
 
@@ -19,8 +20,8 @@ export type WebAppIconFiles = {
  */
 export function buildWebAppManifest(icons: WebAppIconFiles): Record<string, unknown> {
   return {
-    name: 'Orca',
-    short_name: 'Orca',
+    name: APP_NAME,
+    short_name: APP_NAME,
     start_url: '../',
     scope: '../',
     display: 'standalone',

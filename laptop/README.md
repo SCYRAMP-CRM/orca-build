@@ -1,8 +1,8 @@
-# Orca Build on your Windows laptop
+# Bhole AI Build on your Windows laptop
 
 ## First launch
 
-From PowerShell on your laptop, clone Orca Build and run its launcher.
+From PowerShell on your laptop, clone Bhole AI Build and run its launcher.
 
 ```powershell
 git clone https://github.com/SCYRAMP-CRM/orca-build.git
@@ -10,15 +10,15 @@ Set-Location orca-build
 .\laptop\Start.cmd
 ```
 
-The launcher uses the bundled Windows x64 runtime and opens Orca in your browser. Keep the terminal window open while you work. The default local address is `http://127.0.0.1:16788/orca`.
+The launcher uses the bundled Windows x64 runtime and opens Bhole AI in your browser. Keep the terminal window open while you work. The default local address is `http://127.0.0.1:16788/orca`.
 
-Orca stores this launcher's profile under `%LOCALAPPDATA%\OrcaLaptopBuild\profile`. Sign in to Claude or Codex on the laptop when prompted by the provider.
+Bhole AI stores this launcher's profile under `%LOCALAPPDATA%\OrcaLaptopBuild\profile`. Sign in to Claude or Codex on the laptop when prompted by the provider.
 
 ## Get the next Build
 
-In Orca, open **Update**, select **Check for updates**, then select **Update** when a new revision is available. Orca updates this checkout from GitHub and restarts the local server. Finish any running chats or terminal work before updating.
+In Bhole AI, open **Update**, select **Check for updates**, then select **Update** when a new revision is available. Bhole AI updates this checkout from GitHub and restarts the local server. Finish any running chats or terminal work before updating.
 
-You can also stop Orca with Ctrl+C in the launcher window, then pull and start it from the checkout root.
+You can also stop Bhole AI with Ctrl+C in the launcher window, then pull and start it from the checkout root.
 
 ```powershell
 git pull --ff-only

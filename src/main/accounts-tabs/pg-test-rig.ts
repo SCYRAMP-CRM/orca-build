@@ -157,6 +157,7 @@ export function newRig(sealer: Sealer = fakeSealer()) {
     platformWrite: createAccountsPlatformWrite({ source }),
     databases: createAccountsDatabases({
       source,
+      files,
       port: async () => (await files.loadConnection())?.port ?? 0
     })
   }

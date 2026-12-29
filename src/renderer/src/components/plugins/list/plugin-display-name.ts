@@ -1,3 +1,4 @@
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 /** Human title from a dotted plugin key (`example.worktree-notes` → `Worktree Notes`). */
 export function pluginDisplayNameFromKey(pluginKey: string): string {
   return pluginKey
@@ -5,7 +6,7 @@ export function pluginDisplayNameFromKey(pluginKey: string): string {
     .at(-1)!
     .split(/[-_]+/)
     .map((word) =>
-      word.toLowerCase() === 'orca' ? 'Orca' : `${word[0]?.toUpperCase() ?? ''}${word.slice(1)}`
+      word.toLowerCase() === 'orca' ? brandText('Orca') : `${word[0]?.toUpperCase() ?? ''}${word.slice(1)}`
     )
     .join(' ')
 }

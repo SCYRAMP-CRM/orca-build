@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { cn } from './utils'
+import { cn } from './class-names'
 import {
   DESCRIPTION_HINT,
   descriptionRefusal

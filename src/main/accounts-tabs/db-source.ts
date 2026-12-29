@@ -52,8 +52,14 @@ export function createDbSource(args: { files: LocalFiles; log?: { warn(message: 
     /** Loads the key once for the call being answered; the sync readers below then use it. */
     async refreshKey(): Promise<void> {
       holders += 1
-      const key = await files.loadKey()
-      cached = key ? { ok: true, key } : { ok: false, missing: !files.hasKey() }
+      try {
+        const key = await files.loadKey()
+        cached = key ? { ok: true, key } : { ok: false, missing: !files.hasKey() }
+      } catch (error) {
+        // A failed read must not leave the call counted: the caller never reaches releaseKey.
+        this.releaseKey()
+        throw error
+      }
     },
     /** Ends one call's use of the key. When no call uses it any more it is wiped from memory. */
     releaseKey(): void {

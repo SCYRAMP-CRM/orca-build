@@ -6,6 +6,7 @@ import { buildWebFeatureCatalog, type CatalogFeature } from './web-feature-catal
 import { FEATURE_GROUPS, FEATURE_STATUSES, type FeatureStatus } from './web-feature-definition'
 import companyLog from './company-features.html?raw'
 import shubhamLog from './shubham-features.html?raw'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 export type FeatureEnvironment = 'shubham' | 'company'
 export type LogInfo = {
@@ -143,7 +144,7 @@ function readLog(html: string) {
   return { entries, excluded, catalogHistory }
 }
 
-const logs = { shubham: readLog(shubhamLog), company: readLog(companyLog) }
+const logs = { shubham: readLog(brandText(shubhamLog)), company: readLog(companyLog) }
 
 export function useFeatureInventory(environment: FeatureEnvironment) {
   const t = useTranslate()

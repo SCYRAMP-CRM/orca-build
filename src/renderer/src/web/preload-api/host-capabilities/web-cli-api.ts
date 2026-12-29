@@ -1,5 +1,6 @@
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { getBrowserPlatform } from '../web-storage'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 export function createCliApi(): NonNullable<Partial<PreloadApi>['cli']> {
   const status = {
@@ -14,7 +15,7 @@ export function createCliApi(): NonNullable<Partial<PreloadApi>['cli']> {
     state: 'unsupported',
     currentTarget: null,
     unsupportedReason: 'launch_mode_unavailable',
-    detail: 'CLI registration is managed on the Orca server, not in the web browser.'
+    detail: brandText('CLI registration is managed on the Orca server, not in the web browser.')
   } as const
   return {
     getInstallStatus: () => Promise.resolve(status),

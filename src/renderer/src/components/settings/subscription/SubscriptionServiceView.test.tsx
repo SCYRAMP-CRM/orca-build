@@ -85,7 +85,7 @@ describe('CRM tab: each state', () => {
         { setup: 'after-restart' }
       )
     )
-    expect(screen.getByText(/Orca was restarted here/)).toBeTruthy()
+    expect(screen.getByText(/Bhole AI was restarted here/)).toBeTruthy()
   })
 
   it('says the service did not answer, and shows no stale subscriptions', () => {
@@ -246,7 +246,7 @@ describe('CRM tab: buttons', () => {
     expect(onRefresh).toHaveBeenCalledTimes(1)
   })
 
-  it('opens the CRM Subscriptions page inside Orca, and only where the CRM screens are on', () => {
+  it('opens the CRM Subscriptions page inside Bhole AI, and only where the CRM screens are on', () => {
     show(ready())
     const link = screen.getByRole('link', { name: /Open CRM Subscriptions/ })
     expect(link.getAttribute('href')).toContain(encodeURIComponent('/subscriptions'))

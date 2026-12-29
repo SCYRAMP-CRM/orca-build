@@ -142,6 +142,18 @@ describe('the Email tab', () => {
     expect(calls.some((c) => c.url.endsWith('/reveal'))).toBe(false)
     expect(everythingTheBrowserKeeps()).not.toContain(SECRET)
   })
+  it('writes no password to the console, even when a press asks for one', async () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {})
+    )
+    render(<EmailTab />)
+    await screen.findByText('2 email accounts')
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /Reveal the password of demo\.one@example\.com/ })[0]
+    )
+    await new Promise((r) => setTimeout(r, 30))
+    expect(JSON.stringify(spies.flatMap((s) => s.mock.calls))).not.toContain(SECRET)
+  })
   it('asks for the disabled rows only when "Show disabled" is on, and never puts a password in an address', async () => {
     render(<EmailTab />)
     await screen.findByText('2 email accounts')

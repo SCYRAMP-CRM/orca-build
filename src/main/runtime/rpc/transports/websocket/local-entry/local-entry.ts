@@ -5,6 +5,7 @@ import { statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { createCrmClient, type CrmClient, type CrmIdentity } from './local-entry-crm'
+import { verifyOrgMember } from './local-entry-members'
 import {
   bindMatches,
   entryCookie,
@@ -304,6 +305,15 @@ export function createLocalEntry(args: {
     enabled: (): boolean => config() !== null,
     holdsIpv6: (): boolean => config()?.holdIpv6 === true,
 
+    /** The names (with port) this server lists for itself in its entry settings, lower case: the places another person can reach it. */
+    entryHosts: (): readonly string[] => (config()?.hosts ?? []).map((host) => host.toLowerCase()),
+
+    /** The listed name this request was opened on (see entryAddressOf), or null when it was opened on this computer's own address. */
+    openedAddress(request: IncomingMessage): string | null {
+      const cfg = config()
+      return cfg ? entryAddressOf(request.headers, cfg) : null
+    },
+
     /** True when the request was refused here. Runs before everything else the HTTP port answers. */
     guard(request: IncomingMessage, response: ServerResponse): boolean {
       const cfg = config()
@@ -372,6 +382,10 @@ export function createLocalEntry(args: {
     },
 
     ...crmScreenAccess,
+
+    /** For the Accounts page's gift lane only (see local-entry-members.ts): is this login a person of the owner's organisation? */
+    verifyOrgMember: (username: string, password: string) =>
+      verifyOrgMember({ config, owner: () => owners.owner(), crm }, username, password),
 
     /** Told, in this process only, when a sign-in ends for any reason, with the credential it held (to give leases back). */
     onSessionEnded(listener: (ended: OwnerCrmCredential) => void): () => void {

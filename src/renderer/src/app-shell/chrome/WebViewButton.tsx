@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '../platform/web-client-location'
+import { brandText } from '../../../../shared/app-brand/app-brand'
 
 /** One device of the Orca ecosystem that has a web view. For now the only one is the Orca server on this PC. */
 type WebViewDevice = { id: string; name: string; detail: string; url: string }
@@ -11,7 +12,7 @@ type WebViewDevice = { id: string; name: string; detail: string; url: string }
 const ORCA_SERVER_URL = 'http://127.0.0.1:16787/'
 
 const ECOSYSTEM_DEVICES: readonly WebViewDevice[] = [
-  { id: 'orca-server', name: 'Orca server', detail: '127.0.0.1:16787', url: ORCA_SERVER_URL }
+  { id: 'orca-server', name: brandText('Orca server'), detail: '127.0.0.1:16787', url: ORCA_SERVER_URL }
 ]
 
 /**

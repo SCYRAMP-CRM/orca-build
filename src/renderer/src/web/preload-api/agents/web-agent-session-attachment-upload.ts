@@ -27,9 +27,10 @@ import { readBrowserAttachmentFile } from '@/lib/files/drop/browser-attachment-f
 import { callEnvironmentEnvelope } from '../../runtime/client/web-runtime-calls'
 import { resolveEnvironment } from '../../runtime/client/web-runtime-session'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 const ATTACHMENT_CALL_TIMEOUT_MS = 30_000
-const SERVER_CHANGED = 'The paired Orca server changed while the request was in progress.'
+const SERVER_CHANGED = brandText('The paired Orca server changed while the request was in progress.')
 const activeWebUploads = new Map<string, AbortController>()
 const webProgressListeners = new Set<(event: AgentSessionAttachmentUploadProgressEvent) => void>()
 

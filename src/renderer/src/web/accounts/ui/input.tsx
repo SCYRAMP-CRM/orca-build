@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { cn } from '../utils'
+import { cn } from '../class-names'
 
 // The border is hairline-control (3:1 in every theme); focus is the global 2px outline.
 // Phones get 16px text so the browser does not zoom into the field.

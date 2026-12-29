@@ -23,6 +23,7 @@ const settingsSchema = z.object({
         label: z.string().min(1).max(60),
         host,
         port,
+        /** Kept for old settings files; never requested by this server. */
         url: z.string().url().optional()
       })
     )

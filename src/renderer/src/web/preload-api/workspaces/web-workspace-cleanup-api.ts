@@ -25,6 +25,7 @@ import {
   requireActiveEnvironment
 } from '../../runtime/client/web-runtime-session'
 import { noopUnsubscribe } from '../web-storage'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 const SCAN_STREAM_METHOD = 'workspaceCleanup.scanStream'
 // Broad scans across large fleets can take minutes; unary fallback has no progress ticks.
@@ -131,7 +132,7 @@ function scanPairedHost(
       new Error(
         translate(
           'components.workspace.cleanup.scan.pairedServerDisconnected',
-          'The paired Orca server is disconnected.'
+          brandText('The paired Orca server is disconnected.')
         )
       )
     )

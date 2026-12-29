@@ -5,6 +5,7 @@ import { createAccountsScreen } from './crm-screen/accounts-screen'
 import { createFilesScreen } from './crm-screen/files-screen'
 import { createVoiceScreen } from './crm-screen/voice-screen'
 import { getLocalEntry } from './local-entry/local-entry-instance'
+import { UPDATE_PATH } from './local-entry/local-entry-update'
 import { createWebClientServiceHandler, type WebClientService } from './static-web-client-handler'
 
 /**
@@ -18,6 +19,8 @@ export function createWebClientListener(
   service: WebClientService | undefined
 ): RequestListener & { close(): void } {
   const webClient = createWebClientServiceHandler(service)
+  // Only a server the laptop launcher started has one: the PC has none, so there nothing below changes.
+  const laptopUpdate = service?.handleRequest
   const notesRelay = createCrmNotesRelay({
     enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA),
     sessionToken: (request) => getLocalEntry()?.crmToken(request) ?? null,
@@ -42,6 +45,11 @@ export function createWebClientListener(
   const listener: RequestListener = (request, response) => {
     const entry = getLocalEntry()
     if (entry?.guard(request, response)) {
+      return
+    }
+    // The laptop launcher's own updater answers /orca-update before the CRM entry (which knows only the PC's update service and
+    // would answer 404). The entry's guard above has already run; the updater makes its own local-request and body checks.
+    if (laptopUpdate && isUpdateRequest(request.url) && laptopUpdate(request, response)) {
       return
     }
     if (entry?.handles(request)) {
@@ -76,4 +84,8 @@ export function createWebClientListener(
       voiceScreen.close()
     }
   })
+}
+
+function isUpdateRequest(url: string | undefined): boolean {
+  return url === UPDATE_PATH || (url?.startsWith(`${UPDATE_PATH}?`) ?? false)
 }

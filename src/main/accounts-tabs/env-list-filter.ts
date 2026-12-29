@@ -4,7 +4,7 @@
 
 /** Words that make a name suspect wherever they sit in it. */
 const SECRET_NAME =
-  /PW|PWD|PASS|SECRET|KEY|TOKEN|AUTH|CRED|WEBHOOK|DSN|SIGN|SIG|PRIVATE|SALT|PIN|CODE|LOGIN|HASH|SEED/i
+  /PW|PWD|PSW|PSWD|PSS|P4SS|PASS|SECRET|KEY|TOKEN|BEARER|AUTH|CRED|WEBHOOK|DSN|SIGN|SIG|PRIVATE|SALT|PIN|CODE|LOGIN|HASH|SEED|RECOVERY|MNEMONIC|CVV|ROOT|ADMIN|TOTP|OTP/i
 
 /** Shapes of keys and tokens, publishable ones included. */
 const KEY_SHAPES: readonly RegExp[] = [
@@ -15,12 +15,14 @@ const KEY_SHAPES: readonly RegExp[] = [
   /\b[0-9a-f]{32,}\b/i
 ]
 
+/** Random-looking: 16 or more characters without spaces, letters and digits mixed (a web address does not count), or a base32 run such as an authenticator seed. */
 const looksRandom = (value: string): boolean =>
-  value.length >= 20 &&
   !/\s/.test(value) &&
-  /[A-Za-z]/.test(value) &&
-  /[0-9]/.test(value) &&
-  !/^[a-z]+:\/\//i.test(value)
+  ((value.length >= 16 &&
+    /[A-Za-z]/.test(value) &&
+    /[0-9]/.test(value) &&
+    !/^[a-z]+:\/\//i.test(value)) ||
+    /^[A-Z2-7]{16,}$/.test(value))
 
 function addressProblem(value: string): boolean {
   let url: URL

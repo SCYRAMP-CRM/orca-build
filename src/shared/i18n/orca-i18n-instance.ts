@@ -6,6 +6,7 @@ import i18next, {
   type ReadCallback,
   type TOptions
 } from 'i18next'
+import { brandText } from '../app-brand/app-brand'
 import { withEnglishPluralDefault } from './i18n-plural-family'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
@@ -50,6 +51,12 @@ export function createOrcaI18n(options: {
   }
 
   i18n.use(backend)
+  // Every text that reaches a person (catalogs, inline defaults, Trans) gets this app's name; see app-brand.ts.
+  i18n.use({
+    type: 'postProcessor',
+    name: 'appBrand',
+    process: (value: string) => brandText(value)
+  })
   for (const module of options.modules ?? []) {
     i18n.use(module)
   }
@@ -65,6 +72,7 @@ export function createOrcaI18n(options: {
     // An empty catalog value falls back to English instead of rendering blank.
     returnEmptyString: false,
     interpolation: { escapeValue: false },
+    postProcess: ['appBrand'],
     ...options.initOptions
   })
 

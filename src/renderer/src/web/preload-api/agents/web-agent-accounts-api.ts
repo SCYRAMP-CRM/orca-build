@@ -7,6 +7,7 @@ import type {
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { fetchAccountsSnapshot } from './web-rate-limits-api'
 import { renameUnsupportedOnOldHost } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
+import { brandText } from '../../../../../shared/app-brand/app-brand'
 
 export function createMiniMaxCredentialsApi(): NonNullable<
   Partial<PreloadApi>['minimaxCredentials']
@@ -40,7 +41,7 @@ export function createZcodePlanCredentialsApi(): PreloadApi['zcodePlanCredential
   const unsupported = () =>
     Promise.reject(
       new Error(
-        'GLM Coding Plan keys can only be changed in the desktop app on the computer running Orca.'
+        brandText('GLM Coding Plan keys can only be changed in the desktop app on the computer running Orca.')
       )
     )
   return {
@@ -60,7 +61,7 @@ export function createDeepSeekCredentialsApi(): PreloadApi['deepseekCredentials'
   const unsupported = () =>
     Promise.reject(
       new Error(
-        'DeepSeek API keys can only be changed in the desktop app on the computer running Orca.'
+        brandText('DeepSeek API keys can only be changed in the desktop app on the computer running Orca.')
       )
     )
   return {
@@ -83,7 +84,7 @@ export function createCursorAccountsApi(): NonNullable<Partial<PreloadApi>['curs
         tokenFresh: false,
         error: translate(
           'auto.components.web.preloadApi.cursorAccounts.hostOnly',
-          'Cursor sign-in details are only readable on the computer running Orca.'
+          brandText('Cursor sign-in details are only readable on the computer running Orca.')
         )
       })
   }
@@ -102,7 +103,7 @@ export function createCopilotAccountsApi(): NonNullable<Partial<PreloadApi>['cop
         mismatchLogin: null,
         error: translate(
           'auto.components.web.preloadApi.copilotAccounts.hostOnly',
-          'Copilot CLI sign-in details are only readable on the computer running Orca.'
+          brandText('Copilot CLI sign-in details are only readable on the computer running Orca.')
         )
       })
   }
@@ -139,7 +140,7 @@ function rejectHostOnlySignIn(): Promise<never> {
     new Error(
       translate(
         'auto.components.web.preloadApi.accounts.signInHostOnly',
-        'Adding or re-signing an account is only available in the desktop app on the computer running Orca.'
+        brandText('Adding or re-signing an account is only available in the desktop app on the computer running Orca.')
       )
     )
   )

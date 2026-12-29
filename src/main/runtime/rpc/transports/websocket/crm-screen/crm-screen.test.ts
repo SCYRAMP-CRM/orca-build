@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screenPlaceOf } from '../local-entry/local-entry-hosts'
 import { createCrmScreen, type CrmScreen } from './crm-screen'
+import { APP_NAME } from '../../../../../../shared/app-brand/app-brand'
 
 const PACKAGE_ID = 'abcdef0123456789abcdef01'
 const TOKEN = 'crm-token-value-0123456789'
@@ -469,7 +470,7 @@ describe('CRM screens in Build', () => {
         const status = await ask(host, '/sam-crm/__status', { headers: { cookie: 'orca_le_x=no' } })
         expect(status.status).toBe(401)
         expect(JSON.parse(status.text)).toEqual({
-          error: 'Sign in to Orca first.',
+          error: `Sign in to ${APP_NAME} first.`,
           code: 'sign_in_required'
         })
       }
