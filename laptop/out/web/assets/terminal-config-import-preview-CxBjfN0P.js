@@ -1,0 +1,1 @@
+import{hat as e}from"./web-index-DTrmkGs5.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

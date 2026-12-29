@@ -1,0 +1,1 @@
+import{FK as e,RK as t,bw as n}from"./web-index-DTrmkGs5.js";function r(){return n(t,e,e)}export{r as t};

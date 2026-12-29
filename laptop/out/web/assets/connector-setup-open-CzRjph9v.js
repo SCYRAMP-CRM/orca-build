@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime-9C0vUP4u.js";import{Xo as t}from"./agents-api-Bjze-uRp.js";var n=e(t()),r=0;function i(){return r>0}function a(e){(0,n.useEffect)(()=>{if(e)return r++,()=>{r--}},[e])}export{a as n,i as t};

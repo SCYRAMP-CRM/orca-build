@@ -1,0 +1,1 @@
+import{lwt as e}from"./web-index-DTrmkGs5.js";var t=e()(()=>({monaco:null,override:null}));export{t};
