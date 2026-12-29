@@ -8,6 +8,8 @@ export type ChatVoiceStatus =
   | 'listening'
   | 'hearing'
   | 'thinking'
+  | 'working'
+  | 'error'
   | 'speaking'
   | 'muted'
   | 'closed'
@@ -41,6 +43,10 @@ export function chatVoiceStatus(state: {
   }
   if (state.muted) {
     return 'muted'
+  }
+  // An error and long work never look like thinking.
+  if (state.panelStatus === 'error' || state.panelStatus === 'working') {
+    return state.panelStatus
   }
   if (state.buttonMode) {
     // Nothing the voice is doing: the screen says whether the microphone is open.
@@ -78,6 +84,10 @@ export function chatVoiceStatusLabel(status: ChatVoiceStatus, t: Translate): str
       return t('components.chatVoice.status.hearing', 'Hearing you')
     case 'thinking':
       return t('components.chatVoice.status.thinking', 'Thinking')
+    case 'working':
+      return t('components.chatVoice.status.working', 'Working')
+    case 'error':
+      return t('components.chatVoice.status.error', 'Problem')
     case 'speaking':
       return t('components.chatVoice.status.speaking', 'Speaking')
     case 'muted':

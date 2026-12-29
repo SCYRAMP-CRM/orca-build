@@ -13,6 +13,12 @@ import { VoiceClaudeSession } from './voice-claude-session'
 const KEPT_TURNS = 40
 const KEPT_CHARS = 4_000
 
+/** A turn's start holds the newest news of the chat and its end the owner's words: of a long one the middle goes. */
+const kept = (text: string): string =>
+  text.length > KEPT_CHARS
+    ? `${text.slice(0, KEPT_CHARS / 2)}\n[...]\n${text.slice(-KEPT_CHARS / 2)}`
+    : text
+
 export type VoiceClaudeLiveRequest = {
   system: string
   first: string
@@ -167,8 +173,8 @@ export class VoiceClaudeLive {
   private story(): string {
     const lines = this.past.flatMap((each) => [
       ...(each.note ? [each.note] : []),
-      ...(each.owner ? [`The owner: ${each.owner.slice(0, KEPT_CHARS)}`] : []),
-      ...(each.voice ? [`You: ${each.voice.slice(0, KEPT_CHARS)}`] : [])
+      ...(each.owner ? [`The owner: ${kept(each.owner)}`] : []),
+      ...(each.voice ? [`You: ${kept(each.voice)}`] : [])
     ])
     return `What was said in this call until now:\n${lines.join('\n')}`
   }

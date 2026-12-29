@@ -39,6 +39,8 @@ export type OwnerCrmState = {
   credential: OwnerCrmCredential | null
   /** A sign-in was kept from before this server started but no browser has shown it since: it is not used yet. */
   waiting: boolean
+  /** A subscription service is named in this computer's settings. */
+  setUp?: boolean
 }
 
 export function createCrmScreenAccess(args: {
@@ -127,7 +129,8 @@ export function createCrmScreenAccess(args: {
               userId: best.session.userId
             }
           : null,
-        waiting: waiting && best === null
+        waiting: waiting && best === null,
+        ...(cfg.subscriptionServiceUrl ? { setUp: true } : {})
       }
     },
 

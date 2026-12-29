@@ -256,7 +256,13 @@ export async function unsentCallLines(
         who: line.who === 'you' ? ('owner' as const) : ('voice' as const),
         text: line.text.trim().slice(0, MAX_SPOKEN_CALL_LINE_CHARS)
       }))
-      .slice(-MAX_SPOKEN_CALL_LINES)
+    // The newest lines stay whole; what is left out is said.
+    const left = lines.length - MAX_SPOKEN_CALL_LINES
+    if (left > 0) {
+      lines.splice(0, left)
+      const note = `[${left} earlier lines of the call are left out] `
+      lines[0] = { ...lines[0], text: `${note}${lines[0].text}`.slice(0, MAX_SPOKEN_CALL_LINE_CHARS) }
+    }
     return { lines, upTo: fresh.at(-1)?.at ?? told }
   })
 }

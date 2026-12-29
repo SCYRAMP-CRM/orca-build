@@ -126,7 +126,7 @@ class TheOwnersFourSteps(unittest.TestCase):
 
         c.jobs[0]["activity"] = "adding the lift core"
         c.state()
-        self.assertIn("Job 1, the building: you are working on it, now adding the lift core", c.brain.jobs_text())
+        self.assertIn("Job 1, the building: running, step: adding the lift core", c.brain.jobs_text())
         c.hear("Make it G plus 25 instead.", "", change(1, "Make the building G plus 25 instead of G plus 22."))
         self.assertEqual(c.says[-1], "Right, I'll change the building.")
         c.wait(4)
@@ -238,7 +238,7 @@ class Several(unittest.TestCase):
         c.state()
         first, second = c.brain.tasks
         self.assertEqual((first["state"], second["state"]), ("running", "running"))      # the quote's report is still to come
-        self.assertEqual(c.brain.activity_of(first), "Read: plan.pdf")
+        self.assertEqual(c.brain.activity_of(first), "reading")
         c.wait(21)                  # no report and no new state: the agent's own last words are used all the same
         self.assertEqual((first["state"], second["state"]), ("running", "completed"))
         self.assertIn("14 lakh", second["result"])
@@ -541,11 +541,11 @@ class StopThenSomethingElse(unittest.TestCase):
         self.assertEqual([o["op"] for o in c.ops if o["op"] in ("stop_background", "interrupt")], ["stop_background"])
         self.assertEqual([o.get("taskId") for o in c.ops if o["op"] == "stop_background"], ["a1"])      # by name, nothing else interrupted
 
-    def test_one_job_alone_and_stop_everything_still_stop_everything(self):
+    def test_one_job_alone_stops_its_agent_and_stop_everything_still_stops_everything(self):
         c = Chat()
         c.start("make a building", "the building")
         c.hear("stop the building", "Okay.", {"name": "stop_work", "input": {"job": 1}})
-        self.assertEqual([o.get("taskId") for o in c.ops if o["op"] == "stop_background"], [None])
+        self.assertEqual([o.get("taskId") for o in c.ops if o["op"] == "stop_background"], ["a1"])      # its own agent: never the interrupt, which stops every agent of the chat
         c2 = Chat()
         c2.start("make a building", "the building")
         c2.runs.append({"id": "typed", "messageId": "typed-by-hand", "status": "running", "activity": "editing", "result": "", "error": ""})

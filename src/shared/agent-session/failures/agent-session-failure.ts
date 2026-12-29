@@ -47,6 +47,11 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'historyInOtherAccount',
   'claudeAccountFolderMissing',
   'claudeAccountSetupFailed',
+  /** No subscription could be had, and this computer has no login of its own: why. */
+  'subscriptionUnreachable',
+  'subscriptionBlocked',
+  'subscriptionSignedOut',
+  'subscriptionLimit',
   /** Codex's System Default ~/.codex was missing when a shared server would start in it. */
   'codexSystemHomeMissing',
   'agentCommandNotRunnable',

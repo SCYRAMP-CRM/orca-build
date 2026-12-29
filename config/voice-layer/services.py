@@ -84,6 +84,14 @@ def available(group: str, choice: str) -> bool:
     return bool(BORROWED) or choice not in EXTRA_TTS
 
 
+def label(group: str, chosen: str) -> str:
+    """The name options.json gives a choice ("Parakeet Unified"); "" when it is not one of them."""
+    for g in OPTIONS["groups"]:
+        if g["id"] == group:
+            return next((c["label"] for c in g.get("choices", []) if c["id"] == chosen), "")
+    return ""
+
+
 def options() -> dict:
     """What the page shows: only the choices that can run here."""
     groups = []

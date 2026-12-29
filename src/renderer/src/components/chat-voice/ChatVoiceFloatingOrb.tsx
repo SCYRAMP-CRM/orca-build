@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ChatVoiceOrbShape } from './ChatVoiceOrbShape'
 import { ChatVoiceTalkButton } from './ChatVoiceTalkButton'
+import { ChatVoiceError } from './ChatVoiceError'
 import { chatVoiceStatusLabel, useChatVoiceStatus } from './chat-voice-status'
 import { useChatVoiceStore } from './chat-voice-store'
 
@@ -57,6 +58,9 @@ export function ChatVoiceFloatingOrb(): React.JSX.Element {
         ) : null}
       </div>
       <ChatVoiceTalkButton compact />
+      <div className="pointer-events-auto max-w-[min(28rem,calc(100vw-1.5rem))] rounded-lg bg-popover empty:hidden">
+        <ChatVoiceError />
+      </div>
       {notice ? (
         <div className={PILL}>
           <span className="min-w-0 truncate">{notice}</span>

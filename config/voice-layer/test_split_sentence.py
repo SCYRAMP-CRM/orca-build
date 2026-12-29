@@ -198,8 +198,8 @@ class EmptyAnswer(Reset):
         made, out = layer()
         FakeLive.scripts = [[], []]
         asyncio.run(made.reply(self.WHOLE, made.generation, made.brain))
-        self.assertEqual(self.spoken(out), ["Sorry, I couldn't get an answer just now."])
-        self.assertEqual([l["text"] for l in made.brain.lines if l["who"] == "voice"], ["Sorry, I couldn't get an answer just now."])     # and it is in the list
+        self.assertEqual(self.spoken(out), [bot.EMPTY_SAID])
+        self.assertEqual([l["text"] for l in made.brain.lines if l["who"] == "voice"], [bot.EMPTY_SAID])     # and it is in the list
         self.assertIsNone(made.brain.held)
         self.assertEqual(len([t for c in FakeLive.made for t in c.turns]), 2)
 
@@ -256,7 +256,7 @@ class NotThere(unittest.TestCase):
 
     def test_the_state_the_model_reads_says_what_a_job_in_neither_list_is(self):
         text = self.brain().state_text()
-        self.assertIn("in neither this list nor what the chat is doing", text)
+        self.assertIn("neither on the job board nor part of what the chat is doing", text)
         self.assertIn("never say that it is still being written", text)
 
 

@@ -128,3 +128,22 @@ it('what rides along is never stored with the message: its spoken part stays as 
   await chat().send(typed)
   expect(JSON.stringify(typed)).not.toContain('make it taller')
 })
+
+// Item 357: the voice service sends over the local socket, which stamps its message as an agent's.
+const FROM_VOICE = { typedBy: { by: 'agent' as const }, spoken: {} }
+
+it("a job the voice sends carries the call's lines with it, and the next typed message does not repeat them", async () => {
+  const bot = chat()
+  const job = await bot.send(words('do all the things I said in this call', FROM_VOICE))
+  expect(job).toContain('They said: make it taller')
+  expect(job).toContain('You said: Right, taller.')
+  expect(await bot.send(words('thanks', { typedBy: { by: 'host' } }))).toBe('thanks')
+})
+
+it('a call with nothing untold adds no lines, and an agent on this computer without the spoken mark gets none', async () => {
+  const empty = await chat({ lines: [], upTo: 0 }).send(words('go', FROM_VOICE))
+  expect(empty).not.toContain('Said in the call')
+  const cli = chat()
+  expect(await cli.send(words('from a tool', { typedBy: { by: 'agent' } }))).toBe('from a tool')
+  expect(cli.told).toEqual([])
+})

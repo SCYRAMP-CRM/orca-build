@@ -26,7 +26,7 @@ _GLUE = set(turn_end._OPEN_END) | {"mr", "mrs", "ms", "dr", "st", "no", "vs", "p
 # once. They sound the same as when made on the spot, because they are made by the same voice.
 READY_MADE = (
     "Let me check.", "I'm on it.", "Got it, I'll take that in.", "I'll look at that next.", "I'll do that next.", "Okay, never mind.",
-    "Sure,", "Okay,", "Right,", "Yes,", "Got it,", "I'm listening.", "Sorry, I didn't catch that.", "Got it.", "Sure.", "One moment.", "Okay.", "Paused", "Normal mode.", "Listen and Done mode.",
+    "Sure,", "Okay,", "Right,", "Yes,", "Got it,", "I'm listening.", "Sorry, I didn't catch that.", "Got it.", "Sure.", "One moment.", "Let me think.", "Okay.", "Paused", "Normal mode.", "Listen and Done mode.",
     "I can't find that chat any more.", "I couldn't get to that chat.", "Ready. Press Listen to talk.", "Sorry, I didn't get that. Could you say it again?",
 )
 LEAD_KEEP = 0.010  # of the quiet Kokoro puts before the first piece of an answer (30 to 130 ms) this much stays

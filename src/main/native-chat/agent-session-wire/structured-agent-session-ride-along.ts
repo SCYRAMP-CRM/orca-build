@@ -104,7 +104,10 @@ export function structuredAgentSessionRideAlong(
     // Only the owner's own messages: not mail from an agent, not a command, and not a colleague's message in a shared chat
     // (another account on a paired computer, or an agent's CLI).
     const typist = body.typedBy
-    const colleague = typist?.by === 'agent' || (typist?.by === 'device' && typist.own === false)
+    // The voice service of this computer sends over the local socket, which stamps it as an agent: its spoken message is the owner's.
+    const spokenHere = typist?.by === 'agent' && !typist.deviceId && Boolean(body.spoken)
+    const colleague =
+      (typist?.by === 'agent' && !spokenHere) || (typist?.by === 'device' && typist.own === false)
     if (body.from || colleague || isPromptCommand(body) || body.role !== 'user') {
       return
     }

@@ -30,3 +30,13 @@ export function handleCallMessage(
   end()
   return true
 }
+
+/** Another call took this one over: the words this page shows once the service closes it, else null. */
+export function movedNotice(data: Record<string, unknown>): string | null {
+  if (data.type !== 'taken_over') {
+    return null
+  }
+  return data.elsewhere === true
+    ? 'You started a call somewhere else, so it carries on there.'
+    : 'The call carries on in another window.'
+}

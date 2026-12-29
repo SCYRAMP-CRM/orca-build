@@ -39,9 +39,12 @@ export function createChatReader({
       t.cursor = null
     }
     t.record.add(result.page)
-    // From here on only what is newer than this read is asked for.
-    t.cursor = result.page.liveCursor ?? result.page.window?.newest ?? null
-    t.sig = null
+    // From here on only what is newer than this read is asked for. Only the first read sets the place: a later one holds the newest
+    // messages only, and moving the place past it would lose a change to an older one.
+    if (!t.cursor) {
+      t.cursor = result.page.liveCursor ?? result.page.window?.newest ?? null
+      t.sig = null
+    }
     if (!t.paging && result.page.hasOlder) {
       t.paging = pageBack(t, t.record, result.page)
     }

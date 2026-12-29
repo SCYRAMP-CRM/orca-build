@@ -15,6 +15,7 @@ import { PROVIDER_RETRY_PIECES } from './agent-session-provider-retry-words-text
 import { USAGE_LIMIT_PIECES } from './agent-session-usage-limit-words-text'
 import { PROVIDER_FAILURE_PIECES } from './agent-session-provider-failure-words-text'
 import { START_FAILURE_PIECES } from './agent-session-start-failure-words-text'
+import { SUBSCRIPTION_FAILURE_PIECES } from './agent-session-subscription-words-text'
 
 // The pieces a refusal notice says too keep the notice's keys, so each has one translation.
 const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopyValues) => string> =
@@ -27,6 +28,7 @@ const PIECES: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopy
         values
       ),
     ...START_FAILURE_PIECES,
+    ...SUBSCRIPTION_FAILURE_PIECES,
     runCommandAgain: (values) =>
       translate(
         'components.native-chat.failureWords.runCommandAgain',

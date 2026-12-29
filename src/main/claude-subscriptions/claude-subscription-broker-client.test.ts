@@ -143,11 +143,11 @@ describe('the subscription service routes', () => {
     ])
   })
 
-  it('asks for a new pass about a day later, when an hour of the old one is left', async () => {
+  it('asks for a new pass once half of the old one is gone', async () => {
     const clock = { at: 0, perAttempt: 0 }
     const test = setup(() => ({ status: 200, body: grant }), { clock })
     await test.client.lease({ chatId: 'c1', computer: 'pc' })
-    clock.at += 22 * 3_600_000
+    clock.at += 11 * 3_600_000
     await test.client.lease({ chatId: 'c1', computer: 'pc' })
     expect(test.toCrm()).toHaveLength(1)
     clock.at += 90 * 60_000

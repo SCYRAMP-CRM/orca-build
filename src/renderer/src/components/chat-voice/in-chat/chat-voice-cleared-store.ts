@@ -6,10 +6,25 @@ type ClearedState = {
   /** Chat key (host:sessionId) -> seconds; lines at or before it are not shown. */
   at: Record<string, number>
   mark(key: string, at: number): void
+  /** Chats the server was seen to hold saved lines for (read on this page), whichever device made the call: the delete reaches them too. */
+  held: Record<string, true>
+  hold(key: string): void
+  release(key: string): void
 }
 
 export const useClearedLinesStore = create<ClearedState>((set) => ({
   at: {},
   mark: (key, at) =>
-    set((state) => (at > (state.at[key] ?? 0) ? { at: { ...state.at, [key]: at } } : state))
+    set((state) => (at > (state.at[key] ?? 0) ? { at: { ...state.at, [key]: at } } : state)),
+  held: {},
+  hold: (key) =>
+    set((state) => (state.held[key] ? state : { held: { ...state.held, [key]: true } })),
+  release: (key) =>
+    set((state) => {
+      if (!state.held[key]) {
+        return state
+      }
+      const { [key]: _gone, ...rest } = state.held
+      return { held: rest }
+    })
 }))

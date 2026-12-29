@@ -158,6 +158,9 @@ export async function followClaudeSubscriptionReport(
     return
   }
   if (reply.ok) {
+    if (reply.value.action === 'continue') {
+      chat.confirmedAt = deps.now()
+    }
     await followClaudeSubscriptionOrder(chat, reply.value, deps.leases, deps.host)
   } else if (isClaudeNotAllowedCode(reply.code)) {
     // The service no longer lets this person use subscriptions (or refused the pass again): the chat goes back to the own login.
@@ -168,6 +171,7 @@ export async function followClaudeSubscriptionReport(
     dropClaudeSubscription(chat, 'not-signed-in')
   } else if (reply.code === 'NOT_FOUND') {
     // The CRM no longer holds this lease (its idle hour passed): take a new one, which may be another subscription.
+    chat.confirmedAt = 0
     await deps.leases.acquire(chat)
   }
 }
@@ -300,6 +304,8 @@ export function checkClaudeSubscriptionChatOfEvent(
 ): void {
   const chat = [...chats].find((entry) => entry.grant?.leaseId === leaseId)
   if (chat) {
+    // The service said this lease is wrong: it starts no new agent until the service says otherwise.
+    chat.confirmedAt = 0
     void inClaudeChatTurn(chat, () => checkClaudeSubscriptionAfterEvent(chat, deps)).catch(() => {})
   }
 }

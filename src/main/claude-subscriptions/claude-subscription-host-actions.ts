@@ -29,6 +29,41 @@ export function claudeSubscriptionHostActions(
     releaseIdleAgent: async (sessionId) => {
       await host()?.releaseIdleSession(sessionId, true)
     },
+    async pendingSends(sessionId) {
+      const reads = await host()?.journalReads(sessionId)
+      return ((await reads?.pendingSubmissions()) ?? []).map((sent) => sent.clientMessageId)
+    },
+    async resend(sessionId, messageIds) {
+      const current = host()
+      if (!current) {
+        return []
+      }
+      const reads = await current.journalReads(sessionId)
+      const again: string[] = []
+      for (const messageId of messageIds) {
+        const sent = await reads.submission(messageId)
+        const body = await reads.submissionBody(messageId)
+        // Another agent's message (a worker's brief, mail) is its sender's to send again, not ours.
+        if (sent?.dispatchState !== 'rejected' || !body || body.from) {
+          continue
+        }
+        const operationId = createStructuredAgentSessionOperationId(randomUUID)
+        await current.send(
+          CALLER,
+          structuredAgentSessionMessageSendMutation({
+            sessionId,
+            clientOperationId: operationId,
+            expectedRuntimeFence: structuredAgentSessionConversationFence(
+              current.deps.store,
+              sessionId
+            ),
+            body
+          })
+        )
+        again.push(operationId)
+      }
+      return again
+    },
     async stopAgent(sessionId, why) {
       const current = host()
       await current?.serialize(sessionId, () =>

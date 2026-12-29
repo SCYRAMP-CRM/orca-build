@@ -27,6 +27,7 @@ import {
 } from './chat-voice-record-words'
 import { fitToBudget } from './chat-voice-record-budget'
 import { createFinder, searchTextOf, type FoundPiece } from './chat-voice-find'
+import { askedByOwner } from './chat-voice-asked'
 
 export type { FoundPiece } from './chat-voice-find'
 
@@ -44,6 +45,8 @@ export type ChatRecord = {
   items: () => AgentJournalRenderItem[]
   /** What the chat holds about some words, best first, at most 4,000 characters in all; redacted. */
   find: (words: string, limit?: number) => FoundPiece[]
+  /** The owner's own messages since a time (ms), over the whole record; redacted. */
+  asked: (since?: number) => ReturnType<typeof askedByOwner>
   /** An item the server holds whole (or one this record never read): searched in full, never shown as the chat's own entry. */
   supply: (item: AgentJournalRenderItem) => void
   has: (id: string) => boolean
@@ -120,6 +123,16 @@ export function createChatRecord(): ChatRecord {
         seen = null
       }
       latest = page.latestTurn
+      // The turn's own row may be far off this page: what the page says of the turn now is taken over,
+      // or its last answer would pass for still being written and never reach the voice.
+      const held = latest && items.get(latest.itemId)
+      if (latest && held && held.body.kind === 'turn') {
+        const body = { kind: 'turn' as const, ...latest.turn }
+        if (held.body.state !== body.state) {
+          items.set(held.itemId, { ...held, body })
+          sorted = seen = null
+        }
+      }
       if (latest && !items.has(latest.itemId)) {
         put({
           itemId: latest.itemId,
@@ -302,6 +315,7 @@ export function createChatRecord(): ChatRecord {
     add,
     view,
     find,
+    asked: (since?: number) => askedByOwner(all(), since),
     supply,
     has: (id: string) => items.has(id),
     items: all,

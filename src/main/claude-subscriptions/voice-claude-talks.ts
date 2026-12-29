@@ -3,7 +3,9 @@
 // environment. The token never leaves this module: the voice service gets words only, so no method, log, file or message holds it.
 //
 // What ends a talk's lease (the talk belongs to the voice service on this computer, not to any page or phone):
-//  - the voice service says the talk is over (`end`), or a newer talk starts (one talk at a time, as the service has it);
+//  - the voice service says the talk is over (`end`), or starts its talk again;
+//  - the owner starts a call through this server's own voice service while another one holds a talk (one talk at a time). No other
+//    program can take a talk that is in use: it is told that a call is open;
 //  - the voice service stops asking: no call of any kind for `ttlMs` (a crashed service, a connection that was lost and not noticed);
 //  - the CRM's service says stop, the person is no longer allowed, or nothing else is free when the subscription must go;
 //  - the owner's CRM sign-in ends (sign-out, password change, expiry): at once, with the credential that ended;
@@ -13,6 +15,7 @@
 import { randomBytes } from 'node:crypto'
 import type { ClaudeSubscriptionSource } from '../../shared/claude-subscriptions/claude-subscription-status'
 import type { ClaudeSubscriptionCredential } from './claude-subscription-broker-client'
+import type { ClaudeSubscriptionCause } from './claude-subscription-cause'
 import type { ClaudeSubscriptionPasses } from './claude-subscription-pass'
 import {
   VoiceClaudeLease,
@@ -28,6 +31,18 @@ import {
   type VoiceClaudeReplyDeps,
   type VoiceClaudeUse
 } from './voice-claude-reply'
+
+/** What a program that may not take the open call's talk is told. */
+export const VOICE_CLAUDE_CALL_OPEN =
+  'A call is open on this computer, so the voice cannot be used for anything else until it ends.'
+/** What the older call is told when the owner's own call takes over. */
+export const VOICE_CLAUDE_CALL_MOVED = 'You started a call on another device, so I carry on there.'
+const TALK_ENDED = 'The talk has ended.'
+/** An older talk's running answer is given this long to finish after the owner's call took over. */
+const VOICE_CLAUDE_HANDOVER_MS = 30_000
+
+/** Who asks for a talk. `service` is the asking voice service's own name for itself; `ownCall` is set by the server alone. */
+export type VoiceClaudeCaller = { service?: string; ownCall?: boolean }
 
 /** The voice service asks for its talk at least this often (a status check every few seconds); silence for this long ends the talk. */
 export const VOICE_CLAUDE_TTL_MS = 60_000
@@ -65,6 +80,8 @@ export type VoiceClaudeTalksDeps = {
   holdMs?: number
   /** How long a talk waits for the same person's new sign-in (tests make it short). */
   signInAgainMs?: number
+  /** A takeover or a refusal, by kind only: never words, names or ids. */
+  log?: (kind: string) => void
   /** Tests only: stand-ins for the version check and the Claude process. */
   isolated?: () => Promise<boolean>
   runReply?: typeof runVoiceClaudeReply
@@ -73,10 +90,11 @@ export type VoiceClaudeTalksDeps = {
 
 export type VoiceClaudeStart =
   | { ok: true; talkId: string; subscription: string }
-  | { ok: false; code: string; message: string }
+  | { ok: false; code: string; message: string; cause?: ClaudeSubscriptionCause }
 
 export type VoiceClaudeStatus =
-  | { state: 'active' }
+  /** `refused`: how often another program was turned away because this talk was in use (absent: never). */
+  | { state: 'active'; refused?: number }
   | { state: 'stopped'; message: string }
   | { state: 'unknown'; message: string }
 
@@ -112,6 +130,11 @@ type Reply = {
 
 type Talk = {
   id: string
+  /** The voice service that holds it, by its own name (absent: it did not say). */
+  service: string | undefined
+  refused: number
+  /** Set once the owner's call took over: the running answer finishes, then the conversation is closed. */
+  handover: ReturnType<typeof setTimeout> | null
   credentialId: string
   /** The CRM person the talk is for: a new sign-in of the same person (same id, valid) is followed; anyone else's ends the talk. */
   userId: string | undefined
@@ -158,14 +181,19 @@ export class VoiceClaudeTalks {
     return [...this.talks.values()].some((talk) => talk.stopped === null)
   }
 
-  /** A new talk for the signed-in owner. Any older talk ends first: the voice service has one talk at a time. */
-  async start(): Promise<VoiceClaudeStart> {
+  /**
+   * A new talk for the signed-in owner. One talk at a time: the same voice service starting again replaces its own, the owner's own
+   * call takes over, and anyone else is refused while a talk is in use. (The knowledge worker's door has its own lease and one
+   * caller, so its newest talk simply replaces the one before.)
+   */
+  async start(caller: VoiceClaudeCaller = {}): Promise<VoiceClaudeStart> {
     const owner = this.deps.owner()
     const credential = owner.credential
     if (!credential?.serviceUrl) {
       return {
         ok: false,
         code: 'not-signed-in',
+        ...(credential ? {} : { cause: 'subscriptionSignedOut' as const }),
         message: credential
           ? 'The subscription service is not set up on this computer.'
           : owner.waiting
@@ -176,14 +204,34 @@ export class VoiceClaudeTalks {
     if (this.deps.source() === 'local') {
       return { ok: false, code: 'chose-local', message: CHOSE_LOCAL }
     }
+    const theirs = this.deps.leaseName
+      ? []
+      : [...this.talks.values()].filter(
+          (talk) => this.inUse(talk) && (!caller.service || talk.service !== caller.service)
+        )
+    if (theirs.length > 0 && !caller.ownCall) {
+      for (const talk of theirs) {
+        talk.refused += 1
+      }
+      this.log('refused, a call is open')
+      return { ok: false, code: 'call-open', message: VOICE_CLAUDE_CALL_OPEN }
+    }
     for (const older of [...this.talks.values()]) {
-      this.stop(older, 'A newer talk started, so this one ended.')
+      if (theirs.includes(older)) {
+        this.log('taken over by the owner’s own call')
+        this.handOver(older)
+      } else {
+        this.stop(older, TALK_ENDED)
+      }
       void older.lease.end().catch(() => {})
     }
     const id = randomBytes(9).toString('base64url')
     const credentialId = credential.id
     const talk: Talk = {
       id,
+      service: caller.service,
+      refused: 0,
+      handover: null,
       credentialId,
       userId: credential.userId,
       waitingForSignInUntil: null,
@@ -220,7 +268,12 @@ export class VoiceClaudeTalks {
     const started: VoiceClaudeLeaseStart = await talk.lease.start()
     if (!started.ok) {
       this.talks.delete(id)
-      return { ok: false, code: started.reason ?? 'service-unavailable', message: started.message }
+      return {
+        ok: false,
+        code: started.reason ?? 'service-unavailable',
+        message: started.message,
+        ...(started.cause ? { cause: started.cause } : {})
+      }
     }
     this.keepSweeping()
     return { ok: true, talkId: id, subscription: started.subscription }
@@ -234,7 +287,46 @@ export class VoiceClaudeTalks {
     }
     talk.lastSeen = this.now()
     this.checkSignIn(talk)
-    return talk.stopped === null ? { state: 'active' } : { state: 'stopped', message: talk.stopped }
+    if (talk.stopped !== null) {
+      return { state: 'stopped', message: talk.stopped }
+    }
+    return { state: 'active', ...(talk.refused ? { refused: talk.refused } : {}) }
+  }
+
+  /** Not stopped, and its voice service still asking: a silent one is about to be swept and holds nobody up. */
+  private inUse(talk: Talk): boolean {
+    return (
+      talk.stopped === null && this.now() - talk.lastSeen < (this.deps.ttlMs ?? VOICE_CLAUDE_TTL_MS)
+    )
+  }
+
+  private log(kind: string): void {
+    ;(this.deps.log ?? ((words: string) => console.warn(`[voice] talk: ${words}`)))(kind)
+  }
+
+  /** The owner's call took over: no new question is taken, and the answer being written is let finish. */
+  private handOver(talk: Talk): void {
+    if (talk.stopped !== null) {
+      return
+    }
+    talk.stopped = VOICE_CLAUDE_CALL_MOVED
+    const running = [...talk.replies.values()].filter((reply) => !reply.done && !reply.hold)
+    if (running.length === 0) {
+      this.stop(talk, VOICE_CLAUDE_CALL_MOVED)
+      return
+    }
+    talk.handover = setTimeout(
+      () => this.stop(talk, VOICE_CLAUDE_CALL_MOVED),
+      VOICE_CLAUDE_HANDOVER_MS
+    )
+    talk.handover.unref?.()
+  }
+
+  /** Closes a handed-over talk once its last running answer is over. */
+  private handedOver(talk: Talk): void {
+    if (talk.handover && [...talk.replies.values()].every((reply) => reply.done || reply.hold)) {
+      this.stop(talk, VOICE_CLAUDE_CALL_MOVED)
+    }
   }
 
   /** The talk, when a Claude process may be started or asked for it now; refuses with a plain message otherwise. */
@@ -458,9 +550,10 @@ export class VoiceClaudeTalks {
           this.deps.onReplyEnd?.(reply.use, full())
         }
         wake()
+        this.handedOver(talk)
       },
       (error: unknown) => {
-        if (!reply.abort.signal.aborted) {
+        if (!reply.abort.signal.aborted && !reply.done) {
           reply.error =
             error instanceof VoiceReplyRefused
               ? { message: talk.stopped ?? error.message, plain: true }
@@ -471,6 +564,7 @@ export class VoiceClaudeTalks {
           this.deps.onReplyEnd?.(reply.use, full())
         }
         wake()
+        this.handedOver(talk)
       }
     )
   }
@@ -538,9 +632,14 @@ export class VoiceClaudeTalks {
         .map((talk) => {
           // Only the same person signing in again keeps the talk: it waits for the new sign-in, which `checkSignIn` then follows.
           // A sign-out, an expiry, a refusal by the CRM, or no person known for the talk ends it at once, as before.
-          if (ended.ending === 'signing-in-again' && talk.userId !== undefined && talk.stopped === null) {
+          if (
+            ended.ending === 'signing-in-again' &&
+            talk.userId !== undefined &&
+            talk.stopped === null
+          ) {
             if (!this.followSignIn(talk)) {
-              talk.waitingForSignInUntil = this.now() + (this.deps.signInAgainMs ?? VOICE_CLAUDE_SIGN_IN_AGAIN_MS)
+              talk.waitingForSignInUntil =
+                this.now() + (this.deps.signInAgainMs ?? VOICE_CLAUDE_SIGN_IN_AGAIN_MS)
             }
             return Promise.resolve()
           }
@@ -576,12 +675,19 @@ export class VoiceClaudeTalks {
     if (talk.stopped === null) {
       talk.stopped = message
     }
+    if (talk.handover) {
+      clearTimeout(talk.handover)
+      talk.handover = null
+    }
     talk.token = null
     talk.live?.close()
     talk.live = null
     for (const reply of talk.replies.values()) {
-      reply.abort.abort()
-      reply.error ??= { message: talk.stopped, plain: true }
+      // An answer that came to its end keeps it: stopping the talk after it does not turn it into a failure.
+      if (!reply.done) {
+        reply.abort.abort()
+        reply.error ??= { message: talk.stopped, plain: true }
+      }
       reply.done = true
       for (const resume of reply.wake.splice(0)) {
         resume()
@@ -603,7 +709,11 @@ export class VoiceClaudeTalks {
     if (this.followSignIn(talk)) {
       return
     }
-    if (now === null && talk.waitingForSignInUntil !== null && this.now() < talk.waitingForSignInUntil) {
+    if (
+      now === null &&
+      talk.waitingForSignInUntil !== null &&
+      this.now() < talk.waitingForSignInUntil
+    ) {
       return
     }
     this.stop(talk, voiceClaudeMessage('not-signed-in', null, true))

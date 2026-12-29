@@ -13,7 +13,14 @@ export const VoiceClaudeModel = z
   .max(64)
   .regex(/^claude-(haiku|sonnet|opus)-[0-9-]+$/)
 
-export const VoiceClaudeStartParams = lazyZodSchema(() => z.object({}))
+// `service`: the voice service's own name for this run of it. `serviceKey`: only the voice service the server started has it, and it
+// is what lets the owner's call take a talk another program holds. Never logged.
+export const VoiceClaudeStartParams = lazyZodSchema(() =>
+  z.object({
+    service: z.string().min(1).max(64).optional(),
+    serviceKey: z.string().max(128).optional()
+  })
+)
 export const VoiceClaudeTalkParams = lazyZodSchema(() => z.object({ talkId: TalkId }))
 // A reply is asked in one call (system and prompt), or in two: first the system alone (Orca starts the Claude process and holds it
 // while the person is still speaking), then the replyId it answered with and the prompt.

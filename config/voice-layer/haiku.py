@@ -7,7 +7,12 @@ import aiohttp
 
 
 class ReplyRefused(RuntimeError):
-    """The reply connector said, in plain words, why there is no answer (no subscription for this talk, a full one): to be said aloud."""
+    """The reply connector said, in plain words, why there is no answer (no subscription for this talk, a full one): to be said aloud.
+    `cause` is the server's name for it (subscriptionUnreachable, subscriptionBlocked, subscriptionSignedOut, subscriptionLimit), or empty."""
+
+    def __init__(self, words: str, cause: str = ""):
+        super().__init__(words)
+        self.cause = cause
 
 
 async def stream(messages: list[dict], kind: str = "turn", model: str = "haiku"):
@@ -19,10 +24,11 @@ async def stream(messages: list[dict], kind: str = "turn", model: str = "haiku")
         async with session.post((url or os.environ["ADAPTER_URL"]) + "/chat/completions", json=body, headers=headers) as reply:
             if reply.status == 409:
                 try:
-                    words = str(((await reply.json()).get("error") or {}).get("message") or "")[:300]
+                    said = (await reply.json()).get("error") or {}
                 except Exception:
-                    words = ""
-                raise ReplyRefused(words or "There is no Claude subscription for this talk.")
+                    said = {}
+                raise ReplyRefused(str(said.get("message") or "")[:300] or "There is no Claude subscription for this talk.",
+                                   str(said.get("cause") or ""))
             if reply.status != 200:
                 raise RuntimeError(f"Haiku connector said {reply.status}")
             async for raw in reply.content:

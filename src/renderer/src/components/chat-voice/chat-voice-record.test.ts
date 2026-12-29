@@ -283,3 +283,24 @@ describe('the live record of one chat', () => {
     expect(record.view().entries).toHaveLength(2)
   })
 })
+
+describe('the end of a long turn whose own row is off the page (item 357)', () => {
+  it('counts the last answer as written once the page says the turn is over', () => {
+    sequence = 0
+    const turn = turnRow('turn', 'running')
+    const answer = say('a', 'assistant', 'All ten survey parts are in.', {}, inTurn('turn'))
+    const record = createChatRecord()
+    record.add(page([turn, answer]))
+    expect(record.view().entries.at(-1)).toMatchObject({ open: true })
+    record.add(
+      page([answer], {
+        latestTurn: {
+          itemId: 'turn',
+          observedAt: turn.observedAt,
+          turn: { turnId: 't-turn', state: 'completed' }
+        }
+      } as Partial<AgentSessionHistoryPage>)
+    )
+    expect(record.view().entries.at(-1)?.open).toBeUndefined()
+  })
+})

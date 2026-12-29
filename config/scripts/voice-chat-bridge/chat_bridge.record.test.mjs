@@ -369,3 +369,23 @@ test('the lines of a call go to the server for the chat the talk is in, and nowh
   older.close(second.talkId)
   await assert.rejects(bridge.keepLines(opened.talkId, KEY, lines), (error) => error.status === 409)
 })
+
+test('a change to an older message is not lost when the whole read comes due (item 357)', async () => {
+  const server = serverOf({ a: { items: talk(200, 'line') } })
+  const changed = []
+  const call = async (method, params) => {
+    const answer = await server.call(method, params)
+    if (method === 'agentSession.history' && params.direction === 'after' && changed.length) {
+      answer.page.items = changed.splice(0)
+    }
+    return answer
+  }
+  // Every read is a whole one here: it holds the newest 75 messages only.
+  const bridge = createChatBridge({ call, app, pollMs: 20, listMs: 500, fullMs: 0 })
+  const opened = await bridge.open(KEY)
+  changed.push({ ...message(3, 'user', 'The gate faces north after all.'), revision: 2 })
+  await sleep(200)
+  const { snapshot } = await bridge.latest(opened.talkId, -1, 0)
+  assert.ok(snapshot.record.entries.some((entry) => entry.text.includes('faces north')))
+  bridge.close(opened.talkId)
+})

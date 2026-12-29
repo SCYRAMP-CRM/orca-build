@@ -13,6 +13,7 @@ import { chatVoiceClock, useSecondsNow } from '../ChatVoiceTasks'
 import { useChatVoiceTalkStore } from '../chat-voice-button-mode'
 import { ChatVoiceComposerContext } from '../chat-voice-composer-chat'
 import { chatVoiceStatusLabel, useChatVoiceStatus } from '../chat-voice-status'
+import { ChatVoiceError } from '../ChatVoiceError'
 import { chatVoiceKey, useChatVoiceStore } from '../chat-voice-store'
 import { useChatVoiceLevels } from '../use-chat-voice-levels'
 import { ChatVoiceCallMore } from './ChatVoiceCallMore'
@@ -197,6 +198,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
           </Button>
         </div>
         {notice ? <p className="px-1 text-sm break-words text-destructive">{notice}</p> : null}
+        <ChatVoiceError />
         {paused && live ? (
           <div data-chat-voice-paused="" className="flex items-center justify-between gap-2 px-1">
             <span className="min-w-0 text-xs text-muted-foreground">

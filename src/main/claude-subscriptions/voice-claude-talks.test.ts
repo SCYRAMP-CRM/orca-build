@@ -144,8 +144,25 @@ const make = (options?: Parameters<typeof setup>[0]) => {
   all.push(rig.talks)
   return rig
 }
-const started = async (rig: ReturnType<typeof setup>): Promise<string> => {
-  const r = await rig.talks.start()
+const OWNER_SERVICE = { service: 'the-owners-voice-service', ownCall: true }
+const whole = async (talks: VoiceClaudeTalks, talkId: string, replyId: string) => {
+  let after = 0
+  let text = ''
+  for (let i = 0; i < 20; i += 1) {
+    const part = await talks.read(talkId, replyId, after)
+    text += part.text
+    after = part.next
+    if (part.done) {
+      return { text, ...(part.error ? { error: part.error.message } : {}) }
+    }
+  }
+  return { text }
+}
+const started = async (
+  rig: ReturnType<typeof setup>,
+  caller?: Parameters<VoiceClaudeTalks['start']>[0]
+): Promise<string> => {
+  const r = await rig.talks.start(caller)
   if (!r.ok) {
     throw new Error(r.message)
   }
@@ -202,18 +219,67 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     expect(refused.runReply).not.toHaveBeenCalled()
   })
 
-  it('two talks at once: the newer ends the older, which is told so and handed back', async () => {
-    const rig = make()
-    const first = await started(rig)
-    const second = await started(rig)
-    expect(rig.talks.status(first)).toMatchObject({
+  it('a second program asking every few seconds never takes the talk of an open call', async () => {
+    const log: string[] = []
+    const rig = make({ more: { log: (kind) => log.push(kind) } })
+    const call = await started(rig, OWNER_SERVICE)
+    for (let i = 0; i < 4; i += 1) {
+      expect(await rig.talks.start({ service: 'a-test-rig' })).toMatchObject({
+        ok: false,
+        code: 'call-open',
+        message: expect.stringMatching(/A call is open/)
+      })
+      // A program that says nothing about itself (an older one) is refused the same way.
+      expect(await rig.talks.start()).toMatchObject({ ok: false, code: 'call-open' })
+      const { replyId } = await rig.talks.ask(call, { system: '', prompt: 'x' })
+      expect(await whole(rig.talks, call, replyId)).toEqual({ text: 'Hello there.' })
+    }
+    expect(rig.talks.status(call)).toEqual({ state: 'active', refused: 8 })
+    expect(rig.state.held.size).toBe(1)
+    expect(rig.state.released).toEqual([])
+    expect(log).toEqual(Array(8).fill('refused, a call is open'))
+  })
+
+  it('only the owner’s own start of a call takes over: the running answer finishes and the older one is told where the call went', async () => {
+    const log: string[] = []
+    const rig = make({ more: { log: (kind) => log.push(kind) } })
+    const older = await started(rig, { service: 'a-test-rig' })
+    const { replyId } = await rig.talks.ask(older, { system: '', prompt: 'x' })
+    const newer = await started(rig, OWNER_SERVICE)
+    expect(await whole(rig.talks, older, replyId)).toEqual({ text: 'Hello there.' })
+    expect(rig.talks.status(older)).toEqual({
       state: 'stopped',
-      message: expect.stringMatching(/newer talk/)
+      message: 'You started a call on another device, so I carry on there.'
     })
+    await expect(rig.talks.ask(older, { system: '', prompt: 'x' })).rejects.toThrow(/carry on there/)
+    expect(rig.talks.status(newer)).toEqual({ state: 'active' })
+    await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
+    expect(log).toEqual(['taken over by the owner’s own call'])
+  })
+
+  it('the same voice service starting again replaces its own talk, and never speaks of a newer one', async () => {
+    const rig = make()
+    const first = await started(rig, { service: 'mine' })
+    const second = await started(rig, { service: 'mine' })
+    expect(rig.talks.status(first)).toEqual({ state: 'stopped', message: 'The talk has ended.' })
     expect(rig.talks.status(second)).toEqual({ state: 'active' })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
-    await expect(rig.talks.ask(first, { system: '', prompt: 'x' })).rejects.toThrow(/newer talk/)
-    expect(rig.state.held.size).toBe(1)
+  })
+
+  it('a talk nobody asks about any more does not count as an open call', async () => {
+    let now = 1_000_000
+    const rig = make({ more: { now: () => now, sweepMs: 3_600_000 } })
+    await started(rig, OWNER_SERVICE)
+    now += 61_000
+    expect(await rig.talks.start({ service: 'later' })).toMatchObject({ ok: true })
+  })
+
+  it('the knowledge worker’s own door keeps one talk, the newest', async () => {
+    const rig = make({ more: { leaseName: 'knowledge' } })
+    const first = await started(rig)
+    const second = await started(rig)
+    expect(rig.talks.status(first)).toMatchObject({ state: 'stopped' })
+    expect(rig.talks.status(second)).toEqual({ state: 'active' })
   })
 
   it('the voice service not asking (a lost phone, a crashed service) ends the talk and hands the lease back', async () => {

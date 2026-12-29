@@ -49,7 +49,7 @@ ON_IT = "on it"   # said once, at the moment a request leaves (one_voice.startin
 # The start of a reply that promises the request is on its way. It is not said when the reply hands a request down.
 _ACKNOWLEDGEMENT = re.compile(
     r"^\W*(?:(?:ok|okay|sure|right|alright|got it|yes|yep|great)\b\W*)?"
-    r"(?:i'?ll\b|i will\b|i'?m (?:going to|checking|on it|looking|passing|sending|asking)|checking|let me|on it|passing|sending|asking|"
+    r"(?:i'?ll\b|i will\b|i'?m (?:going to|checking|on it|looking|passing|sending|asking)|checking|let me(?!\s+think)|on it|passing|sending|asking|"
     r"looking (?:into|at|that)|one moment|hang on|just a (?:sec|second|moment)|getting|working on)", re.I)
 
 

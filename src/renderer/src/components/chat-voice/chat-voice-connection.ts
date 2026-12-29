@@ -1,6 +1,6 @@
 // A small WebRTC client for Pipecat's SmallWebRTC transport: one microphone track up, one voice
 // track down, and a data channel for the page's messages. Nothing is loaded from outside this page.
-import { microphoneKey, watchMicrophone } from './chat-voice-microphone-key'
+import { browserMark, microphoneKey, watchMicrophone } from './chat-voice-microphone-key'
 import { CHAT_VOICE_BASE } from './chat-voice-service'
 import { playChatVoiceTone } from './chat-voice-tone'
 
@@ -282,6 +282,8 @@ export async function openChatVoiceConnection(
           title: input.title,
           paused: input.paused === true,
           microphone: key,
+          // Which browser this is: a call taken up again here is carried on silently, one from elsewhere is announced.
+          device: browserMark(),
           client: 'web'
         }
       })

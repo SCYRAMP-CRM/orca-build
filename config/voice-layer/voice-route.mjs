@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import http from 'node:http'
 
 const PREFIX = '/orca-voice/'
@@ -46,6 +46,8 @@ export function createVoiceRoute({
   talkCheckMs = 10_000
 }) {
   let service = null
+  // Sent with what this route passes on, and known only to the service it starts: nobody else can end a call there.
+  const routeKey = randomBytes(24).toString('base64url')
   // What the voice service was last told about its Claude token (memory only).
   let lent = { token: null, message: '' }
   const claude = makeClaude?.((token, message) => {
@@ -167,7 +169,7 @@ export function createVoiceRoute({
       {
         stdio: ['pipe', 'pipe', 'ignore'],
         windowsHide: true,
-        ...(runnerEnv ? { env: { ...process.env, ...runnerEnv } } : {})
+        env: { ...process.env, ...runnerEnv, VOICE_ROUTE_KEY: routeKey }
       }
     )
     const started = { child, port: null, ready: false }
@@ -247,6 +249,7 @@ export function createVoiceRoute({
         path,
         // Nothing of the sign-in goes to the service.
         headers: {
+          'x-voice-route': routeKey,
           // Who the voice print belongs to: a one-way hash of the sign-in's person, never the sign-in itself. Absent: one shared print.
           ...(typeof session?.person === 'string' && session.person
             ? {
@@ -256,6 +259,8 @@ export function createVoiceRoute({
                   .slice(0, 32)
               }
             : {}),
+          // The owner's own sign-in (item 363): the library may answer and be written to only then. Set here from the sign-in, never from the request.
+          ...(session?.owner === true ? { 'x-voice-owner': '1' } : {}),
           // Which microphone a voice sample was made on: a hash made by the page.
           ...(/^[0-9a-f]{32}$/.test(req.headers['x-voice-microphone'] ?? '')
             ? { 'x-voice-microphone': req.headers['x-voice-microphone'] }
@@ -355,7 +360,11 @@ export function createVoiceRoute({
       const port = await service.port
       await fetch(`http://127.0.0.1:${port}/orca-voice/api/end`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', origin: publicOrigin },
+        headers: {
+          'content-type': 'application/json',
+          origin: publicOrigin,
+          'x-voice-route': routeKey
+        },
         body: JSON.stringify({ all: true }),
         signal: AbortSignal.timeout(5000)
       })

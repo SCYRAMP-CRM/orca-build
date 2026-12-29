@@ -16,6 +16,10 @@ const BUSY_RETRY_MS = 15_000
 const TOO_MANY_RETRY_MS = 60_000
 /** No answer at all (the service is stopped, the network is down): a failed try costs at most the 4 s limit, so ask again after 30 s. */
 const UNREACHABLE_RETRY_MS = 30_000
+/** The service's own idle hour for a chat's lease (contract.md, rules.js IDLE_MS). */
+export const CLAUDE_SUBSCRIPTION_HELD_MS = 60 * 60_000
+/** Answers that say nothing about the person's right: none came, or the service could not look it up. */
+const CANNOT_SERVE_CODES = new Set(['UNAVAILABLE', 'DB_DOWN', 'DB_BUSY'])
 const SOON_CODES = new Set(['DB_BUSY', 'DB_DOWN', 'POOL_PENDING'])
 
 /** The person may not use team subscriptions: not given access, or stopped in the CRM's access-block table. */
@@ -54,6 +58,10 @@ export type ClaudeSubscriptionHost = {
   chatName?: (sessionId: string) => string | null
   /** Stop an idle agent so the next message starts a new one; owed work keeps it. */
   releaseIdleAgent: (sessionId: string) => Promise<void>
+  /** The person's own messages still on their way to the chat's agent. */
+  pendingSends?: (sessionId: string) => Promise<string[]>
+  /** Sends those that were not delivered once more; answers with the new messages' ids. */
+  resend?: (sessionId: string, messageIds: string[]) => Promise<string[]>
   /** Stop the agent and whatever it is doing, now. */
   stopAgent: (sessionId: string, why: string) => Promise<void>
   usageLimitCut: (sessionId: string) => Promise<ClaudeSubscriptionCut | null>
@@ -76,6 +84,11 @@ export type ClaudeSubscriptionFrame =
 export type ClaudeSubscriptionChat = {
   sessionId: string
   grant: ClaudeSubscriptionGrant | null
+  /** Who the held grant was given to, and when the service last said it stands (0: it may not be used for a new agent). */
+  grantFor: string | null
+  confirmedAt: number
+  /** The last try was stopped by the network's own certificate or block page. */
+  networkBlocked: boolean
   /** Moves whenever a new agent would take something else than the running one did. */
   serial: number
   launched: { serial: number; team: boolean; at: number } | null
@@ -104,6 +117,9 @@ export function newClaudeSubscriptionChat(
   return {
     sessionId,
     grant: null,
+    grantFor: null,
+    confirmedAt: 0,
+    networkBlocked: false,
     serial: 0,
     launched: null,
     reason: null,
@@ -156,6 +172,7 @@ export function dropClaudeSubscription(
     chat.grant = null
     chat.serial += 1
   }
+  chat.confirmedAt = 0
   chat.meter.reset()
   chat.reason = reason
 }
@@ -167,6 +184,8 @@ export class ClaudeSubscriptionLeases {
       now: () => number
       computer: () => string
       onHeld: () => void
+      /** Who is signed in; a held grant is only ever used again for the same person. */
+      person?: () => string | null
     }
   ) {}
 
@@ -187,6 +206,12 @@ export class ClaudeSubscriptionLeases {
       return reply.value
     }
     const { code, nextFreeAt, retryAfterMs: told } = reply
+    chat.networkBlocked = reply.blocked === true
+    if (CANNOT_SERVE_CODES.has(code) && this.stillHeld(chat)) {
+      // No answer is not a no: this chat, and only this chat, goes on with what it was given.
+      chat.retryAt = this.deps.now() + retryAfterMs(code, told)
+      return chat.grant
+    }
     chat.nextFreeAt = nextFreeAt
     chat.refusedAt = this.deps.now()
     chat.retryAt =
@@ -202,6 +227,16 @@ export class ClaudeSubscriptionLeases {
             : 'service-unavailable'
     )
     return null
+  }
+
+  /** The service holds a chat's lease for one idle hour after it last heard of it; past that the hand-out has ended. */
+  private stillHeld(chat: ClaudeSubscriptionChat): boolean {
+    return (
+      chat.grant !== null &&
+      chat.confirmedAt > 0 &&
+      this.deps.now() - chat.confirmedAt < CLAUDE_SUBSCRIPTION_HELD_MS &&
+      chat.grantFor === (this.deps.person?.() ?? null)
+    )
   }
 
   /** Move the chat to another subscription, which the service chooses. False leaves it where it was, unless refused. */
@@ -252,6 +287,9 @@ export class ClaudeSubscriptionLeases {
       chat.meter.reset()
     }
     chat.grant = grant
+    chat.grantFor = this.deps.person?.() ?? null
+    chat.confirmedAt = this.deps.now()
+    chat.networkBlocked = false
     chat.reason = null
     chat.retryAt = null
     chat.nextFreeAt = null

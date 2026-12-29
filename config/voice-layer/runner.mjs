@@ -22,6 +22,7 @@ import { startAdapter as startStandIn } from './stand_in_adapter.mjs'
 import { startAdapter as startOrcaClaude } from './build_claude_adapter.mjs'
 import { startAdapter as startCodex } from './codex_adapter.mjs'
 import { startAdapter as startApi } from './api_adapter.mjs'
+import { replyEffort } from './reply_effort.mjs'
 
 const here = import.meta.dirname
 const { values: args } = parseArgs({
@@ -179,8 +180,9 @@ adapter = await (
   token,
   work: path.join(logs, 'haiku-work'),
   userData: args['orca-user-data'] ?? config.orcaUserData,
-  // "replyEffort" in voice.json: how much Claude thinks before it speaks. Without it: low.
-  effort: () => settings().replyEffort,
+  log: note,
+  // "replyEffort" in voice.json: how much Claude thinks before it speaks. Without it: medium (reply_effort.mjs).
+  effort: () => replyEffort(settings()),
   // "voiceModel": haiku (default), sonnet, opus or a full id; never Fable. Read for every reply, so a change applies from the next one.
   model: () => settings().voiceModel,
   // The API way only: "disabled" (default, Haiku 5.5 only) or "omit"; an optional hard stop {maxReplies, maxUsd, file}; faults by kind.
@@ -248,6 +250,8 @@ const voice = {
   VOICE_WAY: voiceWay,
   // "keptOpen": false in voice.json: every reply takes the old way, a new Claude program per reply (read when the voice service starts; no build needed).
   VOICE_LIVE: settings().keptOpen === false ? '0' : '1',
+  // "jobAnswers": false in voice.json = what is left, what is running, what is finished and how one job goes go to the model, as before (a trial switch).
+  VOICE_JOB_ANSWERS: settings().jobAnswers === false ? '0' : '1',
   // The voice's model: the family now chosen (haiku by default) and the ids the page's choices stand for. Never Fable.
   VOICE_MODEL: settings().voiceModel ?? 'haiku',
   VOICE_MODELS: JSON.stringify(
@@ -259,6 +263,10 @@ const voice = {
   ),
   VOICE_EXTRA_PACKAGES: config.extraPackages ?? '',
   VOICE_WHISPER_MODELS: JSON.stringify(config.whisperModels ?? {}),
+  // The route's key for this run: only it may end a running call at the voice service.
+  VOICE_ROUTE_KEY: process.env.VOICE_ROUTE_KEY ?? '',
+  // Where the bots' folders are: one of them may hold the voice's version history (voice_history.py).
+  VOICE_HISTORY_DIR: orcaUserData ? path.join(orcaUserData, 'bots') : '',
   // Tests and trials of the speed work can switch a part off from the runner's own environment.
   ...(process.env.VOICE_PREPARE ? { VOICE_PREPARE: process.env.VOICE_PREPARE } : {}),
   ...(process.env.VOICE_FIRST_CLAUSE ? { VOICE_FIRST_CLAUSE: process.env.VOICE_FIRST_CLAUSE } : {}),

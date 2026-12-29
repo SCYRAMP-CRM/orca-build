@@ -1,6 +1,6 @@
 // The gray orb: it breathes with your voice while listening and with its own voice while speaking.
 import { useRef } from 'react'
-import { MicOff, Pause } from 'lucide-react'
+import { MicOff, Pause, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import type { ChatVoiceStatus } from './chat-voice-status'
 import { useChatVoiceLevels } from './use-chat-voice-levels'
@@ -26,7 +26,7 @@ export function ChatVoiceOrbShape({
       core.current.style.transform = `scale(${1 + level * 0.18})`
     }
   })
-  const busy = status === 'thinking' || status === 'connecting'
+  const busy = status === 'thinking' || status === 'connecting' || status === 'working'
   return (
     <span
       aria-hidden="true"
@@ -49,9 +49,11 @@ export function ChatVoiceOrbShape({
             status === 'paused' ||
             status === 'pausedMuted' ||
             status === 'ended') &&
-            'from-muted to-muted'
+            'from-muted to-muted',
+          status === 'error' && 'from-destructive/20 to-destructive/40 ring-destructive'
         )}
       >
+        {status === 'error' ? <TriangleAlert className="size-[55%] text-destructive" /> : null}
         {status === 'muted' ? <MicOff className="size-[55%] text-muted-foreground" /> : null}
         {status === 'paused' || status === 'pausedMuted' ? (
           <Pause className="size-[50%] fill-current text-muted-foreground" />

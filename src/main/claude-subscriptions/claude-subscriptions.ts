@@ -43,6 +43,7 @@ function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
       passes
     }),
     forgetPass: (id) => passes.drop(id),
+    resumePass: (id) => passes.resume(id),
     events: ({ onEvent, onNotAllowed }) =>
       new ClaudeSubscriptionEvents({
         onNotAllowed,

@@ -84,7 +84,7 @@ class OnlyWhatIsNew(unittest.TestCase):
 
     def test_each_thing_is_told_once(self):
         text = self.see([entry(3, "step", "changed plan.md")], [RUN])
-        self.assertIn("You did: changed plan.md", text)
+        self.assertIn("You did: changed a file", text)
         self.assertNotIn("Make a building", text)
         self.assertIn("adding the lift core", text)
         self.assertEqual(self.see([], [RUN]), "")
@@ -102,8 +102,8 @@ class OnlyWhatIsNew(unittest.TestCase):
 
     def test_many_steps_are_counted_not_listed(self):
         text = self.see([entry(i, "step", f"made-up step {i}") for i in range(3, 43)], [RUN])
-        self.assertEqual(len(re.findall(r"You did", text)), chat_memory.STEPS_AT_ONCE)
-        self.assertIn("30 more steps before these", text)
+        self.assertEqual(len(re.findall(r"You did", text)), chat_memory.LINES_AT_ONCE)
+        self.assertIn("32 older: look back for them", text)
         self.assertIn("made-up step 42", text)
 
     def test_a_message_that_slides_into_the_shortened_part_is_not_news(self):
@@ -112,7 +112,7 @@ class OnlyWhatIsNew(unittest.TestCase):
 
     def test_news_can_never_be_endless(self):
         text = self.see([entry(i, "you", "y" * 5000) for i in range(3, 20)])
-        self.assertLess(len(text), chat_memory.CHANGES_CHARS + 1500)
+        self.assertLess(len(text.split("Right now")[0]), chat_memory.NEWS_CHARS + 500)
         self.assertIn("look back", text)
 
     def test_a_new_session_gets_everything_again(self):
@@ -149,7 +149,7 @@ class LookingBack(unittest.TestCase):
     def test_nothing_found_and_a_failed_look_up_never_guess(self):
         self.assertEqual(self.ask(Bridge()), chat_memory.NOTHING)
         self.assertIn("Do not guess", self.ask(Bridge(fails=True)))
-        self.assertEqual(self.ask(None), chat_memory.NOTHING)
+        self.assertIn("cannot look back", self.ask(None))     # it did not look, so it does not say there is nothing
 
 
 if __name__ == "__main__":

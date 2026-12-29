@@ -6,6 +6,8 @@ chat with full access."""
 
 import re
 
+import voice_history
+
 _NEGATED = re.compile(r"\b(?:don't|dont|do not|without|not|never|no need to|instead of)\s+(?:\w+\s+){0,2}?"
                       r"(?:delet|remov|eras|wip|publish|releas|deploy|push|pay|buy|send|e-?mail|post|text|messag)\w*", re.I)
 # "The delete button", "push notifications", "the release notes": a thing on a screen, not something to do.
@@ -148,6 +150,20 @@ def title_from(text) -> str:
     return ""
 
 
+# "Go and find out": a look back that gave no answer. The model does not reliably write the line for it, so the app does.
+_COULD_NOT = re.compile(r"\b(?:could ?n[o']t|couldn't|can't|cannot|did ?n[o']t|didn't|have ?n[o']t|haven't) (?:find|see)\b|\bfound (?:nothing|no )|"
+                        r"\bi (?:do not|don't) (?:know|have (?:that|any|a record))|\bnothing (?:in this chat )?(?:about|on|matches)\b", re.I)
+_WHAT_WAS_SAID = re.compile(r"\b(?:did|have|had|was|were) (?:i|we)\b.{0,30}\b(?:say|said|ask|asked|mention|mentioned|tell|told|talk|talked)\b|"
+                            r"\b(?:i|we) (?:say|said|ask|asked|mention|mentioned|told)\b", re.I)
+FINDING_OUT = "I'll find out and tell you."
+
+
+def must_find_out(utterance: str, answer: str) -> bool:
+    """A question, not about what was said earlier, whose looked-up answer says it was not found."""
+    said = " ".join((utterance or "").split())
+    return is_question(said) and not _WHAT_WAS_SAID.search(said) and bool(_COULD_NOT.search(answer or ""))
+
+
 def understood(parts: list[dict], after_okay: bool = False) -> str:
     """Said at once when the speaking model gave no words of its own. It says what was heard, and promises nothing yet: the job may
     still be waiting for the owner to finish."""
@@ -178,6 +194,8 @@ _ORDER_START = re.compile(r"^\W*(?:(?:and|also|then|now|just|please|ok|okay|so|c
                           r"(?:make|write|create|add|build|find|search|draw|plan|list|run|prepare|compile|summari[sz]e|look up|open|fix|update|"
                           r"generate|design|calculate|compare|translate|draft|show|read|get|set up|start|check|count|work out|put together)\b\s+(?!(?:it|them|that|this|those|these|one|the same|another|more|some more|less)\b)\S", re.I)   # not a change of something earlier
 NOT_STARTED = "Sorry, I didn't get that started. Say it again?"
+CUT_OFF = "That sounded cut off, so I haven't started anything. Go on."
+LONG_TALK_WORDS = 20      # this many words with no order among them is an explanation, not a request
 
 
 # The made-ready "Okay." (item 357): played when an order has been heard and no word of the model has come 1.2 s after the end of speech.
@@ -317,11 +335,21 @@ _REMARK_AFTER_MODAL = re.compile(r"^(?:(?:also|just|all|really|probably|still|no
 _VERB_SECOND_HALF = re.compile(r"^\W*(?:and|then)\b[\s,]*(?:read|show|include|use|put|save|mark|highlight|compare)\s+\S", re.I)
 
 
+# "Add two lifts." / "One for goods and one for people.": a share-out of what was just said (one / two / the first / the other / each / both + for, of, is, should ...).
+_SHARE_SECOND_HALF = re.compile(r"^\W*(?:(?:and|but)\b[\s,]*)?(?:one|two|three|four|five|six|the first|the second|the third|the other|the last|another|each|both)\s+(?:one\s+|of them\s+|of these\s+|of those\s+)?"
+                                r"(?:for|is|are|should|must|to|with)\s+(?P<rest>\S.*)$", re.I)
+# "I like the first drawing." / "But change the staircase to the north side.": a but + an order that changes what was just said.
+_BUT_SECOND_HALF = re.compile(r"^\W*but\b[\s,]*(?:change|make|move|put|use|leave|swap|replace|add|remove|drop|skip|raise|lower|widen|shorten|turn|paint)\s+\S", re.I)
+
+
 def _second_half(said: str) -> bool:
     modal = _MODAL_SECOND_HALF.match(said)
     if modal:
         return not _REMARK_AFTER_MODAL.match(modal.group(1).strip())
-    return bool(_VERB_SECOND_HALF.match(said))
+    share = _SHARE_SECOND_HALF.match(said)
+    if share and not _REMARK_AFTER_MODAL.match("be " + share.group("rest").strip()):
+        return True                                    # "Both are fine." is a remark, "Both of them for the second tower." is not
+    return bool(_VERB_SECOND_HALF.match(said) or _BUT_SECOND_HALF.match(said))
 
 
 def is_continuation(utterance: str) -> bool:
@@ -334,7 +362,7 @@ def is_continuation(utterance: str) -> bool:
 # them into the text of a job; they are taken out before anything else looks at that text.
 _MARKERS = (
     re.compile(r'\(They heard only this of your last answer: ".*?"\)', re.I | re.S),
-    re.compile(r"\(They heard nothing of your last answer; forget it\. What follows is the whole of what they said\.\)", re.I),
+    re.compile(r"\(They heard nothing of your last answer; forget (?:it\. What follows is the whole of what they said|that answer\. What they said before still stands)\.\)", re.I),
     re.compile(r"\(Your last answer was cut short by what follows\.\)", re.I),
     re.compile(r"They said these two things one after the other, before you could answer the first\. Take each as its own thing, "
                r"unless the second plainly goes on from the first:", re.I),
@@ -388,6 +416,8 @@ def job_note(kind: str, task: dict, others: list[dict]) -> str:
     label = job_label(task)
     going = "; ".join(f'"{job_label(t)}"' for t in others[-8:])
     rows = ["The owner said this in a live voice call and may say the next thing at any moment."]
+    if task.get("flaw") and kind != "stop":
+        rows.append(voice_history.flaw_rule())
     if kind == "stop":
         rows.append(f'It is about "{label}" only: stop its agent and start nothing new for it.')
     elif kind == "change":
@@ -398,6 +428,9 @@ def job_note(kind: str, task: dict, others: list[dict]) -> str:
         rows.append(f'It is a new job, "{label}". Unless it is only a quick look or a small edit, start it now with the Agent tool as a '
                     f'background agent (run_in_background true) with exactly the description "{label}" and all it needs to know in its prompt, so '
                     "that you stay free for what the owner says next.")
+        if task.get("question"):
+            rows.append("It is a question of theirs that the call could not answer: find the answer, and write as the report the answer itself, "
+                        "or plainly that you could not find it.")
     if going:
         rows.append(f"Still going on: {going}. Do not stop, repeat or wait for them, and carry on with any step of your own that this interrupted. "
                     "Only when two jobs would change the same files does the later one wait for the earlier.")

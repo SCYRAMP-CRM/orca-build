@@ -5,7 +5,7 @@ import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-s
 const MARK = 'orca.chatVoice.browser'
 
 /** A random mark of this browser: two computers may both have a "Headset". */
-function browserMark(): string {
+export function browserMark(): string {
   try {
     const kept = localStorage.getItem(MARK)
     if (kept) {

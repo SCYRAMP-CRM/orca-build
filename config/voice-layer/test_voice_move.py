@@ -353,7 +353,7 @@ class Updates(unittest.TestCase):
                          recent=[{"role": "user", "text": "private words of this chat"}])
         out = brain.on_user_turn("what is happening", 100.0)
         text = out[0][1]
-        self.assertEqual(text, "Home 2, Voice is working: editing notes.md. Elsewhere, Home 3, Context Sharing needs you.")
+        self.assertEqual(text, "Home 2, Voice is working: changing a file. Elsewhere, Home 3, Context Sharing needs you.")
         self.assertNotIn("SECRET", text)
         self.assertLessEqual(text.count("."), 3)
 

@@ -191,7 +191,7 @@ class LiveConversation(unittest.TestCase):
         self.assertEqual(c.texts()[1], '(They heard only this of your last answer: "Hello th")\ntwo')
         self.assertEqual(
             c.texts()[2],
-            "(They heard nothing of your last answer; forget it. What follows is the whole of what they said.)\nthree")
+            "(They heard nothing of your last answer; forget that answer. What they said before still stands.)\nthree")
         self.assertEqual(c.texts()[3], "four")  # the line comes once
 
     @run

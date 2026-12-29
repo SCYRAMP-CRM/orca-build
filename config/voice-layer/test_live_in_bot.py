@@ -71,11 +71,22 @@ class FakeLive:
     async def restart(self):
         self.restarts += 1
 
+    def mark_lost(self):
+        self.is_open = False
+
+    async def reopen(self):
+        if FakeLive.fail_open:
+            raise FakeLive.fail_open
+        self.is_open = True
+
     def heard_only(self, heard=""):
         self.heard.append(heard)
 
     async def close(self):
         self.closed, self.is_open = True, False
+
+    async def let_go(self):
+        self.is_open = False
 
 
 def layer():
@@ -194,6 +205,44 @@ class Dropped(Reset):
 
 
 class LookBack(Reset):
+    def test_an_answer_that_was_looked_up_starts_no_job_of_its_own(self):
+        import sys
+        import types
+        made, out = layer()
+
+        async def recall(bridge, brain, words):
+            return "Nothing is waiting."
+
+        sys.modules["chat_memory"] = types.SimpleNamespace(full=lambda brain: "the chat", changes=lambda brain: "", recall=recall)
+        try:
+            FakeLive.scripts = [[f'Let me check.\n{made.marker} {{"name":"look_back","input":{{"words":"x"}}}}\n'], ["The price list is running."]]
+            go(made.reply("what did I ask you earlier", made.generation, made.brain))
+        finally:
+            sys.modules.pop("chat_memory", None)
+        self.assertIsNone(made.brain.held)
+        self.assertEqual(made.brain.tasks, [])
+
+    def test_a_look_back_that_finds_no_answer_to_a_question_starts_finding_it_out(self):
+        import sys
+        import types
+
+        async def recall(bridge, brain, words):
+            return "Nothing matches."
+
+        for asked, jobs in (("When was the water pump last serviced?", ["When was the water pump last serviced?"]),
+                            ("Did I ever mention parking?", [])):
+            made, out = layer()
+            sys.modules["chat_memory"] = types.SimpleNamespace(full=lambda brain: "the chat", changes=lambda brain: "", recall=recall)
+            try:
+                FakeLive.scripts = [[f'Let me check.\n{made.marker} {{"name":"look_back","input":{{"words":"x"}}}}\n'],
+                                    ["I couldn't find anything about that in this chat."]]
+                go(made.reply(asked, made.generation, made.brain))
+            finally:
+                sys.modules.pop("chat_memory", None)
+            held = made.brain.held
+            self.assertEqual([held["utterance"]] if held else [t["text"] for t in made.brain.tasks], jobs, asked)
+            self.assertEqual(any("I'll find out" in f for f in out["frames"]), bool(jobs), asked)
+
     def test_a_look_back_line_is_looked_up_once_and_the_second_answer_is_spoken_with_both_told_to_the_brain(self):
         import sys
         import types
@@ -255,6 +304,14 @@ class SlowStart(Reset):
         spoken = [f for f in out["frames"] if f.startswith("LLMTextFrame:")]
         self.assertEqual(spoken, ["LLMTextFrame:One moment.", "LLMTextFrame:Sure."])
 
+    def test_a_slow_answer_to_a_question_is_covered_by_let_me_think_said_once(self):
+        made, out = layer()
+        FakeLive.delays = [0.15]
+        FakeLive.scripts = [["Let me think. The kitchen comes first."]]
+        go(made.reply("which should come first and why?", made.generation, made.brain))
+        spoken = [f for f in out["frames"] if f.startswith("LLMTextFrame:")]
+        self.assertEqual(spoken, ["LLMTextFrame:Let me think.", "LLMTextFrame:The kitchen comes first."])
+
     def test_a_quick_answer_gets_no_filler(self):
         made, out = layer()
         go(made.reply("hello", made.generation, made.brain))
@@ -289,7 +346,8 @@ class SlowStart(Reset):
         self.assertNotIn("building. Also a feasibility", message)
         # One sentence, or no parts: the plain words.
         go(made.reply("hello there", made.generation, made.brain, parts=["hello there"]))
-        self.assertEqual(FakeLive.made[0].turns[1], "hello there")
+        self.assertTrue(FakeLive.made[0].turns[1].endswith("hello there"))     # before it: nothing left for the order above
+        self.assertNotIn(bot.TWO_THINGS, FakeLive.made[0].turns[1])
 
 
 class VoiceModel(Reset):

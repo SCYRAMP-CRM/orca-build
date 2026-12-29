@@ -15,7 +15,9 @@ function world({
   refuseWrite = false,
   unknownChats = false,
   capabilities = [],
-  writeAnswer = { ok: true }
+  writeAnswer = { ok: true },
+  dock = { rows: [] },
+  dockFails = false
 } = {}) {
   const calls = []
   const chats = { a: { v: 1, fence: 5 }, b: { v: 1, fence: 6 } }
@@ -36,6 +38,15 @@ function world({
         throw Object.assign(new Error('not found'), { code: 'not_found' })
       }
       return { ...chats[params.sessionId], sessionId: params.sessionId }
+    }
+    if (method === 'orchestration.workerDockRead') {
+      if (dockFails) {
+        throw new Error('no such method')
+      }
+      return dock
+    }
+    if (method === 'orchestration.workerDockResult') {
+      return { outcome: 'succeeded', at: Date.now(), body: 'the report itself' }
     }
     writes += 1
     if (failFirstWrite && writes === 1) {
@@ -416,3 +427,43 @@ for (const [name, answer, taken] of [
     w.bridge.close(talk.talkId)
   })
 }
+
+test('the workers of the chat are in the report, and one that is over says how it ended, without its report', async () => {
+  const dock = {
+    rows: [
+      { dispatchId: 'd1', name: 'Sonnet', title: 'Fix login', state: 'running', changedAt: 1, startedAt: 1 }
+    ]
+  }
+  const { bridge, calls } = world({ dock })
+  const opened = await bridge.open(chatKeyOf('a'))
+  assert.deepEqual(
+    opened.snapshot.workers.map((w) => [w.title, w.state, w.ended]),
+    [['Fix login', 'running', false]]
+  )
+  dock.rows = []
+  let report = opened
+  for (let i = 0; i < 100 && !report.snapshot.workers?.[0]?.ended; i += 1) {
+    await sleep(20)
+    report = await bridge.latest(opened.talkId, report.seq, 200)
+  }
+  assert.equal(report.snapshot.workers[0].outcome, 'succeeded')
+  assert.doesNotMatch(JSON.stringify(report.snapshot), /the report itself/)
+  const reads = calls.filter((c) => c.method.startsWith('orchestration.'))
+  assert.equal(reads[0].params.party, 'orca_session_id:a')
+  assert.ok(reads.every((c) => /workerDock(Read|Result)$/.test(c.method)))
+  bridge.close(opened.talkId)
+})
+
+test('a chat whose worker dock was read says so, even with no worker in it, and one whose dock could not be read does not', async () => {
+  // read, no worker: the voice may say nothing is running
+  const empty = world({ dock: { rows: [] } })
+  const known = await empty.bridge.open(chatKeyOf('a'))
+  assert.equal(known.snapshot.workersKnown, true)
+  assert.equal(known.snapshot.workers, undefined)
+  empty.bridge.close(known.talkId)
+  // not read (the server has no such method or the read failed): not known, so the voice must not say nothing is running
+  const broken = world({ dock: { rows: [] }, dockFails: true })
+  const unknown = await broken.bridge.open(chatKeyOf('a'))
+  assert.equal(unknown.snapshot.workersKnown, undefined)
+  broken.bridge.close(unknown.talkId)
+})

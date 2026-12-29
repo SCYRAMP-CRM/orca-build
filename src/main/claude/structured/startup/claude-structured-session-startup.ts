@@ -1,4 +1,5 @@
 import { isClaudeQueryClosed } from '../../sdk-transport/claude-agent-sdk-control-requests'
+import { claudeLoginRefusal } from '../../../claude-subscriptions/claude-subscription-startup-refusal'
 import { claudeStartFailure } from '../../sdk-transport/claude-startup-failure'
 import {
   startupAcquisitionRefusal,
@@ -88,7 +89,7 @@ export async function readClaudeStartupFacts(input: {
         input.launchSendsCustomAuthHeader
       )
     ) {
-      throw claudeNoLoginStartFailure(authError)
+      throw claudeNoLoginStartFailure(await claudeLoginRefusal(input.sessionId, authError))
     }
     return result
   })

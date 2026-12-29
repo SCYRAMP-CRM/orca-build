@@ -48,6 +48,19 @@ export function forgetHistoryUpTo(history: History, chatKey: string, clearedAt: 
   return next
 }
 
+/** Deletes this device's own copy of the lines of these chats, all of them. */
+export function forgetHistoryOf(history: History, chatKeys: readonly string[]): History {
+  if (!chatKeys.some((key) => (history[key]?.length ?? 0) > 0)) {
+    return history
+  }
+  const next: History = { ...history }
+  for (const key of chatKeys) {
+    delete next[key]
+  }
+  saveVoiceHistory(next)
+  return next
+}
+
 /** Whether a call leaves a quiet "Call ended" line in the chat. Off: the lines just stay, as in the Claude app. */
 export const LINE_AT_END = false
 

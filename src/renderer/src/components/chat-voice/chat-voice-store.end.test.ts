@@ -140,3 +140,19 @@ describe('End on the page', () => {
     expect(harness.sent.map((m) => m.type)).not.toContain('end')
   })
 })
+
+describe('another call took this one over', () => {
+  it.each([
+    [true, 'You started a call somewhere else, so it carries on there.'],
+    [false, 'The call carries on in another window.']
+  ])('stops listening and says where the call went (elsewhere: %s)', async (elsewhere, words) => {
+    await live()
+    tell({ type: 'taken_over', elsewhere })
+    expect(state().muted).toBe(true)
+    expect(harness.muted.length).toBeGreaterThan(0)
+    expect(state().phase).toBe('live')
+    harness.handlers!.onClose('The call was closed.')
+    expect(state().phase).toBe('ended')
+    expect(state().notice).toBe(words)
+  })
+})

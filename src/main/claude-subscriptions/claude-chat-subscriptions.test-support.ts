@@ -96,6 +96,8 @@ export function setup(
     ...(options.sources ? { sources: options.sources } : {}),
     settleMs: 0,
     replyCheckMs: 5,
+    // A restart's wait for the sign-in has its own tests (claude-subscription-outage.test.ts).
+    signInWaitMs: 0,
     ...(options.probeMs ? { accessProbeMs: options.probeMs } : {})
   })
   service.bindHost(host)

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import { useChatVoiceStore } from '../chat-voice-store'
+import { useClearedLinesStore } from './chat-voice-cleared-store'
 import { deleteSavedCallText } from './chat-voice-delete-lines-run'
 import { OFFER_SEPARATE, useShowCallStore, type ShowCall } from './chat-voice-in-chat-store'
 
@@ -13,6 +14,7 @@ export function ChatVoiceShowCall(): React.JSX.Element {
   const t = useTranslate()
   const mode = useShowCallStore((s) => s.mode)
   const kept = useChatVoiceStore((s) => Object.values(s.history).some((turns) => turns.length > 0))
+  const onServer = useClearedLinesStore((s) => Object.keys(s.held).length > 0)
   const [sure, setSure] = useState(false)
   const [notDeleted, setNotDeleted] = useState(0)
   return (
@@ -60,7 +62,7 @@ export function ChatVoiceShowCall(): React.JSX.Element {
                 'Changes at once. The call is shown in its own panel; its lines are saved with this chat on your Orca server.'
               )}
       </p>
-      {kept ? (
+      {kept || onServer ? (
         <Button
           type="button"
           variant="outline"
@@ -82,11 +84,11 @@ export function ChatVoiceShowCall(): React.JSX.Element {
             : t('components.chatVoice.inChat.forget', 'Delete the saved call text')}
         </Button>
       ) : null}
-      {kept || notDeleted > 0 ? (
+      {kept || onServer || notDeleted > 0 ? (
         <p className="text-xs text-muted-foreground" data-chat-voice-forget-note="">
           {t(
             'components.chatVoice.inChat.forgetNote',
-            'Deleting removes the lines from your Orca server and from this device. What Claude has already read in this chat stays in its conversation.'
+            'Deletes the saved call text of the chats this page knows, whichever device made the call: from your Orca server and from this device. If a server cannot delete it, the saved copy stays there and is still shown. Copies kept only in another device’s browser are deleted on that device. What Claude has already read in this chat stays in its conversation.'
           )}
         </p>
       ) : null}
@@ -94,7 +96,7 @@ export function ChatVoiceShowCall(): React.JSX.Element {
         <p className="text-xs text-destructive" role="status" data-chat-voice-forget-failed="">
           {t(
             'components.chatVoice.inChat.forgetFailed',
-            'Deleted on this device only. {{count}} chat could not be deleted on its server.',
+            'Deleted on this device. The saved copy of {{count}} chat could not be deleted on its server: it stays there and is still shown.',
             { count: notDeleted }
           )}
         </p>

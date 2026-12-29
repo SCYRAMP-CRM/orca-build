@@ -18,6 +18,11 @@ import {
   type ClaudeSubscriptionChat,
   type ClaudeSubscriptionHost
 } from './claude-subscription-chat'
+import {
+  claudeSubscriptionCause,
+  claudeSubscriptionCauseSentence,
+  type ClaudeSubscriptionCause
+} from './claude-subscription-cause'
 import { followClaudeSubscriptionReport } from './claude-subscription-orders'
 import { ClaudeSubscriptionPasses } from './claude-subscription-pass'
 import { ClaudeSubscriptionUsageMeter } from './claude-subscription-usage-meter'
@@ -29,7 +34,12 @@ export const VOICE_CLAUDE_RENEW_MS = 4 * 60_000
 
 export type VoiceClaudeLeaseStart =
   | { ok: true; subscription: string }
-  | { ok: false; reason: ClaudeChatOwnLoginReason | null; message: string }
+  | {
+      ok: false
+      reason: ClaudeChatOwnLoginReason | null
+      message: string
+      cause: ClaudeSubscriptionCause | null
+    }
 
 export type VoiceClaudeLeaseDeps = {
   /** The signed-in person's CRM sign-in as the caller holds it (read again for every call, so a sign-out is seen). */
@@ -54,7 +64,8 @@ export type VoiceClaudeLeaseDeps = {
 export function voiceClaudeMessage(
   reason: ClaudeChatOwnLoginReason | null,
   nextFreeAt: number | null,
-  lost: boolean
+  lost: boolean,
+  blocked = false
 ): string {
   if (lost && reason !== 'not-allowed' && reason !== 'not-signed-in' && reason !== 'none-free') {
     return 'The Claude subscription this talk was using was taken away.'
@@ -69,7 +80,9 @@ export function voiceClaudeMessage(
     case 'not-signed-in':
       return 'The CRM sign-in has ended. Sign in again, then start the talk again.'
     default:
-      return 'The subscription service did not answer. Try again in a moment.'
+      return claudeSubscriptionCauseSentence(
+        blocked ? 'subscriptionBlocked' : 'subscriptionUnreachable'
+      )
   }
 }
 
@@ -117,7 +130,13 @@ export class VoiceClaudeLease {
       return {
         ok: false,
         reason: this.chat.reason,
-        message: voiceClaudeMessage(this.chat.reason, this.chat.nextFreeAt, false)
+        message: voiceClaudeMessage(
+          this.chat.reason,
+          this.chat.nextFreeAt,
+          false,
+          this.chat.networkBlocked
+        ),
+        cause: claudeSubscriptionCause(this.chat.reason, this.chat.networkBlocked)
       }
     }
     this.give(grant.token)

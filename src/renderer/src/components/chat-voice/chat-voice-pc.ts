@@ -247,3 +247,4 @@ export function commandWrite(
 export function chatHoldsRequest(read: PcRead): boolean {
   return pendingPromptItems(read.state).length > 0
 }
+export { redactVoiceText } from './chat-voice-redaction'

@@ -10,22 +10,25 @@ const server = vi.hoisted(() => ({
   lines: [] as ChatVoiceTurn[],
   clearedAt: 0,
   refuse: false,
-  reads: 0
+  reads: 0,
+  deletes: [] as string[]
 }))
 
 vi.mock('@/runtime/native-chat/host-capabilities/structured-agent-session-host-support', () => ({
   structuredAgentSessionHostSupports: vi.fn(async () => true)
 }))
 vi.mock('@/runtime/native-chat/requests/structured-agent-session-call', () => ({
-  callStructuredAgentSession: vi.fn(async (_target: unknown, method: string) => {
+  callStructuredAgentSession: vi.fn(async (_target: unknown, method: string, params?: { sessionId?: string }) => {
     if (method === 'chatVoiceLines.read') {
       server.reads += 1
-      return { lines: server.lines.filter((l) => l.at > server.clearedAt), clearedAt: server.clearedAt }
+      const mine = params?.sessionId === 's1' ? server.lines : []          // only the chat s1 has saved lines
+      return { lines: mine.filter((l) => l.at > server.clearedAt), clearedAt: server.clearedAt }
     }
     if (method === 'chatVoiceLines.delete') {
       if (server.refuse) {
         throw new Error('not-shared')
       }
+      server.deletes.push(params?.sessionId ?? '')
       server.clearedAt = 100
       return { removed: server.lines.length, clearedAt: 100 }
     }
@@ -47,7 +50,8 @@ beforeEach(() => {
   server.clearedAt = 0
   server.refuse = false
   server.reads = 0
-  useClearedLinesStore.setState({ at: {} })
+  server.deletes = []
+  useClearedLinesStore.setState({ at: {}, held: {} })
   useChatVoiceStore.setState({ history: {}, chat: null })
 })
 afterEach(cleanup)
@@ -81,7 +85,32 @@ it('keeps the lines that came after the cleared time, and what the page itself h
   expect(useChatVoiceStore.getState().history['local:s1']).toEqual([later, typedDuringCall])
 })
 
-it('removes nothing and shows the refusal when the server does not delete', async () => {
+it('reaches a chat whose call was made only on another device: no copy here, lines on the server', async () => {
+  const view = open()
+  await waitFor(() => expect(view.result.current).toHaveLength(2))
+  expect(useChatVoiceStore.getState().history).toEqual({})        // this device never made a call in this chat
+  let result: Awaited<ReturnType<typeof deleteSavedCallText>> | undefined
+  await act(async () => {
+    result = await deleteSavedCallText()
+  })
+  expect(server.deletes).toEqual(['s1'])
+  expect(result?.deleted).toEqual(['local:s1'])
+  expect(view.result.current).toEqual([])
+  expect(useClearedLinesStore.getState().held).toEqual({})
+})
+
+it('does not ask the server about a chat it holds no lines for', async () => {
+  server.lines = []
+  const view = open()
+  await waitFor(() => expect(server.reads).toBe(1))
+  await act(async () => {
+    await deleteSavedCallText()
+  })
+  expect(server.deletes).toEqual([])
+  view.unmount()
+})
+
+it('removes this device’s own copy when the server refuses, and goes on showing what the server holds', async () => {
   server.refuse = true
   const view = open()
   await waitFor(() => expect(view.result.current).toHaveLength(2))
@@ -91,8 +120,9 @@ it('removes nothing and shows the refusal when the server does not delete', asyn
     result = await deleteSavedCallText()
   })
   expect(result?.notDeleted).toEqual(['local:s1'])
-  expect(view.result.current.map((l) => l.text)).toEqual(['old you', 'old voice'])
-  expect(useChatVoiceStore.getState().history['local:s1']).toHaveLength(1)
+  expect(view.result.current.map((l) => l.text)).toEqual(['old you', 'old voice'])      // what the server still holds is still shown
+  expect(useChatVoiceStore.getState().history['local:s1']).toBeUndefined()               // this device's own copy is gone, as the note says
+  expect(useClearedLinesStore.getState().held).toEqual({ 'local:s1': true })             // and a second try can reach it
 })
 
 it('another open page reads the server again when it comes back to the front, and drops the lines then', async () => {

@@ -2,6 +2,10 @@
 // only asks the CRM for the pass). Every call is bounded: a slow or unreachable service must leave a chat behaving as it does
 // without one. Errors carry codes only, never a reply's body. A reply that carries a token is read here and goes nowhere else.
 
+import {
+  claudeSubscriptionReplyBlocked,
+  claudeSubscriptionRequestBlocked
+} from './claude-subscription-cause'
 import { retryAfterOf } from './claude-subscription-retry-after'
 import type { ClaudeSubscriptionPasses } from './claude-subscription-pass'
 import type { ClaudeSubscriptionChoice } from '../../shared/claude-subscriptions/claude-subscription-status'
@@ -44,7 +48,14 @@ export type ClaudeSubscriptionAccess = {
 
 export type ClaudeSubscriptionReply<T> =
   | { ok: true; value: T }
-  | { ok: false; code: string; nextFreeAt: number | null; retryAfterMs?: number }
+  | {
+      ok: false
+      code: string
+      nextFreeAt: number | null
+      retryAfterMs?: number
+      /** The network's own certificate or block page stood in the way. */
+      blocked?: true
+    }
 
 const TOKEN_SHAPE = /^sk-ant-oat\d{2}-[A-Za-z0-9_-]{20,}$/
 
@@ -235,7 +246,9 @@ export class ClaudeSubscriptionBrokerClient {
           // change, a disabled person): the chat goes back to this computer's own login, which "not available" would not do.
           return fresh && passes.sessionRejected(credential.id)
             ? { ok: false, code: 'NOT_SIGNED_IN', nextFreeAt: null }
-            : unavailable
+            : passes.blocked(credential.id)
+              ? { ...unavailable, blocked: true }
+              : unavailable
         }
         const response = await this.deps.fetch(
           `${credential.serviceUrl}${CLAUDE_SUBSCRIPTION_POOL_PATH}${path}`,
@@ -260,6 +273,9 @@ export class ClaudeSubscriptionBrokerClient {
         }
         const reply: unknown = await response.json().catch(() => null)
         const failure = record(reply)
+        if (claudeSubscriptionReplyBlocked(response.status, reply)) {
+          return { ...unavailable, blocked: true }
+        }
         if (!response.ok) {
           return {
             ok: false,
@@ -283,8 +299,10 @@ export class ClaudeSubscriptionBrokerClient {
         return value === null ? unavailable : { ok: true, value }
       }
       return unavailable
-    } catch {
-      return unavailable
+    } catch (error) {
+      return claudeSubscriptionRequestBlocked(error)
+        ? { ...unavailable, blocked: true }
+        : unavailable
     }
   }
 }

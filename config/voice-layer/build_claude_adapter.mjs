@@ -2,7 +2,7 @@
 // bearer-token, OpenAI-style face as haiku_adapter.mjs, but it holds no Claude token and starts no Claude process: it asks the Orca
 // server on this computer, over the server's own socket, to run each reply (voiceClaude.* methods) and reads the words back.
 // The signed-in owner's subscription is borrowed, renewed and handed back by Orca's own lease code; nothing here can see the token.
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { createConnection } from 'node:net'
@@ -67,9 +67,11 @@ export function createOrcaCaller({ userData, timeoutMs = 25_000 }) {
 
 /** An answer meant to be heard as it is (409), not a fault of this connector (502). */
 class Plain extends Error {
-  constructor(message, code) {
+  constructor(message, code, cause) {
     super(message)
     this.code = code
+    // The server's name for why no subscription could be had (voiceClaude.start), passed on to the voice.
+    this.cause = cause
   }
 }
 
@@ -90,8 +92,15 @@ export async function startAdapter({
   // Which Claude answers (haiku, sonnet, opus or a full id; never Fable), read when the conversation opens.
   model = () => undefined,
   askMs = 4000,
-  endAfterMs = 20_000
+  endAfterMs = 20_000,
+  // The server gives this to the voice service it starts itself; with it the owner's call can take a talk another program holds.
+  serviceKey = process.env.ORCA_VOICE_SERVICE_KEY,
+  // Kinds of takeover and refusal for the voice service's log: fixed words only.
+  log = () => {}
 }) {
+  // This run of the voice service, so the server can tell its own talk from another program's.
+  const service = randomBytes(9).toString('hex')
+  let turnedAway = 0
   let talkId = null
   let stopped = ''
   let lastCall = Date.now()
@@ -173,13 +182,14 @@ export async function startAdapter({
     if (talkId) {
       return talkId
     }
-    starting ??= call('voiceClaude.start', {})
+    starting ??= call('voiceClaude.start', { service, ...(serviceKey ? { serviceKey } : {}) })
       .then((started) => {
         if (!started.ok) {
-          throw new Plain(started.message)
+          throw new Plain(started.message, undefined, started.cause)
         }
         talkId = started.talkId
         stopped = ''
+        turnedAway = 0
         return talkId
       })
       .finally(() => {
@@ -200,7 +210,16 @@ export async function startAdapter({
         return void (await endTalk())
       }
       const status = await call('voiceClaude.status', { talkId })
+      if ((status.refused ?? 0) > turnedAway) {
+        turnedAway = status.refused
+        log(`talk: another program asked for the voice during this call and was refused (${turnedAway} so far)`)
+      }
       if (status.state !== 'active') {
+        log(
+          /another device/.test(status.message)
+            ? 'talk: taken over by a call the owner started elsewhere'
+            : 'talk: stopped by the server'
+        )
         stopped = status.message
         talkId = null
         liveTalk = null
@@ -406,7 +425,7 @@ export async function startAdapter({
       if (!res.headersSent) {
         reply(
           error instanceof Plain ? 409 : 502,
-          { error: { message: error.message, ...(error.code ? { code: error.code } : {}) } }
+          { error: { message: error.message, ...(error.code ? { code: error.code } : {}), ...(error.cause && error instanceof Plain ? { cause: error.cause } : {}) } }
         )
       }
     }
@@ -496,7 +515,7 @@ export async function startAdapter({
         res.end()
       } else {
         reply(error instanceof Plain ? 409 : 502, {
-          error: { message: error.message, ...(error.code ? { code: error.code } : {}) }
+          error: { message: error.message, ...(error.code ? { code: error.code } : {}), ...(error.cause && error instanceof Plain ? { cause: error.cause } : {}) }
         })
       }
     }

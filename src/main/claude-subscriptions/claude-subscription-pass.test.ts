@@ -30,10 +30,10 @@ describe('the subscription pass', () => {
     expect(test.fetchStandIn).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps a day-long pass for about a day, and renews a short one after half of its life, not at every call', async () => {
+  it('keeps a day-long pass for half a day, and renews a short one after half of its life, not at every call', async () => {
     const day = setup(good)
     await day.passes.get(credential)
-    day.advance(22 * 3_600_000)
+    day.advance(11 * 3_600_000)
     await day.passes.get(credential)
     expect(day.fetchStandIn).toHaveBeenCalledTimes(1)
     day.advance(2 * 3_600_000)

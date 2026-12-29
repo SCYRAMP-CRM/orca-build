@@ -146,6 +146,22 @@ describe('the lines of a call, kept with the chat', () => {
     await removeChatVoiceLines(folder, A)
     expect(await unsentCallLines(folder, A)).toEqual({ lines: [], upTo: 0 })
   })
+  it('of a long untold call keeps the newest lines whole and says how many are left out', async () => {
+    await appendChatVoiceLines(
+      folder,
+      A,
+      Array.from({ length: 50 }, (_, i) => ({
+        who: 'you' as const,
+        text: `line ${i + 1}`,
+        at: i + 1
+      }))
+    )
+    const { lines, upTo } = await unsentCallLines(folder, A)
+    expect(lines).toHaveLength(40)
+    expect(lines[0].text).toBe('[10 earlier lines of the call are left out] line 11')
+    expect(lines.at(-1)!.text).toBe('line 50')
+    expect(upTo).toBe(50)
+  })
   it('after a restart in the middle of a call the lines and the told mark are still there, and the call goes on from them', async () => {
     await appendChatVoiceLines(folder, A, [
       { who: 'you', text: 'before', at: 1 },
@@ -188,10 +204,16 @@ describe('the owner deletes the lines of a call', () => {
     expect((await unsentCallLines(folder, A)).lines).toEqual([]) // nothing waits for the chat's next message
     expect(await readChatVoiceLinesClearedAt(folder, A)).toBe(20)
     // a call still open sends its lines again (a newer version of an old line, or an old one late): they do not come back
-    expect(await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'the roof is green', at: 10, messageId: 'm' }])).toBe(0)
+    expect(
+      await appendChatVoiceLines(folder, A, [
+        { who: 'you', text: 'the roof is green', at: 10, messageId: 'm' }
+      ])
+    ).toBe(0)
     expect(await readChatVoiceLines(folder, A)).toEqual([])
     // what is said after the deletion is kept as usual
-    expect(await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'a new call', at: 25 }])).toBe(1)
+    expect(
+      await appendChatVoiceLines(folder, A, [{ who: 'you', text: 'a new call', at: 25 }])
+    ).toBe(1)
     expect((await unsentCallLines(folder, A)).lines).toEqual([{ who: 'owner', text: 'a new call' }])
   })
 

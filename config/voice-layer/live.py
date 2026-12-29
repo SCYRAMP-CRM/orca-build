@@ -30,7 +30,7 @@ ENTRY_CAP = 4000
 STATS_KEEP = 200
 
 HEARD_LINE = '(They heard only this of your last answer: "{heard}")'
-NOTHING_LINE = "(They heard nothing of your last answer; forget it. What follows is the whole of what they said.)"
+NOTHING_LINE = "(They heard nothing of your last answer; forget that answer. What they said before still stands.)"
 CUT_LINE = "(Your last answer was cut short by what follows.)"
 
 
@@ -117,7 +117,7 @@ class Live:
         if status == 409:
             if error.get("code") == "not_open":
                 raise _NotOpen()
-            raise ReplyRefused(words or "There is no Claude subscription for this talk.")
+            raise ReplyRefused(words or "There is no Claude subscription for this talk.", str(error.get("cause") or ""))
         if status in (404, 502, 503):
             raise LiveUnavailable(f"connector said {status}")
         raise LiveError(f"connector said {status}")
@@ -164,7 +164,9 @@ class Live:
 
     def _remember(self, who: str, text: str) -> None:
         if text.strip():
-            self._turns.append((who, text[:ENTRY_CAP]))
+            if len(text) > ENTRY_CAP:     # the start holds the newest news, the end the owner's words: the middle goes
+                text = f"{text[:ENTRY_CAP // 2]}\n[...]\n{text[-ENTRY_CAP // 2:]}"
+            self._turns.append((who, text))
             del self._turns[:-KEEP_TURNS]
 
     # --- one answer at a time -------------------------------------------------------------------------------------------------
@@ -333,6 +335,13 @@ class Live:
             # Opened again from what is kept, which already holds this note.
             await self._reopen(seen)
 
+    async def let_go(self) -> None:
+        """Leaves the connector's conversation as it is, for the call that took this one over: only this side's connection is closed."""
+        self._opened = False
+        if self._http is not None:
+            await self._http.close()
+            self._http = None
+
     async def close(self) -> None:
         await self._stop_active()
         try:
@@ -349,6 +358,14 @@ class Live:
         if self._http is not None:
             await self._http.close()
             self._http = None
+
+    def mark_lost(self) -> None:
+        """The connector refused an answer: the conversation is not there any more. What was said is kept, for `reopen`."""
+        self._opened = False
+
+    async def reopen(self) -> None:
+        """Opens a lost conversation again from the instructions, the chat as it is now and the last turns."""
+        await self._reopen(self._epoch)
 
     @property
     def is_open(self) -> bool:

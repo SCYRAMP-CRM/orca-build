@@ -21,6 +21,7 @@ from pathlib import Path
 from loguru import logger
 
 import card
+import chat_memory
 
 card.prepare()  # before anything brings in onnxruntime
 
@@ -31,14 +32,18 @@ quick_voice_in.install()  # the owner's voice leaves aiortc's jitter buffer 0.06
 import haiku
 import hold
 import one_voice
+import plain_step
 import live
+import loop_guard
 import own_voice
 import own_words
 import prompts
 import reply_parser
 import rules
+import self_view
 import services
 import speaking
+import voice_history
 from brain import Brain
 from talk import Talk
 import bridge_client
@@ -109,16 +114,46 @@ ACK_LOOK_CHARS = 16  # how much of a reply is read before it is known whether it
 SLOW_MOMENT_SECS = 2.5   # no word of the answer yet this long after the sentence was accepted: "One moment." is said, once
 SLOW_FIRST_WORD_SECS = 12.0  # no word at all by now: the conversation is opened again and the question asked once more
 SLOW_MOMENT = "One moment."
-EMPTY_SAID = "Sorry, I couldn't get an answer just now."
+SLOW_QUESTION = "Let me think."   # the same for a question: the model is still thinking
+NOTE_WORDS_SECS = 6.0    # how long the model may take to word a progress note
+CANNOT_THINK = "I can't think right now."
+THINK_AGAIN = "I can think again now."
+STILL_CANNOT = "I still can't think, for the same reason."
+RETRY_FIRST_SECS = 5.0   # a conversation that did not open is tried again after this long, then after twice as long each time
+RETRY_MAX_SECS = 60.0
+# The server's cause (voiceClaude.start) in the voice's own words. A cause not named here is said in the server's words.
+CAUSE_WORDS = {
+    "subscriptionUnreachable": "The subscription service can't be reached from this network.",
+    "subscriptionBlocked": "This network's firewall is blocking the subscription service.",
+    "subscriptionSignedOut": "You are signed out. Sign in to Orca, then I can go on.",
+    "subscriptionLimit": "The subscription limit is used up, until it resets.",
+}
+GREET_WAIT_SECS = 6.0    # the greeting waits this long to know that there is a model to listen with
+EMPTY_SAID = f"{CANNOT_THINK} Claude gave an empty answer twice."
 CARRY_SECS = 8.0         # words of a reply that was cut before it was acted on are carried into the next reply for this long
 RETRY_CUT_SECS = 3.0     # and, when nothing more is said, asked again after this long
 RETRY_CUT_MAX_SECS = 20.0  # waiting for speech that goes on (it may turn out to be a cough): at most this long in all
+WORD_GAP_SECS = 20.0      # an answer that has begun may pause this long between words; then it has stopped
+LOOKUP_SECS = 20.0        # looking back in the chat takes at most this long
+ERROR_STOPPED = "That failed again, so I've stopped trying. Tap Try again, or ask me once more."
+STALLED_SAID = "The answer stopped part way. I'm still listening."
+NO_LOOKUP_SAID = "I couldn't look that up just now. I'm still listening."
+CUT_SAID = "I got cut off before I could answer. Please ask me again."
+SAME_ANSWER = "That's what I just told you. Say repeat to hear it again."
+LOOP_SAID = "I keep coming to the same answer, so I'll stop there. Please ask it another way."
+CUT_OFF_SAID = "I keep getting cut off before I can answer. If it's noisy, switch on noisy place, or use Listen and Done."
+DEAF_SAID = "I can't hear you: speech recognition failed. Pick another one in the voice settings, or end the call and start again."
+CHAT_LOST_SAID = "I've lost touch with the chat, so what I know may be old. If this stays, restart Orca."
+UNHEARD_TURNS = 4         # this many things said in a row with no sound of an answer: something is going round
+CHAT_LOST_AFTER = 8       # failed reads of the chat in a row
+DEAF_TURNS = 3            # turns with speech and not one word recognised
 OPENER_SECS = 1.2        # an order has been heard and no word of the model has come this long after the end of speech: the made-ready "Okay." is played
 OPENER_MOMENT_SECS = 4.0  # "One moment." after "Okay." only when this long has passed with no word
-LOST_CONNECTION = "Sorry, I lost my connection for a moment. Please say that again."
+LOST_CONNECTION = f"{CANNOT_THINK} No answer came from Claude, twice. Please say that again in a moment."
 SYSTEM_LIMIT = 24000       # what voiceClaude.ask takes for the system text; the old way's text is cut before it, never refused
 OLD_WAY_MARGIN = 800       # what the framing of the state adds
 LET_ME_CHECK = re.compile(r"^\s*let me check\b[^.!?]*[.!?]?\s*", re.IGNORECASE)  # "Let me check." is said once for a question
+LET_ME_THINK = re.compile(r"^\s*let me think\b[^.!?]*[.!?]?\s*", re.IGNORECASE)    # not said again after the app has said it
 TWO_THINGS = ("They said these two things one after the other, before you could answer the first. Take each as its own thing, "
               "unless the second plainly goes on from the first:")
 HANGUP_GRACE_SECS = 1.0  # how long the page has to hang up by itself after "cut the call"; then this side ends the call, page or no page
@@ -132,6 +167,25 @@ ARGS = argparse.Namespace(mock_speech=False, keep_calls=False, data="data", port
 ACTIVE: dict = {}  # at most one call: {"worker", "connection", "layer"}
 # What was waiting to leave when a call ended without it: chat key -> [{"text", "delivery", "at"}]. In memory only, said on return.
 ORPHANS: dict[str, list] = {}
+# The answer that was being spoken when a call was taken up again, for the call that comes next: chat key -> (words, when).
+CUT: dict[str, tuple] = {}
+CUT_KEPT_SECS = 600.0
+MOVED_SAID = "You started a call somewhere else, so I carry on there."
+HANDOVER_SENTENCE_SECS = 8.0  # the running sentence is given this long to end
+HANDOVER_SAY_SECS = 6.0
+LEAVING: set = set()  # calls still saying where they went
+
+
+def takeover_kind(old_device: str, new_device: str) -> str:
+    if not old_device or not new_device:
+        return "unknown-device"
+    return "same-device" if old_device == new_device else "other-device"
+
+
+def route_allows(headers) -> bool:
+    """Whether a request that would end a running call came through the server's own route (it alone has this run's key)."""
+    key = os.environ.get("VOICE_ROUTE_KEY") or ""
+    return not key or headers.get("x-voice-route") == key
 END_WAIT_SECS = 20.0  # the owner ended the call right after speaking: the reply may still be written this long
 PAGE_END_WAIT_SECS = 2.5  # the page's End button: the page closes the call when the service answers, or after 3 s at the latest
 HANGUP_FLUSH_SECS = 6.0  # "cut the call" is quick: a reply still being written is waited for this long, then what waits is kept
@@ -171,8 +225,20 @@ class Empty(Exception):
     """The answer ended without a single word, twice."""
 
 
+def why_refused(error) -> str:
+    return CAUSE_WORDS.get(getattr(error, "cause", ""), str(error))
+
+
 def carried_floor(carried) -> float:
     return carried[1] if carried else 0.0
+
+
+class Stalled(Exception):
+    """The answer began and then no more of it came."""
+
+
+class NoLookUp(Exception):
+    """The look-up, or the answer made from it, gave nothing."""
 
 
 class VoiceLayer(FrameProcessor):
@@ -184,6 +250,7 @@ class VoiceLayer(FrameProcessor):
         # What can change during the call (the noisy place) and how the owner talks (hands-free or the button), item 350.
         self.flags = flags or services.Flags({"interrupt": "on", "vad": "silero-default"})
         self.stt = stt
+        self.speech: tuple = ("", "")  # the names of the speech to text and voice in use (run_call), for self_view
         self.only_you = None  # "Only your words" (item 355): own_words.Switch, where the service can do it
         self.button_down = False
         self.button_turn = False  # the turn being taken was opened by the owner's press: its request leaves at Done (hold.py)
@@ -206,6 +273,11 @@ class VoiceLayer(FrameProcessor):
         self.live_opening: asyncio.Task | None = None
         self.live_off = False                 # the connector or the server cannot keep it open: the old way for the rest of the call
         self.live_retry_at = 0.0
+        self.live_pause = 0.0                 # the wait before the next try to open, growing while it fails
+        self.greeting = False                 # the call's first words are waiting to know whether it can think
+        self.cannot_think = ""                # why no answer can be had just now, in words that can be said; empty when it can
+        self.said_cannot = False              # the owner was told so, and not yet that it works again
+        self.last_reply_bare: str | None = None  # the owner's words of a last answer that had no instruction line
         self.live_told: dict = {}             # what the conversation was told of the chat: {"state": key, "line": last line}
         self.live_own: set[str] = set()       # the words the conversation itself wrote (the rest of the voice's lines came from the app)
         self.live_heard_due = False           # an answer of the conversation is being spoken: a cut says what was heard
@@ -223,11 +295,22 @@ class VoiceLayer(FrameProcessor):
         self.speak_asked_at: float | None = None
         self.greeted = paused  # a call that comes back paused (item 352) is not greeted
         self.marker = reply_parser.new_marker()
+        # No loops: how often each failure happened since something worked, what "Try again" asks again, and the counts that show
+        # the call going round without getting anywhere.
+        self.faults = loop_guard.Faults()
+        self.failed_words = ""
+        self.cut_asked: int | None = None
+        self.got_words = False
+        self.deaf_turns = 0
+        self.unheard_turns = 0
         self.clock = Clock(times)
         # Item 352: paused = silent and deaf except to "resume listening", "cut the call" and "end the call". hung_up = the call is
         # being ended by voice: nothing more is said. The state belongs to the call, so it stays through moves between chats.
         self.paused = paused
         self.hung_up = False
+        self.stepped_down = False      # another call has taken over: this one only finishes its sentence
+        self.ended_by_owner = False
+        self.cut_before: dict[str, str] = {}
         self.talk.brain.paused = paused
         self.fast: asyncio.Task | None = None  # a command waiting out its short silence (see command_seen)
         self.fast_done: tuple | None = None    # (command, when) acted on before the turn ended: the turn's own end is then ignored
@@ -268,10 +351,22 @@ class VoiceLayer(FrameProcessor):
 
     # --- the call's open conversation (live.py): opened when the call has its chat, each turn adds only what is new -----------------
 
+    def describe(self, brain: Brain) -> None:
+        """Puts on the brain what is true of the voice now, from the running settings, for both layers (self_view.py)."""
+        codex = self.model != "haiku"
+        worker = str(brain.snapshot.get("model") or "")
+        brain.setup = self_view.setup(
+            quick="Codex" if codex else self.voice_models()[self.voice_family], way="" if codex else os.environ.get("VOICE_WAY", "subscription"),
+            kept_open=self.live_wanted(), worker=worker if any(c.isdigit() for c in worker) else "",   # never a name that is only guessed
+            stt=self.speech[0], tts=self.speech[1], look_back=self.bridge is not None,
+            on_floor=os.environ.get("VOICE_JOBS") == "floor")
+
     def old_state(self, brain: Brain) -> str:
         """What a reply of the old way (a new Claude program for every reply) is told of the chat: the state as before, and the chat itself
         from part 2's record, at most 14,000 characters (the newest messages whole, older ones as short lines). Cut so that the system text
         stays under what the server takes (24,000 characters) and is never refused for its length; kept ready until the chat changes."""
+        if hasattr(self, "speech"):
+            self.describe(brain)
         base = brain.state_text()
         try:
             import chat_memory
@@ -320,7 +415,7 @@ class VoiceLayer(FrameProcessor):
         await self.tell_voice_model()
 
     def live_wanted(self) -> bool:
-        return (self.model == "haiku" and not self.live_off and not self.hung_up and os.environ.get("VOICE_LIVE", "1") != "0"
+        return (self.model == "haiku" and not self.live_off and not self.hung_up and not self.stepped_down and os.environ.get("VOICE_LIVE", "1") != "0"
                 and "ADAPTER_URL" in os.environ and "ADAPTER_TOKEN" in os.environ)
 
     def chat_first(self, brain: Brain) -> str:
@@ -331,11 +426,67 @@ class VoiceLayer(FrameProcessor):
             chat_memory = None
         self.live_own.clear()
         self.live_told = {"line": brain.lines[-1] if brain.lines else None}
+        self.describe(brain)
         if chat_memory is not None:
-            return chat_memory.full(brain)
+            return chat_memory.full(brain) + self.cut_note(brain)
         state = brain.state_text()
         self.live_told["state"] = warm_key(state)
-        return "This chat, right now:\n" + prompts.framed(state)
+        return "This chat, right now:\n" + prompts.framed(state) + self.cut_note(brain)
+
+    def cut_note(self, brain: Brain) -> str:
+        words, at = CUT.pop(brain.key, ("", 0.0))
+        if words and time.monotonic() - at < CUT_KEPT_SECS:
+            self.cut_before[brain.key] = words
+        words = self.cut_before.get(brain.key)
+        if not words:
+            return ""
+        return ("\n\nYour last answer in the call before this one was cut off when the call was taken up again. "
+                f'Do not repeat it unless they ask. It was: "{words}"')
+
+    def keep_cut(self):
+        """An answer still being written or spoken stays in the chat, and the next call of this chat is told it."""
+        brain = self.brain
+        writing = self.pending is not None and not self.pending[0].done()
+        if self.ended_by_owner or not (writing or brain.bot_speaking):
+            return
+        if writing:
+            words = brain.heard.strip()       # not yet a line of the chat: what was handed to the voice becomes one
+            brain.line("voice", words)
+        else:
+            words = next((line["text"] for line in reversed(brain.lines) if line["who"] == "voice"), "")
+        if words:
+            CUT[brain.key] = (words, time.monotonic())
+
+    def step_down(self):
+        """Another call takes over. At once, before that call reads anything: what was cut off and what still waited are kept."""
+        self.keep_cut()
+        self.stepped_down = True
+        self.stash()
+
+    async def quiet_within(self, seconds: float, begins: float = 0.0):
+        started = time.monotonic()
+        while not self.brain.bot_speaking and time.monotonic() - started < begins:
+            await asyncio.sleep(0.05)
+        while self.brain.bot_speaking and time.monotonic() - started < seconds:
+            await asyncio.sleep(0.05)
+
+    async def hand_over(self, kind: str):
+        """The older call's goodbye. Another device: its page stops listening, the running sentence ends, and it is told where the call
+        went. The same device coming back hears nothing."""
+        elsewhere = kind == "other-device"
+        await self.message({"type": "taken_over", "elsewhere": elsewhere})
+        if elsewhere and not self.hung_up:
+            await self.quiet_within(HANDOVER_SENTENCE_SECS)
+            self.brain.line("voice", MOVED_SAID)
+            times("say", chars=len(MOVED_SAID))
+            await self.push_frame(TTSSpeakFrame(MOVED_SAID, append_to_context=False))
+            await self.quiet_within(HANDOVER_SAY_SECS, begins=2.0)
+        if self.bridge:
+            try:
+                await self.keepers.setdefault(self.brain.key, LineKeeper()).flush(self.bridge, self.brain)
+            except Exception:
+                pass
+        self.close()
 
     def chat_changes(self, brain: Brain) -> str:
         """Only what is new in the chat since the conversation last heard of it: part 2's chat_memory.changes(brain), or, until it is
@@ -371,11 +522,65 @@ class VoiceLayer(FrameProcessor):
             library = None
         extra = library.note(utterance) if library is not None and hasattr(library, "note") else ""
         said = self.app_said(brain)
+        record = self.record_note(brain)
+        self.describe(brain)
         changes = self.chat_changes(brain)
         words = utterance
         if parts and len([p for p in parts if p.strip()]) > 1:
             words = TWO_THINGS + "\n" + "\n".join(f"- {p.strip()}" for p in parts if p.strip())
-        return "\n\n".join(p for p in (prompts.framed(said) if said else "", changes, words, extra or "") if p)
+        return "\n\n".join(p for p in (prompts.framed(said) if said else "", changes, prompts.framed(record) if record else "", words, extra or "") if p)
+
+    def record_note(self, brain: Brain) -> str:
+        """What really left for the chat since the model last spoke. When nothing did after an answer without a line, and it could have been
+        taken for one (there are jobs, or an order was given), that is said too."""
+        bare, self.last_reply_bare = self.last_reply_bare, None
+        done = brain.take_done()
+        if done:
+            return "Record from the app, not the owner's words. Since you last spoke this really left: " + "; ".join(done) + "."
+        if bare is not None and not brain.held and (brain.tasks or one_voice.is_order_like(bare)):
+            return ("Record from the app, not the owner's words: your last answer had no instruction line, so nothing was sent, added or "
+                    "changed by it.")
+        return ""
+
+    async def say_cannot(self, brain: Brain):
+        words = f"{CANNOT_THINK} {self.cannot_think}"
+        self.show_cannot(brain)
+        brain.line("voice", words)
+        self.said_cannot = True
+        await self.say(words)
+
+    def show_cannot(self, brain: Brain):
+        brain.fail("refused", f"{CANNOT_THINK} {self.cannot_think}", "needs_you" if "signed out" in self.cannot_think else "carries_on")
+
+    def wait_longer(self):
+        self.live_pause = min(RETRY_MAX_SECS, self.live_pause * 2 or RETRY_FIRST_SECS)
+        self.live_retry_at = time.monotonic() + self.live_pause
+
+    async def probe(self):
+        """Opens the conversation when nothing was said (the call's start, or the next try after a failure). That it cannot be had is
+        said by itself once."""
+        brain = self.brain
+        await self.ensure_live()
+        if self.cannot_think and not self.said_cannot and not self.greeting and brain is self.brain:
+            self.said_cannot = True
+            self.show_cannot(brain)
+            brain.enqueue("notice")["text"] = f"{CANNOT_THINK} {self.cannot_think}"
+
+    async def greet(self, brain: Brain, words: str):
+        """The first words of a call. "I'm listening." is said only when there is something to listen with."""
+        try:
+            await asyncio.wait_for(self.ensure_live(), GREET_WAIT_SECS)
+        except asyncio.TimeoutError:
+            pass
+        finally:
+            self.greeting = False
+        if brain is not self.brain or brain.user_turns or brain.user_speaking or self.paused:
+            return  # the owner is already talking: their words get the answer, or the reason there is none
+        if self.cannot_think:
+            await self.say_cannot(brain)
+            return
+        brain.line("voice", words)
+        await self.say(words)
 
     async def ensure_live(self) -> "live.Live | None":
         """The open conversation for the chat the call is in, opened now if it is not (and the chat has been read); None when this call
@@ -399,31 +604,50 @@ class VoiceLayer(FrameProcessor):
             return None
 
     async def open_live(self, brain: Brain) -> "live.Live | None":
-        await self.close_live()
+        # A conversation that was lost keeps what was said in the call, and is opened again with it.
+        kept = self.live if self.live is not None and self.live_key == brain.key else None
+        if kept is None:
+            await self.close_live()
         began = time.monotonic()
-        conversation = live.Live()
+        conversation = kept or live.Live()
         system = prompts.INSTRUCTIONS + "\n\n" + prompts.ACTIONS.format(marker=self.marker)
         try:
-            await conversation.open(system, lambda: self.chat_first(brain), self.voice_models()[self.voice_family])
+            if kept is not None:
+                await kept.reopen()
+            else:
+                await conversation.open(system, lambda: self.chat_first(brain), self.voice_models()[self.voice_family])
         except live.LiveUnavailable as error:
             logger.warning("The open conversation is not available, using the old way: {}", error)
             self.live_off = True
+            await self.close_live()
             await conversation.close()
             return None
         except Exception as error:
-            # A refusal (no subscription for this talk) is said by the first reply; try again a little later.
             logger.warning("The open conversation did not open: {}", type(error).__name__)
-            self.live_retry_at = time.monotonic() + 8
-            await conversation.close()
+            if isinstance(error, haiku.ReplyRefused):
+                self.cannot_think = why_refused(error)   # a refusal holds for any way of asking; another fault may not
+            self.wait_longer()
+            if kept is None:
+                await conversation.close()
             return None
         self.live, self.live_key = conversation, brain.key
         times("live_open", ms=round((time.monotonic() - began) * 1000))
+        self.cannot_think, self.live_pause = "", 0.0
+        if self.said_cannot:
+            self.said_cannot = False
+            brain.queue = [q for q in brain.queue if not str(q.get("text") or "").startswith(CANNOT_THINK)]
+            # A talk refused at the answer opens well and is refused again: "I can think again" is said once until an answer has come.
+            if brain.error and brain.error["code"] == "refused":
+                brain.error = None
+            if self.faults.tell("again") == 1:
+                brain.enqueue("notice")["text"] = THINK_AGAIN
         return conversation
 
     async def close_live(self):
         conversation, self.live, self.live_key = self.live, None, None
         if conversation is not None:
-            await conversation.close()
+            # After a takeover the connector's one conversation belongs to the new call: closing it would end that call's.
+            await (conversation.let_go() if self.stepped_down and hasattr(conversation, "let_go") else conversation.close())
 
     def spawn(self, coroutine):
         task = asyncio.create_task(coroutine)
@@ -459,6 +683,7 @@ class VoiceLayer(FrameProcessor):
         elif isinstance(frame, UserStoppedSpeakingFrame):
             brain.user_stopped()
             brain.reply_pending, self.reply_since = True, time.monotonic()
+            self.turn_over()
         elif isinstance(frame, InterruptionFrame):
             self.interrupted = True
             self.generation += 1  # words still arriving from an older reply are not spoken
@@ -467,6 +692,7 @@ class VoiceLayer(FrameProcessor):
                 self.live_heard_due = False
                 self.live.heard_only(brain.heard)
         elif isinstance(frame, BotStartedSpeakingFrame):
+            self.sounded()
             if not brain.bot_speaking:
                 times("voice_started", afterSayMs=self.clock.since(self.clock.said))
                 self.interrupted, self.speak_asked_at = False, None
@@ -502,6 +728,7 @@ class VoiceLayer(FrameProcessor):
         """The owner ended the call. A request they had finished still leaves (the reply is waited for); one cut off
         mid-sentence does not. Anything else waiting is kept for their return (close() does that)."""
         brain = self.brain
+        self.ended_by_owner = True
         deadline = time.monotonic() + wait
         stop = self.flags.button_stop
         by_done = False
@@ -532,6 +759,8 @@ class VoiceLayer(FrameProcessor):
                     logger.warning("end of call: command not confirmed: {}", type(error).__name__)
 
     def close(self):
+        if not self.stepped_down:
+            self.keep_cut()      # a connection that dropped in the middle of an answer
         self.stash()
         asyncio.ensure_future(self.close_live())
         if self.bridge:
@@ -563,7 +792,7 @@ class VoiceLayer(FrameProcessor):
         await self.push_frame(RTVIServerMessageFrame(data=data))
 
     async def say(self, text: str, force: bool = False):
-        if self.hung_up or (self.paused and not force):
+        if self.hung_up or self.stepped_down or (self.paused and not force):
             return  # nothing is said in a pause, except the word that starts it
         self.speak_asked_at = self.clock.said = time.monotonic()
         times("say", chars=len(text))
@@ -588,6 +817,11 @@ class VoiceLayer(FrameProcessor):
 
     async def bridge_command(self, command: dict):
         """Carried out on this computer; the answer is told to the brain exactly as the page's answer would be."""
+        if command.get("op") == "send":
+            # The words that led to it are kept first, so that the server adds them to this very message (not to the next typed one).
+            if self.keeping is not None and not self.keeping.done():
+                await asyncio.wait({self.keeping}, timeout=1)
+            await self.keepers.setdefault(self.brain.key, LineKeeper()).flush(self.bridge, self.brain)
         result = await self.bridge.command(command)
         await self.client("result", {"id": command["id"], "ok": bool(result.get("ok")), "error": result.get("error", ""),
                                      "messageId": result.get("messageId", "")}, from_bridge=True)
@@ -601,6 +835,7 @@ class VoiceLayer(FrameProcessor):
             try:
                 report = await self.bridge.latest(2000)
                 failures = 0
+                self.chat_link(0)
                 if report and report.get("snapshot"):
                     await self.client("state", report["snapshot"], from_bridge=True)
             except asyncio.CancelledError:
@@ -609,6 +844,7 @@ class VoiceLayer(FrameProcessor):
                 failures += 1
                 if failures == 1:
                     logger.warning("chat bridge: {}", type(error).__name__)
+                self.chat_link(failures)
                 await asyncio.sleep(min(5, failures))
 
     async def move(self, key: str, label: str, reason: str = "spoken"):
@@ -643,6 +879,7 @@ class VoiceLayer(FrameProcessor):
         waiting for the turn detector, which sometimes takes 3 seconds for the end of a short phrase. Anything more said cancels it."""
         self.fast_cancel()
         command = rules.call_command(text)
+        self.got_words = True
         times("command_seen", yes=bool(command), speaking=self.speaking_now)
         # In Listen and Done the owner's Done is the end, so a command waits for it (heard); nothing here is faster.
         if command and not self.speaking_now and not self.hung_up and not self.flags.active:
@@ -691,7 +928,9 @@ class VoiceLayer(FrameProcessor):
             if was:
                 for brain in self.talk.brains.values():
                     brain.paused = False
-                await self.run(self.brain.resume())
+                await self.run(self.brain.resume(f"{CANNOT_THINK} {self.cannot_think}") if self.cannot_think else self.brain.resume())
+            elif self.cannot_think:
+                await self.say_cannot(self.brain)
             else:
                 await self.say("I'm listening.")
 
@@ -745,6 +984,31 @@ class VoiceLayer(FrameProcessor):
         times("event_report", ms=round((time.monotonic() - started) * 1000))
         self.brain.item_ready(item, text)
 
+    def word_notes(self, brain: Brain) -> None:
+        """A progress note is worded by the quick model, in a reply of its own beside the call's conversation, so that no answer to
+        the owner ever waits for it. Given up the moment the owner speaks; the ready sentence is said when the model cannot be had."""
+        for item in brain.queue:
+            if item["kind"] == "progress" and item.get("facts") and not item.get("asked_model"):
+                item["asked_model"] = True
+                ready, item["text"] = item["text"], None
+                self.spawn(self.word_note(brain, item, ready))
+
+    async def word_note(self, brain: Brain, item: dict, ready: str) -> None:
+        said = brain.__dict__.setdefault("notes_worded", [])
+        asked = asyncio.ensure_future(haiku.complete(prompts.progress_messages(item["facts"], said[-2:]), model=self.model))
+        began = time.monotonic()
+        while not asked.done() and time.monotonic() - began < NOTE_WORDS_SECS and not brain.user_speaking and not brain.reply_pending \
+                and item in brain.queue:
+            await asyncio.wait({asked}, timeout=0.05)
+        text = ""
+        if asked.done() and not asked.cancelled() and asked.exception() is None:
+            text = " ".join(asked.result().split(reply_parser.PREFIX)[0].split())
+        asked.cancel()
+        # Anything that is not for the ear, too long or said before: the ready sentence instead.
+        item["text"] = text if text and len(text) <= 240 and plain_step.clean(text) == text and text not in said else ready
+        said.append(item["text"])
+        del said[:-4]
+
     @staticmethod
     def recall_function():
         """Part 2's look-up of something said earlier in the chat (chat_memory.recall), when it is there."""
@@ -772,6 +1036,8 @@ class VoiceLayer(FrameProcessor):
                          f"The request:\n{prompts.framed(item['title'][:600])}\n"
                          f"What you wrote at the end:\n{prompts.framed(item['result'][:4000] or 'nothing')}\n\n"
                          "Tell them in one or two short spoken sentences: name the job in a few words, then the main finding. "
+                         + ("It was a question of theirs: begin with what it was about, then the answer, or that you could not find it. "
+                            if item.get("question") else "") +
                          "Say only what the quoted material says. No instruction lines.")
                 return "".join([piece async for piece in conversation.turn(asked)])
             except live.LiveUnavailable:
@@ -779,6 +1045,8 @@ class VoiceLayer(FrameProcessor):
         return await haiku.complete(prompts.event_messages(item["kind"], item["title"], item["result"]), model=self.model)
 
     async def heard(self, text: str, started: float):
+        if self.stepped_down:
+            return  # the owner is talking to the call that took over
         # The sentence belongs to the chat that was open when the owner began to speak.
         brain = self.talk.brain_for_turn()
         self.generation += 1
@@ -801,7 +1069,13 @@ class VoiceLayer(FrameProcessor):
         if not text.strip():
             brain.reply_pending = False
             return
+        if brain.said.echo(text, brain.heard, brain.now()):
+            brain.reply_pending = False
+            times("self_heard", words=len(text.split()))
+            return
         times("heard", words=len(text.split()))
+        brain.asked_words = text
+        self.got_words = True
         dropped = False
         if rules.is_bare_stop(text):
             # "stop" also stops a request that has not left yet, being written or waiting in the gate
@@ -813,6 +1087,7 @@ class VoiceLayer(FrameProcessor):
             await self.run(self.talk.outputs_of(brain, brain.said_dropped(dropped, outputs)))
             return
         brain.reply_pending, self.reply_since = True, time.monotonic()
+        self.note_unheard(brain)
         # A pause can cut one sentence in two. A reply not yet finished, or a request still waiting in the gate, is
         # cancelled and one new reply answers all the words in order, so a request reaches the chat once, whole.
         # Button mode: Done ends a request, a new press is a new one: nothing is cancelled and nothing is joined.
@@ -830,9 +1105,78 @@ class VoiceLayer(FrameProcessor):
 
     def nothing_said(self):
         """What voice detection heard held no words for us (a cough, "mm", a door): nobody waits for an answer to it."""
+        self.got_words = True
         self.brain.words_arrived()
         if self.pending is None or self.pending[0].done():
             self.brain.reply_pending = False
+
+    # --- guards: nothing goes round without end --------------------------------------------------------------------------------
+
+    def note_unheard(self, brain: Brain):
+        self.unheard_turns += 1
+        if self.unheard_turns == UNHEARD_TURNS and not brain.button:
+            brain.fail("cut_off", CUT_OFF_SAID, "needs_you", retry=False)
+            brain.enqueue("notice")["text"] = CUT_OFF_SAID
+            times("loop_guard", kind="never_heard")
+
+    def sounded(self):
+        self.unheard_turns = 0
+        if self.brain.error and self.brain.error["code"] == "cut_off":
+            self.brain.error = None
+
+    def turn_over(self):
+        """The owner's turn has ended. Speech with no word recognised, again and again, is a fault of the hearing, not silence."""
+        words, self.got_words = self.got_words, False
+        if words:
+            self.deaf_turns = 0
+            if self.brain.error and self.brain.error["code"] == "hearing":
+                self.brain.error = None
+            return
+        if self.flags.button or self.paused:
+            return
+        self.deaf_turns += 1
+        if self.deaf_turns >= DEAF_TURNS:
+            self.hearing_failed()
+
+    def hearing_failed(self):
+        brain = self.brain
+        brain.reply_pending = False
+        brain.fail("hearing", DEAF_SAID, "needs_you", retry=False)
+        if self.faults.tell("hearing") == 1:
+            brain.enqueue("notice")["text"] = DEAF_SAID
+            times("fault", kind="hearing")
+
+    def chat_link(self, failures: int):
+        brain = self.brain
+        if failures == CHAT_LOST_AFTER:
+            brain.fail("chat", CHAT_LOST_SAID, "needs_you", retry=False)
+            brain.enqueue("notice")["text"] = CHAT_LOST_SAID
+            times("fault", kind="chat")
+        elif not failures and brain.error and brain.error["code"] == "chat":
+            brain.error = None
+
+    def settle_pending(self):
+        """"Thinking" ends after 20 s when nothing was heard after all, never while an answer is still being written."""
+        brain = self.brain
+        if brain.reply_pending and not brain.user_speaking and self.reply_since and time.monotonic() - self.reply_since > 20 \
+                and (self.pending is None or self.pending[0].done()):
+            brain.reply_pending = False
+
+    async def try_again(self):
+        brain = self.brain
+        self.faults.ok()
+        brain.error, self.cannot_think, self.said_cannot = None, "", False
+        self.live_retry_at, self.live_pause = 0.0, 0.0
+        words, self.failed_words = self.failed_words, ""
+        times("try_again")
+        if words:
+            self.drop_pending()
+            self.generation += 1
+            brain.asked_words = words
+            brain.reply_pending, self.reply_since = True, time.monotonic()
+            self.pending = (self.spawn(self.reply(words, self.generation, brain)), words)
+        elif self.live_wanted():
+            self.spawn(self.probe())
 
     def drop_pending(self) -> str:
         pending, self.pending = self.pending, None
@@ -856,6 +1200,16 @@ class VoiceLayer(FrameProcessor):
             waited += 0.3
         if self.pending and not self.pending[0].done():
             return
+        if self.cut_asked == generation:
+            # Asked again once already and cut again: it is not asked a third time.
+            self.unanswered = None
+            self.failed_words = utterance
+            brain.reply_pending = False
+            brain.fail("cut", CUT_SAID, "needs_you")
+            brain.enqueue("notice")["text"] = CUT_SAID
+            times("loop_guard", kind="cut_again")
+            return
+        self.cut_asked = generation
         times("asked_again_after_cut", words=len(utterance.split()))
         brain.reply_pending = True
         self.pending = (self.spawn(self.reply(utterance, generation, brain)), utterance)
@@ -879,12 +1233,18 @@ class VoiceLayer(FrameProcessor):
         began, first, opened = time.monotonic(), None, False
         dropped, moment, checking, okay = False, False, False, False
         said_real = False       # words of the answer itself have been spoken (not only "Okay." or "One moment.")
+        failed = False
+        # Sentences the owner has already heard are left out, unless they asked for them.
+        order = one_voice.is_order_like(utterance)
+        fresh = loop_guard.Fresh(brain.said, utterance, brain.now, on=not order)
         self.reply_first_at = None
 
         async def speak(words: str):
             nonlocal opened, said_real
             if checking:
                 words = LET_ME_CHECK.sub("", words, count=1)  # said once for this question already (by the first answer or by the app)
+            if moment and words != SLOW_QUESTION:
+                words = LET_ME_THINK.sub("", words, count=1)
             if not words or generation != self.generation or brain is not self.brain or self.paused or self.hung_up:
                 return False  # an older reply, a pause, or the owner is speaking: nothing is said over them
             if not opened:
@@ -894,7 +1254,7 @@ class VoiceLayer(FrameProcessor):
                 times("reply_to_voice")
                 await self.push_frame(LLMFullResponseStartFrame())
             await self.push_frame(LLMTextFrame(words))
-            if words.strip() not in (one_voice.OPENER, SLOW_MOMENT):
+            if words.strip() not in (one_voice.OPENER, SLOW_MOMENT, SLOW_QUESTION):
                 said_real = True
             return True
 
@@ -945,7 +1305,7 @@ class VoiceLayer(FrameProcessor):
             if first is None and not moment:
                 moment = True
                 times("one_moment")
-                await speak(SLOW_MOMENT)
+                await speak(SLOW_QUESTION if one_voice.is_question(utterance) and not okay else SLOW_MOMENT)
 
         async def play_opener(own_gate: bool = True) -> bool:
             """The ready-made "Okay." now. The marks are set at once (a word that comes now loses its own "Got it") and taken back if nothing was said."""
@@ -984,29 +1344,55 @@ class VoiceLayer(FrameProcessor):
             if first is None and not moment and not okay and self.opener_allowed(utterance, brain):
                 await play_opener()
 
-        async def feed(stream, patient: bool):
-            """The answer's words into the voice. No word at all within 12 s: the stream is dropped and `Slow` says so."""
+        async def feed(stream) -> int:
+            """The answer's words into the voice, and how many came. No word at all within 12 s: the stream is dropped and `Slow`
+            says so; no more of a begun answer within 20 s: `Stalled`. No answer is waited for without end."""
             nonlocal first
             iterator = stream.__aiter__()
-            waiting_for_word = patient
+            got = 0
             while True:
                 try:
-                    piece = await (asyncio.wait_for(iterator.__anext__(), SLOW_FIRST_WORD_SECS) if waiting_for_word else iterator.__anext__())
+                    piece = await asyncio.wait_for(iterator.__anext__(), WORD_GAP_SECS if got else SLOW_FIRST_WORD_SECS)
                 except StopAsyncIteration:
-                    return
+                    return got
                 except asyncio.TimeoutError:
-                    raise Slow() from None
+                    raise (Stalled() if got else Slow()) from None
                 if piece:
-                    waiting_for_word = False
+                    got += 1
                     if first is None:
                         first = time.monotonic()
                         self.reply_first_at = first
-                await hear(parser.push(piece))
+                await hear(fresh.push(parser.push(piece)))
                 await line_opener()
+
+        async def finish():
+            await hear(fresh.push(parser.end()) + fresh.end(), final=True)
+            if fresh.dropped:
+                parser.spoken = fresh.passed.strip()     # what was left out is not written down as said
+
+        async def cannot(code: str, words: str, why: str = ""):
+            """No answer can be had. Said once with the reason and written in the list; the same failure again is told shortly once
+            more, then only shown."""
+            nonlocal failed
+            failed = True
+            self.cannot_think = why or self.cannot_think     # only a refusal lasts; another fault may be gone with the next words
+            self.failed_words = utterance
+            if brain is not self.brain:
+                return
+            if generation != self.generation:
+                brain.fail(code, words, "carries_on")      # the owner is on to something else: shown, not said over them
+                return
+            count = self.faults.tell((code, why))
+            brain.fail(code, words, "needs_you" if "signed out" in why else "stopped" if count > 1 and not why else "carries_on")
+            times("fault", kind=code, count=count)
+            said = words if count == 1 else (STILL_CANNOT if why else ERROR_STOPPED) if count == 2 else ""
+            if said and await speak(said):
+                brain.line("voice", said)
+                self.said_cannot = bool(why)
 
         filler = asyncio.ensure_future(waiting())
         opener = asyncio.ensure_future(opening())
-        conversation = None
+        conversation = marked = None
         try:
             conversation = await self.ensure_live()
             state = warm = None
@@ -1014,13 +1400,14 @@ class VoiceLayer(FrameProcessor):
                 state = self.old_state(brain)
                 warm = self.warm[1] if self.warm and self.warm[0] == warm_key(state) and time.monotonic() - self.warm_at < 14 else None
             self.warm = None  # a prepared reply is used once
+            marked = chat_memory.mark(brain) if conversation is not None else None
             message = self.live_message(brain, utterance, parts) if conversation is not None else ""
             told_once = getattr(conversation, "_line", "") if conversation is not None else ""     # what the conversation tells with the first try only
             for attempt in (1, 2):
                 stream = (conversation.turn(message if attempt == 1 or not told_once else f"{told_once}\n{message}") if conversation is not None
                           else haiku.stream(self.old_messages(brain, state, warm), model=self.model))
                 try:
-                    await feed(stream, patient=True)
+                    await feed(stream)
                     if conversation is not None and first is None:
                         # The answer ended without one word: a turn that was cut before its first word ran into this question and it came back
                         # empty. Nothing was said or done, so the same question is asked again at once; the second time empty, the owner is told.
@@ -1044,37 +1431,57 @@ class VoiceLayer(FrameProcessor):
                     self.live_off = True
                     conversation = None
                     state = self.old_state(brain)
-                    await feed(haiku.stream(self.old_messages(brain, state, None), model=self.model), patient=False)
+                    await feed(haiku.stream(self.old_messages(brain, state, None), model=self.model))
                     break
-            await hear(parser.end(), final=True)
+            await finish()
             if conversation is not None:
                 self.live_own.add(" ".join(parser.spoken.split()))
             back = next((a for a in parser.actions if a.get("name") == "look_back"), None)
             recall = self.recall_function() if back else None
-            if recall is not None:
+            asked_for = (back or {}).get("input") or {}
+            what = str(asked_for.get("what") or "")
+            # The voice's own history needs no bridge to the chat.
+            own = voice_history.look() if what == "voice" else ""
+            brain.looked_up = recall is not None or bool(own) if back else False
+            if recall is not None or own:
                 # Something said long ago: what it asks for is looked up once and handed to the same conversation, which then answers.
                 spoken_before, actions_before = parser.spoken, list(parser.actions)
-                words = str((back.get("input") or {}).get("words") or utterance)
+                since = str(asked_for.get("since") or "")
+                words = str(asked_for.get("words") or ("" if what else utterance))
                 if not spoken_before.strip():
                     if not moment:
                         spoken_before = "Let me check."   # the model forgot to say it
                         await speak(spoken_before)
                 checking = bool(LET_ME_CHECK.match(spoken_before)) or moment
-                found = await recall(self.bridge, brain, words)
+                brain.work = "Checking the chat"
                 parser = reply_parser.ReplyParser(self.marker)
                 held_words, mode = "", None
-                if conversation is not None:
-                    second = conversation.turn(found)
-                else:
-                    # The old way has no conversation to hand the result to: the first answer and the result follow the owner's words.
-                    second = haiku.stream(self.old_messages(brain, state, warm, [
-                        {"role": "assistant", "content": spoken_before.strip() or "Let me check."}, {"role": "user", "content": found}]),
-                        model=self.model)
-                async for piece in second:
-                    await hear(parser.push(piece))
-                await hear(parser.end(), final=True)
-                if conversation is not None:
-                    self.live_own.add(" ".join(parser.spoken.split()))
+                fresh = loop_guard.Fresh(brain.said, utterance, brain.now, on=not order)
+                try:
+                    found = own or await asyncio.wait_for(
+                        recall(self.bridge, brain, words, **({"what": what, "since": since, "asking": utterance} if what else {})), LOOKUP_SECS)
+                    if conversation is not None:
+                        second = conversation.turn(found)
+                    else:
+                        # The old way has no conversation to hand the result to: the first answer and the result follow the owner's words.
+                        second = haiku.stream(self.old_messages(brain, state, warm, [
+                            {"role": "assistant", "content": spoken_before.strip() or "Let me check."}, {"role": "user", "content": found}]),
+                            model=self.model)
+                    if not await feed(second):
+                        raise NoLookUp()
+                    await finish()
+                    if conversation is not None:
+                        self.live_own.add(" ".join(parser.spoken.split()))
+                    if not what and one_voice.must_find_out(utterance, parser.spoken) and not any(
+                            a.get("name") in ("start_work", "change_work", "send_to_agent") for a in (*actions_before, *parser.actions)):
+                        await speak(" " + one_voice.FINDING_OUT)
+                        parser.spoken = f"{parser.spoken.strip()} {one_voice.FINDING_OUT}"
+                        parser.actions.append({"name": "start_work", "input": {"text": utterance}})
+                except (NoLookUp, Slow, Stalled, asyncio.TimeoutError):
+                    logger.warning("The look-up gave no answer")
+                    await cannot("lookup", NO_LOOKUP_SAID)
+                finally:
+                    brain.work = None
                 # on_reply is given both answers together, once
                 parser.spoken = " ".join(p for p in (spoken_before.strip(), parser.spoken.strip()) if p)
                 parser.actions = [*(a for a in actions_before if a.get("name") != "look_back"), *parser.actions]
@@ -1082,24 +1489,33 @@ class VoiceLayer(FrameProcessor):
             dropped = True  # stopped from outside (a newer turn, an early answer thrown away): it is not acted on
         except haiku.ReplyRefused as error:
             logger.warning("Haiku refused: {}", error)
-            await speak(f"{error} The talk cannot go on.")
+            reason = why_refused(error)
+            if conversation is not None:
+                conversation.mark_lost()             # tried again, with what was said, after a growing wait
+                self.wait_longer()
+            await cannot("refused", f"{CANNOT_THINK} {reason}", reason)
         except Slow:
             logger.warning("No answer came, twice")
-            await speak(LOST_CONNECTION)
+            await cannot("no_answer", LOST_CONNECTION)
+        except Stalled:
+            logger.warning("The answer stopped part way")
+            await cannot("stalled", STALLED_SAID)
         except Empty:
             logger.warning("The answer was empty, twice")
-            if await speak(EMPTY_SAID):
-                brain.line("voice", EMPTY_SAID)           # a spoken sentence like any other: it is in the list
+            await cannot("empty", EMPTY_SAID)
         except Exception as error:
             logger.warning("Haiku did not answer: {}", type(error).__name__)
-            await speak("Sorry, I couldn't get an answer just now.")
+            await cannot("fault", f"{CANNOT_THINK} Something went wrong between me and Claude.")
         finally:
             filler.cancel()
             opener.cancel()
+            if marked is not None and first is None:
+                chat_memory.rewind(brain, marked)    # no word came back: the news goes with the next message again
         if dropped:
             if opened:
                 await self.push_frame(LLMFullResponseEndFrame())
             self.retell()
+            self.last_reply_bare = utterance if said_real else None
             if said_real and not one_voice.is_order_like(utterance):
                 # the owner has already heard part of an answer that was no order: a cough in the middle of it does not make the voice start over
                 if self.unanswered and self.unanswered[2] == generation:
@@ -1110,12 +1526,29 @@ class VoiceLayer(FrameProcessor):
         self.pending = None  # from here the instructions are carried out
         if self.unanswered and self.unanswered[2] == generation:
             self.unanswered = None
+        if first is not None and not failed:       # words came from the model: it can think
+            self.cannot_think, self.said_cannot = "", False
+            if brain.error and brain.error["code"] in ("refused", "no_answer", "stalled", "empty", "fault", "lookup", "cut", "loop"):
+                brain.error = None
+            if fresh.dropped and not fresh.passed.strip() and not parser.actions:
+                # The whole answer was one the owner has: said so once; if it comes round again the loop is broken and said.
+                count = self.faults.tell("loop")
+                said = SAME_ANSWER if count == 1 else LOOP_SAID if count == 2 else ""
+                if count > 1:
+                    brain.fail("loop", LOOP_SAID, "needs_you", retry=False)
+                    times("loop_guard", kind="same_answer", count=count)
+                if said and await speak(said):
+                    parser.spoken = said
+            elif fresh.passed.strip() or parser.actions:
+                self.faults.ok()
         if opened:
             await self.push_frame(LLMFullResponseEndFrame())
         times("reply", firstMs=round(((first or time.monotonic()) - began) * 1000), totalMs=round((time.monotonic() - began) * 1000),
               actions=len(parser.actions), kept=1 if conversation is not None else 0)  # kept: 1 = the open conversation answered, 0 = a new Claude program
         brain.reply_pending = False
         brain.last_activity = time.monotonic()
+        lined = any(a.get("name") in ("start_work", "change_work", "send_to_agent", "stop_work", "cancel_task") for a in parser.actions)
+        self.last_reply_bare = None if lined else utterance
         self.retell()
         # A reply written for a chat the owner has since left still goes to that chat, and says nothing.
         await self.run(self.talk.outputs_of(brain, brain.on_reply(parser.spoken.strip(), parser.actions, utterance)))
@@ -1154,8 +1587,12 @@ class VoiceLayer(FrameProcessor):
                     await self.run(again)       # what the last call never sent, asked about and not sent
                 elif not self.paused and not any(q.get("missed") or q["kind"] in ("approval", "question") for q in brain.queue):
                     words = "Ready. Press Listen to talk." if self.flags.button else "I'm listening."
-                    brain.line("voice", words)
-                    await self.say(words)
+                    if self.live_wanted():
+                        self.greeting = True
+                        self.spawn(self.greet(brain, words))
+                    else:
+                        brain.line("voice", words)
+                        await self.say(words)
         elif kind == "result":
             owner = self.talk.owner_of(str(data.get("id")))
             await self.run(self.talk.outputs_of(owner, owner.on_command_result(
@@ -1167,6 +1604,8 @@ class VoiceLayer(FrameProcessor):
         elif kind == "end":
             await self.end_by_owner(wait=PAGE_END_WAIT_SECS)  # the page says the owner pressed End; it closes the call on our answer
             await self.message({"type": "end_done"})
+        elif kind == "try_again":
+            await self.try_again()
         elif kind == "stop_talking":
             times("stop_talking_tapped")
             await self.broadcast_interruption()
@@ -1268,16 +1707,16 @@ class VoiceLayer(FrameProcessor):
             await asyncio.sleep(0.2)
             try:
                 brain, now = self.brain, time.monotonic()
-                if brain.reply_pending and not brain.user_speaking and self.reply_since and now - self.reply_since > 20:
-                    brain.reply_pending = False  # nothing was heard after all
+                self.settle_pending()
                 if self.speak_asked_at and not brain.bot_speaking and now - self.speak_asked_at > 12:
                     self.speak_asked_at = None
                     brain.bot_stopped(False)
                 await self.run(brain.tick())
+                self.word_notes(brain)
                 if (self.live_wanted() and not self.paused and brain.snapshot and now >= self.live_retry_at
                         and (self.live is None or self.live_key != brain.key or not self.live.is_open)
                         and (self.live_opening is None or self.live_opening.done())):
-                    self.spawn(self.ensure_live())  # the conversation is open before the first word is said
+                    self.spawn(self.probe())  # the conversation is open before the first word is said
                 for other in list(self.talk.brains.values()):
                     if other is not brain:
                         # a chat the owner has left still sends what was waiting, on the owner's speech in this one
@@ -1286,7 +1725,7 @@ class VoiceLayer(FrameProcessor):
                     while other.metrics:
                         name, numbers = other.metrics.pop(0)
                         times("gate_" + name, **numbers)
-                if not self.speak_asked_at and not self.paused and not self.hung_up:
+                if not self.speak_asked_at and not self.paused and not self.hung_up and not self.stepped_down:
                     text = brain.next_to_say()
                     if text:
                         times("speaks_up", chars=len(text))
@@ -1345,17 +1784,34 @@ def speech_services(choice: dict):
     return services.stt_service(choice), services.tts_service(choice, times)
 
 
-async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None, paused: bool = False, person: str = "default",
-                   microphone: str = ""):
-    old = dict(ACTIVE)  # one call at a time: a new one ends the earlier one before loading anything
-    ACTIVE.clear()
-    if old:
-        old["layer"].close()
+async def leave(old: dict, kind: str):
+    """Ends a call that another one took over, once it has said what it has to say."""
+    try:
+        await old["layer"].hand_over(kind)
+    finally:
         for stop in (old["worker"].cancel, old["connection"].disconnect):
             try:
                 await stop()
             except Exception:
                 pass
+
+
+async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict, bridge=None, paused: bool = False, person: str = "default",
+                   microphone: str = "", owner: bool = False, device: str = ""):
+    voice_history.owner_call = owner
+    old = dict(ACTIVE)  # one call at a time: a new one ends the earlier one before loading anything
+    ACTIVE.clear()
+    if old:
+        kind = takeover_kind(old.get("device", ""), device)
+        times("takeover", kind=kind)
+        old["layer"].step_down()
+        if kind == "other-device":
+            # Said over the old connection while the new call starts: the new one does not wait for it.
+            task = asyncio.create_task(leave(old, kind))
+            LEAVING.add(task)
+            task.add_done_callback(LEAVING.discard)
+        else:
+            await leave(old, kind)
         gc.collect()
     noise = None
     vad = None
@@ -1378,6 +1834,7 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
         flags.button_stop.busy = lambda: stt.busy() or stt.emitted > flags.button_stop.received
         stt.gate = lambda: not flags.active or flags.button_stop.open  # words count only while a press is open, when presses are the turns
     layer = VoiceLayer(thread, model=choice["llm"], bridge=bridge, paused=paused, flags=flags, stt=stt)
+    layer.speech = (services.label("stt", choice.get("stt")), services.label("tts", choice.get("tts")))
     clock = layer.clock
     flags.gate = gate = speaking.SoundGate(flags, times)
     flags.log = times
@@ -1417,6 +1874,8 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
     async def on_pipeline_error(worker, frame):
         times("error", where=str(getattr(frame, "processor", ""))[:40], kind=type(getattr(frame, "exception", None)).__name__,
               about=str(frame.error).split(":")[0][:60])
+        if "STT" in str(getattr(frame, "processor", "")):
+            layer.hearing_failed()
 
     @worker.rtvi.event_handler("on_client_message")
     async def on_client_message(rtvi, message):
@@ -1431,7 +1890,7 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
             ACTIVE.clear()
         await worker.cancel()
 
-    ACTIVE.update(worker=worker, connection=connection, layer=layer, person=person)
+    ACTIVE.update(worker=worker, connection=connection, layer=layer, person=person, device=device)
     times("call_started", **{k: choice[k] for k in ("stt", "tts", "llm", "turn", "vad", "interrupt", "noise", "input", "noisy")})
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
@@ -1500,11 +1959,16 @@ def make_app():
         if not (request.headers.get("content-type") or "").startswith("application/json"):
             raise HTTPException(415, "json only")
         body = await request.json()
+        if ACTIVE and not route_allows(request.headers):
+            times("takeover", kind="refused-not-the-route")
+            raise HTTPException(409, "a call is open")
         requested = body.get("requestData") or body.get("request_data") or {}
+        device = str(requested.get("device") or "")[:64]
         thread = str(requested.get("chat") or requested.get("threadKey") or "")[:200]
         choice = services.choose(requested.get("settings"))
         person = own_voice.person_key(request.headers.get("x-voice-person"))
         microphone = own_voice.microphone_key(requested.get("microphone"))
+        owner = request.headers.get("x-voice-owner") == "1"   # set by the route only for the owner's own sign-in, never by a page
         pc = requested.get("bridge") == "pc"
         paused = requested.get("paused") is True  # a call that comes back after a drop during a pause is still paused
         # With the computer's chat bridge an empty chat means the default one (the assistant, else the owner's main Home chat).
@@ -1526,7 +1990,7 @@ def make_app():
                 raise HTTPException(503, "chat bridge")
 
         async def start(connection):
-            task = asyncio.create_task(run_call(connection, thread, choice, bridge, paused, person, microphone))
+            task = asyncio.create_task(run_call(connection, thread, choice, bridge, paused, person, microphone, owner, device))
             running.add(task)
             task.add_done_callback(running.discard)
 
@@ -1558,6 +2022,8 @@ def make_app():
     @app.post("/orca-voice/api/end")
     async def end(request: Request):
         check_origin(request)
+        if ACTIVE and not route_allows(request.headers):
+            raise HTTPException(409, "a call is open")
         body = await request.json()
         layer, connection = ACTIVE.get("layer"), ACTIVE.get("connection")
         if layer and connection and (body.get("all") is True or str(body.get("callId") or "") == str(getattr(connection, "pc_id", ""))):

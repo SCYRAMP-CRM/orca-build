@@ -11,6 +11,10 @@ import { existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import {
+  VOICE_SERVICE_KEY,
+  VOICE_SERVICE_KEY_ENV
+} from '../../../../../claude-subscriptions/voice-service-key'
 import type { LocalEntry } from '../local-entry/local-entry'
 
 const BASE = '/orca-voice'
@@ -69,7 +73,7 @@ function json(response: ServerResponse, status: number, body: unknown): void {
 export function createVoiceScreen(options: VoiceScreenOptions) {
   const log = options.log ?? ((message: string) => console.warn(`[voice] ${message}`))
   // One stable object per sign-in, so the route can tell which sign-in began a talk (and end it when that sign-in ends).
-  const sessions = new Map<string, { hash: string; person: string }>()
+  const sessions = new Map<string, { hash: string; person: string; owner: true }>()
   let unsubscribe: (() => void) | null = null
   let loaded: Promise<VoiceHandle | null> | null = null
 
@@ -102,8 +106,12 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
         log,
         // The runner is the one in the running release, never a path from a settings file.
         runner: found.runner,
-        // This server is Electron: its own program runs the runner as plain Node.
-        ...(process.versions.electron ? { runnerEnv: { ELECTRON_RUN_AS_NODE: '1' } } : {}),
+        runnerEnv: {
+          // This server is Electron: its own program runs the runner as plain Node.
+          ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+          // Only this voice service may take a talk over for the owner's call (voice-service-key.ts).
+          [VOICE_SERVICE_KEY_ENV]: VOICE_SERVICE_KEY
+        },
         // Claude is lent by this server over its own socket: the voice service holds no token and starts no Claude.
         runnerArgs: options.runnerArgs ?? [
           '--claude-from-orca',
@@ -170,7 +178,8 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
     let session = sessions.get(info.hash)
     if (!session) {
       // `person` tells the voice service whose voice print to use (the route hashes it; it goes nowhere else).
-      session = { hash: info.hash, person: `${info.organizationId}:${info.userId}` }
+      // `crmSession` answers only for the owner's own sign-in, so this one is the owner's: the library may answer in the call (item 363).
+      session = { hash: info.hash, person: `${info.organizationId}:${info.userId}`, owner: true }
       sessions.set(info.hash, session)
     }
     const handled = await ready.handle(request, response, session)

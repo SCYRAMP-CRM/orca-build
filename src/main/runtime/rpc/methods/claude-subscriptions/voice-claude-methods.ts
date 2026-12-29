@@ -1,6 +1,7 @@
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
 import { voiceClaudeTalks } from '../../../../claude-subscriptions/claude-subscriptions'
 import { VoiceReplyRefused } from '../../../../claude-subscriptions/voice-claude-reply'
+import { isOwnVoiceService } from '../../../../claude-subscriptions/voice-service-key'
 import type {
   VoiceClaudeRead,
   VoiceClaudeStart,
@@ -46,9 +47,12 @@ export const VOICE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: VoiceClaudeStartParams,
-    handler: (_params, context): Promise<VoiceClaudeStart> => {
+    handler: (params, context): Promise<VoiceClaudeStart> => {
       onThisComputer(context)
-      return voiceClaudeTalks.start()
+      return voiceClaudeTalks.start({
+        ...(params.service !== undefined ? { service: params.service } : {}),
+        ownCall: isOwnVoiceService(params.serviceKey)
+      })
     }
   }),
   defineMethod({

@@ -43,7 +43,7 @@ models: `POST /test/say {"text": "..."}` stands in for speech, and is not reacha
 
 The reply connector never uses this computer's own Claude login. Two ways, one at a time:
 - `haiku_adapter.mjs` (connector version): the Dev connector's voice route borrows the lease for the signed-in person and writes the token to the runner's input as one JSON line (`{"claudeToken": ..., "message": ...}`); the adapter puts it in the environment of each `claude -p` it starts.
-- `build_claude_adapter.mjs` (`runner.mjs --claude-from-orca --orca-user-data <dir>`): the Orca server on this computer holds the lease (voiceClaude.* methods on its local socket, `src/main/claude-subscriptions/voice-claude-talks.ts`) and starts the Claude process itself. The runner holds no token and only reads words. A talk ends when the call ends (20 s), when the runner stops asking (60 s), when the CRM stops the person, or when the CRM sign-in ends.
+- `build_claude_adapter.mjs` (`runner.mjs --claude-from-orca --orca-user-data <dir>`): the Orca server on this computer holds the lease (voiceClaude.* methods on its local socket, `src/main/claude-subscriptions/voice-claude-talks.ts`) and starts the Claude process itself. The runner holds no token and only reads words. A talk ends when the call ends (20 s), when the runner stops asking (60 s), when the CRM stops the person, or when the CRM sign-in ends. A talk belongs to the voice service that holds it: only the one the server started itself may take it over (the owner's own call); any other program is told a call is open. So a test with real replies against a live server waits until no call is on.
 
 ## Chat bridge (item 344)
 

@@ -22585,6 +22585,10 @@
         "historyInOtherAccount": "This chat's history is in another Claude account. Switch back to that account to continue it.",
         "claudeAccountFolderMissing": "The selected Claude account's folder is missing. Sign in to it again or choose another account.",
         "claudeAccountSetupFailed": "The selected Claude account could not be set up. Try again or choose another account.",
+        "subscriptionUnreachable": "The subscription service can't be reached from this network. A message you typed is sent again once when it's back.",
+        "subscriptionBlocked": "The network's firewall is blocking the subscription service. A message you typed is sent again once when it gets through.",
+        "subscriptionSignedOut": "You are signed out. Sign in to Orca, then try again.",
+        "subscriptionLimit": "The subscription limit is used up. Try again after it resets.",
         "codexSystemHomeMissing": "Codex’s System Default folder was missing when this chat tried to start. On the computer running this chat, use a terminal with the same HOME as this chat and run `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` with the same supported Codex installation. Once Codex has created ~/.codex, stop that command and retry the chat.",
         "agentCommandNotRunnable": "{{agent}}'s Command in Settings → Provider engines must start with a program Orca can find. Variables, pipes and other shell syntax aren't supported; use the Environment setting for variables. Change it or reset it.",
         "agentCommandFailed": "{{agent}}'s Command in Settings → Provider engines didn't start {{agent}}: {{detail}}. Change it or reset it.",
@@ -22972,6 +22976,7 @@
           "xhigh": "Extra high",
           "max": "Max",
           "ultra": "Ultra",
+          "persistent": "Persistent",
           "standard": "Standard"
         },
         "pendingAttachmentLimit": "Too many attachments are waiting. Finish composing before attaching more.",
@@ -26704,8 +26709,8 @@
         "showCallNoteSeparate": "Changes at once. The call is shown in its own panel; its lines are saved with this chat on your Orca server.",
         "forget": "Delete the saved call text",
         "forgetSure": "Tap again to delete",
-        "forgetNote": "Deleting removes the lines from your Orca server and from this device. What Claude has already read in this chat stays in its conversation.",
-        "forgetFailed": "Deleted on this device only. {{count}} chat could not be deleted on its server.",
+        "forgetNote": "Deletes the saved call text of the chats this page knows, whichever device made the call: from your Orca server and from this device. If a server cannot delete it, the saved copy stays there and is still shown. Copies kept only in another device’s browser are deleted on that device. What Claude has already read in this chat stays in its conversation.",
+        "forgetFailed": "Deleted on this device. The saved copy of {{count}} chat could not be deleted on its server: it stays there and is still shown.",
         "speakOrType": "Listening. Speak, or type here",
         "spokenSummary": "Spoken summary of the answer above",
         "showCallNoteOnly": "A call is shown in the chat: what you say, what the voice answers and what the chat answers stand in one list. The lines are saved with this chat on your Orca server, so your other devices show them too. Claude in this chat can read them. People you share the chat with do not see them on the page.",
@@ -26726,7 +26731,9 @@
         "paused": "Paused",
         "pausedMuted": "Paused · Muted",
         "ended": "Call ended",
-        "listening": "Listening"
+        "listening": "Listening",
+        "working": "Working",
+        "error": "Problem"
       },
       "end": "End call",
       "callLabel": "Call",
@@ -26837,6 +26844,13 @@
         "off": "It could not start here: everyone is heard.",
         "otherMicrophone": "Everyone is heard: there is no recording of you on this microphone yet. Turn this on to make one.",
         "normal": "Works with Listen for now. Hands-free follows."
+      },
+      "workingWith": "Working: {{work}}",
+      "error": {
+        "carriesOn": "The call carries on.",
+        "needsYou": "Needs you.",
+        "stopped": "Stopped trying.",
+        "tryAgain": "Try again"
       }
     }
   },

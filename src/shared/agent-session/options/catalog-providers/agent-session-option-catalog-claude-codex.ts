@@ -162,11 +162,12 @@ const CODEX_EFFORT_CHOICES = [
   { value: 'high', label: 'High' },
   { value: 'xhigh', label: 'Extra high' },
   { value: 'max', label: 'Max' },
-  { value: 'ultra', label: 'Ultra' }
+  { value: 'ultra', label: 'Ultra' },
+  { value: 'persistent', label: 'Persistent' }
 ]
 
 // Why: Codex can clamp higher values, so expose only each model's advertised levels.
-function codexEffort(ceiling: 'xhigh' | 'max' | 'ultra'): CatalogOption {
+function codexEffort(ceiling: 'xhigh' | 'max' | 'ultra' | 'persistent'): CatalogOption {
   const ceilingIndex = CODEX_EFFORT_CHOICES.findIndex((choice) => choice.value === ceiling)
   return {
     id: 'effort',
@@ -213,6 +214,12 @@ export const CODEX_SESSION_OPTION_CATALOG: AgentSessionOptionCatalog = {
   hostListingNamesConfiguredModel: true,
   // Auth scopes Codex access; keep a short seed and admit unknown persisted IDs.
   models: [
+    // Why: only this model advertises "persistent" (keep working on long-running tasks); unknown models stop at ultra.
+    {
+      id: 'gpt-6.3-astra',
+      label: 'GPT-6.3 Astra',
+      options: [codexEffort('persistent')]
+    },
     {
       id: 'gpt-5.6-sol',
       label: 'GPT-5.6 Sol',

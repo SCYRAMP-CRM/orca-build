@@ -21,6 +21,7 @@ import type { ChatVoiceChat } from './chat-voice-commands'
 import type { ChatVoiceTurn } from './chat-voice-memory'
 import { useOnlyYouStore } from './chat-voice-own-voice'
 import { chatVoiceStatusLabel, useChatVoiceStatus } from './chat-voice-status'
+import { ChatVoiceError } from './ChatVoiceError'
 import { chatVoiceKey, useChatVoiceStore } from './chat-voice-store'
 
 const NO_TURNS: ChatVoiceTurn[] = []
@@ -245,6 +246,7 @@ export function ChatVoicePanel({ chat }: { chat: ChatVoiceChat }): React.JSX.Ele
             {notice}
           </p>
         ) : null}
+        <ChatVoiceError />
         {recording ? (
           <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
             <ChatVoiceOwnVoice />

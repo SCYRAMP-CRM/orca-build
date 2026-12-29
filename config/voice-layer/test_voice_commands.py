@@ -138,7 +138,7 @@ class PausedBrain(unittest.TestCase):
 
     def test_no_progress_notes_in_a_pause(self):
         brain = self.brain()
-        run = {"id": "run1", "messageId": "m1", "status": "running", "activity": "Reading"}
+        run = {"id": "run1", "messageId": "m1", "status": "running", "activity": "Reading the soil report"}
         brain.tasks.append({"n": 1, "id": "m1", "text": "x", "state": "running", "at": 1.0, "told": False, "run_id": "run1"})
         brain.on_state(state(runs=[run]))
         brain.pause()

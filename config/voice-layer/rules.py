@@ -80,6 +80,10 @@ def is_risky(*texts: str) -> bool:
     return one_voice.needs_check(*texts)
 
 
+def holds_secret(text: str) -> bool:
+    return bool(_SECRET.search(text or ""))
+
+
 def is_bare_stop(text: str) -> bool:
     return normal(text) in {"stop", "stop talking", "quiet", "be quiet", "shush", "enough", "hush", "stop it", "shut up", "pause"}
 

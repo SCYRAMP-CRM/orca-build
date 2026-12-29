@@ -7,8 +7,9 @@ import { performVoiceCommand } from './chat-voice-perform'
 import { CHAT_VOICE_END_GRACE_MS, closeWhenAnswered, endingAnswered } from './chat-voice-ending'
 import { keepLeft, releaseLeft } from './chat-voice-left'
 import { chatVoiceBridgeMode } from './chat-voice-service'
-import { handleCallMessage } from './chat-voice-pause'
+import { handleCallMessage, movedNotice } from './chat-voice-pause'
 import { takeOwnVoiceMessage } from './chat-voice-own-voice'
+import { watchThinking } from './chat-voice-stuck'
 import { sendWantedVoiceModel, takeVoiceModelMessage } from './chat-voice-voice-model'
 import type { ChatVoiceConnection } from './chat-voice-connection'
 import * as press from './chat-voice-button-mode'
@@ -66,6 +67,8 @@ export type ChatVoiceState = {
   /** The Pause and Resume buttons: the same state as saying "stop listening" and "resume listening". */
   setPaused(paused: boolean): void
   stopTalking(): void
+  /** After an error: ask the service to have another go. */
+  tryAgain(): void
   cancelApproval(): void
   setPanelOpen(open: boolean): void
   setSetting(id: string, value: string | null): void
@@ -101,6 +104,7 @@ function hangUp(closeAfterMs = 0): void {
     closing?.close()
   }
   connection = null
+  watchThinking(null, () => {})
   bridge?.close()
   bridge = null
   reporter = null
@@ -146,12 +150,14 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
       callMicrophoneId: get().microphoneId
     })
     const current = () => mine === generation
+    // Set when another call takes this one over: it is what the page says when the service closes this one.
+    let moved: string | null = null
     const failed = (reason: string) => {
       if (!current()) {
         return
       }
       hangUp()
-      set({ phase: 'ended', notice: reason })
+      set({ phase: 'ended', notice: moved ?? reason })
     }
     try {
       // Loaded on the first call, so chats that never talk carry none of it.
@@ -233,6 +239,14 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
             if (!current()) {
               return void gate.late(data)
             }
+            const notice = movedNotice(data)
+            if (notice) {
+              // This page stops listening, so that nothing said to the other call cuts the sentence being finished here.
+              moved = notice
+              set({ muted: true })
+              press.syncMicrophone()
+              return
+            }
             if (
               handleCallMessage(data, set, get().finish) ||
               takeOwnVoiceMessage(data) ||
@@ -243,6 +257,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
             if (data.type === 'panel') {
               const panel = data as unknown as ChatVoicePanelData
               set({ panel })
+              watchThinking(panel, (stuck) => current() && set({ panel: stuck }))
               gate.panel(panel)
               return
             }
@@ -323,6 +338,7 @@ export const useChatVoiceStore = create<ChatVoiceState>((set, get) => ({
   setOnlyYou: (on) => set(press.changeOnlyYou(connection, on, get())),
   setPaused: (paused) => connection?.send(paused ? 'pause' : 'resume', {}),
   stopTalking: () => connection?.send('stop_talking', {}),
+  tryAgain: () => connection?.send('try_again', {}),
   cancelApproval: () => connection?.send('cancel_approval', {}),
   setPanelOpen: (panelOpen) => set({ panelOpen }),
   setSetting: (id, value) => {

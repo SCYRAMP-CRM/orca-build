@@ -50,6 +50,15 @@ export type ChatVoicePanelData = {
   paused?: boolean
   /** The call mode the service is in: "normal" or "listen-done". */
   mode?: string
+  /** Long honest work with its name, shown as working. */
+  work?: string | null
+  /** What is wrong, and whether the call carries on, needs the owner or has stopped trying. */
+  error?: {
+    code: string
+    say: string
+    next: 'carries_on' | 'needs_you' | 'stopped'
+    retry: boolean
+  } | null
 }
 
 function read(key: string): string | null {

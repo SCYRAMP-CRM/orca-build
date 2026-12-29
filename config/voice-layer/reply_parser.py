@@ -54,6 +54,15 @@ class ReplyParser:
             return ""
         at = text.find(PREFIX)
         if at >= 0:
+            # Our own marker (nobody else knows it) after words on the same line is still the instruction: it is not thrown away.
+            tail = text[at:]
+            if tail.startswith(self.marker) or (not ended and self.marker.startswith(tail)):
+                if ended:
+                    self._action(tail[len(self.marker):])
+                    self.pending = ""
+                else:
+                    self.pending = tail
+                return text[:at]
             self.dropped = True
             self.pending = ""
             return text[:at]
@@ -66,6 +75,14 @@ class ReplyParser:
         self.pending = "" if ended else text[len(text) - held:]
         return text[: len(text) - held]
 
+    def _action(self, rest: str) -> None:
+        try:
+            value = json.loads(rest.strip(" `\t\r"))
+            if isinstance(value, dict) and isinstance(value.get("name"), str):
+                self.actions.append(value)
+        except ValueError:
+            pass
+
     def _line(self, line: str) -> str:
         if self.speech_line:
             keep, self.pending = self.pending, ""
@@ -74,12 +91,7 @@ class ReplyParser:
             return out
         stripped = line.strip(" `\t\r")
         if stripped.startswith(self.marker):
-            try:
-                value = json.loads(stripped[len(self.marker):].strip())
-                if isinstance(value, dict) and isinstance(value.get("name"), str):
-                    self.actions.append(value)
-            except ValueError:
-                pass
+            self._action(stripped[len(self.marker):])
             return ""
         if not stripped or stripped.startswith(PREFIX) or line.strip().startswith("```") or self.actions:
             return ""

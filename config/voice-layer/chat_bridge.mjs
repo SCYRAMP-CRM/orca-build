@@ -16,6 +16,8 @@ import { createConnection } from 'node:net'
 import { join } from 'node:path'
 import { createChatReader } from './chat_reader.mjs'
 import { createLinesWriter } from './chat_lines.mjs'
+import { createChatHistory } from './chat_history.mjs'
+import { createWorkerReader } from './chat_workers.mjs'
 
 const REPLY_LIMIT = 8 * 1024 * 1024
 const KEY_PREFIX = 'pc:'
@@ -124,7 +126,9 @@ export function createChatBridge({
   log = () => {}
 }) {
   let talk = null
+  const workers = createWorkerReader({ call, sessionOf, everyMs: listMs, now })
   const appendLines = createLinesWriter({ call, sessionOf })
+  const history = createChatHistory({ call, sessionOf, redact: app.redactVoiceText })
   const { readChat, newRecord, newsSince, lookUp } = createChatReader({
     call,
     app,
@@ -165,7 +169,7 @@ export function createChatBridge({
         chatKeyOf
       )) {
         entries.push(entry)
-        meta.set(entry.key, { agent: bot.chatAgent ?? bot.agent ?? 'claude' })
+        meta.set(entry.key, { agent: bot.chatAgent ?? bot.agent ?? 'claude', botId: bot.id })
       }
     }
     // A chat the talk was started in that is not an agent's (a plain chat in a floor) stays in the list while the talk lasts.
@@ -211,9 +215,21 @@ export function createChatBridge({
         return
       }
       const key = t.current
+      await workers.step(t, key, () => {
+        const snapshot = t.current === key ? workers.attach(t, key, t.snapshot) : t.snapshot
+        if (!same(snapshot, t.snapshot)) {
+          t.snapshot = snapshot
+          bump(t)
+        }
+      })
+      if (t.closed) {
+        return
+      }
       const quick =
         t.record && t.cursor && t.snapshot && !t.error && !t.stale && now() - t.fullAt < fullMs
-      if (quick && !(await newsSince(t, key))) {
+      // What is newer than the last read is always taken first: the whole read below holds only the newest messages.
+      const news = t.record && t.cursor && !t.stale ? await newsSince(t, key) : false
+      if (quick && !news) {
         if (!t.closed && t.current === key) {
           t.latencyMs = now() - began
           t.reads += 1
@@ -228,8 +244,9 @@ export function createChatBridge({
       t.stale = false
       t.latencyMs = now() - began
       t.reads += 1
-      if (!same(read.snapshot, t.snapshot)) {
-        t.snapshot = read.snapshot
+      const snapshot = workers.attach(t, key, read.snapshot)
+      if (!same(snapshot, t.snapshot)) {
+        t.snapshot = snapshot
         t.error = null
         bump(t)
       }
@@ -525,15 +542,23 @@ export function createChatBridge({
     return running
   }
 
-  /** What the talk's chat holds about some words ("Let me check"). Only for the chat the talk is in; 409 when the talk is over. */
-  async function recall(talkId, key, words, limit = 5) {
+  /**
+   * What the talk's chat holds about some words ("Let me check"), or (`what`) the owner's own requests since `since` ("asked") or the
+   * chat's open items ("open"). Only for the chat the talk is in; 409 when the talk is over.
+   */
+  async function recall(talkId, key, words, limit = 5, { what = '', since = 0 } = {}) {
     const t = live(talkId)
     if (key !== t.current || key !== t.recordKey || !t.record) {
       throw Object.assign(new Error('that is not the chat of this talk'), { status: 403 })
     }
-    return {
-      found: await lookUp(t, String(words ?? '').slice(0, 400), Math.min(Math.max(limit, 1), 8))
+    if (what === 'open' || what === 'asked') {
+      return history.lookBack(t, key, what, since)
     }
+    const [found, said] = await Promise.all([
+      lookUp(t, String(words ?? '').slice(0, 400), Math.min(Math.max(limit, 1), 8)),
+      history.said(key)
+    ])
+    return { found, said }
   }
 
   /** The lines of the call, for the server to keep with the chat the talk is in. Another chat's key is refused. */
@@ -615,7 +640,8 @@ export async function startBridgeServer({ bridge, token, log = () => {} }) {
               String(body.talkId),
               String(body.key ?? ''),
               String(body.words ?? ''),
-              Number(body.limit ?? 5)
+              Number(body.limit ?? 5),
+              { what: String(body.what ?? ''), since: Number(body.since ?? 0) || 0 }
             )
             log(`bridge recall: ${answer.found.length} found in ${Date.now() - began} ms`)
             return send(200, answer)

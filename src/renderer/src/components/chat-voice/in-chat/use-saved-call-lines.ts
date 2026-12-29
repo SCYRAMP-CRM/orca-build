@@ -64,7 +64,12 @@ export function useSavedCallLines(
         })
         if (!stale) {
           const cleared = clearedAtOf(answer)
-          setSaved(savedLinesOf(answer))
+          const lines = savedLinesOf(answer)
+          setSaved(lines)
+          // The server holds lines for this chat, whichever device made the call: the delete button reaches them.
+          if (lines.some((line) => line.at > cleared)) {
+            useClearedLinesStore.getState().hold(chatVoiceKey({ sessionId, target }))
+          }
           setClearedAt(cleared)
           if (cleared > 0) {
             // Deleted on another device of the owner (or earlier here): this device's own copy goes too.
