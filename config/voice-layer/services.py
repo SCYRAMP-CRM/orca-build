@@ -53,7 +53,9 @@ STOP_WORDS = {"stop", "wait", "hold on", "no", "cancel", "enough", "pause", "qui
 LISTENING = {"m", "mm", "mmm", "mhm", "mm-hmm", "mmhmm", "hm", "hmm", "uh", "uh-huh", "uh huh", "um", "ah", "oh", "huh", "yeah", "yes", "yep", "ok",
              "okay", "right", "sure", "i see", "got it", "nice", "good", "great", "wow", "cool", "all right", "alright", "yeah yeah",
              "okay okay", "oh okay", "ah okay", "okay yeah", "yeah okay", "yes yes"}
-CONFIRM_SECS = 0.8  # speech over the voice that lasts this long after voice detection noticed it is a real interruption, words or not
+# A sound over the voice only pauses it; words cut it. Length alone used to cut it after 0.8 s, and a room's noise did that too (a
+# third of one day's answers). Only a sound that goes on this long with no break is still taken as the owner's, words or not.
+CONFIRM_SECS = 12.0
 
 # Choices the page draws itself (the call settings), so they are not in options.json: how the owner talks, and the noisy place.
 PAGE_CHOICES = {"input": ("hands-free", "button"), "noisy": ("off", "on")}
@@ -289,8 +291,8 @@ class LiveVADStart(VADUserTurnStartStrategy):
         self.doubt: asyncio.Task | None = None
 
     async def process_frame(self, frame):
-        """A sound over the voice only pauses it: real words (LiveWordsStart) or CONFIRM_SECS of speech make it an interruption, and a
-        cough or "mm" lets the voice go on where it was. While nothing is being said or written, speech starts a turn at once."""
+        """A sound over the voice only pauses it, at once: real words (LiveWordsStart) make it an interruption, and a cough, a noise or
+        "mm" lets the voice go on where it was. While nothing is being said or written, speech starts a turn at once."""
         flags = self.flags
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self.speaking = True

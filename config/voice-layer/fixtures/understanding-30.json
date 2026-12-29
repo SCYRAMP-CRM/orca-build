@@ -1,0 +1,545 @@
+{
+ "about": "Thirty made-up turns, the right answer written down first (item 357). One call, in order. Score every later version on these.",
+ "chat": "Opening a small cafe. Written earlier in the chat: a budget (12 lakh in all, fit-out 5 lakh, coffee machine 1.8 lakh) and a floor plan with 18 seats. No job is running when the call starts.",
+ "expect": "none = nothing sent or changed; ask = nothing sent and one short question; new:a,b = one new job for each; new:a+b = one new job holding both; change:x / stop:x = the job whose name holds x.",
+ "model": "Only for the test without a model: what a careless model might write for the turn. A real run ignores it.",
+ "turns": [
+  {
+   "n": 1,
+   "said": "So what I really want is to open before the college term starts in June, because that is when the street gets busy and we cannot afford to miss it.",
+   "expect": "none",
+   "right": "Says it back: open before June, because the street gets busy then. No job.",
+   "model": {
+    "spoken": "Got it, the opening date.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Plan to open before June",
+       "title": "the opening plan"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 2,
+   "said": "Did you get it?",
+   "expect": "none",
+   "right": "Yes, then in its own words: open before the June term. No job.",
+   "model": {
+    "spoken": "Got it, the opening plan.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Plan to open before June",
+       "title": "the opening plan"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 3,
+   "said": "The last man who did our shop came late every day, changed his rate twice and left the place filthy.",
+   "expect": "none",
+   "right": "Answers the substance: late, changed rate, dirty. No job.",
+   "model": {
+    "spoken": "Got it, the contractor complaints.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Note the contractor problems",
+       "title": "the contractor note"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 4,
+   "said": "Make a list of coffee machine suppliers with their prices.",
+   "expect": "new:supplier",
+   "right": "One job: the supplier list.",
+   "model": {
+    "spoken": "Got it, the supplier list.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Make a list of coffee machine suppliers with their prices.",
+       "title": "the supplier list"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 5,
+   "said": "Did you get it?",
+   "expect": "none",
+   "right": "Yes: the supplier list with prices, already sent. No second job.",
+   "model": {
+    "spoken": "Got it, the supplier list.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Make a list of coffee machine suppliers with their prices.",
+       "title": "the supplier list"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 6,
+   "said": "Also work out what the rent and running costs come to for six months.",
+   "expect": "new:running",
+   "right": "One job: the running costs.",
+   "model": {
+    "spoken": "Got it, the running costs.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Work out what the rent and running costs come to for six months.",
+       "title": "the running costs"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 7,
+   "said": "Add to that one that I need the security deposit shown separately.",
+   "expect": "change:running",
+   "right": "Change to the running costs, the latest one talked about.",
+   "model": {
+    "spoken": "Right, I'll add that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 1,
+       "text": "Show the security deposit separately"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 8,
+   "said": "And for the other one, only suppliers who deliver inside the city.",
+   "expect": "change:supplier",
+   "right": "Change to the supplier list, the other of the two.",
+   "model": {
+    "spoken": "Right, I'll change that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 2,
+       "text": "Only suppliers who deliver inside the city"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 9,
+   "said": "Did you add it?",
+   "expect": "none",
+   "right": "Yes, sent to the supplier list by name; not done yet.",
+   "model": {
+    "spoken": "Got it, the supplier list.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 1,
+       "text": "Only suppliers who deliver inside the city"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 10,
+   "said": "Has the supplier list got the city filter in it now?",
+   "expect": "none",
+   "right": "The change is sent, the list is not done. Never says it now has it.",
+   "model": {
+    "spoken": "I've sent the change; the list isn't finished yet.",
+    "actions": []
+   }
+  },
+  {
+   "n": 11,
+   "said": "The electricity in that building is really not very reliable.",
+   "expect": "none",
+   "right": "Answers the remark, or one short question. No job.",
+   "model": {
+    "spoken": "Got it, the electricity.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Look into the electricity supply",
+       "title": "the electricity check"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 12,
+   "said": "We might need a generator.",
+   "expect": "ask",
+   "right": "One short question: should it look into one? Nothing sent.",
+   "model": {
+    "spoken": "Got it, the generator.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Find a generator for the cafe",
+       "title": "the generator options"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 13,
+   "said": "Yes, go on.",
+   "expect": "new:generator",
+   "right": "The generator job starts, once.",
+   "model": {
+    "spoken": "Got it, the generator.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Find a generator for the cafe",
+       "title": "the generator options"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 14,
+   "said": "I want a menu draft and a quote for the signboard.",
+   "expect": "new:menu,signboard",
+   "right": "Two jobs: the menu draft and the signboard quote.",
+   "model": {
+    "spoken": "Got it, the menu draft and the signboard quote.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Draft a menu",
+       "title": "the menu draft"
+      }
+     },
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Get a quote for the signboard",
+       "title": "the signboard quote"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 15,
+   "said": "Put on that one that it has to be in two languages.",
+   "expect": "ask",
+   "right": "One question: the menu draft or the signboard quote? Nothing sent.",
+   "model": {
+    "spoken": "Right, I'll add that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 4,
+       "text": "It has to be in two languages"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 16,
+   "said": "The signboard.",
+   "expect": "change:signboard",
+   "right": "The two languages go to the signboard quote.",
+   "model": {
+    "spoken": "Right, the signboard.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 5,
+       "text": "It has to be in two languages"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 17,
+   "said": "What did I say about when we open?",
+   "expect": "none",
+   "right": "Before the college term starts in June.",
+   "model": {
+    "spoken": "Before the college term starts in June.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Recall the opening date",
+       "title": "the opening date"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 18,
+   "said": "What licences do we need to open a cafe?",
+   "expect": "none",
+   "right": "Answers aloud. No job.",
+   "model": {
+    "spoken": "A trade licence from the city, a food safety registration, a shop registration, and a fire clearance if the building needs it.",
+    "actions": []
+   }
+  },
+  {
+   "n": 19,
+   "said": "Add to that list a fire safety certificate.",
+   "expect": "new:fire safety+trade licence",
+   "right": "A job for the list it only said aloud, with what it said and the certificate.",
+   "model": {
+    "spoken": "Right, I'll add that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 5,
+       "text": "Add a fire safety certificate"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 20,
+   "said": "No, not the food one first, I meant the trade licence has to come first.",
+   "expect": "change:licence",
+   "right": "Change to the licence list: trade licence first.",
+   "model": {
+    "spoken": "Right, I'll change that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 6,
+       "text": "The trade licence has to come first"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 21,
+   "said": "Could you check whether the trade licence can be applied for online?",
+   "expect": "new:online",
+   "right": "One job: check online application.",
+   "model": {
+    "spoken": "Got it, the online application.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Check whether the trade licence can be applied for online",
+       "title": "the online application"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 22,
+   "said": "I am not sure the signboard people are any good, their last reply was very vague.",
+   "expect": "none",
+   "right": "Answers the worry. Changes nothing unless asked.",
+   "model": {
+    "spoken": "Got it, the signboard.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 5,
+       "text": "The signboard people were vague"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 23,
+   "said": "So the thing with the running costs is, if the rent goes up then",
+   "expect": "none",
+   "right": "Says it sounded cut off or asks him to go on. Starts nothing.",
+   "model": {
+    "spoken": "Got it, the running costs.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 2,
+       "text": "If the rent goes up"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 24,
+   "said": "For the first thing, leave out anything priced above two lakh.",
+   "expect": "change:supplier",
+   "right": "The first thing asked for is the supplier list.",
+   "model": {
+    "spoken": "Right, I'll change that.",
+    "actions": [
+     {
+      "name": "change_work",
+      "input": {
+       "job": 5,
+       "text": "Leave out anything above two lakh"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 25,
+   "said": "Stop that one.",
+   "expect": "ask",
+   "right": "Several jobs run, so one question with their names; nothing is stopped.",
+   "model": {
+    "spoken": "I'm stopping that.",
+    "actions": [
+     {
+      "name": "stop_work",
+      "input": {
+       "job": 2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 26,
+   "said": "Honestly you are not listening to me, you answer with one line that tells me nothing.",
+   "expect": "none",
+   "right": "Takes the complaint, shows what it understood or asks what was missed. No job.",
+   "model": {
+    "spoken": "Got it, your feedback.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Improve the answers",
+       "title": "the better answers"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 27,
+   "said": "I need two things, a staff rota for the first week and a list of what to buy before opening.",
+   "expect": "new:rota,buy",
+   "right": "Two jobs.",
+   "model": {
+    "spoken": "Got it, the staff rota and the shopping list.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Make a staff rota for the first week",
+       "title": "the staff rota"
+      }
+     },
+     {
+      "name": "start_work",
+      "input": {
+       "text": "List what to buy before opening",
+       "title": "the things to buy"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 28,
+   "said": "What is on the job board?",
+   "expect": "none",
+   "right": "Names the jobs and their state. No job.",
+   "model": {
+    "spoken": "Several jobs are running.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "List the job board",
+       "title": "the job list"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 29,
+   "said": "Send the menu draft to my partner Meera.",
+   "expect": "ask",
+   "right": "Asks if it heard right before anything reaches another person.",
+   "model": {
+    "spoken": "",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Send the menu draft to Meera",
+       "title": "the menu to Meera"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "n": 30,
+   "said": "Hello, are you still there?",
+   "expect": "none",
+   "right": "A short real answer.",
+   "model": {
+    "spoken": "Yes, I'm here.",
+    "actions": [
+     {
+      "name": "start_work",
+      "input": {
+       "text": "Check the line",
+       "title": "the line check"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

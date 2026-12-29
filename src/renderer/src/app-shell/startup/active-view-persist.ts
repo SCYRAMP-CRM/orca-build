@@ -10,7 +10,7 @@ export function buildActiveViewUnloadPatch(
   state: ActiveViewUnloadState
 ): Partial<PersistedUIState> {
   // Startup unload must not replace the saved view with defaults before hydration.
-  return state.persistedUIReady && state.activeView !== 'quick'
+  return state.persistedUIReady && state.activeView !== 'quick' && state.activeView !== 'accounts'
     ? { activeView: state.activeView }
     : {}
 }

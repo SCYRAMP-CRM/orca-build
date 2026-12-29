@@ -6,6 +6,7 @@ chat with full access."""
 
 import re
 
+import rules
 import voice_history
 
 _NEGATED = re.compile(r"\b(?:don't|dont|do not|without|not|never|no need to|instead of)\s+(?:\w+\s+){0,2}?"
@@ -51,9 +52,93 @@ def _checks(sentence: str) -> bool:
     return any(p.search(said) for p in (_TO_SOMEONE, _SOMEONE_IT, _BY_MAIL))
 
 
+# Writing a fault down does nothing by itself, whatever words the fault is about.
+_NOTES_A_FAULT = re.compile(
+    r"^\W*(?:(?:yes|yeah|okay|ok|so|and|also|now|please|can you|could you)\W+)*(?:note|record|log|write down|add|report|remember|save)\b"
+    r"(?:(?:\W+[\w']+){0,7}?\W+(?:faults?|flaws?|bugs?|problems?|issues?|complaints?)\b|\W+(?:this|that|it)\W+to\W+the\W+fix\b)", re.I)
+_THEN_DO = re.compile(r"\b(?:and|then)\s+(?:(?:also|then|please)\s+)*(?:delete|erase|wipe|remove|publish|release|deploy|push|pay|buy|send|e-?mail)\b", re.I)
+
+
+def notes_a_fault(text: str) -> bool:
+    """What follows a colon tells the fault; an order of its own stands before it or in a later sentence."""
+    if not _NOTES_A_FAULT.match(text or ""):
+        return False
+    first, *later = re.split(r"(?<=[.?!;])\s+", text)
+    return not any(_THEN_DO.search(part) for part in (first.split(":")[0], *later))
+
+
 def needs_check(*texts: str) -> bool:
     """Deleting, publishing or releasing, pushing, paying, and writing to a person. Nothing else is asked about."""
-    return any(_checks(s) for text in texts for s in re.split(r"(?<=[.?!;])\s+", text or "") if s.strip())
+    return any(_checks(s) for text in texts if not notes_a_fault(text)
+               for s in re.split(r"(?<=[.?!;])\s+", text or "") if s.strip())
+
+
+_PLAIN_PUSH = re.compile(r"(?<!force )(?<!force-)\bpush(?:ing)?\b(?!\s+(?:\w+\s+){0,4}(?:live|prod|production|public|everyone|users|customers|clients)\b)", re.I)
+
+
+def truly_risky(text: str) -> bool:
+    """Deleting, putting in public or live, paying, writing to a person: a plain push of code is not among them."""
+    return needs_check(_PLAIN_PUSH.sub("move", text or ""))
+
+
+# The question before something hard to undo names the action and what it is done to, never the whole text.
+_NEXT_ORDER = re.compile(r"(?<=[.?!;])\s+|,?\s+(?=(?:and then|then|and also)\b)|,?\s+(?=and (?:make|push|delete|send|publish|pay|e-?mail|deploy|"
+                         r"release|remove|write|create|add|run|save|tell|post)\b)", re.I)
+_OPENING = re.compile(r"^(?:(?:and|also|then|now|so|okay|ok|yes|please|can you|could you|would you|i want you to|i need you to|i'd like you to)\b[\s,]*)+", re.I)
+_WHY = re.compile(r"(?:,\s*|\s+)(?:which|because|so that|using|where|while|saying)\b", re.I)
+_POINTS = re.compile(r"\b(?:it|them|there)\b", re.I)
+SHORT_WORDS = 14
+# A piece that only narrows what was said before ("from last week", "except the newest") is part of the target: it is never left out.
+_NARROWS = re.compile(r"^(?:from|in|on|of|for|under|older|newer|before|after|since|except|only|but|not|without|called|named)\b", re.I)
+
+
+def _trim(clause: str) -> str:
+    clause = _OPENING.sub("", clause.strip()).strip(" ,.!?;:")
+    found = _WHY.search(clause)
+    if found and len(clause[:found.start()].split()) >= 3:
+        clause = clause[:found.start()]
+    words = clause.split()
+    if len(words) <= SHORT_WORDS:
+        return clause
+    to = max((i for i, w in enumerate(words) if w.lower() in ("to", "with")), default=0)     # who it reaches is never cut off
+    tail = words[to:to + 4] if to >= 9 else []
+    return " ".join(words[:9] + ["and so on"] + tail)
+
+
+def short_action(text: str) -> str:
+    """"Make the reports folder public and then delete the drafts, because ..." is asked about in a few words."""
+    clauses = []
+    for piece in _NEXT_ORDER.split(" ".join((text or "").split())):
+        if clauses and _NARROWS.match(piece.strip()):
+            clauses[-1] = f"{clauses[-1].rstrip(' .!?;,')} {piece.strip()}"
+        elif piece.strip():
+            clauses.append(piece)
+    if not clauses:
+        return ""
+    wanted = []
+    for i, clause in enumerate(clauses):
+        if needs_check(clause):
+            if i and _POINTS.search(clause) and i - 1 not in wanted:
+                wanted.append(i - 1)        # "... and push the list into it": what "it" is was said just before
+            wanted.append(i)
+    return " and ".join(_trim(clauses[i]) for i in (wanted or [0]))
+
+
+_SMALL = set("the a an to into of and in on it that this please my our your i you we can could will would now just yes said say so then for is be".split())
+
+
+def content_words(text: str) -> set:
+    found = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found if w not in _SMALL}
+
+
+def restates(reply: str, action: str, said: str = "") -> bool:
+    """The owner's answer is the instruction again in clear words: most of what was asked about, and nothing that was not there."""
+    rest = rules.without_leading_yes(reply)
+    if not rest or rules.holds_refusal_word(rest) or is_question(reply):
+        return False
+    mine, asked = content_words(rest), content_words(short_action(action))
+    return (len(mine) >= 2 and mine <= content_words(f"{action} {said}") and len(mine & asked) >= max(2, round(0.6 * len(asked))))
 
 
 _YES_THAT = re.compile(
@@ -74,7 +159,7 @@ def corrects(normal_text: str) -> bool:
 
 
 def check_question(text: str, lead: str = "") -> str:
-    said = " ".join(text.split()).rstrip(".!? ")
+    said = short_action(text).rstrip(".!? ")
     if len(said) > 1 and said[0].isupper() and said[1].islower() and not said.startswith("I "):
         said = said[0].lower() + said[1:]
     return f"{lead}Did you say {said}?"
@@ -190,9 +275,9 @@ def understood(parts: list[dict], after_okay: bool = False) -> str:
 # "Got it, the report." said first, with the instruction line behind it. When no valid line follows, the words claimed work that did not start.
 _CLAIMS_WORK = re.compile(r"^\W*(?:(?:ok|okay|right|sure|alright)\W+)?(?:got it|on it|i'?m on it|will do|right away|i'?m starting|starting)\b", re.I)
 # An order the owner can be taken at their word for: it starts with a verb that asks for work to be done.
-_ORDER_START = re.compile(r"^\W*(?:(?:and|also|then|now|just|please|ok|okay|so|can you|could you|would you|will you|i want you to)\b[\s,]*)*"
+_ORDER_START = re.compile(r"^\W*(?:(?:and|also|then|now|just|please|ok|okay|so|can you|could you|would you|will you|i want you to|i need you to|i'd like you to)\b[\s,]*)*"
                           r"(?:make|write|create|add|build|find|search|draw|plan|list|run|prepare|compile|summari[sz]e|look up|open|fix|update|"
-                          r"generate|design|calculate|compare|translate|draft|show|read|get|set up|start|check|count|work out|put together)\b\s+(?!(?:it|them|that|this|those|these|one|the same|another|more|some more|less)\b)\S", re.I)   # not a change of something earlier
+                          r"generate|design|calculate|compare|translate|draft|show|read|get|set up|start|check|count|work out|put together|give me|look into|note down|book|sort out|estimate|research|figure out|review|print)\b\s+(?!(?:it|them|that|this|those|these|one|the same|another|more|some more|less)\b)\S", re.I)   # not a change of something earlier
 NOT_STARTED = "Sorry, I didn't get that started. Say it again?"
 CUT_OFF = "That sounded cut off, so I haven't started anything. Go on."
 LONG_TALK_WORDS = 20      # this many words with no order among them is an explanation, not a request

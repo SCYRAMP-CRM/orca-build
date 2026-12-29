@@ -135,7 +135,7 @@ export type NewWorkspaceDraft = {
 export type QuickView = { kind: 'quick'; hostId: ExecutionHostId; instanceId: string }
 
 // Quick is scoped to the current tab and never written to a shared UI preference.
-export type UiViewHistory = TopLevelView | 'quick'
+export type UiViewHistory = TopLevelView | 'quick' | 'accounts'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -183,6 +183,7 @@ export type UISliceCore = {
   previousViewBeforeSpace: Exclude<UiViewHistory, 'space'>
   previousViewBeforeSkills: Exclude<UiViewHistory, 'skills'>
   previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
+  previousViewBeforeAccounts: Exclude<UiViewHistory, 'accounts'>
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   setActiveView: (view: UISliceCore['activeView']) => void
@@ -242,6 +243,8 @@ export type UISliceCore = {
   closeArtifactsPage: () => void
   openMobilePage: () => void
   closeMobilePage: () => void
+  openAccountsPage: () => void
+  closeAccountsPage: () => void
   openPluginsPage: () => void
   closePluginsPage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void

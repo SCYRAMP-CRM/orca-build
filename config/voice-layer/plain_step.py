@@ -20,6 +20,18 @@ _HIDE = (
 _COMMAND = re.compile(r"&&|\|\||[|<>`$]|(?:^|\s)--?[a-zA-Z][\w-]*(?=\s|=|$)|^(?:git|npm|pnpm|node|python|py|cd|ls|cat|rg|grep|curl|pwsh|cmd|bun|npx)\s+\S")
 
 
+_PATH = re.compile(r"(?:\b[A-Za-z]:[\\/]|(?<![\w.])[~.]{0,2}/(?=[\w.-]+/))[^\s\"']*[\w/\\]|\b[\w.-]+(?:[\\/][\w.-]+){2,}")
+
+
+def aloud(text) -> str:
+    """The last step before words become sound, for everything spoken (the model's own words, titles, notices): no tool's name, path, link,
+    branch or id. Numbers, fractions, dates and "and/or" stay; what a job was told is not touched."""
+    said = str(text or "")
+    for pattern, words in (_HIDE[0], _HIDE[1], _HIDE[4], _HIDE[5], _HIDE[6]):
+        said = pattern.sub(words, said)
+    return _PATH.sub(lambda m: "a file" if re.search(r"[A-Za-z]", m[0]) else m[0], said)
+
+
 def clean(text) -> str:
     """A title or a description with everything that is not for the ear put in plain words."""
     said = " ".join(str(text or "").split())

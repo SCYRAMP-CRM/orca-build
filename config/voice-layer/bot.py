@@ -42,6 +42,7 @@ import reply_parser
 import rules
 import self_view
 import services
+import understand
 import speaking
 import voice_history
 from brain import Brain
@@ -264,6 +265,7 @@ class VoiceLayer(FrameProcessor):
         self.keeping = None
         self.bridge_seq = 0
         self.turn_started: float | None = None
+        self.turn_words = False  # the turn being heard has given words
         self.warm: tuple | None = None  # (the chat's state as it was, the system text made from it) for the reply being prepared
         self.warm_at = 0.0
         self.reply_first_at: float | None = None  # when the first word of the answer being written came; None until it has
@@ -534,9 +536,12 @@ class VoiceLayer(FrameProcessor):
         """What really left for the chat since the model last spoke. When nothing did after an answer without a line, and it could have been
         taken for one (there are jobs, or an order was given), that is said too."""
         bare, self.last_reply_bare = self.last_reply_bare, None
-        done = brain.take_done()
+        done, unasked, brain.unasked = brain.take_done(), brain.unasked, False
         if done:
-            return "Record from the app, not the owner's words. Since you last spoke this really left: " + "; ".join(done) + "."
+            return ("Record from the app, not the owner's words. Since you last spoke this really left: " + "; ".join(done)
+                    + ". Sent, not finished.")
+        if unasked:
+            return "Record from the app, not the owner's words: they asked for no work, so your instruction line was not sent."
         if bare is not None and not brain.held and (brain.tasks or one_voice.is_order_like(bare)):
             return ("Record from the app, not the owner's words: your last answer had no instruction line, so nothing was sent, added or "
                     "changed by it.")
@@ -878,6 +883,8 @@ class VoiceLayer(FrameProcessor):
         """Speech to text has given a whole segment. When it is exactly a command, it is carried out after a short silence without
         waiting for the turn detector, which sometimes takes 3 seconds for the end of a short phrase. Anything more said cancels it."""
         self.fast_cancel()
+        if text.strip() and not (services.only_listening(text) and not self.brain.expects_answer()):
+            self.turn_words = True
         command = rules.call_command(text)
         self.got_words = True
         times("command_seen", yes=bool(command), speaking=self.speaking_now)
@@ -1051,6 +1058,7 @@ class VoiceLayer(FrameProcessor):
         brain = self.talk.brain_for_turn()
         self.generation += 1
         brain.words_arrived()   # its words are here: nothing is still being recognised
+        self.turn_words = False
         # A turn the owner's press opened (always in Listen and Done): its request leaves at Done, never joined (hold.py).
         brain.button, self.button_turn = self.button_turn or self.flags.button, False
         command = rules.call_command(text)
@@ -1069,7 +1077,7 @@ class VoiceLayer(FrameProcessor):
         if not text.strip():
             brain.reply_pending = False
             return
-        if brain.said.echo(text, brain.heard, brain.now()):
+        if brain.said.echo(text, brain.heard, brain.now()) and not brain.not_an_echo(started):
             brain.reply_pending = False
             times("self_heard", words=len(text.split()))
             return
@@ -1107,6 +1115,8 @@ class VoiceLayer(FrameProcessor):
         """What voice detection heard held no words for us (a cough, "mm", a door): nobody waits for an answer to it."""
         self.got_words = True
         self.brain.words_arrived()
+        if not self.turn_words:
+            self.turn_started = None      # a sound with no words is no beginning: a "yes" later must not count from it
         if self.pending is None or self.pending[0].done():
             self.brain.reply_pending = False
 
@@ -1278,6 +1288,7 @@ class VoiceLayer(FrameProcessor):
                         held_words, mode = "", None
                         return
                 mode = ("hold" if hold.begins_like_acknowledgement(head) or one_voice.unsettled_claim(utterance, head) or rules.is_risky(utterance)
+                        or (one_voice.claims_work(head) and not understand.asks(utterance))
                         else "speak")
                 if mode == "speak":
                     held_words, out = "", held_words
@@ -1288,6 +1299,13 @@ class VoiceLayer(FrameProcessor):
         async def release_held():
             nonlocal held_words
             words, held_words = held_words, ""
+            if (words and one_voice.claims_work(words) and not understand.asks(utterance) and not understand.hedged(utterance)
+                    and any(a.get("name") in ("start_work", "change_work") for a in parser.actions)):
+                # "Got it, the contractor notes." with a line that will not be sent: no claim of work is said, and never silence
+                parser.spoken = parser.spoken.replace(words, "").strip()
+                rest = one_voice.after_opener(words)
+                await speak(rest if len(rest.split()) > 8 else "I hear you. I haven't started anything on that.")
+                return
             if words and not any(a.get("name") in ("start_work", "send_to_agent", "change_work", "stop_work") for a in parser.actions):
                 if not one_voice.unsettled_claim(utterance, words):      # "Dropped it." with no line behind it claims what did not happen: the app says what is true
                     await speak(words)
@@ -1839,7 +1857,7 @@ async def run_call(connection: SmallWebRTCConnection, thread: str, choice: dict,
     flags.gate = gate = speaking.SoundGate(flags, times)
     flags.log = times
     flags.replying = lambda: layer.pending is not None and not layer.pending[0].done()
-    flags.asking = lambda: bool(layer.brain.asked)
+    flags.asking = lambda: layer.brain.expects_answer()
     flags.on_nothing = layer.nothing_said
     if stt is not None and hasattr(stt, "on_nothing"):
         async def on_nothing():

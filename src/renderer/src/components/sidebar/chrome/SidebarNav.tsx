@@ -1,5 +1,5 @@
 import React from 'react'
-import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
+import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone, KeyRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { cn } from '@/lib/class-names'
@@ -18,6 +18,7 @@ import { useBotsEnabled } from '@/lib/bot-catalog'
 import { SidebarDirectoryControls } from '../directory/SidebarDirectory'
 import type { SidebarDirectory } from '../directory/use-sidebar-directory'
 import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
+import { useAccountsPageOffered } from '../../accounts-page/accounts-page-client'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -71,6 +72,8 @@ const SidebarNav = React.memo(function SidebarNav({ directory }: { directory?: S
   const openMobilePage = useAppStore((s) => s.openMobilePage)
   const openArtifactsPage = useAppStore((s) => s.openArtifactsPage)
   const openSkillsPage = useAppStore((s) => s.openSkillsPage)
+  const openAccountsPage = useAppStore((s) => s.openAccountsPage)
+  const accountsOffered = useAccountsPageOffered()
   const openModal = useAppStore((s) => s.openModal)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const activeView = useAppStore((s) => s.activeView)
@@ -85,6 +88,7 @@ const SidebarNav = React.memo(function SidebarNav({ directory }: { directory?: S
   const mobileActive = activeView === 'mobile'
   const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
+  const accountsActive = activeView === 'accounts'
   // The badge's paired-device lookup runs only while the list shows the Mobile row.
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(showMobileButton && !appRailVisible)
   const hideAutomationsButton = React.useCallback(() => {
@@ -232,6 +236,25 @@ const SidebarNav = React.memo(function SidebarNav({ directory }: { directory?: S
           </ContextMenuTrigger>
           <HideSidebarMenu onHide={hideAutomationsButton} />
         </ContextMenu>
+      ) : null}
+      {accountsOffered ? (
+        <button
+          type="button"
+          onClick={openAccountsPage}
+          aria-current={accountsActive ? 'page' : undefined}
+          className={cn(
+            'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+            accountsActive
+              ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
+              : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
+          )}
+        >
+          <KeyRound
+            className={cn('size-4 shrink-0', !accountsActive && SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME)}
+            strokeWidth={accountsActive ? 2.25 : 1.75}
+          />
+          <span className="flex-1">{t('accountsPage.title', 'Accounts')}</span>
+        </button>
       ) : null}
       {showAgentDashboardButton ? (
         <React.Suspense fallback={null}>

@@ -2,6 +2,8 @@
 
 import re
 
+import plain_step
+
 _UNITS = {"sq ft": "square feet", "sqft": "square feet", "sq m": "square metres", "sqm": "square metres", "m2": "square metres", "m²": "square metres",
           "ft²": "square feet", "ft2": "square feet", "m3": "cubic metres", "m³": "cubic metres", "km": "kilometres", "cm": "centimetres",
           "mm": "millimetres", "kg": "kilograms", "ft": "feet", "kw": "kilowatts", "mw": "megawatts", "gb": "gigabytes", "mb": "megabytes",
@@ -32,7 +34,7 @@ def _money(match) -> str:
 
 
 def spoken(text: str) -> str:
-    text = re.sub(r"[*_`#|]+", " ", text or "").replace("’", "'")
+    text = re.sub(r"[*_`#|]+", " ", plain_step.aloud(text)).replace("’", "'")
     text = re.sub(r"\b([GB])\s?\+\s?(\d+)", r"\1 plus \2", text)                       # G+22: ground and 22 floors
     text = re.sub(r"(₹|\$|£|€|\b(?:Rs\.?|INR)\s?)\s?(" + _NUM + ")(" + _BIG + ")", _money, text, flags=re.I)
     text = re.sub(r"\b\d{1,2}(?:,\d{2})+,\d{3}\b(?!\.\d)", _indian, text)

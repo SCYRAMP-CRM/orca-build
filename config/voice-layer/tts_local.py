@@ -6,6 +6,7 @@ import re
 from collections.abc import AsyncGenerator, Iterator
 
 import numpy as np
+import plain_step
 from pipecat.frames.frames import ErrorFrame, Frame, TTSAudioRawFrame
 from pipecat.services.settings import TTSSettings
 from pipecat.services.tts_service import TTSService
@@ -93,7 +94,7 @@ class LocalTTSService(TTSService):
         return True
 
     async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Frame, None]:
-        voice = self._settings.voice
+        voice, text = self._settings.voice, plain_step.aloud(text)
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue = asyncio.Queue()
         out_rate = self.sample_rate or 24000

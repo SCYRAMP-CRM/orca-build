@@ -2,6 +2,7 @@ import {
   ContactRoundIcon,
   FolderIcon,
   HomeIcon,
+  KeyRoundIcon,
   LaptopIcon,
   ListChecksIcon,
   ListTreeIcon,
@@ -35,10 +36,11 @@ export function webSearchChoices(
   crmSignedIn = false,
   agentsOnly = false,
   filesOn = false,
-  knowledgeOn = false
+  knowledgeOn = false,
+  accountsOn = false
 ): WebSearchChoice[] {
   const choices: WebSearchChoice[] = [
-    ...webRouteChoices(t, filesOn, knowledgeOn).map((choice): WebSearchChoice => ({
+    ...webRouteChoices(t, filesOn, knowledgeOn, accountsOn).map((choice): WebSearchChoice => ({
       ...choice,
       id: choice.route
     })),
@@ -68,12 +70,14 @@ export function webSearchChoices(
 /** Not translated: these are the words people already type, in every language; they only add matches. */
 const AGENTS_ALIASES = ['bot', 'bots']
 const WHATSAPP_ALIASES = ['wacrm']
+const ACCOUNTS_ALIASES = ['env', 'secrets', 'setup']
 
 /** `filesOn`: the host serves the Files page and the owner has it on (files-enabled.ts); only then is the page listed. */
 export function webRouteChoices(
   t: Translate,
   filesOn = false,
-  knowledgeOn = false
+  knowledgeOn = false,
+  accountsOn = false
 ): WebRouteChoice[] {
   const details: Record<WebRoute, PageDetails> = {
     home: {
@@ -122,13 +126,20 @@ export function webRouteChoices(
       label: t('web.routes.knowledge', 'Knowledge'),
       hint: t('web.routes.knowledgeHint', 'The knowledge tree: find, add and ask'),
       icon: ListTreeIcon
+    },
+    accounts: {
+      label: t('web.routes.accounts', 'Accounts'),
+      hint: t('web.routes.accountsHint', 'Projects with their setup and ENV, and who may see them'),
+      icon: KeyRoundIcon,
+      aliases: ACCOUNTS_ALIASES
     }
   }
   return WEB_ROUTES.filter(
     (route) =>
       (route !== 'whatsapp' || whatsappEnabled()) &&
       (route !== 'files' || filesOn) &&
-      (route !== 'knowledge' || knowledgeOn)
+      (route !== 'knowledge' || knowledgeOn) &&
+      (route !== 'accounts' || accountsOn)
   ).map((route) => ({
     route,
     ...details[route]

@@ -42,7 +42,7 @@ class StopClaims(unittest.TestCase):
         c.hear("Drop it.", "Dropped.")
         c.wait(5)
         self.assertEqual(stops(c), [])
-        self.assertIn(one_voice.NOT_UNDERSTOOD, c.says)
+        self.assertIn("Which one should I stop, the building or the packing list?", c.says)
 
     def test_no_name_and_one_open_job_is_that_job(self):
         c = Chat()

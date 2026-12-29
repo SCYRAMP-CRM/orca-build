@@ -193,12 +193,14 @@ function parseStaticPathname(rawUrl: string | undefined): string | null {
   } catch {
     return null
   }
-  // Why exact: `/`, `/orca` and `/files` are client routes of the one bundled page; nothing else falls back to it.
+  // Why exact: `/`, `/orca`, `/files` and `/accounts` are client routes of the one bundled page; nothing else falls back to
+  // it. (`/accounts` is the Accounts page of the signed-in owner.)
   if (
     pathname === '/' ||
     pathname === '/index.html' ||
     pathname === '/orca' ||
-    pathname === '/files'
+    pathname === '/files' ||
+    pathname === '/accounts'
   ) {
     return '/web-index.html'
   }

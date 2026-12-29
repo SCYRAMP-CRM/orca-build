@@ -15,6 +15,7 @@ type PageCloseActions = Pick<
   | 'closeActivityPage'
   | 'closeSpacePage'
   | 'closeMobilePage'
+  | 'closeAccountsPage'
   | 'closePluginsPage'
 >
 
@@ -36,6 +37,7 @@ const CLOSE_PAGE: Record<
   activity: 'closeActivityPage',
   space: 'closeSpacePage',
   mobile: 'closeMobilePage',
+  accounts: 'closeAccountsPage',
   plugins: 'closePluginsPage'
 }
 

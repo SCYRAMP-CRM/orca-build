@@ -92,6 +92,7 @@ import {
   PairingProvisionRelayParamsSchema
 } from '../remote-runtime/relay/mobile-relay-credential-contract'
 import { MobileRelayHostWorktreesParamsSchema } from '../remote-runtime/relay/mobile-relay-hosts-contract'
+import { AccountsListParams, AccountsPingParams } from './accounts-page/accounts-page-params'
 import {
   AccountsUnsubscribeParams,
   AddClaudeFromConfigDirParams,
@@ -1385,6 +1386,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.zcodePlanClearApiKey': null,
   'accounts.zcodePlanCredentialsStatus': null,
   'accounts.zcodePlanSaveApiKey': UsageCredentialApiKeyParams,
+  'accountsPage.databases': null,
+  'accountsPage.list': AccountsListParams,
+  'accountsPage.ping': AccountsPingParams,
+  'accountsPage.status': null,
   'agent.launch': AgentLaunch,
   'agent.launchReplay': AgentLaunchReplay,
   'agent.list': AgentListParams,

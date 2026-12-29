@@ -31,3 +31,16 @@ describe('the Files page in the menu', () => {
     ])
   })
 })
+
+describe('the Accounts page in the menu', () => {
+  it('is listed only for the owner, and never on a device that may only use Agents', () => {
+    expect(webSearchChoices(translate).some((choice) => choice.id === 'accounts')).toBe(false)
+    const ids = webSearchChoices(translate, false, false, false, false, true).map(
+      (choice) => choice.id
+    )
+    expect(ids).toContain('accounts')
+    expect(
+      webSearchChoices(translate, false, true, false, false, true).map((choice) => choice.id)
+    ).toEqual(['agents'])
+  })
+})

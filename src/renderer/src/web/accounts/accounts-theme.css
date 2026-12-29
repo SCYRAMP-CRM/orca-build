@@ -1,0 +1,175 @@
+/* The Accounts page's look is a port of an existing app's page (item 258): its design tokens, type scale and a few helper utilities.
+   Only NAMES that Orca does not already use are added here (text-body-sm, bg-surface-card, border-hairline, text-ink ...); the values come from
+   the page's own scope (accounts-scope.css), so outside the page these names resolve to nothing and nothing else in Orca changes. */
+@theme inline {
+  --color-primary-active: var(--primary-active);
+  --color-on-primary: var(--on-primary);
+  --color-text-link: var(--text-link);
+  --color-text-link-secondary: var(--text-link-secondary);
+  --color-accent-link-bright: var(--accent-link-bright);
+  --color-brand: var(--brand);
+  --color-on-brand-mark: var(--on-brand-mark);
+  --color-focus-ring: var(--focus-ring);
+  --color-ink: var(--ink);
+  --color-body-strong: var(--body-strong);
+  --color-body: var(--body);
+  --color-muted-soft: var(--muted-soft);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-hairline-control: var(--hairline-control);
+  --color-canvas: var(--canvas);
+  --color-canvas-soft: var(--canvas-soft);
+  --color-surface-card: var(--surface-card);
+  --color-surface-strong: var(--surface-strong);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-dark-elevated: var(--surface-dark-elevated);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-soft: var(--on-dark-soft);
+  --color-on-inverse: var(--on-inverse);
+  --color-on-inverse-soft: var(--on-inverse-soft);
+  --color-wash-strong: var(--gradient-wash-strong);
+  --color-wash-soft: var(--gradient-wash-soft);
+  --color-state-hover: var(--state-hover);
+  --color-state-press: var(--state-press);
+  --color-selection: var(--selection);
+  --color-scrim: var(--scrim);
+  --color-warning: var(--accent-warning);
+  --color-warning-soft: var(--accent-warning-soft);
+  --color-preview: var(--accent-preview);
+  --color-preview-soft: var(--accent-preview-soft);
+  --color-success: var(--semantic-success);
+  --color-success-soft: var(--semantic-success-soft);
+  --color-error: var(--semantic-error);
+  --color-error-soft: var(--semantic-error-soft);
+  --color-status-idle: var(--status-idle);
+  --color-code-surface: var(--code-surface);
+  --shadow-hover: var(--elevation-hover);
+  --shadow-overlay: var(--elevation-overlay);
+  --radius-pill: 9999px;
+}
+
+@theme static {
+  --text-display-mega: 56px;
+  --text-display-mega--line-height: 1.05;
+  --text-display-mega--letter-spacing: -0.035em;
+  --text-display-mega--font-weight: 600;
+  --text-display-xl: 44px;
+  --text-display-xl--line-height: 1.1;
+  --text-display-xl--letter-spacing: -0.03em;
+  --text-display-xl--font-weight: 600;
+  --text-display-lg: 34px;
+  --text-display-lg--line-height: 1.15;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg--font-weight: 600;
+  --text-display-md: 28px;
+  --text-display-md--line-height: 1.2;
+  --text-display-md--letter-spacing: -0.028em;
+  --text-display-md--font-weight: 600;
+  --text-display-sm: 22px;
+  --text-display-sm--line-height: 1.25;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 600;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 1.4;
+  --text-title-md--letter-spacing: -0.01em;
+  --text-title-md--font-weight: 600;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 1.4;
+  --text-title-sm--letter-spacing: -0.005em;
+  --text-title-sm--font-weight: 600;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.55;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.5;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+  --text-code: 13px;
+  --text-code--line-height: 1.6;
+  --text-code-sm: 12px;
+  --text-code-sm--line-height: 1.5;
+  --text-button: 14px;
+  --text-button--line-height: 1;
+  --text-button--font-weight: 500;
+  --text-nav: 14px;
+  --text-nav--line-height: 1.4;
+  --text-nav--font-weight: 500;
+  --text-tab: 12px;
+  --text-tab--line-height: 1.2;
+  --text-tab--font-weight: 500;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Hover and press layers: ::before is hover, ::after is press, and press hides hover. Only their opacity moves. */
+@utility state-layer {
+  position: relative;
+  isolation: isolate;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-standard);
+  }
+  &::before {
+    background: var(--state-hover);
+  }
+  &::after {
+    background: var(--state-press);
+    transition-duration: var(--dur-instant);
+  }
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+  &:active::before {
+    opacity: 0;
+  }
+  &:active::after {
+    opacity: 1;
+  }
+}
+
+@utility state-layer-primary {
+  &::before,
+  &::after {
+    background: var(--primary-active);
+  }
+}
+
+/* Inline links are underlined at rest in both modes. */
+@utility accounts-link {
+  color: var(--text-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
+@utility focus-inset {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+@utility caption-upper {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

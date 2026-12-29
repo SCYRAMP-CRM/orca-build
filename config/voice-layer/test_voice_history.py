@@ -87,9 +87,9 @@ class History(unittest.TestCase):
         self.assertIn('"about":"voice_flaw"', prompts.INSTRUCTIONS)
         self.assertNotIn("lamp", prompts.INSTRUCTIONS)
 
-    def flaw(self, **more):
+    def flaw(self, said="The voice cuts me off.", **more):
         c = Chat()
-        c.hear("The voice cuts me off.", "Got it, the cut off words.", work("The voice cuts me off.", "the cut off words", **more))
+        c.hear(said, "Got it, the cut off words.", work(said, "the cut off words", **more))
         c.wait(6)
         return c
 
@@ -102,7 +102,7 @@ class History(unittest.TestCase):
         self.assertIn("cuts me off", c.sends[0]["text"])
 
     def test_an_ordinary_job_and_another_persons_call_carry_no_such_mark(self):
-        self.assertNotIn("VOICE FLAW", self.flaw().sends[0]["job"])
+        self.assertNotIn("VOICE FLAW", self.flaw("Write down that the voice cuts me off.").sends[0]["job"])
         voice_history.owner_call = False
         self.assertNotIn("VOICE FLAW", self.flaw(about="voice_flaw").sends[0]["job"])
 

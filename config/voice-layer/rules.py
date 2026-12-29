@@ -24,16 +24,29 @@ def holds_refusal_word(text: str) -> bool:
     return any(w in REFUSAL_WORDS or w.endswith("n't") for w in words(text))
 
 
-_YES = re.compile(
-    r"^(?:yes(?: please)?"
-    r"|(?:(?:yes|yeah|yep)(?: please)? )?(?:allow|approve)(?: (?:it|that|this))?(?: please)?"
-    r"|(?:(?:yes|yeah|yep) )?(?:go ahead|do it)(?: please)?)$")
+# A plain yes: one or more words of agreement ("yes yes yes", "yeah do it", "yes, that's right", "haan"), with only filling words between.
+# A word of its own that is not here ("for the other one", "tomorrow") makes it something else; so does any refusal word ("but", "stop").
+_AGREE = (r"(?:yes|yeah|yep|yup|haan|haa|han|correct|exactly|absolutely|definitely|confirmed|of course|that's right|that is right|that's correct|"
+          r"that is correct|that's what i said|i did say that|i did say so|i did|i do|i said that|i said so|i said yes|go ahead|go for it|"
+          r"do it|do that|please do|(?:allow|approve)(?: (?:it|that|this))?)")
+_FILLING = r"(?:please|now|ok|okay|sure|right|that|it|thanks|thank you|um|uh|so|ji|then|just)"
+_YES = re.compile(rf"^(?:{_FILLING} )*{_AGREE}(?: (?:{_AGREE}|{_FILLING}))*$")
 
 
 def explicitly_approves(text: str) -> bool:
     """The WHOLE utterance must be a plain yes. Anything added, hedged or negated is not approval."""
     said = normal(text)
     return bool(said) and not holds_refusal_word(said) and bool(_YES.match(said))
+
+
+def without_leading_yes(text: str) -> str:
+    """"Yes, that's right, water the plants" is "water the plants": what is left after the words of agreement."""
+    said = normal(text)
+    while True:
+        found = re.match(rf"^(?:{_AGREE}|{_FILLING})(?: |$)", said)
+        if not found:
+            return said
+        said = said[found.end():]
 
 
 # Answers to "Did you say ...?" only. It never approves a permission request.
@@ -45,11 +58,10 @@ def confirms_passing_on(text: str) -> bool:
     return not holds_refusal_word(said) and bool(_PASS_ON.match(said))
 
 
-_NO = re.compile(
-    r"^(?:(?:no|nope|nah)(?: (?:no|nope))?(?: thanks| thank you)?"
-    r"(?: (?:(?:don't|do not|dont) (?:allow|approve|do|run)(?: (?:it|that|this))?|deny(?: it| that)?|reject(?: it| that)?|cancel(?: it| that)?|stop))?"
-    r"|(?:don't|do not|dont) (?:allow|approve|do|run)(?: (?:it|that|this))?"
-    r"|(?:deny|reject|refuse|cancel|stop)(?: (?:it|that|this))?)$")
+_REFUSE = (r"(?:(?:don't|do not|dont) (?:allow|approve|do|run)(?: (?:it|that|this))?|deny(?: it| that)?|reject(?: it| that)?|refuse(?: it| that)?|"
+           r"cancel(?: it| that)?|stop(?: it| that| this)?)")
+_NOPE = (rf"(?:no|nope|nah|nahi|nahin|don't|do not|leave it|i didn't say that|i did not say that|i didn't|that's wrong|that's not right|not that|{_REFUSE})")
+_NO = re.compile(rf"^(?:{_NOPE})(?: (?:{_NOPE}|thanks|thank you|please|um|uh|ji))*$")
 
 
 # What the recogniser writes when somebody says a lone "no" (made-up and real voices: "Novo", "Nova", "Know"). After a question from the voice a lone

@@ -213,7 +213,7 @@ class Claims(Reset):
         FakeLive.script = ["Dropped it."]
         go(made.reply("Drop it", made.generation, made.brain))
         self.assertNotIn("Dropped", self.spoken(out))
-        self.assertIn(one_voice.NOT_UNDERSTOOD, [o[1] for o in out["ran"] if o[0] == "say"])
+        self.assertIn("Which one should I stop, the building or the packing list?", [o[1] for o in out["ran"] if o[0] == "say"])
 
     def test_a_truthful_past_tense_answer_to_a_question_is_said_at_once(self):
         made, out = self.two_jobs()

@@ -100,6 +100,7 @@ import { CLAUDE_SUBSCRIPTION_METHODS } from './claude-subscriptions/claude-subsc
 import { KNOWLEDGE_CLAUDE_METHODS } from './claude-subscriptions/knowledge-claude-methods'
 import { VOICE_CLAUDE_METHODS } from './claude-subscriptions/voice-claude-methods'
 import { KNOWLEDGE_METHODS } from './knowledge/knowledge-methods'
+import { ACCOUNTS_PAGE_METHODS } from './accounts-page/accounts-page-methods'
 
 const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
@@ -127,6 +128,7 @@ const CORE_RPC_METHODS = [
   ...KNOWLEDGE_CLAUDE_METHODS,
   ...VOICE_CLAUDE_METHODS,
   ...KNOWLEDGE_METHODS,
+  ...ACCOUNTS_PAGE_METHODS,
   ...ORCAD_TERMINAL_CENSUS_METHODS,
   ...SESSION_TERMINAL_SCROLLBACK_METHODS,
   ...WORKTREE_AUTO_NAME_METHODS,

@@ -32,6 +32,7 @@ SHORT_SILENCE_SECS = 1.2      # the same after a sentence that turn_end calls fi
 PHRASE_SILENCE_SECS = 4.0     # the same after "so put this to the main chat"
 ONSET_GRACE_SECS = 0.4        # voice detection says speech began 0.26 s (typical; worst 0.8 of 204 clips) after it did: wait for it too
 CONFIRMED_SILENCE_SECS = 0.8  # after a clear yes to the read-back (the request itself cannot change any more)
+CONFIRM_OPEN_SECS = 90.0      # an unanswered "Did you say ...?" stays open this long for a yes
 RECOGNISE_SECS = 3.5          # how long after speech ends its words may still be on their way (a slow recogniser)
 HOLD_LIMIT_SECS = 60.0        # an ordinary request that has waited this long (noise, other talk) is kept and asked about
 PHRASE_LIMIT_SECS = 240.0     # the same for a collected message
@@ -287,6 +288,9 @@ class Holding:
                                           "risky": held["risky"], "chars": len(held["text"])}))
         parts = [held, *held["extra"]]
         ask = parts if held["parked"] else [p for p in parts if p["risky"]]
+        if not held["parked"]:
+            # Said again in clear words a little after it was asked about: that is the yes, it is not asked twice.
+            ask = [p for p in ask if not self._asked_and_repeated(held["utterance"], p["text"])]
         waits = self.holds_request()
         out = []
         for part in parts:
@@ -306,9 +310,20 @@ class Holding:
     def _ask_confirm(self, text: str, delivery: str, lead: str, part: dict | None = None) -> list:
         question = one_voice.check_question(text, lead)
         about = {k: (part or {}).get(k, default) for k, default in (("kind", "new"), ("job", None), ("title", ""))}
-        self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question, "about": about}
+        said = (part or {}).get("utterance", "")
+        self.asked = {"kind": "confirm", "text": text, "delivery": delivery, "ended": None, "prompt": question, "about": about, "said": said}
+        self.read_back = {"text": text, "said": said, "at": self.now()}
         self.line("voice", question)
         return [("say", question)]
+
+    def _asked_and_repeated(self, utterance: str, text: str) -> bool:
+        before = self.read_back
+        if not before or self.now() - before["at"] > CONFIRM_OPEN_SECS:
+            return False
+        again = one_voice.restates(utterance, before["text"], before["said"]) and one_voice.restates(text, before["text"], before["said"])
+        if again:
+            self.read_back = None
+        return again
 
     # ------------------------------------------------------------------ "so put this to the main chat"
     def _dictation(self, text: str, started_at: float):

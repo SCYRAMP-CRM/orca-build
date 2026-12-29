@@ -1,6 +1,7 @@
 import type { RequestListener } from 'node:http'
 import { createCrmNotesRelay, crmNotesRelayConfigured } from './crm-notes-relay'
 import { createCrmScreen } from './crm-screen/crm-screen'
+import { createAccountsScreen } from './crm-screen/accounts-screen'
 import { createFilesScreen } from './crm-screen/files-screen'
 import { createVoiceScreen } from './crm-screen/voice-screen'
 import { getLocalEntry } from './local-entry/local-entry-instance'
@@ -30,6 +31,10 @@ export function createWebClientListener(
     profile: process.env.ORCA_USER_DATA,
     entry: getLocalEntry
   })
+  const accountsScreen = createAccountsScreen({
+    profile: process.env.ORCA_USER_DATA,
+    entry: getLocalEntry
+  })
   const voiceScreen = createVoiceScreen({
     profile: process.env.ORCA_USER_DATA,
     entry: getLocalEntry
@@ -51,6 +56,10 @@ export function createWebClientListener(
       void filesScreen.handle(request, response)
       return
     }
+    if (accountsScreen.handles(request)) {
+      void accountsScreen.handle(request, response)
+      return
+    }
     if (voiceScreen.handles(request)) {
       void voiceScreen.handle(request, response)
       return
@@ -63,6 +72,7 @@ export function createWebClientListener(
   }
   return Object.assign(listener, {
     close(): void {
+      accountsScreen.close()
       voiceScreen.close()
     }
   })

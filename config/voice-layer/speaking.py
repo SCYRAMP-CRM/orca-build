@@ -27,7 +27,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 AHEAD_SECS = 0.2    # sound given to the call before it is due: covers a short stall, and is all that still plays after a pause
 SLICE_SECS = 0.04
-PAUSE_LIMIT = 3.0   # a pause nobody decided about ends by itself
+PAUSE_LIMIT = 3.0   # a pause nobody decided about ends by itself, this long after the sound that made it
 VOICE = (TTSStartedFrame, TTSAudioRawFrame, TTSStoppedFrame, TTSTextFrame)
 
 
@@ -38,6 +38,7 @@ class SoundGate(FrameProcessor):
         self.waiting: deque = deque()
         self.owner_speaks = False
         self.paused_at: float | None = None
+        self.quiet_at = 0.0           # when the owner's microphone last fell quiet: a sound's words come after it
         self.sounding = False         # part of what is queued has been heard already
         self.due = 0.0                # when the sound given out so far will have been played
         self.fade_in = False
@@ -63,7 +64,7 @@ class SoundGate(FrameProcessor):
     def may_sound(self) -> bool:
         now = time.monotonic()
         if self.paused_at is not None:
-            if now - self.paused_at < PAUSE_LIMIT or self.owner_speaks:
+            if now - max(self.paused_at, self.quiet_at) < PAUSE_LIMIT or self.owner_speaks:
                 return False
             self.resume()
         if self.sounding:
@@ -81,6 +82,7 @@ class SoundGate(FrameProcessor):
             self.owner_speaks = True
         elif isinstance(frame, VADUserStoppedSpeakingFrame):
             self.owner_speaks = False
+            self.quiet_at = time.monotonic()
             self.wake.set()
         elif isinstance(frame, InterruptionFrame):
             kept = [f for f in self.waiting if not isinstance(f, VOICE)]

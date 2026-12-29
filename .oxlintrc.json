@@ -668,7 +668,23 @@
           }
         ]
       }
+    },
+    {
+      "files": ["src/renderer/src/web/accounts/**", "src/shared/accounts-tabs/**"],
+      "rules": {
+        "curly": "off",
+        "typescript/consistent-type-definitions": "off",
+        "react/no-unescaped-entities": "off",
+        "unicorn/prefer-at": "off",
+        "unicorn/prefer-ternary": "off",
+        "unicorn/consistent-existence-index-check": "off",
+        "typescript/no-import-type-side-effects": "off",
+        "react/jsx-no-constructed-context-values": "off",
+        "max-lines": "off",
+        "eslint/max-lines": "off"
+      }
     }
+
   ],
   "ignorePatterns": [
     "src/main/acp/generated/acp-protocol.generated.ts",

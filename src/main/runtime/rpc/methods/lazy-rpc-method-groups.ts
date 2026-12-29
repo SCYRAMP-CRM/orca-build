@@ -148,8 +148,8 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   group(['agents.'], async () => (await import('./agents/agents-methods')).AGENTS_METHODS),
   group(
-    ['chatNames.'],
-    async () => (await import('./chat-names/chat-names-methods')).CHAT_NAMES_METHODS
+    ['accountsPage.'],
+    async () => (await import('./accounts-page/accounts-page-methods')).ACCOUNTS_PAGE_METHODS
   ),
   group(
     ['chatNames.'],

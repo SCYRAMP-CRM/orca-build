@@ -49,6 +49,7 @@ const WebFeaturePage = lazyWithRetry(() => import('./WebFeaturePage'))
 const WebWhatsApp = lazyWithRetry(() => import('./WebWhatsApp'))
 const WebAgents = lazyWithRetry(() => import('./WebAgents'))
 const WebFiles = lazyWithRetry(() => import('./WebFiles'))
+const WebAccounts = lazyWithRetry(() => import('./WebAccounts'))
 const WebKnowledge = lazyWithRetry(() => import('./WebKnowledge'))
 const WebNotes = lazyWithRetry(() => import('./WebNotes').then((m) => ({ default: m.WebNotes })))
 
@@ -280,6 +281,12 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
             <WebFiles />
           </Suspense>
         )
+      case 'accounts':
+        return (
+          <Suspense fallback={null}>
+            <WebAccounts />
+          </Suspense>
+        )
       case 'knowledge':
         return (
           <Suspense fallback={null}>
@@ -331,7 +338,9 @@ export function WebRouteShell({ orca }: { orca: React.ReactNode }): React.JSX.El
               agentsOnly={!privileged}
             />
             {/* The Layout window (saved layouts, screens): only on the Orca screen; a phone gets the icon alone. */}
-            {route === 'orca' && paired && privileged ? <LayoutButton compact={phoneLayout} /> : null}
+            {route === 'orca' && paired && privileged ? (
+              <LayoutButton compact={phoneLayout} />
+            ) : null}
             {embedded && privileged ? (
               <WebViewActions
                 onNotes={() => setNotesOpen(true)}

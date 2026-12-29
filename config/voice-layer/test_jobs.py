@@ -480,8 +480,8 @@ class OneStopPerJob(unittest.TestCase):
 
     def test_the_same_change_twice_in_one_turn_is_sent_once(self):
         c = self.jobs()
-        c.hear("make it taller", "Right.", change(1, "Make the building taller."), change(1, "Make the building taller."))
-        c.hear("make it taller", "Right.", change(1, "Make the building taller."))
+        c.hear("make the building taller", "Right.", change(1, "Make the building taller."), change(1, "Make the building taller."))
+        c.hear("make the building taller", "Right.", change(1, "Make the building taller."))
         c.wait(10)
         self.assertEqual([s["text"] for s in c.sends].count("Make the building taller."), 1)
 
@@ -788,7 +788,7 @@ class NothingLostOrDoubled(unittest.TestCase):
         self.assertIn("Which one should I change, the building or the report?", c.says)
         c.hear("the report", "", change(2, "make the report blue"))
         c.wait(4)
-        self.assertEqual(c.sends[-1]["text"], "make the report blue")
+        self.assertEqual((c.sends[-1]["text"], c.brain.tasks[1]["changes"]), ("make it blue", ["make it blue"]))     # their words, to the job named
 
     def test_what_was_waiting_when_the_call_broke_off_is_kept_all_of_it(self):
         c = Chat()

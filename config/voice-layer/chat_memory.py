@@ -187,7 +187,7 @@ def latest_lines(brain, items: list[dict], start: bool = False) -> str:
     events = _events(brain, items)
     # An entry of the chat is in `items` only when it is new; what finished or waits is given once.
     fresh = [e for e in events if e[2] in {i["id"] for i in items} or lined.get(e[2]) != e[3]]
-    lined.update({e[2]: e[3] for e in events})
+    offered = list(fresh)
     over = [e for e in fresh if e[2].startswith(("helper:", "worker:"))]
     if len(over) > 3:     # many at once are one line: they never push the answers out
         names = ", ".join(e[4].split('"')[1] for e in over)
@@ -202,6 +202,11 @@ def latest_lines(brain, items: list[dict], start: bool = False) -> str:
             break
         rows.append(row)
         used += len(row)
+    # Only what is in the text counts as told: what the limits cut off is offered again with the next message.
+    shown = {e[2] for e in fresh[:len(rows)]}
+    cut = {e[2] for e in offered if e[2] not in shown and not ("over" in shown and e in over)}
+    lined.update({e[2]: e[3] for e in events if e[2] not in cut})
+    brain.__dict__["cut_news"] = cut
     if len(fresh) > len(rows) and not start:
         rows.append(f"- and {len(fresh) - len(rows)} older: look back for them")
     return "\n".join(rows)
@@ -248,7 +253,7 @@ def full(brain) -> str:
 def changes(brain) -> str:
     given = _given(brain)
     own = _own(brain)
-    fresh = []
+    fresh, before = [], dict(given)
     for e in _ready(brain):
         if given.get(e["id"]) == e["rev"]:
             continue
@@ -258,6 +263,11 @@ def changes(brain) -> str:
             continue
         fresh.append(e)
     top = latest_lines(brain, fresh)
+    for key in brain.__dict__.get("cut_news", ()):
+        if key in before:
+            given[key] = before[key]
+        else:
+            given.pop(key, None)
     now = now_text(brain)
     moved = _still(now) != getattr(brain, "given_now", None)
     brain.given_now = _still(now)

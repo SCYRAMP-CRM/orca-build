@@ -26,6 +26,7 @@ import loop_guard
 import plain_step
 import one_voice
 import rules
+import understand
 import self_view
 import said_in_call
 import voice_history
@@ -33,6 +34,8 @@ import voice_history
 PROGRESS_QUIET_SECS = 8.0  # a note about a job still going on waits until nobody has spoken for this long
 QUIET_SECS = 1.5          # silence before the voice speaks up by itself
 ANSWER_SECS = 30.0        # a yes must start within this after the question ends
+SPOKEN_CHARS_PER_SEC = 15.0   # the voice's pace, to tell how much of a question had been heard when the owner began to speak
+CUT_AGAIN_SECS = 3.0          # a question cut off before it named anything, with no answer: said once more, short
 CANCEL_SECS = 2.0         # "no" or a tap cancels an approval in this time
 FIRST_NOTE_SECS = 60.0    # first progress note
 NEXT_NOTE_SECS = 180.0    # a later note after this long when the step is new
@@ -151,6 +154,15 @@ class Brain(hold.Holding):
         self.approving: dict | None = None     # inside the cancel window
         self.waiting_looked = 0.0
         self.asking = ""                       # the question asked instead of changing one of several jobs
+        self.read_back = None                   # what was last asked about with "Did you say ...?" (hold.py)
+        self.last_heard = ""                    # what the voice got out the last time it spoke
+        self.answers_to = ""                    # the voice's own question the words now being answered reply to
+        self.noting = False                     # the words now being answered only write a fault down
+        self.own_question = ""                  # the question of _not_asked: what follows it is no answer unless it is yes
+        self.proposal = None                   # what the voice has asked about before doing it (understand.py)
+        self.unasked = False                   # the last line was not sent: the words asked for no work (bot.py tells the model)
+        self.topic = (None, [])                # the line after which these job names were last meant
+        self.told_aloud = None                 # (voice line, question): the last thing answered at length and never made a job
         self.held_claim = False                # a past-tense claim ("Dropped it.") was held back by bot.py and not said
         self.swallowed = None                  # (job, when): a repeat of a job's words that was held back as the same job
         self.opener_on = True                  # the made-ready "Okay." (bot.py reply): a setting, on by default
@@ -398,7 +410,7 @@ class Brain(hold.Holding):
             mins = max(0, int(self.wall() - t["at"])) // 60
             rows.append(f"Job {t['n']}, {t.get('title') or short(t['text'], 60)}: {state}{told}{step}, "
                         f"given {'just now' if mins < 1 else str(mins) + ' minutes ago'}. Asked: {short(t['text'], 160)}"
-                        + (f" Changed: {short('; '.join(t['changes'][-3:]), 200)}" if t.get("changes") else ""))
+                        + (f" {'Changes sent, not done yet' if t['state'] in OPEN else 'Changed'}: {short('; '.join(t['changes'][-3:]), 200)}" if t.get("changes") else ""))
         if self.offered:
             rows.append("A finished job is not yet told: after you have answered what the owner just said, tell its result in the same reply, "
                         "in one or two plain sentences, beginning with its name. It is told once; do not tell it again later.")
@@ -769,10 +781,32 @@ class Brain(hold.Holding):
     def bot_started(self):
         self.bot_speaking = True
         self.bot_started_at = self.now()
+        if self.asked and self.asked.get("from") is None:
+            self.asked["from"] = self.now()
 
     def tts_text(self, text: str):
         """Words handed to the voice. A question only counts as asked once its own last words have played."""
         self.heard = (self.heard + " " + (text or ""))[-2000:]
+        # A piece's words arrive when its sound has played: words that are not the question's mean the question begins now.
+        if self.asked and self.asked.get("ended") is None and rules.normal(text) not in rules.normal(self.asked["prompt"]):
+            self.asked["from"] = self.now()
+
+    def _heard_enough(self, asked: dict, at: float) -> bool:
+        """Had the question, by the time `at`, said what it is about? All but its last word: what they cannot know yet they cannot approve."""
+        if asked.get("known") or (asked.get("ended") is not None and at > asked["ended"]):
+            return True
+        need = max(0.6, len(asked["prompt"].rsplit(" ", 1)[0]) / SPOKEN_CHARS_PER_SEC)
+        return asked.get("from") is not None and at - asked["from"] >= need
+
+    def expects_answer(self) -> bool:
+        """A "yes" over the voice is an answer and not a listening sound."""
+        last = next((l["text"] for l in reversed(self.lines) if l["who"] == "voice"), "")
+        return bool(self.asked or self.proposal or "?" in self.heard or (self.bot_speaking and last.rstrip().endswith("?")))
+
+    def not_an_echo(self, started_at: float) -> bool:
+        """Words said after a "Did you say ...?" had finished may repeat it: that is the owner, not the voice heard again."""
+        asked = self.asked
+        return bool(asked and asked.get("kind") == "confirm" and asked.get("ended") is not None and started_at > asked["ended"])
 
     def _asked_in_full(self) -> bool:
         tail = " ".join(rules.words(self.asked["prompt"])[-4:])
@@ -782,6 +816,15 @@ class Brain(hold.Holding):
         was, self.bot_speaking = self.bot_speaking, False
         self.last_activity = self.now()
         self.said.add(self.heard, self.asked_words, self.now())
+        self.last_heard = self.heard or self.last_heard
+        asked = self.asked
+        if asked and asked.get("ended") is None and was:
+            if interrupted:
+                if self._heard_enough(asked, self.now()):
+                    asked["known"] = True
+                asked["cut"] = self.now()
+            elif self.heard and not any(w in rules.words(asked["prompt"]) for w in rules.words(self.heard)):
+                asked["from"] = None        # something said before the question: it has not begun
         item, self.speaking = self.speaking, None
         if self.asked and self.asked.get("ended") is None and was and not interrupted and not self.user_speaking \
                 and self._asked_in_full():
@@ -800,8 +843,8 @@ class Brain(hold.Holding):
                     self.asked = None
                 return
         self._told(item)
-        if interrupted and self.asked and self.asked.get("item") == item["id"]:
-            self.asked = None  # a question talked over was not asked
+        if interrupted and self.asked and self.asked.get("item") == item["id"] and not self.asked.get("known"):
+            self.asked = None  # a question talked over before it said what it is about was not asked
 
     def _told(self, item: dict):
         for task in self.tasks:
@@ -894,8 +937,14 @@ class Brain(hold.Holding):
                 self.record(pending["what"], "not approved: the request changed", "voice", pending["words"])
         if not self.paused:
             self._progress_notes(now)
-        if self.asked and self.asked.get("ended") and now - self.asked["ended"] > ANSWER_SECS and not self.user_speaking \
-                and not self.reply_pending:
+        asked = self.asked
+        since = asked and (asked.get("ended") or asked.get("cut"))
+        limit = hold.CONFIRM_OPEN_SECS if asked and asked.get("kind") == "confirm" else ANSWER_SECS
+        if asked and asked.get("kind") == "confirm" and asked.get("ended") is None and asked.get("cut") and not asked.get("known") \
+                and not asked.get("again") and now - asked["cut"] >= CUT_AGAIN_SECS and not self.paused \
+                and not (self.user_speaking or self.vad_speaking or self.reply_pending or self.bot_speaking):
+            out.extend(self._ask_short(asked))
+        elif since and now - since > limit and not self.user_speaking and not self.reply_pending:
             if self.asked.get("request"):
                 self.left.add(self.asked["request"])
             if self.asked.get("kind") == "offer":
@@ -1028,6 +1077,8 @@ class Brain(hold.Holding):
             self.asked = {"kind": item["kind"], "request": item["request"], "digest": item["digest"], "item": item["id"],
                           "ended": None, "asks": asks, "voice_allow": item.get("voice_allow", False),
                           "simple": item.get("simple", False), "what": item.get("what", ""), "prompt": text, "source": item}
+        elif self.asked and self.asked.get("kind") == "confirm" and text.rstrip().endswith("?"):
+            self.asked = None
         self.line("voice", text)
         return text
 
@@ -1041,7 +1092,7 @@ class Brain(hold.Holding):
         if not self.open_lines:                # words that join an earlier thought keep what was said for it
             self.opener_said = self.opener_noted = False
         mine = self.line("you", text)
-        for handler in (self._cancel_window, self._dictation, self._navigate, self._answer_asked, self._unprompted, self._board_question, self._running_question, self._status_question, self._continuation):
+        for handler in (self._cancel_window, self._dictation, self._navigate, self._answer_asked, self._unprompted, self._proposed, self._board_question, self._running_question, self._status_question, self._continuation):
             out = handler(text, started_at)
             if out is not None:
                 for o in out:
@@ -1171,10 +1222,11 @@ class Brain(hold.Holding):
         if not asked:
             return None
         ended = asked.get("ended")
-        early = ended is None or started_at <= ended
-        late = not early and started_at - ended > ANSWER_SECS
+        early = not self._heard_enough(asked, started_at)
+        since = ended if ended is not None else asked.get("cut")
+        late = since is not None and started_at - since > (hold.CONFIRM_OPEN_SECS if asked["kind"] == "confirm" else ANSWER_SECS)
         if asked["kind"] == "confirm":
-            return self._answer_confirm(text, early, late)
+            return self._answer_confirm(text, early, late, started_at)
         if asked["kind"] == "offer":
             return self._answer_offer(text, late)
         if asked["kind"] == "stop":
@@ -1261,21 +1313,61 @@ class Brain(hold.Holding):
             hits = [options[numbers[said]]]
         return (question, hits[0]) if len(hits) == 1 else None
 
-    def _answer_confirm(self, text: str, early: bool, late: bool):
-        asked, self.asked = self.asked, None
-        if not early and not late and (rules.explicitly_approves(text) or rules.confirms_passing_on(text)
-                                       or one_voice.said_yes(rules.normal(text))):
-            return self._send(asked["text"], asked["delivery"], confirmed=True, say=hold.ON_IT, **asked.get("about", {}))  # said when it leaves
+    def _began_early(self, asked: dict, at: float) -> bool:
+        """Did the speech begin before the question had been played up to its last word? (The voice being cut off later does not change when it began.)"""
+        if asked.get("ended") is not None and at > asked["ended"]:
+            return False
+        need = max(0.6, len(asked["prompt"].rsplit(" ", 1)[0]) / SPOKEN_CHARS_PER_SEC)
+        return asked.get("from") is None or at - asked["from"] < need
+
+    def _answer_confirm(self, text: str, early: bool, late: bool, started_at: float | None = None):
+        """The answer to "Did you say ...?". `early`: said before the question had named what it is about."""
+        asked, said = self.asked, rules.normal(text)
+        yes = rules.explicitly_approves(text) or rules.confirms_passing_on(text) or one_voice.said_yes(said)
+        answer = yes or rules.sounds_like_an_answer(text)
+        if late:
+            self.asked = self.read_back = None
+            return [("say", "That was a while ago, so I haven't done it. Say it again if you want it.")] if answer else None
         if rules.clearly_refuses(text):
+            self.asked = self.read_back = None
+            self.line("note", f"Not done: {asked['text']}")
             return [("say", "Okay, I'll leave it.")]
-        if early and not rules.sounds_like_an_answer(text):
+        # The instruction again in their own words counts once the question was heard or had ended, or with a yes in front. Over the first words of the
+        # question, with no yes, it may be the voice's own sound coming back (the recogniser writes the instruction itself): that never confirms anything.
+        restated = one_voice.restates(text, asked["text"], asked["said"])
+        with_yes = rules.normal(text).split()[:1] != rules.normal(rules.without_leading_yes(text)).split()[:1]
+        began_early = early if started_at is None else self._began_early(asked, started_at)
+        if (restated and (not began_early or with_yes)) or (yes and not early):
+            self.asked = self.read_back = None
+            return self._send(asked["text"], asked["delivery"], confirmed=True, say=hold.ON_IT, **asked.get("about", {}))  # said when it leaves
+        if restated and began_early:
+            return self._unclear_confirm(asked)       # asked again short once, then it waits: no loop, nothing sent
+        if early and not answer:
             # The owner went on speaking over the question: it stops, and is asked again with the whole sentence, after the usual wait.
+            self.asked = None
             joined = hold.join([asked["text"], text])
             self.line("note", "The owner went on: the question is asked again with all the words")
             return self._send(joined, asked["delivery"], utterance=joined, risky=True, **asked.get("about", {}))
+        if answer and not one_voice.corrects(said):
+            return self._unclear_confirm(asked)
+        self.asked = None
         self.line("note", f"Not done: {asked['text']}")
-        if rules.sounds_like_an_answer(text) and not one_voice.corrects(rules.normal(text)):
-            return [("say", "I didn't hear a clear yes, so I've left it.")]
+        return None
+
+    def _ask_short(self, asked: dict) -> list:
+        action = one_voice.short_action(asked["text"]).rstrip(".!? ")
+        asked.update(again=1, ended=None, cut=None, prompt=f"{action[:1].upper()}{action[1:]}: yes or no?", **{"from": None})
+        self.line("voice", asked["prompt"])
+        return [("say", asked["prompt"])]
+
+    def _unclear_confirm(self, asked: dict):
+        """Not a plain yes or no: asked once more in a few words. After that it waits, open, without saying so again."""
+        if not asked.get("again"):
+            return self._ask_short(asked)
+        if asked["again"] == 1:
+            asked.update(again=2, known=True, ended=self.now(), prompt="Okay, it waits. Say yes when you want it.")
+            self.line("voice", asked["prompt"])
+            return [("say", asked["prompt"])]
         return None
 
     # What the owner asks about the voice's own jobs is answered from the job list at once, without the model: "What is still left to do?" took 2 s of the
@@ -1424,6 +1516,109 @@ class Brain(hold.Holding):
             self.asked = {"kind": "stop", "ended": None, "prompt": question}
             return [("say", question)]
         return None
+
+    # ------------------------------------------------------------------ what the words ask for (understand.py)
+    def _proposed(self, text: str, started_at: float):
+        """The answer to "Shall I ...?" or "Which one, ...?". Anything else drops the question and goes the usual way."""
+        asked, self.proposal = self.proposal, None
+        if not asked or self.wall() - asked["at"] > ANSWER_SECS:
+            return None
+        said = rules.normal(text)
+        parts = asked["parts"]
+        if asked.get("stop"):
+            going = [t for t in asked["options"] if t["state"] in OPEN]
+            chosen = self._chosen(text, going)
+            if not chosen and len(going) == 1 and (understand.said_yes(said) or rules.explicitly_approves(text)):
+                chosen = going
+            if len(chosen) != 1:
+                return [("say", "Okay, it carries on.")] if understand.said_no(said) and len(said.split()) <= 4 else None
+            return self._stop_job(chosen[0], say=True)
+        if asked["options"]:
+            chosen = self._chosen(text, asked["options"])
+            if len(chosen) != 1:
+                return [("say", "Okay, I'll leave it.")] if understand.said_no(said) and len(said.split()) <= 4 else None
+            parts = [{**parts[0], "kind": "change", "job": chosen[0]["n"], "title": chosen[0].get("title") or ""}]
+        elif understand.said_no(said) and len(said.split()) <= 4:
+            return [("say", "Okay, I'll leave it.")]
+        elif not (understand.said_yes(said) or rules.explicitly_approves(text)):
+            return None
+        self.topic = (self.lines[-1] if self.lines else None, [self.name_of(p) for p in parts])
+        return self._take(parts, asked["utterance"], "")
+
+    def _chosen(self, text: str, options: list) -> list:
+        """The job a short answer to "Which one?" names."""
+        words = understand.short_answer(text)
+        number = understand.spoken_number(text)
+        if number is not None:
+            return [t for t in options if t["n"] == number]
+        if not words:
+            return []
+        return [t for t in options if words <= understand.name_words(self.name_of(t) + " " + t.get("text", ""))]
+
+    def _meant(self) -> tuple:
+        """What "that one" points at, from the talk before the words now being answered: ("told", None) for something answered aloud,
+        else ("jobs", the jobs last named, one or more)."""
+        pool = self.tasks[-8:]
+        mark, names = self.topic
+        earlier = self.lines[:-1] if self.lines and self.lines[-1]["who"] == "you" else self.lines
+        for line in reversed(earlier):
+            if self.told_aloud and line is self.told_aloud[0]:
+                return "told", None
+            if line is mark:
+                found = [t for t in pool if self.name_of(t) in names]
+            else:
+                found = understand.named(line["text"], pool, self.name_of) if line["who"] in ("you", "voice") else []
+            if found:
+                return "jobs", found
+        return "jobs", []
+
+    def _referred(self, utterance: str) -> tuple:
+        """(job, None) when "that one" / "the other one" / "the first thing" can only mean one job; (None, jobs) when two fit;
+        (None, []) when the words name their job or point at none."""
+        found = understand.REFERENCE.search(utterance or "")
+        pool = self.tasks[-8:]
+        if not found or not pool or understand.named(utterance, pool, self.name_of):
+            return None, []
+        kind, jobs = self._meant()
+        if kind == "told":
+            return None, []
+        if found["nth"]:
+            n = 0 if found["nth"].lower() == "first" else 1
+            return (self.tasks[n] if n < len(self.tasks) else None), []
+        if found["other"]:
+            rest = [t for t in pool if t not in jobs and t["state"] != "cancelled"]
+            if len(jobs) == 1 and len(rest) == 1:
+                return rest[0], []
+            return None, rest if len(rest) > 1 else []
+        return (jobs[0], []) if len(jobs) == 1 else (None, jobs)
+
+    def _from_told(self, utterance: str) -> list[dict]:
+        """An addition to something only answered aloud: it becomes a job that carries what was told."""
+        if not self.told_aloud or not understand.adds_to_what_was_told(utterance) or self._meant()[0] != "told":
+            return []
+        line, question = self.told_aloud
+        self.told_aloud = None
+        text = f"{' '.join(utterance.split())} (This is about what I told you when you asked \"{short(question, 200)}\": {short(line['text'], 1200)})"
+        listed = re.match(r"\W*(?:(?:so|and)\W+)?(?:what|which) (\w+s)\b", question, re.I)     # "What licences do we need?": the licences list
+        title = f"the {listed[1].lower()} list" if listed else one_voice.title_from(question)
+        return [{"text": text, "own": utterance, "kind": "new", "job": None, "title": title, "risky": False}]
+
+    def _not_asked(self, parts: list[dict], spoken: str, utterance: str) -> list:
+        """The words asked for no work: nothing is sent. A change, or words that may be a request, get one short question."""
+        self.unasked = True
+        self.line("note", "Nothing asked for: not sent")
+        if "?" in (spoken or "") or one_voice.is_question(utterance):
+            return []
+        if _cut_off(utterance):
+            return [("say", one_voice.CUT_OFF)]
+        change = [p for p in parts if p["kind"] == "change"]
+        if not change and not understand.hedged(utterance):
+            return []
+        part = (change or parts)[0]
+        self.proposal = {"parts": [part], "utterance": utterance, "options": [], "at": self.wall()}
+        name = self.name_of(part)
+        self.own_question = f"Shall I add that to {name}?" if part["kind"] == "change" else f"Shall I start on {name}?"
+        return [("say", self.own_question)]
 
     # ------------------------------------------------------------------ pause and resume (item 352)
     def pause(self):
@@ -1691,21 +1886,40 @@ class Brain(hold.Holding):
         return self._send(f"Stop {name}.", "steer", confirmed=True, kind="stop", job=task["n"], title=task.get("title", ""))
 
     def _stop_target(self, number, utterance: str):
-        """Which job a stop is about: the one the owner's words name, whatever number the model wrote. When the words name none: the one just
-        stopped ("Drop it."), or the only open job. Several open jobs and no name: no job (the owner is asked). A number that does not fit the
-        words is ignored."""
-        clean = one_voice.dedupe_sentences(utterance)
-        task = self.job(number) if number is not None else None
-        named = self._named_jobs(clean)
+        """Which job a stop is about, from the owner's words alone; the model's number is never trusted. The job they name (by name or number);
+        for "stop it" and the like the one just stopped, or the only open job. Anything else: no job, and the owner is asked."""
+        clean = understand.without_negated_stops(one_voice.dedupe_sentences(utterance))
+        said_number = understand.spoken_number(clean)
+        if said_number is not None:
+            return self.job(said_number)
+        words = understand.stop_object(clean)
+        if words is None or words:
+            # the owner named something (or gave no word of stopping): that one job, or a question, never the only one that runs
+            if words is None:
+                fits = self._named_jobs(clean)
+            else:
+                pool = self.tasks[-8:]
+                fits = ([t for t in pool if words <= understand.name_words(self.name_of(t))]
+                        or [t for t in pool if words <= understand.name_words(self.name_of(t) + " " + t["text"])])
+                if len(fits) > 1 and len([t for t in fits if t["state"] in OPEN]) == 1:
+                    fits = [t for t in fits if t["state"] in OPEN]
+            return fits[0] if len(fits) == 1 else None
         recent = self._recent_stops()
-        if len(named) == 1:
-            return named[0]
-        if len(named) > 1:
-            return task if task in named else None
         if len(recent) == 1 and one_voice.stop_intent(clean):
             return recent[0]
         going = self.open_tasks()
         return going[0] if len(going) == 1 else None
+
+    def _stop_question(self, going: list) -> str:
+        if len(going) > 1:
+            return self._which("stop", going)
+        return f"Do you mean {self.name_of(going[0])}?" if going else one_voice.NOT_UNDERSTOOD
+
+    def _ask_stop(self, going: list, utterance: str, spoken: str) -> list:
+        """One short question with the names; the answer is carried out by rule (_proposed), so it is asked once."""
+        if going:
+            self.proposal = {"stop": True, "options": going[-3:], "parts": [], "utterance": utterance, "at": self.wall()}
+        return [] if "?" in (spoken or "") and going else [("say", self._stop_question(going))]
 
     def _withdraw_stop(self, number: int):
         """The owner changed their mind about a job whose stop has not left yet: the stop is taken back, the job goes on."""
@@ -1727,7 +1941,7 @@ class Brain(hold.Holding):
         text = one_voice.plain_words(text)
         return rules.normal(one_voice.dedupe_sentences(text)) in hold._CANCEL or rules.is_bare_stop(text)
 
-    def _requests_in(self, actions: list[dict], utterance: str = "") -> list[dict]:
+    def _requests_in(self, actions: list[dict], utterance: str = "", referred: dict | None = None) -> list[dict]:
         parts = []
         lines = [a for a in actions if a.get("name") in ("start_work", "send_to_agent", "change_work") and isinstance(a.get("input"), dict)
                  and one_voice.strip_markers(str(a["input"].get("text", ""))).strip()]
@@ -1741,9 +1955,17 @@ class Brain(hold.Holding):
             about = None
             title = one_voice.job_name(data.get("title"))
             if name == "change_work" or data.get("delivery") == "steer":
-                how, found = self._resolve(data.get("job"), text, utterance if len(lines) == 1 else "")
+                how, found = (("job", referred) if referred is not None and len(lines) == 1
+                              else self._resolve(data.get("job"), text, utterance if len(lines) == 1 else ""))
+                if how == "other":
+                    self.asking = f"Do you mean {self.name_of(found)}?"
+                    part = {"text": text, "kind": "change", "job": found["n"], "title": found.get("title") or "", "risky": False}
+                    self.proposal = {"parts": [part], "utterance": utterance or text, "options": [], "at": self.wall()}
+                    continue
                 if how == "ask":
                     self.asking = self.asking or found      # which one is not clear: nothing is sent, one short question is asked
+                    part = {"text": " ".join(utterance.split()) or text, "kind": "change", "job": None, "title": "", "risky": False}
+                    self.proposal = {"parts": [part], "utterance": utterance or text, "options": self.options, "at": self.wall()}
                     continue
                 if how == "job":
                     about = found
@@ -1788,19 +2010,31 @@ class Brain(hold.Holding):
         task = self.job(number) if number is not None else None
         if _STARTS_NEW.match(said) and not _NOT_NEW.search(said):
             return "new", self._new_title(said)                    # "Write a note about water. Make it short." is a new job whatever the number
-        named = self._named_by(said, text)
+        self.options = []
+        spoken_number = understand.spoken_number(said)
+        if spoken_number is not None and self.job(spoken_number):
+            return "job", self.job(spoken_number)
+        named = self._named_by(said)                              # the owner's words only, never the model's
         if len(named) == 1:
             return "job", named[0]
         if len(named) > 1:
-            return ("job", task) if task in named else ("ask", self._which("change", named))
+            self.options = named[-3:]
+            return "ask", self._which("change", named)
         if change:
-            if task is not None:
-                return "job", task                                 # "make it shorter": the model knows what was said last
             going = self.open_tasks()
+            recent = self._recent_stops()
+            if len(recent) == 1 and not understand.changes_something_else(said):
+                return "job", recent[0]                            # "no wait, make it shorter" just after its stop
+            if len(going) == 1 and understand.changes_something_else(said):
+                return "other", going[0]                           # "the invoice", and the only job is the report
             if len(going) == 1:
-                return "job", going[0]
-            if len(going) > 1:
-                return "ask", self._which("change", going)
+                return "job", going[0]                             # "make it shorter", and one job runs
+            if not going and len(self.tasks) == 1 and task is not None:
+                return "job", task
+            several = going or self.tasks[-3:]
+            if len(several) > 1:
+                self.options = several[-3:]
+                return "ask", self._which("change", several)
         return "new", self._new_title(said)
 
     def _new_title(self, said: str) -> str:
@@ -1879,6 +2113,19 @@ class Brain(hold.Holding):
                     return ([], [("say", "I'm on that already.")])      # the same half sentence again: one change
                 return ([{"text": text, "kind": "change", "job": job["n"], "title": job.get("title") or "", "risky": False}], [])
             return ([], [("say", one_voice.NOT_UNDERSTOOD)])
+        if one_voice.stop_intent(clean):
+            if understand.stop_object(understand.without_negated_stops(clean)) is None:
+                return ([], [("say", "Okay, it carries on.")])
+            job = self._stop_target(None, clean)
+            if job is None:
+                return ([], [] if self._recent_stops() and not going else self._ask_stop(going, clean, spoken))
+            if job in self._recent_stops():
+                return ([], [])
+            title = self.name_of(job)
+            if not self._stoppable(job):
+                what = "stopped" if job["state"] == "cancelled" else "finished"
+                return ([], [("say", f"{title[:1].upper() + title[1:]} was already {what}.")])
+            return ([], self._stop_job(job, say=True))
         named = self._named_jobs(clean)
         recent = self._recent_stops()
         if len(named) == 1:
@@ -1947,18 +2194,44 @@ class Brain(hold.Holding):
         held_claim, self.held_claim = self.held_claim, False
         looked_up, self.looked_up = self.looked_up, False
         missing = self._claims_a_job_that_is_not_there(spoken) if not (actions or self.held) else None
+        before = next((l["text"] for l in reversed(self.lines) if l["who"] == "voice"), "")
+        referred, two = self._referred(utterance)
+        told = self._from_told(utterance)
+        self.answers_to = before if before.rstrip().endswith("?") and "Did you say" not in before else ""
+        self.noting = bool(actions) and all((a.get("input") or {}).get("about") == "voice_flaw" for a in actions if isinstance(a.get("input") or {}, dict))
+        if self.asked and self.asked.get("kind") == "confirm" and (spoken or "").rstrip().endswith("?"):
+            self.asked = None        # a newer question: a yes now is its answer, not the older one's
         voiced = self.line("voice", self._with_opener(one_voice.after_opener(spoken) if self.opener_said else spoken))
         self._told_in_reply(spoken)
         out = []
         self.asking = ""
-        parts = self._requests_in(actions, utterance)
+        parts = self._requests_in(actions, utterance, referred)
         parts = self._grown_jobs(parts)
+        if told:
+            parts, self.asking, self.proposal = told, "", None
         worker_stop = bool(utterance) and self._stops_a_worker(utterance)
         if worker_stop:
             parts, actions = [], [a for a in actions if a.get("name") not in ("stop_work", "cancel_task", "start_work", "change_work", "send_to_agent")]
             out.append(("say", self.WORKERS_FROM_PAGE))
         if utterance and (one_voice.is_not_an_order(one_voice.dedupe_sentences(one_voice.plain_words(utterance))) or job_board.asks_only(utterance)):
             parts = []          # the owner's words ask for nothing ("No need to do anything."): whatever job the model made of them is not sent
+            if self.asking:
+                self.asking, self.proposal = "", None
+        about_job = bool(utterance and understand.named(utterance, self.tasks[-8:], self.name_of))
+        flaw = any((a.get("input") or {}).get("about") == "voice_flaw" for a in actions)
+        # a short answer to the model's own question ("The one for the kitchen.") asks for what the question was about
+        answered = (before.rstrip().endswith("?") and before != self.own_question and len((utterance or "").split()) <= 12
+                    and not understand.said_no(rules.normal(utterance or "")))
+        unasked = bool(utterance and not worker_stop and not flaw and not answered and not understand.asks(utterance, about_job)) and bool(parts)     # nothing to hold back: a claim with no line is dealt with as before
+        if unasked:
+            if self.asking:
+                self.proposal = None
+            out.extend(self._not_asked(parts, spoken, utterance))
+            parts, self.asking = [], ""
+        elif two and parts:
+            self.proposal = {"parts": [{**parts[0], "text": " ".join(utterance.split())}], "utterance": utterance, "options": two, "at": self.wall()}
+            self.asking = self._which("change", two)
+            parts = []
         if self.asking and not parts:
             out.append(("say", self.asking))
         again = [p for p in parts if self._again(p)]
@@ -1978,10 +2251,16 @@ class Brain(hold.Holding):
                 if rules.is_bare_stop(utterance):
                     continue
                 said = one_voice.dedupe_sentences(utterance)
+                kept = understand.without_negated_stops(said)
+                if kept != said and understand.stop_object(kept) is None:
+                    if one_voice.unsettled_claim(utterance, spoken) or held_claim:
+                        out.append(("say", "Okay, it carries on."))     # "Don't stop ..." never stops anything
+                    continue
+                said = kept
                 told = bool(held_claim or one_voice.unsettled_claim(utterance, spoken))      # the model's own words were held back: only what is true is said
                 every = bool(re.search(r"\bevery ?thing\b", said, re.I)) and not self._named_jobs(said)
                 several = bool(re.search(r"\b(?:all of (?:it|them)|all (?:the )?(?:jobs|work|of)|both|every job)\b", said, re.I))
-                dropped = [] if every else self._drop_waiting(utterance, parts)
+                dropped = [] if every else self._drop_waiting(said, parts)
                 if dropped:
                     out.append(("say", f"Okay, I won't start {dropped[0]}."))
                 elif data.get("job") is None and (every or (several and not self.open_tasks())):
@@ -1999,10 +2278,9 @@ class Brain(hold.Holding):
                     if self.working() and not self._recent_stops():
                         out.append(("say", "No job from this call is running. Say stop everything to stop all the work."))
                 else:
-                    task = self._stop_target(data.get("job"), utterance)
+                    task = self._stop_target(data.get("job"), utterance)     # a stop takes no "that one" from the talk: it is asked
                     if task is None:
-                        going = self.open_tasks()
-                        out.append(("say", self._which("stop", going) if len(going) > 1 else one_voice.NOT_UNDERSTOOD))     # no name, several jobs: asked, never everything
+                        out.extend(self._ask_stop(self.open_tasks(), utterance, spoken))     # no name, or another: asked, never everything
                     elif self._stoppable(task):
                         out.extend(self._stop_job(task, say=told))     # only this one, by its own agent's id or by its name
                     elif task in self._recent_stops():
@@ -2012,11 +2290,11 @@ class Brain(hold.Holding):
                         name = self.name_of(task)
                         out.append(("say", f"{name[:1].upper() + name[1:]} was already {what}."))
             elif name == "cancel_task":
-                named = self._named_jobs(one_voice.dedupe_sentences(utterance))
-                number = named[0]["n"] if len(named) == 1 else data.get("number")      # the owner's words first, the model's number last
-                task = next((t for t in self.open_tasks() if str(t["n"]) == str(number)), None)
-                if task:
+                task = self._stop_target(data.get("number"), utterance)
+                if task in self.open_tasks():
                     out.extend(self._stop_job(task))
+                elif task is None and self.open_tasks() and understand.stop_object(understand.without_negated_stops(utterance)) is not None:
+                    out.extend(self._ask_stop(self.open_tasks(), utterance, spoken))
             elif name == "quiet_notes":
                 self.notes_off = True
                 self.drop(kind="progress")
@@ -2046,21 +2324,21 @@ class Brain(hold.Holding):
                         out.append(("say", one_voice.NOT_UNDERSTOOD))
                 # "never mind", "forget it": nothing is stopped and nothing is sent; a long job never dies of them
             # no line at all: the model's own words stand; only a claim of a stop is settled (below), exactly as for any other sentence
-        if not handled and not worker_stop and not parts and not again and not actions and utterance:
+        if not handled and not unasked and not worker_stop and not parts and not again and not actions and utterance:
             extra = self._claim_without_line(spoken, utterance)
             if extra is not None:
                 handled = True
                 parts, said_out = extra
                 out.extend(said_out)
         # it said it was checking but started nothing: the owner's own words are the work, so the promise is true
-        if (not handled and not worker_stop and not cancelled_only and not parts and not actions and not looked_up and utterance and CHECKING.search(spoken or "") and "?" not in (spoken or "")
+        if (not handled and not unasked and not worker_stop and not cancelled_only and not parts and not actions and not looked_up and utterance and CHECKING.search(spoken or "") and "?" not in (spoken or "")
                 and not one_voice.is_not_an_order(one_voice.dedupe_sentences(utterance))):
             parts = [{"text": utterance, "kind": "new", "job": None, "title": "", "risky": False}]
         # "Got it, the report." with no valid line behind it claimed work that did not start. An ordinary order is then sent in the owner's
         # own words; anything else (a risky one, a change, an unclear one) is said not to have started, never claimed.
         # (a request line that gave no request, because it was invalid or asked for nothing, is no line: "Okay." must not be left with nothing behind it)
         other_lines = [a for a in actions if a.get("name") not in ("start_work", "change_work", "send_to_agent")]
-        if (not cancelled_only and not parts and not again and not other_lines and utterance
+        if (not cancelled_only and not unasked and not self.asking and not parts and not again and not other_lines and utterance
                 and (one_voice.claims_work(spoken) or (self.opener_said and not (spoken or "").strip()))):
             explained = len(utterance.split()) > one_voice.LONG_TALK_WORDS and not one_voice.is_order_like(utterance)
             if not self.opener_said and (one_voice.is_question(utterance) or explained):
@@ -2081,9 +2359,20 @@ class Brain(hold.Holding):
             # A job of that name is not in this call's list. It may still be real (typed on screen, or started before the call), so nothing is
             # said against it; the line is a number only, and the state the model reads says what a job in neither list is.
             self.metrics.append(("claim_not_in_list", {"words": len(missing.split())}))
+        last = None
         for o in out:
             if o[0] == "say":
-                self.line("voice", self._with_opener(o[1]))
+                last = self.line("voice", self._with_opener(o[1]))
+                if self.asked and self.asked.get("kind") == "confirm" and o[1].rstrip().endswith("?"):
+                    self.asked = None        # as above: the yes belongs to the newest question
+        pool = self.tasks[-8:]
+        meant = [self.name_of(p) for p in parts]
+        if meant:
+            self.topic = (last or (self.lines[-1] if self.lines else None), meant)
+        elif (voiced and not actions and len(voiced["text"].split()) >= 12 and utterance and one_voice.is_question(utterance)
+                and not understand.named(utterance, pool, self.name_of)
+                and not any(understand.name_words(self.name_of(t)) - {"the"} <= understand.name_words(voiced["text"]) for t in pool)):
+            self.told_aloud = (voiced, utterance)
         if self.held and self.held["utterance"] == utterance:
             if voiced:
                 self.open_lines.append(voiced)
@@ -2102,10 +2391,14 @@ class Brain(hold.Holding):
         for part in parts:
             if part["kind"] == "new" and not part["title"]:
                 part["title"] = one_voice.title_from(part["text"])
-            part["risky"] = rules.is_risky(part["text"])
+            part["risky"] = rules.is_risky(part.get("own") or part["text"])
         if rules.is_risky(utterance) and not any(p["risky"] for p in parts):
             for part in parts:           # the dangerous word is in what was said and in no request: all of them are checked
                 part["risky"] = True
+        for part in parts:
+            if part["risky"] and (self.noting or self._already_answered(part, utterance)):
+                part["risky"] = False
+        self.answers_to, self.noting = "", False
         easy = [p for p in parts if not p["risky"]]
         said = bool((spoken or "").strip()) and not hold.begins_like_acknowledgement(spoken)
         out, late = [], False
@@ -2118,6 +2411,18 @@ class Brain(hold.Holding):
         refused = self._send(first["text"], "steer", utterance=utterance, risky=first["risky"], kind=first["kind"], job=first["job"],
                              title=first["title"], extra=rest, say=hold.ON_IT if late else None)
         return refused or out
+
+    def _already_answered(self, part: dict, utterance: str) -> bool:
+        """The instruction answers a question of the voice's own, so it is not asked back. A plain push in the owner's own words is enough.
+        What deletes, goes live, pays or reaches people counts only when that question was heard to name it all and the answer is a yes."""
+        if not self.answers_to:
+            return False
+        what = part.get("own") or part["text"]
+        if rules.explicitly_approves(utterance):
+            named = one_voice.content_words(one_voice.short_action(part["text"]))
+            return bool(named) and named <= one_voice.content_words(self.answers_to) and named <= one_voice.content_words(self.last_heard)
+        return (not one_voice.truly_risky(what) and not one_voice.truly_risky(utterance) and one_voice.needs_check(utterance)
+                and not rules.holds_refusal_word(utterance))
 
     def _job_note(self, kind: str, task: dict, others: list[dict]) -> str:
         """The note beside a spoken request; the first one of a call also says how the voice works (self_view), if it fits."""

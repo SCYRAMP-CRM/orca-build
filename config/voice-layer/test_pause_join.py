@@ -12,7 +12,7 @@ from test_jobs import Chat, work
 JOIN = [
     ("Add two lifts.", "the lifts", "One for goods and one for people."),
     ("Open the soil report.", "the soil report", "And read the part about water."),
-    ("I like the first drawing.", "the first drawing", "But change the staircase to the north side."),
+    ("Keep the first drawing.", "the first drawing", "But change the staircase to the north side."),
     ("Make a feasibility report.", "the feasibility report", "It should cover the Bhubaneshwar plot."),
     # new sentences
     ("Add three windows to the hall.", "the windows", "Two for the north wall and one for the east wall."),

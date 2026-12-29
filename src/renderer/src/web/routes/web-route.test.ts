@@ -50,6 +50,18 @@ describe('web routes', () => {
     expect(webRouteUrl('/orca', 'files')).toBe('/files')
   })
 
+  it('opens the Accounts page on its own path, under any mount', () => {
+    expect(resolveWebRoute({ pathname: '/accounts', search: '', hash: '' })).toBe('accounts')
+    expect(resolveWebRoute({ pathname: '/accounts/', search: '?p=x', hash: '' })).toBe('accounts')
+    expect(resolveWebRoute({ pathname: '/preview/accounts', search: '', hash: '' })).toBe(
+      'accounts'
+    )
+    expect(webRoutePath('/preview/', 'accounts')).toBe('/preview/accounts')
+    expect(webRoutePath('/preview/accounts', 'files')).toBe('/preview/files')
+    expect(webRoutePath('/preview/files', 'accounts')).toBe('/preview/accounts')
+    expect(webRouteUrl('/orca', 'accounts')).toBe('/accounts')
+  })
+
   it('keeps routes under the mount the client is served from', () => {
     expect(webRoutePath('/preview/', 'orca')).toBe('/preview/orca')
     expect(webRoutePath('/preview/orca', 'home')).toBe('/preview/')

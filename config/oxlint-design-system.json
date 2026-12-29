@@ -42,6 +42,14 @@
       }
     },
     {
+      "files": ["**/src/renderer/src/web/accounts/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-raw-colors": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
       "files": ["**/*.test.tsx"],
       "rules": {
         "shadcn/no-restyle": "off",

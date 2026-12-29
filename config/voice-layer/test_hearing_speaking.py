@@ -2,6 +2,7 @@
 <venv>/Scripts/python.exe -B -m unittest test_hearing_speaking"""
 
 import asyncio
+from unittest import mock
 import os
 import time
 import unittest
@@ -236,13 +237,33 @@ class Gate(unittest.IsolatedAsyncioTestCase):
         await s.process_frame(frame)
         return s, seen
 
-    async def test_a_sound_over_the_voice_pauses_it_and_only_long_speech_interrupts(self):
+    async def test_a_sound_over_the_voice_pauses_it_at_once_and_its_length_alone_does_not_cut_it(self):
         await self.give()
         s, seen = await self.start(VADUserStartedSpeakingFrame(start_secs=0.2))
         self.assertIsNotNone(self.gate.paused_at)
+        await asyncio.sleep(2.5)          # a long cough, a door, a fan: no words
         self.assertEqual(seen, [])
-        await asyncio.sleep(services.CONFIRM_SECS + 0.1)
+
+    async def test_a_sound_that_never_ends_is_taken_as_the_owner_in_the_end(self):
+        await self.give()
+        with mock.patch.object(services, "CONFIRM_SECS", 0.2):
+            s, seen = await self.start(VADUserStartedSpeakingFrame(start_secs=0.2))
+            await asyncio.sleep(0.35)
         self.assertEqual(seen, [{"enable_interruptions": True}])
+
+    async def test_after_long_speech_the_voice_waits_for_its_words_and_does_not_start_again_under_them(self):
+        with mock.patch.object(speaking, "PAUSE_LIMIT", 0.3):
+            await self.give(0.6)
+            await asyncio.sleep(0.1)
+            await self.gate.process_frame(VADUserStartedSpeakingFrame(start_secs=0.2), FrameDirection.DOWNSTREAM)
+            self.gate.pause()
+            before = self.heard()
+            await asyncio.sleep(0.5)      # longer than the limit, still speaking
+            await self.gate.process_frame(VADUserStoppedSpeakingFrame(stop_secs=0.2), FrameDirection.DOWNSTREAM)
+            await asyncio.sleep(0.15)     # the words are on their way
+            self.assertEqual(self.heard(), before)
+            await asyncio.sleep(0.8)      # none came: it goes on by itself
+            self.assertEqual(self.heard(), 0.6)
 
     async def test_mm_lets_the_voice_go_on_and_stop_does_not(self):
         for text, goes_on, reports in (("Mm-hmm.", True, 0), ("Okay.", True, 0), ("Stop.", False, 1), ("Who is that?", False, 1)):
