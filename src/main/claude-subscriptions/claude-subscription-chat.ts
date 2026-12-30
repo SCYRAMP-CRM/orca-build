@@ -76,8 +76,8 @@ export type ClaudeSubscriptionFrame =
       kind: 'limits'
       fiveHour: { percent: number; resetsAt: number | null } | null
       week: { percent: number; resetsAt: number | null } | null
-      /** Set when Claude said the limit is reached; ms, or null when it named no time. */
-      rejected?: { resetsAt: number | null }
+      /** Set when Claude said the limit is reached; ms, or null when it named no time. `window`: which limit, where it said. */
+      rejected?: { resetsAt: number | null; window?: 'week' | 'fiveHour' }
     }
   | { kind: 'reply-ended' }
 
@@ -91,7 +91,7 @@ export type ClaudeSubscriptionChat = {
   networkBlocked: boolean
   /** Moves whenever a new agent would take something else than the running one did. */
   serial: number
-  launched: { serial: number; team: boolean; at: number } | null
+  launched: { serial: number; team: boolean; at: number; subscriptionId?: string } | null
   reason: ClaudeChatOwnLoginReason | null
   /** Never covered until someone signs in again. */
   blocked: boolean

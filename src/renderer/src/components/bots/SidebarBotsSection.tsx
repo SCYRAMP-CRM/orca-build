@@ -27,7 +27,7 @@ import { useBotGroupDelete } from './use-bot-group-delete'
 import { findBotGroupRoom, type BotGroup } from '../../../../shared/bots/bot-group'
 import { BotSidebarNewMenu } from './BotSidebarNewMenu'
 import { BotSidebarHeaderTools } from './BotSidebarHeaderTools'
-import { FleetCallButton } from './FleetCallButton'
+import { VoiceCallHistoryButton } from './VoiceCallHistoryButton'
 import { getFolderWorkspaceHostIdentity } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { useBotHomeWorkers, useBotSidebarArrangement } from './use-bot-sidebar-arrangement'
 
@@ -269,6 +269,7 @@ export function SidebarBotsSection({
                   onToggleSearch={search.toggleOpen}
                 />
               ) : null}
+              {hasEntries ? <VoiceCallHistoryButton /> : null}
               <BotSidebarNewMenu
                 open={newMenuOpen}
                 onOpenChange={setNewMenuOpen}
@@ -281,7 +282,6 @@ export function SidebarBotsSection({
           )
         }
       />
-      {hasEntries && !collapsed && !searchOpen ? <FleetCallButton /> : null}
       <BotSidebarSearchHost
         open={searchOpen}
         regionRef={search.regionRef}

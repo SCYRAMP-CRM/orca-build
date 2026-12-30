@@ -143,6 +143,10 @@ export function botChatTreeForViewer(
   const shown = new Set(withHome.map((chat) => chat.chatId))
   return {
     chats: withHome,
+    // The Assistant is its owner's alone.
+    ...(tree.assistant && viewer.person === 'owner' && !viewer.teammateReads
+      ? { assistant: tree.assistant }
+      : {}),
     workspaceChats: Object.fromEntries(
       Object.entries(tree.workspaceChats).flatMap(([workspace, chatId]) => {
         const id = viewerChatId(chatId, viewer.person)

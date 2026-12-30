@@ -229,7 +229,7 @@ export function SidebarChatName({
   active,
   machine
 }: {
-  chat: BotChatTreeChat
+  chat: Pick<BotChatTreeChat, 'homeDisplay' | 'unread'>
   title: string
   main: string | null
   active: boolean

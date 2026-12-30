@@ -100,9 +100,18 @@ export type BotChatTreeChat = {
   failedTotal: number
 }
 
+/** What the Assistant's own sidebar row shows. Its chat is listed with no chats, and only its owner
+ *  is sent these. */
+export type BotAssistantMarks = Pick<
+  BotChatTreeChat,
+  'chatId' | 'live' | 'liveSessionId' | 'lastActiveAt' | 'unread' | 'turnDone'
+>
+
 /** `bots.chatTree`'s full read. */
 export type BotChatTreeRead = {
   chats: BotChatTreeChat[]
+  /** Absent until the Assistant has a chat, and from older hosts. */
+  assistant?: BotAssistantMarks
   /** Every workspace under the bot, by the chat it sits under (Home Chat when none has it). */
   workspaceChats: Record<string, string>
 }

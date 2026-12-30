@@ -7,6 +7,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import {
   botOwnChatTree,
   orderBotChats,
+  type BotAssistantMarks,
   type BotChatTreeChat,
   type BotChatTreeRead,
   type BotChatTreeWorker
@@ -70,6 +71,8 @@ export function watchBotChatTree(bot: BotRef, listener: () => void): () => void 
 export type BotChatTree = {
   /** Home first, then waiting on you, replying, newest; closed last. */
   chats: BotChatTreeChat[]
+  /** The Assistant's marks; its chat is in no list. */
+  assistant?: BotAssistantMarks
   /** Each of the bot's workspaces by the chat it sits under. */
   workspaceChats: Record<string, string>
   /** Reads the chat's next 8 finished workers onto its list. */
@@ -224,7 +227,10 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
   const changeUnread = useChangeUnread(bot)
   // Only this bot's finished turns' acks, so focusing a pane elsewhere doesn't re-render it.
   const turnPanes = useMemo(
-    () => (read?.chats ?? []).flatMap((chat) => (chat.turnDone ? [chat.turnDone.paneKey] : [])),
+    () =>
+      [...(read?.chats ?? []), ...(read?.assistant ? [read.assistant] : [])].flatMap((chat) =>
+        chat.turnDone ? [chat.turnDone.paneKey] : []
+      ),
     [read]
   )
   const acks = useAppStore(
@@ -272,6 +278,12 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
       })
     )
   }, [read, byChat, turnPanes, acks, sharedHome, localTabs])
+  const assistant = useMemo(() => {
+    const marks = read?.assistant
+    const at = marks?.turnDone
+    const ack = at ? (acks[turnPanes.indexOf(at.paneKey)] ?? 0) : 0
+    return marks && at ? { ...marks, unread: ack < at.at } : marks
+  }, [read, turnPanes, acks])
   const loading = useRef(new Set<string>())
 
   const hostId = bot?.hostId ?? null
@@ -307,6 +319,7 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
 
   return {
     chats,
+    ...(assistant ? { assistant } : {}),
     workspaceChats: read?.workspaceChats ?? NO_WORKSPACES,
     loadMore,
     state,

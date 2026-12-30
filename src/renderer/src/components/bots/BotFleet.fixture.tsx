@@ -5,7 +5,6 @@ import type { Bot } from '../../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
 import { BotRow } from './BotRow'
-import { FleetCallButton } from './FleetCallButton'
 import { VoiceCallHistoryButton } from './VoiceCallHistoryButton'
 import { browserVoiceCallHistory } from '../voice-mode/session/voice-call-history-store'
 import {
@@ -86,7 +85,6 @@ function fleetRows(listening: boolean): React.JSX.Element {
         }}
       >
         <div className="flex flex-col bg-worktree-sidebar p-1 text-worktree-sidebar-foreground">
-          <FleetCallButton />
           {row(lead)}
           {row(orca)}
         </div>

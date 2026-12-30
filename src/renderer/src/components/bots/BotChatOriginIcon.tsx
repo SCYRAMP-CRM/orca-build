@@ -77,6 +77,7 @@ export function BotChatStatusSlot({
   className,
   iconClassName = 'size-3',
   stop = null,
+  kindLabel,
   onClick
 }: {
   chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>
@@ -84,10 +85,13 @@ export function BotChatStatusSlot({
   iconClassName?: string
   /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
   stop?: BotUsageLimitStop | null
+  /** What the tooltip calls the chat, when its icon's kind would say something else. */
+  kindLabel?: string
   onClick?: (event: React.MouseEvent) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const kind = useChatKindLabel(chat)
+  const originKind = useChatKindLabel(chat)
+  const kind = kindLabel ?? originKind
   const liveState = useBotChatStateLabel(chat.live)
   const stopped = liveState === null && stop !== null
   const state = stopped ? usageLimitStopTip(t, stop) : liveState

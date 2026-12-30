@@ -11,9 +11,11 @@ export type NativeChatComposerControl = {
   /** Lower priorities give way first; absent pins a control beside Send. */
   priority?: number
   overflow?: (close: () => void) => ReactNode
+  /** A readout: in a row too narrow for every control it takes its own line above, so no button gives way to it. */
+  liftsWhenTight?: boolean
 }
 
-type Layout = { compact: boolean; hidden: string[]; terminal: boolean }
+type Layout = { compact: boolean; hidden: string[]; lifted: string[]; terminal: boolean }
 
 export function NativeChatComposerToolbar({
   left,
@@ -30,7 +32,12 @@ export function NativeChatComposerToolbar({
   const root = useRef<HTMLDivElement>(null)
   const primaryRef = useRef<HTMLDivElement>(null)
   const moreRef = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<Layout>({ compact: false, hidden: [], terminal: false })
+  const [layout, setLayout] = useState<Layout>({
+    compact: false,
+    hidden: [],
+    lifted: [],
+    terminal: false
+  })
   const [open, setOpen] = useState(false)
   const menuControls = useRef<string[]>([])
   const focusReturn = useNativeChatPickerFocusReturn(focusComposer, true)
@@ -50,9 +57,10 @@ export function NativeChatComposerToolbar({
     const groupGap = gap(bar)
     const primaryWidth = primaryRef.current?.getBoundingClientRect().width ?? 0
     const moreWidth = moreRef.current?.getBoundingClientRect().width ?? 0
+    let lifted: string[] = []
     const required = (hidden: string[]): number => {
       const shown = (items: NativeChatComposerControl[]) =>
-        items.filter((item) => !hidden.includes(item.id))
+        items.filter((item) => !hidden.includes(item.id) && !lifted.includes(item.id))
       const leading = shown(left)
       const trailing = shown(right)
       const more = hidden.length > 0 || open
@@ -65,24 +73,31 @@ export function NativeChatComposerToolbar({
         (leading.length > 0 || more ? groupGap : 0)
       )
     }
-    let next: Layout = { compact: false, hidden: [], terminal: false }
+    let next: Layout = { compact: false, hidden: [], lifted: [], terminal: false }
     // Probe the same mounted controls before paint; hidden controls retain their natural measure.
     for (const compact of open ? [true] : [false, true]) {
       bar.dataset.compact = String(compact)
       for (const node of nodes) {
         widths.set(node.dataset.composerControl!, node.getBoundingClientRect().width)
       }
-      next = { compact, hidden: open ? [...menuControls.current] : [], terminal: false }
+      const hidden = open ? [...menuControls.current] : []
+      lifted = []
+      next = { compact, hidden, lifted, terminal: false }
       if (required(next.hidden) <= bar.clientWidth) {
         break
       }
       if (compact) {
+        lifted = controls.filter((item) => item.liftsWhenTight).map((item) => item.id)
+        next.lifted = lifted
         const active = nodes.find((node) => node.querySelector('[aria-expanded="true"]'))?.dataset
           .composerControl
         const candidates = controls
           .filter(
             (item) =>
-              item.priority !== undefined && item.id !== active && !next.hidden.includes(item.id)
+              item.priority !== undefined &&
+              item.id !== active &&
+              !lifted.includes(item.id) &&
+              !next.hidden.includes(item.id)
           )
           .sort((a, b) => a.priority! - b.priority!)
         for (const item of candidates) {
@@ -115,6 +130,7 @@ export function NativeChatComposerToolbar({
     setLayout((previous) =>
       previous.compact === next.compact &&
       previous.hidden.join() === next.hidden.join() &&
+      previous.lifted.join() === next.lifted.join() &&
       previous.terminal === next.terminal
         ? previous
         : next
@@ -164,13 +180,18 @@ export function NativeChatComposerToolbar({
 
   const renderControl = (item: NativeChatComposerControl): ReactNode => {
     const hidden = layout.hidden.includes(item.id)
+    const place = hidden
+      ? 'pointer-events-none invisible absolute'
+      : layout.lifted.includes(item.id)
+        ? 'absolute left-1 top-0'
+        : ''
     return (
       <div
         key={item.id}
         data-composer-control={item.id}
         aria-hidden={hidden || undefined}
         inert={hidden || undefined}
-        className={`inline-flex w-max shrink-0 ${hidden ? 'pointer-events-none invisible absolute' : ''}`}
+        className={`inline-flex w-max shrink-0 ${place}`}
       >
         {item.content}
       </div>
@@ -182,7 +203,8 @@ export function NativeChatComposerToolbar({
       ref={root}
       data-compact={layout.compact}
       data-terminal={layout.terminal}
-      className="group/toolbar flex w-full items-center justify-between gap-2 text-chat-foreground-faint data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden"
+      data-lifted={layout.lifted.length > 0}
+      className="group/toolbar relative flex w-full data-[lifted=true]:pt-6 pointer-coarse:data-[lifted=true]:pt-8 items-center justify-between gap-2 text-chat-foreground-faint data-[terminal=true]:flex-wrap data-[terminal=true]:justify-end data-[terminal=true]:[&_[data-composer-primary-label]]:hidden data-[terminal=true]:[&_[data-composer-primary-icon]]:block data-[terminal=false]:[&_[data-composer-primary-icon]]:hidden data-[compact=true]:[&_[data-composer-label]]:invisible data-[compact=true]:[&_[data-composer-label]]:absolute data-[compact=true]:[&_[data-composer-label]]:w-max data-[compact=true]:[&_[data-composer-compact-icon]]:block data-[compact=false]:[&_[data-composer-compact-icon]]:hidden"
     >
       <div className="flex shrink-0 items-center gap-0.5 group-data-[terminal=true]/toolbar:contents">
         {left.map(renderControl)}

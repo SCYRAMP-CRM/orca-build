@@ -18,6 +18,8 @@ import {
   type NativeChatComposerControl
 } from './NativeChatComposerToolbar'
 import { useClaudeSubscriptionNotice } from '../../claude-subscription/claude-subscription-notice'
+import { NativeChatClaudeUseControl } from '../../claude-subscription/NativeChatClaudeUseControl'
+import { NativeChatClaudeSubscriptionContext } from '../../claude-subscription/native-chat-claude-subscription'
 import { NativeChatClaudeSubscriptionControl } from '../../claude-subscription/NativeChatClaudeSubscriptionControl'
 import { NativeChatSessionOptionPickers } from '../../session/options/controls/NativeChatSessionOptionPickers'
 import type { NativeChatHarnessSwitchControl } from '../../session/options/structured/use-native-chat-harness-switch'
@@ -123,6 +125,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const roomReplies = useContext(NativeChatRoomContext)?.replies
   const subscriptionNotice = useClaudeSubscriptionNotice()
+  const claudeUse = useContext(NativeChatClaudeSubscriptionContext)?.status.chatUse
   // One microphone: a call and dictation each wait for the other.
   const oldCallLive = useVoiceSessionLive()
   const voiceLive = useChatVoiceStore((s) => s.phase === 'connecting' || s.phase === 'live')
@@ -253,6 +256,16 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
+    ...(claudeUse
+      ? [
+          {
+            id: 'claude-use',
+            priority: 5,
+            liftsWhenTight: true,
+            content: <NativeChatClaudeUseControl />
+          }
+        ]
+      : []),
     ...(subscriptionNotice
       ? [{ id: 'subscription', priority: 3, content: <NativeChatClaudeSubscriptionControl /> }]
       : []),

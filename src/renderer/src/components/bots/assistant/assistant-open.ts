@@ -14,12 +14,15 @@ function assistantBotOf(bots: readonly Bot[]): Bot | null {
 
 export async function openBotAssistant(
   target: RuntimeClientTarget,
-  listed: readonly Bot[]
+  listed: readonly Bot[],
+  /** No Lead Bot here can have the Assistant; a chat that fails to open has already said so. */
+  onRefused?: () => void
 ): Promise<boolean> {
   // Web settings call the serving host as local, but its chat tabs carry the paired runtime ID.
   const { bots } = await callRuntimeRpc<{ bots: Bot[] }>(target, 'bots.list', {})
   const lead = assistantBotOf(bots)
   if (!lead) {
+    onRefused?.()
     return false
   }
   const matches = listed.filter((bot) => bot.id === lead.id && !bot.shareViewer)

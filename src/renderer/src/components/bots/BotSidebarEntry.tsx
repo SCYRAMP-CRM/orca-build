@@ -22,6 +22,7 @@ import {
 } from '../../../../shared/bots/bot-sidebar-workspaces'
 import { ROOT_PROJECT_GROUP_HEADER_BUCKET } from '@/components/sidebar/worktree-list/drag/project-group-header-drop'
 import { BotRow } from './BotRow'
+import { BotSidebarAssistantRow } from './assistant/BotSidebarAssistantRow'
 import { BotSidebarChats } from './BotSidebarChats'
 import { BotCreateFloorButton } from './BotCreateFloorButton'
 import { BotQuickButton } from './BotQuickButton'
@@ -190,6 +191,8 @@ export function BotSidebarEntry({
               : BOT_WORKSPACE_LINE_INDENT
           }}
         >
+          {/* Fixed first, above Quick and Home 1. */}
+          <BotSidebarAssistantRow bot={bot} />
           <BotQuickButton bot={bot} />
           <BotSidebarList
             bot={bot}

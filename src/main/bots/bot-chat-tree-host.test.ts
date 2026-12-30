@@ -27,14 +27,19 @@ import { createBotChatTreeIndex } from './bot-chat-tree-index'
 import { groupBotWorkspacesByChat } from '../../shared/bots/bot-sidebar-chat-groups'
 import { registerBotSatelliteWorkspace } from '../../shared/bots/bot-homes'
 import type { AgentChatInstance } from '../../shared/agents/agents-contract'
+import { BotChatTreeReadSchema } from '../../shared/bots/bot-chat-tree-schema'
+import type { BotHomeOf } from '../../shared/bots/bot-home-of'
+import { botChatTreeForViewer } from './bot-chat-tree-viewer'
 
 const CHAT = testOrcaSessionId('parent-chat')
 const KEPT = testOrcaSessionId('kept-worker')
 const DELETED = testOrcaSessionId('deleted-worker')
+const NOW = 1_800_000_000_000
 
 let dir: string | undefined
 let db: OrchestrationDb | undefined
 afterEach(() => {
+  vi.restoreAllMocks()
   db?.close()
   if (dir) {
     rmSync(dir, { recursive: true, force: true })
@@ -366,4 +371,70 @@ it('matches deduplicated home worker chats by chat title, preview, and transcrip
   // A worker chat that stays shown in the tree matches once as a chat row, not twice as a worker row.
   const shownWorkerHit = await searchWith('Parent worker chat', [parentWorker])
   expect(shownWorkerHit.matches).toEqual([{ chatId: parentWorker, workerKeys: null }])
+})
+
+it("lists the Assistant's chat nowhere and hands its row the marks a Home row has", async () => {
+  dir = mkdtempSync(join(tmpdir(), 'orca-bot-assistant-tree-'))
+  const orchestration = new OrchestrationDb(join(dir, 'orchestration.db'))
+  db = orchestration
+  const bot = {
+    ...makeTestBot(),
+    id: 'assistant-owner',
+    chatSessionId: null,
+    assistantChat: { sessionId: CHAT, folderWorkspaceId: 'assistant-place' }
+  }
+  const satellite = folderWorkspaceKey('assistant-place')
+  registerBotSatelliteWorkspace(bot.id, satellite)
+  const base = agentSessionRecordFixture(agentSessionLeaseFixture({ sessionId: CHAT }))
+  const record = agentSessionConversationView({
+    ...base,
+    location: { ...base.location, workspaceId: satellite }
+  })
+  // Fresh enough to be a live row, without the test reading the clock itself.
+  vi.spyOn(Date, 'now').mockReturnValue(NOW)
+  let status: 'working' | 'done' = 'working'
+  const host: BotChatTreeHost = {
+    bots: () => [bot],
+    externalConversations: () => [],
+    chatTabs: async () => [],
+    statusRows: () => [
+      {
+        paneKey: chatPaneKey(CHAT),
+        state: status,
+        prompt: '',
+        receivedAt: NOW,
+        stateStartedAt: 50,
+        connectionId: null
+      }
+    ],
+    automations: () => [],
+    automationRuns: () => new Map(),
+    recordedWorkers: async () => [],
+    sessionRecords: async () => ({
+      getRecord: (id) => (id === CHAT ? record : null),
+      listRecords: () => [record]
+    }),
+    db: () => orchestration,
+    dispatchWorkers: async () => [],
+    backgroundRuns: { botOfLook: () => null, botOfTidyUp: () => null }
+  }
+
+  const working = await readBotChatTree(host, { botId: bot.id })
+  expect(working.chats.map((chat) => chat.chatId)).not.toContain(CHAT)
+  expect(working.assistant).toMatchObject({ chatId: CHAT, live: 'replying' })
+
+  status = 'done'
+  const done = await readBotChatTree(host, { botId: bot.id })
+  expect(done.assistant).toMatchObject({
+    live: 'idle',
+    turnDone: { paneKey: chatPaneKey(CHAT), at: 50 }
+  })
+
+  // The owner is sent them; a teammate, and a teammate looking at the owner's list, are not.
+  const viewed = (person: BotHomeOf, teammateReads?: true) =>
+    botChatTreeForViewer(done, { bot, person, teammateReads }, { page: false }).assistant
+  expect(viewed('owner')).toEqual(done.assistant)
+  expect(viewed({ accountId: 'acct-alice' })).toBeUndefined()
+  expect(viewed('owner', true)).toBeUndefined()
+  expect(BotChatTreeReadSchema.parse(done).assistant).toEqual(done.assistant)
 })

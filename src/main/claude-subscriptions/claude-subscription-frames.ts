@@ -36,6 +36,14 @@ export function claudeSubscriptionFrame(
     kind: 'limits',
     fiveHour: read(windows?.fiveHour),
     week: read(windows?.sevenDay),
-    ...(info?.status === 'rejected' ? { rejected: { resetsAt: resetMs(info.resetsAt) } } : {})
+    ...(info?.status === 'rejected'
+      ? {
+          rejected: {
+            resetsAt: resetMs(info.resetsAt),
+            ...(info.rateLimitType === 'seven_day' ? { window: 'week' as const } : {}),
+            ...(info.rateLimitType === 'five_hour' ? { window: 'fiveHour' as const } : {})
+          }
+        }
+      : {})
   }
 }

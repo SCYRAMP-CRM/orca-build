@@ -40,6 +40,10 @@ import {
   useListHold
 } from './use-bot-sidebar-older-chats'
 
+/** A chat row's shape, shared with the Assistant's row so the two never drift apart. */
+export const BOT_CHAT_ROW_CLASS =
+  'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-9'
+
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 
@@ -352,7 +356,7 @@ function BotSidebarChat({
           tabIndex={0}
           aria-expanded={foldable ? open : undefined}
           className={cn(
-            'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-9',
+            BOT_CHAT_ROW_CLASS,
             (chat.homeDisplay?.prefix || machine) &&
               'h-auto min-h-6 pointer-coarse:h-auto pointer-coarse:min-h-9',
             machine && 'py-0.5',

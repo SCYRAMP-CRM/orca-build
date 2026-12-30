@@ -108,8 +108,20 @@ const chatSchema = lazyZodSchema(() =>
   })
 )
 
+const assistantSchema = lazyZodSchema(() =>
+  z.looseObject({
+    chatId: z.string(),
+    live: openEnum(LIVE, 'idle'),
+    liveSessionId: salvagedOptional('liveSessionId', z.string()),
+    lastActiveAt: z.number(),
+    unread: z.boolean(),
+    turnDone: salvagedOptional('turnDone', z.looseObject({ paneKey: z.string(), at: z.number() }))
+  })
+)
+
 export const BotChatTreeReadSchema: z.ZodType<BotChatTreeRead, unknown> = z.looseObject({
   chats: salvagingArray(chatSchema),
+  assistant: salvagedOptional('assistant', assistantSchema),
   workspaceChats: salvagingRecord(z.string(), z.string())
 })
 

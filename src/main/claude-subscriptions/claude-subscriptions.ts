@@ -147,7 +147,7 @@ export async function claudeConnectionLaunchForChat(
 }
 
 /** Reads a chat's Claude output. `ownAccountUsage` counts the person's own account's limits, which
- *  a subscription chat's output says nothing about. */
+ *  a subscription chat's output says nothing about. Either way the chat's use label hears it. */
 export function observeClaudeSubscriptionMessage(
   sessionId: string,
   message: Record<string, unknown>,
@@ -155,7 +155,6 @@ export function observeClaudeSubscriptionMessage(
 ): void {
   if (!claudeSubscriptions.runsOnSubscription(sessionId)) {
     ownAccountUsage?.(message)
-    return
   }
   const frame = claudeSubscriptionFrame(message)
   if (frame) {

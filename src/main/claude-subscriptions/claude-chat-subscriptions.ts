@@ -45,6 +45,7 @@ import {
 } from './claude-subscription-outage'
 import type { ClaudeChatSubscriptionsDeps } from './claude-chat-subscriptions-deps'
 import { claudeSubscriptionAgentOutdated } from './claude-subscription-agent-outdated'
+import { ClaudeSubscriptionChatUse } from './claude-subscription-chat-use'
 
 export type { ClaudeSubscriptionFrame, ClaudeSubscriptionHost } from './claude-subscription-chat'
 
@@ -61,6 +62,7 @@ export class ClaudeChatSubscriptions {
   private host: ClaudeSubscriptionHost | null = null
   private readonly choice: ClaudeSubscriptionSourceChoice
   private readonly recovery: ClaudeSubscriptionRecovery
+  private readonly chatUse = new ClaudeSubscriptionChatUse()
 
   constructor(private readonly deps: ClaudeChatSubscriptionsDeps) {
     this.choice = new ClaudeSubscriptionSourceChoice(
@@ -169,8 +171,17 @@ export class ClaudeChatSubscriptions {
     this.deps.forgetPass(ended.id)
   }
 
-  status(sessionId?: string, fresh = false): Promise<ClaudeSubscriptionStatus> {
-    return this.accessState.status(sessionId, fresh)
+  async status(sessionId?: string, fresh = false): Promise<ClaudeSubscriptionStatus> {
+    const status = await this.accessState.status(sessionId, fresh)
+    if (sessionId === undefined) {
+      return status
+    }
+    const chat = this.chats.get(sessionId)
+    const now = this.deps.now()
+    return {
+      ...status,
+      chatUse: this.chatUse.of({ chat, sessionId, status, host: this.host, now })
+    }
   }
 
   chatList(): Promise<ClaudeSubscriptionChatList> {
@@ -205,7 +216,12 @@ export class ClaudeChatSubscriptions {
           this.block(chat, answer)
         }
       }
-      chat.launched = { serial: chat.serial, team: token !== null, at: this.deps.now() }
+      chat.launched = {
+        serial: chat.serial,
+        team: token !== null,
+        at: this.deps.now(),
+        ...(token !== null && chat.grant ? { subscriptionId: chat.grant.subscription.id } : {})
+      }
       if (token !== null) {
         this.recovery.forget(sessionId)
       }
@@ -251,6 +267,9 @@ export class ClaudeChatSubscriptions {
   observe(sessionId: string, frame: ClaudeSubscriptionFrame): void {
     const chat = this.chats.get(sessionId)
     if (chat) {
+      if (frame.kind === 'limits') {
+        this.chatUse.note(chat, frame)
+      }
       observeClaudeSubscriptionFrame(chat, frame, this.checkDeps(), this.deps.settleMs)
     }
   }

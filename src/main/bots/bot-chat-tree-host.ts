@@ -31,7 +31,6 @@ import {
 import { FLOOR_WORKER_GROUP } from '../../shared/bots/bot-chat-tree'
 import type { AgentChatInstance } from '../../shared/agents/agents-contract'
 import { createBotChatTreeIndex, type BotChatTreeIndex } from './bot-chat-tree-index'
-import { overlayBotChats } from './bot-chat-tree-overlay'
 import type { BotChatTreeWorkerCache } from './bot-chat-tree-worker-cache'
 import { createSharedBotBuilds } from './shared-bot-builds'
 import {
@@ -47,6 +46,7 @@ import { hasPairedServerCards } from '../runtime/orchestration/db/federation/pai
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botEffectiveLaunchOptions, findReusableEmptyBotChat } from './bot-start-options'
 import { listedRows, notTheAssistant } from './assistant/assistant-chat-rows'
+import { overlayWithAssistant } from './assistant/assistant-chat-marks'
 
 export type BotChatTreeHost = BotActivityHost & {
   agentChats?: (botId: string) => Promise<ReadonlyMap<string, AgentChatInstance | null>>
@@ -184,7 +184,7 @@ export async function readBotChatTreeParts(
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
   // the same rule as the bot row's count, so the count and what its click opens agree.
   const rows = listedRows(orderedBaseChats(build.chats.values()), hidden, bot, rootOf)
-  const chats = overlayBotChats(rows, inputs, {
+  const { chats, assistant } = overlayWithAssistant(bot, build, rows, inputs, {
     rowByPaneKey,
     readVerdicts: host.agentListVerdicts?.(),
     tabTitles: new Map(
@@ -283,7 +283,7 @@ export async function readBotChatTreeParts(
         )
       }
     : built
-  return { tree, placed, workerChats, rootOf }
+  return { tree: assistant ? { ...tree, assistant } : tree, placed, workerChats, rootOf }
 }
 
 const sharedTreeBuilds = createSharedBotBuilds<BotChatTreeParts>()

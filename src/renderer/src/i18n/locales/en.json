@@ -25612,6 +25612,17 @@
         "unread": "Steer · waiting to be read"
       },
       "claudeSubscription": {
+        "use": {
+          "crm": "CRM",
+          "local": "Local",
+          "week": "Weekly",
+          "fiveHour": "5-hour",
+          "label": "Claude use: {{value}} this week",
+          "resets": "Resets {{time}}",
+          "resetUnknown": "Reset time not known yet",
+          "onCrm": "This chat runs on a subscription from the CRM.",
+          "onLocal": "This chat runs on this computer's own Claude login."
+        },
         "noneFreeUntil": "No subscription is free until {{time}}.",
         "noneFree": "No subscription is free.",
         "notAllowed": "You have not been given access to subscriptions.",
@@ -31314,9 +31325,6 @@
   },
   "bots": {
     "fleet": {
-      "callLead": "Call {{name}}",
-      "finishDictation": "Finish dictation to call",
-      "unavailable": "Lead Bot unavailable",
       "leadBot": "Lead Bot",
       "lead": "Lead",
       "voiceCallState": "Voice call: {{state}}",
@@ -38349,6 +38357,12 @@
       "button": "Make it a task",
       "text": "Make that a task."
     },
-    "title": "Assistant"
+    "title": "Assistant",
+    "sidebar": {
+      "paused": "Lead Bot is paused.",
+      "severalLeadBots": "This computer has more than one Lead Bot.",
+      "needsClaude": "Lead Bot does not run on Claude.",
+      "openFailed": "The Assistant could not open. {{reason}}"
+    }
   }
 }

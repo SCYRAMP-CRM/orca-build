@@ -2917,7 +2917,18 @@
         "noneFreeUntil": "No subscription is free until {{time}}.",
         "notAllowed": "You have not been given access to subscriptions.",
         "notSignedIn": "No subscription can be used here: this computer holds no CRM sign-in.",
-        "unavailable": "The subscription service did not answer."
+        "unavailable": "The subscription service did not answer.",
+        "use": {
+          "crm": "CRM",
+          "fiveHour": "5-hour",
+          "label": "Claude use: {{value}} this week",
+          "local": "Local",
+          "onCrm": "This chat runs on a subscription from the CRM.",
+          "onLocal": "This chat runs on this computer's own Claude login.",
+          "resetUnknown": "Reset time not known yet",
+          "resets": "Resets {{time}}",
+          "week": "Weekly"
+        }
       },
       "composer": {
         "botCount_one": "{{count}} agent",

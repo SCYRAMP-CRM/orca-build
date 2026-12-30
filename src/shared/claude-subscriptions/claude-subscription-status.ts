@@ -1,5 +1,7 @@
 // What a client may know about the team subscriptions its Claude chats use. No token is ever here.
 
+import type { ClaudeChatLoginUse } from './claude-chat-login-use'
+
 export type ClaudeSubscriptionChoice = {
   id: string
   name: string
@@ -53,6 +55,8 @@ export type ClaudeSubscriptionStatus = {
   canChoose: boolean | null
   subscriptions: ClaudeSubscriptionChoice[]
   chat: ClaudeChatSubscription | null
+  /** With a chat asked about: the login it is on and its use. Absent from an older host. */
+  chatUse?: ClaudeChatLoginUse
   /** The last sign-in or service problem, in words for the person. */
   problem: string | null
 }
