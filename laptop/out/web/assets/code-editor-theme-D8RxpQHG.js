@@ -1,0 +1,1 @@
+import{dwt as e}from"./web-index-GL7iCzM0.js";var t=e()(()=>({monaco:null,override:null}));export{t};

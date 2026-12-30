@@ -1,3 +1,0 @@
-import{Rxt as e,Ydt as t,aSt as n,c8 as r,n8 as i,nS as a}from"./web-index-CJtYcMGJ.js";function o(t){return n(t)&&!e(t.body)}function s(e,n){let s=a(e.filter(o),[],n),c=s.findLastIndex(r),l=i(s.slice(Math.max(c,0))).contributors.at(-1);if(!l)return;let u=l.questions.map(e=>e.question).join(`
-
-`);return{itemId:l.sourceRowId,text:t(u,8e3)??``}}function c(e,t,n){let{awaiting:i}=n;return l([...i?.text&&t&&!t.some(e=>e.id===i.itemId||r(e))?[{sourceRowId:i.itemId,callSlot:0,timestamp:null,questions:[{question:i.text,multiSelect:!1,options:[]}],responseMode:`message`}]:[],...e],n.skippedThrough)}function l(e,t){let n=t===void 0?-1:e.findLastIndex(e=>e.sourceRowId===t);return n<0?e:e.slice(n+1)}export{c as n,s as t};

@@ -1,1 +1,0 @@
-import{eN as e}from"./web-index-CJtYcMGJ.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};

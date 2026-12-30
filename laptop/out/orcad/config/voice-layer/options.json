@@ -1,0 +1,394 @@
+{
+  "groups": [
+    {
+      "id": "stt",
+      "label": "Speech to text",
+      "default": "parakeet-unified",
+      "choices": [
+        {
+          "id": "parakeet-unified",
+          "label": "Parakeet Unified",
+          "note": "fast"
+        },
+        {
+          "id": "nemotron",
+          "label": "Nemotron streaming 0.6B"
+        },
+        {
+          "id": "whisper-distil-medium-en",
+          "label": "Whisper distil-medium.en"
+        },
+        {
+          "id": "whisper-base-en",
+          "label": "Whisper base.en",
+          "note": "small, quick"
+        },
+        {
+          "id": "whisper-small-en",
+          "label": "Whisper small.en",
+          "note": "better words, slower"
+        }
+      ]
+    },
+    {
+      "id": "noise",
+      "label": "Noise filter",
+      "default": "rnnoise",
+      "choices": [
+        {
+          "id": "none",
+          "label": "None"
+        },
+        {
+          "id": "rnnoise",
+          "label": "RNNoise",
+          "note": "free, about 10 ms delay"
+        }
+      ]
+    },
+    {
+      "id": "vad",
+      "label": "Voice detection",
+      "default": "silero-default",
+      "choices": [
+        {
+          "id": "silero-default",
+          "label": "Silero, Pipecat default"
+        },
+        {
+          "id": "silero-strict",
+          "label": "Silero strict",
+          "note": "ignores quiet and doubtful sounds"
+        },
+        {
+          "id": "silero-relaxed",
+          "label": "Silero relaxed",
+          "note": "catches quiet speech, more false starts"
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "label": "Turn detection",
+      "default": "smart-turn-v3",
+      "choices": [
+        {
+          "id": "smart-turn-v3",
+          "label": "Smart Turn v3",
+          "note": "Pipecat's default model"
+        },
+        {
+          "id": "silence-0.4",
+          "label": "Silence 0.4 s",
+          "note": "quick, may cut you off"
+        },
+        {
+          "id": "silence-0.8",
+          "label": "Silence 0.8 s"
+        },
+        {
+          "id": "silence-1.2",
+          "label": "Silence 1.2 s",
+          "note": "patient"
+        }
+      ]
+    },
+    {
+      "id": "interrupt",
+      "label": "Interruption",
+      "default": "on",
+      "choices": [
+        {
+          "id": "on",
+          "label": "On (stops at once)"
+        },
+        {
+          "id": "words-2",
+          "label": "On, needs 2 words",
+          "note": "ignores one-word noises; 'stop', 'wait', 'no' still interrupt. The words must be heard first, so it is slower"
+        },
+        {
+          "id": "off",
+          "label": "Off",
+          "note": "the bot always finishes"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "label": "Reply model",
+      "default": "haiku",
+      "choices": [
+        {
+          "id": "haiku",
+          "label": "Claude Haiku"
+        },
+        {
+          "id": "codex",
+          "label": "Codex",
+          "note": "slower: first sound about 5 s"
+        }
+      ]
+    },
+    {
+      "id": "tts",
+      "label": "Text to speech",
+      "default": "kokoro",
+      "choices": [
+        {
+          "id": "kokoro",
+          "label": "Kokoro"
+        },
+        {
+          "id": "piper",
+          "label": "Piper",
+          "note": "small"
+        },
+        {
+          "id": "kitten",
+          "label": "KittenTTS",
+          "note": "small"
+        },
+        {
+          "id": "supertonic",
+          "label": "Supertonic"
+        },
+        {
+          "id": "pocket",
+          "label": "Pocket TTS"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "dependsOn": "tts",
+      "choicesBy": {
+        "kokoro": {
+          "default": "bm_fable",
+          "choices": [
+            {
+              "id": "af_heart",
+              "label": "af_heart (US female)"
+            },
+            {
+              "id": "af_bella",
+              "label": "af_bella (US female)"
+            },
+            {
+              "id": "af_nicole",
+              "label": "af_nicole (US female)"
+            },
+            {
+              "id": "af_sarah",
+              "label": "af_sarah (US female)"
+            },
+            {
+              "id": "am_michael",
+              "label": "am_michael (US male)"
+            },
+            {
+              "id": "am_fenrir",
+              "label": "am_fenrir (US male)"
+            },
+            {
+              "id": "am_puck",
+              "label": "am_puck (US male)"
+            },
+            {
+              "id": "bf_emma",
+              "label": "bf_emma (UK female)"
+            },
+            {
+              "id": "bm_george",
+              "label": "bm_george (UK male)"
+            },
+            {
+              "id": "bm_fable",
+              "label": "bm_fable (UK male)"
+            }
+          ]
+        },
+        "piper": {
+          "default": "en_US-lessac-medium",
+          "choices": [
+            {
+              "id": "en_US-lessac-medium",
+              "label": "lessac (US)"
+            },
+            {
+              "id": "en_US-amy-medium",
+              "label": "amy (US)"
+            },
+            {
+              "id": "en_GB-alan-medium",
+              "label": "alan (UK male)"
+            },
+            {
+              "id": "en_GB-jenny_dioco-medium",
+              "label": "jenny (UK female)"
+            }
+          ]
+        },
+        "kitten": {
+          "default": "Bruno",
+          "choices": [
+            {
+              "id": "Bruno",
+              "label": "Bruno"
+            },
+            {
+              "id": "Bella",
+              "label": "Bella"
+            },
+            {
+              "id": "Jasper",
+              "label": "Jasper"
+            },
+            {
+              "id": "Luna",
+              "label": "Luna"
+            },
+            {
+              "id": "Rosie",
+              "label": "Rosie"
+            },
+            {
+              "id": "Hugo",
+              "label": "Hugo"
+            },
+            {
+              "id": "Kiki",
+              "label": "Kiki"
+            },
+            {
+              "id": "Leo",
+              "label": "Leo"
+            }
+          ]
+        },
+        "supertonic": {
+          "default": "F1",
+          "choices": [
+            {
+              "id": "F1",
+              "label": "F1 (female)"
+            },
+            {
+              "id": "F2",
+              "label": "F2 (female)"
+            },
+            {
+              "id": "F3",
+              "label": "F3 (female)"
+            },
+            {
+              "id": "F4",
+              "label": "F4 (female)"
+            },
+            {
+              "id": "F5",
+              "label": "F5 (female)"
+            },
+            {
+              "id": "M1",
+              "label": "M1 (male)"
+            },
+            {
+              "id": "M2",
+              "label": "M2 (male)"
+            },
+            {
+              "id": "M3",
+              "label": "M3 (male)"
+            },
+            {
+              "id": "M4",
+              "label": "M4 (male)"
+            },
+            {
+              "id": "M5",
+              "label": "M5 (male)"
+            }
+          ]
+        },
+        "pocket": {
+          "default": "alba",
+          "choices": [
+            {
+              "id": "alba",
+              "label": "alba"
+            },
+            {
+              "id": "marius",
+              "label": "marius"
+            },
+            {
+              "id": "javert",
+              "label": "javert"
+            },
+            {
+              "id": "jean",
+              "label": "jean"
+            },
+            {
+              "id": "fantine",
+              "label": "fantine"
+            },
+            {
+              "id": "cosette",
+              "label": "cosette"
+            },
+            {
+              "id": "eponine",
+              "label": "eponine"
+            },
+            {
+              "id": "azelma",
+              "label": "azelma"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "speed",
+      "label": "Speed (Kokoro)",
+      "default": "1.0",
+      "choices": [
+        {
+          "id": "0.9",
+          "label": "0.9 slower"
+        },
+        {
+          "id": "1.0",
+          "label": "1.0"
+        },
+        {
+          "id": "1.1",
+          "label": "1.1"
+        },
+        {
+          "id": "1.2",
+          "label": "1.2 faster"
+        }
+      ]
+    },
+    {
+      "id": "ownVoice",
+      "label": "Only your words",
+      "default": "off",
+      "choices": [
+        {
+          "id": "off",
+          "label": "Off"
+        },
+        {
+          "id": "on",
+          "label": "On",
+          "note": "needs your voice sample"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+import{bd as e}from"./web-index-GL7iCzM0.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};

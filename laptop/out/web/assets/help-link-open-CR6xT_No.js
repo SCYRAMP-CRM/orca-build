@@ -1,1 +1,0 @@
-import{eN as e,nN as t}from"./web-index-CJtYcMGJ.js";function n(n,r={}){t(n,e.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};

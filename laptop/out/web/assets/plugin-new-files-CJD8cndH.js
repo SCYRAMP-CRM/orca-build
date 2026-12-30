@@ -1,0 +1,1 @@
+import{$r as e,ei as t,ii as n,ti as r}from"./file-search-selection-CG5cK7gg.js";function i(n){return n.filter(t).flatMap(t=>(t.newFiles??[]).map(i=>r(t,i,e(n))))}var a=e=>window.api?.plugins?.readNewFileTemplate?i(e):[];function o(){return n(a)}export{o as n,i as t};

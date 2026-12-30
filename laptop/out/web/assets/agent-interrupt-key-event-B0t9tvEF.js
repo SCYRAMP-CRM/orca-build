@@ -1,0 +1,1 @@
+import{r as e}from"./xterm-bypass-policy-Ut7h5HSI.js";function t(e){return e.key===`Escape`&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey}function n(t){return!t.repeat&&e(t)}export{t as n,n as t};

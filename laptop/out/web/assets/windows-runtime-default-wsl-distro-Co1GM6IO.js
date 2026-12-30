@@ -1,1 +1,0 @@
-import"./agents-api-LkQZ731G.js";import{spt as e}from"./web-index-CJtYcMGJ.js";function t(t,n,r){if(!r||n!==`local`)return null;let i=e(t?.localWindowsRuntimeDefault);return i.kind===`wsl`&&i.distro||null}export{t};

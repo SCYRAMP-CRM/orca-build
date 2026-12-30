@@ -1,1 +1,0 @@
-import{yd as e}from"./web-index-CJtYcMGJ.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};
