@@ -54,8 +54,8 @@ function reachPort(host: string, port: number): Promise<void> {
 
 const pings = new Map<string, AccountsPing>()
 
-export function accountsStatus(dataDir: string): AccountsStatus {
-  return { configured: accountsPageConfigured(dataDir) }
+export async function accountsStatus(dataDir: string): Promise<AccountsStatus> {
+  return { configured: await accountsPageConfigured(dataDir) }
 }
 
 export async function listAccounts<Tab extends AccountsListTab>(

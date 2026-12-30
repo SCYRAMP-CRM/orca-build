@@ -1363,9 +1363,7 @@
       "hostUnsupported": "La publicación de artefactos no está disponible en {{host}}."
     },
     "navigation": {
-      "accounts": {
-        "description": "Cambio de cuenta y configuración de uso opcionales para Claude, Codex, Antigravity, OpenCode Go, MiniMax y Grok."
-      }
+      "accounts": {}
     },
     "general": {
       "about": {
@@ -2313,7 +2311,6 @@
       "df1d56bf87": "La vista del espacio de trabajo tuvo un error.",
       "9e0b441a91": "Alternar barra lateral derecha",
       "e81217c1b7": "Ocultar nombre de la aplicación",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Menú de aplicaciones",
       "caea5b51b9": "Reiniciar ahora",
       "0a9e810705": "Hasta que reinicies, los cambios no se guardarán. Tus pestañas anteriores siguen guardadas en disco.",
@@ -3869,7 +3866,6 @@
         "commentTooLarge": "El comentario es demasiado grande para enviarlo de forma segura."
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "logotipo de Orca",
         "c1cf168479": "Ocultar",
         "00cee697c1": "Ejecuta \"gh auth login\" en una terminal para conectar tu cuenta de GitHub.",
@@ -34703,7 +34699,7 @@
   "agents": {
     "homePrefix": {
       "rename": "Renombrar chat de Home",
-      "hint": "Solo tú ves este prefijo. Deja el campo vacío para recuperar el nombre original.",
+      "hint": "Solo tú ves este nombre. El número no cambia. Deja el campo en blanco para volver a Home {{number}}.",
       "label": "Prefijo de Home {{number}}",
       "invalid": "Escribe una línea de texto visible de hasta {{limit}} caracteres.",
       "failed": "No se pudo guardar el prefijo. Comprueba tu conexión y tus permisos.",

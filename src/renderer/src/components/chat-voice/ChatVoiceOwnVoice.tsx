@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { holdMicrophone, sampleMicrophone } from './chat-voice-button-mode'
 import {
   closeOnlyYouRecording,
@@ -24,6 +25,14 @@ const READING =
 
 type Phase = 'idle' | 'recording' | 'sending'
 
+async function openSampleMicrophone() {
+  const opened = await sampleMicrophone()
+  if (!opened) {
+    throw new Error('no call')
+  }
+  return opened
+}
+
 /** The recording page. It closes by itself once the sample is kept, and the switch goes on. */
 export function ChatVoiceOwnVoice(): React.JSX.Element | null {
   const t = useTranslate()
@@ -36,14 +45,16 @@ export function ChatVoiceOwnVoice(): React.JSX.Element | null {
     stream: MediaStream
     key: string
     chunks: Float32Array[]
-    timer: number
+    timeout: number
+    stopClock: () => void
   } | null>(null)
 
   useEffect(
     () => () => {
       const open = recording.current
       if (open) {
-        window.clearInterval(open.timer)
+        window.clearTimeout(open.timeout)
+        open.stopClock()
         open.stream.getTracks().forEach((track) => track.stop())
         void open.context.close()
         recording.current = null
@@ -59,7 +70,8 @@ export function ChatVoiceOwnVoice(): React.JSX.Element | null {
       return
     }
     recording.current = null
-    window.clearInterval(open.timer)
+    window.clearTimeout(open.timeout)
+    open.stopClock()
     open.stream.getTracks().forEach((track) => track.stop())
     void open.context.close()
     holdMicrophone(false)
@@ -113,11 +125,7 @@ export function ChatVoiceOwnVoice(): React.JSX.Element | null {
     holdMicrophone(true)
     useChatVoiceStore.getState().stopTalking()
     try {
-      const opened = await sampleMicrophone()
-      if (!opened) {
-        throw new Error('no call')
-      }
-      const { stream, key } = opened
+      const { stream, key } = await openSampleMicrophone()
       const context = new AudioContext({ sampleRate: SAMPLE_RATE })
       const source = context.createMediaStreamSource(stream)
       // A script node is the plain way to read raw sound here; it only runs while recording.
@@ -129,14 +137,13 @@ export function ChatVoiceOwnVoice(): React.JSX.Element | null {
       source.connect(node)
       node.connect(context.destination)
       const started = Date.now()
-      const timer = window.setInterval(() => {
-        const elapsed = Math.floor((Date.now() - started) / 1000)
-        setSeconds(elapsed)
-        if (elapsed >= MAX_SECONDS) {
-          void finish()
-        }
-      }, 250)
-      recording.current = { context, stream, key, chunks, timer }
+      // The recording deadline still runs when the display clock is paused.
+      const timeout = window.setTimeout(() => void finish(), MAX_SECONDS * 1000)
+      const stopClock = installWindowVisibilityInterval({
+        run: () => setSeconds(Math.floor((Date.now() - started) / 1000)),
+        intervalMs: 250
+      })
+      recording.current = { context, stream, key, chunks, timeout, stopClock }
       setSeconds(0)
       setPhase('recording')
     } catch {

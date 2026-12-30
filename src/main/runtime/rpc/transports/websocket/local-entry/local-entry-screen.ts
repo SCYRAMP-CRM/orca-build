@@ -44,17 +44,19 @@ export type OwnerCrmState = {
 }
 
 export function createCrmScreenAccess(args: {
-  config: () => LocalEntryConfig | null
+  config: () => Promise<LocalEntryConfig | null>
   store: () => SessionStore
-  isOwner: (identity: CrmIdentity) => boolean
-  endSession: (hash: string) => void
+  isOwner: (identity: CrmIdentity) => Promise<boolean>
+  endSession: (hash: string) => Promise<void>
   now: () => number
 }) {
-  const live = (row: { session: StoredSession }): boolean =>
-    row.session.expiresAt > args.now() && args.isOwner(row.session)
+  const live = async (row: { hash: string; session: StoredSession }): Promise<boolean> =>
+    (await args.isOwner(row.session)) &&
+    row.session.expiresAt > args.now() &&
+    args.store().has(row.hash)
   return {
-    crmSession(request: IncomingMessage): CrmScreenSession | null {
-      const cfg = args.config()
+    async crmSession(request: IncomingMessage): Promise<CrmScreenSession | null> {
+      const cfg = await args.config()
       const place = cfg === null ? null : screenPlaceOf(request.headers.host, cfg)
       if (cfg === null || place === null) {
         return null
@@ -66,9 +68,10 @@ export function createCrmScreenAccess(args: {
       ) {
         return null
       }
+      await args.store().ready
       const found = args.store().get(cookieOf(request), args.now())
       // A sign-in is good on the one place it was made: this computer itself (no name kept) or exactly one listed name.
-      if (!found || found.session.host !== place.sessionHost || !args.isOwner(found.session)) {
+      if (!found || found.session.host !== place.sessionHost || !(await live(found))) {
         return null
       }
       const cookie =
@@ -91,8 +94,8 @@ export function createCrmScreenAccess(args: {
     },
 
     /** The page's own origin for a request the screens accepted (http on this computer, https on a listed name); null when they would refuse it. */
-    crmOrigin(request: IncomingMessage): string | null {
-      const cfg = args.config()
+    async crmOrigin(request: IncomingMessage): Promise<string | null> {
+      const cfg = await args.config()
       return cfg === null ? null : (screenPlaceOf(request.headers.host, cfg)?.origin ?? null)
     },
 
@@ -100,15 +103,16 @@ export function createCrmScreenAccess(args: {
      * The owner's live sign-in that was made, or shown by a browser, since this server started (the newest if there are
      * several). One kept from before a restart is not used until a browser shows it: `waiting` then says so.
      */
-    ownerCrmState(): OwnerCrmState {
-      const cfg = args.config()
+    async ownerCrmState(): Promise<OwnerCrmState> {
+      const cfg = await args.config()
       if (cfg === null) {
         return { credential: null, waiting: false }
       }
+      await args.store().ready
       let best: { hash: string; session: StoredSession; cookie: string | null } | null = null
       let waiting = false
       for (const row of args.store().all()) {
-        if (!live(row) || !row.cookie?.startsWith('crm_token=')) {
+        if (!(await live(row)) || !row.cookie?.startsWith('crm_token=')) {
           // No credential is held for it (a host that cannot seal one keeps none across a restart): it cannot be used.
           continue
         }
@@ -135,16 +139,18 @@ export function createCrmScreenAccess(args: {
     },
 
     /** False once the sign-in ended for any reason (sign-out, CRM refusal, owner change, expiry). */
-    crmSessionAlive(hash: string): boolean {
-      return args
+    async crmSessionAlive(hash: string): Promise<boolean> {
+      await args.store().ready
+      const row = args
         .store()
         .all()
-        .some((row) => row.hash === hash && live(row))
+        .find((candidate) => candidate.hash === hash)
+      return row ? live(row) : false
     },
 
     /** The CRM screens' own sign-out is the one sign-out: the devices and the CRM session end with it. */
-    endCrmSession(hash: string): void {
-      args.endSession(hash)
+    async endCrmSession(hash: string): Promise<void> {
+      await args.endSession(hash)
     }
   }
 }

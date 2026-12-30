@@ -1,3 +1,5 @@
+import type { LocalEntry } from './local-entry'
+import type { IncomingMessage } from 'node:http'
 // Item 310 fix tests. The rig and the attack matrix are copied from the independent check (i310-check, not changed there) and
 // adapted: the claim setting is in the settings file and the expectation for raw forwards and strangers is turned round.
 // Real listener wiring, real sockets on 127.0.0.1 (ports 19650-19674 only), a made-up CRM, random passwords kept in memory.
@@ -149,10 +151,10 @@ type Entry = {
   port: number
   server: Server
   close: () => Promise<void>
-  owner: () => { userId: string; organizationId: string } | null
+  owner: () => { userId: string; organizationId: string; displayName?: string } | null
   ownerRaw: () => string | null
   reset: () => void
-  getLocalEntry: () => any
+  getLocalEntry: () => LocalEntry | null
 }
 const open: Entry[] = []
 async function startEntry(tag: string, cfg: object = {}, port = PORT): Promise<Entry> {
@@ -179,7 +181,14 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   const server = createServer(createWebClientListener(undefined))
   const wss = new WebSocketServer({
     noServer: true,
-    verifyClient: ({ req }: { req: any }) => inst.getLocalEntry()?.upgradeAllowed(req) ?? true
+    verifyClient: ({ req }: { req: IncomingMessage }, done: (allowed: boolean) => void) => {
+      const entry = inst.getLocalEntry()
+      if (!entry) {
+        done(true)
+        return
+      }
+      void entry.upgradeAllowed(req).then(done, () => done(false))
+    }
   })
   server.on('upgrade', (req, socket, head) =>
     wss.handleUpgrade(req, socket, head, (ws) => ws.close())
@@ -211,7 +220,7 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   open.push(e)
   return e
 }
-const results: Array<{ name: string; ok: boolean; note?: string }> = []
+const results: { name: string; ok: boolean; note?: string }[] = []
 const note = (name: string, ok: boolean, n?: string): void => {
   results.push({ name, ok, note: n })
 }
@@ -398,7 +407,7 @@ describe('faults 3, 4, 6, 7', () => {
   })
 
   it("fault 4: only this feature's stale files, matching the exact names and older than a minute, go at start", async () => {
-    const old = new Date(Date.now() - 10 * 60_000)
+    const old = new Date(Date.UTC(2020, 0, 1))
     const names = {
       staleClaim: 'owner.json.aabbccddeeff.claim',
       staleCmdClaim: 'owner.json.4242.claim',
@@ -434,7 +443,7 @@ describe('faults 3, 4, 6, 7', () => {
     })
     const e = await reopen(profile)
     // the server creates its entry within five seconds of starting (attachLocalEntryRuntime); the first request does too
-    e.getLocalEntry()
+    await e.getLocalEntry()?.cleanup
     const have = (n: string): boolean => existsSync(join(profile, 'local-entry', n))
     for (const key of [
       'staleClaim',
@@ -467,25 +476,25 @@ describe('faults 3, 4, 6, 7', () => {
     mkdirSync(dir, { recursive: true })
     const store = new OwnerStore(dir)
     const id = { userId: 'u-amy', organizationId: 'o-1', displayName: 'Amy Made' }
-    const mine = store.claimRecord(id, 5)
+    const mine = await store.claimRecord(id, 5)
     expect(mine.result).toBe('claimed')
     const record = (mine as { record: string }).record
     // between the read and the remove: forget, then the same user id and organisation claims again in another request
     rmSync(join(dir, 'local-entry', 'owner.json'))
-    const theirs = store.claimRecord(id, 6)
+    const theirs = await store.claimRecord(id, 6)
     expect(theirs.result).toBe('claimed')
-    store.unclaim(record)
-    expect(store.state().kind).toBe('owner') // not removed
+    await store.unclaim(record)
+    expect((await store.state()).kind).toBe('owner') // not removed
     expect(readFileSync(join(dir, 'local-entry', 'owner.json'), 'utf8')).toBe(
       (theirs as { record: string }).record
     )
-    store.unclaim((theirs as { record: string }).record)
-    expect(store.state().kind).toBe('none')
+    await store.unclaim((theirs as { record: string }).record)
+    expect((await store.state()).kind).toBe('none')
     // nothing there: no error
-    store.unclaim(record)
+    await store.unclaim(record)
     // a second claimant loses and gets no record
-    store.claimRecord(id, 7)
-    expect(store.claimRecord({ ...id, userId: 'u-ben' }, 8).result).toBe('exists')
+    await store.claimRecord(id, 7)
+    expect((await store.claimRecord({ ...id, userId: 'u-ben' }, 8)).result).toBe('exists')
   })
 })
 
@@ -544,7 +553,7 @@ describe('the owner command: claim-allow', () => {
 describe('fault 5: the local test itself refuses a Host that is not a loopback name', () => {
   it('isTrulyLocalRequest: tailnet and made-up names are not local, even from a loopback socket', async () => {
     const { isTrulyLocalRequest } = await import('./local-entry-update')
-    const mk = (host: string): any => ({
+    const mk = (host: string) => ({
       socket: { localAddress: '127.0.0.1', remoteAddress: '127.0.0.1' },
       headers: { host, origin: `http://${host}` },
       rawHeaders: ['Host', host, 'Origin', `http://${host}`]

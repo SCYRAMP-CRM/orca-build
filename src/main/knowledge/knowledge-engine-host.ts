@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
 import { spawnProcess } from '@orca/process-host'
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { KnowledgeReply } from '../../shared/knowledge/knowledge-types'
 import { KnowledgeCallError } from './knowledge-call-error'
@@ -19,7 +20,7 @@ const REST_MS = 10_000
 
 type Options = {
   profile: () => string | undefined
-  engine?: () => string | null
+  engine?: () => string | null | Promise<string | null>
   log?: (message: string) => void
 }
 
@@ -27,6 +28,7 @@ type Options = {
 export class KnowledgeEngineHost {
   private child: ChildProcess | null = null
   private starting: Promise<KnowledgeSettings> | null = null
+  private startGeneration = 0
   private failedAt = 0
   private readonly options: Options
 
@@ -34,8 +36,8 @@ export class KnowledgeEngineHost {
     this.options = options
   }
 
-  isSetUp(): boolean {
-    return readKnowledgeSettings(this.options.profile()) !== null
+  async isSetUp(): Promise<boolean> {
+    return (await readKnowledgeSettings(this.options.profile())) !== null
   }
 
   async call(asker: KnowledgeAsker, method: string, params: unknown): Promise<unknown> {
@@ -53,7 +55,7 @@ export class KnowledgeEngineHost {
     method: string,
     params: unknown
   ): Promise<KnowledgeReply> {
-    const key = readFileSync(join(settings.dir, 'owner.token'), 'utf8').trim()
+    const key = (await readFile(join(settings.dir, 'owner.token'), 'utf8')).trim()
     try {
       const response = await fetch(`http://127.0.0.1:${settings.port}/v1/${method}`, {
         method: 'POST',
@@ -76,37 +78,53 @@ export class KnowledgeEngineHost {
     if (this.starting) {
       return this.starting
     }
-    // Not set up here: the plain answer, every time, with no rest and no work.
-    if (
-      !readKnowledgeSettings(this.options.profile()) ||
-      !(this.options.engine ?? findKnowledgeEngine)()
-    ) {
-      return Promise.reject(
-        new KnowledgeCallError('not_ready', 'The knowledge tree is not set up on this computer.')
-      )
-    }
-    if (Date.now() - this.failedAt < REST_MS) {
-      return Promise.reject(new KnowledgeCallError('not_ready', 'The knowledge tree is starting.'))
-    }
-    const attempt = this.start().catch((error: unknown) => {
-      this.starting = null
-      this.failedAt = Date.now()
+    const attempt = this.prepareStart(this.startGeneration).catch((error: unknown) => {
+      if (this.starting === attempt) {
+        this.starting = null
+      }
       throw error
     })
     this.starting = attempt
     return attempt
   }
 
-  private async start(): Promise<KnowledgeSettings> {
-    const settings = readKnowledgeSettings(this.options.profile())
-    const engine = (this.options.engine ?? findKnowledgeEngine)()
+  private async prepareStart(generation: number): Promise<KnowledgeSettings> {
+    const settings = await readKnowledgeSettings(this.options.profile())
+    const engine = settings ? await (this.options.engine ?? findKnowledgeEngine)() : null
+    this.ensureStartCurrent(generation)
     if (!settings || !engine) {
       throw new KnowledgeCallError(
         'not_ready',
         'The knowledge tree is not set up on this computer.'
       )
     }
-    if (await this.answers(settings)) {
+    if (Date.now() - this.failedAt < REST_MS) {
+      throw new KnowledgeCallError('not_ready', 'The knowledge tree is starting.')
+    }
+    try {
+      return await this.start(settings, engine, generation)
+    } catch (error) {
+      if (this.startGeneration === generation) {
+        this.failedAt = Date.now()
+      }
+      throw error
+    }
+  }
+
+  private ensureStartCurrent(generation: number): void {
+    if (this.startGeneration !== generation) {
+      throw new KnowledgeCallError('not_ready', 'The knowledge tree was stopped during startup.')
+    }
+  }
+
+  private async start(
+    settings: KnowledgeSettings,
+    engine: string,
+    generation: number
+  ): Promise<KnowledgeSettings> {
+    const ready = await this.answers(settings)
+    this.ensureStartCurrent(generation)
+    if (ready) {
       return settings
     }
     const child = spawnProcess({
@@ -127,8 +145,10 @@ export class KnowledgeEngineHost {
     const log = this.options.log ?? ((message: string) => console.warn(`[knowledge] ${message}`))
     child.stderr.on('data', (chunk: Buffer) => log(chunk.toString('utf8').trim().slice(0, 2000)))
     child.on('exit', () => {
-      this.child = null
-      this.starting = null
+      if (this.child === child) {
+        this.child = null
+        this.starting = null
+      }
     })
     await new Promise<void>((done, fail) => {
       const stopped = (): void =>
@@ -145,6 +165,7 @@ export class KnowledgeEngineHost {
       })
       child.once('exit', () => clearTimeout(timer))
     })
+    this.ensureStartCurrent(generation)
     return settings
   }
 
@@ -158,7 +179,15 @@ export class KnowledgeEngineHost {
     }
   }
 
-  stop(): void {
-    this.child?.stdin?.end()
+  async stop(): Promise<void> {
+    this.startGeneration += 1
+    this.starting = null
+    const child = this.child
+    this.child = null
+    if (child) {
+      const closed = once(child, 'close')
+      child.stdin?.end()
+      await closed
+    }
   }
 }

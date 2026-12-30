@@ -7,7 +7,7 @@
 export const CLAUDE_SUBSCRIPTION_ACCESS_PROBE_MS = 2 * 60_000
 
 export class ClaudeSubscriptionAccessWatch {
-  private timer: ReturnType<typeof setInterval> | null = null
+  private timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     private readonly deps: {
@@ -28,24 +28,34 @@ export class ClaudeSubscriptionAccessWatch {
     if (this.timer) {
       return
     }
-    this.timer = setInterval(
-      () => void this.look(),
-      this.deps.everyMs ?? CLAUDE_SUBSCRIPTION_ACCESS_PROBE_MS
-    )
-    this.timer.unref?.()
+    this.schedule(this.deps.everyMs ?? CLAUDE_SUBSCRIPTION_ACCESS_PROBE_MS)
   }
 
   stop(): void {
     if (this.timer) {
-      clearInterval(this.timer)
+      clearTimeout(this.timer)
       this.timer = null
     }
   }
 
-  private async look(): Promise<void> {
-    if (await this.deps.allowed().catch(() => false)) {
+  private schedule(delay: number): void {
+    const timer = setTimeout(() => void this.look(timer, delay), delay)
+    this.timer = timer
+    timer.unref?.()
+  }
+
+  private async look(timer: ReturnType<typeof setTimeout>, delay: number): Promise<void> {
+    const allowed = await this.deps.allowed().catch(() => null)
+    // A response started before stopping or restarting this watch belongs to the old check.
+    if (this.timer !== timer) {
+      return
+    }
+    if (allowed) {
       this.stop()
       this.deps.back()
+      return
     }
+    const normalDelay = this.deps.everyMs ?? CLAUDE_SUBSCRIPTION_ACCESS_PROBE_MS
+    this.schedule(allowed === null ? Math.min(delay * 2, normalDelay * 4) : normalDelay)
   }
 }

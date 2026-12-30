@@ -7,9 +7,9 @@
 //
 // The voice service is a separate process on loopback (config/voice-layer/runner.mjs). It starts with the first call (or when the
 // page asks to warm it), stops after 30 minutes without a call, when its sign-in ends, and with this server.
-import { existsSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { createRequestOriginStore, findReleaseFile } from './crm-screen-shared'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   VOICE_SERVICE_KEY,
@@ -37,7 +37,10 @@ type VoiceHandle = {
 export type VoiceScreenOptions = {
   /** The profile folder (ORCA_USER_DATA): holds voice.json (python, the models) and the server's runtime file. */
   profile: string | undefined
-  entry: () => Pick<LocalEntry, 'enabled' | 'crmSession' | 'crmOrigin' | 'onSessionEnded'> | null
+  entry: () => Pick<
+    LocalEntry,
+    'enabled' | 'crmSession' | 'crmOrigin' | 'crmSessionAlive' | 'onSessionEnded'
+  > | null
   log?: (message: string) => void
   /** Tests only: where the shared route and the voice service's runner are, and what the runner is started with. */
   files?: { route: string; runner: string }
@@ -46,22 +49,7 @@ export type VoiceScreenOptions = {
   checkMs?: number
 }
 
-/** Walks up from this server's own files to the folder a release keeps its shared files in (next to `out`, or the source tree). */
-export function findReleaseFile(from: string, segments: string[], marker: string): string | null {
-  let dir = from
-  for (let step = 0; step < 12; step += 1) {
-    const candidate = join(dir, ...segments)
-    if (existsSync(join(candidate, marker))) {
-      return join(candidate, marker)
-    }
-    const up = dirname(dir)
-    if (up === dir) {
-      break
-    }
-    dir = up
-  }
-  return null
-}
+export { findReleaseFile }
 
 function json(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, {
@@ -75,22 +63,25 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
   const log = options.log ?? ((message: string) => console.warn(`[voice] ${message}`))
   // One stable object per sign-in, so the route can tell which sign-in began a talk (and end it when that sign-in ends).
   const sessions = new Map<string, { hash: string; person: string; owner: true }>()
+  const { originOf, rememberOrigin } = createRequestOriginStore(NO_ORIGIN)
   let unsubscribe: (() => void) | null = null
   let loaded: Promise<VoiceHandle | null> | null = null
 
-  function files(): { route: string; runner: string } | null {
+  async function files(): Promise<{ route: string; runner: string } | null> {
     if (options.files) {
       return options.files
     }
     const here = fileURLToPath(new URL('.', import.meta.url))
-    const route = findReleaseFile(here, ['config', 'voice-layer'], 'voice-route.mjs')
-    const runner = findReleaseFile(here, ['config', 'voice-layer'], 'runner.mjs')
+    const [route, runner] = await Promise.all([
+      findReleaseFile(here, ['config', 'voice-layer'], 'voice-route.mjs'),
+      findReleaseFile(here, ['config', 'voice-layer'], 'runner.mjs')
+    ])
     return route && runner ? { route, runner } : null
   }
 
   function route(): Promise<VoiceHandle | null> {
     loaded ??= (async () => {
-      const found = files()
+      const found = await files()
       if (!found || !options.profile) {
         return null
       }
@@ -101,7 +92,7 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
         configFile: join(options.profile, 'voice.json'),
         publicOrigin: NO_ORIGIN,
         // The address the request came in by, as the entry accepts it (http on this computer, https on a listed name).
-        originOf: (request: IncomingMessage) => options.entry()?.crmOrigin(request) ?? NO_ORIGIN,
+        originOf,
         // Only called for a request that already passed every check below.
         canUse: () => true,
         log,
@@ -139,13 +130,17 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
       return
     }
     const entry = options.entry()
-    const info = entry?.crmSession(request) ?? null
+    const verifiedOrigin = await entry?.crmOrigin(request)
+    const info = (await entry?.crmSession(request)) ?? null
     if (!info) {
       // Asking whether there is voice is not an error for someone who is not signed in: there is none for them.
       if (status) {
         json(response, 200, { voice: false })
       } else {
-        json(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
+        json(response, 401, {
+          error: brandText('Sign in to Orca first.'),
+          code: 'sign_in_required'
+        })
       }
       return
     }
@@ -167,6 +162,18 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
       }
       return
     }
+    if (!(await entry?.crmSessionAlive(info.hash))) {
+      if (status) {
+        json(response, 200, { voice: false })
+      } else {
+        json(response, 401, {
+          error: brandText('Sign in to Orca first.'),
+          code: 'sign_in_required'
+        })
+      }
+      return
+    }
+    rememberOrigin(request, verifiedOrigin)
     // A sign-in that ends ends the talk it began.
     unsubscribe ??=
       entry?.onSessionEnded((ended) => {
@@ -191,12 +198,12 @@ export function createVoiceScreen(options: VoiceScreenOptions) {
 
   return {
     /** True for the voice's own addresses while the CRM entry is on: everything under /orca-voice is answered here. */
-    handles(request: IncomingMessage): boolean {
+    async handles(request: IncomingMessage): Promise<boolean> {
       const path = (request.url ?? '').split('?', 1)[0]
       if (path !== BASE && !path.startsWith(`${BASE}/`)) {
         return false
       }
-      return Boolean(options.entry()?.enabled()) && Boolean(options.profile)
+      return Boolean(options.profile) && Boolean(await options.entry()?.enabled())
     },
 
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {

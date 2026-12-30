@@ -13,6 +13,7 @@ import {
   type TabPart
 } from '../../../../shared/accounts-tabs/codebase-glance'
 import { CopyButton } from './DataTable'
+import { useTranslate } from '@/i18n/use-translate'
 
 // is missing: its name and state, what it is built with, who owns it, the repository (a link, with a copy button), one chip per tab of its window (Frontend, Backend, DB; the old four when Settings
 // asks), and a line "3 of 4 filled in". What is missing is NOT a wall of dashes: it is one gentle prompt, "Add repository, owner and stack", that opens the edit form.
@@ -31,6 +32,7 @@ const touch44 =
   "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1.5 pointer-coarse:before:content-['']"
 
 function Chip({ tab, onOpen }: { tab: TabPart; onOpen: () => void }) {
+  const t = useTranslate()
   const known = tab.count > 0
   return (
     <button
@@ -38,7 +40,9 @@ function Chip({ tab, onOpen }: { tab: TabPart; onOpen: () => void }) {
       data-part={tab.id}
       data-state={known ? 'listed' : 'open'}
       aria-label={tabAria(tab)}
-      title={`Open ${tab.label}`}
+      title={t('auto.web.accounts.CodebaseCards.2986b224c0', 'Open {{value0}}', {
+        value0: tab.label
+      })}
       onClick={onOpen}
       className={cn(
         'focus-inset relative z-10 inline-flex h-8 min-w-0 items-center gap-1.5 rounded-md border px-2.5 text-body-sm',
@@ -56,6 +60,7 @@ function Chip({ tab, onOpen }: { tab: TabPart; onOpen: () => void }) {
 }
 
 function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions: CardActions }) {
+  const t = useTranslate()
   const g = glance(row, five)
   const missing = g.fields.filter((f) => !f.filled)
   const facts = [
@@ -92,7 +97,9 @@ function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions
               row.retired ? 'border border-hairline-control' : 'bg-success'
             )}
           />
-          {row.retired ? 'Retired' : 'Live'}
+          {row.retired
+            ? t('auto.web.accounts.CodebaseCards.77944d144d', 'Retired')
+            : t('auto.web.accounts.CodebaseCards.75b1c8c1b7', 'Live')}
         </span>
       </div>
 
@@ -108,7 +115,9 @@ function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions
       )}
 
       {g.repo.hidden && (
-        <p className="text-body-sm text-body italic">Hidden: it looked like a secret.</p>
+        <p className="text-body-sm text-body italic">
+          {t('auto.web.accounts.CodebaseCards.65db9e7409', 'Hidden: it looked like a secret.')}
+        </p>
       )}
       {g.repo.url && (
         <div data-repo className="relative z-10 flex min-w-0 items-center gap-1">
@@ -125,14 +134,21 @@ function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions
             >
               <span className="min-w-0 truncate">{shortAddress(g.repo.url)}</span>
               <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0" />
-              <span className="sr-only"> (opens in a new tab)</span>
+              <span className="sr-only">
+                {' '}
+                {t('auto.web.accounts.CodebaseCards.c6e41614e3', '(opens in a new tab)')}
+              </span>
             </a>
           ) : (
             <span className="min-w-0 truncate text-body-sm text-body-strong">{g.repo.url}</span>
           )}
           <CopyButton
             text={g.repo.url}
-            label={`Copy the repository address of ${row.name}`}
+            label={t(
+              'auto.web.accounts.CodebaseCards.3725144fc3',
+              'Copy the repository address of {{value0}}',
+              { value0: row.name }
+            )}
             className="ml-auto shrink-0"
           />
         </div>
@@ -150,14 +166,15 @@ function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions
         >
           <PlusIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span className="[overflow-wrap:anywhere]">
-            Add {listWords(missing.map((m) => m.label.toLowerCase()))}
+            {t('auto.web.accounts.CodebaseCards.93309c1e59', 'Add')}
+            {listWords(missing.map((m) => m.label.toLowerCase()))}
           </span>
         </button>
       )}
 
       <div data-chips className="flex flex-wrap gap-2">
-        {g.tabs.map((t) => (
-          <Chip key={t.id} tab={t} onOpen={() => actions.open(row, t.id)} />
+        {g.tabs.map((chip) => (
+          <Chip key={chip.id} tab={chip} onOpen={() => actions.open(row, chip.id)} />
         ))}
       </div>
 
@@ -173,7 +190,12 @@ function Card({ row, five, actions }: { row: CodebaseRow; five: boolean; actions
             {filledWords(g)}
           </span>
         </span>
-        {row.updatedAt && <span>Updated {dateWords(row.updatedAt)}</span>}
+        {row.updatedAt && (
+          <span>
+            {t('auto.web.accounts.CodebaseCards.a656d67a98', 'Updated')}
+            {dateWords(row.updatedAt)}
+          </span>
+        )}
       </div>
     </li>
   )
@@ -189,10 +211,11 @@ export function CodebaseCards({
   five: boolean
   actions: CardActions
 }) {
+  const t = useTranslate()
   return (
     <div data-accounts-list data-layout="cards" className="@container">
       <ul
-        aria-label="Codebases"
+        aria-label={t('auto.web.accounts.CodebaseCards.209cff262a', 'Codebases')}
         className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3"
       >
         {rows.map((r) => (

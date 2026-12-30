@@ -15,7 +15,10 @@ const ADMINISTRATOR_FRESH_MS = 5 * 60_000
 export type ClaudeSubscriptionPreferredChoiceDeps = {
   client: ClaudeSubscriptionPreferredClient
   /** The owner's CRM sign-in, or null. */
-  credential: () => ClaudeSubscriptionCredential | null
+  credential: () =>
+    | ClaudeSubscriptionCredential
+    | null
+    | Promise<ClaudeSubscriptionCredential | null>
   /** The subscriptions' own status; `fresh` asks the service again. */
   status: (chatId: string | undefined, fresh: boolean) => Promise<ClaudeSubscriptionStatus>
   now: () => number
@@ -40,7 +43,7 @@ export class ClaudeSubscriptionPreferredChoice {
 
   /** Whether the CRM calls this sign-in its administrator; null where it could not say. */
   async mayChoose(fresh: boolean): Promise<boolean | null> {
-    const credential = this.deps.credential()
+    const credential = await this.deps.credential()
     if (!credential) {
       return null
     }
@@ -59,7 +62,7 @@ export class ClaudeSubscriptionPreferredChoice {
 
   /** Saves the person's own choice (null: Automatic); the service then moves open chats after their current reply. */
   async set(subscriptionId: string | null): Promise<ClaudeSubscriptionPreferredResult> {
-    const credential = this.deps.credential()
+    const credential = await this.deps.credential()
     let result: ClaudeSubscriptionPreferredResult['result'] = 'failed'
     if (credential) {
       result = (await this.mayChoose(false)) === false ? 'not-administrator' : 'failed'

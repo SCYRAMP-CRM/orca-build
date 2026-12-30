@@ -136,7 +136,7 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
     response: ServerResponse,
     url: URL
   ): Promise<void> {
-    const oneSignIn = options.entryOn?.() === true
+    const oneSignIn = (await options.entryOn?.()) === true
     if (found.kind === 'login') {
       if (oneSignIn) {
         // One sign-in for everything: Orca's own. No page signs in here.
@@ -151,8 +151,9 @@ export function createCrmNotesRelay(options: CrmNotesRelayOptions): CrmNotesRela
       return
     }
     const session = oneSignIn
-      ? (options.sessionToken?.(request) ?? null)
-      : (options.sessionToken?.(request) ?? cookieValue(request.headers.cookie, SESSION_COOKIE))
+      ? ((await options.sessionToken?.(request)) ?? null)
+      : ((await options.sessionToken?.(request)) ??
+        cookieValue(request.headers.cookie, SESSION_COOKIE))
     if (!session || !TOKEN.test(session)) {
       reply(response, 401, { error: 'signed-out' })
       return

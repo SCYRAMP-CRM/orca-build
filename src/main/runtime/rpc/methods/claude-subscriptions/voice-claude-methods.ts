@@ -60,7 +60,7 @@ export const VOICE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: VoiceClaudeTalkParams,
-    handler: (params, context): VoiceClaudeStatus => {
+    handler: (params, context): Promise<VoiceClaudeStatus> => {
       onThisComputer(context)
       return voiceClaudeTalks.status(params.talkId)
     }

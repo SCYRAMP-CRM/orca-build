@@ -26,7 +26,7 @@ describe('spoken fleet routing', () => {
   it('keeps stable lead identity through rename and refuses duplicate, missing and paused names', () => {
     const lead = bot('lead', 'Captain')
     const orca = bot('orca', 'Orca Bot')
-    const duplicate = bot('dup', 'Orca Bot', 'server')
+    const duplicate = bot('dup', 'Orca Bot', 'runtime:server')
     expect(discoverLeadBot([lead, orca], lead)).toBe(lead)
     expect(resolveFleetTransfer('Lead Bot', [lead, orca], orca, lead)).toEqual({
       kind: 'target',

@@ -39,10 +39,10 @@ export function startHost(
         headers: { 'content-type': 'application/json' }
       })) as typeof fetch,
     entry: () => ({
-      enabled: () => true,
-      crmOrigin: () => 'http://127.0.0.1',
-      crmSessionAlive: () => fake.ownerSignedIn,
-      endCrmSession: () => undefined,
+      enabled: async () => true,
+      crmOrigin: async () => 'http://127.0.0.1',
+      crmSessionAlive: async () => fake.ownerSignedIn,
+      endCrmSession: async () => undefined,
       verifyOrgMember: async (username: string, password: string) => {
         const row = fake.crmPeople[username]
         return row && row[0] === password
@@ -50,7 +50,7 @@ export function startHost(
           : null
       },
       // A browser that holds the owner's sign-in cookie sends this marker; a guest's browser does not.
-      crmSession: (request: { headers: Record<string, string | string[] | undefined> }) =>
+      crmSession: async (request: { headers: Record<string, string | string[] | undefined> }) =>
         fake.ownerSignedIn && request.headers['x-test-owner'] === '1'
           ? {
               hash: 'h',
@@ -64,8 +64,8 @@ export function startHost(
           : null
     })
   })
-  const server = createServer((req, res) => {
-    if (screen.handles(req)) {
+  const server = createServer(async (req, res) => {
+    if (await screen.handles(req)) {
       void screen.handle(req, res)
     } else {
       res.writeHead(404).end()

@@ -49,6 +49,8 @@ import {
 } from './codebase-list-mode'
 import { useFiveCodebaseTabs } from './codebase-tabs-mode'
 import { DataTable, type Column } from './DataTable'
+import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 // filters as the CRM page (search, Status, Owner, Product / Service, Stack contains), the same list component as the Email tab (a table where the area is wide, a card per codebase on a phone), and a
 // row opens that codebase in a modal over the whole page (CodebaseModal.tsx). It never shows a .env or a password: the copy does not hold one (only that one exists).
@@ -100,9 +102,10 @@ function CardSortSelect({
   onChange: (v: CardSort) => void
   className?: string
 }) {
+  const t = useTranslate()
   return (
     <label className={cn('flex min-w-0 items-center gap-2 text-caption text-body', className)}>
-      Sort
+      {t('auto.web.accounts.CodebasesTab.9ec50c38eb', 'Sort')}
       <select
         data-card-sort
         value={value}
@@ -124,7 +127,7 @@ const repoShort = (u: string) => u.replace(/^https?:\/\//i, '').replace(/\.git$/
 const COLUMNS: Column<CodebaseRow>[] = [
   {
     key: 'name',
-    label: 'Name',
+    label: translate('auto.web.accounts.CodebasesTab.e22d490517', 'Name'),
     sort: (r) => r.name,
     render: (r) => r.name,
     card: 'hide',
@@ -132,7 +135,7 @@ const COLUMNS: Column<CodebaseRow>[] = [
   },
   {
     key: 'status',
-    label: 'Status',
+    label: translate('auto.web.accounts.CodebasesTab.08032f5b99', 'Status'),
     sort: (r) => r.retired,
     render: (r) => (r.retired ? 'Retired' : 'Live'),
     card: 'hide',
@@ -140,18 +143,23 @@ const COLUMNS: Column<CodebaseRow>[] = [
   },
   {
     key: 'stack',
-    label: 'Stack',
+    label: translate('auto.web.accounts.CodebasesTab.f177346ed1', 'Stack'),
     sort: (r) => r.stack,
     render: (r) => r.stack ?? dash,
     cell: 'min-w-[8rem]'
   },
   {
     key: 'repo',
-    label: 'Repository',
+    label: translate('auto.web.accounts.CodebasesTab.a95fedc7ae', 'Repository'),
     sort: (r) => r.repoUrl,
     render: (r) =>
       r.repoHidden ? (
-        <span className="text-body italic">Hidden: it looked like a secret.</span>
+        <span className="text-body italic">
+          {translate(
+            'auto.web.accounts.CodebasesTab.a1598e92b0',
+            'Hidden: it looked like a secret.'
+          )}
+        </span>
       ) : r.repoUrl ? (
         /^https?:\/\//i.test(r.repoUrl) ? (
           <a
@@ -162,7 +170,10 @@ const COLUMNS: Column<CodebaseRow>[] = [
           >
             <span className="min-w-0 truncate">{repoShort(r.repoUrl)}</span>
             <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0" />
-            <span className="sr-only"> (opens in a new tab)</span>
+            <span className="sr-only">
+              {' '}
+              {translate('auto.web.accounts.CodebasesTab.a13c175866', '(opens in a new tab)')}
+            </span>
           </a>
         ) : (
           <span className="[overflow-wrap:anywhere]">{r.repoUrl}</span>
@@ -174,35 +185,35 @@ const COLUMNS: Column<CodebaseRow>[] = [
   },
   {
     key: 'owner',
-    label: 'Owner',
+    label: translate('auto.web.accounts.CodebasesTab.f9b4be27b3', 'Owner'),
     sort: (r) => r.owner,
     render: (r) => r.owner ?? dash,
     cell: 'whitespace-nowrap'
   },
   {
     key: 'services',
-    label: 'Product / Service',
+    label: translate('auto.web.accounts.CodebasesTab.fccda37a8f', 'Product / Service'),
     sort: (r) => r.services.join(', '),
     render: (r) => (r.services.length ? r.services.join(', ') : dash),
     cell: 'min-w-[8rem]'
   },
   {
     key: 'details',
-    label: 'Details',
+    label: translate('auto.web.accounts.CodebasesTab.83fc04211c', 'Details'),
     sort: (r) => r.details.length,
     render: (r) => r.details.length,
     cell: 'text-right tabular-nums'
   },
   {
     key: 'platforms',
-    label: 'Platform accounts',
+    label: translate('auto.web.accounts.CodebasesTab.0529a6a442', 'Platform accounts'),
     sort: (r) => r.platforms.length,
     render: (r) => r.platforms.length,
     cell: 'text-right tabular-nums'
   },
   {
     key: 'updated',
-    label: 'Updated',
+    label: translate('auto.web.accounts.CodebasesTab.5f6b337a6c', 'Updated'),
     sort: (r) => r.updatedAt,
     render: (r) => dateWords(r.updatedAt),
     cell: 'whitespace-nowrap'
@@ -210,6 +221,7 @@ const COLUMNS: Column<CodebaseRow>[] = [
 ]
 
 export function CodebasesTab() {
+  const t = useTranslate()
   const { data, reload, refresh } = useCodebases()
   const [report, setReport] = useState<CodebaseImportReport | null>(null)
   const [filters, setFilters] = useState(NO_CODEBASE_FILTERS)
@@ -245,7 +257,11 @@ export function CodebasesTab() {
 
   if (data.loading) {
     return (
-      <div role="status" aria-label="Loading the codebases" className="flex flex-col gap-2">
+      <div
+        role="status"
+        aria-label={t('auto.web.accounts.CodebasesTab.33c097b399', 'Loading the codebases')}
+        className="flex flex-col gap-2"
+      >
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-16 w-full rounded-lg" />
         ))}
@@ -259,16 +275,16 @@ export function CodebasesTab() {
         tone="error"
         title={
           data.why === 'owner'
-            ? 'Only for the owner'
+            ? t('auto.web.accounts.CodebasesTab.d09c12706e', 'Only for the owner')
             : data.why === 'down'
-              ? "Can't reach the main PC"
-              : "Couldn't load the codebases"
+              ? t('auto.web.accounts.CodebasesTab.e54310ef9a', "Can't reach the main PC")
+              : t('auto.web.accounts.CodebasesTab.5c59a4f550', "Couldn't load the codebases")
         }
         detail={data.message}
       >
         {data.why !== 'owner' && (
           <Button variant="secondary" onClick={reload}>
-            Try again
+            {t('auto.web.accounts.CodebasesTab.b1578ae2d5', 'Try again')}
           </Button>
         )}
       </Notice>
@@ -279,7 +295,7 @@ export function CodebasesTab() {
       <>
         <Notice icon={DatabaseIcon} title={TITLES[data.reason]} detail={data.message}>
           <Button variant="secondary" onClick={reload}>
-            Check again
+            {t('auto.web.accounts.CodebasesTab.a08d2ae632', 'Check again')}
           </Button>
         </Notice>
         <CodebaseImportPanel report={report} onReport={setReport} onCopied={refresh} />
@@ -312,14 +328,22 @@ export function CodebasesTab() {
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-body-sm text-body-strong" role="status">
           {all.length === 0
-            ? 'No codebases yet.'
-            : `${filtering ? `${shown.length} of ${all.length}` : all.length} codebase${all.length === 1 ? '' : 's'}${retired ? `, ${retired} retired` : ''}`}
+            ? t('auto.web.accounts.CodebasesTab.27d0ec2034', 'No codebases yet.')
+            : t(
+                'auto.web.accounts.CodebasesTab.40baf6b45c',
+                '{{value0}} codebase{{value1}}{{value2}}',
+                {
+                  value0: filtering ? `${shown.length} of ${all.length}` : all.length,
+                  value1: all.length === 1 ? '' : 's',
+                  value2: retired ? `, ${retired} retired` : ''
+                }
+              )}
         </p>
         {mode === 'cards' && (
           <CardSortSelect value={cardSort} onChange={setCardSort} className="max-sm:hidden" />
         )}
         <SegmentedControl<CodebaseListMode>
-          label="Show the codebases as"
+          label={t('auto.web.accounts.CodebasesTab.bc6a2ec34b', 'Show the codebases as')}
           value={mode}
           onChange={setCodebaseListMode}
           options={CODEBASE_LIST_MODES.map((o) => ({ value: o.value, label: o.label }))}
@@ -328,8 +352,8 @@ export function CodebasesTab() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Check the list again"
-          title="Check again"
+          aria-label={t('auto.web.accounts.CodebasesTab.83ebf770fe', 'Check the list again')}
+          title={t('auto.web.accounts.CodebasesTab.a08d2ae632', 'Check again')}
           onClick={reload}
         >
           <RefreshCwIcon />
@@ -348,8 +372,8 @@ export function CodebasesTab() {
           />
           <Input
             type="search"
-            aria-label="Search the codebases"
-            placeholder="Name, repo, path, owner…"
+            aria-label={t('auto.web.accounts.CodebasesTab.4bcbe3fcc3', 'Search the codebases')}
+            placeholder={t('auto.web.accounts.CodebasesTab.20bf81e4cc', 'Name, repo, path, owner…')}
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
             className="pl-9"
@@ -357,11 +381,11 @@ export function CodebasesTab() {
         </div>
         <Button onClick={() => setAdding(true)}>
           <PlusIcon aria-hidden />
-          Add codebase
+          {t('auto.web.accounts.CodebasesTab.6630980aaa', 'Add codebase')}
         </Button>
         <div className="flex items-center gap-2 sm:contents">
           <SegmentedControl<CodebaseStatusFilter>
-            label="Status"
+            label={t('auto.web.accounts.CodebasesTab.08032f5b99', 'Status')}
             value={filters.status}
             onChange={(status) => set({ status })}
             options={CODEBASE_STATUS_FILTERS.map((o) => ({ value: o.value, label: o.label }))}
@@ -376,7 +400,8 @@ export function CodebasesTab() {
             className="min-w-0 flex-1 sm:hidden"
           >
             <SlidersHorizontalIcon aria-hidden />
-            Filters{foldedOn > 0 ? ` (${foldedOn})` : ''}
+            {t('auto.web.accounts.CodebasesTab.080e98c76c', 'Filters')}
+            {foldedOn > 0 ? ` (${foldedOn})` : ''}
           </Button>
         </div>
         {/* The other filters (and, on a phone, the card order) fold away on a phone and are always there from 640 px (contents: they stay cells of the grid). */}
@@ -388,9 +413,15 @@ export function CodebasesTab() {
           {mode === 'cards' && (
             <CardSortSelect value={cardSort} onChange={setCardSort} className="sm:hidden" />
           )}
-          <Select label="Owner" value={filters.owner} onChange={(owner) => set({ owner })}>
-            <option value="all">Anyone</option>
-            <option value="none">Nobody yet</option>
+          <Select
+            label={t('auto.web.accounts.CodebasesTab.f9b4be27b3', 'Owner')}
+            value={filters.owner}
+            onChange={(owner) => set({ owner })}
+          >
+            <option value="all">{t('auto.web.accounts.CodebasesTab.f873bcd50f', 'Anyone')}</option>
+            <option value="none">
+              {t('auto.web.accounts.CodebasesTab.88aa31a44d', 'Nobody yet')}
+            </option>
             {choices.owners.map((o) => (
               <option key={o} value={o}>
                 {o}
@@ -398,12 +429,14 @@ export function CodebasesTab() {
             ))}
           </Select>
           <Select
-            label="Product / Service"
+            label={t('auto.web.accounts.CodebasesTab.fccda37a8f', 'Product / Service')}
             value={filters.service}
             onChange={(service) => set({ service })}
           >
-            <option value="all">Any</option>
-            <option value="none">Shared tooling</option>
+            <option value="all">{t('auto.web.accounts.CodebasesTab.57009610ec', 'Any')}</option>
+            <option value="none">
+              {t('auto.web.accounts.CodebasesTab.f8315378cd', 'Shared tooling')}
+            </option>
             {choices.services.map((o) => (
               <option key={o} value={o}>
                 {o}
@@ -413,8 +446,11 @@ export function CodebasesTab() {
           <div className="min-w-0 sm:col-span-2 lg:col-span-2">
             <Input
               type="search"
-              aria-label="Stack contains"
-              placeholder="Stack contains: Next.js, Postgres…"
+              aria-label={t('auto.web.accounts.CodebasesTab.30ff1a241a', 'Stack contains')}
+              placeholder={t(
+                'auto.web.accounts.CodebasesTab.1a74a5a770',
+                'Stack contains: Next.js, Postgres…'
+              )}
               value={filters.stack}
               onChange={(e) => set({ stack: e.target.value })}
             />
@@ -427,7 +463,7 @@ export function CodebasesTab() {
             onClick={() => setFilters(NO_CODEBASE_FILTERS)}
           >
             <XIcon aria-hidden />
-            Clear filters
+            {t('auto.web.accounts.CodebasesTab.afdb495980', 'Clear filters')}
           </Button>
         )}
       </div>
@@ -435,14 +471,19 @@ export function CodebasesTab() {
       {all.length === 0 ? (
         <Notice
           icon={GitBranchIcon}
-          title="No codebases yet"
+          title={t('auto.web.accounts.CodebasesTab.04ca811f0e', 'No codebases yet')}
           detail="The new database is connected and its tables are empty. Use the copy below to bring the CRM's codebases in."
           className="py-8"
         />
       ) : shown.length === 0 ? (
         <p className="mt-4 text-body-sm text-body" role="status">
-          Nothing matches these filters.
-          {filters.status === 'live' ? ' Widen Status to include the retired ones.' : ''}
+          {t('auto.web.accounts.CodebasesTab.57cb2cf039', 'Nothing matches these filters.')}
+          {filters.status === 'live'
+            ? t(
+                'auto.web.accounts.CodebasesTab.1d81e346a6',
+                'Widen Status to include the retired ones.'
+              )
+            : ''}
         </p>
       ) : mode === 'cards' ? (
         <div className="mt-3">
@@ -463,7 +504,7 @@ export function CodebasesTab() {
       ) : (
         <div className="mt-3">
           <DataTable
-            label="Codebases"
+            label={t('auto.web.accounts.CodebasesTab.106f680e8f', 'Codebases')}
             rows={shown}
             columns={COLUMNS}
             rowKey={(r) => r.id}
@@ -473,7 +514,11 @@ export function CodebasesTab() {
             title={(r) => r.name}
             badge={(r) => (
               <>
-                <span>{r.retired ? 'Retired' : 'Live'}</span>
+                <span>
+                  {r.retired
+                    ? t('auto.web.accounts.CodebasesTab.75c6238e82', 'Retired')
+                    : t('auto.web.accounts.CodebasesTab.5e10673f16', 'Live')}
+                </span>
                 {r.stack && (
                   <>
                     <span aria-hidden>·</span>

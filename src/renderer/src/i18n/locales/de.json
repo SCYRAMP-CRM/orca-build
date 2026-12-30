@@ -2341,9 +2341,7 @@
       "hostUnsupported": "Auf {{host}} ist das Veröffentlichen von Artefakten nicht verfügbar."
     },
     "navigation": {
-      "accounts": {
-        "description": "Optionaler Kontowechsel und Nutzungseinrichtung für Claude, Codex, Antigravity, OpenCode Go, MiniMax und Grok."
-      }
+      "accounts": {}
     },
     "updateDelay": {
       "1b4d825e0e": "Update-Verzögerung",
@@ -3116,7 +3114,6 @@
       "df1d56bf87": "In der Arbeitsbereichs-Shell ist ein Fehler aufgetreten.",
       "9e0b441a91": "Rechte Seitenleiste ein-/ausblenden",
       "e81217c1b7": "App-Namen ausblenden",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Anwendungsmenü",
       "caea5b51b9": "Jetzt neu starten",
       "0a9e810705": "Änderungen werden erst nach einem Neustart gespeichert. Die bisherigen Tabs sind sicher auf dem Datenträger gespeichert.",
@@ -4646,7 +4643,6 @@
         "commentTooLarge": "Der Kommentar ist zu groß, um ihn sicher zu senden."
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "Orca-Logo",
         "c1cf168479": "Ausblenden",
         "00cee697c1": "\"gh auth login\" in einem Terminal ausführen, um das GitHub-Konto zu verbinden.",
@@ -34119,7 +34115,7 @@
   "agents": {
     "homePrefix": {
       "rename": "Home-Chat umbenennen",
-      "hint": "Nur du siehst diesen Zusatz. Lass das Feld leer, um den ursprünglichen Namen wiederherzustellen.",
+      "hint": "Nur du siehst diesen Namen. Die Nummer bleibt erhalten. Lass das Feld leer, um zu Home {{number}} zurückzukehren.",
       "label": "Zusatz für Home {{number}}",
       "invalid": "Gib eine Zeile sichtbaren Text mit bis zu {{limit}} Zeichen ein.",
       "failed": "Der Zusatz konnte nicht gespeichert werden. Prüfe deine Verbindung und Zugriffsrechte.",

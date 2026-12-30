@@ -19,13 +19,13 @@ type Owner = { credential: { serviceUrl: string | null } | null; waiting: boolea
 
 /** After a restart the sign-in is kept but not used until a browser shows it: a start waits for that, not for ever. */
 export async function waitForClaudeSignIn(deps: {
-  owner: () => Owner
+  owner: () => Owner | Promise<Owner>
   signInWaitMs?: number
   signInLookMs?: number
 }): Promise<void> {
   const step = deps.signInLookMs ?? SIGN_IN_LOOK_MS
   let left = deps.signInWaitMs ?? CLAUDE_SUBSCRIPTION_SIGN_IN_WAIT_MS
-  while (left > 0 && deps.owner().waiting) {
+  while (left > 0 && (await deps.owner()).waiting) {
     await new Promise((done) => setTimeout(done, step))
     left -= step
   }
@@ -64,7 +64,7 @@ export function claudeSubscriptionRecovery(
   deps: ClaudeChatSubscriptionsDeps,
   now: {
     /** Signed in and on the CRM's subscriptions. */
-    signedIn: () => boolean
+    signedIn: () => boolean | Promise<boolean>
     /** Asks the service; true when it answers and allows the person. */
     answers: () => Promise<boolean>
     chats: () => Iterable<ClaudeSubscriptionChat>
@@ -73,8 +73,8 @@ export function claudeSubscriptionRecovery(
 ): ClaudeSubscriptionRecovery {
   return new ClaudeSubscriptionRecovery({
     back: async () => {
-      const credential = deps.owner().credential
-      if (!credential || !now.signedIn()) {
+      const credential = (await deps.owner()).credential
+      if (!credential || !(await now.signedIn())) {
         return false
       }
       deps.resumePass?.(credential.id)

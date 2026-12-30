@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useState } from 'react'
 import { BanIcon, CheckIcon, CopyIcon, EyeIcon, EyeOffIcon, LockIcon } from 'lucide-react'
 import { toast } from './ui/sonner'
@@ -16,6 +17,7 @@ import {
   revealPlatformPassword
 } from './platform-edit-data'
 import { humanOnly, onHuman } from './human-guard'
+import { useTranslate } from '@/i18n/use-translate'
 
 const fieldClass =
   'h-9 min-w-0 rounded-md border border-hairline-control bg-surface-card px-3 text-body-sm text-body-strong outline-none focus-visible:outline-2 focus-visible:outline-focus-ring'
@@ -25,30 +27,41 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Reveal, Copy and Hide for one platform account's stored password. The password is asked of the Server for this one reveal, shown for REVEAL_SECONDS, then hidden; nothing is logged or kept here. */
 export function PlatformPasswordReveal({ id, name }: { id: string; name: string }) {
+  const t = useTranslate()
   const [shown, setShown] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (shown === null) return
-    const t = setTimeout(() => setShown(null), REVEAL_SECONDS * 1000)
-    return () => clearTimeout(t)
+    const hideTimer = setTimeout(() => setShown(null), REVEAL_SECONDS * 1000)
+    return () => clearTimeout(hideTimer)
   }, [shown])
   const reveal = async () => {
     setBusy(true)
-    try {
-      setShown(await revealPlatformPassword(id))
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setBusy(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          setShown(await revealPlatformPassword(id))
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setBusy(false)
+      }
+    )
   }
   const copy = async () => {
     if (shown === null) return
     try {
       await navigator.clipboard.writeText(shown)
-      toast.success('Password copied.')
+      toast.success(t('auto.web.accounts.PlatformPassword.818633329d', 'Password copied.'))
     } catch {
-      toast.error("The copy didn't work here. Select the password and copy it.")
+      toast.error(
+        t(
+          'auto.web.accounts.PlatformPassword.c76856e709',
+          "The copy didn't work here. Select the password and copy it."
+        )
+      )
     }
   }
   if (shown === null)
@@ -60,11 +73,15 @@ export function PlatformPasswordReveal({ id, name }: { id: string; name: string 
           size="sm"
           className={TOUCH}
           disabled={busy}
-          aria-label={`Reveal the password of ${name}`}
+          aria-label={t(
+            'auto.web.accounts.PlatformPassword.d38431c667',
+            'Reveal the password of {{value0}}',
+            { value0: name }
+          )}
           onClick={onHuman(() => void reveal())}
         >
           <EyeIcon aria-hidden />
-          Reveal password
+          {t('auto.web.accounts.PlatformPassword.852729d2b0', 'Reveal password')}
         </Button>
       </span>
     )
@@ -84,24 +101,35 @@ export function PlatformPasswordReveal({ id, name }: { id: string; name: string 
         variant="ghost"
         size="sm"
         className={TOUCH}
-        aria-label={`Copy the password of ${name}`}
+        aria-label={t(
+          'auto.web.accounts.PlatformPassword.9aa03c0066',
+          'Copy the password of {{value0}}',
+          { value0: name }
+        )}
         onClick={onHuman(() => void copy())}
       >
         <CopyIcon aria-hidden />
-        Copy
+        {t('auto.web.accounts.PlatformPassword.636beaa157', 'Copy')}
       </Button>
       <Button
         type="button"
         variant="ghost"
         size="sm"
         className={TOUCH}
-        aria-label={`Hide the password of ${name}`}
+        aria-label={t(
+          'auto.web.accounts.PlatformPassword.7670ae2852',
+          'Hide the password of {{value0}}',
+          { value0: name }
+        )}
         onClick={() => setShown(null)}
       >
         <EyeOffIcon aria-hidden />
-        Hide
+        {t('auto.web.accounts.PlatformPassword.ba8a234cb5', 'Hide')}
       </Button>
-      <span className="text-caption text-body">Hides in {REVEAL_SECONDS} seconds.</span>
+      <span className="text-caption text-body">
+        {t('auto.web.accounts.PlatformPassword.aa8240b7b1', 'Hides in')}
+        {REVEAL_SECONDS} {t('auto.web.accounts.PlatformPassword.caa2124054', 'seconds.')}
+      </span>
     </span>
   )
 }
@@ -125,6 +153,7 @@ export function PlatformPasswordBox({
   onChange: (v: string) => void
   onChanged: () => void
 }) {
+  const t = useTranslate()
   const [state, setState] = useState<PasswordState>(initial)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -138,18 +167,27 @@ export function PlatformPasswordBox({
   const setOff = async (off: boolean) => {
     if (accountId === null) return
     setBusy(true)
-    try {
-      if (off) await disablePlatformPassword(accountId)
-      else await enablePlatformPassword(accountId)
-      setState(off ? 'disabled' : 'stored')
-      setAsking(false)
-      toast.success(off ? 'Password disabled.' : 'Password enabled.')
-      onChanged()
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setBusy(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          if (off) await disablePlatformPassword(accountId)
+          else await enablePlatformPassword(accountId)
+          setState(off ? 'disabled' : 'stored')
+          setAsking(false)
+          toast.success(
+            off
+              ? t('auto.web.accounts.PlatformPassword.6894178eb2', 'Password disabled.')
+              : t('auto.web.accounts.PlatformPassword.b74c898fd7', 'Password enabled.')
+          )
+          onChanged()
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setBusy(false)
+      }
+    )
   }
 
   return (
@@ -183,10 +221,18 @@ export function PlatformPasswordBox({
         (asking ? (
           <div
             role="group"
-            aria-label="Disable this password?"
+            aria-label={t(
+              'auto.web.accounts.PlatformPassword.2c0070e385',
+              'Disable this password?'
+            )}
             className="flex flex-wrap items-center gap-2 text-body-sm text-body-strong"
           >
-            <span>Disable the password? You can enable it again.</span>
+            <span>
+              {t(
+                'auto.web.accounts.PlatformPassword.691cd2e7c2',
+                'Disable the password? You can enable it again.'
+              )}
+            </span>
             <Button
               type="button"
               variant="secondary"
@@ -195,7 +241,7 @@ export function PlatformPasswordBox({
               disabled={busy}
               onClick={onHuman(() => void setOff(true))}
             >
-              Yes, disable
+              {t('auto.web.accounts.PlatformPassword.51fa3828a3', 'Yes, disable')}
             </Button>
             <Button
               type="button"
@@ -204,7 +250,7 @@ export function PlatformPasswordBox({
               className={TOUCH}
               onClick={() => setAsking(false)}
             >
-              Keep it
+              {t('auto.web.accounts.PlatformPassword.07a3c8b3de', 'Keep it')}
             </Button>
           </div>
         ) : (
@@ -217,7 +263,7 @@ export function PlatformPasswordBox({
               onClick={() => setAsking(true)}
             >
               <BanIcon aria-hidden />
-              Disable password
+              {t('auto.web.accounts.PlatformPassword.e37d4aca17', 'Disable password')}
             </Button>
           </div>
         ))}
@@ -232,7 +278,7 @@ export function PlatformPasswordBox({
             onClick={onHuman(() => void setOff(false))}
           >
             <CheckIcon aria-hidden />
-            Enable password
+            {t('auto.web.accounts.PlatformPassword.23cf054bdb', 'Enable password')}
           </Button>
         </div>
       )}

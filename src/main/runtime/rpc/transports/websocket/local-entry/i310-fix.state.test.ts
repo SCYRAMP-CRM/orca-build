@@ -1,3 +1,6 @@
+import type { LocalEntry } from './local-entry'
+import { writeOwner, oldFormat } from './local-entry-owner.test-support'
+import type { IncomingMessage } from 'node:http'
 // Item 310 fix tests. The rig and the attack matrix are copied from the independent check (i310-check, not changed there) and
 // adapted: the claim setting is in the settings file and the expectation for raw forwards and strangers is turned round.
 // Real listener wiring, real sockets on 127.0.0.1 (ports 19650-19674 only), a made-up CRM, random passwords kept in memory.
@@ -149,10 +152,10 @@ type Entry = {
   port: number
   server: Server
   close: () => Promise<void>
-  owner: () => { userId: string; organizationId: string } | null
+  owner: () => { userId: string; organizationId: string; displayName?: string } | null
   ownerRaw: () => string | null
   reset: () => void
-  getLocalEntry: () => any
+  getLocalEntry: () => LocalEntry | null
 }
 const open: Entry[] = []
 async function startEntry(tag: string, cfg: object = {}, port = PORT): Promise<Entry> {
@@ -179,7 +182,14 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   const server = createServer(createWebClientListener(undefined))
   const wss = new WebSocketServer({
     noServer: true,
-    verifyClient: ({ req }: { req: any }) => inst.getLocalEntry()?.upgradeAllowed(req) ?? true
+    verifyClient: ({ req }: { req: IncomingMessage }, done: (allowed: boolean) => void) => {
+      const entry = inst.getLocalEntry()
+      if (!entry) {
+        done(true)
+        return
+      }
+      void entry.upgradeAllowed(req).then(done, () => done(false))
+    }
   })
   server.on('upgrade', (req, socket, head) =>
     wss.handleUpgrade(req, socket, head, (ws) => ws.close())
@@ -211,7 +221,7 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   open.push(e)
   return e
 }
-const results: Array<{ name: string; ok: boolean; note?: string }> = []
+const results: { name: string; ok: boolean; note?: string }[] = []
 const note = (name: string, ok: boolean, n?: string): void => {
   results.push({ name, ok, note: n })
 }
@@ -232,7 +242,7 @@ import { mkdirSync as mk, statSync, readdirSync as ls, writeFileSync as wf } fro
 
 const NODE = process.execPath
 const STORE_URL = pathToFileURL(
-  `${process.cwd().replaceAll('\\', '/')}/src/main/runtime/rpc/transports/websocket/local-entry/local-entry-store.ts`
+  `${process.cwd().replaceAll('\\', '/')}/src/main/runtime/rpc/transports/websocket/local-entry/local-entry-owner-store.ts`
 ).href
 const OWNER_CMD = `${process.cwd().replaceAll('\\', '/')}/config/scripts/local-entry/local-entry-owner.mjs`
 const codeOf = (r: Reply): string | undefined => {
@@ -261,22 +271,8 @@ const ownerCmd = (args: string[]): { out: string; err: string; code: number | nu
   const r = spawnSync(NODE, [OWNER_CMD, ...args], { encoding: 'utf8', timeout: 20000 })
   return { out: r.stdout, err: r.stderr, code: r.status }
 }
-const writeOwner = (profile: string, text: string | null): void => {
-  mk(join(profile, 'local-entry'), { recursive: true })
-  if (text !== null) {
-    wf(join(profile, 'local-entry', 'owner.json'), text)
-  }
-}
-const oldFormat = (a: Acc): string =>
-  JSON.stringify({
-    version: 1,
-    userId: a.id,
-    organizationId: a.org,
-    displayName: a.name,
-    confirmedAt: Date.now()
-  })
-
 describe('part 2: no order of events replaces the owner or lets a second account in', () => {
+  // The fixture restarts real loopback servers and waits for each sign-in request and shutdown.
   it('simultaneous first sign-ins of different accounts: exactly one winner (10 rounds, 12 requests each)', async () => {
     await started
     crm.delayMs = 40
@@ -298,7 +294,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
       const e = await startEntry(`race${round}`)
       const replies = await Promise.all(users.map((u) => signIn(e, u)))
       const winners = new Set(
-        users.filter((_, i) => replies[i].status === 200).map((u) => ACCS[u].id + '/' + ACCS[u].org)
+        users.filter((_, i) => replies[i].status === 200).map((u) => `${ACCS[u].id}/${ACCS[u].org}`)
       )
       const o = e.owner()
       const okAll =
@@ -316,6 +312,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
     crm.delayMs = 0
   }, 240_000)
 
+  // The test starts 24 child processes in each round and races the separate owner command.
   it('multi-process: 24 processes claim at the same instant, 8 rounds, plus the confirm command racing', async () => {
     for (let round = 0; round < 8; round += 1) {
       const profile = `${RUN}/mp${round}-${randomBytes(2).toString('hex')}`
@@ -328,12 +325,18 @@ describe('part 2: no order of events replaces the owner or lets a second account
           JSON.stringify({
             version: 1,
             accounts: [
-              { userId: 'u-conf', organizationId: 'o-1', displayName: 'Conf Made', at: Date.now() }
+              {
+                userId: 'u-conf',
+                organizationId: 'o-1',
+                displayName: 'Conf Made',
+                at: statSync(profile).mtimeMs
+              }
             ]
           })
         )
       }
-      const startAt = Date.now() + 3500
+      // Children in separate processes share the creation time of this fresh profile.
+      const startAt = statSync(profile).mtimeMs + 3500
       const kids = Array.from(
         { length: 24 },
         (_, i) =>
@@ -389,6 +392,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
     }
   }, 240_000)
 
+  // The fixture restarts real loopback servers and waits for each sign-in request and shutdown.
   it('sign out and in, restart, second account, avatar: the owner is never replaced', async () => {
     const e = await startEntry('life')
     const a1 = await signIn(e, 'amy')
@@ -454,7 +458,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
       r.status === 500 && cookieOf(r) === null,
       `status ${r.status}`
     )
-    note('FAULT 3 fixed: lane.add failure takes the claim back', !stays, 'owner recorded: ' + stays)
+    note('FAULT 3 fixed: lane.add failure takes the claim back', !stays, `owner recorded: ${stays}`)
     console.log(`LANE-FAILURE status=${r.status} claimStays=${stays}`)
     expect(cookieOf(r)).toBeNull()
     expect(stays).toBe(false)
@@ -484,7 +488,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
     )
   })
 
-  const damaged: Array<[string, string]> = [
+  const damaged: [string, string][] = [
     ['empty', ''],
     ['half json', '{"userId":"u-amy",'],
     ['null', 'null'],
@@ -497,6 +501,7 @@ describe('part 2: no order of events replaces the owner or lets a second account
       '{"userId":"u-amy","organizationId":"o-1","displayName":"Amy Made","confirmedAt":"1"}'
     ]
   ]
+  // The fixture restarts real loopback servers and waits for each sign-in request and shutdown.
   it('a damaged owner record refuses everybody, even a truly local first sign-in, and is left alone', async () => {
     const e = await startEntry('dmg')
     for (const [name, text] of damaged) {
@@ -542,8 +547,9 @@ describe('part 2: no order of events replaces the owner or lets a second account
 })
 
 describe('part 3: the CRM must say yes first; the right user and organisation are stored', () => {
+  // The fixture restarts real loopback servers and waits for each sign-in request and shutdown.
   it('no claim unless the CRM accepts login, identity and organisation', async () => {
-    const modes: Array<[string, string, string]> = [
+    const modes: [string, string, string][] = [
       ['wrong password', 'normal', 'badpw'],
       ['unknown user', 'normal', 'nobody'],
       ['CRM down', 'down', 'amy'],
@@ -610,7 +616,7 @@ describe('part 3: the CRM must say yes first; the right user and organisation ar
     })
     const text = `POST /orca-crm/sign-in HTTP/1.1\r\nHost: 127.0.0.1:${e.port}\r\nOrigin: http://127.0.0.1:${e.port}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`
     const r = await raw(e.port, text)
-    const o = e.owner() as any
+    const o = e.owner()
     note(
       'stored identity = CRM identity of the account that signed in',
       r.status === 200 &&
@@ -686,8 +692,9 @@ describe('part 4: secrets in logs, pages and answers', () => {
       'FINDING? display name falls back to the e-mail and is stored and shown',
       prof.body.includes('made-up-person@example.invalid') ||
         (e.ownerRaw() ?? '').includes('made-up-person@example.invalid'),
-      'owner.json holds displayName; profile body: ' +
-        prof.body.replace(/made-up-person@example.invalid/g, '<email>').slice(0, 160)
+      `owner.json holds displayName; profile body: ${prof.body
+        .replace(/made-up-person@example.invalid/g, '<email>')
+        .slice(0, 160)}`
     )
     // the owner command never prints ids or the e-mail
     const st = ownerCmd(['status', '--profile', e.profile])
@@ -712,7 +719,7 @@ describe('part 5: what worked before still works', () => {
     expect((await getProfile(e, cookieOf(b))).status).toBe(200)
     // with a BOM, as a Windows editor would save it
     e.reset()
-    writeOwner(e.profile, '\uFEFF' + old)
+    writeOwner(e.profile, `\uFEFF${old}`)
     expect((await signIn(e, 'ben')).status).toBe(200)
     note('old-format owner record (also with BOM) honoured', true)
   })
@@ -745,6 +752,7 @@ describe('part 5: what worked before still works', () => {
     expect(e.owner()).toBeNull()
   })
 
+  // The fixture restarts real loopback servers and waits for each sign-in request and shutdown.
   it('the owner command: status / confirm / forget on a real process', async () => {
     const e = await startEntry('cmd')
     e.reset()
@@ -757,7 +765,12 @@ describe('part 5: what worked before still works', () => {
       JSON.stringify({
         version: 1,
         accounts: [
-          { userId: 'u-ben', organizationId: 'o-1', displayName: 'Ben Made', at: Date.now() }
+          {
+            userId: 'u-ben',
+            organizationId: 'o-1',
+            displayName: 'Ben Made',
+            at: statSync(e.profile).mtimeMs
+          }
         ]
       })
     )
@@ -809,7 +822,7 @@ describe('part 5: what worked before still works', () => {
             userId: 'u-ben',
             organizationId: 'o-1',
             displayName: 'Ben Made',
-            at: Date.now() - 2 * 3600_000
+            at: 1750000000000
           }
         ]
       })

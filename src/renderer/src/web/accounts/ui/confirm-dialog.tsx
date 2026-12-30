@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useState, type ReactNode } from 'react'
 import { Button } from './button'
 import {
@@ -8,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from './dialog'
+import { useTranslate } from '@/i18n/use-translate'
 
 /** Asks before something that can't be undone (a red label on a secondary, never a red fill). */
 export function ConfirmDialog({
@@ -25,19 +27,25 @@ export function ConfirmDialog({
   action: string
   onConfirm: () => Promise<unknown>
 }) {
+  const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const confirm = async () => {
     setBusy(true)
     setError(null)
-    try {
-      await onConfirm()
-      onOpenChange(false)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          await onConfirm()
+          onOpenChange(false)
+        } catch (e) {
+          setError(e instanceof Error ? e.message : String(e))
+        }
+      },
+      () => {
+        setBusy(false)
+      }
+    )
   }
   return (
     <Dialog
@@ -59,7 +67,7 @@ export function ConfirmDialog({
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('auto.web.accounts.ui.confirm.dialog.3ca4ab80b2', 'Cancel')}
           </Button>
           <Button variant="danger" disabled={busy} onClick={() => void confirm()}>
             {action}

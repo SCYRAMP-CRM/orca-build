@@ -61,11 +61,11 @@ describe('update relay', () => {
     servicePort = (service.address() as AddressInfo).port
     writeSwitch()
     entry = createLocalEntry({ profile: dir, runtime: () => null })
-    entryServer = createServer((req, res) => {
-      if (entry.guard(req, res)) {
+    entryServer = createServer(async (req, res) => {
+      if (await entry.guard(req, res)) {
         return
       }
-      if (entry.handles(req)) {
+      if (await entry.handles(req)) {
         void entry.handle(req, res)
         return
       }
@@ -274,7 +274,7 @@ describe('update relay', () => {
   it('is not there without the entry switch: nothing changes for a server that never turned it on', async () => {
     rmSync(join(dir, 'crm-entry.json'))
     expect(
-      entry.handles({
+      await entry.handles({
         url: '/orca-update?action=status',
         method: 'POST',
         headers: { host: `localhost:${port}` }
@@ -323,28 +323,29 @@ describe('update relay', () => {
         join(app, 'app', 'support', 'bootstrap', 'config-build.json'),
         JSON.stringify({ allowedHost: SERVICE_HOST })
       )
-      expect(resolveUpdateTarget(profile, undefined)).toEqual({
+      expect(await resolveUpdateTarget(profile, undefined)).toEqual({
         port: 16793,
         host: SERVICE_HOST,
         login: LOGIN
       })
       // The entry file's own part wins; `false` switches off.
       expect(
-        resolveUpdateTarget(profile, { port: 20000, host: SERVICE_HOST, login: 'x@y' })?.port
+        (await resolveUpdateTarget(profile, { port: 20000, host: SERVICE_HOST, login: 'x@y' }))
+          ?.port
       ).toBe(20000)
-      expect(resolveUpdateTarget(profile, false)).toBeNull()
-      expect(resolveUpdateTarget(join(app, 'a', 'b'), undefined)).toBeNull()
+      expect(await resolveUpdateTarget(profile, false)).toBeNull()
+      expect(await resolveUpdateTarget(join(app, 'a', 'b'), undefined)).toBeNull()
     } finally {
       rmSync(app, { recursive: true, force: true })
     }
   })
 
-  it('does not ask the server to listen on [::1] unless the entry file says so (the Build launcher stops a server that does)', () => {
-    expect(entry.holdsIpv6()).toBe(false)
+  it('does not ask the server to listen on [::1] unless the entry file says so (the Build launcher stops a server that does)', async () => {
+    expect(await entry.holdsIpv6()).toBe(false)
     writeSwitch({ holdIpv6: true })
-    expect(entry.holdsIpv6()).toBe(true)
+    expect(await entry.holdsIpv6()).toBe(true)
     writeSwitch({ holdIpv6: 'yes' })
-    expect(entry.holdsIpv6()).toBe(false)
+    expect(await entry.holdsIpv6()).toBe(false)
   })
 
   it('has a short list of paths it will ask the service', () => {

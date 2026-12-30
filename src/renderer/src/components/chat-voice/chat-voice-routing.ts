@@ -2,6 +2,7 @@
 // nowhere else. A request to allow something or an answer to a question belongs to the chat that asked it, so once
 // the talk has moved on it cannot be answered at all.
 import type { ChatVoiceCommand } from './chat-voice-commands'
+import { translate } from '@/i18n/i18n'
 
 export type VoiceCommandRoute =
   | { kind: 'current' }
@@ -19,10 +20,22 @@ export function routeVoiceCommand(
     return { kind: 'current' }
   }
   if (command.op === 'approve' || command.op === 'answer') {
-    return { kind: 'refused', error: 'That request belongs to another chat.' }
+    return {
+      kind: 'refused',
+      error: translate(
+        'auto.components.chat.voice.chat.voice.routing.e942053e7b',
+        'That request belongs to another chat.'
+      )
+    }
   }
   if (left.has(command.chatKey)) {
     return { kind: 'left', chatKey: command.chatKey }
   }
-  return { kind: 'refused', error: 'That chat is not open in this talk.' }
+  return {
+    kind: 'refused',
+    error: translate(
+      'auto.components.chat.voice.chat.voice.routing.9a674b2899',
+      'That chat is not open in this talk.'
+    )
+  }
 }

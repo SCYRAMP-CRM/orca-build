@@ -94,7 +94,7 @@ export function createAccountsDatabases(o: AccountsDatabasesOptions) {
       return this.list()
     },
     async forgetSecond(): Promise<DatabasesAnswer> {
-      second.forget()
+      await second.forget()
       last.crm = null
       return this.list()
     },

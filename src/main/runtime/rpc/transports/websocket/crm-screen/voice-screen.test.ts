@@ -2,8 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync
 import { createServer, request as httpRequest, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { pathToFileURL } from 'node:url'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVoiceScreen, type VoiceScreenOptions } from './voice-screen'
+import type { OwnerCrmCredential } from '../local-entry/local-entry'
 
 // A stand-in voice service: says it is ready, records who started it and how, answers the three routes, ends when its input closes.
 const RUNNER = `
@@ -30,22 +32,20 @@ process.stdin.resume()
 type Fake = { hash: string; bound: boolean } | null
 const folders: string[] = []
 const servers: Server[] = []
-const screens: Array<ReturnType<typeof createVoiceScreen>> = []
+const screens: ReturnType<typeof createVoiceScreen>[] = []
 
 afterEach(async () => {
   for (const screen of screens.splice(0)) {
     screen.close()
   }
-  await new Promise((done) => setTimeout(done, 100))
   for (const server of servers.splice(0)) {
     await new Promise((done) => server.close(done))
   }
   for (const folder of folders.splice(0)) {
-    try {
-      rmSync(folder, { recursive: true, force: true })
-    } catch {
-      // A stand-in service may still hold a file for a moment.
+    if (existsSync(join(folder, 'runner.pid'))) {
+      await waitFor(() => !alive(pidOf(folder)))
     }
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
 
@@ -59,14 +59,7 @@ const alive = (pid: number): boolean => {
 }
 const pidOf = (folder: string): number => Number(readFileSync(join(folder, 'runner.pid'), 'utf8'))
 const waitFor = async (check: () => boolean, ms = 4000): Promise<void> => {
-  const end = Date.now() + ms
-  while (Date.now() < end) {
-    if (check()) {
-      return
-    }
-    await new Promise((done) => setTimeout(done, 25))
-  }
-  throw new Error('timed out')
+  await vi.waitFor(() => expect(check()).toBe(true), { timeout: ms, interval: 25 })
 }
 
 async function rig(extra: Partial<VoiceScreenOptions> = {}, enabled = true) {
@@ -75,23 +68,52 @@ async function rig(extra: Partial<VoiceScreenOptions> = {}, enabled = true) {
   mkdirSync(folder, { recursive: true })
   writeFileSync(join(folder, 'runner.mjs'), RUNNER)
   writeFileSync(join(folder, 'voice.json'), '{}')
-  const ended: Array<(c: { id: string }) => void> = []
+  const routeFile = join(folder, 'route.mjs')
+  const routeSource = pathToFileURL(join(process.cwd(), 'config/voice-layer/voice-route.mjs')).href
+  writeFileSync(
+    routeFile,
+    `
+import { appendFileSync } from 'node:fs'
+import { createVoiceRoute as createRoute } from ${JSON.stringify(routeSource)}
+export function createVoiceRoute(args) {
+  const route = createRoute(args)
+  return {
+    ...route,
+    revoked(session) {
+      appendFileSync(${JSON.stringify(join(folder, 'revocations.log'))}, session.hash + '\\n')
+      return route.revoked(session)
+    }
+  }
+}
+`
+  )
+  const ended: ((credential: OwnerCrmCredential) => void)[] = []
   let current: Fake = { hash: 'sign-in-1', bound: true }
   let origin = ''
   const screen = createVoiceScreen({
     profile: folder,
-    entry: () =>
-      ({
-        enabled: () => enabled,
-        crmSession: () => current,
-        crmOrigin: () => origin,
-        onSessionEnded: (listener: (c: { id: string }) => void) => {
-          ended.push(listener)
-          return () => ended.splice(ended.indexOf(listener), 1)
-        }
-      }) as never,
+    entry: () => ({
+      enabled: async () => enabled,
+      crmSession: async () =>
+        current
+          ? {
+              ...current,
+              token: 'fixture-token',
+              crmUrl: 'https://crm.invalid',
+              organizationId: 'fixture-org',
+              userId: 'fixture-user',
+              displayName: 'Fixture Owner'
+            }
+          : null,
+      crmSessionAlive: async (hash: string) => current?.hash === hash,
+      crmOrigin: async () => origin,
+      onSessionEnded: (listener) => {
+        ended.push(listener)
+        return () => ended.splice(ended.indexOf(listener), 1)
+      }
+    }),
     files: {
-      route: join(process.cwd(), 'config/voice-layer/voice-route.mjs'),
+      route: routeFile,
       runner: join(folder, 'runner.mjs')
     },
     runnerArgs: [],
@@ -99,8 +121,8 @@ async function rig(extra: Partial<VoiceScreenOptions> = {}, enabled = true) {
     ...extra
   })
   screens.push(screen)
-  const server = createServer((request, response) => {
-    if (screen.handles(request)) {
+  const server = createServer(async (request, response) => {
+    if (await screen.handles(request)) {
       void screen.handle(request, response)
     } else {
       response.writeHead(418).end()
@@ -151,7 +173,16 @@ async function rig(extra: Partial<VoiceScreenOptions> = {}, enabled = true) {
     signIn: (value: Fake) => {
       current = value
     },
-    endSignIn: (id: string) => ended.forEach((listener) => listener({ id }))
+    endSignIn: (id: string) =>
+      ended.forEach((listener) =>
+        listener({
+          id,
+          cookie: 'fixture-cookie',
+          crmUrl: 'https://crm.invalid',
+          serviceUrl: null,
+          displayName: 'Fixture Owner'
+        })
+      )
   }
 }
 
@@ -239,7 +270,7 @@ describe('the voice route inside the server', () => {
     rmSync(join(r.folder, 'ended.log'))
     await r.offer()
     r.endSignIn('someone-else')
-    await new Promise((done) => setTimeout(done, 200))
+    expect(readFileSync(join(r.folder, 'revocations.log'), 'utf8').trim()).toBe('sign-in-1')
     expect(existsSync(join(r.folder, 'ended.log'))).toBe(false)
   })
 })

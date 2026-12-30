@@ -4,28 +4,24 @@
 // the CRM says to stop at once. The CRM is asked before each message and at least every few minutes while a reply runs.
 // Every failure, and every chat with no sign-in to ask with, runs on this computer's own login.
 
-import {
-  CLAUDE_SUBSCRIPTION_SIGNED_OUT,
-  type ClaudeChatOwnLoginReason,
-  type ClaudeSubscriptionChatList,
-  type ClaudeSubscriptionSource,
-  type ClaudeSubscriptionStatus
-} from '../../shared/claude-subscriptions/claude-subscription-status'
 import type {
-  ClaudeSubscriptionAccess,
-  ClaudeSubscriptionCredential
-} from './claude-subscription-broker-client'
+  ClaudeChatOwnLoginReason,
+  ClaudeSubscriptionChatList,
+  ClaudeSubscriptionSource,
+  ClaudeSubscriptionStatus
+} from '../../shared/claude-subscriptions/claude-subscription-status'
+import type { ClaudeSubscriptionCredential } from './claude-subscription-broker-client'
 import {
   ClaudeSubscriptionLeases,
   dropClaudeSubscription,
   freeNotAllowedClaudeChats,
-  freeWaitingClaudeChat,
   inClaudeChatTurn,
   type ClaudeSubscriptionChat,
   type ClaudeSubscriptionFrame,
   type ClaudeSubscriptionHost
 } from './claude-subscription-chat'
 import { ClaudeSubscriptionAccessWatch } from './claude-subscription-access-watch'
+import { ClaudeSubscriptionAccessState } from './claude-subscription-access-state'
 import type { ClaudeSubscriptionEvent } from './claude-subscription-events'
 import {
   checkClaudeSubscriptionChatOfEvent,
@@ -35,20 +31,12 @@ import {
 } from './claude-subscription-orders'
 import { startClaudeSubscriptionReplyChecks } from './claude-subscription-reply-checks'
 import {
-  claudeSubscriptionChatList,
-  claudeSubscriptionStatus
-} from './claude-subscription-chat-list'
-import {
   ClaudeSubscriptionSourceChoice,
   freeChosenLocalChats,
   leaveClaudeSubscriptions
 } from './claude-subscription-source'
 import { memoryClaudeSubscriptionSourceStore } from './claude-subscription-source-store'
-import { claudeSubscriptionSignedOutText } from './claude-subscription-texts'
-import {
-  claudeSubscriptionCauseSentence,
-  type ClaudeSubscriptionCause
-} from './claude-subscription-cause'
+import type { ClaudeSubscriptionCause } from './claude-subscription-cause'
 import type { ClaudeSubscriptionRecovery } from './claude-subscription-recovery'
 import {
   claudeSubscriptionNoLoginCause,
@@ -60,20 +48,16 @@ import { claudeSubscriptionAgentOutdated } from './claude-subscription-agent-out
 
 export type { ClaudeSubscriptionFrame, ClaudeSubscriptionHost } from './claude-subscription-chat'
 
-const ACCESS_FRESH_MS = 60_000
 /** While a reply runs the CRM is asked at least this often (the contract says every five minutes at most). */
 export const CLAUDE_SUBSCRIPTION_REPLY_CHECK_MS = 4 * 60_000
 
 export class ClaudeChatSubscriptions {
   private readonly chats = new Map<string, ClaudeSubscriptionChat>()
   private readonly leases: ClaudeSubscriptionLeases
-  private checks: ReturnType<typeof setInterval> | null = null
+  private checks: (() => void) | null = null
   private readonly events: ReturnType<ClaudeChatSubscriptionsDeps['events']>
   private readonly accessWatch: ClaudeSubscriptionAccessWatch
-  private hadCredential = false
-  private access: { value: ClaudeSubscriptionAccess; at: number } | null = null
-  private problem: string | null = null
-  private problemCause: ClaudeSubscriptionCause | null = null
+  private readonly accessState: ClaudeSubscriptionAccessState
   private host: ClaudeSubscriptionHost | null = null
   private readonly choice: ClaudeSubscriptionSourceChoice
   private readonly recovery: ClaudeSubscriptionRecovery
@@ -83,6 +67,15 @@ export class ClaudeChatSubscriptions {
       deps.owner,
       deps.sources ?? memoryClaudeSubscriptionSourceStore()
     )
+    this.accessState = new ClaudeSubscriptionAccessState({
+      owner: deps.owner,
+      broker: deps.broker,
+      now: deps.now,
+      chats: () => this.chats,
+      host: () => this.host,
+      source: () => this.source,
+      accessRestored: () => this.accessBack()
+    })
     this.leases = new ClaudeSubscriptionLeases({
       broker: deps.broker,
       now: deps.now,
@@ -91,17 +84,20 @@ export class ClaudeChatSubscriptions {
       person: () => this.choice.person()
     })
     this.recovery = claudeSubscriptionRecovery(deps, {
-      signedIn: () => this.signedIn && this.source === 'crm',
+      signedIn: async () => (await this.signedIn) && (await this.source) === 'crm',
       answers: async () => {
-        await this.refreshAccess(true)
-        return this.problemCause === null && this.access?.value.allowed === true
+        await this.accessState.refresh(true)
+        return (
+          this.accessState.problemCause === null && this.accessState.access?.value.allowed === true
+        )
       },
       chats: () => this.chats.values(),
       host: () => this.host
     })
     this.accessWatch = new ClaudeSubscriptionAccessWatch({
-      allowed: () => this.refreshAccess(true).then(() => this.access?.value.allowed === true),
-      back: () => this.accessBack(),
+      allowed: () =>
+        this.accessState.refresh(true).then(() => this.accessState.access?.value.allowed === true),
+      back: () => void this.accessBack(),
       ...(deps.accessProbeMs ? { everyMs: deps.accessProbeMs } : {})
     })
     this.events = deps.events({
@@ -115,19 +111,12 @@ export class ClaudeChatSubscriptions {
   }
 
   /** Whether the owner's CRM sign-in is held here, now. A new one frees every chat that was waiting for it. */
-  get signedIn(): boolean {
-    const credential = this.deps.owner().credential
-    const held = credential !== null && credential.serviceUrl !== null
-    if (held && !this.hadCredential) {
-      this.problem = null
-      this.chats.forEach(freeWaitingClaudeChat)
-    }
-    this.hadCredential = held
-    return held
+  get signedIn(): Promise<boolean> {
+    return this.accessState.signedIn()
   }
 
   /** Where this person's Claude chats get their login: `crm` (today's behaviour) until they choose `local`. */
-  get source(): ClaudeSubscriptionSource {
+  get source(): Promise<ClaudeSubscriptionSource> {
     return this.choice.current
   }
 
@@ -137,8 +126,20 @@ export class ClaudeChatSubscriptions {
    * `crm`: each chat takes a subscription from its next reply, where the service gives one. A reply that is running is never cut.
    * Nothing changes while no CRM sign-in is held: the choice belongs to a person.
    */
-  async setSource(source: ClaudeSubscriptionSource): Promise<ClaudeSubscriptionStatus> {
-    if (this.signedIn && this.choice.set(source)) {
+  private changes = Promise.resolve()
+
+  setSource(source: ClaudeSubscriptionSource): Promise<ClaudeSubscriptionStatus> {
+    // Keep the persisted preference, the event stream and the lease transition in the same order.
+    const next = this.changes.then(() => this.changeSource(source))
+    this.changes = next.then(
+      () => {},
+      () => {}
+    )
+    return next
+  }
+
+  private async changeSource(source: ClaudeSubscriptionSource): Promise<ClaudeSubscriptionStatus> {
+    if ((await this.signedIn) && (await this.choice.set(source))) {
       if (source === 'local') {
         this.events.close()
         this.accessWatch.stop()
@@ -156,52 +157,24 @@ export class ClaudeChatSubscriptions {
    * this computer's own login from its next message (a reply that is running finishes on the subscription it began on).
    */
   async signInEnded(ended: ClaudeSubscriptionCredential): Promise<void> {
-    if (this.signedIn) {
+    if (await this.signedIn) {
       return
     }
     this.events.close()
     this.accessWatch.stop()
     this.recovery.stop()
-    this.access = null
-    this.problem = null
+    this.accessState.access = null
+    this.accessState.problem = null
     await endClaudeSubscriptionSignIn([...this.chats.values()], ended, this.checkDeps())
     this.deps.forgetPass(ended.id)
   }
 
-  /** `fresh`: the person pressed Refresh, so the service is asked again whatever the last answer was. */
-  async status(sessionId?: string, fresh = false): Promise<ClaudeSubscriptionStatus> {
-    if (this.signedIn) {
-      // A refusal the last answer does not agree with is checked at once.
-      const refused = sessionId ? this.chats.get(sessionId)?.reason === 'not-allowed' : false
-      await this.refreshAccess(fresh || (refused && this.access?.value.allowed === true))
-    }
-    if (!this.signedIn) {
-      return {
-        ...CLAUDE_SUBSCRIPTION_SIGNED_OUT,
-        problem: claudeSubscriptionSignedOutText(this.deps.owner())
-      }
-    }
-    return claudeSubscriptionStatus({
-      username: this.deps.owner().credential?.displayName ?? null,
-      source: this.source,
-      access: this.access?.value,
-      chat: sessionId ? this.chats.get(sessionId) : undefined,
-      withChat: sessionId !== undefined,
-      problem: this.problem
-    })
+  status(sessionId?: string, fresh = false): Promise<ClaudeSubscriptionStatus> {
+    return this.accessState.status(sessionId, fresh)
   }
 
-  /** The owner's Claude chats this server has started, newest first, and where each one's next reply runs. Reads what is
-   *  held; asks nobody. */
-  chatList(): ClaudeSubscriptionChatList {
-    return claudeSubscriptionChatList(
-      this.deps.owner(),
-      this.signedIn,
-      this.chats.values(),
-      this.host,
-      this.access?.value.allowed,
-      this.source
-    )
+  chatList(): Promise<ClaudeSubscriptionChatList> {
+    return this.accessState.chatList()
   }
 
   /**
@@ -216,12 +189,12 @@ export class ClaudeChatSubscriptions {
     return inClaudeChatTurn(chat, async () => {
       let token: string | null = null
       chat.networkBlocked = false
-      if (this.deps.owner().waiting && this.host?.coverage(sessionId) === 'covered') {
+      if ((await this.deps.owner()).waiting && this.host?.coverage(sessionId) === 'covered') {
         await waitForClaudeSignIn(this.deps)
       }
-      if (!this.signedIn) {
+      if (!(await this.signedIn)) {
         chat.reason = 'not-signed-in'
-      } else if (this.source === 'local') {
+      } else if ((await this.source) === 'local') {
         // The person chose this computer's own login: nothing asks the service.
         chat.reason = this.coverage(chat) === 'covered' ? 'chose-local' : chat.reason
       } else if (this.coverage(chat) === 'covered') {
@@ -241,9 +214,9 @@ export class ClaudeChatSubscriptions {
   }
 
   /** A chat's agent found no login at all: why, where the reason is the subscription; null leaves the agent's own words. */
-  noLoginCause(sessionId: string): Promise<ClaudeSubscriptionCause | null> {
+  async noLoginCause(sessionId: string): Promise<ClaudeSubscriptionCause | null> {
     return claudeSubscriptionNoLoginCause(sessionId, {
-      owner: this.deps.owner(),
+      owner: await this.deps.owner(),
       chat: this.chats.get(sessionId),
       host: this.host,
       recovery: this.recovery
@@ -252,7 +225,7 @@ export class ClaudeChatSubscriptions {
 
   /** Whether a chat's running agent should be replaced before its next message. */
   async agentOutdated(sessionId: string): Promise<boolean> {
-    if (!this.signedIn || this.source === 'local') {
+    if (!(await this.signedIn) || (await this.source) === 'local') {
       // No sign-in, or the person chose Local: only an agent that holds a subscription is replaced, and no one asks the service.
       return this.chats.get(sessionId)?.launched?.team === true
     }
@@ -263,8 +236,8 @@ export class ClaudeChatSubscriptions {
       now: this.deps.now,
       coverage: () => this.coverage(chat),
       access: async () => {
-        await this.refreshAccess(false)
-        return this.access
+        await this.accessState.refresh(false)
+        return this.accessState.access
       }
     })
   }
@@ -306,7 +279,10 @@ export class ClaudeChatSubscriptions {
     this.checks = startClaudeSubscriptionReplyChecks(
       () => this.chats.values(),
       () => this.host,
-      this.deps.replyCheckMs ?? CLAUDE_SUBSCRIPTION_REPLY_CHECK_MS
+      this.deps.replyCheckMs ?? CLAUDE_SUBSCRIPTION_REPLY_CHECK_MS,
+      () => {
+        this.checks = null
+      }
     )
   }
 
@@ -324,34 +300,11 @@ export class ClaudeChatSubscriptions {
   }
 
   /** Access is back (the service says allowed): the connection opens again, and chats that were told "not allowed" ask at once. */
-  private accessBack(): void {
+  private async accessBack(): Promise<void> {
     this.accessWatch.stop()
     freeNotAllowedClaudeChats(this.chats.values())
-    if (this.chats.size > 0 && this.signedIn && this.source === 'crm') {
+    if (this.chats.size > 0 && (await this.signedIn) && (await this.source) === 'crm') {
       this.events.resume()
-    }
-  }
-
-  private async refreshAccess(force: boolean): Promise<void> {
-    const now = this.deps.now()
-    if (!force && this.access && now - this.access.at < ACCESS_FRESH_MS) {
-      return
-    }
-    const reply = await this.deps.broker.access()
-    if (reply.ok) {
-      const refused = this.access?.value.allowed === false
-      this.access = { value: reply.value, at: this.deps.now() }
-      this.problem = null
-      this.problemCause = null
-      if (refused && reply.value.allowed) {
-        this.accessBack()
-      }
-    } else if (this.signedIn) {
-      this.problemCause = reply.blocked ? 'subscriptionBlocked' : 'subscriptionUnreachable'
-      this.problem =
-        reply.code === 'UNAVAILABLE'
-          ? claudeSubscriptionCauseSentence(this.problemCause)
-          : 'The subscription service did not give an answer about your access.'
     }
   }
 

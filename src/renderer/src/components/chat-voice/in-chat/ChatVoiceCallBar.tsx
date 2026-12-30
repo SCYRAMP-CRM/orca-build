@@ -20,6 +20,8 @@ import { ChatVoiceCallMore } from './ChatVoiceCallMore'
 import { useCallBarsStore } from './chat-voice-in-chat-store'
 import { useCallBarHere } from './use-call-bar-here'
 
+const getCallVoiceState = () => useChatVoiceStore.getState()
+
 /** Five small bars that follow the loudness of the voice speaking, or of the microphone: the level, so a silent microphone is seen. */
 function Levels({ speaking }: { speaking: boolean }): React.JSX.Element {
   const bars = useRef<(HTMLSpanElement | null)[]>([])
@@ -77,7 +79,6 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
   if (!here || !chat) {
     return null
   }
-  const store = useChatVoiceStore.getState()
   const label = chatVoiceStatusLabel(status, t)
   const live = phase === 'live'
   const speaking = status === 'speaking'
@@ -109,7 +110,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => callChat && void store.start(callChat, { again: true })}
+              onClick={() => callChat && void getCallVoiceState().start(callChat, { again: true })}
             >
               {t('components.chatVoice.again', 'Start again')}
             </Button>
@@ -128,7 +129,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
                   }
                   data-chat-voice-mute=""
                   className={cn(iconButton)}
-                  onClick={() => store.toggleMuted()}
+                  onClick={() => getCallVoiceState().toggleMuted()}
                 >
                   {muted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
                   <span className="max-sm:hidden">
@@ -146,7 +147,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
                 aria-label={t('components.chatVoice.stopTalking', 'Stop talking')}
                 data-chat-voice-stop=""
                 className={cn(iconButton)}
-                onClick={() => store.stopTalking()}
+                onClick={() => getCallVoiceState().stopTalking()}
               >
                 <Square className="size-3.5 fill-current" />
                 <span className="max-sm:hidden">
@@ -184,16 +185,16 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
             aria-label={
               phase === 'ended'
                 ? t('components.chatVoice.close', 'Close')
-                : t('components.chatVoice.end', 'End')
+                : t('components.chatVoice.end', 'End call')
             }
             className={cn(iconButton)}
-            onClick={() => store.end()}
+            onClick={() => getCallVoiceState().end()}
           >
             <PhoneOff className="size-4" />
             <span className="max-sm:hidden">
               {phase === 'ended'
                 ? t('components.chatVoice.close', 'Close')
-                : t('components.chatVoice.end', 'End')}
+                : t('components.chatVoice.end', 'End call')}
             </span>
           </Button>
         </div>
@@ -211,7 +212,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
               type="button"
               variant="secondary"
               size="xs"
-              onClick={() => store.setPaused(false)}
+              onClick={() => getCallVoiceState().setPaused(false)}
             >
               <Play className="size-3 fill-current" />
               {t('components.chatVoice.resume', 'Resume')}
@@ -238,7 +239,7 @@ export function ChatVoiceCallBar(): React.JSX.Element | null {
                 variant="destructive"
                 size="xs"
                 className="self-end"
-                onClick={() => store.cancelApproval()}
+                onClick={() => getCallVoiceState().cancelApproval()}
               >
                 {t('components.chatVoice.cancelYes', 'Cancel that yes')}
               </Button>

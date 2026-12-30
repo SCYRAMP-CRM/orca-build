@@ -185,7 +185,7 @@ export class ClaudeSubscriptionLeases {
       computer: () => string
       onHeld: () => void
       /** Who is signed in; a held grant is only ever used again for the same person. */
-      person?: () => string | null
+      person?: () => string | null | Promise<string | null>
     }
   ) {}
 
@@ -202,12 +202,12 @@ export class ClaudeSubscriptionLeases {
       computer: this.deps.computer()
     })
     if (reply.ok) {
-      this.take(chat, reply.value)
+      await this.take(chat, reply.value)
       return reply.value
     }
     const { code, nextFreeAt, retryAfterMs: told } = reply
     chat.networkBlocked = reply.blocked === true
-    if (CANNOT_SERVE_CODES.has(code) && this.stillHeld(chat)) {
+    if (CANNOT_SERVE_CODES.has(code) && (await this.stillHeld(chat))) {
       // No answer is not a no: this chat, and only this chat, goes on with what it was given.
       chat.retryAt = this.deps.now() + retryAfterMs(code, told)
       return chat.grant
@@ -230,12 +230,12 @@ export class ClaudeSubscriptionLeases {
   }
 
   /** The service holds a chat's lease for one idle hour after it last heard of it; past that the hand-out has ended. */
-  private stillHeld(chat: ClaudeSubscriptionChat): boolean {
+  private async stillHeld(chat: ClaudeSubscriptionChat): Promise<boolean> {
     return (
       chat.grant !== null &&
       chat.confirmedAt > 0 &&
       this.deps.now() - chat.confirmedAt < CLAUDE_SUBSCRIPTION_HELD_MS &&
-      chat.grantFor === (this.deps.person?.() ?? null)
+      chat.grantFor === ((await this.deps.person?.()) ?? null)
     )
   }
 
@@ -254,7 +254,7 @@ export class ClaudeSubscriptionLeases {
       ...(resetsAt === undefined ? {} : { resetsAt })
     })
     if (reply.ok) {
-      this.take(chat, reply.value)
+      await this.take(chat, reply.value)
       return true
     }
     chat.nextFreeAt = reply.nextFreeAt
@@ -281,13 +281,13 @@ export class ClaudeSubscriptionLeases {
     return false
   }
 
-  private take(chat: ClaudeSubscriptionChat, grant: ClaudeSubscriptionGrant): void {
+  private async take(chat: ClaudeSubscriptionChat, grant: ClaudeSubscriptionGrant): Promise<void> {
     if (chat.grant?.token !== grant.token) {
       chat.serial += 1
       chat.meter.reset()
     }
     chat.grant = grant
-    chat.grantFor = this.deps.person?.() ?? null
+    chat.grantFor = (await this.deps.person?.()) ?? null
     chat.confirmedAt = this.deps.now()
     chat.networkBlocked = false
     chat.reason = null

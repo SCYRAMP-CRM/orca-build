@@ -88,23 +88,23 @@ const use = (tokensIn: number, weekPercent = 10, fiveHourPercent = 10) => ({
 describe("the knowledge worker's door to Claude", () => {
   it('stays shut without its file, when the file says off, and when the file is not right', async () => {
     const { door, spawn, talks } = setup()
-    door.look()
+    await door.look()
     askedFor({ on: false })
-    door.look()
+    await door.look()
     askedFor({ script: 'main.ts' })
-    door.look()
+    await door.look()
     askedFor({ models: { small: 'claude-haiku-5-5', large: 'claude-opus-5-6' } })
-    door.look()
+    await door.look()
     writeFileSync(join(folder, KNOWLEDGE_WORKER_FILE), 'not json')
-    door.look()
+    await door.look()
     expect(spawn).not.toHaveBeenCalled()
     for (const ticket of ['', 'anything']) {
       await expect(door.start(ticket)).rejects.toThrow(/Only the knowledge worker/)
       await expect(door.ask(ticket, 't', request)).rejects.toThrow(/Only the knowledge worker/)
       await expect(door.read(ticket, 't', 'r', 0)).rejects.toThrow(/Only the knowledge worker/)
       await expect(door.end(ticket, 't')).rejects.toThrow(/Only the knowledge worker/)
-      expect(() => door.status(ticket, 't')).toThrow(/Only the knowledge worker/)
-      expect(() => door.today(ticket)).toThrow(/Only the knowledge worker/)
+      await expect(door.status(ticket, 't')).rejects.toThrow(/Only the knowledge worker/)
+      await expect(door.today(ticket)).rejects.toThrow(/Only the knowledge worker/)
     }
     expect(talks.start).not.toHaveBeenCalled()
     expect(talks.ask).not.toHaveBeenCalled()
@@ -115,8 +115,8 @@ describe("the knowledge worker's door to Claude", () => {
     vi.stubEnv('SOME_PASSWORD', 'made-up-password')
     const { door, spawn, children, ticket, talks } = setup()
     askedFor()
-    door.look()
-    door.look()
+    await door.look()
+    await door.look()
     expect(spawn).toHaveBeenCalledTimes(1)
     const spec = spawn.mock.calls[0]![0]
     expect(spec.args).toEqual([join(folder, 'main.ts'), 'watch'])
@@ -135,15 +135,15 @@ describe("the knowledge worker's door to Claude", () => {
   it('the ticket is worth nothing once the worker ended; the next one gets another, not at once', async () => {
     const { door, children, spawn, ticket, talks, later } = setup()
     askedFor()
-    door.look()
+    await door.look()
     const first = ticket()
     children[0]!.emit('exit', 1)
     await expect(door.start(first)).rejects.toThrow(/Only the knowledge worker/)
     expect(talks.dispose).toHaveBeenCalledTimes(1)
-    door.look()
+    await door.look()
     expect(spawn).toHaveBeenCalledTimes(1)
     later(11 * 60_000)
-    door.look()
+    await door.look()
     expect(spawn).toHaveBeenCalledTimes(2)
     expect(ticket(1)).not.toBe(first)
     await expect(door.start(first)).rejects.toThrow(/Only the knowledge worker/)
@@ -155,10 +155,10 @@ describe("the knowledge worker's door to Claude", () => {
   it('switching the file off ends the worker and its talk', async () => {
     const { door, children, ticket, talks } = setup()
     askedFor()
-    door.look()
+    await door.look()
     const held = ticket()
     askedFor({ on: false })
-    door.look()
+    await door.look()
     expect(children[0]!.kill).toHaveBeenCalled()
     expect(talks.dispose).toHaveBeenCalled()
     await expect(door.ask(held, 't', request)).rejects.toThrow(/Only the knowledge worker/)
@@ -167,34 +167,34 @@ describe("the knowledge worker's door to Claude", () => {
   it('keeps its own daily limit, over a restart too, and counts what Claude said', async () => {
     const { door, make, ticket, later, children } = setup()
     askedFor()
-    door.look()
+    await door.look()
     await door.ask(ticket(), 't', request)
-    expect(door.today(ticket())).toEqual({ used: 5_000, left: 5_000, limit: 10_000 })
+    expect(await door.today(ticket())).toEqual({ used: 5_000, left: 5_000, limit: 10_000 })
     door.replyEnded(use(5_900), false)
-    expect(door.today(ticket())).toEqual({ used: 6_000, left: 4_000, limit: 10_000 })
+    expect(await door.today(ticket())).toEqual({ used: 6_000, left: 4_000, limit: 10_000 })
     expect(await door.ask(ticket(), 't', request)).toMatchObject({
       refused: expect.stringMatching(/daily limit/)
     })
     const again = make()
-    again.look()
+    await again.look()
     const second = JSON.parse(children[1]!.input.join('')).ticket
-    expect(again.today(second).used).toBe(6_000)
+    expect((await again.today(second)).used).toBe(6_000)
     later(24 * 3_600_000)
-    expect(again.today(second).used).toBe(0)
+    expect((await again.today(second)).used).toBe(0)
     expect(await again.ask(second, 't', request)).toEqual({ replyId: 'r' })
   })
 
-  it('never lets the file ask for more than the door allows', () => {
+  it('never lets the file ask for more than the door allows', async () => {
     const { door, ticket } = setup()
     askedFor({ dailyTokens: 9_000_000 })
-    door.look()
-    expect(door.today(ticket()).limit).toBe(KNOWLEDGE_DAILY_TOKENS)
+    await door.look()
+    expect((await door.today(ticket())).limit).toBe(KNOWLEDGE_DAILY_TOKENS)
   })
 
   it('takes one reply at a time, waits for a voice call, and a refused reply is not counted', async () => {
     const { door, ticket, at, talks } = setup()
     askedFor()
-    door.look()
+    await door.look()
     await door.ask(ticket(), 't', request)
     expect(await door.ask(ticket(), 't', request)).toMatchObject({
       refused: 'One reply at a time.'
@@ -206,7 +206,7 @@ describe("the knowledge worker's door to Claude", () => {
     at.call = false
     talks.ask.mockRejectedValueOnce(new VoiceReplyRefused('No talk'))
     await expect(door.ask(ticket(), 't', request)).rejects.toThrow('No talk')
-    expect(door.today(ticket()).used).toBe(500)
+    expect((await door.today(ticket())).used).toBe(500)
     expect(talks.ask).toHaveBeenCalledTimes(2)
   })
 
@@ -217,7 +217,7 @@ describe("the knowledge worker's door to Claude", () => {
   ])('waits when %s', async (_name, took, full, hours) => {
     const { door, ticket, later } = setup()
     askedFor({ dailyTokens: 100_000 })
-    door.look()
+    await door.look()
     await door.ask(ticket(), 't', request)
     door.replyEnded(took, full)
     later(hours * 3_600_000 - 1)
@@ -247,13 +247,13 @@ process.stdin.on('end', () => process.exit(0))`
       talks: () => talks,
       callIsOn: () => false
     })
-    door.look()
+    await door.look()
     const heard = await vi.waitFor(() => JSON.parse(readFileSync(said, 'utf8')), {
       timeout: 10_000
     })
     expect(heard).toMatchObject({ named: [], args: ['watch'], line: { models } })
-    expect(door.status(heard.line.ticket, 't')).toEqual({ state: 'active' })
+    expect(await door.status(heard.line.ticket, 't')).toEqual({ state: 'active' })
     door.close()
-    expect(() => door.status(heard.line.ticket, 't')).toThrow(/Only the knowledge worker/)
+    await expect(door.status(heard.line.ticket, 't')).rejects.toThrow(/Only the knowledge worker/)
   })
 })

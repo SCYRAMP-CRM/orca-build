@@ -4,7 +4,7 @@
 // reaches this server). A browser on this computer has none of them, so this relay checks that the request is truly
 // local and then repeats it to the service with those three values from the owner's own settings. It answers nothing
 // else: no sign-in, owner name, e-mail or page data is read or sent here.
-import { existsSync, readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import {
   request as httpRequest,
   type IncomingHttpHeaders,
@@ -42,9 +42,9 @@ const FORWARDING = [
 
 export type UpdateTarget = { port: number; host: string; login: string }
 
-const readJson = (path: string): Record<string, unknown> | null => {
+const readJson = async (path: string): Promise<Record<string, unknown> | null> => {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
+    const parsed: unknown = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''))
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : null
@@ -75,7 +75,10 @@ function validTarget(port: unknown, host: unknown, login: unknown): UpdateTarget
  * off). Without it the same facts are read, read-only, from the files that start the service next to this profile
  * (`<app>\support\release\browser-update.config.json` and `<app>\support\bootstrap\config-build.json`).
  */
-export function resolveUpdateTarget(profile: string, block: unknown): UpdateTarget | null {
+export async function resolveUpdateTarget(
+  profile: string,
+  block: unknown
+): Promise<UpdateTarget | null> {
   if (block === false) {
     return null
   }
@@ -84,16 +87,16 @@ export function resolveUpdateTarget(profile: string, block: unknown): UpdateTarg
     return validTarget(own.port ?? DEFAULT_SERVICE_PORT, own.host, own.login)
   }
   const support = join(dirname(profile), 'app', 'support')
-  if (!existsSync(join(support, 'release', 'browser-update.config.json'))) {
-    return null
-  }
-  const service = readJson(join(support, 'release', 'browser-update.config.json'))
-  const bootstrap = readJson(join(support, 'bootstrap', 'config-build.json'))
+  const service = await readJson(join(support, 'release', 'browser-update.config.json'))
+  const bootstrap = await readJson(join(support, 'bootstrap', 'config-build.json'))
   return validTarget(service?.port, bootstrap?.allowedHost, service?.ownerLogin)
 }
 
 /** A request made by a page of this computer's own server: a loopback socket, a local Host, the same origin, no proxy. */
-export function isTrulyLocalRequest(request: IncomingMessage): boolean {
+type EntryRequest = Pick<IncomingMessage, 'headers' | 'rawHeaders'> & {
+  socket: Pick<IncomingMessage['socket'], 'localAddress' | 'remoteAddress'>
+}
+export function isTrulyLocalRequest(request: EntryRequest): boolean {
   const { localAddress, remoteAddress } = request.socket
   const host = request.headers.host
   const parsed = parseHostHeader(host)
@@ -116,7 +119,7 @@ export function isTrulyLocalRequest(request: IncomingMessage): boolean {
   return !carriesForwarding(request.headers, request.rawHeaders)
 }
 
-function headerOnce(request: IncomingMessage, name: string): boolean {
+function headerOnce(request: EntryRequest, name: string): boolean {
   let count = 0
   for (let index = 0; index < request.rawHeaders.length; index += 2) {
     if (request.rawHeaders[index].toLowerCase() === name) {
@@ -296,7 +299,7 @@ export function createUpdateRelay(args: { profile: string; block: () => unknown 
     if (!well) {
       return send(response, 400, { code: 'bad_request' })
     }
-    const target = resolveUpdateTarget(args.profile, args.block())
+    const target = await resolveUpdateTarget(args.profile, await args.block())
     // The service must be another process: never this server's own port (a loop), never a port the entry cannot name.
     if (!target || target.port === request.socket.localPort) {
       return send(response, 404, { code: 'not_found' })

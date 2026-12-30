@@ -1,5 +1,5 @@
 import './layout-frame.css'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
@@ -25,6 +25,7 @@ import { useOneScreenMode } from './use-one-screen-mode'
 
 /** How long after a load the app's own restoring of its open chat is not taken for the owner opening a chat. */
 const LOAD_SETTLE_MS = 4000
+const getLayoutState = () => useLayoutStore.getState()
 
 function useLayoutSnapshotState(): LayoutState {
   const count = useLayoutStore((state) => state.count)
@@ -164,7 +165,6 @@ export function LayoutFrame({
   const open = useOpenSurface()
   useLayoutSync(engaged, oneScreen, open)
   useEnsureActiveChatTabs(state, oneScreen, engaged)
-  const store = useLayoutStore
   const shownCount = oneScreen ? 1 : state.count
   const placement = ordinaryPlacement(state, open, oneScreen)
   const hostScreen = Math.min(shownCount - 1, placement.screen)
@@ -174,20 +174,33 @@ export function LayoutFrame({
     return Boolean(tabs && tabs.length > 0 && tabs.every((tab) => isStructuredTab(tab)))
   })
 
+  const ordinaryRef = useRef({ placement, oneScreen, open })
+  useEffect(() => {
+    ordinaryRef.current = { placement, oneScreen, open }
+  })
+
+  const showIfOrdinary = useCallback((ref: LayoutPaneRef, screen: number): void => {
+    const { placement: now, oneScreen: single, open: surface } = ordinaryRef.current
+    // The screen that draws the app's view, or any screen on a phone, or a layout whose app view is hidden: the app opens it.
+    if (single || !now.visible || now.screen === screen || surface.kind !== 'chat') {
+      showTabInApp(ref)
+    }
+  }, [])
+
   const actions = useMemo<LayoutTabRowActions>(
     () => ({
       activate: (entry) => {
-        const layout = store.getState()
+        const layout = getLayoutState()
         layout.activateTab(entry.screen, entry.index)
         if (entry.tab) {
           showIfOrdinary(entry.tab, entry.screen)
         }
       },
       close: (entry) => {
-        const before = store.getState()
+        const before = getLayoutState()
         const wasShown = activeTabOf(before, entry.screen)
         before.closeTab(entry.screen, entry.index)
-        const after = store.getState()
+        const after = getLayoutState()
         // The chat the app's view showed was closed: the neighbour (if any) takes its place there.
         const next = activeTabOf(after, entry.screen)
         if (entry.tab && wasShown && wasShown.sessionId === entry.tab.sessionId && next) {
@@ -195,30 +208,15 @@ export function LayoutFrame({
         }
       },
       add: (screen) => {
-        const layout = store.getState()
+        const layout = getLayoutState()
         layout.addEmptyTab(screen === -1 ? layout.focusedIndex : screen)
       },
       move: (entry, toScreen, toIndex) => {
-        store.getState().moveTab(entry.screen, entry.index, toScreen, toIndex)
+        getLayoutState().moveTab(entry.screen, entry.index, toScreen, toIndex)
       }
     }),
-    // showIfOrdinary only reads the store at call time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [store]
+    [showIfOrdinary]
   )
-
-  const ordinaryRef = useRef({ placement, oneScreen, open })
-  useEffect(() => {
-    ordinaryRef.current = { placement, oneScreen, open }
-  })
-
-  function showIfOrdinary(ref: LayoutPaneRef, screen: number): void {
-    const { placement: now, oneScreen: single, open: surface } = ordinaryRef.current
-    // The screen that draws the app's view, or any screen on a phone, or a layout whose app view is hidden: the app opens it.
-    if (single || !now.visible || now.screen === screen || surface.kind !== 'chat') {
-      showTabInApp(ref)
-    }
-  }
 
   const rows: LayoutRowEntry[][] = useMemo(() => {
     if (oneScreen) {
@@ -276,7 +274,7 @@ export function LayoutFrame({
           key={`row-${position}`}
           className="min-w-0"
           style={{ gridColumn: position + 1, gridRow: 1 }}
-          onPointerDownCapture={() => store.getState().focusPane(oneScreen ? focused : position)}
+          onPointerDownCapture={() => getLayoutState().focusPane(oneScreen ? focused : position)}
         >
           <LayoutTabRow
             entries={entries}
@@ -301,8 +299,8 @@ export function LayoutFrame({
           gridRow: 2,
           display: placement.visible ? undefined : 'none'
         }}
-        onPointerDownCapture={() => store.getState().focusPane(hostScreen)}
-        onFocusCapture={() => store.getState().focusPane(hostScreen)}
+        onPointerDownCapture={() => getLayoutState().focusPane(hostScreen)}
+        onFocusCapture={() => getLayoutState().focusPane(hostScreen)}
       >
         {children}
       </div>
@@ -347,7 +345,6 @@ function LayoutScreenCell({
   const empty = state.screens[screen].tabs[state.screens[screen].activeIndex] === null
   const rows = useLayoutChats()
   const catalog = useLayoutCatalog()
-  const store = useLayoutStore
   const tabs = useAppStore((app) => (tab ? app.unifiedTabsByWorktree[tab.worktreeId] : undefined))
   const resolved = useMemo(
     () => (tab ? resolvePane(tab, { [tab.worktreeId]: tabs }) : null),
@@ -362,7 +359,7 @@ function LayoutScreenCell({
   }
   const pick = (row: LayoutChatRow): void => {
     const ref = { worktreeId: row.worktreeId, sessionId: row.sessionId, tabId: row.tabId }
-    const layout = store.getState()
+    const layout = getLayoutState()
     if (state.screens[screen].tabs.length === 0) {
       layout.showChat(ref)
     } else {
@@ -379,8 +376,8 @@ function LayoutScreenCell({
       aria-label={label || undefined}
       className="group/layout-cell relative flex min-h-0 min-w-0 flex-col overflow-hidden border-l border-border bg-(--chat-pane) first:border-l-0"
       style={{ gridColumn: column, gridRow: 2 }}
-      onPointerDownCapture={() => store.getState().focusPane(screen)}
-      onFocusCapture={() => store.getState().focusPane(screen)}
+      onPointerDownCapture={() => getLayoutState().focusPane(screen)}
+      onFocusCapture={() => getLayoutState().focusPane(screen)}
     >
       {showPicker ? (
         <LayoutChatPicker rows={rows} windowOf={columnOf} onPick={pick} numberedScreens={!single} />
@@ -415,7 +412,7 @@ function LayoutScreenCell({
             size="sm"
             variant="outline"
             data-layout-remove-tab=""
-            onClick={() => store.getState().closeTab(screen, activeIndex)}
+            onClick={() => getLayoutState().closeTab(screen, activeIndex)}
           >
             {t('components.layoutPage.removeUnavailable', 'Remove this tab')}
           </Button>

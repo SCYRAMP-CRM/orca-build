@@ -252,7 +252,7 @@ export class WebSocketTransport implements RpcTransport {
     installLocalOwnerBridge(httpServer)
     // With the CRM entry on and `holdIpv6` set, hold [::1] too: no other program may answer "localhost" in this server's place.
     // Off by default: the Build launcher stops a server that listens on anything but 127.0.0.1.
-    if (this.host === '127.0.0.1' && getLocalEntry()?.holdsIpv6()) {
+    if (this.host === '127.0.0.1' && (await getLocalEntry()?.holdsIpv6())) {
       const bound = httpServer.address()
       const bindPort = bound && typeof bound === 'object' ? bound.port : port
       this.ipv6Guard = await guardIpv6Loopback(bindPort, (socket) =>
@@ -277,7 +277,12 @@ export class WebSocketTransport implements RpcTransport {
       server: httpServer,
       maxPayload: WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES,
       // Why: a page on another site, or a DNS name aimed at this computer, never opens a socket here.
-      verifyClient: ({ req }) => getLocalEntry()?.upgradeAllowed(req) ?? true
+      verifyClient: ({ req }, done) => {
+        void Promise.resolve(getLocalEntry()?.upgradeAllowed(req) ?? true).then(
+          (allowed) => done(allowed),
+          () => done(false)
+        )
+      }
     })
 
     wss.on('connection', (ws, request) => {

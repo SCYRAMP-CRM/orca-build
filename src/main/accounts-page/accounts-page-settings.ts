@@ -1,44 +1,48 @@
 // Where the Accounts page's data is. Everything that identifies it lives in files on this host, never
 // in Orca: a settings file in Orca's data folder names the two connection files (read in place, at the
 // moment of use, never copied), the owner's id in that database, and any other database to ping.
-import { readFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
 export const ACCOUNTS_PAGE_SETTINGS_FILE = 'accounts-page.json'
 
-const host = z.string().regex(/^[A-Za-z0-9.-]{1,253}$|^::1$/)
-const port = z.number().int().min(1).max(65535)
+const host = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9.-]{1,253}$|^::1$/))
+const port = lazyZodSchema(() => z.number().int().min(1).max(65535))
 
-const settingsSchema = z.object({
-  connectionFile: z.string().min(1),
-  passwordFile: z.string().min(1),
-  personId: z.string().regex(/^[A-Za-z0-9._:@-]{1,80}$/),
-  /** Verify the database's certificate against this authority. Without it the link is encrypted only. */
-  certificateAuthorityFile: z.string().min(1).optional(),
-  otherDatabases: z
-    .array(
-      z.object({
-        label: z.string().min(1).max(60),
-        host,
-        port,
-        /** Kept for old settings files; never requested by this server. */
-        url: z.string().url().optional()
-      })
-    )
-    .max(8)
-    .default([])
-})
+const settingsSchema = lazyZodSchema(() =>
+  z.object({
+    connectionFile: z.string().min(1),
+    passwordFile: z.string().min(1),
+    personId: z.string().regex(/^[A-Za-z0-9._:@-]{1,80}$/),
+    /** Verify the database's certificate against this authority. Without it the link is encrypted only. */
+    certificateAuthorityFile: z.string().min(1).optional(),
+    otherDatabases: z
+      .array(
+        z.object({
+          label: z.string().min(1).max(60),
+          host,
+          port,
+          /** Kept for old settings files; never requested by this server. */
+          url: z.string().url().optional()
+        })
+      )
+      .max(8)
+      .default([])
+  })
+)
 
-const connectionSchema = z.object({
-  host,
-  port,
-  database: z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/),
-  // Only the limited login made for these records: an administrator login is never used.
-  user: z.string().regex(/^sad_app(\.[a-z0-9]+)?$/),
-  schema: z.literal('sad')
-})
+const connectionSchema = lazyZodSchema(() =>
+  z.object({
+    host,
+    port,
+    database: z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/),
+    // Only the limited login made for these records: an administrator login is never used.
+    user: z.string().regex(/^sad_app(\.[a-z0-9]+)?$/),
+    schema: z.literal('sad')
+  })
+)
 
 export type AccountsPageSettings = z.infer<typeof settingsSchema>
 
@@ -60,8 +64,11 @@ async function readText(path: string): Promise<string> {
   return (await readFile(path, 'utf8')).replace(/^\uFEFF/, '')
 }
 
-export function accountsPageConfigured(dataDir: string): boolean {
-  return existsSync(join(dataDir, ACCOUNTS_PAGE_SETTINGS_FILE))
+export async function accountsPageConfigured(dataDir: string): Promise<boolean> {
+  return access(join(dataDir, ACCOUNTS_PAGE_SETTINGS_FILE)).then(
+    () => true,
+    () => false
+  )
 }
 
 /** Null when a file is missing or wrong. The reason is not passed on: it could quote the file. */

@@ -35,12 +35,12 @@ function startHost(
     profile: 'unused',
     files: rig.files,
     entry: () => ({
-      enabled: () => true,
-      crmOrigin: () => 'http://127.0.0.1',
-      crmSessionAlive: () => true,
-      endCrmSession: () => undefined,
+      enabled: async () => true,
+      crmOrigin: async () => 'http://127.0.0.1',
+      crmSessionAlive: async () => true,
+      endCrmSession: async () => undefined,
       verifyOrgMember: async () => null,
-      crmSession: (request: { headers: Record<string, string | string[] | undefined> }) =>
+      crmSession: async (request: { headers: Record<string, string | string[] | undefined> }) =>
         fake.signedIn && request.headers['x-test-owner'] === '1'
           ? ({
               hash: 'h',
@@ -54,9 +54,13 @@ function startHost(
           : null
     })
   })
-  const server = createServer((req, res) =>
-    screen.handles(req) ? void screen.handle(req, res) : res.writeHead(404).end()
-  )
+  const server = createServer(async (req, res) => {
+    if (await screen.handles(req)) {
+      await screen.handle(req, res)
+      return
+    }
+    res.writeHead(404).end()
+  })
   return new Promise((resolve) =>
     server.listen(0, '127.0.0.1', () =>
       resolve({ server, port: (server.address() as AddressInfo).port })

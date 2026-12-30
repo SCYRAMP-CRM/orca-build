@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -46,6 +46,9 @@ export function AccountsList({ tab }: { tab: AccountsListTab }): React.JSX.Eleme
   const [state, setState] = useState<State<AccountsListTab>>({ kind: 'loading' })
   const [filter, setFilter] = useState(NO_ACCOUNTS_FILTER)
   const [reads, setReads] = useState(0)
+  const describeProblem = useEffectEvent((problem: AccountsProblem) =>
+    accountsProblemWords(problem, t)
+  )
 
   const reload = useCallback(() => {
     setState({ kind: 'loading' })
@@ -60,7 +63,7 @@ export function AccountsList({ tab }: { tab: AccountsListTab }): React.JSX.Eleme
           setState(
             answer.connected
               ? { kind: 'ready', rows: answer.rows }
-              : { kind: 'failed', message: accountsProblemWords(answer.problem, t) }
+              : { kind: 'failed', message: describeProblem(answer.problem) }
           )
         }
       })
@@ -75,8 +78,6 @@ export function AccountsList({ tab }: { tab: AccountsListTab }): React.JSX.Eleme
     return () => {
       current = false
     }
-    // Only a new read asks the database again; a language change must not.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, reads])
 
   if (state.kind === 'loading') {

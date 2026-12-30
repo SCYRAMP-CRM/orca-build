@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
   KeyboardSensor,
   PointerSensor,
@@ -75,7 +75,7 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
   const selected = notes.find((note) => note.id === selectedId) ?? null
   // Load the chosen note into the editor once per choice. A check that changes the same note later only
   // replaces the editor when nothing was typed here, so a quiet check never replaces what is being typed.
-  useEffect(() => {
+  const updateEditor = useEffectEvent((selected: (typeof notes)[number] | null) => {
     if (!selected) {
       shown.current = null
       setTitle('')
@@ -97,8 +97,8 @@ export function useWebNotes(api: NotesClient | null, onClose: () => void) {
     if (last?.id !== selected.id) {
       setConfirmDelete(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a changed note reloads the editor
-  }, [selected])
+  })
+  useEffect(() => updateEditor(selected), [selected])
 
   const visible = useMemo(() => filterNotes(notes, search), [notes, search])
   const canReorder = search.trim() === ''

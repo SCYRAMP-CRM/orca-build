@@ -7,25 +7,31 @@
 
 import type { ChildProcess } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { watch } from 'node:fs/promises'
 import { constants, setPriority } from 'node:os'
-import { isAbsolute, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import type { VoiceClaudeEffort, VoiceClaudeUse } from './voice-claude-reply'
 import type {
-  Count,
   KnowledgeClaudeAsked,
   KnowledgeClaudeDoorDeps,
   KnowledgeClaudeTalks,
   Settings
 } from './knowledge-claude-door-types'
 import type { VoiceClaudeRead, VoiceClaudeStart, VoiceClaudeStatus } from './voice-claude-talks'
+import {
+  KNOWLEDGE_WORKER_FILE,
+  KnowledgeWorkerUsage,
+  readKnowledgeWorkerSettings
+} from './knowledge-claude-door-state'
+
+export {
+  KNOWLEDGE_WORKER_FILE,
+  KNOWLEDGE_DAILY_TOKENS,
+  isKnowledgeModel
+} from './knowledge-claude-door-state'
 
 export type { KnowledgeClaudeAsked, KnowledgeClaudeDoorDeps, KnowledgeClaudeTalks }
 
-export const KNOWLEDGE_WORKER_FILE = 'knowledge-worker.json'
-/** The most a day may ever take, whatever the file says; the file can only ask for less. */
-export const KNOWLEDGE_DAILY_TOKENS = 400_000
 /** The door waits once the week or the five hours of the subscription in use have reached this much. */
 export const KNOWLEDGE_STOP_AT_PERCENT = 70
 
@@ -51,62 +57,129 @@ const PASSED_ON = [
   'ORCA_USER_DATA'
 ]
 
-const words = (value: unknown): value is string => typeof value === 'string' && value.length > 0
-
-/** Only Claude's small and middle models may be named for the worker. */
-export const isKnowledgeModel = (model: string): boolean =>
-  /^claude-(?:haiku|sonnet)-[\d-]+$/.test(model)
-
 export class KnowledgeClaudeDoor {
   private child: ChildProcess | null = null
   private ticket: string | null = null
   private startAgainAt = 0
-  private timer: ReturnType<typeof setInterval> | null = null
-  private count: Count | null = null
+  private watcher: AbortController | null = null
+  private retryWatch: ReturnType<typeof setTimeout> | null = null
+  private restart: ReturnType<typeof setTimeout> | null = null
+  private settingsGeneration = 0
+  private readonly usage: KnowledgeWorkerUsage
   /** What the reply under way was taken to cost; null when none is under way. */
   private reserved: number | null = null
 
-  constructor(private readonly deps: KnowledgeClaudeDoorDeps) {}
+  constructor(private readonly deps: KnowledgeClaudeDoorDeps) {
+    this.usage = new KnowledgeWorkerUsage(deps.folder, () => this.now())
+  }
 
   private now(): number {
     return (this.deps.now ?? Date.now)()
   }
 
-  /** From Orca's start on, looks at the file once a minute. Without the file nothing else ever happens. */
+  /** Watch the opt-in file so an idle profile does not need a recurring probe. */
   begin(): void {
-    if (this.timer || this.deps.folder() === null) {
+    const folder = this.deps.folder()
+    if (this.watcher || !folder) {
       return
     }
-    this.look()
-    this.timer = setInterval(() => this.look(), CHECK_EVERY_MS)
-    this.timer.unref?.()
+    this.watcher = new AbortController()
+    void this.watchSettings(folder, this.watcher.signal)
+    void this.look().catch(() => {})
   }
 
-  /** Starts the worker when it is asked for and not running, and ends it when it is no longer asked for. */
-  look(): void {
-    const settings = this.settings()
-    if (!settings) {
-      this.close()
-    } else if (!this.child && this.now() >= this.startAgainAt) {
-      this.launch(settings)
+  private async watchSettings(folder: string, signal: AbortSignal): Promise<void> {
+    try {
+      for await (const event of watch(folder, { persistent: false, signal })) {
+        if (signal.aborted) {
+          return
+        }
+        if (!event.filename || event.filename === KNOWLEDGE_WORKER_FILE) {
+          await this.look()
+        }
+      }
+    } catch {
+      if (!signal.aborted) {
+        this.retryWatch = setTimeout(() => {
+          this.retryWatch = null
+          void this.watchSettings(folder, signal)
+          void this.look().catch(() => {})
+        }, CHECK_EVERY_MS)
+        this.retryWatch.unref()
+      }
     }
   }
 
-  /** Orca is stopping, or the worker is no longer asked for. */
+  /** A newer settings read or server shutdown takes precedence over a pending read. */
+  async look(): Promise<void> {
+    const generation = ++this.settingsGeneration
+    const settings = await readKnowledgeWorkerSettings(this.deps.folder())
+    if (generation !== this.settingsGeneration) {
+      return
+    }
+    if (!settings) {
+      this.stopWorker()
+      return
+    }
+    await this.usage.ready()
+    if (generation === this.settingsGeneration && !this.child) {
+      if (this.now() >= this.startAgainAt) {
+        try {
+          this.launch(settings)
+        } catch {
+          this.startAgainAt = this.now() + START_AGAIN_AFTER_MS
+          this.scheduleRestart()
+        }
+      } else {
+        this.scheduleRestart()
+      }
+    }
+  }
+
   close(): void {
-    this.child?.kill()
+    this.watcher?.abort()
+    this.watcher = null
+    if (this.retryWatch) {
+      clearTimeout(this.retryWatch)
+      this.retryWatch = null
+    }
+    this.settingsGeneration += 1
+    this.stopWorker()
+  }
+
+  private stopWorker(): void {
+    if (this.restart) {
+      clearTimeout(this.restart)
+      this.restart = null
+    }
+    const child = this.child
     this.shut()
+    child?.kill()
+  }
+
+  private scheduleRestart(): void {
+    if (!this.watcher || this.restart) {
+      return
+    }
+    this.restart = setTimeout(
+      () => {
+        this.restart = null
+        void this.look().catch(() => {})
+      },
+      Math.max(1, this.startAgainAt - this.now())
+    )
+    this.restart.unref()
   }
 
   async start(ticket: string): Promise<VoiceClaudeStart> {
-    this.check(ticket)
-    const wait = this.waiting(0)
+    const settings = await this.activeSettings(ticket)
+    const wait = this.waiting(0, settings.dailyTokens)
     return wait
       ? { ok: false, code: 'wait', message: wait.refused }
       : await this.deps.talks().start()
   }
 
-  status(ticket: string, talkId: string): VoiceClaudeStatus {
+  async status(ticket: string, talkId: string): Promise<VoiceClaudeStatus> {
     this.check(ticket)
     return this.deps.talks().status(talkId)
   }
@@ -116,20 +189,23 @@ export class KnowledgeClaudeDoor {
     talkId: string,
     request: { system: string; prompt: string; model: string }
   ): Promise<KnowledgeClaudeAsked> {
-    this.check(ticket)
+    const settings = await this.activeSettings(ticket)
     const cost = Math.ceil((request.system.length + request.prompt.length) / 3) + REPLY_RESERVE
-    const wait = this.waiting(cost)
+    const wait = this.waiting(cost, settings.dailyTokens)
     if (wait) {
       return wait
     }
     // Counted before the reply runs, so a reply that is cut or a stopped Orca never goes uncounted.
     this.reserved = cost
-    this.add(cost)
+    this.usage.add(cost)
     try {
+      await this.usage.saved()
+      this.check(ticket)
       return await this.deps.talks().ask(talkId, { ...request, effort: KNOWLEDGE_CLAUDE_EFFORT })
     } catch (error) {
       this.replyEnded(undefined, false)
-      this.add(-cost)
+      this.usage.add(-cost)
+      await this.usage.saved()
       throw error
     }
   }
@@ -150,24 +226,25 @@ export class KnowledgeClaudeDoor {
   }
 
   /** Used and left today, for the worker's own small log. */
-  today(ticket: string): { used: number; left: number; limit: number } {
+  async today(ticket: string): Promise<{ used: number; left: number; limit: number }> {
+    const { dailyTokens: limit } = await this.activeSettings(ticket)
+    await this.usage.saved()
     this.check(ticket)
-    const limit = this.settings()?.dailyTokens ?? 0
-    const used = this.counted().tokens
+    const used = this.usage.current().tokens
     return { used, left: Math.max(0, limit - used), limit }
   }
 
   /** The talk says a reply is over: with what it took, or without when it was cut; `full` when the subscription had no more. */
   replyEnded(use: VoiceClaudeUse | undefined, full: boolean): void {
     if (use && this.reserved !== null) {
-      this.add(use.tokensIn + use.tokensOut - this.reserved)
+      this.usage.add(use.tokensIn + use.tokensOut - this.reserved)
     }
     this.reserved = null
     const now = this.now()
     if ((use?.weekPercent ?? 0) >= KNOWLEDGE_STOP_AT_PERCENT) {
-      this.waitUntil(now + 24 * HOUR_MS)
+      this.usage.waitUntil(now + 24 * HOUR_MS)
     } else if (full || (use?.fiveHourPercent ?? 0) >= KNOWLEDGE_STOP_AT_PERCENT) {
-      this.waitUntil(now + HOUR_MS)
+      this.usage.waitUntil(now + HOUR_MS)
     }
   }
 
@@ -179,9 +256,9 @@ export class KnowledgeClaudeDoor {
     }
   }
 
-  private waiting(cost: number): { refused: string; again: number } | null {
+  private waiting(cost: number, limit: number): { refused: string; again: number } | null {
     const now = this.now()
-    const count = this.counted()
+    const count = this.usage.current()
     if (this.reserved !== null) {
       return { refused: 'One reply at a time.', again: now + 5_000 }
     }
@@ -191,44 +268,21 @@ export class KnowledgeClaudeDoor {
     if (count.waitUntil > now) {
       return { refused: 'The subscription is getting full.', again: count.waitUntil }
     }
-    if (count.tokens + cost > (this.settings()?.dailyTokens ?? 0)) {
+    if (count.tokens + cost > limit) {
       return { refused: 'The daily limit is reached.', again: new Date(now).setHours(24, 0, 0, 0) }
     }
     return null
   }
 
-  private settings(): Settings | null {
-    const folder = this.deps.folder()
-    if (!folder) {
-      return null
+  private async activeSettings(ticket: string): Promise<Settings> {
+    this.check(ticket)
+    const settings = await readKnowledgeWorkerSettings(this.deps.folder())
+    this.check(ticket)
+    if (!settings) {
+      this.stopWorker()
+      throw new Error('Only the knowledge worker that Orca started may ask here.')
     }
-    try {
-      const file: unknown = JSON.parse(readFileSync(join(folder, KNOWLEDGE_WORKER_FILE), 'utf8'))
-      const { on, program, script, args, models, dailyTokens } = file as Record<string, unknown>
-      const { small, large } = (models ?? {}) as Record<string, unknown>
-      if (
-        on !== true ||
-        !words(script) ||
-        !isAbsolute(script) ||
-        !words(small) ||
-        !words(large) ||
-        !isKnowledgeModel(small) ||
-        !isKnowledgeModel(large)
-      ) {
-        return null
-      }
-      const asked = typeof dailyTokens === 'number' && dailyTokens >= 0 ? dailyTokens : 0
-      return {
-        ...(words(program) && isAbsolute(program) ? { program } : {}),
-        script,
-        args: Array.isArray(args) ? args.filter(words) : [],
-        models: { small, large },
-        dailyTokens: Math.min(asked, KNOWLEDGE_DAILY_TOKENS)
-      }
-    } catch {
-      // No file, or one that cannot be read: the door stays shut.
-      return null
-    }
+    return settings
   }
 
   private launch(settings: Settings): void {
@@ -250,6 +304,7 @@ export class KnowledgeClaudeDoor {
     const gone = (): void => {
       if (this.child === child) {
         this.shut()
+        this.scheduleRestart()
       }
     }
     child.once('error', gone)
@@ -277,61 +332,6 @@ export class KnowledgeClaudeDoor {
         .talks()
         .dispose()
         .catch(() => {})
-    }
-  }
-
-  private file(): string | null {
-    const folder = this.deps.folder()
-    return folder ? join(folder, 'knowledge-claude', 'use.json') : null
-  }
-
-  private counted(): Count {
-    const day = new Date(this.now()).toLocaleDateString('sv')
-    if (!this.count) {
-      this.count = { day, tokens: 0, waitUntil: 0 }
-      try {
-        const kept = JSON.parse(readFileSync(this.file() ?? '', 'utf8')) as Partial<Count>
-        if (typeof kept.day === 'string' && Number.isFinite(kept.tokens)) {
-          this.count = {
-            day: kept.day,
-            tokens: Number(kept.tokens),
-            waitUntil: Number(kept.waitUntil) || 0
-          }
-        }
-      } catch {
-        // Nothing counted yet.
-      }
-    }
-    if (this.count.day !== day) {
-      this.count = { ...this.count, day, tokens: 0 }
-    }
-    return this.count
-  }
-
-  private add(tokens: number): void {
-    const count = this.counted()
-    count.tokens = Math.max(0, count.tokens + tokens)
-    this.keep()
-  }
-
-  private waitUntil(at: number): void {
-    const count = this.counted()
-    count.waitUntil = Math.max(count.waitUntil, at)
-    this.keep()
-  }
-
-  /** Numbers and a date, nothing else. */
-  private keep(): void {
-    const file = this.file()
-    if (!file) {
-      return
-    }
-    try {
-      mkdirSync(join(file, '..'), { recursive: true })
-      writeFileSync(`${file}.new`, JSON.stringify(this.count))
-      renameSync(`${file}.new`, file)
-    } catch {
-      // The count goes on in memory.
     }
   }
 }

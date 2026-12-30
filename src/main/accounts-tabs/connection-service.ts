@@ -143,7 +143,7 @@ export function createConnectionService(options: ConnectionServiceOptions) {
   async function freshState(owner: { userId: string }): Promise<OwnerState> {
     const form = await files.loadConnection()
     if (!form) {
-      return files.connectionSummary().saved
+      return (await files.connectionSummary()).saved
         ? { state: 'connection-problem', problem: 'unavailable' }
         : { state: 'no-connection' }
     }
@@ -155,7 +155,7 @@ export function createConnectionService(options: ConnectionServiceOptions) {
 
   return {
     ownerState,
-    connectionSummary(actor: Actor): ConnectionSummary {
+    async connectionSummary(actor: Actor): Promise<ConnectionSummary> {
       requireOwner(actor)
       return files.connectionSummary()
     },
@@ -181,7 +181,7 @@ export function createConnectionService(options: ConnectionServiceOptions) {
       if (result.kind !== 'ready') {
         return stateOf(result, Boolean(form.personId))
       }
-      files.ensureFolder()
+      await files.ensureFolder()
       remembered.clear()
       await files.saveConnection(form)
       if (key && form.keyText) {
@@ -205,7 +205,7 @@ export function createConnectionService(options: ConnectionServiceOptions) {
     async forgetConnection(actor: Actor): Promise<OwnerState> {
       requireOwner(actor)
       remembered.clear()
-      files.forgetConnection()
+      await files.forgetConnection()
       return { state: 'no-connection' }
     },
     /** A key file chosen later (a new computer). Kept only if it opens the values that are already in the database. */
@@ -237,7 +237,7 @@ export function createConnectionService(options: ConnectionServiceOptions) {
       const result = await run(form, form.personId ?? owner.userId, key)
       if (!('problem' in result) && result.kind === 'ready') {
         remembered.clear()
-        files.ensureFolder()
+        await files.ensureFolder()
         await files.saveKey(key)
       }
       return stateOf(result, Boolean(form.personId))

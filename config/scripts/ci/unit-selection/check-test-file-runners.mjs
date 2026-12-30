@@ -21,6 +21,25 @@ const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 // Mirror literals must appear in runner sources; list manual rows each run so their lack of CI remains visible.
 const NON_UNIT_TEST_RUNNERS = [
   {
+    name: 'release packaging (pnpm --dir config/scripts/release/artifact test)',
+    manual: true,
+    include: [
+      'config/scripts/release/artifact/release-artifact.node-test.mjs',
+      'config/scripts/release/artifact/laptop-package.node-test.mjs'
+    ],
+    sources: ['config/scripts/release/artifact/package.json'],
+    script: 'test',
+    command: 'node --test release-artifact.node-test.mjs laptop-package.node-test.mjs'
+  },
+  {
+    name: 'CRM connections (pnpm --dir cloud/crm-connections test)',
+    manual: true,
+    include: ['cloud/crm-connections/handler.test.mjs'],
+    sources: ['cloud/crm-connections/package.json'],
+    script: 'test',
+    command: 'node --test handler.test.mjs'
+  },
+  {
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],
     sources: ['tests/playwright.config.ts'],

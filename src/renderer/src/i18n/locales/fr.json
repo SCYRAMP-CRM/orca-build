@@ -1859,9 +1859,7 @@
       "hostUnsupported": "La publication d’artefacts est indisponible sur {{host}}."
     },
     "navigation": {
-      "accounts": {
-        "description": "Changement de compte et suivi de l'utilisation facultatifs pour Claude, Codex, Antigravity, OpenCode Go, MiniMax et Grok."
-      }
+      "accounts": {}
     },
     "general": {
       "openInMenu": {
@@ -2809,7 +2807,6 @@
       "df1d56bf87": "Le shell de l'espace de travail a rencontré une erreur.",
       "9e0b441a91": "Basculer la barre latérale droite",
       "e81217c1b7": "Masquer le nom de l'app",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Menu de l'application",
       "caea5b51b9": "Redémarrer maintenant",
       "0a9e810705": "Les modifications ne seront enregistrées qu'après redémarrage. Vos onglets précédents sont en sécurité sur le disque.",
@@ -4365,7 +4362,6 @@
         "commentTooLarge": "Le commentaire est trop volumineux pour être envoyé sans risque."
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "Logo Orca",
         "c1cf168479": "Masquer",
         "00cee697c1": "Exécutez \"gh auth login\" dans un terminal pour connecter votre compte GitHub.",
@@ -34703,7 +34699,7 @@
   "agents": {
     "homePrefix": {
       "rename": "Renommer le chat Home",
-      "hint": "Vous seul voyez ce préfixe. Laissez le champ vide pour rétablir le nom d’origine.",
+      "hint": "Vous seul voyez ce nom. Le numéro reste inchangé. Laissez le champ vide pour revenir à Home {{number}}.",
       "label": "Préfixe de Home {{number}}",
       "invalid": "Saisissez une ligne de texte visible de {{limit}} caractères maximum.",
       "failed": "Impossible d’enregistrer le préfixe. Vérifiez votre connexion et vos droits d’accès.",

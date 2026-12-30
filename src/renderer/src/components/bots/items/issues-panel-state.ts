@@ -190,7 +190,7 @@ export function selectFloorChatIds(
   app: Pick<AppState, 'worktreesByRepo' | 'unifiedTabsByWorktree'>,
   repoId: string
 ): string[] {
-  return (app.worktreesByRepo[repoId] ?? []).flatMap((worktree) =>
+  return (selectWorktreesByRepo(app)[repoId] ?? []).flatMap((worktree) =>
     (app.unifiedTabsByWorktree[worktree.id] ?? []).flatMap((tab) =>
       tab.contentType === 'agent-session' ? [tab.entityId] : []
     )

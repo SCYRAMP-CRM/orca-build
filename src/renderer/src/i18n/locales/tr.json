@@ -1803,9 +1803,7 @@
       "hostUnsupported": "{{host}} üzerinde Artifact yayımlama kullanılamıyor."
     },
     "navigation": {
-      "accounts": {
-        "description": "Claude, Codex, Antigravity, OpenCode Go, MiniMax ve Grok için isteğe bağlı hesap değiştirme ve kullanım ayarları."
-      }
+      "accounts": {}
     },
     "general": {
       "openInMenu": {
@@ -3116,7 +3114,6 @@
       "df1d56bf87": "Çalışma alanı kabuğu bir hatayla karşılaştı.",
       "9e0b441a91": "Sağ kenar çubuğunu aç/kapat",
       "e81217c1b7": "Uygulama Adını Gizle",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Uygulama menüsü",
       "caea5b51b9": "Şimdi yeniden başlat",
       "0a9e810705": "Değişiklikler yeniden başlatana kadar kaydedilmeyecek. Önceki sekmeleriniz diskte güvende.",
@@ -4646,7 +4643,6 @@
         "commentTooLarge": "Yorum, güvenli şekilde gönderilemeyecek kadar büyük."
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "Orca logosu",
         "c1cf168479": "Gizle",
         "00cee697c1": "GitHub hesabınızı bağlamak için bir terminalde \"gh auth login\" komutunu çalıştırın.",
@@ -34122,7 +34118,7 @@
   "agents": {
     "homePrefix": {
       "rename": "Home sohbetini yeniden adlandır",
-      "hint": "Bu ön eki yalnızca siz görürsünüz. Özgün adı geri yüklemek için alanı boş bırakın.",
+      "hint": "Bu adı yalnızca siz görürsünüz. Numara değişmez. Home {{number}} adına dönmek için alanı boş bırakın.",
       "label": "Home {{number}} ön eki",
       "invalid": "Tek satırda en fazla {{limit}} görünür karakter girin.",
       "failed": "Ön ek kaydedilemedi. Bağlantınızı ve erişim izinlerinizi kontrol edin.",

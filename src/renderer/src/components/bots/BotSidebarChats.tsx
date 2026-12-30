@@ -1,14 +1,9 @@
-import {
-  acceptSidebarChatPress,
-  newTabPress,
-  type SidebarChatPress
-} from './bot-sidebar-chat-press'
+import { useSidebarChatAction } from './use-sidebar-chat-action'
 import { useFloorWorkerGroups } from './use-floor-worker-groups'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { openBotHomeTab } from '@/lib/bot-catalog'
 import { trailingText } from './sidebar-chat-trailing'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -28,7 +23,6 @@ import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import type { BotChatTree } from './use-bot-chat-tree'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
-import { openBotSession, openSatelliteChat } from './bot-session-open'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
@@ -331,28 +325,14 @@ function BotSidebarChat({
   const title = sidebarChatTitle(t, chat)
   const main = chat.agentChat?.main ? t('agents.parallel.main', 'Main') : null
   const label = useBotChatLabel(chat, title)
+  const { machine, newTab, pressRow } = useSidebarChatAction(
+    bot,
+    chat,
+    active,
+    lastTouchRow,
+    highlight
+  )
   const trailing = trailingText(t, view.trailing, intlLocale)
-  // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
-  // its chat is already in front, it flashes that chat's pane so the press visibly lands.
-  const newTab = newTabPress(bot, chat)
-  const pressRow = (event: SidebarChatPress): void => {
-    if (!acceptSidebarChatPress(lastTouchRow, chat, event)) {
-      return
-    }
-    if (active) {
-      highlight()
-    }
-    newTab.mark(event)
-    if (openSatelliteChat(bot, chat)) {
-      return
-    }
-    if (chat.origin === 'home') {
-      void openBotHomeTab(bot)
-    } else {
-      openBotSession(bot, chat.chatId)
-    }
-  }
-
   return (
     <div
       className="flex flex-col gap-1"
@@ -365,7 +345,7 @@ function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
-          aria-label={[label, main, trailing].filter(Boolean).join(' · ')}
+          aria-label={[label, machine, main, trailing].filter(Boolean).join(' · ')}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}
           data-current={active ? 'true' : undefined}
@@ -373,7 +353,9 @@ function BotSidebarChat({
           aria-expanded={foldable ? open : undefined}
           className={cn(
             'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pr-0.5 pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-9',
-            chat.homeDisplay?.prefix && 'h-auto min-h-6 pointer-coarse:min-h-9',
+            (chat.homeDisplay?.prefix || machine) &&
+              'h-auto min-h-6 pointer-coarse:h-auto pointer-coarse:min-h-9',
+            machine && 'py-0.5',
             active && 'bg-sidebar-accent'
           )}
           onClick={pressRow}
@@ -386,7 +368,13 @@ function BotSidebarChat({
           }}
         >
           <BotChatStatusSlot chat={chat} />
-          <SidebarChatName chat={chat} title={title} main={main} active={active} />
+          <SidebarChatName
+            chat={chat}
+            title={title}
+            main={main}
+            active={active}
+            machine={machine}
+          />
           <BotChatRowEnd
             text={trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}

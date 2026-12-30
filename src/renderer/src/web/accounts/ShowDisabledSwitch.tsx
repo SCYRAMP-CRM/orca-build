@@ -1,9 +1,11 @@
 import { Switch } from './ui/switch'
 import { setShowDisabled, useShowDisabled, type DisabledSurface } from './disabled-view'
 import { humanOnly, refuseUntrusted } from './human-guard'
+import { useTranslate } from '@/i18n/use-translate'
 
 // holds this file to it, and its census says the setter is used only here.
 export function ShowDisabledSwitch({ surface }: { surface: DisabledSurface }) {
+  const t = useTranslate()
   const on = useShowDisabled(surface)
   const id = `show-disabled-${surface}`
   return (
@@ -15,7 +17,7 @@ export function ShowDisabledSwitch({ surface }: { surface: DisabledSurface }) {
         onClick={refuseUntrusted}
       />
       <label htmlFor={id} onClick={refuseUntrusted} className="text-body-sm text-ink">
-        Show disabled
+        {t('auto.web.accounts.ShowDisabledSwitch.614798cb64', 'Show disabled')}
       </label>
     </div>
   )

@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
-const TalkId = z.string().min(1).max(64)
+const TalkId = lazyZodSchema(() => z.string().min(1).max(64))
 /** What Orca handed the worker it started; without it no call is answered. */
-const Ticket = z.string().min(1).max(64)
-const ReplyId = z.string().min(1).max(64)
+const Ticket = lazyZodSchema(() => z.string().min(1).max(64))
+const ReplyId = lazyZodSchema(() => z.string().min(1).max(64))
 
 export const KnowledgeClaudeStartParams = lazyZodSchema(() => z.object({ ticket: Ticket }))
 export const KnowledgeClaudeTalkParams = lazyZodSchema(() =>

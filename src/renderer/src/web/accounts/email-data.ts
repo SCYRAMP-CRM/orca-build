@@ -13,6 +13,7 @@ import {
   said,
   wantsSignIn
 } from './tabs-http'
+import { translate } from '@/i18n/i18n'
 
 // The Email tab's data: the owner's email accounts, read from the Orca server (never a password), and the writes of the add / edit modal.
 // Nothing here keeps an answer anywhere but in this page's memory.
@@ -75,17 +76,35 @@ export async function loadEmailAccounts(
     return {
       ok: false,
       why: 'other',
-      message: 'The app answered with something this page does not understand.'
+      message: translate(
+        'auto.web.accounts.email.data.0e568c0642',
+        'The app answered with something this page does not understand.'
+      )
     }
   }
   if (res.status === 403)
-    return { ok: false, why: 'owner', message: 'The email accounts are for the owner of this app.' }
-  if (res.status === 401) return { ok: false, why: 'owner', message: 'Sign in first.' }
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate(
+        'auto.web.accounts.email.data.4e7a14f383',
+        'The email accounts are for the owner of this app.'
+      )
+    }
+  if (res.status === 401)
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate('auto.web.accounts.email.data.f125dcccc6', 'Sign in first.')
+    }
   if (res.status === 404)
     return {
       ok: false,
       why: 'other',
-      message: 'This app has no email accounts list yet: it needs a newer build on the main PC.'
+      message: translate(
+        'auto.web.accounts.email.data.080544881e',
+        'This app has no email accounts list yet: it needs a newer build on the main PC.'
+      )
     }
   return { ok: false, why: 'other', message: said(body) ?? `The app answered ${res.status}.` }
 }
@@ -150,7 +169,14 @@ export async function runEmailImport(
   )
     return { ok: true, report: body as unknown as ImportReport }
   if (wantsSignIn(res.status, body)) return { ok: false, message: SIGN_IN_WORDS }
-  if (res.status === 403) return { ok: false, message: 'The copy is for the owner of this app.' }
+  if (res.status === 403)
+    return {
+      ok: false,
+      message: translate(
+        'auto.web.accounts.email.data.07d86c2681',
+        'The copy is for the owner of this app.'
+      )
+    }
   return { ok: false, message: said(body) ?? `The app answered ${res.status}.` }
 }
 

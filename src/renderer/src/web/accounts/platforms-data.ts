@@ -3,6 +3,7 @@ import type { NotConnected } from '../../../../shared/accounts-tabs/email-accoun
 import type { PlatformAccountRow } from '../../../../shared/accounts-tabs/platform-accounts'
 import { accountsFetch } from './api'
 import { CANNOT_REACH_WORDS, isObject, said } from './tabs-http'
+import { translate } from '@/i18n/i18n'
 
 // The Accounts tab's data: the platform accounts, with the codebases each is connected to and no password, read from the Orca server.
 
@@ -57,17 +58,35 @@ export async function loadPlatforms(
     return {
       ok: false,
       why: 'other',
-      message: 'The app answered with something this page does not understand.'
+      message: translate(
+        'auto.web.accounts.platforms.data.eb7b821501',
+        'The app answered with something this page does not understand.'
+      )
     }
   }
   if (res.status === 403)
-    return { ok: false, why: 'owner', message: 'The accounts are for the owner of this app.' }
-  if (res.status === 401) return { ok: false, why: 'owner', message: 'Sign in first.' }
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate(
+        'auto.web.accounts.platforms.data.b0e4fb971a',
+        'The accounts are for the owner of this app.'
+      )
+    }
+  if (res.status === 401)
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate('auto.web.accounts.platforms.data.1e62e5aa80', 'Sign in first.')
+    }
   if (res.status === 404)
     return {
       ok: false,
       why: 'other',
-      message: 'This app has no accounts list yet: it needs a newer build on the main PC.'
+      message: translate(
+        'auto.web.accounts.platforms.data.c0ccc223e8',
+        'This app has no accounts list yet: it needs a newer build on the main PC.'
+      )
     }
   return { ok: false, why: 'other', message: said(body) ?? `The app answered ${res.status}.` }
 }

@@ -31,7 +31,7 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: ClaudeSubscriptionStatusParams,
-    handler: (params, context): Promise<ClaudeSubscriptionStatus> => {
+    handler: async (params, context): Promise<ClaudeSubscriptionStatus> => {
       personOnly(context)
       return claudeSubscriptionChoice.status(
         params.chatId,
@@ -45,7 +45,7 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: ClaudeSubscriptionChatsParams,
-    handler: (_params, context): ClaudeSubscriptionChatList => {
+    handler: (_params, context): Promise<ClaudeSubscriptionChatList> => {
       personOnly(context)
       return claudeSubscriptions.chatList()
     }
@@ -55,9 +55,9 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: ClaudeSubscriptionSetSourceParams,
-    handler: (params, context): Promise<ClaudeSubscriptionStatus> => {
+    handler: async (params, context): Promise<ClaudeSubscriptionStatus> => {
       personOnly(context)
-      if (!claudeSubscriptions.signedIn) {
+      if (!(await claudeSubscriptions.signedIn)) {
         throw new InvalidArgumentError(
           'Sign in to the CRM first: the choice belongs to the signed-in person.'
         )
@@ -70,9 +70,9 @@ export const CLAUDE_SUBSCRIPTION_METHODS = [
     permission: 'accounts-admin',
     share: 'not-shared',
     params: ClaudeSubscriptionSetPreferredParams,
-    handler: (params, context): Promise<ClaudeSubscriptionPreferredResult> => {
+    handler: async (params, context): Promise<ClaudeSubscriptionPreferredResult> => {
       personOnly(context)
-      if (!claudeSubscriptions.signedIn) {
+      if (!(await claudeSubscriptions.signedIn)) {
         throw new InvalidArgumentError(
           'Sign in to the CRM first: the choice belongs to the signed-in person.'
         )

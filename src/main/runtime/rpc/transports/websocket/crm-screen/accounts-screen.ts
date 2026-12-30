@@ -74,7 +74,7 @@ export type AccountsScreenOptions = {
     | null
   crmFetch?: typeof fetch
   /** Whether giving a setup to a person is switched on (gifts.json in the data folder). Tests pass their own. */
-  giftsOn?: () => boolean
+  giftsOn?: () => boolean | Promise<boolean>
   guests?: GuestSessions
   /** Replaced by tests. */
   files?: LocalFiles
@@ -82,13 +82,16 @@ export type AccountsScreenOptions = {
 }
 
 /** Where another person can open this page: the names this server lists for itself (https), and the one this request was opened on. */
-function giftAddressOf(
+async function giftAddressOf(
   entry: ReturnType<AccountsScreenOptions['entry']>,
   request: IncomingMessage
-): { opened: string | null; known: string[] } {
+): Promise<{ opened: string | null; known: string[] }> {
   const web = (name: string) => `https://${name}/accounts`
-  const opened = entry?.openedAddress?.(request) ?? null
-  return { opened: opened ? web(opened) : null, known: (entry?.entryHosts?.() ?? []).map(web) }
+  const opened = (await entry?.openedAddress?.(request)) ?? null
+  return {
+    opened: opened ? web(opened) : null,
+    known: ((await entry?.entryHosts?.()) ?? []).map(web)
+  }
 }
 
 export function createAccountsScreen(options: AccountsScreenOptions) {
@@ -147,11 +150,12 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
     if (method !== 'GET' && !sameSiteWrite(request.headers)) {
       return sendError(response, new AccountsHttpError('not_allowed'))
     }
-    const info = options.entry()?.crmSession(request) ?? null
+    const giftsEnabled = await giftsOn()
+    const info = (await options.entry()?.crmSession(request)) ?? null
     const { deps, routes, files } = parts()
 
     // Giving a setup to a person is off until the owner turns it on: then none of its doors exist.
-    if (!giftsOn() && GIFT_PATH.test(path.slice(ACCOUNTS_BASE.length))) {
+    if (!giftsEnabled && GIFT_PATH.test(path.slice(ACCOUNTS_BASE.length))) {
       return sendError(response, new AccountsHttpError('not_found'))
     }
     // The gift lane's own sign-in, which needs no owner sign-in.
@@ -184,7 +188,7 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
         crmGet: crmGetOf(gate, ownerSession)
       }
       gift = { role: 'owner', people: () => peopleOf(gate, ownerSession) }
-    } else if (giftsOn() && placeOk(request) && request.headers[GUEST_HEADER] === '1') {
+    } else if (giftsEnabled && (await placeOk(request)) && request.headers[GUEST_HEADER] === '1') {
       const guest = guests.get(guestToken(request))
       if (guest) {
         gift = { role: 'guest', personId: guest.personId, personName: guest.personName }
@@ -198,8 +202,8 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
         return sendJson(response, 200, {
           role: 'owner',
           ownerName: actor.displayName,
-          giftsOn: giftsOn(),
-          giftAddress: giftAddressOf(options.entry(), request),
+          giftsOn: giftsEnabled,
+          giftAddress: await giftAddressOf(options.entry(), request),
           ...state
         } satisfies StatusAnswer)
       }
@@ -212,7 +216,7 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
       }
       return sendJson(response, 200, {
         role: 'none',
-        guestSignIn: giftsOn() && placeOk(request)
+        guestSignIn: giftsEnabled && (await placeOk(request))
       } satisfies StatusAnswer)
     }
 
@@ -273,9 +277,9 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
   }
 
   return {
-    handles(request: IncomingMessage): boolean {
+    async handles(request: IncomingMessage): Promise<boolean> {
       const path = (request.url ?? '').split('?', 1)[0]
-      if (!options.profile || options.entry()?.enabled() !== true) {
+      if (!options.profile || (await options.entry()?.enabled()) !== true) {
         return false
       }
       if (path === ACCOUNTS_BASE || path.startsWith(`${ACCOUNTS_BASE}/`)) {
@@ -283,12 +287,12 @@ export function createAccountsScreen(options: AccountsScreenOptions) {
       }
       // /accounts for anyone who is not the owner signed in: the gift page. The owner gets the web app.
       return (
-        giftsOn() &&
         path === GUEST_PAGE_PATH &&
         (request.method === 'GET' || request.method === 'HEAD') &&
-        placeOk(request) &&
-        !options.entry()?.crmSession(request) &&
-        (request.headers['sec-fetch-dest'] ?? 'document') === 'document'
+        (await placeOk(request)) &&
+        !(await options.entry()?.crmSession(request)) &&
+        (request.headers['sec-fetch-dest'] ?? 'document') === 'document' &&
+        (await giftsOn())
       )
     },
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {

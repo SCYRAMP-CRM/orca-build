@@ -79,16 +79,16 @@ describe('CRM screens in Build', () => {
   let screen: CrmScreen
   let alive = true
   let signedInCookie = 'orca_le_x=yes'
-  const endCrmSession = vi.fn(() => {
+  const endCrmSession = vi.fn(async () => {
     alive = false
   })
 
   const entry = {
-    enabled: () => true,
+    enabled: async () => true,
     // The entry's own rule for where a request is made (loopback, or exactly a listed name).
-    crmOrigin: (request: IncomingMessage) =>
+    crmOrigin: async (request: IncomingMessage) =>
       screenPlaceOf(request.headers.host, POLICY)?.origin ?? null,
-    crmSession: (request: IncomingMessage) =>
+    crmSession: async (request: IncomingMessage) =>
       request.headers.cookie?.includes(signedInCookie) &&
       screenPlaceOf(request.headers.host, POLICY) !== null
         ? {
@@ -101,14 +101,14 @@ describe('CRM screens in Build', () => {
             bound: request.headers['x-orca-entry-bind'] === BIND
           }
         : null,
-    crmSessionAlive: () => alive,
+    crmSessionAlive: async () => alive,
     endCrmSession
   }
 
   function listen(): Promise<void> {
     screen = createCrmScreen({ profile, entry: () => entry, idleStopMs: 600, idleCheckMs: 200 })
-    server = http.createServer((request, response) => {
-      if (screen.handles(request)) {
+    server = http.createServer(async (request, response) => {
+      if (await screen.handles(request)) {
         void screen.handle(request, response)
       } else {
         response.writeHead(404).end('not the screen')
@@ -481,7 +481,10 @@ describe('CRM screens in Build', () => {
         profile,
         entry: () => ({
           ...entry,
-          crmSession: (r) => ({ ...entry.crmSession(r)!, crmUrl: 'http://127.0.0.1:9' })
+          crmSession: async (r) => ({
+            ...(await entry.crmSession(r))!,
+            crmUrl: 'http://127.0.0.1:9'
+          })
         })
       })
       const listener = http.createServer(
@@ -508,9 +511,10 @@ describe('CRM screens in Build', () => {
       const crashed = await fetch(`${base}/sam-crm/crash`, { headers: frame })
       expect(crashed.status).toBe(503)
       expect(await crashed.text()).toContain('could not start')
-      await new Promise((resolve) => setTimeout(resolve, 300))
-      expect((await fetch(`${base}/sam-crm/again`, { headers: frame })).status).toBe(200)
-    }, 30_000)
+      await vi.waitFor(async () => {
+        expect((await fetch(`${base}/sam-crm/again`, { headers: frame })).status).toBe(200)
+      })
+    })
 
     it('stops the CRM helper when nobody has used it for a while, and starts it again on the next page', async () => {
       const frame = { ...signedIn, 'sec-fetch-dest': 'iframe' }
@@ -526,11 +530,10 @@ describe('CRM screens in Build', () => {
         }
       }
       expect(alive(first)).toBe(true)
-      await new Promise((resolve) => setTimeout(resolve, 1800))
-      expect(alive(first)).toBe(false)
+      await vi.waitFor(() => expect(alive(first)).toBe(false), { timeout: 1800 })
       expect((await fetch(`${base}/sam-crm/two`, { headers: frame })).status).toBe(200)
       expect(alive(Number(readFileSync(pidFile, 'utf8')))).toBe(true)
-    }, 30_000)
+    })
 
     it('signs out of Orca when the CRM screens sign out', async () => {
       const out = await fetch(`${base}/sam-crm/api/v1/auth/logout`, {
@@ -543,15 +546,19 @@ describe('CRM screens in Build', () => {
       expect(out.headers.get('set-cookie')).toContain('Max-Age=0')
     })
 
-    it('leaves the Notes relay its own addresses', () => {
-      const handles = (url: string, method: string, referer?: string): boolean =>
+    it('leaves the Notes relay its own addresses', async () => {
+      const handles = (url: string, method: string, referer?: string): Promise<boolean> =>
         screen.handles({ url, method, headers: referer ? { referer } : {} } as IncomingMessage)
-      expect(handles('/sam-crm/api/org/notes?entity_type=user', 'GET')).toBe(false)
-      expect(handles('/sam-crm/api/org/notes?entity_type=user', 'GET', 'http://x/orca')).toBe(false)
-      expect(handles('/sam-crm/api/v1/org/projects', 'GET', 'http://x/sam-crm/projects')).toBe(true)
-      expect(handles('/sam-crm/api/v1/org/projects', 'GET')).toBe(true)
-      expect(handles('/sam-crm/dashboard', 'GET')).toBe(true)
-      expect(handles('/orca', 'GET')).toBe(false)
+      expect(await handles('/sam-crm/api/org/notes?entity_type=user', 'GET')).toBe(false)
+      expect(await handles('/sam-crm/api/org/notes?entity_type=user', 'GET', 'http://x/orca')).toBe(
+        false
+      )
+      expect(
+        await handles('/sam-crm/api/v1/org/projects', 'GET', 'http://x/sam-crm/projects')
+      ).toBe(true)
+      expect(await handles('/sam-crm/api/v1/org/projects', 'GET')).toBe(true)
+      expect(await handles('/sam-crm/dashboard', 'GET')).toBe(true)
+      expect(await handles('/orca', 'GET')).toBe(false)
     })
   })
 })

@@ -2417,9 +2417,7 @@
       }
     },
     "navigation": {
-      "accounts": {
-        "description": "選用的 Claude、Codex、Gemini、Antigravity、OpenCode Go、MiniMax 與 Grok 帳戶切換及用量設定。"
-      }
+      "accounts": {}
     },
     "general": {
       "openInMenu": {
@@ -3116,7 +3114,6 @@
       "df1d56bf87": "工作區介面遇到錯誤。",
       "9e0b441a91": "切換右側邊欄",
       "e81217c1b7": "隱藏應用程式名稱",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "應用程式選單",
       "caea5b51b9": "立即重新啟動",
       "0a9e810705": "重新啟動前不會儲存變更。先前的分頁已安全儲存在磁碟上。",
@@ -4646,7 +4643,6 @@
         "commentTooLarge": "留言過長，無法安全提交。"
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "Orca 標誌",
         "c1cf168479": "隱藏",
         "00cee697c1": "在終端機中執行「gh auth login」以連結你的 GitHub 帳戶。",
@@ -34122,7 +34118,7 @@
   "agents": {
     "homePrefix": {
       "rename": "重新命名 Home 聊天",
-      "hint": "只有你能看到此前綴。留空即可還原原名。",
+      "hint": "只有你能看到此名稱。編號保持不變。留空即可還原為 Home {{number}}。",
       "label": "Home {{number}} 的前綴",
       "invalid": "請輸入一行可見文字，最多 {{limit}} 個字元。",
       "failed": "無法儲存前綴。請檢查連線和存取權限。",

@@ -1,5 +1,4 @@
 import {
-  createElement,
   forwardRef,
   useEffect,
   useLayoutEffect,
@@ -79,7 +78,7 @@ const STRIP = [
   'custom'
 ] as const
 
-function make(tag: string) {
+function make(Tag: ElementType) {
   const Component = forwardRef(function MotionElement(
     props: MotionProps & Record<string, unknown>,
     ref: ForwardedRef<HTMLElement>
@@ -129,7 +128,7 @@ function make(tag: string) {
         transformOrigin: undefined
       }
     }
-    return createElement(tag, { ...rest, ref, style: { ...motionStyle, ...style } })
+    return <Tag {...rest} ref={ref} style={{ ...motionStyle, ...style }} />
   })
   return Component
 }
@@ -143,7 +142,7 @@ type MotionFactory = {
 }
 const cache = new Map<string, unknown>()
 export const motion = new Proxy({} as MotionFactory, {
-  get(_, tag: string) {
+  get(_, tag: keyof MotionFactory) {
     if (!cache.has(tag)) cache.set(tag, make(tag))
     return cache.get(tag)
   }

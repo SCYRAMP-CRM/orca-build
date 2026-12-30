@@ -9,11 +9,13 @@ import { Notice } from './ui/notice'
 import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
 import { UnplugIcon } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 
 /**
  * The page itself, as Orca's route shell draws it: who this is, then the first-use screen the owner is at, or the page of tabs. Page settings are at ?settings=pages.
  */
 export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Element }) {
+  const t = useTranslate()
   const { data, reload } = useAccountsStatus()
   const [params] = useSearchParams()
   if (data.kind === 'signed-out' && signIn) return signIn()
@@ -22,7 +24,7 @@ export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Elem
       {data.kind === 'loading' && (
         <Skeleton
           role="status"
-          aria-label="Loading Accounts"
+          aria-label={t('auto.web.accounts.AccountsPage.c91b7a2295', 'Loading Accounts')}
           className="mx-4 mt-8 h-40 rounded-lg sm:mx-6"
         />
       )}
@@ -30,7 +32,7 @@ export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Elem
         <Notice
           icon={UnplugIcon}
           tone="error"
-          title="Only for the owner"
+          title={t('auto.web.accounts.AccountsPage.b1650beee5', 'Only for the owner')}
           detail="The accounts are for the owner of this app."
           className="mt-8"
         />
@@ -38,7 +40,7 @@ export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Elem
       {data.kind === 'off' && (
         <Notice
           icon={UnplugIcon}
-          title="Accounts is not on this computer"
+          title={t('auto.web.accounts.AccountsPage.92fb527d2c', 'Accounts is not on this computer')}
           detail="This app has no accounts page yet: it needs a newer build on the main PC."
           className="mt-8"
         />
@@ -47,12 +49,12 @@ export default function AccountsPage({ signIn }: { signIn?: () => React.JSX.Elem
         <Notice
           icon={UnplugIcon}
           tone="error"
-          title="Can't reach the main PC"
+          title={t('auto.web.accounts.AccountsPage.3d4c2a1b44', "Can't reach the main PC")}
           detail={data.message}
           className="mt-8"
         >
           <Button variant="secondary" onClick={reload}>
-            Try again
+            {t('auto.web.accounts.AccountsPage.9d486bf8b0', 'Try again')}
           </Button>
         </Notice>
       )}

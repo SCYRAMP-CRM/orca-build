@@ -1,172 +1,47 @@
 // Why: who owns this computer, and who is signed in, must survive a restart; neither may hold a secret in the clear.
 import { createHash, randomBytes } from 'node:crypto'
 import {
-  chmodSync,
-  closeSync,
-  existsSync,
-  linkSync,
-  lstatSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from 'node:fs'
+  chmod,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CrmIdentity } from './local-entry-crm'
 
-export const LOCAL_ENTRY_DIR = 'local-entry'
-
-export type OwnerRecord = CrmIdentity & { confirmedAt: number }
-/** `none`: no owner file at all. `unreadable`: a file is there but cannot be read or understood; never treated as `none`. */
-export type OwnerState =
-  | { kind: 'none' }
-  | { kind: 'owner'; owner: OwnerRecord }
-  | { kind: 'unreadable' }
-
+import { LOCAL_ENTRY_DIR, isText, identityOf } from './local-entry-owner-store'
+export { LOCAL_ENTRY_DIR, type OwnerRecord, type OwnerState } from './local-entry-owner-store'
 /** Seals a string with the host's secret store; null when this host cannot seal. */
 export type Sealer = {
   seal(text: string): string | null
   unseal(sealed: string): string | null
 }
 
-function readJson(path: string): unknown {
+async function readJson(path: string): Promise<unknown> {
   try {
-    return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
+    return JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''))
   } catch {
     return null
   }
 }
 
-function writeJson(path: string, value: unknown): void {
+async function writeJson(path: string, value: unknown): Promise<void> {
   const temp = `${path}.${randomBytes(4).toString('hex')}.tmp`
-  writeFileSync(temp, JSON.stringify(value), { mode: 0o600 })
-  renameSync(temp, path)
+  await writeFile(temp, JSON.stringify(value), { mode: 0o600 })
+  await rename(temp, path)
   try {
-    chmodSync(path, 0o600)
+    await chmod(path, 0o600)
   } catch {
     // Windows keeps its own ACLs.
   }
 }
 
-const isText = (value: unknown, max = 200): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= max
-
-function identityOf(value: unknown): CrmIdentity | null {
-  const row = value as Record<string, unknown> | null
-  return row &&
-    isText(row.userId, 128) &&
-    isText(row.organizationId, 128) &&
-    isText(row.displayName)
-    ? { userId: row.userId, organizationId: row.organizationId, displayName: row.displayName }
-    : null
-}
-
-export class OwnerStore {
-  private readonly dir: string
-  constructor(profile: string) {
-    this.dir = join(profile, LOCAL_ENTRY_DIR)
-  }
-
-  private get file(): string {
-    return join(this.dir, 'owner.json')
-  }
-
-  /** Read every time: the owner is repaired or forgotten from a command on this computer, with no restart. */
-  state(): OwnerState {
-    let text: string
-    try {
-      text = readFileSync(this.file, 'utf8')
-    } catch (error) {
-      return (error as NodeJS.ErrnoException).code === 'ENOENT'
-        ? { kind: 'none' }
-        : { kind: 'unreadable' }
-    }
-    try {
-      const value = JSON.parse(text.replace(/^\uFEFF/, '')) as { confirmedAt?: unknown } | null
-      const identity = identityOf(value)
-      return identity && typeof value?.confirmedAt === 'number'
-        ? { kind: 'owner', owner: { ...identity, confirmedAt: value.confirmedAt } }
-        : { kind: 'unreadable' }
-    } catch {
-      return { kind: 'unreadable' }
-    }
-  }
-
-  /** The recorded owner, or null when there is none or the record cannot be read (nobody is the owner then). */
-  owner(): OwnerRecord | null {
-    const state = this.state()
-    return state.kind === 'owner' ? state.owner : null
-  }
-
-  /**
-   * Records `identity` as the owner only if no owner file exists. The whole file is written to a private name first and
-   * then linked into place, so the owner file never exists half-written and of two callers exactly one wins.
-   * `record` is the exact text this call wrote (with its own claim id): only that text can be taken back by `unclaim`.
-   */
-  claimRecord(
-    identity: CrmIdentity,
-    now = Date.now()
-  ): { result: 'claimed'; record: string } | { result: 'exists' } {
-    mkdirSync(this.dir, { recursive: true })
-    const temp = `${this.file}.${randomBytes(6).toString('hex')}.claim`
-    const record = JSON.stringify({
-      version: 1,
-      ...identity,
-      confirmedAt: now,
-      claimId: randomBytes(12).toString('hex')
-    })
-    writeFileSync(temp, record, { mode: 0o600 })
-    try {
-      linkSync(temp, this.file)
-      return { result: 'claimed', record }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-        return { result: 'exists' }
-      }
-      // A file system without hard links: create-only open. A crash between the open and the end of the write can leave
-      // a damaged record there; it then refuses everybody until `forget` is run on this computer. A failed write is removed.
-      let fd: number
-      try {
-        fd = openSync(this.file, 'wx', 0o600)
-      } catch (second) {
-        if ((second as NodeJS.ErrnoException).code === 'EEXIST') {
-          return { result: 'exists' }
-        }
-        throw second
-      }
-      try {
-        writeFileSync(fd, record)
-      } catch (third) {
-        closeSync(fd)
-        rmSync(this.file, { force: true })
-        throw third
-      }
-      closeSync(fd)
-      return { result: 'claimed', record }
-    } finally {
-      rmSync(temp, { force: true })
-    }
-  }
-
-  claim(identity: CrmIdentity, now = Date.now()): 'claimed' | 'exists' {
-    return this.claimRecord(identity, now).result
-  }
-
-  /** Takes back a claim: removes the owner file only when it holds exactly the text that claim wrote. */
-  unclaim(record: string): void {
-    try {
-      if (readFileSync(this.file, 'utf8') === record) {
-        rmSync(this.file, { force: true })
-      }
-    } catch {
-      // Nothing there, or not readable: nothing of ours to take back.
-    }
-  }
-}
+export { OwnerStore } from './local-entry-owner-store'
 
 /** Files this feature leaves behind only when a process stops half way; nothing else is ever touched. */
 const STALE_FILES = [
@@ -180,12 +55,12 @@ const STALE_AFTER_MS = 60_000
  * At start: removes this feature's own half-written files from its own folder. Only the exact names above, only plain
  * files, and only when older than a minute, so a claim another process is making right now is never in the way.
  */
-export function removeStaleEntryFiles(profile: string, now = Date.now()): number {
+export async function removeStaleEntryFiles(profile: string, now = Date.now()): Promise<number> {
   const dir = join(profile, LOCAL_ENTRY_DIR)
   let removed = 0
   let names: string[]
   try {
-    names = readdirSync(dir)
+    names = await readdir(dir)
   } catch {
     return 0
   }
@@ -195,9 +70,9 @@ export function removeStaleEntryFiles(profile: string, now = Date.now()): number
     }
     try {
       const path = join(dir, name)
-      const info = lstatSync(path)
+      const info = await lstat(path)
       if (info.isFile() && now - info.mtimeMs > STALE_AFTER_MS) {
-        rmSync(path, { force: true })
+        await rm(path, { force: true })
         removed += 1
       }
     } catch {
@@ -237,8 +112,17 @@ export class SessionStore {
     private readonly sealer: Sealer | null
   ) {
     this.path = join(profile, LOCAL_ENTRY_DIR, 'sessions.json')
-    const file = readJson(this.path) as { sessions?: unknown } | null
-    for (const row of Array.isArray(file?.sessions) ? (file.sessions as SessionFileRow[]) : []) {
+    this.ready = this.load()
+  }
+
+  readonly ready: Promise<void>
+  private writes = Promise.resolve()
+
+  private async load(): Promise<void> {
+    const loaded = await readJson(this.path)
+    const file = loaded && typeof loaded === 'object' && 'sessions' in loaded ? loaded : null
+    const rows: SessionFileRow[] = Array.isArray(file?.sessions) ? file.sessions : []
+    for (const row of rows) {
       const identity = identityOf(row)
       if (!identity || !isText(row.handleHash, 64) || typeof row.expiresAt !== 'number') {
         continue
@@ -262,23 +146,29 @@ export class SessionStore {
     }
   }
 
-  private save(): void {
-    mkdirSync(join(this.path, '..'), { recursive: true })
+  private async save(): Promise<void> {
     const sessions: SessionFileRow[] = [...this.sessions].map(([hash, session]) => {
       const cookie = this.cookies.get(hash)
       const sealed = cookie ? this.sealer?.seal(cookie) : (this.unopened.get(hash) ?? null)
       return { ...session, handleHash: hash, ...(sealed ? { sealedCookie: sealed } : {}) }
     })
-    writeJson(this.path, { version: 1, sessions })
+    // Persist snapshots in mutation order, including revocations. A failed write cannot block the next save.
+    const pending = this.writes.then(async () => {
+      await mkdir(join(this.path, '..'), { recursive: true })
+      await writeJson(this.path, { version: 1, sessions })
+    })
+    this.writes = pending.catch(() => {})
+    await pending
   }
 
-  create(
+  async create(
     identity: CrmIdentity,
     cookie: string,
     expiresAt: number,
     bindHash?: string,
     host?: string
-  ): string {
+  ): Promise<string> {
+    await this.ready
     const handle = randomBytes(32).toString('base64url')
     const hash = handleHash(handle)
     this.sessions.set(hash, {
@@ -291,7 +181,14 @@ export class SessionStore {
     })
     this.cookies.set(hash, cookie)
     this.usedThisRun.add(hash)
-    this.save()
+    try {
+      await this.save()
+    } catch (error) {
+      this.sessions.delete(hash)
+      this.cookies.delete(hash)
+      this.usedThisRun.delete(hash)
+      throw error
+    }
     return handle
   }
 
@@ -309,6 +206,10 @@ export class SessionStore {
   }
 
   /** Whether this sign-in was made, or shown by a browser, since this process started. */
+  has(hash: string): boolean {
+    return this.sessions.has(hash)
+  }
+
   usedSinceStart(hash: string): boolean {
     return this.usedThisRun.has(hash)
   }
@@ -331,27 +232,30 @@ export class SessionStore {
     return this.cookies.get(hash) ?? null
   }
 
-  update(hash: string, change: Partial<StoredSession>): void {
+  async update(hash: string, change: Partial<StoredSession>): Promise<void> {
     const session = this.sessions.get(hash)
     if (session) {
       this.sessions.set(hash, { ...session, ...change })
-      this.save()
+      await this.save()
     }
   }
 
-  remove(hash: string): StoredSession | null {
+  async remove(hash: string): Promise<StoredSession | null> {
     const session = this.sessions.get(hash) ?? null
     this.sessions.delete(hash)
     this.cookies.delete(hash)
     this.unopened.delete(hash)
     this.usedThisRun.delete(hash)
     if (session) {
-      this.save()
+      await this.save()
     }
     return session
   }
 
-  exists(): boolean {
-    return existsSync(this.path) && statSync(this.path).size > 0
+  async exists(): Promise<boolean> {
+    return stat(this.path).then(
+      (info) => info.size > 0,
+      () => false
+    )
   }
 }

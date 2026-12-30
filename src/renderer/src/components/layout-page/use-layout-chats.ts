@@ -3,7 +3,10 @@ import { useAppStore } from '@/store'
 import { useTranslate } from '@/i18n/use-translate'
 import { sidebarChatTitle } from '../bots/BotSidebarChatGroup'
 import { useLayoutChatDirectory } from './layout-chat-directory'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import { listLayoutChats, type LayoutCatalog, type LayoutChatRow } from './layout-chats'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
@@ -11,7 +14,7 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 export function useLayoutCatalog(): LayoutCatalog {
   const worktreesByRepo = useAppStore(selectWorktreesByRepo)
   const repos = useAppStore((state) => state.repos)
-  const folderWorkspaces = useAppStore((state) => state.folderWorkspaces)
+  const folderWorkspaces = useAppStore(selectFolderWorkspaces)
   return useMemo(() => {
     const projectOf = new Map<string, string>()
     for (const repo of repos ?? []) {

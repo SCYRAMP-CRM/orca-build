@@ -16,7 +16,13 @@ import {
   sendScript,
   type ScreenProblem
 } from './crm-screen-pages'
-import { loadShared, type Handler, type Pages, type Shared } from './crm-screen-shared'
+import {
+  createRequestOriginStore,
+  loadShared,
+  type Handler,
+  type Pages,
+  type Shared
+} from './crm-screen-shared'
 import {
   createCrmScreenSwitchReader,
   type CrmScreenSettings,
@@ -29,7 +35,7 @@ const BIND_SCRIPT_PATH = `${BASE}/__bind.js`
 const NOTICE_SCRIPT_PATH = `${BASE}/__notice.js`
 const STATUS_PATH = `${BASE}/__status`
 const IDLE_STOP_MS = 20 * 60_000
-const IDLE_CHECK_MS = 60_000
+const IDLE_RETRY_MS = 60_000
 
 // Used only if a request has no origin the entry accepts (the screens refuse such a request before they ask).
 const NO_ORIGIN = 'https://invalid.invalid'
@@ -43,6 +49,7 @@ export type CrmScreenOptions = {
   crmFetch?: typeof fetch
   now?: () => number
   idleStopMs?: number
+  /** Retry delay if an idle helper could not close. */
   idleCheckMs?: number
 }
 
@@ -51,13 +58,13 @@ export function createCrmScreen(options: CrmScreenOptions) {
   const readSwitch = createCrmScreenSwitchReader(options.profile, now)
   const gate = createScreenGate(options.entry, options.crmFetch)
   /** The page's own origin as the browser sees it: http on this computer itself, https on a name from the entry's list. */
-  const originOf = (request: IncomingMessage): string =>
-    options.entry()?.crmOrigin(request) ?? NO_ORIGIN
+  const { originOf, rememberOrigin } = createRequestOriginStore(NO_ORIGIN)
   let shared: Promise<Shared | null> | null = null
   let built: { key: string; handler: Handler; pages: Pages } | null = null
   let inFlight = 0
-  let lastUsed = now()
-  let idleTimer: ReturnType<typeof setInterval> | null = null
+  let stopping = false
+  let idleTimer: ReturnType<typeof setTimeout> | null = null
+  let idleClosing: Promise<void> | null = null
 
   function sharedModules(): Promise<Shared | null> {
     shared ??= loadShared().catch((error: unknown) => {
@@ -105,12 +112,35 @@ export function createCrmScreen(options: CrmScreenOptions) {
     return built
   }
 
-  function startIdleWatch(): void {
-    idleTimer ??= setInterval(() => {
-      if (built && inFlight === 0 && now() - lastUsed > (options.idleStopMs ?? IDLE_STOP_MS)) {
-        void built.pages.close().catch(() => {})
+  function cancelIdleStop(): void {
+    if (idleTimer) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
+  }
+
+  function scheduleIdleStop(delay = options.idleStopMs ?? IDLE_STOP_MS): void {
+    const target = built
+    if (stopping || !target || inFlight !== 0 || idleTimer || idleClosing) {
+      return
+    }
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      if (stopping || built !== target || inFlight !== 0) {
+        return
       }
-    }, options.idleCheckMs ?? IDLE_CHECK_MS)
+      const closing = Promise.resolve().then(() => target.pages.close())
+      idleClosing = closing
+      void closing.then(
+        () => {
+          idleClosing = null
+        },
+        () => {
+          idleClosing = null
+          scheduleIdleStop(options.idleCheckMs ?? IDLE_RETRY_MS)
+        }
+      )
+    }, delay)
     idleTimer.unref()
   }
 
@@ -182,10 +212,16 @@ export function createCrmScreen(options: CrmScreenOptions) {
       return
     }
 
-    const info = options.entry()?.crmSession(request) ?? null
+    const current = await readSwitch()
+    const entry = options.entry()
+    const verifiedOrigin = await entry?.crmOrigin(request)
+    const info = (await entry?.crmSession(request)) ?? null
     if (!info) {
       if (api || url.pathname === STATUS_PATH) {
-        sendJson(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
+        sendJson(response, 401, {
+          error: brandText('Sign in to Orca first.'),
+          code: 'sign_in_required'
+        })
       } else if (request.headers['sec-fetch-dest'] === 'document') {
         response
           .writeHead(303, {
@@ -200,7 +236,6 @@ export function createCrmScreen(options: CrmScreenOptions) {
       return
     }
 
-    const current = readSwitch()
     const problem = problemOf(current)
     if (url.pathname === STATUS_PATH && reading) {
       sendJson(response, 200, {
@@ -219,6 +254,10 @@ export function createCrmScreen(options: CrmScreenOptions) {
       return
     }
 
+    if (stopping || response.destroyed) {
+      return
+    }
+    rememberOrigin(request, verifiedOrigin)
     const { handler, pages } = parts(modules, current.settings)
     const session = gate.sessionOf(info, request)
     const id = pages.buildId()
@@ -236,12 +275,12 @@ export function createCrmScreen(options: CrmScreenOptions) {
 
   return {
     /** True for the screen's own addresses, while the switch file exists and the CRM entry is on. */
-    handles(request: IncomingMessage): boolean {
+    async handles(request: IncomingMessage): Promise<boolean> {
       const path = (request.url ?? '').split('?', 1)[0]
       if (path !== BASE && !path.startsWith(`${BASE}/`)) {
         return false
       }
-      if (readSwitch().state === 'off' || !options.entry()?.enabled()) {
+      if ((await readSwitch()).state === 'off' || !(await options.entry()?.enabled())) {
         return false
       }
       // The Notes relay answers some of the same /sam-crm/api/ addresses for Orca's own Notes page and the phone apps: the
@@ -258,14 +297,16 @@ export function createCrmScreen(options: CrmScreenOptions) {
 
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
       inFlight += 1
-      lastUsed = now()
-      startIdleWatch()
+      cancelIdleStop()
       response.once('close', () => {
         inFlight -= 1
-        lastUsed = now()
+        scheduleIdleStop()
       })
       try {
-        await answer(request, response)
+        await idleClosing?.catch(() => {})
+        if (!stopping && !response.destroyed) {
+          await answer(request, response)
+        }
       } catch (error) {
         // Never let a screen fault reach Orca itself: the message names no request data.
         console.warn(
@@ -283,13 +324,12 @@ export function createCrmScreen(options: CrmScreenOptions) {
 
     /** Stops the CRM helper and ends in-flight calls. Orca's own server stop calls this. */
     async close(): Promise<void> {
-      if (idleTimer) {
-        clearInterval(idleTimer)
-        idleTimer = null
-      }
+      stopping = true
+      cancelIdleStop()
       gate.close()
       const active = built
       built = null
+      await idleClosing?.catch(() => {})
       await active?.pages.close().catch(() => {})
     }
   }

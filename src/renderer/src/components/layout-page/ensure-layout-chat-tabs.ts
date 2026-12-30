@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { refreshPairedStructuredSessionTab } from '@/lib/agent-session/open/structured-session-restore'
@@ -42,14 +42,16 @@ export function useEnsureChatTabs(refs: readonly (LayoutPaneRef | null)[], enabl
   // oxlint-disable-next-line app-store-performance/no-whole-hot-map-selector -- a layout's chats can be in any workspace; the hook looks for each of them in every workspace's tabs
   const tabs = useAppStore((state) => state.unifiedTabsByWorktree)
   const key = refs.map((ref) => (ref ? `${ref.worktreeId}\u0000${ref.sessionId}` : '-')).join('|')
+  const readRefs = useEffectEvent(() => refs)
   useEffect(() => {
     if (!enabled) {
       return
     }
+    const trackedRefs = readRefs()
     let timer: number | undefined
     const run = (): void => {
       let again = false
-      for (const ref of refs) {
+      for (const ref of trackedRefs) {
         if (!ref) {
           continue
         }
@@ -81,8 +83,6 @@ export function useEnsureChatTabs(refs: readonly (LayoutPaneRef | null)[], enabl
     }
     run()
     return () => window.clearTimeout(timer)
-    // `refs` is read through `key`; `tabs` re-runs the loop when something loads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, key, tabs])
 }
 

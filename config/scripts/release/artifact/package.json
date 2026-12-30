@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node --test release-artifact.node-test.mjs laptop-package.node-test.mjs"
+  }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { FilesError } from './files-client'
 
 export type Load<T> =
@@ -13,9 +13,10 @@ export function useLoad<T>(
 ): [Load<T>, () => void] {
   const [state, setState] = useState<{ key: string; load: Load<T> }>()
   const [tick, setTick] = useState(0)
+  const load = useEffectEvent(loader)
   useEffect(() => {
     const controller = new AbortController()
-    void loader(controller.signal).then(
+    void load(controller.signal).then(
       (data) =>
         !controller.signal.aborted &&
         setState({ key: `${key}#${tick}`, load: { kind: 'ready', data } }),
@@ -30,8 +31,6 @@ export function useLoad<T>(
         })
     )
     return () => controller.abort()
-    // The loader is rebuilt on every render by design; `key` says when it means something else.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, tick])
   const reload = useCallback(() => setTick((n) => n + 1), [])
   const current = state?.key === `${key}#${tick}` ? state.load : undefined

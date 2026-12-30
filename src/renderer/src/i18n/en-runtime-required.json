@@ -188,7 +188,6 @@
         "filesFound_other": "{{count}} files found"
       },
       "TaskPage": {
-        "1742eafc14": "No Floor",
         "changedFileCount_one": "{{count}} file",
         "changedFileCount_other": "{{count}} files",
         "labelCount_one": "{{count}} label",
@@ -1390,6 +1389,19 @@
                 "uploadingFiles_other": "Uploading {{count}} files to runtime…"
               }
             }
+          }
+        }
+      },
+      "web": {
+        "preloadApi": {
+          "accounts": {
+            "signInHostOnly": "Adding or re-signing an account is only available in the desktop app on the computer running Orca."
+          },
+          "copilotAccounts": {
+            "hostOnly": "Copilot CLI sign-in details are only readable on the computer running Orca."
+          },
+          "cursorAccounts": {
+            "hostOnly": "Cursor sign-in details are only readable on the computer running Orca."
           }
         }
       }
@@ -2897,6 +2909,16 @@
         "notSentTo": "Not sent to",
         "paused": "{{bot}} is paused."
       },
+      "claudeSubscription": {
+        "claudeTooOld": "Claude Code is too old to use a subscription.",
+        "empty": "No subscription is in the pool yet.",
+        "noLocalLogin": "No Claude login is signed in on this computer.",
+        "noneFree": "No subscription is free.",
+        "noneFreeUntil": "No subscription is free until {{time}}.",
+        "notAllowed": "You have not been given access to subscriptions.",
+        "notSignedIn": "No subscription can be used here: this computer holds no CRM sign-in.",
+        "unavailable": "The subscription service did not answer."
+      },
       "composer": {
         "botCount_one": "{{count}} agent",
         "botCount_other": "{{count}} agents",
@@ -2967,10 +2989,6 @@
         "chooseClaudeAccountThenSend": "Choose or add one in Claude Accounts settings, then send your message again.",
         "claudeAccountFolderMissing": "The selected Claude account's folder is missing. Sign in to it again or choose another account.",
         "claudeAccountSetupFailed": "The selected Claude account could not be set up. Try again or choose another account.",
-        "subscriptionUnreachable": "The subscription service can't be reached from this network. A message you typed is sent again once when it's back.",
-        "subscriptionBlocked": "The network's firewall is blocking the subscription service. A message you typed is sent again once when it gets through.",
-        "subscriptionSignedOut": "You are signed out. Sign in to Orca, then try again.",
-        "subscriptionLimit": "The subscription limit is used up. Try again after it resets.",
         "claudeBackgroundSessionOwned": "Claude is already running this conversation in a background session; to continue here, find it with `claude agents` and stop it, which interrupts its work.",
         "claudeEffortInvalid": "Claude effort is invalid; choose low, medium, high, xhigh, or max and send again.",
         "claudeManagedNotSignedIn": "This Claude account isn't signed in. Sign in again in Claude Accounts settings.",
@@ -3059,6 +3077,10 @@
         "startTimedOutKeepsHappening": "If this keeps happening, the computer running this chat may be overloaded.",
         "stopRefused": "{{agent}} didn't stop.",
         "stopRefusedQuoted": "{{agent}} didn't stop: {{detail}}.",
+        "subscriptionBlocked": "The network's firewall is blocking the subscription service. A message you typed is sent again once when it gets through.",
+        "subscriptionLimit": "The subscription limit is used up. Try again after it resets.",
+        "subscriptionSignedOut": "You are signed out. Sign in to Orca, then try again.",
+        "subscriptionUnreachable": "The subscription service can't be reached from this network. A message you typed is sent again once when it's back.",
         "theAgent": "The agent",
         "thenSendAgain": "Then send your message again.",
         "unconfirmed": "Couldn't confirm whether this was sent. It hasn't been resent.",
@@ -3577,6 +3599,7 @@
           "multipleErrorsCount_other": "Could not check {{count}} repositories ({{names}}). Some workspaces may be missing. Refresh to try again.",
           "multipleErrorsWithMore_one": "Could not check {{count}} repository ({{names}}, +{{moreCount}} more). Some workspaces may be missing. Refresh to try again.",
           "multipleErrorsWithMore_other": "Could not check {{count}} repositories ({{names}}, +{{moreCount}} more). Some workspaces may be missing. Refresh to try again.",
+          "pairedServerDisconnected": "The paired Orca server is disconnected.",
           "readyCount_one": "{{count}} workspace found.",
           "readyCount_other": "{{count}} workspaces found."
         }
@@ -3920,6 +3943,9 @@
       }
     },
     "browser": {
+      "extensions": {
+        "desktopOnly": "Browser extensions run only in the Orca desktop app."
+      },
       "passwords": {
         "importInvalid_one": "{{count}} unreadable row",
         "importInvalid_other": "{{count}} unreadable rows",
@@ -4120,6 +4146,24 @@
         "passphraseRequired": "Cannot parse privateKey: Encrypted private OpenSSH key detected, but no passphrase given",
         "permissionDenied": "Permission denied",
         "permissionDeniedPublickey": "Permission denied (publickey)"
+      }
+    },
+    "subscription": {
+      "preferred": {
+        "adminOnly": "Your administrator chooses this in the CRM.",
+        "automatic": "Automatic",
+        "automaticHelp": "A free subscription for each chat",
+        "failed": "The change did not go through. Your choice is back to {{name}}.",
+        "full": "{{name}} is full until {{time}}, so chats use another subscription until it is free.",
+        "gone": "Your chosen subscription is not in the pool now, so chats use another one.",
+        "help": "The subscription your Claude chats use. Automatic takes a free one for each chat.",
+        "inUse": "Your chats are on: {{names}}.",
+        "label": "Subscription",
+        "local": "Claude chats use this computer’s own login, so no subscription is chosen. Choose CRM above to pick one.",
+        "noUse": "Not used yet",
+        "notInPool": "Chosen subscription (not in the pool)",
+        "off": "{{name}} is not available now, so chats use another subscription until it is.",
+        "saved": "Open chats change after their current reply."
       }
     },
     "uninstall": {
@@ -4473,8 +4517,6 @@
       "wentBack_other": "Gone back, {{count}} nodes moved"
     },
     "routes": {
-      "onlineCount_one": "{{count}} online",
-      "onlineCount_other": "{{count}} online",
       "searchCount_one": "{{count}} result",
       "searchCount_other": "{{count}} results"
     }

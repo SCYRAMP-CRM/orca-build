@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useState } from 'react'
 import { BanIcon, CopyIcon, EyeIcon, EyeOffIcon, LockIcon, XIcon } from 'lucide-react'
 import { toast } from './ui/sonner'
@@ -21,6 +22,7 @@ import { AuthenticatorFields } from './AuthenticatorFields'
 import { DescriptionField } from './DescriptionField'
 import { descriptionBlocked } from '../../../../shared/accounts-tabs/account-description'
 import { useBackToClose, useRestoreFocus } from './modal-back'
+import { useTranslate } from '@/i18n/use-translate'
 
 export const REVEAL_SECONDS = 8
 
@@ -78,6 +80,7 @@ function EmailForms({
   onClose: () => void
   onChanged: () => void
 }) {
+  const t = useTranslate()
   const [address, setAddress] = useState(account?.address ?? '')
   const [recovery, setRecovery] = useState(account?.recoveryEmail ?? '')
   const [phone, setPhone] = useState(account?.phone ?? '')
@@ -105,27 +108,37 @@ function EmailForms({
   const [revealing, setRevealing] = useState(false)
   useEffect(() => {
     if (shown === null) return
-    const t = setTimeout(() => setShown(null), REVEAL_SECONDS * 1000)
-    return () => clearTimeout(t)
+    const hideTimer = setTimeout(() => setShown(null), REVEAL_SECONDS * 1000)
+    return () => clearTimeout(hideTimer)
   }, [shown])
   const reveal = async () => {
     if (!account) return
     setRevealing(true)
-    try {
-      setShown(await revealEmailPassword(account.id))
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setRevealing(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          setShown(await revealEmailPassword(account.id))
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setRevealing(false)
+      }
+    )
   }
   const copyShown = async () => {
     if (shown === null) return
     try {
       await navigator.clipboard.writeText(shown)
-      toast.success('Password copied.')
+      toast.success(t('auto.web.accounts.EmailModal.c8cfdae57a', 'Password copied.'))
     } catch {
-      toast.error("The copy didn't work here. Select the password and copy it.")
+      toast.error(
+        t(
+          'auto.web.accounts.EmailModal.6be51a16c5',
+          "The copy didn't work here. Select the password and copy it."
+        )
+      )
     }
   }
   const [asking, setAsking] = useState(false)
@@ -148,34 +161,48 @@ function EmailForms({
 
   const save = async () => {
     setWorking(true)
-    try {
-      if (mode === 'add') await createEmail(form())
-      else if (account) await updateEmail(account.id, form())
-      // The password leaves the field the moment it is sent; it is not kept in this page after a save.
-      setPassword('')
-      toast.success(mode === 'add' ? 'Email account added.' : 'Email account saved.')
-      onChanged()
-      onClose()
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          if (mode === 'add') await createEmail(form())
+          else if (account) await updateEmail(account.id, form())
+          // The password leaves the field the moment it is sent; it is not kept in this page after a save.
+          setPassword('')
+          toast.success(
+            mode === 'add'
+              ? t('auto.web.accounts.EmailModal.e5cda5e2d9', 'Email account added.')
+              : t('auto.web.accounts.EmailModal.045326710d', 'Email account saved.')
+          )
+          onChanged()
+          onClose()
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(false)
+      }
+    )
   }
 
   const disable = async () => {
     if (!account) return
     setWorking(true)
-    try {
-      await disableEmail(account.id)
-      toast.success('Email account disabled.')
-      onChanged()
-      onClose()
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          await disableEmail(account.id)
+          toast.success(t('auto.web.accounts.EmailModal.8b6da21fc5', 'Email account disabled.'))
+          onChanged()
+          onClose()
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(false)
+      }
+    )
   }
 
   return (
@@ -183,12 +210,20 @@ function EmailForms({
       <header className="flex shrink-0 items-start gap-3 border-b border-hairline px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <DialogTitle className="text-title-md text-ink [overflow-wrap:anywhere]">
-            {mode === 'add' ? 'Add an email account' : account?.address}
+            {mode === 'add'
+              ? t('auto.web.accounts.EmailModal.85ab30eef4', 'Add an email account')
+              : account?.address}
           </DialogTitle>
           <DialogDescription id="email-modal-about" className="mt-1">
             {mode === 'add'
-              ? 'A new account kept in the new database. Disabling one keeps it out of the list; nothing is lost, and Enable brings it back.'
-              : 'Change what this account holds. Disabling takes it off the list; "Show disabled" lists it again, with Enable.'}
+              ? t(
+                  'auto.web.accounts.EmailModal.fff16ac866',
+                  'A new account kept in the new database. Disabling one keeps it out of the list; nothing is lost, and Enable brings it back.'
+                )
+              : t(
+                  'auto.web.accounts.EmailModal.9df8f39fa1',
+                  'Change what this account holds. Disabling takes it off the list; "Show disabled" lists it again, with Enable.'
+                )}
           </DialogDescription>
         </div>
         <DialogClose asChild>
@@ -196,7 +231,7 @@ function EmailForms({
             type="button"
             variant="secondary"
             size="icon"
-            aria-label="Close the email account"
+            aria-label={t('auto.web.accounts.EmailModal.9d1f171bb9', 'Close the email account')}
             data-modal-close
           >
             <XIcon />
@@ -213,7 +248,7 @@ function EmailForms({
       >
         <div className="mx-auto flex max-w-[640px] flex-col gap-4">
           <label className="flex flex-col gap-1 text-caption text-body">
-            Address
+            {t('auto.web.accounts.EmailModal.9aeff3220e', 'Address')}
             <Input
               className={fieldClass}
               type="email"
@@ -224,12 +259,12 @@ function EmailForms({
               autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
-              placeholder="name@example.com"
+              placeholder={t('auto.web.accounts.EmailModal.ac771c5f0f', 'name@example.com')}
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-caption text-body">
-              Recovery email (optional)
+              {t('auto.web.accounts.EmailModal.70864a022f', 'Recovery email (optional)')}
               <Input
                 className={fieldClass}
                 type="email"
@@ -242,7 +277,7 @@ function EmailForms({
               />
             </label>
             <label className="flex flex-col gap-1 text-caption text-body">
-              Phone (optional)
+              {t('auto.web.accounts.EmailModal.4d591f2afd', 'Phone (optional)')}
               <Input
                 className={fieldClass}
                 type="tel"
@@ -254,7 +289,7 @@ function EmailForms({
             </label>
           </div>
           <DescriptionField
-            label="Note (optional)"
+            label={t('auto.web.accounts.EmailModal.9b05019815', 'Note (optional)')}
             value={note}
             onChange={setNote}
             max={EMAIL_EDIT_LIMITS.note}
@@ -267,11 +302,13 @@ function EmailForms({
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p id="email-disabled-h" className="text-body-sm font-medium text-ink">
-                Switched off
+                {t('auto.web.accounts.EmailModal.e6c467a05c', 'Switched off')}
               </p>
               <p className="text-caption text-body">
-                Switched off and disabled are the same thing: the account leaves the list unless
-                "Show disabled" is on.
+                {t(
+                  'auto.web.accounts.EmailModal.464b5a3335',
+                  'Switched off and disabled are the same thing: the account leaves the list unless "Show disabled" is on.'
+                )}
               </p>
             </div>
             <Switch
@@ -284,7 +321,7 @@ function EmailForms({
           <label className="flex flex-col gap-1 text-caption text-body">
             <span className="inline-flex items-center gap-1.5">
               <LockIcon aria-hidden className="size-3.5" />
-              Password (write only)
+              {t('auto.web.accounts.EmailModal.8c54352f2d', 'Password (write only)')}
             </span>
             <Input
               data-email-password
@@ -298,8 +335,11 @@ function EmailForms({
               spellCheck={false}
               placeholder={
                 stored
-                  ? 'A password is stored (not shown). Type a new one to replace it.'
-                  : 'Type the password'
+                  ? t(
+                      'auto.web.accounts.EmailModal.2c3cb17ecf',
+                      'A password is stored (not shown). Type a new one to replace it.'
+                    )
+                  : t('auto.web.accounts.EmailModal.c04522670f', 'Type the password')
               }
             />
           </label>
@@ -315,7 +355,7 @@ function EmailForms({
                     onClick={onHuman(() => void reveal())}
                   >
                     <EyeIcon aria-hidden />
-                    Reveal password
+                    {t('auto.web.accounts.EmailModal.835d0f35f4', 'Reveal password')}
                   </Button>
                 </div>
               ) : (
@@ -333,20 +373,25 @@ function EmailForms({
                     onClick={onHuman(() => void copyShown())}
                   >
                     <CopyIcon aria-hidden />
-                    Copy
+                    {t('auto.web.accounts.EmailModal.f10c0d664d', 'Copy')}
                   </Button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setShown(null)}>
                     <EyeOffIcon aria-hidden />
-                    Hide
+                    {t('auto.web.accounts.EmailModal.d9080ed681', 'Hide')}
                   </Button>
-                  <span className="text-caption text-body">Hides in {REVEAL_SECONDS} seconds.</span>
+                  <span className="text-caption text-body">
+                    {t('auto.web.accounts.EmailModal.53739d426d', 'Hides in')}
+                    {REVEAL_SECONDS} {t('auto.web.accounts.EmailModal.1f16b664d0', 'seconds.')}
+                  </span>
                 </div>
               )}
             </div>
           )}
           <p className="text-caption text-body">
-            The password is sent once, stored encrypted, and never shown again. Leave it empty to
-            keep the stored one.
+            {t(
+              'auto.web.accounts.EmailModal.5c8a531ee4',
+              'The password is sent once, stored encrypted, and never shown again. Leave it empty to keep the stored one.'
+            )}
           </p>
         </div>
 
@@ -356,10 +401,17 @@ function EmailForms({
               (asking ? (
                 <div
                   role="group"
-                  aria-label="Disable this email account?"
+                  aria-label={t(
+                    'auto.web.accounts.EmailModal.326b6c726f',
+                    'Disable this email account?'
+                  )}
                   className="flex flex-wrap items-center gap-2 text-body-sm text-body-strong"
                 >
-                  <span>Disable {account?.address}? You can enable it again.</span>
+                  <span>
+                    {t('auto.web.accounts.EmailModal.0935df7ebb', 'Disable')}
+                    {account?.address}
+                    {t('auto.web.accounts.EmailModal.c9435b01ee', '? You can enable it again.')}
+                  </span>
                   <Button
                     type="button"
                     variant="secondary"
@@ -367,10 +419,10 @@ function EmailForms({
                     disabled={working}
                     onClick={onHuman(() => void disable())}
                   >
-                    Yes, disable
+                    {t('auto.web.accounts.EmailModal.e53608b2ef', 'Yes, disable')}
                   </Button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setAsking(false)}>
-                    Keep it
+                    {t('auto.web.accounts.EmailModal.3ef63867e2', 'Keep it')}
                   </Button>
                 </div>
               ) : (
@@ -378,24 +430,32 @@ function EmailForms({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  aria-label={`Disable ${account?.address ?? 'this account'}`}
+                  aria-label={t(
+                    'auto.web.accounts.EmailModal.disableAccount',
+                    'Disable {{value0}}',
+                    {
+                      value0: account?.address ?? 'this account'
+                    }
+                  )}
                   onClick={() => setAsking(true)}
                 >
                   <BanIcon aria-hidden />
-                  Disable
+                  {t('auto.web.accounts.EmailModal.0935df7ebb', 'Disable')}
                 </Button>
               ))}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" type="button" onClick={onClose}>
-              Cancel
+              {t('auto.web.accounts.EmailModal.2d5dbe1900', 'Cancel')}
             </Button>
             <Button
               type="submit"
               disabled={working || !address.trim() || blocked}
               onClick={refuseUntrusted}
             >
-              {mode === 'add' ? 'Add account' : 'Save changes'}
+              {mode === 'add'
+                ? t('auto.web.accounts.EmailModal.387c39837d', 'Add account')
+                : t('auto.web.accounts.EmailModal.a9cae66fcf', 'Save changes')}
             </Button>
           </div>
         </div>

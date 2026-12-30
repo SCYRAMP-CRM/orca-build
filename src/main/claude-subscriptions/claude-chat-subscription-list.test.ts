@@ -81,11 +81,11 @@ describe('the list of the person’s Claude chats for the Subscription page', ()
     const test = setup()
     await test.launch('chat')
     test.setOwner({ credential: null, waiting: false })
-    expect(test.service.chatList()).toEqual({ setup: 'not-signed-in', chats: [] })
+    expect(await test.service.chatList()).toEqual({ setup: 'not-signed-in', chats: [] })
     test.setOwner({ credential: null, waiting: true })
-    expect(test.service.chatList().setup).toBe('after-restart')
+    expect((await test.service.chatList()).setup).toBe('after-restart')
     test.setOwner({ credential: { ...test.credential, serviceUrl: null }, waiting: false })
-    expect(test.service.chatList()).toEqual({ setup: 'not-set-up', chats: [] })
+    expect(await test.service.chatList()).toEqual({ setup: 'not-set-up', chats: [] })
   })
 
   it('lists chats on a subscription, newest first, with their names, and never a token', async () => {
@@ -95,7 +95,7 @@ describe('the list of the person’s Claude chats for the Subscription page', ()
     test.advance(1_000)
     test.names.set('new', 'New chat')
     await test.launch('new')
-    const list = test.service.chatList()
+    const list = await test.service.chatList()
     expect(list.setup).toBe('ready')
     expect(list.chats.map((row) => row.name)).toEqual(['New chat', 'Old chat'])
     expect(list.chats[0]).toMatchObject({
@@ -110,7 +110,7 @@ describe('the list of the person’s Claude chats for the Subscription page', ()
     const test = setup()
     test.free.value = false
     await test.launch('chat')
-    const row = test.service.chatList().chats[0]
+    const row = (await test.service.chatList()).chats[0]
     expect(row).toMatchObject({ subscription: null, reason: 'none-free' })
     expect(row?.nextFreeAt).toBeGreaterThan(1_000_000)
   })
@@ -122,7 +122,7 @@ describe('the list of the person’s Claude chats for the Subscription page', ()
     await test.launch('theirs')
     await test.launch('wsl')
     await test.service.status('opened-only')
-    const chats = test.service.chatList().chats
+    const chats = (await test.service.chatList()).chats
     expect(chats.map((row) => row.chatId)).toEqual(['wsl'])
     expect(chats[0]?.reason).toBe('not-covered')
   })
@@ -131,7 +131,7 @@ describe('the list of the person’s Claude chats for the Subscription page', ()
     const test = setup()
     await test.launch('chat')
     const asked = test.broker.access.mock.calls.length
-    test.service.chatList()
+    await test.service.chatList()
     expect(test.broker.access.mock.calls.length).toBe(asked)
   })
 

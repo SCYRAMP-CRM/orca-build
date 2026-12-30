@@ -1,3 +1,5 @@
+import type { LocalEntry } from './local-entry'
+import type { IncomingMessage } from 'node:http'
 // Item 310 fix tests. The rig and the attack matrix are copied from the independent check (i310-check, not changed there) and
 // adapted: the claim setting is in the settings file and the expectation for raw forwards and strangers is turned round.
 // Real listener wiring, real sockets on 127.0.0.1 (ports 19650-19674 only), a made-up CRM, random passwords kept in memory.
@@ -148,10 +150,10 @@ type Entry = {
   port: number
   server: Server
   close: () => Promise<void>
-  owner: () => { userId: string; organizationId: string } | null
+  owner: () => { userId: string; organizationId: string; displayName?: string } | null
   ownerRaw: () => string | null
   reset: () => void
-  getLocalEntry: () => any
+  getLocalEntry: () => LocalEntry | null
 }
 const open: Entry[] = []
 async function startEntry(tag: string, cfg: object = {}, port = PORT): Promise<Entry> {
@@ -178,7 +180,14 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   const server = createServer(createWebClientListener(undefined))
   const wss = new WebSocketServer({
     noServer: true,
-    verifyClient: ({ req }: { req: any }) => inst.getLocalEntry()?.upgradeAllowed(req) ?? true
+    verifyClient: ({ req }: { req: IncomingMessage }, done: (allowed: boolean) => void) => {
+      const entry = inst.getLocalEntry()
+      if (!entry) {
+        done(true)
+        return
+      }
+      void entry.upgradeAllowed(req).then(done, () => done(false))
+    }
   })
   server.on('upgrade', (req, socket, head) =>
     wss.handleUpgrade(req, socket, head, (ws) => ws.close())
@@ -210,7 +219,7 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   open.push(e)
   return e
 }
-const results: Array<{ name: string; ok: boolean; note?: string }> = []
+const results: { name: string; ok: boolean; note?: string }[] = []
 const note = (name: string, ok: boolean, n?: string): void => {
   results.push({ name, ok, note: n })
 }

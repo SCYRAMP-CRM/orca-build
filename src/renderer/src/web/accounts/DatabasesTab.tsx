@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useState } from 'react'
 import { ExternalLinkIcon } from 'lucide-react'
 import { toast } from './ui/sonner'
@@ -11,6 +12,7 @@ import {
   type FixedDatabase,
   type PingResult
 } from '../../../../shared/accounts-tabs/accounts-databases'
+import { useTranslate } from '@/i18n/use-translate'
 
 const BASE = '/databases'
 
@@ -28,6 +30,7 @@ const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 export function DatabasesTab() {
+  const t = useTranslate()
   const [data, setData] = useState<DatabasesAnswer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -49,23 +52,36 @@ export function DatabasesTab() {
 
   const ping = async (key: FixedDatabase['key']) => {
     setBusy(key)
-    try {
-      const res = await accountsFetch(`${BASE}/${encodeURIComponent(key)}/ping`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}'
-      })
-      const body = (await res.json().catch(() => null)) as PingResult | { error?: string } | null
-      if (!res.ok || !body || !('state' in body))
-        throw new Error(said(body) ?? `The app answered ${res.status}.`)
-      setData((d) => (d ? { ...d, last: { ...d.last, [key]: body } } : d))
-      if (body.state === 'up') toast.success('Up.')
-      else toast.error(body.reason ?? 'Down.')
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(null)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          const res = await accountsFetch(`${BASE}/${encodeURIComponent(key)}/ping`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          })
+          const body: PingResult | { error?: string } | null = await res.json().catch(() => null)
+          if (!res.ok || !body || !('state' in body)) {
+            toast.error(
+              said(body) ??
+                t('web.accounts.databases.statusError', 'The app answered {{status}}.', {
+                  status: res.status
+                })
+            )
+            return
+          }
+          setData((d) => (d ? { ...d, last: { ...d.last, [key]: body } } : d))
+          if (body.state === 'up')
+            toast.success(t('auto.web.accounts.DatabasesTab.15128309f0', 'Up.'))
+          else toast.error(body.reason ?? t('auto.web.accounts.DatabasesTab.001e122f43', 'Down.'))
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : String(e))
+        }
+      },
+      () => {
+        setBusy(null)
+      }
+    )
   }
 
   // The owner may add one more database to the list (its name and where it is, kept sealed on this computer) and take it away again.
@@ -80,7 +96,12 @@ export function DatabasesTab() {
       | { error?: string }
       | null
     if (!res.ok || !answer || !('databases' in answer))
-      throw new Error(said(answer) ?? `The app answered ${res.status}.`)
+      throw new Error(
+        said(answer) ??
+          t('web.accounts.databases.statusError', 'The app answered {{status}}.', {
+            status: res.status
+          })
+      )
     setData(answer)
   }
 
@@ -90,7 +111,12 @@ export function DatabasesTab() {
         {error}
       </p>
     )
-  if (!data) return <p className="text-body-sm text-body">Loading…</p>
+  if (!data)
+    return (
+      <p className="text-body-sm text-body">
+        {t('auto.web.accounts.DatabasesTab.e493253c45', 'Loading…')}
+      </p>
+    )
   return (
     <div className="flex flex-col gap-4">
       {data.databases.map((d: FixedDatabase) => {
@@ -109,27 +135,50 @@ export function DatabasesTab() {
                     variant="secondary"
                     size="sm"
                     disabled={busy !== null}
-                    aria-label={`Remove the ${d.label}`}
+                    aria-label={t(
+                      'auto.web.accounts.DatabasesTab.eaf408de89',
+                      'Remove the {{value0}}',
+                      { value0: d.label }
+                    )}
                     onClick={() => setRemoving(true)}
                   >
-                    Remove
+                    {t('auto.web.accounts.DatabasesTab.9446aa6cc3', 'Remove')}
                   </Button>
                 )}
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={busy !== null}
-                  aria-label={`Ping the ${d.label}`}
+                  aria-label={t(
+                    'auto.web.accounts.DatabasesTab.01cb5ee61a',
+                    'Ping the {{value0}}',
+                    { value0: d.label }
+                  )}
                   onClick={() => void ping(d.key)}
                 >
-                  {busy === d.key ? 'Pinging…' : 'Ping'}
+                  {busy === d.key
+                    ? t('auto.web.accounts.DatabasesTab.4cac48548a', 'Pinging…')
+                    : t('auto.web.accounts.DatabasesTab.4692b8f9cc', 'Ping')}
                 </Button>
               </div>
             </div>
             <p className="font-mono text-code-sm break-all text-body-strong">
-              {d.host.includes(' ') ? `${d.host}, port ${d.port}` : `${d.host}:${d.port}`}
-              {d.schema ? ` · schema ${d.schema}` : ''}
-              {d.ref ? ` · project ${d.ref}` : ''}
+              {d.host.includes(' ')
+                ? t('auto.web.accounts.DatabasesTab.671d001f14', '{{value0}}, port {{value1}}', {
+                    value0: d.host,
+                    value1: d.port
+                  })
+                : `${d.host}:${d.port}`}
+              {d.schema
+                ? t('auto.web.accounts.DatabasesTab.6f9600ea5e', ' · schema {{value0}}', {
+                    value0: d.schema
+                  })
+                : ''}
+              {d.ref
+                ? t('auto.web.accounts.DatabasesTab.b62dafea2f', ' · project {{value0}}', {
+                    value0: d.ref
+                  })
+                : ''}
             </p>
             {d.key === 'crm' && webLink(data.second?.link) && (
               <p className="text-body-sm">
@@ -141,19 +190,34 @@ export function DatabasesTab() {
                 >
                   <span>{data.second?.link}</span>
                   <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0" />
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  <span className="sr-only">
+                    {' '}
+                    {t('auto.web.accounts.DatabasesTab.381aadd1e4', '(opens in a new tab)')}
+                  </span>
                 </a>
               </p>
             )}
             {last?.checked !== d.checks && <p className="text-caption text-body">{d.checks}</p>}
             {last ? (
               <p role="status" aria-live="polite" className="text-body-sm text-body-strong">
-                {last.state === 'up' ? 'Up' : 'Down'}
-                {last.latencyMs !== null ? ` · ${last.latencyMs} ms` : ''} · checked: {last.checked}
-                {last.reason ? ` · ${last.reason}` : ''} · last ping {clock(last.at)}
+                {last.state === 'up'
+                  ? t('auto.web.accounts.DatabasesTab.7045dd71a4', 'Up')
+                  : t('auto.web.accounts.DatabasesTab.ebfb959bf9', 'Down')}
+                {last.latencyMs !== null
+                  ? t('auto.web.accounts.DatabasesTab.687ed28b93', ' · {{value0}} ms', {
+                      value0: last.latencyMs
+                    })
+                  : ''}{' '}
+                {t('auto.web.accounts.DatabasesTab.79a62759b5', '· checked:')}
+                {last.checked}
+                {last.reason ? ` · ${last.reason}` : ''}{' '}
+                {t('auto.web.accounts.DatabasesTab.4e4b59a408', '· last ping')}
+                {clock(last.at)}
               </p>
             ) : (
-              <p className="text-caption text-body">Not pinged yet.</p>
+              <p className="text-caption text-body">
+                {t('auto.web.accounts.DatabasesTab.45a3415165', 'Not pinged yet.')}
+              </p>
             )}
           </section>
         )
@@ -165,20 +229,23 @@ export function DatabasesTab() {
             onSave={async (body) => {
               await secondCall('PUT', '/second', body)
               setAdding(false)
-              toast.success('Database added.')
+              toast.success(t('auto.web.accounts.DatabasesTab.e54ae16c30', 'Database added.'))
             }}
           />
         ) : (
           <div>
             <Button variant="secondary" onClick={() => setAdding(true)}>
-              Add a database
+              {t('auto.web.accounts.DatabasesTab.234494c60f', 'Add a database')}
             </Button>
           </div>
         ))}
       <ConfirmDialog
         open={removing}
         onOpenChange={setRemoving}
-        title="Remove this database from the list?"
+        title={t(
+          'auto.web.accounts.DatabasesTab.9bdc3fd7eb',
+          'Remove this database from the list?'
+        )}
         detail="Only its entry here is removed. The database itself is not touched."
         action="Remove"
         onConfirm={() => secondCall('POST', '/second/forget', {})}
@@ -197,6 +264,7 @@ function AddDatabaseForm({
   onSave: (body: { name: string; host: string; port: number; url?: string }) => Promise<void>
   onCancel: () => void
 }) {
+  const t = useTranslate()
   const [name, setName] = useState('')
   const [host, setHost] = useState('')
   const [port, setPort] = useState('5432')
@@ -205,7 +273,7 @@ function AddDatabaseForm({
   const ok = name.trim() !== '' && host.trim() !== '' && Number(port) > 0
   return (
     <form
-      aria-label="Add a database"
+      aria-label={t('auto.web.accounts.DatabasesTab.234494c60f', 'Add a database')}
       className="flex flex-col gap-3 rounded-lg border border-hairline bg-surface-card p-4"
       autoComplete="off"
       onSubmit={(e) => {
@@ -222,9 +290,11 @@ function AddDatabaseForm({
           .finally(() => setWorking(false))
       }}
     >
-      <h3 className="text-title-sm text-ink">Add a database</h3>
+      <h3 className="text-title-sm text-ink">
+        {t('auto.web.accounts.DatabasesTab.234494c60f', 'Add a database')}
+      </h3>
       <label className="flex flex-col gap-1 text-caption text-body">
-        Name
+        {t('auto.web.accounts.DatabasesTab.56b4ef46ba', 'Name')}
         <Input
           className={fieldClass}
           value={name}
@@ -234,7 +304,7 @@ function AddDatabaseForm({
       </label>
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
         <label className="flex flex-col gap-1 text-caption text-body">
-          Server name
+          {t('auto.web.accounts.DatabasesTab.f228f001ed', 'Server name')}
           <Input
             className={fieldClass}
             value={host}
@@ -244,7 +314,7 @@ function AddDatabaseForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Port
+          {t('auto.web.accounts.DatabasesTab.65d58ae591', 'Port')}
           <Input
             className={fieldClass}
             inputMode="numeric"
@@ -254,11 +324,11 @@ function AddDatabaseForm({
         </label>
       </div>
       <label className="flex flex-col gap-1 text-caption text-body">
-        Link (optional)
+        {t('auto.web.accounts.DatabasesTab.4480f3e9a7', 'Link (optional)')}
         <Input
           className={fieldClass}
           type="url"
-          placeholder="https://…"
+          placeholder={t('auto.web.accounts.DatabasesTab.41a234f695', 'https://…')}
           value={url}
           autoCapitalize="none"
           spellCheck={false}
@@ -267,10 +337,10 @@ function AddDatabaseForm({
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={!ok || working}>
-          Add
+          {t('auto.web.accounts.DatabasesTab.8154179d97', 'Add')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t('auto.web.accounts.DatabasesTab.d2ce8924de', 'Cancel')}
         </Button>
       </div>
     </form>

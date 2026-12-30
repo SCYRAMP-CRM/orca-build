@@ -1,3 +1,4 @@
+import { ChatMachineBadge } from './ChatMachineBadge'
 import React from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -50,14 +51,9 @@ export function OtherComputerChatRow({
           })
   const body = (
     <>
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{chat.chatName}</span>
-        <span
-          data-other-computer-tag=""
-          className="shrink-0 rounded bg-worktree-sidebar-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-        >
-          {chat.computerName}
-        </span>
+      <span className="block min-w-0 truncate text-[13px] font-medium">{chat.chatName}</span>
+      <span data-other-computer-tag="" className="block min-w-0">
+        <ChatMachineBadge name={chat.computerName} />
       </span>
       <span className="block truncate text-[11px] text-worktree-sidebar-foreground/60">
         {detail}

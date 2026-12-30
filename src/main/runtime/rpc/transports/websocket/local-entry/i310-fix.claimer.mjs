@@ -2,7 +2,13 @@
 const [, , store, profile, userId, orgId, startAt] = process.argv
 const { OwnerStore } = await import(store)
 const s = new OwnerStore(profile)
-while (Date.now() < Number(startAt)) { /* spin to the same instant */ }
+while (Date.now() < Number(startAt)) {
+  /* spin to the same instant */
+}
 let out
-try { out = s.claim({ userId, organizationId: orgId, displayName: `n-${userId}` }) } catch (e) { out = `error:${e.code ?? e.message}` }
+try {
+  out = await s.claim({ userId, organizationId: orgId, displayName: `n-${userId}` })
+} catch (e) {
+  out = `error:${e.code ?? e.message}`
+}
 console.log(out)

@@ -160,7 +160,7 @@ function Controls({ chat }: { chat: ChatVoiceChat }): React.JSX.Element {
         onClick={() => useChatVoiceStore.getState().end()}
       >
         <PhoneOff className="size-4" />
-        {t('components.chatVoice.end', 'End')}
+        {t('components.chatVoice.end', 'End call')}
       </Button>
     </div>
   )

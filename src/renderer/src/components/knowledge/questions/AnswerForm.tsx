@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useKnowledge } from '../KnowledgeContext'
@@ -45,7 +45,9 @@ export function AnswerForm({
   }
   const of = JSON.stringify(input)
   const latest = useRef(of)
-  latest.current = of
+  useLayoutEffect(() => {
+    latest.current = of
+  }, [of])
 
   const look = async (): Promise<AnswerCheck> => {
     const answer = await session.request('question.check', input)
@@ -55,14 +57,13 @@ export function AnswerForm({
     return answer
   }
 
+  const checkOnTimer = useEffectEvent(look)
   useEffect(() => {
     if (!ready) {
       return
     }
-    const timer = window.setTimeout(() => void look().catch(() => undefined), WAIT_MS)
+    const timer = window.setTimeout(() => void checkOnTimer().catch(() => undefined), WAIT_MS)
     return () => window.clearTimeout(timer)
-    // `of` holds everything that is asked.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [of, ready])
 
   const now = seen?.of === of && ready ? seen.answer : null

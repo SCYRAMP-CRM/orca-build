@@ -5,7 +5,7 @@
 
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
 import { spawnProcess } from '@orca/process-host'
-import { mkdirSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { readClaudeRateLimitEventWindows } from '../claude/structured/lifecycle/claude-structured-acquisition-message'
@@ -29,7 +29,11 @@ export class VoiceReplyRefused extends Error {}
 export type VoiceClaudeProgram = { command: string; prefixArgs?: readonly string[] }
 
 /** The default way to start the Claude program: through the process host, like every other program Orca starts. */
-export function spawnVoiceClaude(command: string, args: string[], options: SpawnOptions): ChildProcess {
+export function spawnVoiceClaude(
+  command: string,
+  args: string[],
+  options: SpawnOptions
+): ChildProcess {
   const child = spawnProcess({
     program: command,
     args,
@@ -100,13 +104,17 @@ function baseEnv(deps: VoiceClaudeReplyDeps): Record<string, string> {
 }
 
 /** Reads the Claude program's version once and says whether it may be handed a token. Cached by the caller. */
-export function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<boolean> {
+export async function probeVoiceClaudeIsolation(deps: VoiceClaudeReplyDeps): Promise<boolean> {
   const run = deps.spawn ?? spawnVoiceClaude
+  const { command, prefixArgs = [] } = deps.program()
+  try {
+    await mkdir(deps.workDir, { recursive: true })
+  } catch {
+    return false
+  }
   return new Promise((resolve) => {
-    const { command, prefixArgs = [] } = deps.program()
     let out = ''
     try {
-      mkdirSync(deps.workDir, { recursive: true })
       const child = run(command, [...prefixArgs, '--version'], {
         env: baseEnv(deps),
         cwd: deps.workDir,
@@ -177,9 +185,7 @@ export function isVoiceClaudeLockedDown(init: VoiceClaudeEvent, model: string): 
 }
 
 /** A subscription that is full (or would go on at extra cost); null while it may be used. */
-export function voiceClaudeLimit(
-  event: VoiceClaudeEvent
-): { resetsAt: number | undefined } | null {
+export function voiceClaudeLimit(event: VoiceClaudeEvent): { resetsAt: number | undefined } | null {
   const info = event.rate_limit_info ?? {}
   if (info.isUsingOverage === false && String(info.status ?? '').startsWith('allowed')) {
     return null
@@ -208,15 +214,15 @@ const count = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 
 /** Runs one turn and resolves with the whole text. Rejects with `VoiceReplyRefused` for a plain reason. */
-export function runVoiceClaudeReply(
+export async function runVoiceClaudeReply(
   request: VoiceReplyRequest,
   deps: VoiceClaudeReplyDeps
 ): Promise<{ text: string }> {
   const run = deps.spawn ?? spawnVoiceClaude
   const model = request.model ?? VOICE_CLAUDE_MODEL
+  const { command, prefixArgs = [] } = deps.program()
+  await mkdir(deps.workDir, { recursive: true })
   return new Promise((resolve, reject) => {
-    const { command, prefixArgs = [] } = deps.program()
-    mkdirSync(deps.workDir, { recursive: true })
     let week: number | null = null
     let fiveHour: number | null = null
     const child = run(

@@ -5,7 +5,6 @@
 // "streaming input" of the Claude program.
 
 import type { ChildProcess } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
 import {
   isVoiceClaudeLockedDown,
   spawnVoiceClaude,
@@ -75,7 +74,6 @@ export class VoiceClaudeSession {
   ) {
     this.model = request.model ?? VOICE_CLAUDE_MODEL
     const { command, prefixArgs = [] } = deps.program()
-    mkdirSync(deps.workDir, { recursive: true })
     this.child = (deps.spawn ?? spawnVoiceClaude)(
       command,
       [

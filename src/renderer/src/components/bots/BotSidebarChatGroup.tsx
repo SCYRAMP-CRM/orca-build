@@ -1,3 +1,4 @@
+import { ChatMachineBadge } from '../sidebar/other-computers/ChatMachineBadge'
 import { HomeChatName } from '../agents/HomeChatName'
 import { homeChatTitle } from './bot-home-chat-title'
 import { BotAddChatItem } from './BotChatRowMenu'
@@ -225,12 +226,14 @@ export function SidebarChatName({
   chat,
   title,
   main,
-  active
+  active,
+  machine
 }: {
   chat: BotChatTreeChat
   title: string
   main: string | null
   active: boolean
+  machine: string | null
 }) {
   return (
     <>
@@ -242,6 +245,7 @@ export function SidebarChatName({
         )}
       >
         <HomeChatName home={chat.homeDisplay} fallback={title} />
+        {machine ? <ChatMachineBadge name={machine} /> : null}
       </span>
       {main ? (
         <span data-chat-main="" className="text-2xs text-muted-foreground">

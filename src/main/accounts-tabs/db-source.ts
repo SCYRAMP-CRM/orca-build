@@ -46,7 +46,7 @@ export function createDbSource(args: { files: LocalFiles; log?: { warn(message: 
     /** The key of the sealed values, from its sealed file on this computer. */
     async key(): Promise<KeyRead> {
       const key = await files.loadKey()
-      return key ? { ok: true, key } : { ok: false, missing: !files.hasKey() }
+      return key ? { ok: true, key } : { ok: false, missing: !(await files.hasKey()) }
     },
 
     /** Loads the key once for the call being answered; the sync readers below then use it. */
@@ -54,7 +54,7 @@ export function createDbSource(args: { files: LocalFiles; log?: { warn(message: 
       holders += 1
       try {
         const key = await files.loadKey()
-        cached = key ? { ok: true, key } : { ok: false, missing: !files.hasKey() }
+        cached = key ? { ok: true, key } : { ok: false, missing: !(await files.hasKey()) }
       } catch (error) {
         // A failed read must not leave the call counted: the caller never reaches releaseKey.
         this.releaseKey()
@@ -73,7 +73,7 @@ export function createDbSource(args: { files: LocalFiles; log?: { warn(message: 
     },
     keyCached: (): KeyRead => cached,
 
-    hasConnection: (): boolean => files.connectionSummary().saved,
+    hasConnection: async (): Promise<boolean> => (await files.connectionSummary()).saved,
 
     /** The answer a list gives when it cannot be read: a reason and plain words, never the error. */
     notConnected(error: unknown) {

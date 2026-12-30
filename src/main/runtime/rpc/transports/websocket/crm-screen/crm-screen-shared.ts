@@ -1,13 +1,26 @@
 // Why: the calls and the page server of the CRM screens are the ones Orca Dev uses. They live as plain files in
 // config/scripts/crm-screen (shipped with a release, unlike the Dev connector's folder) and are loaded from there, so there is
 // one version of them. A computer where the folder is missing says so plainly and Orca carries on.
-import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ScreenGate, ScreenSession } from './crm-screen-gate'
 
 const SHARED_FOLDER = ['config', 'scripts', 'crm-screen']
+
+/** Shared screen handlers read the fresh origin of this request without redoing admission. */
+export function createRequestOriginStore(fallback: string) {
+  const origins = new WeakMap<IncomingMessage, string>()
+  return {
+    originOf: (request: IncomingMessage): string => origins.get(request) ?? fallback,
+    rememberOrigin(request: IncomingMessage, origin: string | null | undefined): void {
+      if (origin) {
+        origins.set(request, origin)
+      }
+    }
+  }
+}
 
 export type Handler = (
   request: IncomingMessage,
@@ -40,12 +53,24 @@ export type Shared = {
 }
 
 /** The folder the shared CRM screen modules are in: next to this server's own files in a release, or in the source tree. */
-export function findSharedFolder(from: string): string | null {
+export async function findSharedFolder(from: string): Promise<string | null> {
+  const entry = await findReleaseFile(from, SHARED_FOLDER, 'sam-crm-api.mjs')
+  return entry ? dirname(entry) : null
+}
+
+export async function findReleaseFile(
+  from: string,
+  segments: readonly string[],
+  marker: string
+): Promise<string | null> {
   let dir = from
   for (let step = 0; step < 12; step += 1) {
-    const candidate = join(dir, ...SHARED_FOLDER)
-    if (existsSync(join(candidate, 'sam-crm-api.mjs'))) {
+    const candidate = join(dir, ...segments, marker)
+    try {
+      await access(candidate)
       return candidate
+    } catch {
+      // Continue toward the release root when the file is absent at this level.
     }
     const up = dirname(dir)
     if (up === dir) {
@@ -57,7 +82,7 @@ export function findSharedFolder(from: string): string | null {
 }
 
 export async function loadShared(): Promise<Shared | null> {
-  const folder = findSharedFolder(fileURLToPath(new URL('.', import.meta.url)))
+  const folder = await findSharedFolder(fileURLToPath(new URL('.', import.meta.url)))
   if (!folder) {
     return null
   }

@@ -7,15 +7,15 @@ export type OrgMember = { userId: string; displayName: string; isOwner: boolean 
 
 export async function verifyOrgMember(
   deps: {
-    config: () => LocalEntryConfig | null
-    owner: () => { userId: string; organizationId: string } | null
+    config: () => Promise<LocalEntryConfig | null>
+    owner: () => Promise<{ userId: string; organizationId: string } | null>
     crm: (url: string) => CrmClient
   },
   username: string,
   password: string
 ): Promise<OrgMember | 'rate-limited' | null> {
-  const cfg = deps.config()
-  const owner = deps.owner()
+  const cfg = await deps.config()
+  const owner = await deps.owner()
   if (!cfg || !owner) {
     return null
   }

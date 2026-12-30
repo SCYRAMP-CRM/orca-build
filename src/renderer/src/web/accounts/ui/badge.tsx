@@ -5,6 +5,7 @@ import { cn } from '../class-names'
 
 // Badges are the one place for uppercase (DESIGN.md › Typography). Each tone's text passes
 // 4.5:1 on its own soft fill in every theme (design/tools/check-contrast.mjs).
+const errorTone = 'bg-error-soft text-error'
 const badgeVariants = cva(
   'caption-upper inline-flex h-5 w-fit shrink-0 items-center gap-1 rounded-pill px-2 whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3',
   {
@@ -14,7 +15,7 @@ const badgeVariants = cva(
         outline: 'border border-hairline-control text-body',
         success: 'bg-success-soft text-success',
         warning: 'bg-warning-soft text-warning',
-        error: 'bg-error-soft text-error',
+        error: errorTone,
         preview: 'bg-preview-soft text-preview'
       }
     },

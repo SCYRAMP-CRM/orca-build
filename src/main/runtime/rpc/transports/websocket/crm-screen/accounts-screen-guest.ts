@@ -137,8 +137,8 @@ type LaneEntry = () => Pick<LocalEntry, 'enabled' | 'crmOrigin' | 'verifyOrgMemb
 export function createGuestLane(args: { entry: LaneEntry; guests: GuestSessions }) {
   const { entry: entryOf, guests } = args
   /** A place the sign-in is good on (this computer itself, or one listed name), never the public internet. */
-  const placeOk = (request: IncomingMessage): boolean =>
-    entryOf()?.crmOrigin(request) != null &&
+  const placeOk = async (request: IncomingMessage): Promise<boolean> =>
+    (await entryOf()?.crmOrigin(request)) != null &&
     !(
       request.headers['tailscale-funnel-request'] !== undefined &&
       !isLoopbackHostHeader(request.headers.host)
@@ -146,7 +146,7 @@ export function createGuestLane(args: { entry: LaneEntry; guests: GuestSessions 
 
   async function guestSignIn(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const entry = entryOf()
-    if (!entry || !placeOk(request)) {
+    if (!entry || !(await placeOk(request))) {
       return sendError(response, new AccountsHttpError('not_allowed'))
     }
     const body = (await readJsonBody(request)) as { username?: unknown; password?: unknown } | null

@@ -39,7 +39,14 @@ export function openChatVoiceBridge(
   let soon: ReturnType<typeof setTimeout> | null = null
   let closed = false
 
+  // A real snapshot refreshes the deadline. Quiet calls still report their state.
+  let deadline: ReturnType<typeof setTimeout> | undefined
   const report = (): void => {
+    if (closed) {
+      return
+    }
+    clearTimeout(deadline)
+    deadline = setTimeout(report, REPORT_EVERY_MS)
     const current = state()
     if (closed || current.epoch === null) {
       return
@@ -76,7 +83,7 @@ export function openChatVoiceBridge(
     // A title or a state elsewhere changed: the voice is told in the next report.
     watchVoiceChats(changed)
   ]
-  const again = setInterval(report, REPORT_EVERY_MS)
+  deadline = setTimeout(report, REPORT_EVERY_MS)
   const ports = chatVoiceCommandPorts(chat, state)
 
   return {
@@ -84,7 +91,7 @@ export function openChatVoiceBridge(
     perform: (command) => runChatVoiceCommand(chat, ports, command),
     close() {
       closed = true
-      clearInterval(again)
+      clearTimeout(deadline)
       if (soon) {
         clearTimeout(soon)
       }

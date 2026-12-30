@@ -19,18 +19,19 @@ describe('sign-in credentials the host could not open at the start', () => {
     unseal: (sealed) => Buffer.from(sealed, 'base64').toString()
   }
 
-  it('keeps the sealed copy, opens it later, and does not write the file without it', () => {
+  it('keeps the sealed copy, opens it later, and does not write the file without it', async () => {
     const first = new SessionStore(dir, working)
-    const handle = first.create(IDENTITY, 'crm_token=secret-value', Date.now() + 60_000)
+    const handle = await first.create(IDENTITY, 'crm_token=secret-value', Date.UTC(2100, 0, 1))
     let ready = false
     const late: Sealer = {
       seal: (text) => (ready ? working.seal(text) : null),
       unseal: (sealed) => (ready ? working.unseal(sealed) : null)
     }
     const second = new SessionStore(dir, late)
+    await second.ready
     expect(second.all()[0].cookie).toBeNull()
     // Something else changes the file while the credential is still shut.
-    second.update(second.all()[0].hash, { okAt: Date.now() })
+    await second.update(second.all()[0].hash, { okAt: Date.UTC(2025, 0, 1) })
     expect(readFileSync(join(dir, 'local-entry', 'sessions.json'), 'utf8')).toContain(
       'sealedCookie'
     )
@@ -38,14 +39,17 @@ describe('sign-in credentials the host could not open at the start', () => {
     expect(second.all()[0].cookie).toBe('crm_token=secret-value')
     expect(second.get(handle)?.session.userId).toBe('u-1')
     // And a later start with a working host sees it.
-    expect(new SessionStore(dir, working).all()[0].cookie).toBe('crm_token=secret-value')
+    const third = new SessionStore(dir, working)
+    await third.ready
+    expect(third.all()[0].cookie).toBe('crm_token=secret-value')
   })
 
-  it('forgets the sealed copy when the sign-in is removed', () => {
+  it('forgets the sealed copy when the sign-in is removed', async () => {
     const first = new SessionStore(dir, working)
-    first.create(IDENTITY, 'crm_token=secret-value', Date.now() + 60_000)
+    await first.create(IDENTITY, 'crm_token=secret-value', Date.UTC(2100, 0, 1))
     const second = new SessionStore(dir, { seal: () => null, unseal: () => null })
-    second.remove(second.all()[0].hash)
+    await second.ready
+    await second.remove(second.all()[0].hash)
     expect(readFileSync(join(dir, 'local-entry', 'sessions.json'), 'utf8')).not.toContain(
       'sealedCookie'
     )

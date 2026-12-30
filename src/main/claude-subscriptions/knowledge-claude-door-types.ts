@@ -17,7 +17,7 @@ export type KnowledgeClaudeAsked = { replyId: string } | { refused: string; agai
 
 export type KnowledgeClaudeTalks = {
   start: () => Promise<VoiceClaudeStart>
-  status: (talkId: string) => VoiceClaudeStatus
+  status: (talkId: string) => VoiceClaudeStatus | Promise<VoiceClaudeStatus>
   ask: (
     talkId: string,
     request: { system: string; prompt: string; model: string; effort: VoiceClaudeEffort }

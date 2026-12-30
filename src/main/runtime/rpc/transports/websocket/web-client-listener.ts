@@ -24,7 +24,7 @@ export function createWebClientListener(
   const notesRelay = createCrmNotesRelay({
     enabled: crmNotesRelayConfigured(process.env.ORCA_USER_DATA),
     sessionToken: (request) => getLocalEntry()?.crmToken(request) ?? null,
-    entryOn: () => getLocalEntry()?.enabled() === true
+    entryOn: async () => (await getLocalEntry()?.enabled()) === true
   })
   const crmScreen = createCrmScreen({
     profile: process.env.ORCA_USER_DATA,
@@ -42,9 +42,9 @@ export function createWebClientListener(
     profile: process.env.ORCA_USER_DATA,
     entry: getLocalEntry
   })
-  const listener: RequestListener = (request, response) => {
+  const listener: RequestListener = async (request, response) => {
     const entry = getLocalEntry()
-    if (entry?.guard(request, response)) {
+    if (await entry?.guard(request, response)) {
       return
     }
     // The laptop launcher's own updater answers /orca-update before the CRM entry (which knows only the PC's update service and
@@ -52,23 +52,23 @@ export function createWebClientListener(
     if (laptopUpdate && isUpdateRequest(request.url) && laptopUpdate(request, response)) {
       return
     }
-    if (entry?.handles(request)) {
+    if (entry && (await entry.handles(request))) {
       void entry.handle(request, response)
       return
     }
-    if (crmScreen.handles(request)) {
+    if (await crmScreen.handles(request)) {
       void crmScreen.handle(request, response)
       return
     }
-    if (filesScreen.handles(request)) {
+    if (await filesScreen.handles(request)) {
       void filesScreen.handle(request, response)
       return
     }
-    if (accountsScreen.handles(request)) {
+    if (await accountsScreen.handles(request)) {
       void accountsScreen.handle(request, response)
       return
     }
-    if (voiceScreen.handles(request)) {
+    if (await voiceScreen.handles(request)) {
       void voiceScreen.handle(request, response)
       return
     }

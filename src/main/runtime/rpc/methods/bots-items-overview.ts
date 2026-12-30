@@ -105,7 +105,7 @@ const OVERVIEW = defineMethod({
       itemLimit: pageSize(params.itemLimit, ITEMS[depth], MOST),
       chatLimit: pageSize(params.chatLimit, CHATS[depth], MOST)
     }
-    const overview = []
+    const overview: Awaited<ReturnType<typeof botOverview>>[] = []
     for (const bot of bots) {
       overview.push(await botOverview(context, bot, options))
     }

@@ -34,7 +34,7 @@ const claudeSubscriptionPasses = new ClaudeSubscriptionPasses()
 function createClaudeChatSubscriptions(): ClaudeChatSubscriptions {
   const owner = () => getLocalEntry()?.ownerCrmState() ?? { credential: null, waiting: false }
   const passes = claudeSubscriptionPasses
-  const credential = () => owner().credential
+  const credential = async () => (await owner()).credential
   return new ClaudeChatSubscriptions({
     owner,
     broker: new ClaudeSubscriptionBrokerClient({
@@ -101,7 +101,7 @@ export const knowledgeClaudeDoor = new KnowledgeClaudeDoor({
 /** The person's choice of subscription: whether they may make it, and saving it in the CRM. */
 export const claudeSubscriptionChoice = new ClaudeSubscriptionPreferredChoice({
   client: claudeSubscriptionPreferredClient({ fetch: (input, init) => fetch(input, init) }),
-  credential: () => getLocalEntry()?.ownerCrmState().credential ?? null,
+  credential: async () => (await getLocalEntry()?.ownerCrmState())?.credential ?? null,
   status: (chatId, fresh) => claudeSubscriptions.status(chatId, fresh),
   now: Date.now
 })

@@ -1,17 +1,19 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
-const TalkId = z.string().min(1).max(64)
-const ReplyId = z.string().min(1).max(64)
+const TalkId = lazyZodSchema(() => z.string().min(1).max(64))
+const ReplyId = lazyZodSchema(() => z.string().min(1).max(64))
 
 /** How much Claude thinks before it speaks. Haiku 5.5 cannot switch thinking off on a subscription; this is the control there is. */
-export const VoiceClaudeEffort = z.enum(['low', 'medium', 'high'])
+export const VoiceClaudeEffort = lazyZodSchema(() => z.enum(['low', 'medium', 'high']))
 
 /** A Claude family and version, never anything else (no Fable): the voice may use Haiku, Sonnet or Opus. */
-export const VoiceClaudeModel = z
-  .string()
-  .max(64)
-  .regex(/^claude-(haiku|sonnet|opus)-[0-9-]+$/)
+export const VoiceClaudeModel = lazyZodSchema(() =>
+  z
+    .string()
+    .max(64)
+    .regex(/^claude-(haiku|sonnet|opus)-[0-9-]+$/)
+)
 
 // `service`: the voice service's own name for this run of it. `serviceKey`: only the voice service the server started has it, and it
 // is what lets the owner's call take a talk another program holds. Never logged.

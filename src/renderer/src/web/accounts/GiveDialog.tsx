@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useState } from 'react'
 import { GiftIcon } from 'lucide-react'
 import type { GiftRow, PersonRow } from '../../../../shared/accounts-page/accounts-gifts-types'
@@ -23,6 +24,7 @@ import {
 } from './ui/dialog'
 import { Input } from './ui/input'
 import { toast } from './ui/sonner'
+import { useTranslate } from '@/i18n/use-translate'
 
 // "Give to a person": one codebase, some of its environment sets, a person of the CRM and for how many days (7 to start with). Under it, who has this codebase and until when, with Take back.
 // Only while the server says giving is on (gifts-context.ts).
@@ -39,6 +41,7 @@ export function GiveButton({
   codebaseId: string
   codebaseName: string
 }) {
+  const t = useTranslate()
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -46,11 +49,11 @@ export function GiveButton({
         type="button"
         variant="secondary"
         size="sm"
-        aria-label="Give this codebase to a person"
+        aria-label={t('auto.web.accounts.GiveDialog.c0e271dca6', 'Give this codebase to a person')}
         onClick={() => setOpen(true)}
       >
         <GiftIcon aria-hidden />
-        Give
+        {t('auto.web.accounts.GiveDialog.fe5af9291c', 'Give')}
       </Button>
       {open && (
         <GiveDialog
@@ -72,6 +75,7 @@ function GiveDialog({
   codebaseName: string
   onClose: () => void
 }) {
+  const t = useTranslate()
   const address = useGiftAddress()
   const [subsets, setSubsets] = useState<TabsSubset[] | null>(null)
   const [people, setPeople] = useState<PersonRow[] | null>(null)
@@ -105,27 +109,40 @@ function GiveDialog({
   const ready = picked.length > 0 && personId !== '' && daysOk && !working
   const give = async () => {
     setWorking(true)
-    try {
-      const row = await giveSetup({ codebaseId, subsetIds: picked, personId, days: n })
-      toast.success(`Given to ${row.personName}.`)
-      setPicked([])
-      await reloadGifts()
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          const row = await giveSetup({ codebaseId, subsetIds: picked, personId, days: n })
+          toast.success(
+            t('auto.web.accounts.GiveDialog.56133db245', 'Given to {{value0}}.', {
+              value0: row.personName
+            })
+          )
+          setPicked([])
+          await reloadGifts()
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(false)
+      }
+    )
   }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[560px] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Give {codebaseName} to a person</DialogTitle>
+          <DialogTitle>
+            {t('auto.web.accounts.GiveDialog.fe5af9291c', 'Give')}
+            {codebaseName} {t('auto.web.accounts.GiveDialog.6a8f1c7280', 'to a person')}
+          </DialogTitle>
           <DialogDescription>
-            Choose what this person may read, who they are, and for how long. They sign in with
-            their CRM name and password at the address below. They can only read: they cannot change
-            anything, and a value stays hidden until they press Show.
+            {t(
+              'auto.web.accounts.GiveDialog.6fab3a11a8',
+              'Choose what this person may read, who they are, and for how long. They sign in with their CRM name and password at the address below. They can only read: they cannot change anything, and a value stays hidden until they press Show.'
+            )}
           </DialogDescription>
           {address ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -138,20 +155,29 @@ function GiveDialog({
                 size="sm"
                 onClick={() =>
                   void navigator.clipboard?.writeText(address).then(
-                    () => toast.success('Address copied.'),
                     () =>
-                      toast.error('Your browser would not copy. Select the address and copy it.')
+                      toast.success(
+                        t('auto.web.accounts.GiveDialog.e3e3722ba7', 'Address copied.')
+                      ),
+                    () =>
+                      toast.error(
+                        t(
+                          'auto.web.accounts.GiveDialog.2036d0cd27',
+                          'Your browser would not copy. Select the address and copy it.'
+                        )
+                      )
                   )
                 }
               >
-                Copy address
+                {t('auto.web.accounts.GiveDialog.0cfda7d701', 'Copy address')}
               </Button>
             </div>
           ) : (
             <p role="status" className="text-body-sm text-body-strong">
-              Only this computer's own address is known here, and nobody else can open that one. No
-              outside name for this computer is set up yet, so there is no address to send. Ask
-              whoever set it up to add one.
+              {t(
+                'auto.web.accounts.GiveDialog.c2eeb697ab',
+                "Only this computer's own address is known here, and nobody else can open that one. No outside name for this computer is set up yet, so there is no address to send. Ask whoever set it up to add one."
+              )}
             </p>
           )}
         </DialogHeader>
@@ -160,7 +186,11 @@ function GiveDialog({
             {error}
           </p>
         )}
-        {!error && (!subsets || !people) && <p className="text-body-sm text-body">Loading…</p>}
+        {!error && (!subsets || !people) && (
+          <p className="text-body-sm text-body">
+            {t('auto.web.accounts.GiveDialog.8e4ffccf05', 'Loading…')}
+          </p>
+        )}
         {subsets && people && (
           <form
             className="flex flex-col gap-4"
@@ -170,9 +200,16 @@ function GiveDialog({
             }}
           >
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-caption text-body">Environments to give</legend>
+              <legend className="text-caption text-body">
+                {t('auto.web.accounts.GiveDialog.988372f438', 'Environments to give')}
+              </legend>
               {subsets.length === 0 && (
-                <p className="text-body-sm text-body">This codebase has no environments yet.</p>
+                <p className="text-body-sm text-body">
+                  {t(
+                    'auto.web.accounts.GiveDialog.8832b69aab',
+                    'This codebase has no environments yet.'
+                  )}
+                </p>
               )}
               {subsets.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-body-sm text-body-strong">
@@ -191,13 +228,15 @@ function GiveDialog({
               ))}
             </fieldset>
             <label className="flex flex-col gap-1 text-caption text-body">
-              Person
+              {t('auto.web.accounts.GiveDialog.67e555f783', 'Person')}
               <select
                 className={selectClass}
                 value={personId}
                 onChange={(e) => setPersonId(e.target.value)}
               >
-                <option value="">Choose a person</option>
+                <option value="">
+                  {t('auto.web.accounts.GiveDialog.f3a9963ec0', 'Choose a person')}
+                </option>
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.email ? `${p.name} (${p.email})` : p.name}
@@ -206,7 +245,7 @@ function GiveDialog({
               </select>
             </label>
             <label className="flex flex-col gap-1 text-caption text-body">
-              For how many days
+              {t('auto.web.accounts.GiveDialog.40882f509f', 'For how many days')}
               <Input
                 type="number"
                 min={1}
@@ -219,21 +258,30 @@ function GiveDialog({
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Close
+                  {t('auto.web.accounts.GiveDialog.c913ceadef', 'Close')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={!ready}>
-                {working ? 'Giving…' : 'Give'}
+                {working
+                  ? t('auto.web.accounts.GiveDialog.9c2128f93d', 'Giving…')
+                  : t('auto.web.accounts.GiveDialog.fe5af9291c', 'Give')}
               </Button>
             </DialogFooter>
           </form>
         )}
         {gifts.length > 0 && (
-          <section aria-label="Given" className="flex flex-col gap-2 border-t border-hairline pt-4">
-            <h3 className="text-title-sm text-ink">Given</h3>
+          <section
+            aria-label={t('auto.web.accounts.GiveDialog.cbc92523f1', 'Given')}
+            className="flex flex-col gap-2 border-t border-hairline pt-4"
+          >
+            <h3 className="text-title-sm text-ink">
+              {t('auto.web.accounts.GiveDialog.cbc92523f1', 'Given')}
+            </h3>
             <p className="text-caption text-body">
-              Taking it back stops them opening it again. It does not erase copies they already
-              made, so change the value as well if it matters.
+              {t(
+                'auto.web.accounts.GiveDialog.13f8bdb7d4',
+                'Taking it back stops them opening it again. It does not erase copies they already made, so change the value as well if it matters.'
+              )}
             </p>
             <ul className="flex flex-col gap-2">
               {gifts.map((g) => (
@@ -249,10 +297,21 @@ function GiveDialog({
                     {g.setNames.join(', ')}
                   </p>
                   <p className="text-caption text-body">
-                    Given {dateWords(g.givenAt)}, until {dateWords(g.expiresAt)}.{' '}
+                    {t('auto.web.accounts.GiveDialog.cbc92523f1', 'Given')}
+                    {dateWords(g.givenAt)}
+                    {t('auto.web.accounts.GiveDialog.3d1e17fc8e', ', until')}
+                    {dateWords(g.expiresAt)}.{' '}
                     {g.opens
-                      ? `Opened ${g.opens} time${g.opens === 1 ? '' : 's'}, last ${dateWords(g.lastOpenedAt)}.`
-                      : 'Not opened yet.'}
+                      ? t(
+                          'auto.web.accounts.GiveDialog.7de483be7b',
+                          'Opened {{value0}} time{{value1}}, last {{value2}}.',
+                          {
+                            value0: g.opens,
+                            value1: g.opens === 1 ? '' : 's',
+                            value2: dateWords(g.lastOpenedAt)
+                          }
+                        )
+                      : t('auto.web.accounts.GiveDialog.0f2b0ec1e8', 'Not opened yet.')}
                   </p>
                   {g.state === 'active' && (
                     <div>
@@ -262,7 +321,7 @@ function GiveDialog({
                         size="sm"
                         onClick={() => setTaking(g)}
                       >
-                        Take back
+                        {t('auto.web.accounts.GiveDialog.4774227928', 'Take back')}
                       </Button>
                     </div>
                   )}
@@ -275,13 +334,15 @@ function GiveDialog({
       <ConfirmDialog
         open={taking !== null}
         onOpenChange={(o) => !o && setTaking(null)}
-        title={`Take back from ${taking?.personName ?? ''}?`}
+        title={t('auto.web.accounts.GiveDialog.9953749803', 'Take back from {{value0}}?', {
+          value0: taking?.personName ?? ''
+        })}
         detail="They can no longer open it. Copies they already made stay with them, so change the value as well if it matters."
         action="Take back"
         onConfirm={async () => {
           if (!taking) return
           await takeBackGift(taking.id)
-          toast.success('Taken back.')
+          toast.success(t('auto.web.accounts.GiveDialog.3feea23ceb', 'Taken back.'))
           await reloadGifts()
         }}
       />

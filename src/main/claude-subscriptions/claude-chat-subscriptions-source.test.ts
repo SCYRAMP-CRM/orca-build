@@ -12,7 +12,7 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
   it('is CRM until the person chooses: today’s behaviour', async () => {
     const test = setup()
     test.signIn()
-    expect(test.service.source).toBe('crm')
+    expect(await test.service.source).toBe('crm')
     expect((await test.service.status('chat')).source).toBe('crm')
     expect(await test.launch()).toBe(token('one'))
   })
@@ -104,7 +104,10 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
       subscription: null,
       reason: 'none-free'
     })
-    expect(test.service.chatList().chats[0]).toMatchObject({ chatId: 'chat', reason: 'none-free' })
+    expect((await test.service.chatList()).chats[0]).toMatchObject({
+      chatId: 'chat',
+      reason: 'none-free'
+    })
   })
 
   it('leaves a chat started for someone else with its own reason', async () => {
@@ -113,7 +116,7 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
     await test.launch()
     await test.service.setSource('local')
     expect((await test.service.status('chat')).chat?.reason).toBe('not-yours')
-    expect(test.service.chatList().chats).toEqual([])
+    expect((await test.service.chatList()).chats).toEqual([])
   })
 
   it('lists chats on the own login with the reason that it was chosen', async () => {
@@ -121,7 +124,7 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
     test.signIn()
     await test.launch()
     await test.service.setSource('local')
-    expect(test.service.chatList().chats).toMatchObject([
+    expect((await test.service.chatList()).chats).toMatchObject([
       { chatId: 'chat', subscription: null, reason: 'chose-local' }
     ])
   })
@@ -131,7 +134,7 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
     const status = await test.service.setSource('local')
     expect(status.signedIn).toBe(false)
     test.signIn()
-    expect(test.service.source).toBe('crm')
+    expect(await test.service.source).toBe('crm')
   })
 
   it('keeps the choice for the person, across a restart, and not for someone else', async () => {
@@ -145,14 +148,14 @@ describe('Claude chats use this computer’s own login (Local) or the CRM’s su
       // A new server process reads the same file, once the same person is signed in.
       const second = setup({ sources: fileClaudeSubscriptionSourceStore(() => folder) })
       second.restart()
-      expect(second.service.source).toBe('crm')
+      expect(await second.service.source).toBe('crm')
       second.signIn()
-      expect(second.service.source).toBe('local')
+      expect(await second.service.source).toBe('local')
       expect(await second.launch()).toBeNull()
       expect(second.broker.lease).not.toHaveBeenCalled()
       // Another person signing in does not inherit it.
       second.setPerson('someone-else')
-      expect(second.service.source).toBe('crm')
+      expect(await second.service.source).toBe('crm')
     } finally {
       rmSync(folder, { recursive: true, force: true })
     }

@@ -1,3 +1,5 @@
+import type { LocalEntry } from './local-entry'
+import type { IncomingMessage } from 'node:http'
 // Item 310 fix tests. The rig and the attack matrix are copied from the independent check (i310-check, not changed there) and
 // adapted: the claim setting is in the settings file and the expectation for raw forwards and strangers is turned round.
 // Real listener wiring, real sockets on 127.0.0.1 (ports 19650-19674 only), a made-up CRM, random passwords kept in memory.
@@ -149,10 +151,10 @@ type Entry = {
   port: number
   server: Server
   close: () => Promise<void>
-  owner: () => { userId: string; organizationId: string } | null
+  owner: () => { userId: string; organizationId: string; displayName?: string } | null
   ownerRaw: () => string | null
   reset: () => void
-  getLocalEntry: () => any
+  getLocalEntry: () => LocalEntry | null
 }
 const open: Entry[] = []
 async function startEntry(tag: string, cfg: object = {}, port = PORT): Promise<Entry> {
@@ -179,7 +181,14 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   const server = createServer(createWebClientListener(undefined))
   const wss = new WebSocketServer({
     noServer: true,
-    verifyClient: ({ req }: { req: any }) => inst.getLocalEntry()?.upgradeAllowed(req) ?? true
+    verifyClient: ({ req }: { req: IncomingMessage }, done: (allowed: boolean) => void) => {
+      const entry = inst.getLocalEntry()
+      if (!entry) {
+        done(true)
+        return
+      }
+      void entry.upgradeAllowed(req).then(done, () => done(false))
+    }
   })
   server.on('upgrade', (req, socket, head) =>
     wss.handleUpgrade(req, socket, head, (ws) => ws.close())
@@ -211,7 +220,7 @@ async function reopen(profile: string, port = PORT): Promise<Entry> {
   open.push(e)
   return e
 }
-const results: Array<{ name: string; ok: boolean; note?: string }> = []
+const results: { name: string; ok: boolean; note?: string }[] = []
 const note = (name: string, ok: boolean, n?: string): void => {
   results.push({ name, ok, note: n })
 }
@@ -257,7 +266,7 @@ describe('part 1: a request that is not truly local must not claim', () => {
     'tailscale-headers-info: x',
     'Tailscale-Funnel-Request: ?1'
   ]
-  const cases: Array<[string, string]> = [
+  const cases: [string, string][] = [
     [
       'spoofed Host other name + matching Origin',
       post(P, 'amy', (l) =>
@@ -380,6 +389,7 @@ describe('part 1: a request that is not truly local must not claim', () => {
       post(P, 'amy', add(h))
     ])
   ]
+  // Each case starts an isolated server and completes a real loopback request.
   it('a matrix of spoofed requests claims nothing', async () => {
     const e = await startEntry('mx')
     let n = 0
@@ -425,12 +435,12 @@ describe('part 1: a request that is not truly local must not claim', () => {
       remote: string,
       host = '127.0.0.1:19651',
       extra: Record<string, string> = {}
-    ): any => ({
+    ) => ({
       socket: { localAddress: local, remoteAddress: remote },
       headers: { host, origin: `http://${host}`, ...extra },
       rawHeaders: ['Host', host, 'Origin', `http://${host}`, ...Object.entries(extra).flat()]
     })
-    const cases: Array<[string, any, boolean]> = [
+    const cases: [string, ReturnType<typeof mk>, boolean][] = [
       ['127.0.0.1 both', mk('127.0.0.1', '127.0.0.1'), true],
       ['::1 both', mk('::1', '::1', '[::1]:19651'), true],
       ['mapped 127.0.0.1 both', mk('::ffff:127.0.0.1', '::ffff:127.0.0.1'), true],
@@ -508,9 +518,9 @@ describe('part 1b: forwarders in front of an unowned server', () => {
       ['a number in the list', { claimOrganizations: ['o-1', 5] }],
       [
         '21 entries',
-        { claimOrganizations: Array.from({ length: 21 }, (_, i) => (i === 0 ? 'o-1' : 'x-' + i)) }
+        { claimOrganizations: Array.from({ length: 21 }, (_, i) => (i === 0 ? 'o-1' : `x-${i}`)) }
       ]
-    ] as Array<[string, object]>) {
+    ] satisfies [string, object][]) {
       const e = await startEntry('tcp0', cfg)
       const r = await raw(19652, spoof(19652))
       note(

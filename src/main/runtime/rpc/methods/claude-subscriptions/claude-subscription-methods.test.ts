@@ -46,10 +46,10 @@ describe('the Subscription page’s calls', () => {
     ['claudeSubscription.status', { fresh: true }],
     ['claudeSubscription.setSource', { source: 'local' }],
     ['claudeSubscription.setPreferred', { subscriptionId: null }]
-  ])('refuses an agent’s %s', (name, params) => {
-    expect(() => method(name).handler(params as never, as({ kind: 'local-cli' } as never))).toThrow(
-      /managed by you/
-    )
+  ])('refuses an agent’s %s', async (name, params) => {
+    await expect(async () =>
+      method(name).handler(params as never, as({ kind: 'local-cli' } as never))
+    ).rejects.toThrow(/managed by you/)
   })
 
   it('passes a Refresh to the service as a fresh read, and an ordinary read as a plain one', async () => {
@@ -76,9 +76,9 @@ describe('the Subscription page’s calls', () => {
     })
     expect(setSource).toHaveBeenLastCalledWith('local')
     signedIn.value = false
-    expect(() =>
+    await expect(
       set.handler({ source: 'crm' } as never, as({ kind: 'desktop-window' } as never))
-    ).toThrow(/Sign in to the CRM first/)
+    ).rejects.toThrow(/Sign in to the CRM first/)
     signedIn.value = true
   })
 
@@ -95,9 +95,9 @@ describe('the Subscription page’s calls', () => {
     await set.handler({ subscriptionId: null } as never, as({ kind: 'desktop-window' } as never))
     expect(setPreferred).toHaveBeenLastCalledWith(null)
     signedIn.value = false
-    expect(() =>
+    await expect(
       set.handler({ subscriptionId: id } as never, as({ kind: 'desktop-window' } as never))
-    ).toThrow(/Sign in to the CRM first/)
+    ).rejects.toThrow(/Sign in to the CRM first/)
     signedIn.value = true
   })
 

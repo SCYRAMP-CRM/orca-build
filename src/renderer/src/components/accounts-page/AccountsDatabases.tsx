@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -31,18 +32,23 @@ export function AccountsDatabases(): React.JSX.Element {
   const ping = async (key: string): Promise<void> => {
     setBusy(key)
     setError(null)
-    try {
-      const result = await pingAccountsDatabase(key)
-      setAnswer((value) =>
-        value
-          ? { ...value, pings: [...value.pings.filter((old) => old.key !== key), result] }
-          : value
-      )
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      setBusy(null)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          const result = await pingAccountsDatabase(key)
+          setAnswer((value) =>
+            value
+              ? { ...value, pings: [...value.pings.filter((old) => old.key !== key), result] }
+              : value
+          )
+        } catch (reason) {
+          setError(reason instanceof Error ? reason.message : String(reason))
+        }
+      },
+      () => {
+        setBusy(null)
+      }
+    )
   }
 
   const words = (last: AccountsPing): string =>

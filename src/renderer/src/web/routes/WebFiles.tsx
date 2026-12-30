@@ -105,6 +105,9 @@ export default function WebFiles(): React.JSX.Element {
   const [signedIn, setSignedIn] = useState(0)
   const [place, setPlace] = useState<Place>(() => placeFromLocation(window.location.search))
   const dirty = useRef(false)
+  const reportDirty = useCallback((value: boolean) => {
+    dirty.current = value
+  }, [])
   const [mounts, reloadMounts] = useLoad<MountsAnswer>(`mounts:${signedIn}`, (signal) =>
     filesGet('mounts', {}, signal)
   )
@@ -161,7 +164,7 @@ export default function WebFiles(): React.JSX.Element {
       ) : null}
       {place.mount && (known || mounts.kind === 'loading') ? (
         known ? (
-          <MountView mount={known.name} place={place} go={go} dirty={dirty} />
+          <MountView mount={known.name} place={place} go={go} reportDirty={reportDirty} />
         ) : (
           <Loading />
         )

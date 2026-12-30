@@ -6,6 +6,7 @@ import { Skeleton } from './ui/skeleton'
 import { cn } from './class-names'
 import { tabAfterKey, tabFromParam } from '../../../../shared/accounts-tabs/accounts-tabs'
 import { ACCOUNT_TABS } from './tabs'
+import { useTranslate } from '@/i18n/use-translate'
 
 // row that scrolls sideways on a narrow screen (more tabs will come), arrow keys move along it, and only the open tab's panel is mounted (it loads the first time it is opened). The look is the
 // app's underline tabs (src/components/tabs.tsx).
@@ -14,11 +15,12 @@ const tabDomId = (id: string) => `accounts-tab-${id}`
 const panelDomId = (id: string) => `accounts-panel-${id}`
 
 export function AccountsTabs() {
+  const t = useTranslate()
   const [params, setParams] = useSearchParams()
   const strip = useRef<HTMLDivElement>(null)
-  const ids = ACCOUNT_TABS.map((t) => t.id)
+  const ids = ACCOUNT_TABS.map((item) => item.id)
   const active = tabFromParam(ids, params.get('tab'))
-  const tab = ACCOUNT_TABS.find((t) => t.id === active) ?? ACCOUNT_TABS[0]
+  const tab = ACCOUNT_TABS.find((item) => item.id === active) ?? ACCOUNT_TABS[0]
 
   const select = (id: string) =>
     setParams(
@@ -46,31 +48,31 @@ export function AccountsTabs() {
         <div
           ref={strip}
           role="tablist"
-          aria-label="Accounts"
+          aria-label={t('auto.web.accounts.AccountsTabs.61660f4e11', 'Accounts')}
           aria-orientation="horizontal"
           onKeyDown={keys}
           className="flex min-w-max gap-5 border-b border-hairline"
         >
-          {ACCOUNT_TABS.map((t) => {
-            const on = t.id === active
+          {ACCOUNT_TABS.map((item) => {
+            const on = item.id === active
             return (
               <button
-                key={t.id}
+                key={item.id}
                 type="button"
                 role="tab"
-                id={tabDomId(t.id)}
-                data-tab={t.id}
+                id={tabDomId(item.id)}
+                data-tab={item.id}
                 aria-selected={on}
-                aria-controls={panelDomId(t.id)}
+                aria-controls={panelDomId(item.id)}
                 tabIndex={on ? 0 : -1}
-                onClick={() => select(t.id)}
+                onClick={() => select(item.id)}
                 className={cn(
                   'focus-inset relative inline-flex h-11 items-center gap-2 text-nav sm:h-10',
                   on ? 'font-semibold text-ink' : 'text-body'
                 )}
               >
-                <t.icon aria-hidden className="size-4 shrink-0" />
-                {t.label}
+                <item.icon aria-hidden className="size-4 shrink-0" />
+                {item.label}
                 {on && (
                   <span
                     aria-hidden
@@ -95,10 +97,13 @@ export function AccountsTabs() {
           fallback={(error, reset) => (
             <div role="alert" className="flex flex-col items-start gap-2">
               <p className="text-body-sm text-error">
-                {tab.label} could not be shown: {error.message || 'something went wrong'}.
+                {tab.label} {t('auto.web.accounts.AccountsTabs.61243203b9', 'could not be shown:')}
+                {error.message ||
+                  t('auto.web.accounts.AccountsTabs.502a1584ab', 'something went wrong')}
+                .
               </p>
               <Button variant="secondary" size="sm" onClick={reset}>
-                Try again
+                {t('auto.web.accounts.AccountsTabs.102bbfda54', 'Try again')}
               </Button>
             </div>
           )}
@@ -107,7 +112,9 @@ export function AccountsTabs() {
             fallback={
               <Skeleton
                 role="status"
-                aria-label={`Loading ${tab.label}`}
+                aria-label={t('auto.web.accounts.AccountsTabs.a7e5c5837f', 'Loading {{value0}}', {
+                  value0: tab.label
+                })}
                 className="h-24 w-full rounded-lg"
               />
             }

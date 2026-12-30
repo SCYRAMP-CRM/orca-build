@@ -1,12 +1,22 @@
 import { useSyncExternalStore } from 'react'
-
+import { translate } from '@/i18n/i18n'
 
 const KEY = 'orca-accounts-codebase-list'
 
 export type CodebaseListMode = 'cards' | 'table'
 export const CODEBASE_LIST_MODES: readonly { value: CodebaseListMode; label: string }[] = [
-  { value: 'cards', label: 'Cards' },
-  { value: 'table', label: 'Table' }
+  {
+    value: 'cards',
+    get label() {
+      return translate('auto.web.accounts.codebase.list.mode.955c89084c', 'Cards')
+    }
+  },
+  {
+    value: 'table',
+    get label() {
+      return translate('auto.web.accounts.codebase.list.mode.291ff247af', 'Table')
+    }
+  }
 ]
 
 /** Only "table" is the earlier table: a new device, junk and no storage are cards. */

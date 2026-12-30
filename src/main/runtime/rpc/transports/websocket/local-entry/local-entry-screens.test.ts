@@ -6,7 +6,7 @@ import { createServer, request as httpRequest, type IncomingMessage, type Server
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLocalEntry, type LocalEntry } from './local-entry'
 import { screenPlaceOf } from './local-entry-hosts'
 
@@ -148,6 +148,8 @@ describe('CRM screen access on every address', () => {
     }) as unknown as IncomingMessage
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.UTC(2026, 0, 1))
     dir = mkdtempSync(join(tmpdir(), 'local-entry-screens-'))
     crm = fakeCrm()
     await new Promise<void>((resolve) => crm.listen(0, '127.0.0.1', resolve))
@@ -171,11 +173,11 @@ describe('CRM screen access on every address', () => {
       now: () => clock,
       log: () => undefined
     })
-    server = createServer((req, res) => {
-      if (entry.guard(req, res)) {
+    server = createServer(async (req, res) => {
+      if (await entry.guard(req, res)) {
         return
       }
-      if (entry.handles(req)) {
+      if (await entry.handles(req)) {
         void entry.handle(req, res)
         return
       }
@@ -187,6 +189,7 @@ describe('CRM screen access on every address', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     server.close()
     crm.close()
     rmSync(dir, { recursive: true, force: true })
@@ -196,53 +199,56 @@ describe('CRM screen access on every address', () => {
     const cookie = await signIn(NAME_A)
     expect(cookie).toMatch(/^__Host-orca_le_16787=/)
     const request = asked(NAME_A, cookie)
-    const info = entry.crmSession(request)
+    const info = await entry.crmSession(request)
     expect(info).toMatchObject({ userId: OWNER.id, organizationId: OWNER.org, bound: true })
     expect(info?.token).toMatch(/^t-owner-/)
-    expect(entry.crmOrigin(request)).toBe(`https://${NAME_A}`)
+    expect(await entry.crmOrigin(request)).toBe(`https://${NAME_A}`)
     // The calls need the page's second value; the page and asset loads do not carry it.
     expect(
-      entry.crmSession(asked(NAME_A, cookie, { 'x-orca-entry-bind': 'x'.repeat(43) }))?.bound
+      (await entry.crmSession(asked(NAME_A, cookie, { 'x-orca-entry-bind': 'x'.repeat(43) })))
+        ?.bound
     ).toBe(false)
   })
 
   it('keeps a listed name without a port working, and an upper-case Host the same name', async () => {
     const cookie = await signIn(NAME_PLAIN)
     expect(cookie).toMatch(/^__Host-orca_le_443=/)
-    expect(entry.crmSession(asked(NAME_PLAIN, cookie))).not.toBeNull()
-    expect(entry.crmSession(asked(NAME_PLAIN.toUpperCase(), cookie))).not.toBeNull()
+    expect(await entry.crmSession(asked(NAME_PLAIN, cookie))).not.toBeNull()
+    expect(await entry.crmSession(asked(NAME_PLAIN.toUpperCase(), cookie))).not.toBeNull()
   })
 
   it('opens the screens on this computer itself for a sign-in made there, with an http origin', async () => {
     const host = `localhost:${port}`
     const cookie = await signIn(host)
     expect(cookie).toMatch(new RegExp(`^orca_le_${port}=`))
-    expect(entry.crmSession(asked(host, cookie))).not.toBeNull()
-    expect(entry.crmOrigin(asked(host, cookie))).toBe(`http://${host}`)
+    expect(await entry.crmSession(asked(host, cookie))).not.toBeNull()
+    expect(await entry.crmOrigin(asked(host, cookie))).toBe(`http://${host}`)
     expect(
-      entry.crmSession(asked(`127.0.0.1:${port}`, cookie.replace('localhost', '127.0.0.1')))
+      await entry.crmSession(asked(`127.0.0.1:${port}`, cookie.replace('localhost', '127.0.0.1')))
     ).not.toBeNull()
   })
 
   it('never lets a sign-in of one name work on another name', async () => {
     const cookie = await signIn(NAME_A)
     // The same cookie, shown on the other listed name (same port, so the same cookie name).
-    expect(entry.crmSession(asked(NAME_B, cookie))).toBeNull()
-    expect(entry.crmSession(asked(NAME_PLAIN, cookie.replace('16787', '443')))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_B, cookie))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_PLAIN, cookie.replace('16787', '443')))).toBeNull()
   })
 
   it('never lets a listed-name sign-in work on loopback, nor a loopback sign-in on a listed name', async () => {
     const named = await signIn(NAME_A)
     const value = named.slice(named.indexOf('=') + 1)
     // The name's session value under the loopback cookie name, on loopback.
-    expect(entry.crmSession(asked(`localhost:${port}`, `orca_le_${port}=${value}`))).toBeNull()
-    expect(entry.crmSession(asked('127.0.0.1:16787', `orca_le_16787=${value}`))).toBeNull()
+    expect(
+      await entry.crmSession(asked(`localhost:${port}`, `orca_le_${port}=${value}`))
+    ).toBeNull()
+    expect(await entry.crmSession(asked('127.0.0.1:16787', `orca_le_16787=${value}`))).toBeNull()
 
     const local = await signIn(`localhost:${port}`)
     const localValue = local.slice(local.indexOf('=') + 1)
     // The loopback session's value under the __Host- name, on a listed name.
-    expect(entry.crmSession(asked(NAME_A, `__Host-orca_le_16787=${localValue}`))).toBeNull()
-    expect(entry.crmSession(asked(NAME_B, `__Host-orca_le_16787=${localValue}`))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, `__Host-orca_le_16787=${localValue}`))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_B, `__Host-orca_le_16787=${localValue}`))).toBeNull()
   })
 
   it('refuses unlisted names, IP addresses, forged Hosts and other ports with a good cookie', async () => {
@@ -265,48 +271,52 @@ describe('CRM screen access on every address', () => {
         'orca_le_80'
       ]) {
         const request = asked(host, `${name}=${value}`)
-        expect(entry.crmSession(request)).toBeNull()
-        expect(entry.crmOrigin(request)).toBeNull()
+        expect(await entry.crmSession(request)).toBeNull()
+        expect(await entry.crmOrigin(request)).toBeNull()
       }
     }
   })
 
   it('refuses a request that came through Funnel, with no cookie, and two cookies of one name', async () => {
     const cookie = await signIn(NAME_A)
-    expect(entry.crmSession(asked(NAME_A, cookie, { 'tailscale-funnel-request': '?1' }))).toBeNull()
-    expect(entry.crmSession({ headers: { host: NAME_A } } as unknown as IncomingMessage)).toBeNull()
-    expect(entry.crmSession(asked(NAME_A, `${cookie}; ${cookie}`))).toBeNull()
+    expect(
+      await entry.crmSession(asked(NAME_A, cookie, { 'tailscale-funnel-request': '?1' }))
+    ).toBeNull()
+    expect(
+      await entry.crmSession({ headers: { host: NAME_A } } as unknown as IncomingMessage)
+    ).toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, `${cookie}; ${cookie}`))).toBeNull()
   })
 
   it('refuses a sign-in whose person is no longer the owner, and one that has expired', async () => {
     const cookie = await signIn(NAME_A)
-    expect(entry.crmSession(asked(NAME_A, cookie))).not.toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, cookie))).not.toBeNull()
     clock += 48 * 3_600_000
-    expect(entry.crmSession(asked(NAME_A, cookie))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, cookie))).toBeNull()
     clock = Date.now()
 
     const again = await signIn(NAME_A)
-    expect(entry.crmSession(asked(NAME_A, again))).not.toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, again))).not.toBeNull()
     confirmOwner('u-someone-else')
-    expect(entry.crmSession(asked(NAME_A, again))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, again))).toBeNull()
   })
 
   it('serves nothing without the switch file, and the sign-in is gone after sign-out', async () => {
     const cookie = await signIn(NAME_A)
-    const info = entry.crmSession(asked(NAME_A, cookie))
+    const info = await entry.crmSession(asked(NAME_A, cookie))
     expect(info).not.toBeNull()
-    entry.endCrmSession(info!.hash)
-    expect(entry.crmSession(asked(NAME_A, cookie))).toBeNull()
-    expect(entry.crmSessionAlive(info!.hash)).toBe(false)
+    await entry.endCrmSession(info!.hash)
+    expect(await entry.crmSession(asked(NAME_A, cookie))).toBeNull()
+    expect(await entry.crmSessionAlive(info!.hash)).toBe(false)
     rmSync(join(dir, 'crm-entry.json'))
-    expect(entry.crmSession(asked(NAME_A, cookie))).toBeNull()
-    expect(entry.crmOrigin(asked(NAME_A, cookie))).toBeNull()
+    expect(await entry.crmSession(asked(NAME_A, cookie))).toBeNull()
+    expect(await entry.crmOrigin(asked(NAME_A, cookie))).toBeNull()
   })
 
   it('leaves the owner sign-in the Claude subscription code uses as it was, whatever name made it', async () => {
-    expect(entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
+    expect(await entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
     await signIn(NAME_A)
-    const state = entry.ownerCrmState()
+    const state = await entry.ownerCrmState()
     expect(state.credential).toMatchObject({ displayName: OWNER.name })
     expect(state.credential?.cookie).toMatch(/^crm_token=t-owner-/)
   })

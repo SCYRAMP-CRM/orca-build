@@ -1,5 +1,6 @@
 // The work the voice handed down, and where each piece stands.
 import { useEffect, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { Check, CircleSlash, Clock, Hand, Loader2, X } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { ChatVoicePanelData } from './chat-voice-memory'
@@ -15,8 +16,10 @@ export function chatVoiceClock(seconds: number): string {
 export function useSecondsNow(): number {
   const [now, setNow] = useState(() => Date.now() / 1000)
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now() / 1000), 1000)
-    return () => clearInterval(timer)
+    return installWindowVisibilityInterval({
+      run: () => setNow(Date.now() / 1000),
+      intervalMs: 1000
+    })
   }, [])
   return now
 }

@@ -114,7 +114,7 @@ export function sameSnapshot(a: LayoutSnapshot, b: LayoutSnapshot): boolean {
 }
 
 /** What the state shows now, as a snapshot: empty tabs are left out, and the open tab stays the same chat. */
-export function snapshotOf(state: LayoutState): LayoutSnapshot {
+export function snapshotOf(state: Pick<LayoutState, 'screens' | 'count'>): LayoutSnapshot {
   return {
     screens: state.screens.slice(0, state.count).map((screen) => {
       const tabs: LayoutPaneRef[] = []

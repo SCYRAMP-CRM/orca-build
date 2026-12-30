@@ -12,7 +12,8 @@ import {
 } from './claude-subscription-chat'
 import type { ClaudeSubscriptionSourceStore } from './claude-subscription-source-store'
 
-type Owner = () => { credential: { userId?: string; displayName: string } | null }
+type SourceOwner = { credential: { userId?: string; displayName: string } | null }
+type Owner = () => SourceOwner | Promise<SourceOwner>
 
 /** The choice for the CRM person signed in here: kept per person, so another person signing in does not inherit it. */
 export class ClaudeSubscriptionSourceChoice {
@@ -22,24 +23,39 @@ export class ClaudeSubscriptionSourceChoice {
   ) {}
 
   /** Whose choice this is; null while no CRM sign-in is held. */
-  person(): string | null {
-    const credential = this.owner().credential
+  async person(): Promise<string | null> {
+    const { credential } = await this.owner()
     return credential ? (credential.userId ?? credential.displayName) : null
   }
 
-  get current(): ClaudeSubscriptionSource {
-    const person = this.person()
-    return (person ? this.store.get(person) : null) ?? 'crm'
+  get current(): Promise<ClaudeSubscriptionSource> {
+    return this.person().then(
+      async (person) => (person ? await this.store.get(person) : null) ?? 'crm'
+    )
   }
 
   /** Keeps the choice; true when it differs from what it was. */
-  set(source: ClaudeSubscriptionSource): boolean {
-    const person = this.person()
-    if (!person || source === this.current) {
+  private change = Promise.resolve()
+
+  set(source: ClaudeSubscriptionSource): Promise<boolean> {
+    const next = this.change.then(() => this.save(source))
+    this.change = next.then(
+      () => {},
+      () => {}
+    )
+    return next
+  }
+
+  private async save(source: ClaudeSubscriptionSource): Promise<boolean> {
+    const person = await this.person()
+    if (!person || source === ((await this.store.get(person)) ?? 'crm')) {
       return false
     }
-    this.store.set(person, source)
-    return true
+    if ((await this.person()) !== person) {
+      return false
+    }
+    await this.store.set(person, source)
+    return (await this.person()) === person
   }
 }
 

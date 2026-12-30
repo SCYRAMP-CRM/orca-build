@@ -43,7 +43,10 @@ export type VoiceClaudeLeaseStart =
 
 export type VoiceClaudeLeaseDeps = {
   /** The signed-in person's CRM sign-in as the caller holds it (read again for every call, so a sign-out is seen). */
-  credential: () => ClaudeSubscriptionCredential | null
+  credential: () =>
+    | ClaudeSubscriptionCredential
+    | null
+    | Promise<ClaudeSubscriptionCredential | null>
   fetch?: typeof fetch
   /** One per process, so a pass is asked for once, not once per talk. */
   passes?: ClaudeSubscriptionPasses
@@ -91,7 +94,7 @@ export class VoiceClaudeLease {
   private readonly leases: ClaudeSubscriptionLeases
   private readonly broker: ClaudeSubscriptionBrokerClient
   private readonly host: ClaudeSubscriptionHost
-  private timer: ReturnType<typeof setInterval> | null = null
+  private timer: ReturnType<typeof setTimeout> | null = null
   private ended = false
   private given: string | null = null
 
@@ -140,8 +143,7 @@ export class VoiceClaudeLease {
       }
     }
     this.give(grant.token)
-    this.timer = setInterval(() => void this.renew(), this.deps.renewMs ?? VOICE_CLAUDE_RENEW_MS)
-    this.timer.unref?.()
+    this.scheduleRenewal()
     return { ok: true, subscription: grant.subscription.name }
   }
 
@@ -200,9 +202,25 @@ export class VoiceClaudeLease {
     }
   }
 
+  private scheduleRenewal(): void {
+    if (this.ended || !this.chat.grant || this.timer) {
+      return
+    }
+    // Wait for the previous report to settle before scheduling another. End clears this timer.
+    this.timer = setTimeout(async () => {
+      try {
+        await this.renew()
+      } finally {
+        this.timer = null
+        this.scheduleRenewal()
+      }
+    }, this.deps.renewMs ?? VOICE_CLAUDE_RENEW_MS)
+    this.timer.unref?.()
+  }
+
   private close(): void {
     if (this.timer) {
-      clearInterval(this.timer)
+      clearTimeout(this.timer)
       this.timer = null
     }
   }

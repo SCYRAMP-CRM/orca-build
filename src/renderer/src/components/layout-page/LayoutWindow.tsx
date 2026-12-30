@@ -20,6 +20,7 @@ import {
   LAYOUT_MIN_PANES,
   paneKey,
   sameSnapshot,
+  snapshotOf,
   type LayoutSnapshot
 } from './layout-model'
 import { currentSnapshot, useLayoutStore } from './layout-store'
@@ -52,9 +53,7 @@ export function LayoutWindow(props: {
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const busyRef = useRef(false)
-  // What is on screen now; `screens` and `count` are what change it.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the snapshot is read from the store, these are its triggers
-  const now: LayoutSnapshot = useMemo(() => currentSnapshot(), [screens, count])
+  const now: LayoutSnapshot = useMemo(() => snapshotOf({ screens, count }), [screens, count])
   const titles = useMemo(() => {
     const map = new Map<string, string>()
     for (const row of chats) {

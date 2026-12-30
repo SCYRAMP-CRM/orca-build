@@ -24,7 +24,7 @@ export function FileView({
   file,
   back,
   changed,
-  dirty,
+  reportDirty,
   savingOff
 }: {
   mount: string
@@ -34,7 +34,7 @@ export function FileView({
   file: FileRow
   back: () => void
   changed: () => void
-  dirty: React.MutableRefObject<boolean>
+  reportDirty: (value: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const where: Where = { mount, project, id: file.id }
@@ -63,11 +63,9 @@ export function FileView({
   }, [text])
   const isDirty = base !== null && draft !== null && draft !== base.text
   useEffect(() => {
-    dirty.current = isDirty
-    return () => {
-      dirty.current = false
-    }
-  }, [isDirty, dirty])
+    reportDirty(isDirty)
+    return () => reportDirty(false)
+  }, [isDirty, reportDirty])
 
   function send(body: Blob, expected: string, after: (answer: SaveAnswer) => void): void {
     setSaving({ kind: 'saving', percent: 0 })

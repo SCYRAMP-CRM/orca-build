@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LaptopIcon, MessageSquareIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   cleanDeviceName,
@@ -73,15 +74,18 @@ export function WebCrmDevices({ client: injected }: { client?: DevicesClient }):
   const change = async (run: () => Promise<unknown>): Promise<void> => {
     setBusy(true)
     setProblem(false)
-    try {
-      await run()
-      setEditing(null)
-      setRemoving(null)
-    } catch {
-      setProblem(true)
-    } finally {
-      setBusy(false)
-    }
+    await runWithFinally(
+      async () => {
+        try {
+          await run()
+          setEditing(null)
+          setRemoving(null)
+        } catch {
+          setProblem(true)
+        }
+      },
+      () => setBusy(false)
+    )
     // Showing what the CRM now holds also covers a device that someone else already removed.
     await load()
   }

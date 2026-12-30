@@ -32,8 +32,8 @@ export type SignInDeps = {
   lane: OwnerLane
   crm: (url: string) => CrmClient
   runtime: () => LocalEntryRuntime | null
-  isOwner: (identity: CrmIdentity) => boolean
-  endSession: (hash: string, ending?: 'signing-in-again') => void
+  isOwner: (identity: CrmIdentity) => Promise<boolean>
+  endSession: (hash: string, ending?: 'signing-in-again') => Promise<void>
   now: () => number
   readBody: BodyReader
   /** One line into the server log when a computer is claimed. */
@@ -45,6 +45,10 @@ const accountRef = (identity: CrmIdentity): string =>
   createHash('sha256').update(identity.userId).digest('hex').slice(0, 8)
 
 export function createSignIn(deps: SignInDeps) {
+  // Serialize successful admissions only. A failed persistence attempt must roll back its claim
+  // before another sign-in can rely on that owner, without making other logins wait for a CRM call.
+  let admitting = Promise.resolve()
+
   async function admit(
     request: IncomingMessage,
     response: ServerResponse,
@@ -55,7 +59,7 @@ export function createSignIn(deps: SignInDeps) {
     bindHash: string,
     cfg: LocalEntryConfig
   ) {
-    const state = deps.owners.state()
+    const state = await deps.owners.state()
     // A record that is there but cannot be read is never "no owner": nobody gets in until it is repaired.
     if (state.kind === 'unreadable') {
       attempt.release()
@@ -75,7 +79,7 @@ export function createSignIn(deps: SignInDeps) {
         attempt.release()
         return send(response, 403, { code: 'not_local' })
       }
-      const made = deps.owners.claimRecord(result.identity, deps.now())
+      const made = await deps.owners.claimRecord(result.identity, deps.now())
       if (made.result === 'claimed') {
         claimed = made.record
         deps.log(
@@ -84,15 +88,15 @@ export function createSignIn(deps: SignInDeps) {
       }
     }
     // Whoever lost a race for the claim (or meets an owner) must be that owner to get in.
-    if (!deps.isOwner(result.identity)) {
+    if (!(await deps.isOwner(result.identity))) {
       attempt.fail()
       return send(response, 403, { code: 'not_owner' })
     }
     attempt.succeed()
     let handle: string
     try {
-      deps.lane.add(username)
-      handle = deps
+      await deps.lane.add(username)
+      handle = await deps
         .store()
         .create(
           result.identity,
@@ -106,7 +110,7 @@ export function createSignIn(deps: SignInDeps) {
     } catch (error) {
       // Takes back only the record this request wrote.
       if (claimed !== null) {
-        deps.owners.unclaim(claimed)
+        await deps.owners.unclaim(claimed)
       }
       throw error
     }
@@ -137,7 +141,7 @@ export function createSignIn(deps: SignInDeps) {
     if (!BIND_HASH.test(bindHash)) {
       return send(response, 400, { code: 'bad_request' })
     }
-    const inLane = deps.lane.has(username)
+    const inLane = await deps.lane.has(username)
     // Tries on a listed name are counted apart from tries made on this computer itself.
     const host = request.headers.host?.toLowerCase() ?? ''
     const door = isTrulyLocalRequest(request)
@@ -165,7 +169,7 @@ export function createSignIn(deps: SignInDeps) {
       const prior = deps.store().get(cookieOf(request))
       if (prior) {
         // This browser is signing in again: whoever holds the old sign-in (a voice talk) may wait for the new one.
-        deps.endSession(prior.hash, 'signing-in-again')
+        await deps.endSession(prior.hash, 'signing-in-again')
       }
       const release = await deps.gate.acquire(inLane)
       if (!release) {
@@ -192,7 +196,11 @@ export function createSignIn(deps: SignInDeps) {
         attempt.release()
         return send(response, 503, { code: 'crm_unavailable' })
       }
-      return await admit(request, response, result, attempt, username, password, bindHash, cfg)
+      const next = admitting.then(() =>
+        admit(request, response, result, attempt, username, password, bindHash, cfg)
+      )
+      admitting = next.catch(() => {})
+      return await next
     } finally {
       attempt.release()
     }

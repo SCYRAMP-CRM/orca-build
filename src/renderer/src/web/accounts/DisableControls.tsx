@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BanIcon, RotateCcwIcon } from 'lucide-react'
 import { Button } from './ui/button'
 import { humanOnly, onHuman } from './human-guard'
+import { useTranslate } from '@/i18n/use-translate'
 
 // at their definitions (cfg.fencedComponents), so every place that uses them is fenced by what they are.
 
@@ -17,6 +18,7 @@ export function DisableOnce({
   question: string
   onConfirm: () => void
 }) {
+  const t = useTranslate()
   const [asking, setAsking] = useState(false)
   if (!asking)
     return (
@@ -29,7 +31,7 @@ export function DisableOnce({
         onClick={onHuman(() => setAsking(true))}
       >
         <BanIcon aria-hidden />
-        Disable
+        {t('auto.web.accounts.DisableControls.a0cf647ae4', 'Disable')}
       </Button>
     )
   return (
@@ -41,16 +43,17 @@ export function DisableOnce({
     >
       <span>{question}</span>
       <Button variant="secondary" size="sm" className={touchBtn} onClick={onHuman(onConfirm)}>
-        Yes, disable
+        {t('auto.web.accounts.DisableControls.e18f65bc75', 'Yes, disable')}
       </Button>
       <Button variant="ghost" size="sm" className={touchBtn} onClick={() => setAsking(false)}>
-        Keep it
+        {t('auto.web.accounts.DisableControls.668a1dd463', 'Keep it')}
       </Button>
     </div>
   )
 }
 
 export function EnableButton({ label, onConfirm }: { label: string; onConfirm: () => void }) {
+  const t = useTranslate()
   return (
     <Button
       {...humanOnly}
@@ -61,7 +64,7 @@ export function EnableButton({ label, onConfirm }: { label: string; onConfirm: (
       onClick={onHuman(onConfirm)}
     >
       <RotateCcwIcon aria-hidden />
-      Enable
+      {t('auto.web.accounts.DisableControls.8dcf81eaf2', 'Enable')}
     </Button>
   )
 }

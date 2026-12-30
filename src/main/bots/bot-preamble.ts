@@ -6,7 +6,6 @@ import { BOT_MEMORY_INDEX_LINE_CAP, loadedBotMemoryLines } from '../../shared/bo
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
-import { workflowWaitRecipe } from '../../shared/automation-workflow-wait-recipe'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
 import {
   type BotHomeFilesystem,

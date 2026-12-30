@@ -56,7 +56,7 @@ export function BotSidebarHeaderTools({
               onClick={onToggleSearch}
             >
               <Search className="size-3.5" aria-hidden />
-              {t('bots.search.open', 'Search bots')}
+              {t('bots.search.open', 'Search agents')}
             </Button>
           )}
         </SidebarHeaderMore>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { disabledWords } from './disabled-words'
+import { useTranslate } from '@/i18n/use-translate'
 
 // caller gives (Enable). Nothing else of the row is on the page: no address, no password marker, no copy, no edit. This component only lays them out; it holds no handler, and what the button does is the caller's (EnableButton, fenced).
 
@@ -23,11 +24,12 @@ export function DisabledRows({
   items: readonly DisabledItem[]
   action: (item: DisabledItem) => ReactNode
 }) {
+  const t = useTranslate()
   if (!on) return null
   if (items.length === 0)
     return (
       <p data-disabled-none role="status" className="mt-4 text-body-sm text-body">
-        Nothing is disabled here.
+        {t('auto.web.accounts.DisabledRows.a5e968c8c7', 'Nothing is disabled here.')}
       </p>
     )
   return (

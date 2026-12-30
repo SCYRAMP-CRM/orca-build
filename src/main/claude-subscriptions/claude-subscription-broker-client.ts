@@ -148,7 +148,10 @@ export type ClaudeSubscriptionBrokerDeps = {
   wait?: (ms: number) => Promise<void>
   random?: () => number
   /** The owner's live CRM sign-in, or null when nobody has signed in here since this server started. */
-  credential: () => ClaudeSubscriptionCredential | null
+  credential: () =>
+    | ClaudeSubscriptionCredential
+    | null
+    | Promise<ClaudeSubscriptionCredential | null>
   passes: ClaudeSubscriptionPasses
 }
 
@@ -229,7 +232,7 @@ export class ClaudeSubscriptionBrokerClient {
     signedInAs?: ClaudeSubscriptionCredential
   ): Promise<ClaudeSubscriptionReply<T>> {
     const unavailable = { ok: false as const, code: 'UNAVAILABLE', nextFreeAt: null }
-    const credential = signedInAs ?? this.deps.credential()
+    const credential = signedInAs ?? (await this.deps.credential())
     const { passes } = this.deps
     if (!credential?.serviceUrl) {
       return unavailable

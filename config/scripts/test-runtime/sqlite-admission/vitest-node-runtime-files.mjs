@@ -4,6 +4,11 @@ import { findSqliteRuntimeTests } from './vitest-sqlite-runtime-scan.mjs'
 const NODE_RUNTIME_INCLUDE = [
   // A real Git clone on Windows uses Node named pipes for its native supervised job.
   'src/main/runtime/repositories/runtime-repository-clone-cancellation.test.ts',
+  // The packaged CRM helper forks a Node child and connects through the host's private pipe.
+  'src/main/runtime/rpc/transports/websocket/crm-screen/crm-screen.test.ts',
+  // Exercises the production Node HTTP server across an immediate same-port restart.
+  'src/main/runtime/rpc/transports/websocket/local-entry/local-entry.test.ts',
+  'src/main/runtime/rpc/transports/websocket/local-entry/local-entry-sessions.test.ts',
   // Counts Node filesystem calls through live ESM builtins, matching Electron main.
   'src/shared/agent-hook-listener/claude-session-continuation.performance.test.ts',
   // The parse cache persists through node:sqlite.

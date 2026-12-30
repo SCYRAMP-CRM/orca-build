@@ -1,3 +1,4 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 import { useState, type ReactNode } from 'react'
 import { DatabaseIcon, KeyRoundIcon, UnplugIcon } from 'lucide-react'
 import type {
@@ -9,6 +10,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Notice } from './ui/notice'
 import { toast } from './ui/sonner'
+import { useTranslate } from '@/i18n/use-translate'
 
 // The first-use screens: connecting the records database (the one the owner's records application already uses; this page makes no table, no key and no login), the key that opens its sealed
 // values, and the one-sentence reason to keep a backup of that key. They are drawn with the page's own parts (Notice, Button, Input, the same field classes as its modals).
@@ -63,6 +65,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 /** The connection form: sent once, never shown again. Only the answer's state comes back. */
 export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
+  const t = useTranslate()
   const [f, setF] = useState({
     host: '',
     port: '5432',
@@ -91,41 +94,54 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
   })
   const run = async (kind: 'test' | 'save') => {
     setWorking(kind)
-    try {
-      if (kind === 'test') {
-        const a = await post<{ ok: true } | { ok: false; problem: ConnectionProblem }>(
-          '/connection/test',
-          body()
-        )
-        setTested(a.ok ? 'It works: the database answered.' : PROBLEM_TITLES[a.problem])
-      } else {
-        const a = await post<{ state: string }>('/connection', body())
-        // Saved (or refused with a state to show): the form forgets everything that was typed.
-        setF({
-          host: '',
-          port: '5432',
-          database: '',
-          user: '',
-          password: '',
-          keyText: '',
-          caPem: '',
-          personId: ''
-        })
-        if (a.state !== 'ready') toast.message('Saved nothing: see the message above.')
-        onConnected()
+    return runWithFinally(
+      async () => {
+        try {
+          if (kind === 'test') {
+            const a = await post<{ ok: true } | { ok: false; problem: ConnectionProblem }>(
+              '/connection/test',
+              body()
+            )
+            setTested(a.ok ? 'It works: the database answered.' : PROBLEM_TITLES[a.problem])
+          } else {
+            const a = await post<{ state: string }>('/connection', body())
+            // Saved (or refused with a state to show): the form forgets everything that was typed.
+            setF({
+              host: '',
+              port: '5432',
+              database: '',
+              user: '',
+              password: '',
+              keyText: '',
+              caPem: '',
+              personId: ''
+            })
+            if (a.state !== 'ready')
+              toast.message(
+                t(
+                  'auto.web.accounts.AccountsSetup.4484dd7652',
+                  'Saved nothing: see the message above.'
+                )
+              )
+            onConnected()
+          }
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(null)
       }
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(null)
-    }
+    )
   }
   const ok = f.host.trim() && Number(f.port) > 0 && f.database.trim() && f.user.trim() && f.password
   return (
-    <Card title="Connect your records database">
+    <Card title={t('auto.web.accounts.AccountsSetup.68f2c10bc8', 'Connect your records database')}>
       <p className="text-body-sm text-body">
-        The records are kept in a database you own. What you type here is sent once, kept sealed on
-        this computer, and never shown again.
+        {t(
+          'auto.web.accounts.AccountsSetup.55961fcf94',
+          'The records are kept in a database you own. What you type here is sent once, kept sealed on this computer, and never shown again.'
+        )}
       </p>
       <form
         className="flex flex-col gap-4"
@@ -137,7 +153,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
       >
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
           <label className="flex flex-col gap-1 text-caption text-body">
-            Server name
+            {t('auto.web.accounts.AccountsSetup.8f83df958d', 'Server name')}
             <Input
               className={fieldClass}
               value={f.host}
@@ -147,7 +163,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-caption text-body">
-            Port
+            {t('auto.web.accounts.AccountsSetup.7a092d3062', 'Port')}
             <Input
               className={fieldClass}
               inputMode="numeric"
@@ -158,7 +174,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-caption text-body">
-            Database
+            {t('auto.web.accounts.AccountsSetup.36242afca3', 'Database')}
             <Input
               className={fieldClass}
               value={f.database}
@@ -168,7 +184,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
             />
           </label>
           <label className="flex flex-col gap-1 text-caption text-body">
-            User
+            {t('auto.web.accounts.AccountsSetup.a708e60995', 'User')}
             <Input
               className={fieldClass}
               value={f.user}
@@ -179,7 +195,7 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
           </label>
         </div>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Password
+          {t('auto.web.accounts.AccountsSetup.8eddf9b132', 'Password')}
           <Input
             className={fieldClass}
             type="password"
@@ -189,7 +205,10 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
           />
         </label>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Key file text (the line inside accounts-db.key)
+          {t(
+            'auto.web.accounts.AccountsSetup.711fd99f57',
+            'Key file text (the line inside accounts-db.key)'
+          )}
           <Input
             className={fieldClass}
             type="password"
@@ -199,11 +218,13 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
           />
         </label>
         <p className="-mt-2 text-caption text-body">
-          The key is checked against a sealed value that is already in the database. When there is
-          none yet, it cannot be checked and is taken as you give it: make sure it is the right one.
+          {t(
+            'auto.web.accounts.AccountsSetup.9abf21ed58',
+            'The key is checked against a sealed value that is already in the database. When there is none yet, it cannot be checked and is taken as you give it: make sure it is the right one.'
+          )}
         </p>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Certificate file text (optional)
+          {t('auto.web.accounts.AccountsSetup.155391cac4', 'Certificate file text (optional)')}
           <textarea
             className={areaClass}
             value={f.caPem}
@@ -212,7 +233,10 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
           />
         </label>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Person id (optional, only when the records belong to another CRM account)
+          {t(
+            'auto.web.accounts.AccountsSetup.aefbf22bb0',
+            'Person id (optional, only when the records belong to another CRM account)'
+          )}
           <Input
             className={fieldClass}
             value={f.personId}
@@ -233,10 +257,14 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
             disabled={!ok || working !== null}
             onClick={() => void run('test')}
           >
-            {working === 'test' ? 'Testing…' : 'Test'}
+            {working === 'test'
+              ? t('auto.web.accounts.AccountsSetup.7989df84df', 'Testing…')
+              : t('auto.web.accounts.AccountsSetup.e353d4ae6c', 'Test')}
           </Button>
           <Button type="submit" disabled={!ok || working !== null}>
-            {working === 'save' ? 'Connecting…' : 'Connect'}
+            {working === 'save'
+              ? t('auto.web.accounts.AccountsSetup.122a730404', 'Connecting…')
+              : t('auto.web.accounts.AccountsSetup.9c53b6bced', 'Connect')}
           </Button>
         </div>
       </form>
@@ -246,26 +274,32 @@ export function ConnectionForm({ onConnected }: { onConnected: () => void }) {
 
 /** The key that opens the sealed values: its text, or a backup file with its passphrase. */
 export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
+  const t = useTranslate()
   const [keyText, setKeyText] = useState('')
   const [backup, setBackup] = useState('')
   const [pass, setPass] = useState('')
   const [working, setWorking] = useState(false)
   const load = async (body: unknown) => {
     setWorking(true)
-    try {
-      await post('/key/load', body)
-      setKeyText('')
-      setBackup('')
-      setPass('')
-      onLoaded()
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          await post('/key/load', body)
+          setKeyText('')
+          setBackup('')
+          setPass('')
+          onLoaded()
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(false)
+      }
+    )
   }
   return (
-    <Card title="Give this computer the key">
+    <Card title={t('auto.web.accounts.AccountsSetup.5a7e868b84', 'Give this computer the key')}>
       <form
         className="flex flex-col gap-4"
         autoComplete="off"
@@ -275,7 +309,10 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
         }}
       >
         <label className="flex flex-col gap-1 text-caption text-body">
-          Key file text (the line inside accounts-db.key)
+          {t(
+            'auto.web.accounts.AccountsSetup.711fd99f57',
+            'Key file text (the line inside accounts-db.key)'
+          )}
           <Input
             className={fieldClass}
             type="password"
@@ -286,7 +323,7 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
         </label>
         <div>
           <Button type="submit" disabled={working || !keyText.trim()}>
-            Use this key
+            {t('auto.web.accounts.AccountsSetup.c42aea10bf', 'Use this key')}
           </Button>
         </div>
       </form>
@@ -299,9 +336,14 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
             void load({ backupFile: backup.trim(), passphrase: pass })
         }}
       >
-        <p className="text-body-sm text-body">Or restore it from a backup you saved earlier.</p>
+        <p className="text-body-sm text-body">
+          {t(
+            'auto.web.accounts.AccountsSetup.84be0f9e87',
+            'Or restore it from a backup you saved earlier.'
+          )}
+        </p>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Backup file text
+          {t('auto.web.accounts.AccountsSetup.d247045c2c', 'Backup file text')}
           <textarea
             className={areaClass}
             value={backup}
@@ -310,7 +352,7 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
           />
         </label>
         <label className="flex flex-col gap-1 text-caption text-body">
-          Passphrase
+          {t('auto.web.accounts.AccountsSetup.21b2cabe22', 'Passphrase')}
           <Input
             className={fieldClass}
             type="password"
@@ -321,7 +363,7 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
         </label>
         <div>
           <Button type="submit" variant="secondary" disabled={working || !backup.trim() || !pass}>
-            Restore the key
+            {t('auto.web.accounts.AccountsSetup.0be624c6b6', 'Restore the key')}
           </Button>
         </div>
       </form>
@@ -331,6 +373,7 @@ export function KeyForm({ onLoaded }: { onLoaded: () => void }) {
 
 /** "Save a backup of the key": a passphrase of 12 or more characters seals the key into a file that is downloaded. */
 export function KeyBackup() {
+  const t = useTranslate()
   const [pass, setPass] = useState('')
   const [again, setAgain] = useState('')
   const [working, setWorking] = useState(false)
@@ -343,30 +386,37 @@ export function KeyBackup() {
         : null
   const save = async () => {
     setWorking(true)
-    try {
-      const a = await post<KeyBackupAnswer>('/key/backup', { passphrase: pass })
-      const url = URL.createObjectURL(new Blob([a.file], { type: 'text/plain' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = a.fileName
-      document.body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setPass('')
-      setAgain('')
-      setSaved(true)
-    } catch (e) {
-      toast.error(message(e))
-    } finally {
-      setWorking(false)
-    }
+    return runWithFinally(
+      async () => {
+        try {
+          const a = await post<KeyBackupAnswer>('/key/backup', { passphrase: pass })
+          const url = URL.createObjectURL(new Blob([a.file], { type: 'text/plain' }))
+          const link = document.createElement('a')
+          link.href = url
+          link.download = a.fileName
+          document.body.append(link)
+          link.click()
+          link.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          setPass('')
+          setAgain('')
+          setSaved(true)
+        } catch (e) {
+          toast.error(message(e))
+        }
+      },
+      () => {
+        setWorking(false)
+      }
+    )
   }
   return (
-    <Card title="Save a backup of the key">
+    <Card title={t('auto.web.accounts.AccountsSetup.9c597a619d', 'Save a backup of the key')}>
       <p className="text-body-sm text-body">
-        Without this key the saved values can never be opened again, for example on a new computer,
-        so keep the file and its passphrase somewhere other than this computer.
+        {t(
+          'auto.web.accounts.AccountsSetup.fe9aac550a',
+          'Without this key the saved values can never be opened again, for example on a new computer, so keep the file and its passphrase somewhere other than this computer.'
+        )}
       </p>
       <form
         className="flex flex-col gap-4"
@@ -378,7 +428,7 @@ export function KeyBackup() {
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-caption text-body">
-            Passphrase
+            {t('auto.web.accounts.AccountsSetup.21b2cabe22', 'Passphrase')}
             <Input
               className={fieldClass}
               type="password"
@@ -391,7 +441,7 @@ export function KeyBackup() {
             />
           </label>
           <label className="flex flex-col gap-1 text-caption text-body">
-            Passphrase again
+            {t('auto.web.accounts.AccountsSetup.44f77eeb83', 'Passphrase again')}
             <Input
               className={fieldClass}
               type="password"
@@ -408,12 +458,15 @@ export function KeyBackup() {
         )}
         {saved && (
           <p role="status" className="text-body-sm text-body-strong">
-            The file was saved. Keep it with its passphrase.
+            {t(
+              'auto.web.accounts.AccountsSetup.55272baf96',
+              'The file was saved. Keep it with its passphrase.'
+            )}
           </p>
         )}
         <div>
           <Button type="submit" disabled={working || pass.length < 12 || pass !== again}>
-            Save a backup of the key
+            {t('auto.web.accounts.AccountsSetup.9c597a619d', 'Save a backup of the key')}
           </Button>
         </div>
       </form>
@@ -434,17 +487,23 @@ export function AccountsSetup({
     | { state: 'key-mismatch' }
   reload: () => void
 }) {
+  const t = useTranslate()
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8 lg:px-8">
       <div className="max-w-[720px]">
-        <h1 className="text-display-md text-ink">Accounts</h1>
+        <h1 className="text-display-md text-ink">
+          {t('auto.web.accounts.AccountsSetup.2ca0daf9a6', 'Accounts')}
+        </h1>
       </div>
       <div className="mt-4 max-w-[1200px]">
         {status.state === 'no-connection' && (
           <>
             <Notice
               icon={DatabaseIcon}
-              title="Not connected to your records database yet"
+              title={t(
+                'auto.web.accounts.AccountsSetup.d553442e0b',
+                'Not connected to your records database yet'
+              )}
               detail="Connect the database the records are kept in. Nothing is made or changed in it."
               className="pb-0"
             />
@@ -461,7 +520,7 @@ export function AccountsSetup({
               className="pb-0"
             >
               <Button variant="secondary" onClick={reload}>
-                Check again
+                {t('auto.web.accounts.AccountsSetup.f582953eb5', 'Check again')}
               </Button>
             </Notice>
             <ConnectionForm onConnected={reload} />
@@ -470,11 +529,14 @@ export function AccountsSetup({
         {status.state === 'tables-missing' && (
           <Notice
             icon={DatabaseIcon}
-            title="The records tables are not in your database yet"
+            title={t(
+              'auto.web.accounts.AccountsSetup.0c670a55b6',
+              'The records tables are not in your database yet'
+            )}
             detail="Connected, but the tables of the records are not there (or the login may not read them). Nothing is changed by this page."
           >
             <Button variant="secondary" onClick={reload}>
-              Check again
+              {t('auto.web.accounts.AccountsSetup.f582953eb5', 'Check again')}
             </Button>
           </Notice>
         )}
@@ -482,7 +544,10 @@ export function AccountsSetup({
           <>
             <Notice
               icon={KeyRoundIcon}
-              title="This computer has no key for your records database"
+              title={t(
+                'auto.web.accounts.AccountsSetup.b3302bd9fa',
+                'This computer has no key for your records database'
+              )}
               detail="The values are sealed in the database and this computer has no key file yet."
               className="pb-0"
             />
@@ -494,7 +559,10 @@ export function AccountsSetup({
             <Notice
               icon={KeyRoundIcon}
               tone="error"
-              title="The key here does not open your records database"
+              title={t(
+                'auto.web.accounts.AccountsSetup.f7abbef2a1',
+                'The key here does not open your records database'
+              )}
               detail="Nothing was saved and nothing is shown. Give the right key, or restore it from a backup."
               className="pb-0"
             />

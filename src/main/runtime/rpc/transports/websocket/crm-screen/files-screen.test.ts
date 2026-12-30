@@ -65,11 +65,12 @@ describe('Files page in Build', () => {
   let server: Server
   let base = ''
   let screen: FilesScreen
+  let clock = 0
   const entry = {
-    enabled: () => true,
-    crmOrigin: (request: IncomingMessage) =>
+    enabled: async () => true,
+    crmOrigin: async (request: IncomingMessage) =>
       screenPlaceOf(request.headers.host, POLICY)?.origin ?? null,
-    crmSession: (request: IncomingMessage) =>
+    crmSession: async (request: IncomingMessage) =>
       request.headers.cookie?.includes('orca_le_x=yes')
         ? {
             hash: 'h1',
@@ -81,21 +82,22 @@ describe('Files page in Build', () => {
             bound: request.headers['x-orca-entry-bind'] === BIND
           }
         : null,
-    crmSessionAlive: () => true,
-    endCrmSession: () => {}
+    crmSessionAlive: async () => true,
+    endCrmSession: async () => {}
   }
   const bound = { cookie: 'orca_le_x=yes', 'x-orca-entry-bind': BIND }
-  const settings = (value: unknown): void =>
+  const settings = (value: unknown): void => {
     writeFileSync(join(profile, 'files-page.json'), JSON.stringify(value))
-  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 3200))
+    clock += 5_000
+  }
 
   beforeAll(async () => {
     await startCrm()
     crmOrigin = `http://127.0.0.1:${(crm.address() as AddressInfo).port}`
     profile = mkdtempSync(join(tmpdir(), 'files-screen-'))
-    screen = createFilesScreen({ profile, entry: () => entry })
-    server = http.createServer((request, response) => {
-      if (screen.handles(request)) {
+    screen = createFilesScreen({ profile, entry: () => entry, now: () => clock })
+    server = http.createServer(async (request, response) => {
+      if (await screen.handles(request)) {
         void screen.handle(request, response)
       } else {
         response.writeHead(404).end('not the page')
@@ -107,8 +109,6 @@ describe('Files page in Build', () => {
         resolve()
       })
     )
-    // The shared modules load at start; give them a moment.
-    await new Promise((resolve) => setTimeout(resolve, 300))
   })
   afterAll(() => {
     screen.close()
@@ -123,16 +123,14 @@ describe('Files page in Build', () => {
   it('answers nothing while the page is off, and also when the switch file is not a valid one only to say so', async () => {
     expect((await fetch(`${base}/orca-files/status`, { headers: bound })).status).toBe(404)
     settings({ show: 'maybe' })
-    await settle()
     const bad = await fetch(`${base}/orca-files/status`, { headers: bound })
     expect(bad.status).toBe(404)
     expect((await bad.json()).code).toBe('page_off')
     expect(asked).toEqual([])
-  }, 15_000)
+  })
 
   it('serves the signed-in owner with the page switched on, never without the sign-in or the second value', async () => {
     settings({ show: true, allowSaving: false })
-    await settle()
     const none = await fetch(`${base}/orca-files/status`)
     expect(none.status).toBe(401)
     expect((await none.json()).code).toBe('sign_in_required')
@@ -150,7 +148,7 @@ describe('Files page in Build', () => {
     ).json()
     expect(list.projects).toEqual([{ id: 'p1', name: 'Made-up project', locked: false }])
     expect(JSON.stringify(list)).not.toContain(TOKEN)
-  }, 15_000)
+  })
 
   it('refuses every write with saving off, and every delete, rename or move at any time', async () => {
     const put = await fetch(`${base}/orca-files/file?mount=Projects&project=p1&id=f1`, {

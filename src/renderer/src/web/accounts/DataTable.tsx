@@ -26,6 +26,7 @@ import {
   type SortValue
 } from '../../../../shared/accounts-tabs/accounts-table'
 import { humanOnly, onHuman } from './human-guard'
+import { useTranslate } from '@/i18n/use-translate'
 
 // sortable columns (the header is a button; aria-sort says which), zebra rows and a hover, the first column pinned when the table has to scroll sideways, a copy button on every row, and a row that
 // opens its details with Enter, Space or a click. Where the area is narrow (a phone) every row is a CARD instead: the name as the title with the state as a small badge, the other columns as label and
@@ -101,11 +102,12 @@ export function CopyButton({
   label: string
   className?: string
 }) {
+  const t = useTranslate()
   const [done, setDone] = useState(false)
   useEffect(() => {
     if (!done) return
-    const t = setTimeout(() => setDone(false), 1600)
-    return () => clearTimeout(t)
+    const hideTimer = setTimeout(() => setDone(false), 1600)
+    return () => clearTimeout(hideTimer)
   }, [done])
   return (
     <Button
@@ -113,8 +115,8 @@ export function CopyButton({
       variant="ghost"
       size="icon"
       className={className}
-      aria-label={done ? 'Copied' : label}
-      title={done ? 'Copied' : label}
+      aria-label={done ? t('auto.web.accounts.DataTable.cc9a910076', 'Copied') : label}
+      title={done ? t('auto.web.accounts.DataTable.cc9a910076', 'Copied') : label}
       data-copy
       onClick={(e) => {
         e.stopPropagation()
@@ -139,6 +141,7 @@ function EditButton({
   onEdit: () => void
   className?: string
 }) {
+  const t = useTranslate()
   return (
     <Button
       {...humanOnly}
@@ -154,12 +157,13 @@ function EditButton({
       })}
     >
       <PencilIcon aria-hidden />
-      Edit
+      {t('auto.web.accounts.DataTable.58c4ad2ee3', 'Edit')}
     </Button>
   )
 }
 
 export function DataTable<T>(p: DataTableProps<T>) {
+  const t = useTranslate()
   const [box, width] = useWidth<HTMLDivElement>()
   const layout: Layout = p.layout ?? (width === 0 ? 'table' : layoutFor(width))
   const sortCol = p.columns.find((c) => c.key === p.sort.key && c.sort)
@@ -191,7 +195,7 @@ export function DataTable<T>(p: DataTableProps<T>) {
         <>
           <div className="mb-2 flex items-center gap-2 text-body-sm text-body">
             <label htmlFor="accounts-sort" className="shrink-0">
-              Sort by
+              {t('auto.web.accounts.DataTable.b2d8b2cc95', 'Sort by')}
             </label>
             <select
               id="accounts-sort"
@@ -212,8 +216,8 @@ export function DataTable<T>(p: DataTableProps<T>) {
               size="icon"
               aria-label={
                 p.sort.dir === 'asc'
-                  ? 'Ascending: press for descending'
-                  : 'Descending: press for ascending'
+                  ? t('auto.web.accounts.DataTable.17c9be44ca', 'Ascending: press for descending')
+                  : t('auto.web.accounts.DataTable.9c95beb232', 'Descending: press for ascending')
               }
               data-sort-dir
               onClick={() =>
@@ -263,13 +267,17 @@ export function DataTable<T>(p: DataTableProps<T>) {
                     {copy && (
                       <CopyButton
                         text={copy}
-                        label={p.copyLabel?.(r) ?? 'Copy'}
+                        label={
+                          p.copyLabel?.(r) ?? t('auto.web.accounts.DataTable.806b79621d', 'Copy')
+                        }
                         className="relative z-10 -mt-1 -mr-1 shrink-0"
                       />
                     )}
                     {p.onEdit && (
                       <EditButton
-                        label={p.editLabel?.(r) ?? 'Edit'}
+                        label={
+                          p.editLabel?.(r) ?? t('auto.web.accounts.DataTable.58c4ad2ee3', 'Edit')
+                        }
                         onEdit={() => p.onEdit?.(r)}
                         className="relative z-10 -mt-1 shrink-0"
                       />
@@ -295,7 +303,9 @@ export function DataTable<T>(p: DataTableProps<T>) {
       ) : (
         <div
           role="region"
-          aria-label={`${p.label}, scrolls sideways`}
+          aria-label={t('auto.web.accounts.DataTable.6588156bac', '{{value0}}, scrolls sideways', {
+            value0: p.label
+          })}
           tabIndex={0}
           className="max-h-[70vh] overflow-auto rounded-lg border border-hairline"
         >
@@ -343,7 +353,9 @@ export function DataTable<T>(p: DataTableProps<T>) {
                     scope="col"
                     className="sticky top-0 z-10 w-12 border-b border-hairline bg-surface-strong px-2 py-2"
                   >
-                    <span className="sr-only">Copy</span>
+                    <span className="sr-only">
+                      {t('auto.web.accounts.DataTable.806b79621d', 'Copy')}
+                    </span>
                   </th>
                 )}
                 {p.onEdit && (
@@ -351,7 +363,9 @@ export function DataTable<T>(p: DataTableProps<T>) {
                     scope="col"
                     className="sticky top-0 z-10 w-20 border-b border-hairline bg-surface-strong px-2 py-2"
                   >
-                    <span className="sr-only">Edit</span>
+                    <span className="sr-only">
+                      {t('auto.web.accounts.DataTable.58c4ad2ee3', 'Edit')}
+                    </span>
                   </th>
                 )}
               </tr>
@@ -397,13 +411,23 @@ export function DataTable<T>(p: DataTableProps<T>) {
                     ))}
                     {p.copyText && (
                       <td className="border-b border-hairline-soft px-1 py-1 align-top">
-                        {copy && <CopyButton text={copy} label={p.copyLabel?.(r) ?? 'Copy'} />}
+                        {copy && (
+                          <CopyButton
+                            text={copy}
+                            label={
+                              p.copyLabel?.(r) ??
+                              t('auto.web.accounts.DataTable.806b79621d', 'Copy')
+                            }
+                          />
+                        )}
                       </td>
                     )}
                     {p.onEdit && (
                       <td className="border-b border-hairline-soft px-1 py-1 align-top">
                         <EditButton
-                          label={p.editLabel?.(r) ?? 'Edit'}
+                          label={
+                            p.editLabel?.(r) ?? t('auto.web.accounts.DataTable.58c4ad2ee3', 'Edit')
+                          }
                           onEdit={() => p.onEdit?.(r)}
                         />
                       </td>

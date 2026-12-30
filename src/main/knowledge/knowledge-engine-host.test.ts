@@ -23,20 +23,19 @@ beforeEach(() => {
   host = new KnowledgeEngineHost({ profile: () => profile, log: () => {} })
 })
 afterEach(async () => {
-  host.stop()
-  await new Promise((done) => setTimeout(done, 300))
+  await host.stop()
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 })
 
 describe('the engine of the knowledge tree', () => {
   it('is not started where nobody set it up', async () => {
-    expect(host.isSetUp()).toBe(false)
+    await expect(host.isSetUp()).resolves.toBe(false)
     await expect(host.call(owner, 'health', {})).rejects.toMatchObject({ code: 'not_ready' })
   })
 
   it('stays quiet on a computer without knowledge.json, or with a broken one, or without the engine folder', async () => {
     const quiet = async (asker: KnowledgeEngineHost): Promise<void> => {
-      expect(asker.isSetUp()).toBe(false)
+      await expect(asker.isSetUp()).resolves.toBe(false)
       await expect(asker.call(owner, 'health', {})).rejects.toMatchObject({ code: 'not_ready' })
       await expect(asker.call(owner, 'structure.list', {})).rejects.toMatchObject({
         code: 'not_ready',

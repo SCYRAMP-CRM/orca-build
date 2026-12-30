@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { entryBindHeader } from '../direct-entry/local-entry-bind'
 
 // Whether this host serves the Accounts page to this browser: the host answers /orca-accounts/status with the person's role.
 // The menu lists the page only for the owner; anything else (not served, signed out, a gifted person) means "not listed".
 const RECHECK_MS = 60_000
 let on = false
-let timer: ReturnType<typeof setInterval> | null = null
+let stopProbing: (() => void) | null = null
 const listeners = new Set<() => void>()
 
 export function accountsPageOn(): boolean {
@@ -42,25 +43,17 @@ async function probe(): Promise<void> {
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
-    void probe()
-    timer = setInterval(() => void probe(), RECHECK_MS)
-    document.addEventListener('visibilitychange', onVisible)
+    stopProbing = installWindowVisibilityInterval({
+      run: () => void probe(),
+      intervalMs: RECHECK_MS
+    })
   }
   return () => {
     listeners.delete(listener)
     if (listeners.size === 0) {
-      if (timer) {
-        clearInterval(timer)
-        timer = null
-      }
-      document.removeEventListener('visibilitychange', onVisible)
+      stopProbing?.()
+      stopProbing = null
     }
-  }
-}
-
-function onVisible(): void {
-  if (document.visibilityState === 'visible') {
-    void probe()
   }
 }
 

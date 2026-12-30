@@ -55,8 +55,15 @@ export function KnowledgePage({
       loop: t('web.knowledge.loop', 'A node cannot go below itself.'),
       failed: t('web.knowledge.failed', 'That did not work. Nothing was changed.'),
       wentBack: (count) =>
-        t('web.knowledge.wentBack', 'Gone back, {{count}} nodes moved', { count }),
-      taken: (count) => t('web.knowledge.taken', '{{count}} nodes placed', { count })
+        t('web.knowledge.wentBack', 'Gone back, {{count}} nodes moved', {
+          defaultValue_one: 'Gone back, {{count}} node moved',
+          count
+        }),
+      taken: (count) =>
+        t('web.knowledge.taken', '{{count}} nodes placed', {
+          defaultValue_one: '{{count}} node placed',
+          count
+        })
     })
   })
   const first = useRef(address)
@@ -119,27 +126,23 @@ function KnowledgeScreen({
   // Beside a panel on the open fold the box would shrink to its icon, so the buttons go below it.
   const stacked = narrow || width - (open ? panelWidth : 0) < 660
   const barHeight = stacked ? 108 : 64
+  const dropLabel = useEffectEvent(() => t('web.knowledge.dropHere', 'drop here'))
 
   useEffect(() => {
     if (!canvas.current) {
       return
     }
-    const made = new TreeView(
-      canvas.current,
-      session.store,
-      t('web.knowledge.dropHere', 'drop here'),
-      {
-        press: (node) => {
-          list.current?.focus({ preventScroll: true })
-          void session.press(node)
-        },
-        toggle: (node) => void session.toggle(node),
-        more: (node) => void session.more(node),
-        drop: (card, to) => void session.move(card, to),
-        settled: () => void session.fetchAhead().catch(() => undefined),
-        empty: () => list.current?.focus({ preventScroll: true })
-      }
-    )
+    const made = new TreeView(canvas.current, session.store, dropLabel(), {
+      press: (node) => {
+        list.current?.focus({ preventScroll: true })
+        void session.press(node)
+      },
+      toggle: (node) => void session.toggle(node),
+      more: (node) => void session.more(node),
+      drop: (card, to) => void session.move(card, to),
+      settled: () => void session.fetchAhead().catch(() => undefined),
+      empty: () => list.current?.focus({ preventScroll: true })
+    })
     view.current = made
     session.attach(made)
     void made.relayout()
@@ -160,8 +163,6 @@ function KnowledgeScreen({
       made.close()
       view.current = null
     }
-    // One view for the life of the page; a new language comes with the next opening.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
   useLayoutEffect(() => {

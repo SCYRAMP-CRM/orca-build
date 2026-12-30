@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 
 const releaseStatusSchema = z.object({
   source: z.string(),
@@ -16,7 +17,10 @@ const releaseStatusSchema = z.object({
 })
 type ReleaseStatus = z.infer<typeof releaseStatusSchema>
 
-async function requestRelease(action: 'status' | 'release', commit?: string): Promise<ReleaseStatus> {
+async function requestRelease(
+  action: 'status' | 'release',
+  commit?: string
+): Promise<ReleaseStatus> {
   const query = new URLSearchParams({ action })
   if (commit) {
     query.set('commit', commit)
@@ -58,9 +62,10 @@ export function ReleaseToProdButton({ buildHref }: { buildHref: string }): React
       return
     }
     setConfirming(false)
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 10_000)
-    return () => window.clearInterval(timer)
+    return installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: 10_000
+    })
   }, [open, refresh])
 
   const releasable =

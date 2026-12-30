@@ -16,7 +16,6 @@ export type ScreenSession = {
   crmCsrf: string | null
   pendingCrmCsrf: Promise<string | null> | null
   active: Set<() => void>
-  timer: ReturnType<typeof setInterval> | null
   signOutCookie: string
 }
 
@@ -26,15 +25,67 @@ type EntryPort = Pick<LocalEntry, 'crmSession' | 'crmSessionAlive' | 'endCrmSess
 
 export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof fetch = fetch) {
   const sessions = new Map<string, ScreenSession>()
+  const rechecks = new Map<ScreenSession, { due: number }>()
+  let recheckTimer: ReturnType<typeof setTimeout> | null = null
+  let checking = false
 
-  const alive = (session: ScreenSession): boolean =>
-    entry()?.crmSessionAlive(session.handle) ?? false
+  const alive = async (session: ScreenSession): Promise<boolean> =>
+    (await entry()?.crmSessionAlive(session.handle)) ?? false
+
+  function stopTracking(session: ScreenSession): void {
+    rechecks.delete(session)
+    if (rechecks.size === 0 && recheckTimer) {
+      clearTimeout(recheckTimer)
+      recheckTimer = null
+    }
+  }
+
+  function scheduleRecheck(): void {
+    if (recheckTimer || checking || rechecks.size === 0) {
+      return
+    }
+    let first = Infinity
+    for (const { due } of rechecks.values()) {
+      first = Math.min(first, due)
+    }
+    recheckTimer = setTimeout(
+      () => {
+        recheckTimer = null
+        void revalidate()
+      },
+      Math.max(1, first - performance.now())
+    )
+    recheckTimer.unref()
+  }
+
+  async function revalidate(): Promise<void> {
+    checking = true
+    try {
+      const now = performance.now()
+      const due = [...rechecks].filter(([, check]) => check.due <= now)
+      await Promise.all(
+        due.map(async ([session, check]) => {
+          const valid = await Promise.resolve()
+            .then(() => alive(session))
+            .catch(() => false)
+          if (rechecks.get(session) !== check) {
+            return
+          }
+          if (valid) {
+            check.due = now + CHECK_MS
+          } else {
+            drop(session)
+          }
+        })
+      )
+    } finally {
+      checking = false
+      scheduleRecheck()
+    }
+  }
 
   function drop(session: ScreenSession): void {
-    if (session.timer) {
-      clearInterval(session.timer)
-      session.timer = null
-    }
+    stopTracking(session)
     const closers = [...session.active]
     session.active.clear()
     sessions.delete(session.handle)
@@ -54,9 +105,9 @@ export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof
       signal: options.signal ?? AbortSignal.timeout(CRM_TIMEOUT_MS)
     })
 
-  function requestOrg(session: ScreenSession, path: string, signal?: AbortSignal) {
-    if (!alive(session)) {
-      return Promise.resolve(new Response(null, { status: 401 }))
+  async function requestOrg(session: ScreenSession, path: string, signal?: AbortSignal) {
+    if (!(await alive(session))) {
+      return new Response(null, { status: 401 })
     }
     return crmRequest(session, `/v1/org/${path}`, {
       headers: { Cookie: session.crmCookie },
@@ -64,9 +115,9 @@ export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof
     })
   }
 
-  function requestFrontend(session: ScreenSession, path: string, options: RequestInit = {}) {
-    if (!alive(session)) {
-      return Promise.resolve(new Response(null, { status: 401 }))
+  async function requestFrontend(session: ScreenSession, path: string, options: RequestInit = {}) {
+    if (!(await alive(session))) {
+      return new Response(null, { status: 401 })
     }
     const headers = new Headers(options.headers)
     headers.set(
@@ -82,7 +133,7 @@ export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof
     }
     session.pendingCrmCsrf ??= (async () => {
       const response = await requestFrontend(session, '/v1/auth/csrf-token')
-      if (!response.ok || !alive(session)) {
+      if (!response.ok || !(await alive(session))) {
         return null
       }
       const { csrfToken } = (await response.json()) as { csrfToken?: unknown }
@@ -115,7 +166,6 @@ export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof
           crmCsrf: null,
           pendingCrmCsrf: null,
           active: new Set(),
-          timer: null,
           signOutCookie: entryCookie(request, '', 0)
         }
         sessions.set(info.hash, session)
@@ -126,28 +176,25 @@ export function createScreenGate(entry: () => EntryPort | null, crmFetch: typeof
     requestOrg,
     requestFrontend,
     frontendCsrf,
-    validFrontendCsrf: (session: ScreenSession, token: unknown): boolean =>
-      alive(session) && Boolean(session.crmCsrf) && token === session.crmCsrf,
+    validFrontendCsrf: async (session: ScreenSession, token: unknown): Promise<boolean> =>
+      (await alive(session)) && Boolean(session.crmCsrf) && token === session.crmCsrf,
     /** The CRM screens' sign-out is Orca's one sign-out. */
-    endFrontendSession(session: ScreenSession): Record<string, string> {
-      entry()?.endCrmSession(session.handle)
+    async endFrontendSession(session: ScreenSession): Promise<Record<string, string>> {
+      await entry()?.endCrmSession(session.handle)
       drop(session)
       return { 'Set-Cookie': session.signOutCookie }
     },
     /** `close` runs when the sign-in ends while a call or page is still in flight. */
     track(session: ScreenSession, close: () => void): () => void {
       session.active.add(close)
-      session.timer ??= setInterval(() => {
-        if (!alive(session)) {
-          drop(session)
-        }
-      }, CHECK_MS)
-      session.timer.unref?.()
+      if (!rechecks.has(session)) {
+        rechecks.set(session, { due: performance.now() + CHECK_MS })
+        scheduleRecheck()
+      }
       return () => {
         session.active.delete(close)
-        if (!session.active.size && session.timer) {
-          clearInterval(session.timer)
-          session.timer = null
+        if (!session.active.size) {
+          stopTracking(session)
         }
       }
     },

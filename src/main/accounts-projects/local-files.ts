@@ -1,9 +1,11 @@
 // The two small files this page keeps in the server's data folder (folder `accounts-projects`): the saved connection and the
 // ENV key, each sealed for this Windows user. The file also holds a few public flags (when saved, whether a CA file is
 // used) so the page can say so without unsealing anything.
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { writeSecureFile } from '../../shared/secure-storage/secure-file'
+import { loadWindowsSecurityAsync } from '../../shared/secure-storage/windows-security-addon'
+import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
+import { writeOwnerOnlyFileDurable } from '../filesystem/owner-only-durable-file-write'
 import type {
   ConnectionForm,
   ConnectionSummary
@@ -25,12 +27,9 @@ type ConnectionFile = {
 }
 type KeyFile = { version: 1; savedAt: string; sealed: string }
 
-function readJson<T>(path: string): T | null {
+async function readJson<T>(path: string): Promise<T | null> {
   try {
-    if (!existsSync(path)) {
-      return null
-    }
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as T
+    const parsed: T = JSON.parse(await readFile(path, 'utf8'))
     return parsed && typeof parsed === 'object' ? parsed : null
   } catch {
     return null
@@ -48,12 +47,27 @@ export function createLocalFiles(args: {
   const now = args.now ?? (() => new Date())
   const connectionPath = join(folder, CONNECTION_FILE)
   const keyPath = join(folder, KEY_FILE)
-  const write = (path: string, value: unknown): void => {
-    const mustBePrivate = args.ownerOnly !== false
-    const restricted = writeSecureFile(path, JSON.stringify(value), { ownerOnly: mustBePrivate })
-    if (mustBePrivate && !restricted) {
-      // The file could not be restricted to this Windows user: it is not left behind.
-      rmSync(path, { force: true })
+  let pendingMutation = Promise.resolve()
+  const mutate = (operation: () => Promise<void>): Promise<void> => {
+    const next = pendingMutation.then(operation)
+    pendingMutation = next.catch(() => {})
+    return next
+  }
+
+  const write = async (path: string, value: unknown): Promise<void> => {
+    const contents = JSON.stringify(value)
+    if (args.ownerOnly === false) {
+      await mkdir(folder, { recursive: true, mode: 0o700 })
+      await writeFileDurable(durableWriteTempPath(path), path, contents, 0o600)
+      return
+    }
+    try {
+      // This store requires an owner-only ACL even when Windows cannot load its ACL addon.
+      if (process.platform === 'win32' && 'error' in (await loadWindowsSecurityAsync())) {
+        throw new Error('Windows file protection is unavailable')
+      }
+      await writeOwnerOnlyFileDurable(path, contents)
+    } catch {
       throw new AccountsHttpError(
         'unavailable',
         'This computer could not keep the file private to your Windows user, so nothing was saved.'
@@ -61,14 +75,14 @@ export function createLocalFiles(args: {
     }
   }
   return {
-    connectionSummary(): ConnectionSummary {
-      const file = readJson<ConnectionFile>(connectionPath)
+    async connectionSummary(): Promise<ConnectionSummary> {
+      const file = await readJson<ConnectionFile>(connectionPath)
       return file?.sealed
         ? {
             saved: true,
             savedAt: file.savedAt,
             hasCa: file.hasCa === true,
-            hasKey: readJson<KeyFile>(keyPath)?.sealed !== undefined,
+            hasKey: (await readJson<KeyFile>(keyPath))?.sealed !== undefined,
             personIdTyped: file.personIdTyped === true
           }
         : { saved: false, savedAt: null, hasCa: false, hasKey: false, personIdTyped: false }
@@ -76,18 +90,20 @@ export function createLocalFiles(args: {
     async saveConnection(form: ConnectionForm): Promise<void> {
       // The key is kept in its own sealed file, never together with the connection.
       const { keyText: _key, ...kept } = form
-      const sealed = await args.sealer.seal(JSON.stringify(kept))
-      write(connectionPath, {
-        version: 1,
-        savedAt: now().toISOString(),
-        hasCa: Boolean(form.caPem),
-        personIdTyped: Boolean(form.personId),
-        sealed
-      } satisfies ConnectionFile)
+      return mutate(async () => {
+        const sealed = await args.sealer.seal(JSON.stringify(kept))
+        await write(connectionPath, {
+          version: 1,
+          savedAt: now().toISOString(),
+          hasCa: Boolean(form.caPem),
+          personIdTyped: Boolean(form.personId),
+          sealed
+        } satisfies ConnectionFile)
+      })
     },
     /** Null when none is saved or it cannot be opened (another Windows user, a wiped profile). */
     async loadConnection(): Promise<ConnectionForm | null> {
-      const file = readJson<ConnectionFile>(connectionPath)
+      const file = await readJson<ConnectionFile>(connectionPath)
       if (!file?.sealed) {
         return null
       }
@@ -102,12 +118,18 @@ export function createLocalFiles(args: {
     },
     /** Any other small thing kept sealed in this folder (the list of gifts, the second database). Names only: `name` is a fixed word of ours. */
     async saveSealed(name: string, value: unknown): Promise<void> {
-      const sealed = await args.sealer.seal(JSON.stringify(value))
-      write(join(folder, `${name}.json`), { version: 1, savedAt: now().toISOString(), sealed })
+      return mutate(async () => {
+        const sealed = await args.sealer.seal(JSON.stringify(value))
+        await write(join(folder, `${name}.json`), {
+          version: 1,
+          savedAt: now().toISOString(),
+          sealed
+        })
+      })
     },
     /** Null when none is saved or it cannot be opened. */
     async loadSealed<T>(name: string): Promise<T | null> {
-      const file = readJson<{ sealed?: string }>(join(folder, `${name}.json`))
+      const file = await readJson<{ sealed?: string }>(join(folder, `${name}.json`))
       if (!file?.sealed) {
         return null
       }
@@ -117,17 +139,17 @@ export function createLocalFiles(args: {
         return null
       }
     },
-    forgetSealed(name: string): void {
-      rmSync(join(folder, `${name}.json`), { force: true })
+    forgetSealed(name: string): Promise<void> {
+      return mutate(() => rm(join(folder, `${name}.json`), { force: true }))
     },
-    forgetConnection(): void {
-      rmSync(connectionPath, { force: true })
+    forgetConnection(): Promise<void> {
+      return mutate(() => rm(connectionPath, { force: true }))
     },
-    hasKey(): boolean {
-      return readJson<KeyFile>(keyPath)?.sealed !== undefined
+    async hasKey(): Promise<boolean> {
+      return (await readJson<KeyFile>(keyPath))?.sealed !== undefined
     },
     async loadKey(): Promise<Buffer | null> {
-      const file = readJson<KeyFile>(keyPath)
+      const file = await readJson<KeyFile>(keyPath)
       if (!file?.sealed) {
         return null
       }
@@ -138,11 +160,13 @@ export function createLocalFiles(args: {
       }
     },
     async saveKey(key: Buffer): Promise<void> {
-      const sealed = await args.sealer.seal(key.toString('base64'))
-      write(keyPath, { version: 1, savedAt: now().toISOString(), sealed } satisfies KeyFile)
+      return mutate(async () => {
+        const sealed = await args.sealer.seal(key.toString('base64'))
+        await write(keyPath, { version: 1, savedAt: now().toISOString(), sealed } satisfies KeyFile)
+      })
     },
-    ensureFolder(): void {
-      mkdirSync(folder, { recursive: true })
+    async ensureFolder(): Promise<void> {
+      await mkdir(folder, { recursive: true, mode: 0o700 })
     }
   }
 }

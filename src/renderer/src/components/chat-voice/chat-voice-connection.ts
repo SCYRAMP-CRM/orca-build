@@ -1,3 +1,4 @@
+import { meter } from './chat-voice-meter'
 // A small WebRTC client for Pipecat's SmallWebRTC transport: one microphone track up, one voice
 // track down, and a data channel for the page's messages. Nothing is loaded from outside this page.
 import { browserMark, microphoneKey, watchMicrophone } from './chat-voice-microphone-key'
@@ -54,23 +55,6 @@ function gathered(pc: RTCPeerConnection): Promise<void> {
 }
 
 /** Loudness of a stream, read on demand. */
-function meter(context: AudioContext, stream: MediaStream): () => number {
-  const analyser = context.createAnalyser()
-  analyser.fftSize = 512
-  context.createMediaStreamSource(stream).connect(analyser)
-  const samples = new Float32Array(analyser.fftSize)
-  return () => {
-    analyser.getFloatTimeDomainData(samples)
-    let sum = 0
-    for (const sample of samples) {
-      sum += sample * sample
-    }
-    // Speech sits around 0.02 to 0.2; the root makes quiet talking visible.
-    return Math.min(1, Math.sqrt(Math.sqrt(sum / samples.length)) * 1.6)
-  }
-}
-
-/** The microphone settings for a place: in a noisy place no automatic volume, and voice isolation where the browser offers it. */
 export function microphoneConstraints(
   noisy: boolean,
   supported?: Record<string, boolean>
@@ -137,14 +121,12 @@ export async function openChatVoiceConnection(
   let voiceLevel = () => 0
   let closed = false
   let blocked = false
-  let ping: ReturnType<typeof setInterval> | undefined
-  let report: ReturnType<typeof setInterval> | undefined
+  let heartbeat: ReturnType<typeof setTimeout> | undefined
   let unwatch = () => {}
 
   const release = () => {
     closed = true
-    clearInterval(ping)
-    clearInterval(report)
+    clearTimeout(heartbeat)
     unwatch()
     for (const local of microphone.getTracks()) {
       local.stop()
@@ -219,21 +201,33 @@ export async function openChatVoiceConnection(
     })
   }
   channel.onopen = () => {
+    if (closed) {
+      return
+    }
     channel.send('ping')
-    ping = setInterval(() => {
-      if (channel.readyState === 'open') {
-        channel.send('ping')
-      }
-    }, 1000)
     post('client-ready', { version: '2.5.0', about: { library: 'orca-voice' } })
-    report = setInterval(() => {
-      tell()
-      // A browser that refused to start the sound may allow it after the next tap.
-      if (blocked) {
-        play()
-        void sound.resume()
+    // Keep the live call heartbeat independent of document visibility. Reports share the
+    // clock and skip missed ticks instead of sending a burst after a suspended tab wakes.
+    let nextReport = performance.now() + 3000
+    const pulse = () => {
+      if (closed || channel.readyState !== 'open') {
+        return
       }
-    }, 3000)
+      channel.send('ping')
+      const now = performance.now()
+      if (now >= nextReport) {
+        nextReport = now + 3000
+        tell()
+        if (blocked) {
+          play()
+          void sound.resume()
+        }
+      }
+      if (!closed) {
+        heartbeat = setTimeout(pulse, 1000)
+      }
+    }
+    heartbeat = setTimeout(pulse, 1000)
     unwatch = watchMicrophone(track, key, (next) =>
       post('client-message', { t: 'microphone', d: { key: next } })
     )

@@ -1,7 +1,7 @@
 import { restrictBotHostToReplies } from '../../bots/bot-read-only-mode'
 import { WebSocketServer } from 'ws'
 import { resolve } from 'node:path'
-import { realpathSync } from 'node:fs'
+import { realpath } from 'node:fs/promises'
 import { startBackendCore } from '../../backend/core-runtime'
 import {
   installOrcadHostAdapters,
@@ -12,10 +12,11 @@ import { prepareOrcadCliLauncher } from '../serve-startup/orcad-cli-launcher'
 import { createDevShareRuntime } from './dev-share-runtime'
 
 export async function startDevShareHost(directory: string) {
+  const profile = process.env.ORCA_USER_DATA
   if (
-    process.env.ORCA_USER_DATA !== resolve(directory, 'profile') ||
-    realpathSync(process.env.ORCA_USER_DATA) !== process.env.ORCA_USER_DATA ||
-    process.env.ORCA_USER_DATA_PATH !== process.env.ORCA_USER_DATA
+    profile !== resolve(directory, 'profile') ||
+    (await realpath(profile)) !== profile ||
+    process.env.ORCA_USER_DATA_PATH !== profile
   ) {
     throw new Error('Isolated Dev profile required')
   }

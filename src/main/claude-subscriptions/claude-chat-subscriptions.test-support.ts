@@ -26,9 +26,13 @@ export function setup(
     displayName: 'person'
   }
   let onEvent: (event: ClaudeSubscriptionEvent) => void = () => {}
-  const connection = { keepOpen: vi.fn(), resume: vi.fn(), close: vi.fn() }
+  const connection = {
+    keepOpen: vi.fn<() => void>(),
+    resume: vi.fn<() => void>(),
+    close: vi.fn<() => void>()
+  }
   let notAllowed: () => void = () => {}
-  const forgetPass = vi.fn()
+  const forgetPass = vi.fn<(signInId: string) => void>()
   let owner: { credential: ClaudeSubscriptionCredential | null; waiting: boolean } = {
     credential: null,
     waiting: false

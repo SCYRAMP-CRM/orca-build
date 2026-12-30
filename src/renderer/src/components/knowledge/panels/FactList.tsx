@@ -84,6 +84,7 @@ export function FactList({
           {showOld
             ? t('web.knowledge.hideOld', 'Hide what was true before')
             : t('web.knowledge.showOld', '{{count}} that were true before', {
+                defaultValue_one: '{{count}} that was true before',
                 count: ended.length
               })}
         </Button>

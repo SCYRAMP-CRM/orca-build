@@ -359,7 +359,7 @@ export function createFilesRoutes({
         body: req,
         signal
       })
-      if (!gate.current(session)) {
+      if (!(await gate.current(session))) {
         throw new Refusal(401, 'signed_out', 'The CRM sign-in has ended. Sign in again.')
       }
       // The same name and type: saving never renames. The CRM keeps the replaced copy as a numbered version.
@@ -568,7 +568,7 @@ export function createFilesRoutes({
           signal,
           range?.header
         )
-        if (!gate.current(session) || !upstream.body || signal.aborted) {
+        if (!(await gate.current(session)) || !upstream.body || signal.aborted) {
           await upstream.body?.cancel().catch(() => {})
           throw new Refusal(401, 'signed_out', 'The CRM sign-in has ended. Sign in again.')
         }
@@ -585,7 +585,7 @@ export function createFilesRoutes({
     } catch (error) {
       if (res.headersSent) {
         res.destroy()
-      } else if (!gate.current(session)) {
+      } else if (!(await gate.current(session))) {
         send(res, 401, { code: 'signed_out', message: 'The CRM sign-in has ended. Sign in again.' })
       } else {
         refuse(res, error)

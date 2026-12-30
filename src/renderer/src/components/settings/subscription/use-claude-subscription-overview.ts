@@ -1,7 +1,12 @@
+import { runWithFinally } from '@/lib/run-with-finally'
 // What the Subscription service tab shows, read from this host. It reads when the tab opens, on Refresh and at most once a
 // minute while the tab is in view; no token, pass or cookie is ever in what it reads.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  installWindowVisibilityInterval,
+  isWindowVisible
+} from '@/lib/window-activity/window-visibility-interval'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
@@ -75,48 +80,56 @@ export function useClaudeSubscriptionOverview(target: RuntimeClientTarget): {
   )
 
   useEffect(() => {
-    void load(false)
-    // The server moves chats on its own; once a minute, and only while the page is in view, the tab reads again.
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void load(false)
-      }
-    }, SUBSCRIPTION_OVERVIEW_REFRESH_MS)
+    // The server moves chats on its own, so refresh the list while it is visible.
+    const stopRefreshing = installWindowVisibilityInterval({
+      run: () => {
+        if (isWindowVisible()) {
+          void load(false)
+        }
+      },
+      intervalMs: SUBSCRIPTION_OVERVIEW_REFRESH_MS
+    })
     return () => {
       generation.current += 1
-      window.clearInterval(timer)
+      stopRefreshing()
     }
   }, [load])
 
   const refresh = useCallback(() => void load(true), [load])
   const setSource = useCallback(
     async (source: ClaudeSubscriptionSource): Promise<void> => {
-      try {
-        await callRuntimeRpc<ClaudeSubscriptionStatus>(
-          target,
-          'claudeSubscription.setSource',
-          { source },
-          { timeoutMs: 30_000 }
-        )
-      } finally {
-        await load(true)
-      }
+      return runWithFinally(
+        async () => {
+          await callRuntimeRpc<ClaudeSubscriptionStatus>(
+            target,
+            'claudeSubscription.setSource',
+            { source },
+            { timeoutMs: 30_000 }
+          )
+        },
+        async () => {
+          await load(true)
+        }
+      )
     },
     [target, load]
   )
   const setPreferred = useCallback(
     async (subscriptionId: string | null): Promise<ClaudeSubscriptionPreferredResult['result']> => {
-      try {
-        const answer = await callRuntimeRpc<ClaudeSubscriptionPreferredResult>(
-          target,
-          'claudeSubscription.setPreferred',
-          { subscriptionId },
-          { timeoutMs: 30_000 }
-        )
-        return answer.result
-      } finally {
-        await load(true)
-      }
+      return runWithFinally(
+        async () => {
+          const answer = await callRuntimeRpc<ClaudeSubscriptionPreferredResult>(
+            target,
+            'claudeSubscription.setPreferred',
+            { subscriptionId },
+            { timeoutMs: 30_000 }
+          )
+          return answer.result
+        },
+        async () => {
+          await load(true)
+        }
+      )
     },
     [target, load]
   )

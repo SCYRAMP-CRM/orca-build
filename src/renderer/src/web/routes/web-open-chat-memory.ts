@@ -69,7 +69,9 @@ export function useWebOpenChatMemory(environmentId: string): void {
       if (!state.workspaceSessionReady) {
         return
       }
-      deadline ||= Date.now() + WEB_OPEN_CHAT_RESTORE_MS
+      if (deadline === 0) {
+        deadline = Date.now() + WEB_OPEN_CHAT_RESTORE_MS
+      }
       const { worktreeId, tabId, contentType, entityId } = pending
       // The person, or a link, went somewhere else: never pull them back.
       if (

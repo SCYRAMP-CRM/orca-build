@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { LocalEntry } from '../local-entry/local-entry'
 import { createScreenGate, type ScreenSession } from './crm-screen-gate'
-import { findSharedFolder } from './crm-screen-shared'
+import { createRequestOriginStore, findSharedFolder } from './crm-screen-shared'
 import { brandText } from '../../../../../../shared/app-brand/app-brand'
 
 const BASE = '/orca-files'
@@ -23,7 +23,7 @@ type FilesHandler = (
 ) => Promise<boolean>
 type FilesModules = {
   createFilesRoutes(options: Record<string, unknown>): FilesHandler
-  createSettingsReader(dir: string | undefined): () => Switches
+  createSettingsReader(dir: string | undefined, now?: () => number): () => Switches
   createMappingReader(file: string): () => unknown
   createStore(): unknown
   MAPPING_FILE: string
@@ -36,10 +36,11 @@ export type FilesScreenOptions = {
     'enabled' | 'crmSession' | 'crmSessionAlive' | 'endCrmSession' | 'crmOrigin'
   > | null
   crmFetch?: typeof fetch
+  now?: () => number
 }
 
 async function loadFiles(): Promise<FilesModules | null> {
-  const folder = findSharedFolder(fileURLToPath(new URL('.', import.meta.url)))
+  const folder = await findSharedFolder(fileURLToPath(new URL('.', import.meta.url)))
   if (!folder) {
     return null
   }
@@ -76,8 +77,7 @@ function json(
 
 export function createFilesScreen(options: FilesScreenOptions) {
   const gate = createScreenGate(options.entry, options.crmFetch)
-  const originOf = (request: IncomingMessage): string =>
-    options.entry()?.crmOrigin(request) ?? NO_ORIGIN
+  const { originOf, rememberOrigin } = createRequestOriginStore(NO_ORIGIN)
   let loaded: Promise<{
     modules: FilesModules
     settings: () => Switches
@@ -90,7 +90,7 @@ export function createFilesScreen(options: FilesScreenOptions) {
         if (!modules) {
           return null
         }
-        const settings = modules.createSettingsReader(options.profile)
+        const settings = modules.createSettingsReader(options.profile, options.now)
         const handler = modules.createFilesRoutes({
           gate,
           publicOrigin: NO_ORIGIN,
@@ -112,11 +112,8 @@ export function createFilesScreen(options: FilesScreenOptions) {
     return loaded
   }
 
-  // Loaded when the server starts, so the switch can be read synchronously by `handles`; until then nothing is handled.
-  let readSwitches: (() => Switches) | null = null
-  void parts().then((ready) => {
-    readSwitches = ready?.settings ?? null
-  })
+  // Start loading shared modules once. The first Files request waits for that same load.
+  void parts()
 
   async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const ready = await parts()
@@ -132,7 +129,9 @@ export function createFilesScreen(options: FilesScreenOptions) {
       json(response, 403, { code: 'foreign_origin', message: 'Not available to this page.' })
       return
     }
-    const info = options.entry()?.crmSession(request) ?? null
+    const entry = options.entry()
+    const verifiedOrigin = await entry?.crmOrigin(request)
+    const info = (await entry?.crmSession(request)) ?? null
     if (!info) {
       json(response, 401, { error: brandText('Sign in to Orca first.'), code: 'sign_in_required' })
       return
@@ -145,6 +144,7 @@ export function createFilesScreen(options: FilesScreenOptions) {
       response.writeHead(401, { 'Cache-Control': 'no-store', 'X-Orca-Bind': 'required' }).end()
       return
     }
+    rememberOrigin(request, verifiedOrigin)
     const session = gate.sessionOf(info, request)
     const handled = await ready.handler(request, response, session)
     if (!handled && !response.headersSent) {
@@ -154,15 +154,15 @@ export function createFilesScreen(options: FilesScreenOptions) {
 
   return {
     /** True for the page's own addresses while the CRM entry is on and the owner has switched the page on (or the switch file is broken, so it can say so). */
-    handles(request: IncomingMessage): boolean {
+    async handles(request: IncomingMessage): Promise<boolean> {
       const path = (request.url ?? '').split('?', 1)[0]
       if (path !== BASE && !path.startsWith(`${BASE}/`)) {
         return false
       }
-      if (!options.entry()?.enabled() || !options.profile) {
+      if (!options.profile || !(await options.entry()?.enabled())) {
         return false
       }
-      const current = readSwitches?.()
+      const current = (await parts())?.settings()
       return current ? current.show || current.state === 'bad' : false
     },
 

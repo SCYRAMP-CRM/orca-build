@@ -66,8 +66,8 @@ export function createSecondDatabase(files: LocalFiles) {
       await files.saveSealed(FILE, value)
       return value
     },
-    forget(): void {
-      files.forgetSealed(FILE)
+    forget(): Promise<void> {
+      return files.forgetSealed(FILE)
     },
     async state(): Promise<SecondDatabaseState> {
       const found = await this.load()

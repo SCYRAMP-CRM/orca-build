@@ -43,13 +43,15 @@ function ask(port: number, path: string): Promise<{ status: number; body: string
 }
 
 describe('the server’s web listener answers /orca-voice', () => {
-  it('finds the release’s own route and runner next to the server’s files (here the source tree)', () => {
+  it('finds the release’s own route and runner next to the server’s files (here the source tree)', async () => {
     const here = join(process.cwd(), 'src/main/runtime/rpc/transports/websocket/crm-screen')
-    expect(findReleaseFile(here, ['config', 'voice-layer'], 'voice-route.mjs')).toMatch(
+    expect(await findReleaseFile(here, ['config', 'voice-layer'], 'voice-route.mjs')).toMatch(
       /voice-route\.mjs$/
     )
-    expect(findReleaseFile(here, ['config', 'voice-layer'], 'runner.mjs')).toMatch(/runner\.mjs$/)
-    expect(findReleaseFile(here, ['config', 'nowhere'], 'x.mjs')).toBeNull()
+    expect(await findReleaseFile(here, ['config', 'voice-layer'], 'runner.mjs')).toMatch(
+      /runner\.mjs$/
+    )
+    expect(await findReleaseFile(here, ['config', 'nowhere'], 'x.mjs')).toBeNull()
   })
 
   it('refuses a signed-out visitor, says voice is there for the signed-in one, and starts nothing by being asked', async () => {

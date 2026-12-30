@@ -1,4 +1,5 @@
 import { cn } from '../class-names'
+import { translate } from '@/i18n/i18n'
 
 export type Status = 'running' | 'waiting' | 'done' | 'idle' | 'error'
 
@@ -7,7 +8,7 @@ const LABEL: Record<Status, string> = {
   waiting: 'Waiting for you',
   done: 'Done',
   idle: 'Idle',
-  error: 'Failed'
+  error: translate('auto.web.accounts.ui.status.dot.feef9c68b7', 'Failed')
 }
 
 // Status never relies on colour alone: each state has its own shape (DESIGN.md › Semantic &

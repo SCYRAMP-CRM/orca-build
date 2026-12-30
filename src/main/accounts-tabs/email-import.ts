@@ -173,7 +173,7 @@ export function createAccountsImport(o: AccountsImportOptions) {
           planNote: null,
           done: null
         }
-        if (!o.source.hasConnection()) {
+        if (!(await o.source.hasConnection())) {
           report.planNote = WORDS['not-set-up']
           if (args.apply) {
             throw apiError(

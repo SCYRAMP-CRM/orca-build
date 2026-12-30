@@ -9,7 +9,7 @@ const CHECK_INTERVAL_MS = 60_000
 
 let runtime: LocalEntryRuntime | null = null
 let entry: LocalEntry | null = null
-let timer: ReturnType<typeof setInterval> | null = null
+let timer: ReturnType<typeof setTimeout> | null = null
 
 function hostSealer(): Sealer | null {
   if (!hasSecretStore() || !getSecretStore().isEncryptionAvailable()) {
@@ -46,15 +46,27 @@ export function getLocalEntry(): LocalEntry | null {
 /** Called once the server can mint and remove its own devices; starts the minute-by-minute recheck. */
 export function attachLocalEntryRuntime(port: LocalEntryRuntime): void {
   runtime = port
-  timer ??= setInterval(() => void getLocalEntry()?.checkSessions(), CHECK_INTERVAL_MS)
-  timer.unref()
-  setTimeout(() => void getLocalEntry()?.checkSessions(), 5000).unref()
+  if (timer) {
+    return
+  }
+  const check = async (): Promise<void> => {
+    const current = timer
+    try {
+      await getLocalEntry()?.checkSessions()
+    } catch {
+      // A failed check does not suppress subsequent revocation checks.
+    }
+    if (runtime && current === timer) {
+      timer = setTimeout(check, CHECK_INTERVAL_MS).unref()
+    }
+  }
+  timer = setTimeout(check, 5000).unref()
 }
 
 export function detachLocalEntryRuntime(): void {
   runtime = null
   if (timer) {
-    clearInterval(timer)
+    clearTimeout(timer)
     timer = null
   }
 }

@@ -129,7 +129,9 @@ export function AddThisDevicePrompt({
         // person typed then replaces that.
         const status = await resolved.connect(await resolved.makeCode())
         if (!status.connected || !status.thisDeviceId) {
-          throw new DevicesError('failed', 'This computer could not be linked')
+          setFailure('failed')
+          setPhase('form')
+          return
         }
         // Linked: a retry after a failed rename must not make another code.
         setPlan({ kind: 'register', deviceId: status.thisDeviceId, name: plan.name })

@@ -5,15 +5,29 @@ import type { ClaudeSubscriptionChat, ClaudeSubscriptionHost } from './claude-su
 export function startClaudeSubscriptionReplyChecks(
   chats: () => Iterable<ClaudeSubscriptionChat>,
   host: () => ClaudeSubscriptionHost | null,
-  everyMs: number
-): ReturnType<typeof setInterval> {
-  const timer = setInterval(() => {
+  everyMs: number,
+  stopped: () => void
+): () => void {
+  // A lease starts the watchdog. End it when the last grant has been released.
+  const check = (): void => {
+    let held = false
     for (const chat of chats()) {
-      if (chat.grant && chat.launched?.team && host()?.isReplying(chat.sessionId)) {
+      if (!chat.grant) {
+        continue
+      }
+      held = true
+      if (chat.launched?.team && host()?.isReplying(chat.sessionId)) {
         chat.meter.flush()
       }
     }
-  }, everyMs)
+    if (!held) {
+      stopped()
+      return
+    }
+    timer = setTimeout(check, everyMs)
+    timer.unref?.()
+  }
+  let timer = setTimeout(check, everyMs)
   timer.unref?.()
-  return timer
+  return () => clearTimeout(timer)
 }

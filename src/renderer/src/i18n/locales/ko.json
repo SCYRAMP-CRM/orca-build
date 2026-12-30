@@ -1342,9 +1342,7 @@
       "hostUnsupported": "{{host}}에서는 아티팩트를 게시할 수 없습니다."
     },
     "navigation": {
-      "accounts": {
-        "description": "Claude, Codex, Antigravity, OpenCode Go, MiniMax, Grok의 선택적 계정 전환과 사용량 설정입니다."
-      }
+      "accounts": {}
     },
     "general": {
       "openInMenu": {
@@ -2262,7 +2260,6 @@
       "df1d56bf87": "워크스페이스 셸에 오류가 발생했습니다.",
       "9e0b441a91": "오른쪽 사이드바 표시/숨기기",
       "e81217c1b7": "앱 이름 숨기기",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "애플리케이션 메뉴",
       "caea5b51b9": "지금 다시 시작",
       "0a9e810705": "다시 시작할 때까지 변경사항이 저장되지 않습니다. 이전 탭은 디스크에 안전합니다.",
@@ -3792,7 +3789,6 @@
         "commentTooLarge": "댓글이 너무 길어 안전하게 제출할 수 없습니다."
       },
       "Landing": {
-        "6ca6ff404e": "Orca",
         "520304a067": "Orca 로고",
         "c1cf168479": "숨기기",
         "00cee697c1": "GitHub 계정을 연결하려면 터미널에서 \"gh auth login\"을 실행하세요.",
@@ -34122,7 +34118,7 @@
   "agents": {
     "homePrefix": {
       "rename": "Home 채팅 이름 변경",
-      "hint": "이 접두어는 나에게만 표시됩니다. 원래 이름으로 되돌리려면 비워 두세요.",
+      "hint": "이 이름은 본인에게만 표시됩니다. 번호는 그대로 유지됩니다. 비워 두면 Home {{number}}(으)로 돌아갑니다.",
       "label": "Home {{number}} 접두어",
       "invalid": "표시 가능한 텍스트를 한 줄에 {{limit}}자 이내로 입력하세요.",
       "failed": "접두어를 저장할 수 없습니다. 연결 및 접근 권한을 확인하세요.",

@@ -38,7 +38,7 @@ export const KNOWLEDGE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: KnowledgeClaudeTalkParams,
-    handler: (params, context): VoiceClaudeStatus => {
+    handler: (params, context): Promise<VoiceClaudeStatus> => {
       onThisComputer(context)
       return knowledgeClaudeDoor.status(params.ticket, params.talkId)
     }
@@ -88,7 +88,7 @@ export const KNOWLEDGE_CLAUDE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: KnowledgeClaudeStartParams,
-    handler: (params, context): { used: number; left: number; limit: number } => {
+    handler: (params, context): Promise<{ used: number; left: number; limit: number }> => {
       onThisComputer(context)
       return knowledgeClaudeDoor.today(params.ticket)
     }

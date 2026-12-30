@@ -4,6 +4,7 @@ import type {
   StatusAnswer
 } from '../../../../shared/accounts-page/accounts-connection-types'
 import { accountsFetch } from './api'
+import { translate } from '@/i18n/i18n'
 
 // What the server says about this browser and the database: who it is, and which screen the owner has (the first-use screens, or the page itself).
 
@@ -26,7 +27,13 @@ export async function loadStatus(): Promise<StatusData> {
   try {
     res = await accountsFetch('/status')
   } catch {
-    return { kind: 'down', message: "The main PC can't be reached right now." }
+    return {
+      kind: 'down',
+      message: translate(
+        'auto.web.accounts.AccountsStatus.d49f6207b2',
+        "The main PC can't be reached right now."
+      )
+    }
   }
   const body: unknown = await res.json().catch(() => null)
   const code =
@@ -39,7 +46,14 @@ export async function loadStatus(): Promise<StatusData> {
   if (res.status === 401 && code === 'sign_in_required') return { kind: 'signed-out' }
   if (res.status === 403 || res.status === 401) return { kind: 'not-owner' }
   if (code === 'page_off' || res.status === 404) return { kind: 'off' }
-  return { kind: 'down', message: `The app answered ${res.status}.` }
+  return {
+    kind: 'down',
+    message: translate(
+      'auto.web.accounts.AccountsStatus.d51f0f64ab',
+      'The app answered {{value0}}.',
+      { value0: res.status }
+    )
+  }
 }
 
 /** The status, asked when the page opens and again on reload(). */

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,8 +8,9 @@ import { VoiceClaudeLive } from './voice-claude-live'
 import { VoiceReplyRefused } from './voice-claude-reply'
 import { VoiceClaudeSession } from './voice-claude-session'
 
-const FAKE = resolve(__dirname, 'voice-claude-session.stand-in.mjs')
+const FAKE = resolve(__dirname, 'voice-claude-session.test-fixture.mjs')
 const dir = mkdtempSync(join(tmpdir(), 'voice-claude-session-'))
+mkdirSync(join(dir, 'w'))
 const TOKEN = `sk-ant-oat01-${'S'.repeat(40)}`
 const finger = (t: string): string => createHash('sha256').update(t).digest('hex').slice(0, 10)
 const started: { args: string[]; child: ReturnType<typeof spawn> }[] = []
@@ -63,7 +64,9 @@ describe('a Claude kept open for the call', () => {
     it.note('third note')
     // No wait after the notes: the question is written at once, with the notes before it.
     const first = await it.ask('one', () => {})
-    expect(first.text).toBe(`${finger(TOKEN)} answer 1 told [] to first note\n\nsecond note\n\nthird note\n\none`)
+    expect(first.text).toBe(
+      `${finger(TOKEN)} answer 1 told [] to first note\n\nsecond note\n\nthird note\n\none`
+    )
     // A note while an answer is being written waits for the next question.
     const pieces: string[] = []
     const slow = it.ask('SLOWLY', (t) => pieces.push(t))
@@ -139,30 +142,49 @@ describe('a Claude kept open for the call', () => {
   })
 
   it('two questions before the program has started: only the second is written and gets its own answer, and the session lives on', async () => {
-    const it = new VoiceClaudeSession({ token: TOKEN, system: 'be short', onLimit: vi.fn(), turnMs: 300 }, deps())
-    open.push(it)
-    const first = it.ask('first question', () => {})
-    const second = it.ask('second question', () => {})
-    expect(await first).toEqual({ text: '', dropped: true })
-    const answer = await second
-    expect(answer.text).toContain('answer 1')
-    expect(answer.text).toContain('to second question')
-    // The first question never reached the program (it answered once), and nothing is left waiting to close the session.
-    await new Promise((done) => setTimeout(done, 600))
-    expect(it.usable).toBe(true)
-    expect((await it.ask('third', () => {})).text).toContain('answer 2')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const it = new VoiceClaudeSession(
+        { token: TOKEN, system: 'be short', onLimit: vi.fn(), turnMs: 300 },
+        deps()
+      )
+      open.push(it)
+      const first = it.ask('first question', () => {})
+      const second = it.ask('second question', () => {})
+      expect(await first).toEqual({ text: '', dropped: true })
+      const answer = await second
+      expect(answer.text).toContain('answer 1')
+      expect(answer.text).toContain('to second question')
+      // The first question never reached the program (it answered once), and nothing is left waiting to close the session.
+
+      await vi.advanceTimersByTimeAsync(600)
+      expect(it.usable).toBe(true)
+      vi.useRealTimers()
+      expect((await it.ask('third', () => {})).text).toContain('answer 2')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('an interrupt before the program has started drops the question: nothing is written, and the next question works', async () => {
-    const it = new VoiceClaudeSession({ token: TOKEN, system: 'be short', onLimit: vi.fn(), turnMs: 300 }, deps())
-    open.push(it)
-    const dropped = it.ask('never written', () => {})
-    await it.interrupt()
-    expect(await dropped).toEqual({ text: '', dropped: true })
-    const next = await it.ask('next', () => {})
-    expect(next.text).toContain('answer 1 told [] to next')
-    await new Promise((done) => setTimeout(done, 500))
-    expect(it.usable).toBe(true)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const it = new VoiceClaudeSession(
+        { token: TOKEN, system: 'be short', onLimit: vi.fn(), turnMs: 300 },
+        deps()
+      )
+      open.push(it)
+      const dropped = it.ask('never written', () => {})
+      await it.interrupt()
+      expect(await dropped).toEqual({ text: '', dropped: true })
+      const next = await it.ask('next', () => {})
+      expect(next.text).toContain('answer 1 told [] to next')
+
+      await vi.advanceTimersByTimeAsync(500)
+      expect(it.usable).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('tells of a full subscription and refuses in plain words', async () => {
@@ -265,13 +287,19 @@ describe('the conversation of a call', () => {
     const state = { token: TOKEN as string | null }
     const it = live(state)
     await say(it, 'one')
-    expect(await it.setModel('claude-sonnet-5-6')).toEqual({ model: 'claude-sonnet-5-6', changed: true })
+    expect(await it.setModel('claude-sonnet-5-6')).toEqual({
+      model: 'claude-sonnet-5-6',
+      changed: true
+    })
     const next = await say(it, 'two')
     expect(next).toContain('answer 2')
     expect(next).toContain('(on claude-sonnet-5-6)')
     expect(started).toHaveLength(1)
     // A model the program does not accept: nothing changes and the old name is said back.
-    expect(await it.setModel('claude-opus-5-6-refused')).toEqual({ model: 'claude-sonnet-5-6', changed: false })
+    expect(await it.setModel('claude-opus-5-6-refused')).toEqual({
+      model: 'claude-sonnet-5-6',
+      changed: false
+    })
     expect(await say(it, 'three')).toContain('(on claude-sonnet-5-6)')
     // A new session after a move starts on the model chosen last.
     state.token = `${TOKEN}2`

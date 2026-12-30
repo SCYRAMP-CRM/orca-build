@@ -105,10 +105,10 @@ export function createSamCrmApi({ gate, publicOrigin, originOf = () => publicOri
       return
     }
     if (path === '/v1/auth/logout') {
-      answer(res, 200, { ok: true }, gate.endFrontendSession(session))
+      answer(res, 200, { ok: true }, await gate.endFrontendSession(session))
       return
     }
-    if (!reading && !gate.validFrontendCsrf(session, req.headers['x-csrf-token'])) {
+    if (!reading && !(await gate.validFrontendCsrf(session, req.headers['x-csrf-token']))) {
       answer(res, 403, { error: 'Invalid CSRF token' })
       return
     }

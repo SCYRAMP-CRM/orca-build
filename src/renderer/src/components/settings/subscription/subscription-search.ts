@@ -7,12 +7,13 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 export const getSubscriptionServiceSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     {
-      title: translate('settings.subscription.search.serviceTitle', 'Subscription service'),
+      title: translate('settings.subscription.search.serviceTitle', 'CRM'),
       description: translate(
         'settings.subscription.search.serviceDescription',
-        'Team Claude subscriptions: your access, how much each one is used, and which of your chats runs on which.'
+        "The CRM's Claude subscriptions: your access, how much each one is used, and which of your chats runs on which. Where Claude chats get their login is the choice at the top."
       ),
       keywords: [
+        translate('settings.subscription.search.keyword.service', 'Subscription service'),
         translate('settings.subscription.search.keyword.subscription', 'subscription'),
         translate('settings.subscription.search.keyword.team', 'team'),
         translate('settings.subscription.search.keyword.claude', 'claude'),

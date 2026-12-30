@@ -148,19 +148,19 @@ describe.skipIf(!pgAvailable)('the records page on the original structure', () =
     expect(await code(s.testConnection(OWNER, { ...formFor(db), keyText: 'not a key' }))).toBe(
       'invalid:400'
     )
-    expect(rig.files.connectionSummary().saved).toBe(false)
+    expect((await rig.files.connectionSummary()).saved).toBe(false)
   })
 
   it('says so and saves nothing when no key is given or the key does not open what is there', async () => {
     const s = rig.connection
     expect(await s.saveConnection(OWNER, formFor(db))).toEqual({ state: 'key-missing' })
-    expect(rig.files.connectionSummary().saved).toBe(false)
+    expect((await rig.files.connectionSummary()).saved).toBe(false)
     const wrong = `${randomBytes(32).toString('base64')}\n`
     expect(await s.saveConnection(OWNER, formFor(db, { keyText: wrong }))).toEqual({
       state: 'key-mismatch'
     })
-    expect(rig.files.connectionSummary().saved).toBe(false)
-    expect(rig.files.hasKey()).toBe(false)
+    expect((await rig.files.connectionSummary()).saved).toBe(false)
+    expect(await rig.files.hasKey()).toBe(false)
   })
 
   it('connects with the right key, only reads, and changes nothing in the database', async () => {
@@ -169,14 +169,16 @@ describe.skipIf(!pgAvailable)('the records page on the original structure', () =
     expect(state).toEqual({ state: 'ready', codebases: 1, personIdTyped: false })
     expect(rowsHash()).toBe(before)
     expect(structure()).toBe(snapshotBefore)
-    expect(rig.connection.connectionSummary(OWNER)).toMatchObject({
+    expect(await rig.connection.connectionSummary(OWNER)).toMatchObject({
       saved: true,
       hasCa: true,
       hasKey: true,
       personIdTyped: false
     })
     // Nothing secret in what the page may know, nor in the saved files.
-    expect(JSON.stringify(rig.connection.connectionSummary(OWNER))).not.toContain(APP_PASSWORD)
+    expect(JSON.stringify(await rig.connection.connectionSummary(OWNER))).not.toContain(
+      APP_PASSWORD
+    )
     const saved = readdirSync(join(rig.dataDir, 'accounts-projects'))
       .map((f) => readFileSync(join(rig.dataDir, 'accounts-projects', f), 'utf8'))
       .join('\n')
@@ -366,7 +368,7 @@ describe.skipIf(!pgAvailable)('the records page on the original structure', () =
     expect(await lateRig.connection.loadKey(OWNER, { keyText: wrong })).toEqual({
       state: 'key-mismatch'
     })
-    expect(lateRig.files.hasKey()).toBe(false)
+    expect(await lateRig.files.hasKey()).toBe(false)
     expect(await code(lateRig.connection.loadKey(OWNER, { keyText: 'not a key' }))).toBe(
       'invalid:400'
     )
@@ -377,7 +379,7 @@ describe.skipIf(!pgAvailable)('the records page on the original structure', () =
         passphrase: 'a made up passphrase 42'
       })
     ).toMatchObject({ state: 'ready' })
-    expect(lateRig.files.hasKey()).toBe(true)
+    expect(await lateRig.files.hasKey()).toBe(true)
     expect(
       await code(
         lateRig.connection.loadKey(OWNER, {
@@ -401,7 +403,7 @@ describe.skipIf(!pgAvailable)('the records page on the original structure', () =
         })
       )
     ).toBe('unavailable:503')
-    expect(fresh.files.hasKey()).toBe(false)
+    expect(await fresh.files.hasKey()).toBe(false)
     expect(createHash('sha256').update('x').digest('hex')).toBeTruthy()
   })
 })

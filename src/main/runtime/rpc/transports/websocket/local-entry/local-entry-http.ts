@@ -1,5 +1,5 @@
 // Why: the entry's plain HTTP parts (settings file, cookie, JSON in and out) stay apart from its decisions.
-import { existsSync, readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -58,16 +58,12 @@ function serviceUrlOf(value: unknown): string | null {
   }
 }
 
-export function readLocalEntryConfig(profile: string): LocalEntryConfig | null {
+export async function readLocalEntryConfig(profile: string): Promise<LocalEntryConfig | null> {
   const path = join(profile, LOCAL_ENTRY_SWITCH_FILE)
-  if (!existsSync(path)) {
-    return null
-  }
   try {
-    const raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')) as Record<
-      string,
-      unknown
-    >
+    const raw: Record<string, unknown> = JSON.parse(
+      (await readFile(path, 'utf8')).replace(/^\uFEFF/, '')
+    )
     const crm = new URL(String(raw.crmUrl))
     const loopbackCrm = ['localhost', '127.0.0.1'].includes(crm.hostname)
     if (crm.protocol !== 'https:' && !(crm.protocol === 'http:' && loopbackCrm)) {

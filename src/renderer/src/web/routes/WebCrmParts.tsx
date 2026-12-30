@@ -89,7 +89,8 @@ export function ConnectionList({
             ) : null}
             {connection.usage ? (
               <p className="text-sm text-muted-foreground">
-                {connection.usage.used} of {connection.usage.limit} {connection.usage.unit}
+                {connection.usage.used} {t('auto.web.routes.WebCrmParts.8c217ed943', 'of')}
+                {connection.usage.limit} {connection.usage.unit}
               </p>
             ) : null}
             {connection.resetAt ? (

@@ -1,3 +1,4 @@
+import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import { SessionTree } from './session-tree'
 import type { TreeNode } from './tree/tree-node'
 
@@ -8,20 +9,24 @@ export class SessionSync extends SessionTree {
   /** The number of the last change this page has seen. */
   protected change = 0
   private syncing: Promise<void> | null = null
-  private timer = 0
+  private stopWatching: (() => void) | null = null
 
   close(): void {
     this.closed = true
-    window.clearInterval(this.timer)
+    this.stopWatching?.()
+    this.stopWatching = null
   }
 
   protected watch(): void {
-    window.clearInterval(this.timer)
-    this.timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && this.syncing === null) {
-        void this.sync().catch(() => undefined)
-      }
-    }, POLL_MS)
+    this.stopWatching?.()
+    this.stopWatching = installWindowVisibilityTimeoutPoller({
+      run: async ({ trigger }) => {
+        if (trigger !== 'install' && !this.closed && this.syncing === null) {
+          await this.sync().catch(() => undefined)
+        }
+      },
+      getDelayMs: () => POLL_MS
+    })
   }
 
   /** Brings what is on the screen up to date with the engine: only the branches that changed are fetched again. */

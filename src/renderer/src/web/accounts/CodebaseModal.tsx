@@ -35,6 +35,7 @@ import {
   staysOpen,
   windowRight
 } from '../../../../shared/accounts-tabs/codebase-window'
+import { useTranslate } from '@/i18n/use-translate'
 
 // row is chosen and shows everything the copy holds about the codebase: what it is, the .env (only that one exists and how many variables: never its content), the detail rows by kind (GitHub, Deployment,
 // Database, Other) with the email account each names (a link to its row on the Email tab), and the platform accounts connected to it (with only that a password is stored). It closes with its cross, Esc,
@@ -54,6 +55,7 @@ const KIND_ICON: Record<DetailKind, LucideIcon> = {
 }
 
 function DetailRow({ d }: { d: CodebaseDetail }) {
+  const t = useTranslate()
   return (
     <li
       data-detail-row
@@ -66,7 +68,7 @@ function DetailRow({ d }: { d: CodebaseDetail }) {
         {d.name}
         {d.disabled && (
           <span className="rounded-pill bg-surface-strong px-2 py-0.5 text-caption font-normal text-body">
-            Switched off
+            {t('auto.web.accounts.CodebaseModal.7ec4653b77', 'Switched off')}
           </span>
         )}
       </p>
@@ -75,7 +77,10 @@ function DetailRow({ d }: { d: CodebaseDetail }) {
         {d.note && <p className="text-body [overflow-wrap:anywhere]">{d.note}</p>}
         {d.noteHidden && (
           <p className="text-caption text-body italic">
-            The note is not shown: it looked like a secret.
+            {t(
+              'auto.web.accounts.CodebaseModal.6e7e3377a8',
+              'The note is not shown: it looked like a secret.'
+            )}
           </p>
         )}
         <EmailLink id={d.emailId} address={d.emailAddress} />
@@ -95,6 +100,7 @@ export function CodebaseModal({
   onEdit?: () => void
   tab?: string | null
 }) {
+  const t = useTranslate()
   const open = codebase !== null
   const giftsOn = useGiftsOn()
   useBackToClose(open, onClose)
@@ -107,7 +113,10 @@ export function CodebaseModal({
     const go = () => {
       const el = document.getElementById('cb-setup')
       if (el) el.scrollIntoView({ block: 'start' })
-      else if (tries++ < 30) frame = requestAnimationFrame(go)
+      else if (tries < 30) {
+        tries += 1
+        frame = requestAnimationFrame(go)
+      }
     }
     frame = requestAnimationFrame(go)
     return () => cancelAnimationFrame(frame)
@@ -174,10 +183,15 @@ export function CodebaseModal({
                         : 'bg-surface-strong text-body-strong'
                     )}
                   >
-                    {c.retired ? 'Retired' : 'Live'}
+                    {c.retired
+                      ? t('auto.web.accounts.CodebaseModal.6e24f8af3c', 'Retired')
+                      : t('auto.web.accounts.CodebaseModal.176e615d16', 'Live')}
                   </span>
                   {c.stack && <span>{c.stack}</span>}
-                  <span>Updated {dateWords(c.updatedAt)}</span>
+                  <span>
+                    {t('auto.web.accounts.CodebaseModal.cc43472b6a', 'Updated')}
+                    {dateWords(c.updatedAt)}
+                  </span>
                 </DialogDescription>
               </div>
               {giftsOn && <GiveButton codebaseId={c.id} codebaseName={c.name} />}
@@ -186,17 +200,17 @@ export function CodebaseModal({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  aria-label="Edit this codebase"
+                  aria-label={t('auto.web.accounts.CodebaseModal.a221ba5767', 'Edit this codebase')}
                   onClick={onEdit}
                 >
-                  Edit
+                  {t('auto.web.accounts.CodebaseModal.336cc8ae03', 'Edit')}
                 </Button>
               )}
               <DialogClose asChild>
                 <Button
                   variant="secondary"
                   size="icon"
-                  aria-label="Close the codebase"
+                  aria-label={t('auto.web.accounts.CodebaseModal.4cf16b4f42', 'Close the codebase')}
                   data-modal-close
                 >
                   <XIcon />
@@ -209,7 +223,11 @@ export function CodebaseModal({
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
             >
               <div className="mx-auto flex max-w-[960px] flex-col gap-5">
-                <Section id="cb-about" title="About" icon={GitBranchIcon}>
+                <Section
+                  id="cb-about"
+                  title={t('auto.web.accounts.CodebaseModal.e360f71543', 'About')}
+                  icon={GitBranchIcon}
+                >
                   <Facts
                     rows={[
                       ['Repository', <Url key="r" url={c.repoUrl} hidden={c.repoHidden} />],
@@ -224,7 +242,10 @@ export function CodebaseModal({
                         'What it is for',
                         c.noteHidden ? (
                           <span key="n" className="text-body italic">
-                            Not shown: it looked like a secret.
+                            {t(
+                              'auto.web.accounts.CodebaseModal.db81f06af4',
+                              'Not shown: it looked like a secret.'
+                            )}
                           </span>
                         ) : (
                           (c.note ?? '—')
@@ -240,7 +261,11 @@ export function CodebaseModal({
                   />
                 </Section>
 
-                <Section id="cb-setup" title="Setup" icon={ServerIcon}>
+                <Section
+                  id="cb-setup"
+                  title={t('auto.web.accounts.CodebaseModal.cd853a57b1', 'Setup')}
+                  icon={ServerIcon}
+                >
                   <CodebaseTabs key={`${c.id}:${tab ?? ''}`} codebaseId={c.id} initialTab={tab} />
                 </Section>
 
@@ -259,19 +284,31 @@ export function CodebaseModal({
                   )
                 })}
                 {c.details.length === 0 && (
-                  <Section id="cb-kind-none" title="Detail rows" icon={ServerIcon}>
+                  <Section
+                    id="cb-kind-none"
+                    title={t('auto.web.accounts.CodebaseModal.d7abafbacd', 'Detail rows')}
+                    icon={ServerIcon}
+                  >
                     <p className="text-body-sm text-body">
-                      The CRM has no detail rows (repositories, deployments, database) for this
-                      codebase.
+                      {t(
+                        'auto.web.accounts.CodebaseModal.974a826719',
+                        'The CRM has no detail rows (repositories, deployments, database) for this codebase.'
+                      )}
                     </p>
                   </Section>
                 )}
 
-                <Section id="cb-platforms" title="Platform accounts" icon={KeyRoundIcon}>
+                <Section
+                  id="cb-platforms"
+                  title={t('auto.web.accounts.CodebaseModal.ccf151566c', 'Platform accounts')}
+                  icon={KeyRoundIcon}
+                >
                   {c.platforms.length === 0 ? (
                     <p className="text-body-sm text-body">
-                      No platform account is connected to this codebase on the CRM's Code › Accounts
-                      page.
+                      {t(
+                        'auto.web.accounts.CodebaseModal.4f7b3b5fb4',
+                        "No platform account is connected to this codebase on the CRM's Code › Accounts page."
+                      )}
                     </p>
                   ) : (
                     <ul className="flex flex-col gap-2">
@@ -298,7 +335,7 @@ export function CodebaseModal({
                             )}
                             {p.disabled && (
                               <span className="rounded-pill bg-surface-strong px-2 py-0.5 text-caption font-normal text-body">
-                                Switched off
+                                {t('auto.web.accounts.CodebaseModal.7ec4653b77', 'Switched off')}
                               </span>
                             )}
                           </p>
@@ -309,7 +346,10 @@ export function CodebaseModal({
                             {p.hasPassword && (
                               <p className="inline-flex items-center gap-1.5 text-caption text-body">
                                 <KeyRoundIcon aria-hidden className="size-3.5 shrink-0" />
-                                Password stored (not shown, not copied)
+                                {t(
+                                  'auto.web.accounts.CodebaseModal.6dd82a59c1',
+                                  'Password stored (not shown, not copied)'
+                                )}
                               </p>
                             )}
                           </div>
@@ -320,13 +360,22 @@ export function CodebaseModal({
                 </Section>
 
                 {/* The place for the chat about this codebase, which comes later. */}
-                <Section id="cb-chat" title="Chat about this codebase" icon={MessageSquareIcon}>
+                <Section
+                  id="cb-chat"
+                  title={t(
+                    'auto.web.accounts.CodebaseModal.e37bfcf986',
+                    'Chat about this codebase'
+                  )}
+                  icon={MessageSquareIcon}
+                >
                   <div
                     data-codebase-chat-slot
                     className="rounded-md border border-dashed border-hairline-control px-3 py-4 text-body-sm text-body"
                   >
-                    Coming later: a chat here with an agent that knows this codebase. Nothing to set
-                    up yet.
+                    {t(
+                      'auto.web.accounts.CodebaseModal.770894e541',
+                      'Coming later: a chat here with an agent that knows this codebase. Nothing to set up yet.'
+                    )}
                   </div>
                 </Section>
               </div>

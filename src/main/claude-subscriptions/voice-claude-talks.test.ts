@@ -107,7 +107,7 @@ function setup(
   const runReply = vi.fn(async (request: VoiceReplyRequest) => {
     seen.push(request.token)
     request.onText('Hello ')
-    await new Promise((done) => setTimeout(done, 5))
+    await Promise.resolve()
     request.onText('there.')
     return { text: 'Hello there.' }
   })
@@ -137,6 +137,7 @@ function setup(
 
 const all: VoiceClaudeTalks[] = []
 afterEach(async () => {
+  vi.useRealTimers()
   await Promise.all(all.splice(0).map((t) => t.dispose()))
 })
 const make = (options?: Parameters<typeof setup>[0]) => {
@@ -192,11 +193,11 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     // The token reached the Claude process and nothing that is returned.
     expect(rig.seen).toEqual([token('a')])
     expect(
-      seenAll + JSON.stringify(started1) + JSON.stringify(rig.talks.status(talkId))
+      seenAll + JSON.stringify(started1) + JSON.stringify(await rig.talks.status(talkId))
     ).not.toMatch(/sk-ant/)
     await rig.talks.end(talkId)
     expect(rig.state.released).toEqual(['lease-1'])
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
+    expect(await rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
   })
 
   it('says why in plain words when nobody is signed in, the choice is local, or the person is not allowed', async () => {
@@ -234,7 +235,7 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
       const { replyId } = await rig.talks.ask(call, { system: '', prompt: 'x' })
       expect(await whole(rig.talks, call, replyId)).toEqual({ text: 'Hello there.' })
     }
-    expect(rig.talks.status(call)).toEqual({ state: 'active', refused: 8 })
+    expect(await rig.talks.status(call)).toEqual({ state: 'active', refused: 8 })
     expect(rig.state.held.size).toBe(1)
     expect(rig.state.released).toEqual([])
     expect(log).toEqual(Array(8).fill('refused, a call is open'))
@@ -247,12 +248,14 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const { replyId } = await rig.talks.ask(older, { system: '', prompt: 'x' })
     const newer = await started(rig, OWNER_SERVICE)
     expect(await whole(rig.talks, older, replyId)).toEqual({ text: 'Hello there.' })
-    expect(rig.talks.status(older)).toEqual({
+    expect(await rig.talks.status(older)).toEqual({
       state: 'stopped',
       message: 'You started a call on another device, so I carry on there.'
     })
-    await expect(rig.talks.ask(older, { system: '', prompt: 'x' })).rejects.toThrow(/carry on there/)
-    expect(rig.talks.status(newer)).toEqual({ state: 'active' })
+    await expect(rig.talks.ask(older, { system: '', prompt: 'x' })).rejects.toThrow(
+      /carry on there/
+    )
+    expect(await rig.talks.status(newer)).toEqual({ state: 'active' })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
     expect(log).toEqual(['taken over by the owner’s own call'])
   })
@@ -261,8 +264,11 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make()
     const first = await started(rig, { service: 'mine' })
     const second = await started(rig, { service: 'mine' })
-    expect(rig.talks.status(first)).toEqual({ state: 'stopped', message: 'The talk has ended.' })
-    expect(rig.talks.status(second)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(first)).toEqual({
+      state: 'stopped',
+      message: 'The talk has ended.'
+    })
+    expect(await rig.talks.status(second)).toEqual({ state: 'active' })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
   })
 
@@ -278,23 +284,25 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make({ more: { leaseName: 'knowledge' } })
     const first = await started(rig)
     const second = await started(rig)
-    expect(rig.talks.status(first)).toMatchObject({ state: 'stopped' })
-    expect(rig.talks.status(second)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(first)).toMatchObject({ state: 'stopped' })
+    expect(await rig.talks.status(second)).toEqual({ state: 'active' })
   })
 
   it('the voice service not asking (a lost phone, a crashed service) ends the talk and hands the lease back', async () => {
     const rig = make({ ttlMs: 60, sweepMs: 20 })
     const talkId = await started(rig)
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
+    expect(await rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
   })
 
   it('a hidden page changes nothing: a service that keeps asking keeps the talk, with no page involved', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.UTC(2026, 0, 1))
     const rig = make({ ttlMs: 120, sweepMs: 20 })
     const talkId = await started(rig)
     for (let i = 0; i < 12; i += 1) {
-      await new Promise((done) => setTimeout(done, 30))
-      expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+      await vi.advanceTimersByTimeAsync(30)
+      expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     }
     expect(rig.state.released).toEqual([])
   })
@@ -305,7 +313,7 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const { replyId } = await rig.talks.ask(talkId, { system: '', prompt: 'x' })
     rig.owner.value = { credential: null, waiting: false }
     await rig.talks.signInEnded(credential())
-    expect(rig.talks.status(talkId)).toMatchObject({
+    expect(await rig.talks.status(talkId)).toMatchObject({
       state: 'stopped',
       message: expect.stringMatching(/sign-in has ended/)
     })
@@ -322,10 +330,10 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make()
     const talkId = await started(rig)
     await rig.talks.signInEnded(credential('someone-else'))
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     rig.owner.value = { credential: credential('someone-else'), waiting: false }
     // Another account is the signed-in one now: the talk that began on the first account ends and its lease is handed back.
-    expect(rig.talks.status(talkId)).toMatchObject({
+    expect(await rig.talks.status(talkId)).toMatchObject({
       state: 'stopped',
       message: expect.stringMatching(/sign-in has ended/)
     })
@@ -340,7 +348,7 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
       rig.talks as unknown as { talks: Map<string, { lease: { renew: () => Promise<void> } }> }
     ).talks.get(talkId)!.lease
     await lease.renew()
-    expect(rig.talks.status(talkId)).toMatchObject({
+    expect(await rig.talks.status(talkId)).toMatchObject({
       state: 'stopped',
       message: expect.stringMatching(/not been given access/)
     })
@@ -353,7 +361,7 @@ describe('the voice talk takes the owner’s subscription inside Orca', () => {
     const rig = make()
     rig.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
       rig.seen.push(request.token)
-      request.onLimit(Date.now() + 3_600_000)
+      request.onLimit(Date.UTC(2100, 0, 1))
       throw new VoiceReplyRefused('The Claude subscription allowance is used up.')
     })
     const talkId = await started(rig)
@@ -414,7 +422,7 @@ describe('a reply prepared while the person is still speaking', () => {
     })
     const { replyId } = await rig.talks.ask(talkId, { system: 'the system text' })
     expect(rig.runReply).toHaveBeenCalledTimes(1)
-    await new Promise((done) => setTimeout(done, 30))
+    await Promise.resolve()
     expect(answered).toEqual([])
     expect(await rig.talks.ask(talkId, { replyId, prompt: 'the words' })).toEqual({ replyId })
     expect(await readAll(rig, talkId, replyId)).toBe('Done.')
@@ -449,7 +457,7 @@ describe('a reply prepared while the person is still speaking', () => {
     })
     await rig.talks.ask(talkId, { system: 'first' })
     const second = await rig.talks.ask(talkId, { system: 'second' })
-    await new Promise((done) => setTimeout(done, 300))
+    await vi.waitFor(() => expect(aborted.length).toBeGreaterThanOrEqual(1))
     // The first was replaced (its signal aborted; it never got words); the second ran out of time.
     expect(rig.runReply).toHaveBeenCalledTimes(2)
     await expect(
@@ -469,7 +477,7 @@ describe('the knowledge worker’s own talk beside the voice', () => {
     const call = await started(voice)
     expect([voice.talks.isOn, mine.talks.isOn]).toEqual([true, false])
     const night = await started(mine)
-    expect(voice.talks.status(call)).toEqual({ state: 'active' })
+    expect(await voice.talks.status(call)).toEqual({ state: 'active' })
     const took = { tokensIn: 5, tokensOut: 2, weekPercent: 9, fiveHourPercent: null }
     mine.runReply.mockImplementationOnce(async (request: VoiceReplyRequest) => {
       expect(request.model).toBe('small')
@@ -486,7 +494,7 @@ describe('the knowledge worker’s own talk beside the voice', () => {
       voice.talks.ask(call, { system: 's', prompt: 'p', model: 'small' })
     ).rejects.toThrow(/not offered/)
     await mine.talks.end(night)
-    expect(voice.talks.status(call)).toEqual({ state: 'active' })
+    expect(await voice.talks.status(call)).toEqual({ state: 'active' })
     expect(voice.talks.isOn).toBe(true)
   })
 
@@ -546,7 +554,7 @@ describe('the one conversation of a call', () => {
   const answer = async (rig: ReturnType<typeof setup>, talkId: string, text: string) => {
     const { replyId } = await rig.talks.say(talkId, text)
     let heard = ''
-    for (let after = 0; ; ) {
+    for (let after = 0; ;) {
       const part = await rig.talks.read(talkId, replyId, after)
       heard += part.text
       after = part.next
@@ -594,7 +602,7 @@ describe('the one conversation of a call', () => {
     await rig.talks.cancel(talkId, first.replyId) // the old reply's cancel comes after the newer question was asked
     expect(opened[0]!.stops).toBe(0) // the conversation is not stopped by it
     let heard = ''
-    for (let after = 0; ; ) {
+    for (let after = 0; ;) {
       const part = await rig.talks.read(talkId, second.replyId, after)
       heard += part.text
       after = part.next
@@ -638,12 +646,14 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     // The old sign-in ends first, the new one only after the CRM has answered.
     rig.owner.value = { credential: null, waiting: false }
     await rig.talks.signInEnded(again(person('sign-in-1')))
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     expect(rig.state.released).toEqual([])
     // Until the new sign-in is valid no reply is asked, and the refusal says why in plain words.
-    await expect(rig.talks.ask(talkId, { system: '', prompt: 'x' })).rejects.toThrow(/being renewed/)
+    await expect(rig.talks.ask(talkId, { system: '', prompt: 'x' })).rejects.toThrow(
+      /being renewed/
+    )
     rig.owner.value = { credential: person('sign-in-2'), waiting: false }
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     const { replyId } = await rig.talks.ask(talkId, { system: '', prompt: 'x' })
     expect((await rig.talks.read(talkId, replyId, 0)).text).toContain('Hello')
     expect(rig.state.released).toEqual([])
@@ -653,7 +663,7 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     const { rig, talkId } = await makeFor()
     rig.owner.value = { credential: person('sign-in-2'), waiting: false }
     await rig.talks.signInEnded(again(person('sign-in-1')))
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     await rig.talks.ask(talkId, { system: '', prompt: 'x' })
     expect(rig.state.released).toEqual([])
   })
@@ -661,7 +671,7 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
   it('a renewed sign-in of the same person, with no end of the old one, is followed', async () => {
     const { rig, talkId } = await makeFor()
     rig.owner.value = { credential: person('sign-in-2'), waiting: false }
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     await rig.talks.ask(talkId, { system: '', prompt: 'x' })
     expect(rig.state.released).toEqual([])
   })
@@ -670,14 +680,17 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     const { rig, talkId } = await makeFor()
     rig.owner.value = { credential: null, waiting: false }
     await rig.talks.signInEnded(person('sign-in-1'))
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+    expect(await rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: stoppedMessage
+    })
     expect(rig.state.released).toEqual(['lease-1'])
   })
 
   it('another person signing in ends the talk, also while it waits for a sign-in', async () => {
     const first = await makeFor()
     first.rig.owner.value = { credential: person('sign-in-2', 'user-8'), waiting: false }
-    expect(first.rig.talks.status(first.talkId)).toMatchObject({
+    expect(await first.rig.talks.status(first.talkId)).toMatchObject({
       state: 'stopped',
       message: stoppedMessage
     })
@@ -685,9 +698,9 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     const waiting = await makeFor()
     waiting.rig.owner.value = { credential: null, waiting: false }
     await waiting.rig.talks.signInEnded(again(person('sign-in-1')))
-    expect(waiting.rig.talks.status(waiting.talkId)).toEqual({ state: 'active' })
+    expect(await waiting.rig.talks.status(waiting.talkId)).toEqual({ state: 'active' })
     waiting.rig.owner.value = { credential: person('sign-in-3', 'user-8'), waiting: false }
-    expect(waiting.rig.talks.status(waiting.talkId)).toMatchObject({
+    expect(await waiting.rig.talks.status(waiting.talkId)).toMatchObject({
       state: 'stopped',
       message: stoppedMessage
     })
@@ -697,9 +710,12 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     const { rig, talkId } = await makeFor({ signInAgainMs: 40 })
     rig.owner.value = { credential: null, waiting: false }
     await rig.talks.signInEnded(again(person('sign-in-1')))
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
-    await new Promise((done) => setTimeout(done, 80))
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
+    await vi.waitFor(async () => expect((await rig.talks.status(talkId)).state).toBe('stopped'))
+    expect(await rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: stoppedMessage
+    })
     await vi.waitFor(() => expect(rig.state.released).toEqual(['lease-1']))
   })
 
@@ -708,7 +724,10 @@ describe('the same person signing in again keeps the talk (item 357)', () => {
     rig.owner.value = { credential: person('sign-in-1', null), waiting: false }
     const talkId = await started(rig)
     rig.owner.value = { credential: person('sign-in-2', null), waiting: false }
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'stopped', message: stoppedMessage })
+    expect(await rig.talks.status(talkId)).toMatchObject({
+      state: 'stopped',
+      message: stoppedMessage
+    })
   })
 })
 
@@ -719,11 +738,11 @@ describe('the voice service of today, which never opens a conversation, gets the
     })
     const rig = make({ openLive: opened as never })
     const talkId = await started(rig)
-    expect(rig.talks.status(talkId)).toEqual({ state: 'active' })
+    expect(await rig.talks.status(talkId)).toEqual({ state: 'active' })
     // The ordinary reply: system and prompt in one call, words read back.
     const one = await rig.talks.ask(talkId, { system: 'be brief', prompt: 'hi' })
     let words = ''
-    for (let after = 0; ; ) {
+    for (let after = 0; ;) {
       const part = await rig.talks.read(talkId, one.replyId, after)
       words += part.text
       after = part.next
@@ -737,7 +756,7 @@ describe('the voice service of today, which never opens a conversation, gets the
     // A reply prepared while the person speaks, then given its words.
     const held = await rig.talks.ask(talkId, { system: 'be brief' })
     await rig.talks.ask(talkId, { system: 'be brief', prompt: 'again', replyId: held.replyId })
-    for (let after = 0; ; ) {
+    for (let after = 0; ;) {
       const part = await rig.talks.read(talkId, held.replyId, after)
       after = part.next
       if (part.done) {
@@ -754,14 +773,14 @@ describe('the voice service of today, which never opens a conversation, gets the
     expect(opened).not.toHaveBeenCalled()
     await rig.talks.end(talkId)
     expect(rig.state.released).toEqual(['lease-1'])
-    expect(rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
+    expect(await rig.talks.status(talkId)).toMatchObject({ state: 'unknown' })
   })
 
   it('a talk without a sign-in person known behaves exactly as before when its sign-in ends or another begins', async () => {
     const rig = make()
     const talkId = await started(rig)
     rig.owner.value = { credential: credential('someone-else'), waiting: false }
-    expect(rig.talks.status(talkId)).toMatchObject({
+    expect(await rig.talks.status(talkId)).toMatchObject({
       state: 'stopped',
       message: expect.stringMatching(/sign-in has ended/)
     })
@@ -800,7 +819,9 @@ describe('the voice’s kept-open conversation beside the knowledge worker’s d
     const openLive = vi.fn()
     const mine = make({ openLive, more: { leaseName: 'knowledge', mayUse: () => true } })
     const night = await started(mine)
-    await expect(mine.talks.open(night, { system: 's', first: 'x' })).rejects.toThrow(/Only the voice/)
+    await expect(mine.talks.open(night, { system: 's', first: 'x' })).rejects.toThrow(
+      /Only the voice/
+    )
     await expect(mine.talks.say(night, 'hi')).rejects.toThrow(/not open/)
     expect(openLive).not.toHaveBeenCalled()
   })

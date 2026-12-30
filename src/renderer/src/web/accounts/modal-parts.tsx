@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from './nav'
 import { ExternalLinkIcon, MailIcon, type LucideIcon } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 
 // section and a list of facts.
 
@@ -15,7 +16,13 @@ export function Url({
   hidden: boolean
   label?: string
 }) {
-  if (hidden) return <span className="text-body italic">Hidden: it looked like a secret.</span>
+  const t = useTranslate()
+  if (hidden)
+    return (
+      <span className="text-body italic">
+        {t('auto.web.accounts.modal.parts.d065f0789e', 'Hidden: it looked like a secret.')}
+      </span>
+    )
   if (!url) return <span className="text-body">—</span>
   if (!isWeb(url)) return <span className="[overflow-wrap:anywhere]">{url}</span>
   return (
@@ -27,12 +34,16 @@ export function Url({
     >
       <span>{label ?? url}</span>
       <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0" />
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span className="sr-only">
+        {' '}
+        {t('auto.web.accounts.modal.parts.5fba20c5ac', '(opens in a new tab)')}
+      </span>
     </a>
   )
 }
 
 export function EmailLink({ id, address }: { id: string | null; address: string | null }) {
+  const t = useTranslate()
   if (!address) return null
   if (!id)
     return (
@@ -49,7 +60,10 @@ export function EmailLink({ id, address }: { id: string | null; address: string 
     >
       <MailIcon aria-hidden className="size-3.5 shrink-0" />
       {address}
-      <span className="sr-only"> (shows it on the Email tab)</span>
+      <span className="sr-only">
+        {' '}
+        {t('auto.web.accounts.modal.parts.d24eb88db6', '(shows it on the Email tab)')}
+      </span>
     </Link>
   )
 }

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { runWithFinally } from '@/lib/run-with-finally'
+import { useState } from 'react'
 import { FolderInput } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -36,11 +37,14 @@ function useRemoveFromBot(worktree: Worktree, menuOpen?: boolean) {
         : null)
     )
   })
-  const menuParent = useRef<{ open: boolean; key: string | null }>({ open: false, key: null })
-  if (menuOpen !== undefined && menuParent.current.open !== menuOpen) {
-    menuParent.current = { open: menuOpen, key: menuOpen ? parentKey : null }
+  const [menuParent, setMenuParent] = useState({
+    open: menuOpen ?? false,
+    key: menuOpen ? parentKey : null
+  })
+  if (menuOpen !== undefined && menuParent.open !== menuOpen) {
+    setMenuParent({ open: menuOpen, key: menuOpen ? parentKey : null })
   }
-  const expectedParentKey = menuOpen ? menuParent.current.key : parentKey
+  const expectedParentKey = menuOpen ? menuParent.key : parentKey
   const [busy, setBusy] = useState(false)
   const available = Boolean(bot && expectedParentKey)
   const remove = async () => {
@@ -48,37 +52,42 @@ function useRemoveFromBot(worktree: Worktree, menuOpen?: boolean) {
       return
     }
     setBusy(true)
-    try {
-      const state = useAppStore.getState()
-      await state.updateWorktreeLineage(worktree.id, {
-        noParent: true,
-        ifParentWorkspace: expectedParentKey,
-        ...(worktree.hostId ? { executionHostId: worktree.hostId } : {})
-      })
-      const refresh = worktree.hostId
-        ? state.fetchWorktrees(worktree.repoId, { executionHostId: worktree.hostId })
-        : state.fetchWorktrees(worktree.repoId)
-      void refresh.catch((error: unknown) =>
-        console.warn('Failed to refresh workspace after bot removal:', error)
-      )
-      toast.success(
-        t(
-          'bots.workspaces.removedFromBot',
-          'Workspace returned to its floor. Chat history is preserved.'
-        )
-      )
-    } catch (error) {
-      toast.error(
-        movedSince(error)
-          ? t(
-              'bots.workspaces.removeMovedSince',
-              'Workspace moved since this menu opened. Open it again to check its parent.'
+    return runWithFinally(
+      async () => {
+        try {
+          const state = useAppStore.getState()
+          await state.updateWorktreeLineage(worktree.id, {
+            noParent: true,
+            ifParentWorkspace: expectedParentKey,
+            ...(worktree.hostId ? { executionHostId: worktree.hostId } : {})
+          })
+          const refresh = worktree.hostId
+            ? state.fetchWorktrees(worktree.repoId, { executionHostId: worktree.hostId })
+            : state.fetchWorktrees(worktree.repoId)
+          void refresh.catch((error: unknown) =>
+            console.warn('Failed to refresh workspace after bot removal:', error)
+          )
+          toast.success(
+            t(
+              'bots.workspaces.removedFromBot',
+              'Workspace returned to its floor. Chat history is preserved.'
             )
-          : t('bots.workspaces.removeFailed', 'Could not remove workspace from bot.')
-      )
-    } finally {
-      setBusy(false)
-    }
+          )
+        } catch (error) {
+          toast.error(
+            movedSince(error)
+              ? t(
+                  'bots.workspaces.removeMovedSince',
+                  'Workspace moved since this menu opened. Open it again to check its parent.'
+                )
+              : t('bots.workspaces.removeFailed', 'Could not remove workspace from bot.')
+          )
+        }
+      },
+      () => {
+        setBusy(false)
+      }
+    )
   }
   return { available, busy, remove, t }
 }

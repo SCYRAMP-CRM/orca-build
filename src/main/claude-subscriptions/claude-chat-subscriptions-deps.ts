@@ -16,7 +16,7 @@ export type ClaudeSubscriptionOwnerState = {
 }
 
 export type ClaudeChatSubscriptionsDeps = {
-  owner: () => ClaudeSubscriptionOwnerState
+  owner: () => ClaudeSubscriptionOwnerState | Promise<ClaudeSubscriptionOwnerState>
   broker: ClaudeSubscriptionBrokerClient
   /** The pass of a sign-in that has ended goes with it. */
   forgetPass: (signInId: string) => void

@@ -1715,9 +1715,7 @@
       }
     },
     "navigation": {
-      "accounts": {
-        "description": "可以选择为 Claude、Codex、Antigravity、OpenCode Go、MiniMax 和 Grok 配置账户切换和用量"
-      }
+      "accounts": {}
     },
     "pairedServerAccess": {
       "thisServer": "此服务器",
@@ -2262,7 +2260,6 @@
       "df1d56bf87": "工作区界面遇到错误",
       "9e0b441a91": "切换右侧边栏",
       "e81217c1b7": "隐藏应用名称",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "应用菜单",
       "caea5b51b9": "立即重启",
       "0a9e810705": "重新启动之前不会保存更改，你以前的选项卡在磁盘上是安全的",
@@ -3792,7 +3789,6 @@
         "commentTooLarge": "评论过长，无法安全提交"
       },
       "Landing": {
-        "6ca6ff404e": "ORCA",
         "520304a067": "Orca 标志",
         "c1cf168479": "隐藏",
         "00cee697c1": "在终端中运行\"gh auth login\"以连接你的 GitHub 账户",
@@ -34122,7 +34118,7 @@
   "agents": {
     "homePrefix": {
       "rename": "重命名 Home 聊天",
-      "hint": "只有你能看到此前缀。留空即可恢复原名。",
+      "hint": "只有你能看到此名称。编号保持不变。留空即可恢复为 Home {{number}}。",
       "label": "Home {{number}} 的前缀",
       "invalid": "请输入一行可见文本，最多 {{limit}} 个字符。",
       "failed": "无法保存前缀。请检查连接和访问权限。",

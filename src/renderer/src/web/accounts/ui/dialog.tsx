@@ -7,6 +7,7 @@ import { distance, dur, ease, scale, spring } from '../lib/motion'
 import { cn } from '../class-names'
 import { usePortalRoot } from './portal-root'
 import { Button } from './button'
+import { useTranslate } from '@/i18n/use-translate'
 
 // DESIGN.md › Motion › Dialog: the scrim fades (base); the panel comes in with opacity,
 // scale 0.96->1 and y 8->0 on spring.smooth, and leaves with opacity and scale 0.98 (fast,
@@ -49,6 +50,7 @@ function DialogContent({
   showCloseButton?: boolean
   overlayStyle?: CSSProperties
 }) {
+  const t = useTranslate()
   const open = useContext(OpenContext)
   const portal = usePortalRoot()
   const modal = useContext(ModalContext)
@@ -107,7 +109,7 @@ function DialogContent({
                     variant="ghost"
                     size="icon"
                     className="absolute top-3 right-3"
-                    aria-label="Close"
+                    aria-label={t('auto.web.accounts.ui.dialog.15c2fc42e8', 'Close')}
                   >
                     <XIcon />
                   </Button>

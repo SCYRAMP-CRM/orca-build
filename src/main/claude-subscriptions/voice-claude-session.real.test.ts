@@ -1,16 +1,18 @@
 // Tried only on request (VOICE_REAL_PROGRAM=<path to claude.exe>, VOICE_FAKE_API=<path to the stand-in API module>): the real Claude program,
 // a made-up token, and a loopback stand-in for the API that says which user message each answer belongs to. No real reply, no real token.
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { VoiceClaudeLive } from './voice-claude-live'
 import { VoiceClaudeSession } from './voice-claude-session'
 
 const program = process.env.VOICE_REAL_PROGRAM
 const fakeApi = process.env.VOICE_FAKE_API
 const dir = mkdtempSync(join(tmpdir(), 'voice-real-session-'))
+mkdirSync(join(dir, 'w'))
+mkdirSync(join(dir, 'w2'))
 afterAll(() => {
   try {
     rmSync(dir, { recursive: true, force: true })
@@ -20,12 +22,18 @@ afterAll(() => {
 })
 
 describe.skipIf(!program || !fakeApi)('the real program, against a stand-in API', () => {
+  // This opt-in integration test launches an external CLI and waits for multiple streamed replies.
   it('one result per question, and every answer is to its own question', async () => {
     const { start } = await import(/* @vite-ignore */ `file:///${fakeApi!.replace(/\\/g, '/')}`)
     const port = 21960 + Math.floor(Math.random() * 30)
     const api = await start(port, () => {})
     const it0 = new VoiceClaudeSession(
-      { token: `sk-ant-oat01-${'M'.repeat(40)}`, system: 'be short', onLimit: () => {}, turnMs: 20_000 },
+      {
+        token: `sk-ant-oat01-${'M'.repeat(40)}`,
+        system: 'be short',
+        onLimit: () => {},
+        turnMs: 20_000
+      },
       {
         program: () => ({ command: program! }),
         workDir: join(dir, 'w'),
@@ -46,9 +54,7 @@ describe.skipIf(!program || !fakeApi)('the real program, against a stand-in API'
       // A note during an answer
       const pieces: string[] = []
       const slow = it0.ask('SLOWLY QUESTION-TWO', (t) => pieces.push(t))
-      while (pieces.length < 2) {
-        await new Promise((done) => setTimeout(done, 50))
-      }
+      await vi.waitFor(() => expect(pieces.length).toBeGreaterThanOrEqual(2), { timeout: 30000 })
       it0.note('NOTE-D during an answer')
       // An interrupt in the middle, and a new question at once
       const stopped = it0.interrupt()
@@ -80,12 +86,18 @@ describe.skipIf(!program || !fakeApi)('the real program, against a stand-in API'
       } as never)) as never
   })
 
+  // This opt-in integration test launches an external CLI and waits for multiple streamed replies.
   it('a first question interrupted before it is written still leaves the chat for the next request to the API', async () => {
     const { start } = await import(/* @vite-ignore */ `file:///${fakeApi!.replace(/\\/g, '/')}`)
     const port = 21990 + Math.floor(Math.random() * 8)
     const api = await start(port, () => {})
     const session = new VoiceClaudeSession(
-      { token: `sk-ant-oat01-${'N'.repeat(40)}`, system: 'be short', onLimit: () => {}, turnMs: 20_000 },
+      {
+        token: `sk-ant-oat01-${'N'.repeat(40)}`,
+        system: 'be short',
+        onLimit: () => {},
+        turnMs: 20_000
+      },
       realDeps(port)
     )
     try {
@@ -102,6 +114,7 @@ describe.skipIf(!program || !fakeApi)('the real program, against a stand-in API'
     }
   }, 60_000)
 
+  // This opt-in integration test launches an external CLI and waits for multiple streamed replies.
   it('the token changes in the middle of the call: the first request of the new session has the chat and the turns so far', async () => {
     const { start } = await import(/* @vite-ignore */ `file:///${fakeApi!.replace(/\\/g, '/')}`)
     const port = 21998 + Math.floor(Math.random() * 8)

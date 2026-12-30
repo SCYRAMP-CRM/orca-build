@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { PaperclipIcon, PencilIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -30,32 +30,28 @@ function useNodePage(id: string): NodePage | null {
   const session = useKnowledge()
   const { structure, data } = useKnowledgeState()
   const [page, setPage] = useState<NodePage | null>(null)
+  const nextDelay = useEffectEvent(() => (page === null ? 0 : 60))
   useEffect(() => {
     let live = true
     // Running through the tree with the arrow keys must not ask for every node on the way.
-    const timer = window.setTimeout(
-      () => {
-        session
-          .request('node.get', { structure, id })
-          .then((next) => {
-            if (live) {
-              setPage(next)
-            }
-          })
-          .catch(() => {
-            if (live) {
-              session.openPanel(null)
-            }
-          })
-      },
-      page === null ? 0 : 60
-    )
+    const timer = window.setTimeout(() => {
+      session
+        .request('node.get', { structure, id })
+        .then((next) => {
+          if (live) {
+            setPage(next)
+          }
+        })
+        .catch(() => {
+          if (live) {
+            session.openPanel(null)
+          }
+        })
+    }, nextDelay())
     return () => {
       live = false
       window.clearTimeout(timer)
     }
-    // `page` only decides how soon the next one is asked for.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, structure, id, data])
   return page
 }

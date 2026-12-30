@@ -2,6 +2,7 @@
 // or a host that has no subscriptions to offer this viewer.
 
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
+import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { ClaudeSubscriptionStatus } from '../../../../../shared/claude-subscriptions/claude-subscription-status'
@@ -57,8 +58,10 @@ export function useNativeChatClaudeSubscription(input: {
     if (!shown || !signedIn) {
       return
     }
-    const timer = window.setInterval(() => void refresh(), REFRESH_MS)
-    return () => window.clearInterval(timer)
+    return installWindowVisibilityTimeoutPoller({
+      run: ({ trigger }) => (trigger !== 'install' ? refresh() : undefined),
+      getDelayMs: () => REFRESH_MS
+    })
   }, [shown, signedIn, refresh])
 
   return useMemo(() => {

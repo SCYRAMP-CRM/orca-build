@@ -18,7 +18,7 @@ type View = {
   mount: string
   place: Place
   go: (place: Place) => void
-  dirty: React.MutableRefObject<boolean>
+  reportDirty: (value: boolean) => void
 }
 
 function ProjectsList({ mount, go }: Pick<View, 'mount' | 'go'>): React.JSX.Element {
@@ -66,7 +66,7 @@ function ProjectsList({ mount, go }: Pick<View, 'mount' | 'go'>): React.JSX.Elem
   )
 }
 
-function FolderView({ mount, place, go, dirty }: View): React.JSX.Element {
+function FolderView({ mount, place, go, reportDirty }: View): React.JSX.Element {
   const t = useTranslate()
   const [load, reload] = useLoad<ProjectsAnswer | FolderAnswer>(
     `folder:${mount}:${place.project}:${place.folder}`,
@@ -113,7 +113,7 @@ function FolderView({ mount, place, go, dirty }: View): React.JSX.Element {
             file={file}
             back={() => go(at(place.folder))}
             changed={reload}
-            dirty={dirty}
+            reportDirty={reportDirty}
             savingOff={data.saving === false}
           />
         ) : (

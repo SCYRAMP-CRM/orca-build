@@ -5,7 +5,7 @@ import type {
 } from '../../../../shared/accounts-tabs/codebase-accounts'
 import { accountsFetch } from './api'
 import type { NotConnected } from '../../../../shared/accounts-tabs/email-accounts'
-
+import { translate } from '@/i18n/i18n'
 
 export const CODEBASES_URL = '/codebases'
 export const CODEBASES_IMPORT_URL = `${CODEBASES_URL}/import`
@@ -35,7 +35,14 @@ export async function loadCodebases(
   try {
     res = await fetcher(CODEBASES_URL, { cache: 'no-store' })
   } catch {
-    return { ok: false, why: 'down', message: "The main PC can't be reached right now." }
+    return {
+      ok: false,
+      why: 'down',
+      message: translate(
+        'auto.web.accounts.codebases.data.a9d9b19851',
+        "The main PC can't be reached right now."
+      )
+    }
   }
   const body: unknown = await res.json().catch(() => null)
   const said = isObject(body) && typeof body.error === 'string' ? body.error : null
@@ -59,17 +66,35 @@ export async function loadCodebases(
     return {
       ok: false,
       why: 'other',
-      message: 'The app answered with something this page does not understand.'
+      message: translate(
+        'auto.web.accounts.codebases.data.b1f749b1ab',
+        'The app answered with something this page does not understand.'
+      )
     }
   }
   if (res.status === 403 && isObject(body) && body.code === 'admin-only')
-    return { ok: false, why: 'owner', message: 'The codebases are for the owner of this app.' }
-  if (res.status === 401) return { ok: false, why: 'owner', message: 'Sign in first.' }
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate(
+        'auto.web.accounts.codebases.data.53e2adee50',
+        'The codebases are for the owner of this app.'
+      )
+    }
+  if (res.status === 401)
+    return {
+      ok: false,
+      why: 'owner',
+      message: translate('auto.web.accounts.codebases.data.5152e6193c', 'Sign in first.')
+    }
   if (res.status === 404)
     return {
       ok: false,
       why: 'other',
-      message: 'This app has no codebases list yet: it needs a newer build on the main PC.'
+      message: translate(
+        'auto.web.accounts.codebases.data.a060a87e6d',
+        'This app has no codebases list yet: it needs a newer build on the main PC.'
+      )
     }
   return { ok: false, why: 'other', message: said ?? `The app answered ${res.status}.` }
 }
@@ -115,7 +140,13 @@ export async function runCodebaseImport(
       body: JSON.stringify({ apply })
     })
   } catch {
-    return { ok: false, message: "The main PC can't be reached right now." }
+    return {
+      ok: false,
+      message: translate(
+        'auto.web.accounts.codebases.data.a9d9b19851',
+        "The main PC can't be reached right now."
+      )
+    }
   }
   const body: unknown = await res.json().catch(() => null)
   if (
@@ -127,7 +158,13 @@ export async function runCodebaseImport(
   )
     return { ok: true, report: body as unknown as CodebaseImportReport }
   if (res.status === 403 && isObject(body) && body.code === 'admin-only')
-    return { ok: false, message: 'The copy is for the owner of this app.' }
+    return {
+      ok: false,
+      message: translate(
+        'auto.web.accounts.codebases.data.6b337538fb',
+        'The copy is for the owner of this app.'
+      )
+    }
   return {
     ok: false,
     message:

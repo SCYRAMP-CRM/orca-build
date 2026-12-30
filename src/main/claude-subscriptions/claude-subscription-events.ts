@@ -86,7 +86,10 @@ export class ClaudeSubscriptionEventParser {
 
 export type ClaudeSubscriptionEventsDeps = {
   fetch: typeof fetch
-  credential: () => ClaudeSubscriptionCredential | null
+  credential: () =>
+    | ClaudeSubscriptionCredential
+    | null
+    | Promise<ClaudeSubscriptionCredential | null>
   /** This computer's name, the same one the leases are taken with: the service then tells only about this computer's chats. */
   computer?: () => string
   passes: ClaudeSubscriptionPasses
@@ -160,7 +163,7 @@ export class ClaudeSubscriptionEvents {
     this.running = true
     let next = this.waitMs
     try {
-      const credential = this.deps.credential()
+      const credential = await this.deps.credential()
       const pass = credential?.serviceUrl ? await this.deps.passes.get(credential) : null
       if (!credential?.serviceUrl || !pass) {
         this.waitMs = Math.min(this.waitMs * 2, LAST_WAIT_MS)

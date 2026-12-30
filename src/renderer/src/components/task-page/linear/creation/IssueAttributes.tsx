@@ -280,7 +280,7 @@ export function TaskPageLinearIssueAttributes({
               >
                 <div className="flex items-center gap-2">
                   <FolderKanban className="size-3.5 text-muted-foreground/50" />
-                  <span>{t('auto.components.TaskPage.1742eafc14', 'No Project')}</span>
+                  <span>{t('auto.components.TaskPage.1742eafc14', 'No Floor')}</span>
                 </div>
                 {newLinearIssueProjectId === null && <Check className="size-3 text-foreground" />}
               </button>
