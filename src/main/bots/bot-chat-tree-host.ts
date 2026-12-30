@@ -46,6 +46,7 @@ import { chatPaneKey } from '../../shared/agent-session/view/structured-agent-se
 import { hasPairedServerCards } from '../runtime/orchestration/db/federation/paired-server-asks-store'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { botEffectiveLaunchOptions, findReusableEmptyBotChat } from './bot-start-options'
+import { listedRows, notTheAssistant } from './assistant/assistant-chat-rows'
 
 export type BotChatTreeHost = BotActivityHost & {
   agentChats?: (botId: string) => Promise<ReadonlyMap<string, AgentChatInstance | null>>
@@ -132,7 +133,8 @@ export async function openEmptyBotChat(
   const { store, inputs, build } = await readBotChatBase(host, bot)
   const tabbed = new Set((await host.chatTabs(inputs.workspaceId)).map((tab) => tab.sessionId))
   const chats = orderedBaseChats(build.chats.values())
-  return findReusableEmptyBotChat(chats, tabbed, store, bot, reusable, host.launchOptions)
+  const offered = notTheAssistant(bot, reusable)
+  return findReusableEmptyBotChat(chats, tabbed, store, bot, offered, host.launchOptions)
 }
 
 export async function readBotChatTree(
@@ -181,7 +183,7 @@ export async function readBotChatTreeParts(
   const rowByPaneKey = botStatusRowsByPaneKey(host, statusRows, handedWorkspaces)
   // A thread the bot started on its own is new until first opened anywhere (opening marks its link);
   // the same rule as the bot row's count, so the count and what its click opens agree.
-  const rows = orderedBaseChats(build.chats.values()).filter((row) => !hidden.has(row.chatId))
+  const rows = listedRows(orderedBaseChats(build.chats.values()), hidden, bot, rootOf)
   const chats = overlayBotChats(rows, inputs, {
     rowByPaneKey,
     readVerdicts: host.agentListVerdicts?.(),

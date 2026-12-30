@@ -6,6 +6,10 @@ import {
   rpcContextFromTransport,
   type RpcDispatchStreamingOptions
 } from './dispatch/dispatcher-stream-options'
+import { assertAssistantMayCall } from './assistant-rpc-guard'
+
+/** The Assistant's answer filter, beside its call guard: the dispatcher applies it to what a call returns. */
+export { scrubAssistantAnswer } from './assistant-rpc-scrub'
 import { assertLookAroundMayCall } from './look-around-rpc-guard'
 import { assertTeamAllowsBrowserRpc } from '../../browser/browser-team-policy'
 
@@ -29,5 +33,6 @@ export function guardedRpcCallContext(...args: Parameters<typeof rpcCallContext>
   const context = rpcCallContext(...args)
   const [runtime, request, , , , params] = args
   assertLookAroundMayCall(runtime, request, context.pairedDeviceId, params)
+  assertAssistantMayCall(runtime, request, context.pairedDeviceId, params)
   return context
 }

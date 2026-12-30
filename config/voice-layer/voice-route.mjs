@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import http from 'node:http'
+import { smallChatHandler } from './small_chat.mjs'
 
 const PREFIX = '/orca-voice/'
 // Only what the page needs is passed on; the service's other addresses stay on this computer.
@@ -18,7 +19,9 @@ const ROUTES = new Map([
   // Own voice only (item 350): what is set up, a recorded sample (raw sound, the only large body), delete the voice print.
   ['/orca-voice/api/own-voice', ['GET']],
   ['/orca-voice/api/own-voice/enroll', ['POST']],
-  ['/orca-voice/api/own-voice/delete', ['POST']]
+  ['/orca-voice/api/own-voice/delete', ['POST']],
+  // The phone's small chat (item 365): the last texts of the Assistant chat, and one typed message. Never starts the voice service.
+  ['/orca-voice/small-chat', ['GET', 'POST']]
 ])
 const MAX_BODY = 200_000
 const MAX_SAMPLE = 1_500_000 // 45 s of 16 kHz 16-bit sound
@@ -43,7 +46,9 @@ export function createVoiceRoute({
   makeClaude = null,
   // A talk's subscription is given back this long after the voice service says no call is going on.
   talkEndMs = 20_000,
-  talkCheckMs = 10_000
+  talkCheckMs = 10_000,
+  // (req, res, answer, config) => the small chat's answer; a stand-in in tests.
+  smallChat = smallChatHandler
 }) {
   let service = null
   // Sent with what this route passes on, and known only to the service it starts: nobody else can end a call there.
@@ -116,9 +121,13 @@ export function createVoiceRoute({
 
   /** "pc" when the server's data folder is known here, so the voice service can read and write chats itself. The folder is the one the
    *  runner is started with (as the runner reads it: its argument first), else the settings file's. */
-  function bridgeOf(config) {
+  function userDataOf(config) {
     const at = runnerArgs.indexOf('--orca-user-data')
-    const folder = at !== -1 ? runnerArgs[at + 1] : config.orcaUserData
+    return at !== -1 ? runnerArgs[at + 1] : config.orcaUserData
+  }
+
+  function bridgeOf(config) {
+    const folder = userDataOf(config)
     return typeof folder === 'string' && existsSync(join(folder, 'orca-runtime.json'))
       ? 'pc'
       : 'page'
@@ -299,7 +308,17 @@ export function createVoiceRoute({
       // `bridge`: who reads the chat and carries out what is said. "pc": the voice service on this computer, no page needed;
       // "page": the open page (item 189). The client says which it uses when it starts a talk, so only one side ever acts.
       const config = allowed ? settings() : null
-      answer(res, 200, config ? { voice: true, bridge: bridgeOf(config) } : { voice: false })
+      answer(
+        res,
+        200,
+        config
+          ? {
+              voice: true,
+              bridge: bridgeOf(config),
+              smallChat: bridgeOf(config) === 'pc'
+            }
+          : { voice: false }
+      )
       return true
     }
     const methods = ROUTES.get(pathname)
@@ -313,6 +332,15 @@ export function createVoiceRoute({
     const limit = pathname === '/orca-voice/api/own-voice/enroll' ? MAX_SAMPLE : MAX_BODY
     if (Number(req.headers['content-length'] ?? 0) > limit) {
       answer(res, 413)
+      return true
+    }
+    if (pathname === '/orca-voice/small-chat') {
+      const config = settings()
+      if (config && bridgeOf(config) === 'pc') {
+        await smallChat(req, res, answer, { ...config, orcaUserData: userDataOf(config) })
+      } else {
+        answer(res, 404)
+      }
       return true
     }
     if (claude && pathname === '/orca-voice/api/offer') {

@@ -1,5 +1,6 @@
 // Compose shared admission, cwd, environment, visuals and child sealing; agent parts add only agent-specific inputs and never set cwd/sealed env.
 
+import type { SessionHold, SessionHoldSource } from '../../../claude/claude-assistant-hold-options'
 import { toolFreeSession, type ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import { isLookAroundControlServer } from '../../../mcp-servers/orca-control-server'
@@ -56,6 +57,9 @@ export type StructuredAgentLaunchSources = {
   refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
   /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
+  /** The Assistant's hold on this chat's tool calls (a tree worker, or a Home chat that may become
+   *  an instance); null when none applies. */
+  sessionHold?: SessionHoldSource
   /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
   prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
   /** The MCP servers Orca adds to the session: a bot's own, and the host's list; absent adds none. */
@@ -104,6 +108,8 @@ export type StructuredAgentLaunchBasis = {
   permissionMode?: AgentChatPermissionChoice
   /** The session may only read: the agent's part adds its own enforcement of this mode. */
   readOnly: ReadOnlySessionMode | null
+  /** The hold on this chat's tool calls, for the agents that support it (Claude); null when none. */
+  hold?: SessionHold | null
   /** The run needs no tools (`toolFreeSession`): it gets no skills either, and a part that can't
    *  turn tools off refuses every request and stops the run at its first tool call. */
   toolFree: boolean
@@ -187,6 +193,9 @@ async function composedPart<L>(
   const refresh = sources.refreshAfterMissingProgram
   const readOnly = sources.readOnlySession?.(record.sessionId) ?? null
   const toolFree = toolFreeSession(readOnly)
+  const hold = readOnly
+    ? null
+    : ((await sources.sessionHold?.(record.sessionId, launchDirectory)) ?? null)
   const basis: StructuredAgentLaunchBasis = {
     record,
     launchDirectory,
@@ -246,8 +255,14 @@ async function composedPart<L>(
         }
       : {}),
     // Ask, whatever the chat chose: the agent's part answers its asks from the read-only allow-list.
-    ...(readOnly ? { permissionMode: 'ask' as const } : permissionMode ? { permissionMode } : {}),
+    // A tree worker always asks (D3): if its hold ever fails, Claude's own flow is still a question.
+    ...(readOnly || hold?.atLaunchWorker
+      ? { permissionMode: 'ask' as const }
+      : permissionMode
+        ? { permissionMode }
+        : {}),
     readOnly,
+    hold,
     toolFree
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.
@@ -331,6 +346,7 @@ export function structuredAgentLaunchSources(
       ? { resolveInstructions: deps.resolveSessionInstructions }
       : {}),
     ...(deps.readOnlySession ? { readOnlySession: deps.readOnlySession } : {}),
+    ...(deps.sessionHold ? { sessionHold: deps.sessionHold } : {}),
     ...(deps.resolveSessionToolServers
       ? { resolveToolServers: deps.resolveSessionToolServers }
       : {}),

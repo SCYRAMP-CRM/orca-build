@@ -11,6 +11,7 @@ import { BOT_TELEGRAM_METHODS } from './bots-telegram'
 import { BOT_LARK_METHODS } from './bots-lark'
 import { BOT_CONNECT_METHODS } from './bots-connect'
 import { BOT_LOOK_AROUND_METHODS } from './bots-look-around'
+import { BOT_ASSISTANT_METHODS } from './bots-assistant'
 import { BOT_LOOK_AROUND_MCP_METHOD } from './bots-look-around-mcp'
 import { BOT_TIDY_UP_METHODS } from './bots-tidy-up'
 import { BOT_WORK_METHODS } from './bots-work'
@@ -55,6 +56,7 @@ export const BOT_RPC_METHODS = [
   ...BOT_LARK_METHODS,
   ...BOT_CONNECT_METHODS,
   ...BOT_LOOK_AROUND_METHODS,
+  ...BOT_ASSISTANT_METHODS,
   BOT_LOOK_AROUND_MCP_METHOD,
   ...BOT_TIDY_UP_METHODS,
   ...BOT_WORK_METHODS,

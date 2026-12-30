@@ -1,3 +1,4 @@
+import { lazyChatRoot } from './assistant/assistant-session-root'
 import type { Bot } from '../../shared/bot-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import type { BoundedMap } from '../../shared/collections/bounded-map'
@@ -7,6 +8,9 @@ import {
   sessionMcpLaunchTools
 } from '../mcp-servers/session-mcp-launch'
 import { SessionMcpTools } from '../mcp-servers/session-mcp-tools'
+import { assistantControlServer } from '../mcp-servers/orca-control-server'
+import { isBotAssistantSession } from '../../shared/bots/bot-assistant'
+import { botToolRelay } from './tool-relay/bot-tool-relay'
 import { botHomeFolder } from './bot-home'
 import { getBotMcpWorkspaceKey } from './bot-project-session-context'
 import type { BotFloorRuntimeEnvStore } from './bot-project-runtime-env'
@@ -27,6 +31,32 @@ export function createBotSessionToolLauncher(deps: {
 }): NonNullable<StructuredAgentSessionRuntimeDeps['resolveSessionToolServers']> {
   return async (record, launchDirectory, relays, spawnToken) => {
     const homeBot = deps.homeBot(record)
+    if (homeBot && isBotAssistantSession(homeBot, record.sessionId, lazyChatRoot())) {
+      // The Assistant gets Orca Control's filtered copy and nothing else: no bot tools, no host list.
+      deps.launchedTools.set(record.sessionId, null)
+      deps.launchedBotIds.delete(record.sessionId)
+      const control = await assistantControlServer(record.sessionId)
+      if (!control) {
+        return SessionMcpTools.none
+      }
+      return SessionMcpTools.for(
+        botToolRelay,
+        {
+          bot: { botId: homeBot.id, folder: botHomeFolder(homeBot) },
+          agent: record.provider,
+          ...(relays
+            ? {
+                keepFor: {
+                  chatKey: record.sessionId,
+                  cwd: launchDirectory,
+                  ...(spawnToken ? { spawnToken } : {})
+                }
+              }
+            : {})
+        },
+        { own: [control] }
+      )
+    }
     const worker = homeBot ? null : (deps.workerControlOwner?.(record.sessionId) ?? null)
     const workerBot = worker?.kind === 'bot' ? (deps.botById(worker.botId) ?? null) : null
     if (worker?.kind === 'unknown' || (worker?.kind === 'bot' && !workerBot)) {

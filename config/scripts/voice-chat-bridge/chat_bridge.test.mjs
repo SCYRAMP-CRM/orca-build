@@ -17,13 +17,17 @@ function world({
   capabilities = [],
   writeAnswer = { ok: true },
   dock = { rows: [] },
-  dockFails = false
+  dockFails = false,
+  assistant = false
 } = {}) {
   const calls = []
   const chats = { a: { v: 1, fence: 5 }, b: { v: 1, fence: 6 } }
   let writes = 0
   const call = async (method, params) => {
     calls.push({ method, params })
+    if (method === 'bots.assistant.settings') {
+      return { enabled: assistant }
+    }
     if (method === 'status.get') {
       return { capabilities }
     }
@@ -61,6 +65,13 @@ function world({
   }
   let n = 0
   const app = {
+    assistantVoiceChat: (_bot, keyOf) => ({
+      key: keyOf('a'),
+      label: 'Assistant',
+      sessionId: 'a',
+      state: 'idle',
+      kind: 'assistant'
+    }),
     takesSpokenMark: (capabilities) => capabilities?.includes('spoken') === true,
     listVoiceChatsOf: (_bot, list, keyOf) =>
       list.map((c) => ({
@@ -128,6 +139,15 @@ test('a plain chat the talk starts in is taken, named by the page, and stays in 
 
 const A = chatKeyOf('a')
 const B = chatKeyOf('b')
+
+test('with the Assistant switched on a talk starts in it; with it off, in the main Home chat', async () => {
+  const on = await world({ assistant: true }).bridge.list()
+  assert.equal(on.current, chatKeyOf('a'))
+  assert.equal(on.chats[0].kind, 'assistant')
+  const off = await world().bridge.list()
+  assert.equal(off.current, chatKeyOf('b'))
+  assert.ok(off.chats.every((chat) => chat.kind !== 'assistant'))
+})
 
 test('a talk opens in a listed chat only, reads it, and reports changes within a poll', async () => {
   const w = world()
@@ -411,15 +431,28 @@ test('a request with no call lines to carry stores no `call` field with the mess
 for (const [name, answer, taken] of [
   ['deleted', { deleted: true, messageId: 'm' }, true],
   ['withdrawn already', { deleted: false, messageId: 'm', disposition: 'withdrawn' }, true],
-  ['already handed to Claude', { deleted: false, messageId: 'm', disposition: 'dispatched' }, false],
+  [
+    'already handed to Claude',
+    { deleted: false, messageId: 'm', disposition: 'dispatched' },
+    false
+  ],
   ['not in the queue any more', { deleted: false, messageId: 'm', disposition: 'missing' }, false],
-  ['wrapped in a value', { ok: true, value: { deleted: false, messageId: 'm', disposition: 'dispatched' } }, false],
+  [
+    'wrapped in a value',
+    { ok: true, value: { deleted: false, messageId: 'm', disposition: 'dispatched' } },
+    false
+  ],
   ['wrapped, deleted', { ok: true, value: { deleted: true, messageId: 'm' } }, true]
 ]) {
   test(`a cancel of a waiting message that the server answers "${name}" is ${taken ? 'a success' : 'a failure, so the voice follows it with a stop message'}`, async () => {
     const w = world({ writeAnswer: answer })
     const talk = await w.bridge.open(A)
-    const out = await w.bridge.command(talk.talkId, { id: 'c1', op: 'cancel_queued', chatKey: A, runId: 'queued:m' })
+    const out = await w.bridge.command(talk.talkId, {
+      id: 'c1',
+      op: 'cancel_queued',
+      chatKey: A,
+      runId: 'queued:m'
+    })
     assert.equal(out.ok, taken)
     if (!taken) {
       assert.equal(out.error, 'It was already handed over.')
@@ -431,7 +464,14 @@ for (const [name, answer, taken] of [
 test('the workers of the chat are in the report, and one that is over says how it ended, without its report', async () => {
   const dock = {
     rows: [
-      { dispatchId: 'd1', name: 'Sonnet', title: 'Fix login', state: 'running', changedAt: 1, startedAt: 1 }
+      {
+        dispatchId: 'd1',
+        name: 'Sonnet',
+        title: 'Fix login',
+        state: 'running',
+        changedAt: 1,
+        startedAt: 1
+      }
     ]
   }
   const { bridge, calls } = world({ dock })

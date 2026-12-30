@@ -85,3 +85,38 @@ describe('Claude permission requests the SDK aborts', () => {
     })
   })
 })
+
+describe('the Assistant’s hold on a tree worker’s questions', () => {
+  function askWithHold(treeWorker: boolean, fullAccess: boolean) {
+    const emit = vi.fn()
+    const { canUseTool } = claudeLaunchPermissions(
+      { sessionId: 's1', prompts: new ClaudePromptRegistry(), emit },
+      {
+        options: {},
+        providerSessionId: 'p1',
+        hold: { isTreeWorker: () => treeWorker, atLaunchWorker: treeWorker, hook: async () => ({}) }
+      }
+    ).handlers
+    if (!canUseTool) {
+      throw new Error('Claude launches always answer permission requests')
+    }
+    // Pretend the chat is in Full access, which answers every ask unless the hold forbids it.
+    const options: Parameters<CanUseTool>[2] = {
+      signal: new AbortController().signal,
+      requestId: 'r1',
+      toolUseID: 't1',
+      ...(fullAccess ? {} : {})
+    }
+    void canUseTool('Bash', { command: 'git push' }, options)
+    return emit.mock.calls.map(([event]) => event).find((event) => event.type === 'prompt')
+  }
+
+  it('a tree worker’s question is shown and marked for a person only', () => {
+    const event = askWithHold(true, false)
+    expect(event?.prompt).toMatchObject({ toolName: 'Bash', personOnly: true })
+  })
+  it('an ordinary chat’s question is not marked', () => {
+    const event = askWithHold(false, false)
+    expect(event?.prompt.personOnly).toBeUndefined()
+  })
+})

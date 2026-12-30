@@ -495,7 +495,30 @@ def job_label(task: dict) -> str:
     return f"Job {task['n']}: {task.get('title') or title_from(task.get('text')) or 'your request'}"
 
 
-def job_note(kind: str, task: dict, others: list[dict]) -> str:
+_JOB_LABEL = re.compile(r"\W*job\s*\d+\b", re.I)
+# A worker's end as the dock says it, in the words a background agent's end has.
+_WORKER_OUTCOME = {"failed": "failed", "unexpected": "failed", "stopped": "cancelled"}
+
+
+def assistant_jobs(report: dict) -> dict:
+    """The Assistant has no background agents: its jobs run as supervised workers, named as the job (job_note asks for it). Those
+    workers take the agents' place in the report, marked "worker": a turn's interrupt or a background stop never reaches them."""
+    if not report.get("assistant"):
+        return report
+    jobs, workers = [], []
+    for row in report.get("workers") or []:
+        label = next((str(row[k]) for k in ("title", "name") if _JOB_LABEL.match(str(row.get(k) or ""))), "") if isinstance(row, dict) else ""
+        if not label:
+            workers.append(row)
+            continue
+        ended = bool(row.get("ended"))
+        outcome = _WORKER_OUTCOME.get(row.get("outcome"), "completed") if ended else ""
+        jobs.append({"id": row.get("id"), "name": label, "activity": str(row.get("state") or ""), "ended": ended, "outcome": outcome,
+                     "result": "Its worker finished." if outcome == "completed" else "", "worker": True})
+    return {**report, "jobs": [*(report.get("jobs") or []), *jobs], "workers": workers}
+
+
+def job_note(kind: str, task: dict, others: list[dict], assistant: bool = False) -> str:
     """What the chat's own Claude is told beside the owner's words, never shown and never spoken: which job they are about, and how
     to keep several going. Nothing here gives permission for anything."""
     label = job_label(task)
@@ -503,7 +526,15 @@ def job_note(kind: str, task: dict, others: list[dict]) -> str:
     rows = ["The owner said this in a live voice call and may say the next thing at any moment."]
     if task.get("flaw") and kind != "stop":
         rows.append(voice_history.flaw_rule())
-    if kind == "stop":
+    if assistant and kind == "stop":
+        rows.append(f'It is about "{label}" only: stop its worker (assistant_undo for its item) and start nothing new for it.')
+    elif assistant and kind == "change":
+        rows.append(f'It changes "{label}" and is not a new job: pass the change to the worker or instance that has it. If the job is over, '
+                    f'start a worker again with taskTitle exactly "{label}".')
+    elif assistant:
+        rows.append(f'It is a new job, "{label}". Unless you can answer it at once, hand it over now: make its item and start_worker with '
+                    f'taskTitle exactly "{label}", or give it to the instance that has the subject. You have no background agents here.')
+    elif kind == "stop":
         rows.append(f'It is about "{label}" only: stop its agent and start nothing new for it.')
     elif kind == "change":
         rows.append(f'It changes "{label}" and is not a new job. If the agent with that description is still running, give it the change now '

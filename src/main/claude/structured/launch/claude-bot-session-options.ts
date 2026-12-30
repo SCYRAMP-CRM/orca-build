@@ -11,6 +11,11 @@ import {
   type ClaudeReadOnlyOptions,
   claudeReadOnlyOptions
 } from '../../claude-structured-read-only-options'
+import {
+  claudeAssistantHoldOptions,
+  type ClaudeAssistantHoldOptions,
+  type SessionHold
+} from '../../claude-assistant-hold-options'
 import type { ClaudeLaunchFlags } from './claude-structured-launch-flags'
 
 /** What a chat adds over the base launch: its instructions, a read-only session's limits, and a
@@ -20,13 +25,15 @@ export async function claudeBotSessionOptions(
   basis: {
     instructions(linkedSkills?: string | null): Promise<string | null>
     readOnly?: ReadOnlySessionMode | null
+    hold?: SessionHold | null
   },
   linked: readonly LinkedSkillFloor[],
   tools: SessionMcpTools,
   { refused, mcpServersDelivery }: Pick<ClaudeLaunchFlags, 'refused' | 'mcpServersDelivery'>
 ): Promise<
   Pick<ClaudeAgentSdkOptions, 'systemPrompt' | 'mcpServers' | 'mcpServersDelivery'> &
-    ClaudeReadOnlyOptions
+    ClaudeReadOnlyOptions &
+    ClaudeAssistantHoldOptions
 > {
   // Claude loads every linked project's skills, so the section lists none as unloaded.
   const own = await basis.instructions(linkedSkillsSection(linked, []))
@@ -44,6 +51,7 @@ export async function claudeBotSessionOptions(
       ? { systemPrompt: { type: 'preset', preset: 'claude_code', append: instructions } }
       : {}),
     ...(basis.readOnly ? claudeReadOnlyOptions(basis.readOnly) : {}),
+    ...(basis.hold && !basis.readOnly ? claudeAssistantHoldOptions(basis.hold) : {}),
     ...(tools.servers.length > 0 && !toolsOff
       ? { mcpServers: claudeLaunchServers(tools), mcpServersDelivery }
       : {})

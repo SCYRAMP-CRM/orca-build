@@ -1,3 +1,4 @@
+import type { SessionHold } from '../../claude-assistant-hold-options'
 import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
@@ -60,6 +61,8 @@ export type ClaudeStructuredLaunch = {
   forkedFromKey?: string
   /** The session may only read; its permission requests are refused, never prompted. */
   readOnly?: ReadOnlySessionMode | null
+  /** The Assistant's hold on this chat: its questions are the owner's alone while it is a tree worker. */
+  hold?: SessionHold | null
 }
 
 export type ClaudeStructuredInvocation = {

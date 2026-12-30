@@ -5,6 +5,7 @@ import {
   type ReadOnlySessionMode,
   REPLY_ONLY_REFUSAL
 } from '../bots/bot-look-around-policy'
+import { ASSISTANT_CLAUDE_TOOL_NAMES, assistantToolDecision } from '../../shared/bots/bot-assistant'
 import { LOOK_AROUND_MCP_NAME, LOOK_AROUND_MCP_TOOLS } from '../../shared/bots/bot-look-around-mcp'
 
 const lookAroundTools = LOOK_AROUND_MCP_TOOLS.map((name) => `mcp__${LOOK_AROUND_MCP_NAME}__${name}`)
@@ -24,6 +25,17 @@ function preToolUse(mode: ReadOnlySessionMode): HookCallback {
   return async (input) => {
     if (input.hook_event_name !== 'PreToolUse') {
       return {}
+    }
+    if (mode === 'assistant') {
+      // Every tool call is decided here, by exact name: nothing the model says changes the list.
+      const decision = assistantToolDecision(input.tool_name)
+      return {
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: decision.decision,
+          ...(decision.decision === 'deny' ? { permissionDecisionReason: decision.reason } : {})
+        }
+      }
     }
     const allowed = mode === 'look-around' && lookAroundTools.includes(input.tool_name)
     return {
@@ -70,6 +82,9 @@ export function claudeReadOnlyOptions(
     settings: { disableAllHooks: true },
     ...(mode === 'look-around'
       ? { allowedTools: lookAroundTools, settingSources: [] }
-      : { persistSession: false })
+      : mode === 'assistant'
+        ? // A chat that is kept: no user settings, skills, slash commands or hooks, only its own tools.
+          { allowedTools: [...ASSISTANT_CLAUDE_TOOL_NAMES], settingSources: [] }
+        : { persistSession: false })
   }
 }

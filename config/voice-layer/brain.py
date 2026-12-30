@@ -47,6 +47,7 @@ NO_STEP_NOTES = ("I'm still on {job}, nothing new to tell yet.", "{Job} is still
 ERROR_SHOW_SECS = 15.0   # how long an error the call gets over by itself stays on the screen
 RANK = {"approval": 0, "question": 1, "notice": 1, "failed": 2, "result": 3, "progress": 4}
 KIND_WORDS = {"command": "run this command", "file-change": "change this file", "file-read": "read this file"}
+ASSISTANT_START_SECS = 8.0  # the Assistant's turn ends before the worker it started is listed (read every 5 s)
 REPORT_WAIT_SECS = 20.0   # after a job's own agent has ended, how long the chat has to begin its written report
 REPORT_LIMIT_SECS = 120.0 # and how long it has to finish it; then the agent's own last words are the result
 CONTINUE_SECS = 3.0       # the rest of a sentence that left too early: the new speech began this soon after the end of the speech that gave the job
@@ -441,7 +442,7 @@ class Brain(hold.Holding):
     # ------------------------------------------------------------------ the chat below
     def on_state(self, snapshot: dict) -> list:
         out = []
-        snapshot = plain_step.snapshot(snapshot)
+        snapshot = one_voice.assistant_jobs(plain_step.snapshot(snapshot))
         self.snapshot = snapshot
         self._note_agents(snapshot)
         opening, self.first_state = self.first_state, False
@@ -531,6 +532,8 @@ class Brain(hold.Holding):
             return ("failed" if child.get("outcome") == "failed" else "completed"), words, newest
         if not newest:
             return None, "", None
+        if newest["status"] == "completed" and snapshot.get("assistant") and now - task.setdefault("handed_over", now) < ASSISTANT_START_SECS:
+            return "running", "", newest
         if newest["status"] == "completed":
             return "completed", newest.get("result") or "", newest
         if newest["status"] == "failed":
@@ -566,7 +569,7 @@ class Brain(hold.Holding):
         """Work behind the chat that no job's name is on: it may belong to any job that has no agent of its own."""
         if "jobs" not in snapshot:
             return bool(snapshot.get("background"))
-        return any(not c.get("ended") and not any(self._does(c, t) for t in self.tasks) for c in snapshot["jobs"] or [])
+        return any(not c.get("ended") and not c.get("worker") and not any(self._does(c, t) for t in self.tasks) for c in snapshot["jobs"] or [])
 
     def _unlinked_reports(self, snapshot: dict, opening: bool) -> list:
         """A finished turn of the chat that no job's message led to, and that begins with the name of an open job whose message has no turn
@@ -914,7 +917,7 @@ class Brain(hold.Holding):
         now = self.now()
         # The chat publishes its state only when it changes. A job whose agent has ended waits for the written report for a set time:
         # the end of that wait is a change that nobody publishes, so it is looked at again here.
-        if any(t["state"] == "running" and t.get("agent_over") for t in self.tasks) and now - self.waiting_looked >= 0.9:
+        if any(t["state"] == "running" and (t.get("agent_over") or t.get("handed_over")) for t in self.tasks) and now - self.waiting_looked >= 0.9:
             self.waiting_looked = now
             out.extend(self.on_state(self.snapshot))
         for t in self.tasks[-8:]:
@@ -1736,6 +1739,7 @@ class Brain(hold.Holding):
                 task.update(state="queued" if task["state"] not in OPEN else task["state"], told=False, turns=self.user_turns)
                 task.pop("agent_over", None)
                 task.pop("behind", None)
+                task.pop("handed_over", None)
         what = {"stop": "a stop of", "change": "a change to"}.get(kind, "a new job,")
         self.note_done(f"{what} job {task['n']}, {self.name_of(task)}: \"{short(text, 120)}\"")
         line = self.line("sent", text)
@@ -1770,7 +1774,7 @@ class Brain(hold.Holding):
         background agents (Claude Code does that), so this is only for a stop of everything, never for a stop of one job."""
         run = self.active_run()
         out = [self.command("interrupt", runId=run["id"])] if run else []
-        if self.snapshot.get("background") or any(not c.get("ended") for c in self.snapshot.get("jobs") or []):
+        if self.snapshot.get("background") or any(not c.get("ended") and not c.get("worker") for c in self.snapshot.get("jobs") or []):
             out.append(self.command("stop_background"))
         return out
 
@@ -1857,7 +1861,7 @@ class Brain(hold.Holding):
             self.note_done(f"a stop of job {task['n']}, {name}")
             return [command, *words]
         child = self.child_of(task)
-        if child and not child.get("ended") and child.get("id"):
+        if child and not child.get("ended") and child.get("id") and not child.get("worker"):     # a worker is stopped by the chat, when told
             was = {k: task[k] for k in ("state", "ended", "told") if k in task}     # kept until the chat has said yes
             task.update(state="cancelled", ended=self.wall(), told=True, stop_at=self.now())
             out = self.command("stop_background", taskId=child["id"])
@@ -2426,7 +2430,7 @@ class Brain(hold.Holding):
 
     def _job_note(self, kind: str, task: dict, others: list[dict]) -> str:
         """The note beside a spoken request; the first one of a call also says how the voice works (self_view), if it fits."""
-        note = one_voice.job_note(kind, task, others)
+        note = one_voice.job_note(kind, task, others, bool(self.snapshot.get("assistant")))
         if not self.told_self:
             about = self_view.for_worker(self.setup)
             if len(note) + 1 + len(about) <= 2000:      # what the server takes (agent-journal-spoken.ts)
@@ -2440,6 +2444,9 @@ class Brain(hold.Holding):
                 f"Access: {snap.get('access') or 'unknown'}."]
         if self.setup:
             rows.append(self.setup)
+        if snap.get("assistant"):
+            rows.append("This chat is the owner's Assistant, above their Home chats: it does no work itself. It hands each job to a supervised "
+                        "worker or to another Home chat, and the jobs here are those workers.")
         run = self.active_run()
         rows.append(f"You are {'working' if run else 'not working on anything'}" + (f": {short(run.get('activity', ''), 100)}" if run and run.get('activity') else "."))
         if self.tasks or self.held:

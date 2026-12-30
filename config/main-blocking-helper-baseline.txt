@@ -78,12 +78,32 @@
 2 src/main/backend/backend-wsl-startup.ts # one-shot backend core startup: main's WSL steps (UNC conversion, move recovery), run here when main skips its foundation
 11 src/main/backend/core-runtime-activation.ts
 2 src/main/backend/core-runtime.ts
+13 src/main/bots/assistant/assistant-alerts-run.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+12 src/main/bots/assistant/assistant-book.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/bots/assistant/assistant-chats.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+3 src/main/bots/assistant/assistant-context.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+7 src/main/bots/assistant/assistant-decide.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+10 src/main/bots/assistant/assistant-hold-host.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+3 src/main/bots/assistant/assistant-holds.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+2 src/main/bots/assistant/assistant-in-use.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+4 src/main/bots/assistant/assistant-instance-watch.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+2 src/main/bots/assistant/assistant-instances-host.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/bots/assistant/assistant-job-mail.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+23 src/main/bots/assistant/assistant-queue-drain.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+8 src/main/bots/assistant/assistant-start-gate.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+4 src/main/bots/assistant/assistant-turn-hook.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+4 src/main/bots/assistant/assistant-undo.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 1 src/main/bots/bot-access-request-watch.ts
+2 src/main/bots/bot-assistant-chat.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+5 src/main/bots/bot-assistant-live-read.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+3 src/main/bots/bot-assistant-settings.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 1 src/main/bots/bot-group-store-tables.ts # indexRemoteAsks at store open (one-shot startup); its SQL is in main-blocking-sqlite-baseline
 1 src/main/bots/bot-items-linked-worker-prints.ts # single-row WITHOUT ROWID revision read replacing PRAGMA data_version to skip unrelated external commits
 3 src/main/bots/bot-items-linked-worker-states.ts # single-row WITHOUT ROWID revision read replacing PRAGMA data_version to skip unrelated external commits
 1 src/main/bots/bot-look-around-store.ts
 1 src/main/bots/bot-package-apply.ts
+1 src/main/bots/bot-session-instructions.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/bots/bot-structured-session-wiring.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 14 src/main/bots/bot-tool-credentials.ts # +1 botToolCredentialFingerprints: botToolCredentialsFingerprint split so one store read serves every credential; +1 botToolCredentialsReader: one store read serves every sign-in and saved-value lookup of a list, check or write
 5 src/main/bots/bot-tool-details.ts # +1 botToolDetailsOf: readBotToolDetails split so the host MCP list masks one id-keyed read; +2 withSavedBotToolHeaders moved from bot-tool-credentials.ts (its row went 16 to 14), read per edit
 2 src/main/bots/bot-tool-secret-scrub.ts
@@ -1075,7 +1095,8 @@
 1 src/main/runtime/mobile-cloud-relay/desktop-relay-service.ts
 2 src/main/runtime/mobile-cloud-relay/pairing/relay-revoke-outbox.ts
 4 src/main/runtime/mobile-cloud-relay/region-selection/relay-region-preference.ts
-2 src/main/runtime/orca-runtime-bots.ts
+1 src/main/runtime/orca-runtime-bot-session-host.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+4 src/main/runtime/orca-runtime-bots.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 1 src/main/runtime/orca-runtime.ts
 1 src/main/runtime/orchestration/crew/orchestration-projection-debt.ts # scoped revision and the existing TEMP debt share a read
 16 src/main/runtime/orchestration/db/attach-orchestration-db-methods.ts
@@ -1151,8 +1172,12 @@
 1 src/main/runtime/repositories/runtime-repository-issue-command.ts
 2 src/main/runtime/repositories/runtime-repository-registration-controller.ts
 1 src/main/runtime/repositories/runtime-repository-settings-controller.ts
+1 src/main/runtime/rpc/assistant-rpc-guard.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/runtime/rpc/assistant-rpc-scrub.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 2 src/main/runtime/rpc/dispatcher.ts
 3 src/main/runtime/rpc/methods/accounts/usage-credentials.ts
+15 src/main/runtime/rpc/methods/bots-assistant.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/runtime/rpc/methods/bots-items-mail.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 1 src/main/runtime/rpc/methods/bots-tools-owned-sign-in.ts
 5 src/main/runtime/rpc/methods/bots-tools.ts # +1 botOwnTool now reads the credential store in its own file; it always did, through botToolSignInState
 1 src/main/runtime/rpc/methods/browser/browser-identity-rpc.ts
@@ -1170,6 +1195,8 @@
 1 src/main/runtime/rpc/methods/orchestration/messaging/peer-mail-reply.ts # one savepoint around orchestration DB writes that were already synchronous, so an answer or notice and its mail commit together
 1 src/main/runtime/rpc/methods/orchestration/messaging/reply-method.ts # one savepoint around orchestration DB writes that were already synchronous, so an answer or notice and its mail commit together
 1 src/main/runtime/rpc/methods/orchestration/runs/runs.ts
+1 src/main/runtime/rpc/methods/orchestration/worker/start/worker-chat-lineage.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+1 src/main/runtime/rpc/methods/orchestration/worker/start/worker-start-assistant-gate.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 1 src/main/runtime/rpc/methods/terminal/session-terminal-scrollback.ts
 5 src/main/runtime/rpc/server/network-source-policy-store.ts
 3 src/main/runtime/rpc/server/pairing/bot-share-device-store.ts # startup load hardens and sets aside a corrupt file once; per share change writeSecureFileAsync keeps only its renameSync

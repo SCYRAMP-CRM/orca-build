@@ -36,11 +36,17 @@ import {
   readBotHomePicture,
   writeBotAvatarImage
 } from './bot-avatar-revision'
+import { readPictureRevision } from './bot-picture-revision-read'
 import { allocateBotHome, makeBotsHome, type BotsHomeCreateInput } from './bot-home-workspace'
 import { withoutBotHandover } from './bot-side-chat-handover'
 import { newBotRecord } from './bot-new-record'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { BotHomeOf } from '../../shared/bots/bot-home-of'
+import {
+  deleteAssistantWorkspace,
+  saveAssistantChat,
+  withAssistantWorkspaces
+} from './bot-assistant-workspaces'
 
 /** Where a new bot came from, kept on its record. */
 export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
@@ -98,35 +104,17 @@ export class BotController {
   }
 
   list(): Bot[] {
-    return this.deps.getStore()?.getBots?.() ?? []
+    return withAssistantWorkspaces(this.deps.getStore()?.getBots?.() ?? [])
+  }
+
+  /** Not a user edit: names the Assistant's chat and workspace (bot-assistant-chat.ts). */
+  setAssistantChat(botId: string, place: NonNullable<Bot['assistantChat']>): Promise<void> {
+    return this.serialize(() => saveAssistantChat(this.deps, botId, place))
   }
 
   /** A fresh Generate can recover a lost profile save. A concurrent catalog change keeps its original guard. */
-  async generationRevision(
-    botId: string,
-    seen: number,
-    epoch?: string
-  ): Promise<BotPictureRevision> {
-    const store = requireBotStore(this.deps.getStore())
-    const listed = requireStoredBot(store, botId)
-    const home = await readBotHomePicture(this.deps, listed)
-    return this.serialize(async () => {
-      const currentStore = requireBotStore(this.deps.getStore())
-      const current = requireStoredBot(currentStore, botId)
-      if (
-        current !== listed ||
-        (listed.avatarRevision ?? 0) !== seen ||
-        listed.avatarRevisionEpoch !== epoch
-      ) {
-        return { revision: seen, epoch }
-      }
-      const bot = knownBotPicture(home)
-      if (listed !== bot) {
-        currentStore.saveBot(bot)
-        this.deps.notifyBotsWritten(false)
-      }
-      return { revision: bot.avatarRevision ?? 0, epoch: bot.avatarRevisionEpoch }
-    })
+  generationRevision(botId: string, seen: number, epoch?: string): Promise<BotPictureRevision> {
+    return readPictureRevision(this.deps, (work) => this.serialize(work), botId, seen, epoch)
   }
 
   /** The list with what a client needs to draw it as this host's own sidebar does. */
@@ -344,6 +332,7 @@ export class BotController {
         // Stops the workspace's processes, which could otherwise hold the folder open.
         await this.deps.deleteFolderWorkspace(workspace.id)
       }
+      await deleteAssistantWorkspace(this.deps, bot, workspaces, deleteFolder)
       if (deleteFolder) {
         // Before the record goes, so a failed removal can be retried.
         await this.deps.filesystem.removeTree(folderPath)

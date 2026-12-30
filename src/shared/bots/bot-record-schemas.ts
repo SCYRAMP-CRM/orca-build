@@ -235,6 +235,12 @@ export const BotSchema = lazyZodSchema(() =>
     chatSessionId: z.string().min(1).nullable().default(null),
     /** Reserved before founding. Only chatSessionId identifies a registered Home. */
     pendingOwnerHomeId: z.uuid().optional(),
+    /** Its Assistant chat: a separate chat beside the Home, in its own hidden workspace, made on first
+     *  open. Older hosts drop it. */
+    assistantChat: z
+      .object({ sessionId: z.string().min(1), folderWorkspaceId: z.string().min(1) })
+      .optional()
+      .catch(undefined),
     /** The agent its Chat belongs to; an in-chat harness switch never changes it. Older hosts drop it. */
     chatAgent: z.enum(BOT_AGENTS).optional().catch(undefined),
     /** Look around, once changed; absent is on with the defaults. Older hosts drop it. */

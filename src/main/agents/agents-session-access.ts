@@ -1,4 +1,5 @@
 import type { AgentSessionScope } from '../bots/bot-satellite-sessions'
+import { isBotAssistantWorkspace } from '../../shared/bots/bot-assistant'
 import { botSatelliteOwner } from '../../shared/bots/bot-homes'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -86,6 +87,10 @@ export function agentSessionScope(
   }
   // Earlier releases put some main Floor chats in Home. Never lock out the Home's other sessions.
   const home = runtime.bots.list().find((bot) => bot.id === owner)
+  // The bot's Assistant is not an Agents page chat.
+  if (home && isBotAssistantWorkspace(home, key)) {
+    return null
+  }
   const service = currentAgents(runtime)
   if (!service) {
     throw new AgentsError('unavailable', 'Chat permissions are unavailable.')

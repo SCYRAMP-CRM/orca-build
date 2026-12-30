@@ -1,4 +1,6 @@
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
+import { holdRestartWanted } from './assistant/assistant-hold-host'
+import type { SessionHoldSource } from '../claude/claude-assistant-hold-options'
 import type { Bot } from '../../shared/bot-types'
 import type { AgentSessionScope } from './bot-satellite-sessions'
 import { BoundedMap } from '../../shared/collections/bounded-map'
@@ -28,14 +30,21 @@ import type { BotRecentChatsSection } from './bot-recent-chats'
 import { BOT_FIRST_RUN_RULES, botSessionAgent } from './bot-preamble'
 import { botOwnSkillFolders, linkBotOwnSkills } from './bot-own-skills'
 import { botSessionInstructions } from './bot-session-instructions'
+import { linkedSkillsListed } from './bot-linked-skills-listing'
+import { scrubBotsAtInstall } from './bot-install-scrub'
 import { botSatelliteSessions, withFloorChatRole } from './bot-satellite-sessions'
 import { createBotSessionMentions } from './bot-session-mentions'
 import type { BotController } from './bot-controller'
 import type { BotWorkRecord } from './bot-work-record'
-import { linkedSkillListing, linkedSkillFloors } from './bot-skill-projects'
-import { linkedSkillsSection, NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
+import { linkedSkillFloors } from './bot-skill-projects'
+import { NO_LINKED_SKILLS } from '../native-chat/native-chat-skill-roots'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
+import {
+  type AssistantTurnHook,
+  assistantTurnEnded,
+  isQuietAssistantTurn
+} from './assistant/assistant-instance-turn'
 import {
   getBotFloorDisabledSkills,
   mergeBotEffectiveSkillRepoIds,
@@ -87,6 +96,10 @@ export function botStructuredSessionWiring(deps: {
   scrubToolSecrets?: (bot: Bot) => Promise<void>
   /** The admitted Dispatch lineage of a structured worker outside a bot's home. */
   workerControlOwner?: (sessionId: string) => WorkerControlOwner
+  /** The Assistant's tree: whose turn it is in an instance (step 2). */
+  assistantTurn?: AssistantTurnHook
+  /** The Assistant's hold on a chat's tool calls; null for a chat it does not touch. */
+  sessionHold?: SessionHoldSource
 }): Required<
   Pick<
     StructuredAgentSessionRuntimeDeps,
@@ -101,6 +114,7 @@ export function botStructuredSessionWiring(deps: {
     | 'prepareSessionLaunch'
     | 'turnContext'
     | 'readOnlySession'
+    | 'sessionHold'
     | 'quietTurnEnd'
     | 'isBotHome'
   >
@@ -153,43 +167,13 @@ export function botStructuredSessionWiring(deps: {
         return bot ? getBotFloorDisabledSkills(bot, deps.store()) : undefined
       },
       launchDisabledSkills: (sessionId) => launchScans.get(sessionId)?.disabled,
-      listed: async (botId, floors, sessionId) => {
-        const store = deps.store()
-        const repos = store.getRepos()
-        const bot = sessionBot(botId, sessionId)
-        const disabled = bot ? getBotFloorDisabledSkills(bot, store) : undefined
-        if (!liveSkills.has(sessionId)) {
-          const linked = await linkedSkillListing(floors, repos, disabled)
-          return linkedSkillsSection(linked, linked)
-        }
-        // The running agent rereads the folder, so it is brought up to date before the names go.
-        const linked = await linkedSkillFloors(
-          { skillProjects: [...floors] },
-          repos,
-          linkedFolder(botId, sessionId),
-          disabled
-        )
-        return linkedSkillsSection(linked.projects, [], true)
-      }
+      listed: linkedSkillsListed({ store: deps.store, sessionBot, liveSkills, linkedFolder })
     },
     deps.recentChats,
     deps.unansweredQuestionNote,
     (botId) => botById(botId)?.name ?? null
   )
-  // The host's bots at install move their saved values out now, not when each next launches.
-  const scrub = deps.scrubToolSecrets
-  if (scrub) {
-    void Promise.allSettled((deps.botsAtInstall ?? []).map((bot) => scrub(bot))).then((results) => {
-      for (const result of results) {
-        if (result.status === 'rejected') {
-          console.warn(
-            "[bots] moving a bot's saved tool values failed; its next launch retries",
-            result.reason
-          )
-        }
-      }
-    })
-  }
+  scrubBotsAtInstall(deps.scrubToolSecrets, deps.botsAtInstall)
   const botOfRecord = (record: AgentSessionRecord): Bot | null => {
     const bot = lookup.byHome(record.location.workspaceId)
     return bot && scopedBot(bot, deps.agentScope?.(record.sessionId, record.location.workspaceId))
@@ -266,7 +250,7 @@ export function botStructuredSessionWiring(deps: {
       },
       outdated: (id) => {
         const l = launchedTools.get(id)
-        return l !== undefined && sessionLaunchToolsOutdated(l)
+        return (l !== undefined && sessionLaunchToolsOutdated(l)) || holdRestartWanted(id)
       },
       hostChanges: async (id) => {
         const l = launchedTools.getWithServers(id)
@@ -313,18 +297,24 @@ export function botStructuredSessionWiring(deps: {
       mentions: (sessionId, message) => mentions(sessionId, message, true),
       handedOver: (sessionId, message) => {
         deps.work.handedOver(sessionId, message)
+        deps.assistantTurn?.handedOver(sessionId, message)
         turnContext.handedOver?.(sessionId, message)
       },
       turnEnded: (sessionId, turnId, readItems, writeNote, ended) => {
         deps.work.turnEnded(sessionId)
+        assistantTurnEnded(sessionId)
+        deps.assistantTurn?.ended?.(sessionId)
         deps.requestTurnEnded?.(sessionId, turnId, ended)
         turnContext.turnEnded?.(sessionId, turnId, readItems, writeNote)
       },
       turnReplied: deps.turnReplied
     },
-    readOnlySession: (sessionId) => botReadOnlyMode(deps.lookAround, sessionId),
+    sessionHold: (sessionId, launchFolder) => deps.sessionHold?.(sessionId, launchFolder) ?? null,
+    readOnlySession: (sessionId) =>
+      botReadOnlyMode(deps.lookAround, sessionId, deps.store().getBots?.() ?? []),
     quietTurnEnd: (sessionId, outcome, usageLimited) =>
-      deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true),
+      deps.lookAround.lookTurnIsQuiet(sessionId, outcome, usageLimited === true) ||
+      isQuietAssistantTurn(sessionId),
     isBotHome: (workspaceId) => lookup.byHome(workspaceId) !== null
   }
 }

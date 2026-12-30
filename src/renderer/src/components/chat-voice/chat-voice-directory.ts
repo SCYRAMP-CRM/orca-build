@@ -2,6 +2,7 @@
 // the one the sidebar makes). Titles and states only; nothing a chat says. The service matches spoken names to it.
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import { homeNumber } from '../../../../shared/agents/home-prefix'
+import { BOT_ASSISTANT_CHAT_NAME, isLeadBotName } from '../../../../shared/bots/bot-assistant'
 
 export type VoiceListedChat = {
   key: string
@@ -9,7 +10,7 @@ export type VoiceListedChat = {
   title: string
   /** The agent (bot) the chat belongs to, by name; absent for a chat that is not an agent's. */
   agent?: string
-  kind: 'home' | 'lead' | 'floor' | 'chat'
+  kind: 'home' | 'lead' | 'floor' | 'chat' | 'assistant'
   number?: number
   /** The owner's own name for a Home chat, the part in brackets. */
   name?: string
@@ -28,6 +29,36 @@ function stateOf(chat: BotChatTreeChat): VoiceListedChat['state'] {
     return 'needs you'
   }
   return chat.live === 'replying' || chat.runningTotal > 0 ? 'working' : 'idle'
+}
+
+/** The Assistant's row. The chat tree leaves it out, so it is listed from
+ *  the bot's record; the caller adds it only while the Assistant's switch is on. */
+export function assistantVoiceChat(
+  bot: {
+    hostId: string
+    id: string
+    name?: string
+    agent?: string
+    assistantChat?: { sessionId: string } | null
+    shareViewer?: unknown
+  },
+  keyOf: (sessionId: string) => string
+): VoiceListedChat | null {
+  const sessionId = bot.assistantChat?.sessionId
+  if (!sessionId || !isLeadBotName(bot.name ?? '') || bot.shareViewer || bot.agent !== 'claude') {
+    return null
+  }
+  return {
+    key: keyOf(sessionId),
+    sessionId,
+    hostId: bot.hostId,
+    botId: bot.id,
+    agent: bot.name?.trim(),
+    kind: 'assistant',
+    title: BOT_ASSISTANT_CHAT_NAME,
+    label: BOT_ASSISTANT_CHAT_NAME,
+    state: 'idle'
+  }
 }
 
 /** One tree chat as a listed chat, or null for what the voice never goes to (closed, runs, other people's, workers). */

@@ -5,6 +5,7 @@ import {
   type OrcaSessionId
 } from '../../shared/agent-session/identity/orca-session-address'
 import type { Bot } from '../../shared/bot-types'
+import { isBotAssistantWorkspace } from '../../shared/bots/bot-assistant'
 import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import { botHomeOfSession } from '../../shared/bots/bot-home-of'
 import { botOfHomeWorkspace } from '../../shared/bots/bot-homes'
@@ -117,6 +118,8 @@ export function closeableBotChat(
     botHomeOfSession(bot, rootId, createChatOrcaSessionIdResolver(store)) !== null ||
     isBotGroupMemberSession(sessionId) ||
     isBotGroupMemberSession(rootId) ||
+    // The Assistant stays, tab or no tab.
+    isBotAssistantWorkspace(bot, record.location.workspaceId) ||
     !botOfHomeWorkspace([bot], record.location.workspaceId) ||
     (backgroundRun &&
       (why !== 'quiet' || isProtectedBackgroundRun(runtime.lookAround, bot.id, record, chatIds))) ||

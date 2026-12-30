@@ -1,6 +1,7 @@
 import { claudeExplicitMcpServerNames, claudeOwnServerNames } from '../../../bots/bot-tools-claude'
 import { deliverHostMcpServers } from '../../../mcp-servers/session-host-mcp-delivery'
 import {
+  isAssistantControlServer,
   isFirstPartyOrcaControlServer,
   isLookAroundControlServer
 } from '../../../mcp-servers/orca-control-server'
@@ -37,8 +38,12 @@ export async function claudeMcpRegistration({
   if (lookAround && control && (refused || !isLookAroundControlServer(control))) {
     throw new Error('Look around could not start its restricted MCP server.')
   }
+  const assistant = basis.readOnly === 'assistant'
+  if (assistant && (!control || refused || !isAssistantControlServer(control))) {
+    throw new Error('The Assistant could not start its restricted MCP server.')
+  }
   const ownNames =
-    !lookAround && !refused && (offered.hostNames.size > 0 || control)
+    !lookAround && !assistant && !refused && (offered.hostNames.size > 0 || control)
       ? (
           await Promise.all([
             claudeOwnServerNames(env.CLAUDE_CONFIG_DIR?.trim() || null, cwd, {

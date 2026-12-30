@@ -1,4 +1,7 @@
+import { assistantInUse } from '../../../../../../bots/assistant/assistant-in-use'
+import { lazyChatRoot } from '../../../../../../bots/assistant/assistant-session-root'
 import { z } from 'zod'
+import { isBotAssistantSession } from '../../../../../../../shared/bots/bot-assistant'
 import { lazyZodSchema } from '../../../../../../../shared/schema/lazy-zod-schema'
 import { isInBotHome } from '../../../../../../bots/bot-home-membership'
 import {
@@ -23,6 +26,16 @@ export function startsInChatLineage(
   followUpOf?: string
 ): boolean {
   if (isInBotHome(runtime.bots, sessionCallerOf(caller))) {
+    return true
+  }
+  // The Assistant's own chat starts its workers as chats too: its tree is Claude chats only.
+  const session = sessionCallerOf(caller)?.sessionId
+  const canonical = lazyChatRoot()
+  if (
+    session &&
+    assistantInUse() &&
+    runtime.bots.list().some((bot) => isBotAssistantSession(bot, session, canonical))
+  ) {
     return true
   }
   // A paired Orca's start continues its lineage here; nobody else can claim one.

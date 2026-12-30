@@ -25,6 +25,8 @@ import { registerCommandTools } from './command-tools'
 import { registerBundledSkillTools } from './bundled-skill-tools'
 import { registerControlTools } from './control-tools'
 import { runLookAroundMcp } from './look-around-server'
+import { registerAssistantMcp } from './assistant-server'
+import { ASSISTANT_TOOL_SET, ASSISTANT_TOOL_SET_ENV } from '../../../shared/bots/bot-assistant'
 import {
   AdmittedRuntimeClient,
   admittedStdioTransport,
@@ -32,7 +34,11 @@ import {
   OrcaControlAdmission
 } from './admission'
 
-export function createOrcaControlMcp(client: RuntimeClient, principal: 'owner' | 'bot'): McpServer {
+export function createOrcaControlMcp(
+  client: RuntimeClient,
+  principal: 'owner' | 'bot',
+  toolSet?: typeof ASSISTANT_TOOL_SET
+): McpServer {
   const server = new McpServer(
     { name: 'orca-control', version: readOrcaCliVersion() ?? '0.0.0' },
     {
@@ -40,6 +46,11 @@ export function createOrcaControlMcp(client: RuntimeClient, principal: 'owner' |
         'Use these tools for Orca workspace and agent operations. Use IDs from lists. Only send messages or start agents at the user’s request.'
     }
   )
+  if (toolSet === ASSISTANT_TOOL_SET) {
+    // The Assistant's copy: a bot's identity, and only its own list of tools registers.
+    registerAssistantMcp(server, client)
+    return server
+  }
   if (principal === 'owner') {
     registerWorkspaceTools(server, client)
     registerAgentTools(server, client)
@@ -80,6 +91,13 @@ export async function runOrcaControlMcp(): Promise<void> {
     tradeSessionToolToken(new RuntimeClient(undefined, undefined, null, null), value)
   )
   await admission.check()
-  const server = createOrcaControlMcp(new AdmittedRuntimeClient(admission), expected.principal)
+  const server = createOrcaControlMcp(
+    new AdmittedRuntimeClient(admission),
+    expected.principal,
+    // Only a bot's server can be the Assistant's; the owner's never is.
+    expected.principal === 'bot' && process.env[ASSISTANT_TOOL_SET_ENV] === ASSISTANT_TOOL_SET
+      ? ASSISTANT_TOOL_SET
+      : undefined
+  )
   await server.connect(admittedStdioTransport(new StdioServerTransport(), admission))
 }

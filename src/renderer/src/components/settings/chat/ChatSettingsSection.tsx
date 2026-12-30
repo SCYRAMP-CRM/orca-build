@@ -1,5 +1,7 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { AppearanceChatSection } from '../appearance/chat/AppearanceChatSection'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { AssistantChatSetting } from './AssistantChatSetting'
 import { ChatBehaviorSetting } from './ChatBehaviorSetting'
 import { ChatNamingSetting } from './ChatNamingSetting'
 import { NativeChatInlineVisualsSetting } from './NativeChatInlineVisualsSetting'
@@ -66,6 +68,12 @@ export function ChatSettingsSection({
     >
       {isMounted ? (
         <>
+          {hostScope.available ? (
+            <AssistantChatSetting
+              key={getRuntimeTargetHostId(hostScope.target)}
+              hostScope={hostScope}
+            />
+          ) : null}
           {showDesktopOnlySettings ? (
             <>
               <SearchableSetting

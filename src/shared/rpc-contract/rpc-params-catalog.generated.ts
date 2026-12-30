@@ -234,6 +234,12 @@ import {
   BotRemoteOfferSubmit
 } from './bot-remote-offer-params'
 import {
+  AssistantAct,
+  AssistantOpen,
+  AssistantSettingsParams,
+  AssistantToolCall
+} from './bots-assistant-params'
+import {
   ComposioApp,
   ComposioApps,
   ComposioBot,
@@ -1566,6 +1572,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
   'bots.asks': BotAsks,
+  'bots.assistant.act': AssistantAct,
+  'bots.assistant.live': AssistantOpen,
+  'bots.assistant.settings': AssistantSettingsParams,
+  'bots.assistant.tool': AssistantToolCall,
+  'bots.assistantChat': AssistantOpen,
   'bots.avatar.read': BotAvatarRead,
   'bots.avatar.slackIcon.upload': BotSlackIconUpload,
   'bots.avatar.slackIcon.wanted': BotSlackIconWanted,

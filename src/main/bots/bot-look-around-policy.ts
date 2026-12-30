@@ -23,8 +23,9 @@ export const LOOK_AROUND_REFUSAL =
   'Looking around can only read. Suggest this as a next step instead.'
 
 /** How a read-only session is held: a look reads through the allow-list below; a reply-only run
- *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Orca commands at all. */
-export type ReadOnlySessionMode = 'look-around' | 'reply-only'
+ *  (a tidy-up, whose inputs are all in its prompt) gets no tools, hooks or Orca commands at all; the
+ *  Assistant, an ordinary chat, gets only the tools named in shared/bots/bot-assistant.ts. */
+export type ReadOnlySessionMode = 'look-around' | 'reply-only' | 'assistant'
 
 export function readOnlySessionMode(
   store: {

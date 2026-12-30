@@ -48,6 +48,8 @@ export type ChatVoiceSnapshot = {
   key: string
   /** Every chat the voice may go to, by title and state only. */
   chats: VoiceListedChat[]
+  /** Set only for the Assistant chat, whose jobs run as supervised workers. */
+  assistant?: boolean
   title: string
   model: string
   access: string
@@ -251,6 +253,9 @@ export function chatVoiceSnapshot(
   return {
     key: where.key,
     chats: where.chats,
+    ...(where.chats.some((entry) => entry.key === where.key && entry.kind === 'assistant')
+      ? { assistant: true }
+      : {}),
     title: chat.title,
     model: status?.model ?? chat.agent,
     access: '',

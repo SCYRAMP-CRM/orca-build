@@ -14,14 +14,16 @@ import { readLiveBotHostIds } from '@/lib/bot-catalog-snapshot'
 import { useAppStore } from '@/store'
 import { sameFleetBot } from '../../../../shared/bots/bot-fleet-routing'
 import { useChatVoiceServed } from '../chat-voice/chat-voice-service'
+import { useChatVoiceStore } from '../chat-voice/chat-voice-store'
 import { VoiceCallHistoryButton } from './VoiceCallHistoryButton'
 
 export function FleetCallButton(): React.JSX.Element {
   const t = useTranslate()
-  // Where the new voice is served it replaces this old call; the history of past calls stays.
-  const oldCallShown = useChatVoiceServed() === false
+  const served = useChatVoiceServed()
   const sources = useVoiceModeSources()
-  const live = useVoiceSessionLive()
+  const oldLive = useVoiceSessionLive()
+  const connected = useChatVoiceStore((s) => s.phase === 'connecting' || s.phase === 'live')
+  const live = served ? connected : oldLive
   const lead = leadFleetBot(useBots())
   const hosts = useSyncExternalStore(subscribeToBotCatalog, readLiveBotHostIds, readLiveBotHostIds)
   const dictating = useAppStore(
@@ -38,7 +40,7 @@ export function FleetCallButton(): React.JSX.Element {
         : unavailable
   return (
     <div className="mx-1 mb-1 flex shrink-0 items-center gap-1">
-      {oldCallShown && !sources.offSwitchSet() ? (
+      {served !== null && !sources.offSwitchSet() ? (
         <Button
           type="button"
           size="toolbar"
@@ -50,7 +52,11 @@ export function FleetCallButton(): React.JSX.Element {
               return
             }
             if (live) {
-              sources.controller.stop()
+              if (served) {
+                useChatVoiceStore.getState().end()
+              } else {
+                sources.controller.stop()
+              }
               return
             }
             const current = realVoiceFleet.lead()
@@ -60,7 +66,11 @@ export function FleetCallButton(): React.JSX.Element {
               toast.error(unavailable)
               return
             }
-            pressVoiceModeButton(sources, chat, event.currentTarget)
+            if (served) {
+              void useChatVoiceStore.getState().start({ ...chat, title: lead.name })
+            } else {
+              pressVoiceModeButton(sources, chat, event.currentTarget)
+            }
           }}
         >
           {live ? <PhoneOff className="size-4" /> : <Phone className="size-4" />}

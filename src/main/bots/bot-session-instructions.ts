@@ -1,8 +1,11 @@
 // A bot session's launch instructions, recorded in its turn context as what its agent was given.
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 import type { Bot } from '../../shared/bot-types'
+import { isBotAssistantWorkspace } from '../../shared/bots/bot-assistant'
+import { botAssistantRules } from './bot-assistant-rules'
 import { botRulesBlock, botSessionPreamble } from './bot-preamble'
-import { type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
+import { botHomeFolder, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
+import { readAssistantSettings } from './bot-assistant-settings'
 import type { BotTurnContext } from './bot-turn-context'
 
 function startsFresh(record: BotSessionLaunch): boolean {
@@ -32,7 +35,7 @@ type BotSessionLaunch = Pick<
 export async function botSessionInstructions(
   context: Pick<BotTurnContext, 'launched' | 'linkedSkillsLaunched'>,
   bots: readonly (Pick<Bot, 'id' | 'name' | 'agent' | 'folderWorkspaceId'> &
-    Partial<Pick<Bot, 'skillProjects'>>)[],
+    Partial<Pick<Bot, 'skillProjects' | 'folder' | 'assistantChat'>>)[],
   record: BotSessionLaunch,
   launchDirectory: string,
   /** How to use its linked projects' skills; a resumed agent gets it on its next turn. */
@@ -40,12 +43,18 @@ export async function botSessionInstructions(
   fs: Pick<BotHomeFilesystem, 'readText' | 'replaceText'> = localBotHomeFilesystem
 ): Promise<string | null> {
   let neverLinked = false
+  // The Assistant runs in an empty folder of its own: the bot's files are in its Home.
+  const assistant = bots.find((bot) => isBotAssistantWorkspace(bot, record.location.workspaceId))
+  const home = assistant?.folder ? botHomeFolder({ folder: assistant.folder }) : null
+  const directory = home ?? launchDirectory
+  const rules =
+    assistant && home ? botAssistantRules(home, readAssistantSettings().maxWorkers) : null
   const preamble = await botSessionPreamble(
     bots,
     {
       sessionId: record.sessionId,
       workspaceId: record.location.workspaceId,
-      launchDirectory,
+      launchDirectory: directory,
       provider: record.provider
     },
     fs,
@@ -55,7 +64,7 @@ export async function botSessionInstructions(
       context.launched(
         record.sessionId,
         bot.id,
-        launchDirectory,
+        directory,
         files,
         startsFresh(record),
         {
@@ -77,5 +86,5 @@ export async function botSessionInstructions(
     linkedSkills,
     startsFresh(record) || (neverLinked && linkedSkills === null)
   )
-  return linkedSkills ? `${preamble}\n\n${linkedSkills}` : preamble
+  return [preamble, rules, linkedSkills].filter(Boolean).join('\n\n')
 }

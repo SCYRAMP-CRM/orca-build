@@ -3240,6 +3240,16 @@
       "claudeMovedLink": "Open Subscription",
       "title": "Subscription",
       "description": "Your Claude logins on this computer, and the team subscriptions your Claude chats can use."
+    },
+    "assistant": {
+      "description": "Open a separate conversation with your Lead Bot. The Assistant can delegate tasks and show running work above the message box.",
+      "holdTest": "Hold test folders",
+      "holdTestDescription": "For one real test only: chats started inside these folders ask before going live, deleting or sending, as the Assistant's workers do. Set in assistant-chat.json beside the profile.",
+      "limit": "Workers at once",
+      "limitDescription": "The Assistant starts at most this many; the rest wait as queued.",
+      "open": "Open Assistant",
+      "title": "Assistant chat",
+      "unavailable": "The Assistant could not open. Check that this computer has one active Claude Lead Bot."
     }
   },
   "menu": {
@@ -38319,5 +38329,26 @@
     "title": "Web View",
     "devices": "Devices",
     "close": "Close Web View"
+  },
+  "assistant": {
+    "hold": {
+      "no": "No",
+      "yes": "Yes, do it"
+    },
+    "live": {
+      "failed": "Not read yet",
+      "label": "Running work",
+      "limit": "Workers at once",
+      "none": "Nothing is running. New work you type here starts by itself.",
+      "pr": " · PR #{{number}}",
+      "reply": "Write to this work",
+      "title": "Running work",
+      "undo": "Undo"
+    },
+    "makeTask": {
+      "button": "Make it a task",
+      "text": "Make that a task."
+    },
+    "title": "Assistant"
   }
 }

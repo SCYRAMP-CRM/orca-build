@@ -8,6 +8,7 @@ import {
   createClaudeFullAccessPolicy,
   type ClaudeFullAccessPolicy
 } from './claude-full-access-policy'
+import type { SessionHold } from '../../claude-assistant-hold-options'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import { claudeReadOnlyAskRefusal } from '../../claude-structured-read-only-options'
 import { CLAUDE_AGENT_ENDED_ABORT } from '../../claude-agent-ended-abort'
@@ -29,6 +30,8 @@ export type ClaudePermissionCallbackDeps = {
   fullAccessAt: (requestId: string) => boolean
   /** A read-only session has no chat to answer a prompt, so every request is refused at once. */
   readOnly?: ReadOnlySessionMode | null
+  /** The Assistant's hold on this chat: while it is a tree worker, nothing answers its questions but a person. */
+  hold?: Pick<SessionHold, 'isTreeWorker'> | null
 }
 
 /** Questions and plan approval need the user's answer, not a permission; Full access never answers them. */
@@ -66,7 +69,8 @@ export function buildClaudePermissionCallbacks(deps: ClaudePermissionCallbackDep
       })
     }
     // Full access approves Claude's own asks too (ask rules, ask-answering hooks, built-in safety checks).
-    if (fullAccess && toolName && !needsUserAnswer(toolName, options)) {
+    const treeWorker = deps.hold?.isTreeWorker() === true
+    if (fullAccess && !treeWorker && toolName && !needsUserAnswer(toolName, options)) {
       return Promise.resolve({ behavior: 'allow', updatedInput: input, ...echoed })
     }
     return new Promise<PermissionResult | null>((resolve) => {
@@ -78,6 +82,7 @@ export function buildClaudePermissionCallbacks(deps: ClaudePermissionCallbackDep
       const subject = claudePermissionSubject(toolName, input)
       const prompt = deps.prompts.register({
         ...claudePermissionPresentation(options),
+        ...(treeWorker ? { personOnly: true as const } : {}),
         ...(subject ? { subject } : {}),
         requestId: options.requestId,
         toolName,
@@ -124,7 +129,7 @@ type ClaudeExitHandler = NonNullable<ClaudeStreamJsonConnectionHandlers['onExit'
  *  never does, whatever Claude reports, and no other process's launch or reports carry over. */
 export function claudeLaunchPermissions(
   deps: Omit<ClaudePermissionCallbackDeps, 'fullAccessAt' | 'readOnly'>,
-  launch: Pick<ClaudeStructuredLaunch, 'options' | 'providerSessionId' | 'readOnly'>
+  launch: Pick<ClaudeStructuredLaunch, 'options' | 'providerSessionId' | 'readOnly' | 'hold'>
 ): {
   handlers: Pick<
     ClaudeStreamJsonConnectionHandlers,
@@ -145,6 +150,7 @@ export function claudeLaunchPermissions(
   const callbacks = buildClaudePermissionCallbacks({
     ...deps,
     readOnly: launch.readOnly,
+    hold: launch.hold ?? null,
     fullAccessAt: (requestId) => (policy ?? live)?.allows(requestId) ?? false
   })
   return {

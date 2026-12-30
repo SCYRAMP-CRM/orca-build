@@ -8,6 +8,7 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
+import { AssistantLiveSlot } from '@/components/bots/assistant/AssistantLiveSlot'
 import { NativeChatClaudeSubscriptionProvider } from '../../claude-subscription/NativeChatClaudeSubscriptionProvider'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
@@ -60,6 +61,11 @@ export function NativeChatStructuredDockFooter({
           inCard={setupFailedInCard}
         />
       )}
+      <AssistantLiveSlot
+        sessionId={pane.sessionId}
+        isWorking={Boolean(composerStopControls.isWorking)}
+        messages={messages}
+      />
       <NativeChatClaudeSubscriptionProvider
         pane={pane}
         isWorking={Boolean(composerStopControls.isWorking)}

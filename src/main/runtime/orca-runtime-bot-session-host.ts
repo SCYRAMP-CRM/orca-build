@@ -1,3 +1,5 @@
+import { assistantSessionHold } from '../bots/assistant/assistant-hold-host'
+import { assistantTurnHook } from '../bots/assistant/assistant-turn-hook'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
 import {
   agentChatAccess,
@@ -72,6 +74,9 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
     const wiring = botStructuredSessionWiring({
       agentScope: (sessionId, workspaceId) => agentSessionScope(runtime, sessionId, workspaceId),
       workerControlOwner: (sessionId) => structuredWorkerBotPrincipal(this, sessionId),
+      assistantTurn: assistantTurnHook(runtime),
+      sessionHold: (sessionId, launchFolder) =>
+        assistantSessionHold(runtime, sessionId, launchFolder),
       store,
       botsAtInstall: this.store?.getBots?.() ?? [],
       bots: this.bots,

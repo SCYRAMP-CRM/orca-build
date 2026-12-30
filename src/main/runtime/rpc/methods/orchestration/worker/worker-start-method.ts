@@ -1,8 +1,13 @@
+import {
+  startUnderAssistantGate,
+  type GatedStart,
+  type WorkerStartContext
+} from './start/worker-start-assistant-gate'
 import { assertPairedReuseRoute } from './start/placement/paired-terminal-reuse'
 import { stopHelperAfterStart } from './worker-stop'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import type { z } from 'zod'
-import { notShared, type RpcContext } from '../../../core'
+import { notShared } from '../../../core'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
 import { startFederatedWorker } from '../../../../orchestration/legacy-remote-home/federated-worker-start'
 import { startLocalWorker } from './start/local-worker-start'
@@ -32,11 +37,7 @@ import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withRetryWorkerLaunchDefaults } from './start/worker-retry-launch-defaults'
 import type { WorkerStartInput } from './start/worker-start-input'
 import { withTerminalUsage } from './start/worker-start-terminal-usage'
-import { snapshotCoordinatorChatPermission } from './start/worker-chat-permission'
 import { prepareWorkerQuestionLink } from './start/worker-question-link'
-
-type WorkerStartContext = Pick<RpcContext, 'runtime' | 'orchestrationMutation' | 'callerScope'> &
-  Pick<RpcContext, 'orchestrationCompatibilityEvidence' | 'orchestrationCaller'>
 
 export const ORCHESTRATION_WORKER_START_METHODS = [
   defineOrchestrationMethod({
@@ -67,8 +68,13 @@ export const ORCHESTRATION_WORKER_START_METHODS = [
 export async function startWorker(
   startParams: z.infer<typeof WorkerStartParams>,
   ctx: WorkerStartContext,
-  startFollowUp?: WorkerFollowUp
+  startFollowUp?: WorkerFollowUp,
+  gated?: GatedStart
 ): Promise<unknown> {
+  if (!gated) {
+    // The Assistant's gate: refused, put in line, or started under the hold; it calls this again with the permission.
+    return startUnderAssistantGate(startWorker, startParams, ctx, startFollowUp)
+  }
   const { runtime, orchestrationMutation, orchestrationCaller } = ctx
   assertPairedReuseRoute(startParams, orchestrationCaller)
   if (startParams.origin !== undefined && startParams.on) {
@@ -78,11 +84,6 @@ export async function startWorker(
       { effectsApplied: false }
     )
   }
-  // A permission switch during preflight must not change the choice this start inherits.
-  const parentPermission =
-    startParams.on || startParams.terminal
-      ? undefined
-      : snapshotCoordinatorChatPermission(orchestrationCaller)
   const checked =
     startParams.origin !== undefined
       ? await checkedWorkerOrigin(startParams.origin, ctx, startFollowUp?.of)
@@ -134,7 +135,7 @@ export async function startWorker(
     existingTask,
     orchestrationMutation,
     mode,
-    parentPermission,
+    parentPermission: gated.permission,
     chatLineage,
     helperCreator,
     followUp

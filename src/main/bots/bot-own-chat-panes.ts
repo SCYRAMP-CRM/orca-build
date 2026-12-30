@@ -119,9 +119,12 @@ async function ownSideChats(
   ownsChat: (chat: { chatId: string; whoseHome?: BotHomeOf }) => boolean
 ): Promise<BotRowLineChat[]> {
   const threads = new Set(inputs.links.map((link) => build.rootOf(link.sessionId)))
+  const assistant = inputs.bot.assistantChat
+  const assistantId = assistant && build.rootOf(assistant.sessionId)
   const sides = [...build.chats.values()].flatMap((chat) => {
     const record = store.getRecord(build.sessionOfChat.get(chat.chatId) ?? chat.chatId)
     return chat.origin === 'side' &&
+      chat.chatId !== assistantId &&
       !(chat.whoseHome && sameBotHome(chat.whoseHome, reader)) &&
       !chat.closed &&
       !threads.has(chat.chatId) &&

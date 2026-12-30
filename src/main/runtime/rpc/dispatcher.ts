@@ -8,7 +8,7 @@ import {
   type RpcResponse,
   type RpcStreamingMethod
 } from './core'
-import { guardedRpcCallContext, rpcCallContext } from './rpc-call-context'
+import { guardedRpcCallContext, rpcCallContext, scrubAssistantAnswer } from './rpc-call-context'
 import { errorResponse, successResponse } from './responses/rpc-response'
 import { emulatorProbe, emulatorProbeError } from '../../emulator/emulator-probe'
 import type { OrcaRuntimeService } from '../orca-runtime'
@@ -313,7 +313,7 @@ export class RpcDispatcher {
       })
     }
     recordRuntimeFeatureInteraction(runtime, request.method, result, undefined, request.params)
-    return result
+    return scrubAssistantAnswer(runtime, request, context.pairedDeviceId, result)
   }
 
   private meta(): RpcEnvelopeMeta {

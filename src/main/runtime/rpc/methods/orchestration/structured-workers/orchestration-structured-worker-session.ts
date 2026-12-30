@@ -1,3 +1,4 @@
+import { registerWorkerSessionDispatch } from '../../../../../bots/assistant/assistant-context'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import {
   closeStructuredAgentSessionChild,
@@ -161,6 +162,8 @@ export async function createStructuredWorkerSession(args: {
     hostScope: { kind: 'local', hostId: 'local' }
   })
   let created: Awaited<ReturnType<typeof createStructuredAgentSessionForWorktree>> | undefined
+  // Before the first launch, so the Assistant's hold knows this chat is a worker of its tree.
+  registerWorkerSessionDispatch(sessionId, args.dispatchId)
   try {
     await stampWorkerChat(args.runtime, args.worktreeId, sessionId, args.dispatchId)
     created = await createStructuredAgentSessionForWorktree({

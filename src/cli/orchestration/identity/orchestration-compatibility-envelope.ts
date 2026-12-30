@@ -44,6 +44,7 @@ const SESSION_EVIDENCE_METHODS: ReadonlySet<string> = new Set([
   'automation.create',
   'automation.update',
   'bots.roster',
+  'bots.assistant.tool',
   'bots.work.list',
   'bots.chat.reset',
   'bots.chats',

@@ -1,3 +1,7 @@
+import {
+  signalAssistantQueueFrom,
+  startAssistantQueueFrom
+} from '../bots/assistant/assistant-queue-drain'
 import type { BotSessionHooks } from '../bots/bot-turn-ended'
 import { UNSET_BOT_SESSION_HOOKS } from '../bots/bot-session-hooks-unset'
 import { join } from 'node:path'
@@ -292,6 +296,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   readonly botChatTreeWorkers = new BotChatTreeWorkerCache()
 
   // Every window's and phone's settings rows re-read on what changes them from outside their settings.
+  protected readonly stopAssistantQueueTimers = startAssistantQueueFrom(this)
+
   protected readonly stopSettingsChangeSources = watchBotSettingsChangeSources(() =>
     this.botChangeNotices.changed({ kinds: ['settings'] })
   )
@@ -364,6 +370,8 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithBotTeamShare {
   }
 
   protected botDispatchChanged(dispatchId: string | null, change: DispatchRowChange): void {
+    // A worker's record changed: a place may have freed in the Assistant's line.
+    signalAssistantQueueFrom(this)
     this.botChatTreeWorkers.rowChanged(dispatchId, change)
     this.botItems.workersWritten(dispatchId === null ? [] : [dispatchId], change === 'deleted')
     if (change !== 'deleted') {

@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { BotToolServer } from '../../shared/bot-tools'
+import { ASSISTANT_TOOL_SET, ASSISTANT_TOOL_SET_ENV } from '../../shared/bots/bot-assistant'
 import { LOOK_AROUND_MCP_NAME } from '../../shared/bots/bot-look-around-mcp'
 import {
   BOT_TOOLS_TOKEN_ENV,
@@ -138,10 +139,27 @@ export async function lookAroundControlServer(
   return server
 }
 
+/** The Assistant's copy of Orca Control: the bot's own identity, but the server registers only the
+ *  Assistant's tools (the host refuses what it names, too). */
+export async function assistantControlServer(sessionId: string): Promise<BotToolServer | null> {
+  return controlServer(sessionId, 'bot', ORCA_CONTROL_NAME, {
+    [ASSISTANT_TOOL_SET_ENV]: ASSISTANT_TOOL_SET
+  })
+}
+
+export function isAssistantControlServer(server: BotToolServer): boolean {
+  return (
+    firstPartyServers.has(server) &&
+    'command' in server &&
+    server.env?.[ASSISTANT_TOOL_SET_ENV] === ASSISTANT_TOOL_SET
+  )
+}
+
 async function controlServer(
   sessionId: string | undefined,
   principal: 'owner' | 'bot' | 'look-around',
-  name: string
+  name: string,
+  extraEnv: Record<string, string> = {}
 ): Promise<BotToolServer | null> {
   if (!hasAppEnvironment() || process.env.ORCA_CONTROL_MCP === '0') {
     return null
@@ -168,7 +186,8 @@ async function controlServer(
     ORCA_ENVIRONMENT: '',
     ORCA_PAIRING_CODE: '',
     ORCA_REMOTE_PAIRING: '',
-    ...(await controlSessionEnv(sessionId, principal))
+    ...(await controlSessionEnv(sessionId, principal)),
+    ...extraEnv
   }
   if (electronDev) {
     env.ELECTRON_RUN_AS_NODE = '1'

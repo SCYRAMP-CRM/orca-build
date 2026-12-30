@@ -170,7 +170,8 @@ export function claudeStructuredLaunchPart(
     noteSessionIgnoresHostMcp(basis.record.sessionId, refused.mcpConfig)
     const linked = await basis.linkedSkills()
     const discovery = claudeDiscoveryOptions({
-      configuredArgs: basis.readOnly === 'look-around' ? [] : launchArgs,
+      configuredArgs:
+        basis.readOnly === 'look-around' || basis.readOnly === 'assistant' ? [] : launchArgs,
       ...(deps.attachmentDirectory ? { attachmentDirectory: deps.attachmentDirectory } : {}),
       visuals: visuals && {
         pluginDir: visuals.pluginDir,
@@ -290,6 +291,7 @@ export function claudeStructuredLaunchPart(
           deps.cliFlags ? deps.cliFlags.check(flag, probeLaunch, ...budget) : 'unknown',
         continuesChain,
         readOnly: basis.readOnly,
+        hold: basis.hold,
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound || orcaControl ? { appBoundGrants: true as const } : {}),
         ...(orcaControl ? { orcaControl } : {}),

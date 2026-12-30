@@ -31,6 +31,7 @@ import {
 import type { BotItemMail } from '../../../bots/bot-items-schema'
 import { isBotItemChatQuestion, type BotItemChatQuestion } from '../../../bots/bot-items-input'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { botItemOwnerMailTarget } from '../../../bots/assistant/assistant-job-mail'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 
 /** A message id from the first item event it carries. */
@@ -167,7 +168,9 @@ export async function sendBotItemMail(
       console.warn('[bots] could not settle an answered chat question', error)
     }
   }
-  let sessionId = await botMailSession(runtime, bot, owed.chatId)
+  // The owner's changes to an item given to an instance go to that instance, not the Assistant.
+  const routedChat = botItemOwnerMailTarget(owed.changes) ?? owed.chatId
+  let sessionId = await botMailSession(runtime, bot, routedChat)
   if (!selfEcho) {
     const expired = new Set<string>()
     const comment = owed.changes.find(
@@ -193,7 +196,7 @@ export async function sendBotItemMail(
           ) {
             await claimItemMailUploads(claim, store.rootDir, sessionId, attachment, expired)
           }
-          if (botMailSessionStillCurrent(runtime, bot.id, owed.chatId, sessionId)) {
+          if (botMailSessionStillCurrent(runtime, bot.id, routedChat, sessionId)) {
             break
           }
           const current = runtime.bots.list().find((entry) => entry.id === bot.id)
@@ -203,7 +206,7 @@ export async function sendBotItemMail(
           if (attempt === 1) {
             return false
           }
-          sessionId = await botMailSession(runtime, current, owed.chatId)
+          sessionId = await botMailSession(runtime, current, routedChat)
         }
       }
     }

@@ -84,6 +84,8 @@ export function withChatRecord(read: PcRead, record: ChatRecord, unloaded: boole
   return { ...read, snapshot: { ...read.snapshot, record: record.view(unloaded) } }
 }
 
+export { assistantVoiceChat } from './chat-voice-directory'
+
 export function listVoiceChatsOf(
   bot: { hostId: string; id: string; name?: string },
   chats: readonly BotChatTreeChat[],
