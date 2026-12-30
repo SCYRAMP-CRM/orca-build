@@ -1,0 +1,1 @@
+import{gat as e}from"./web-index-CJtYcMGJ.js";function t(t,n,r){return n.terminalThemes?n.diff:e(t,n.diff,r)}export{t};

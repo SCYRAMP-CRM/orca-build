@@ -1,1 +1,0 @@
-import{co as e}from"./agents-api-Bjze-uRp.js";function t(t){return t.split(`.`).at(-1).split(/[-_]+/).map(t=>t.toLowerCase()===`orca`?e(`Orca`):`${t[0]?.toUpperCase()??``}${t.slice(1)}`).join(` `)}export{t};

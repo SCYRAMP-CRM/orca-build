@@ -1,0 +1,1 @@
+import{eN as e,s0 as t}from"./web-index-CJtYcMGJ.js";function n(n){let r=e.getState();return{groupId:r.activeGroupIdByWorktree[n]??r.groupsByWorktree[n]?.[0]?.id,focusIntent:t()}}export{n as t};

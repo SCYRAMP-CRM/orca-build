@@ -1,0 +1,1 @@
+import{IK as e,xw as t,zK as n}from"./web-index-CJtYcMGJ.js";function r(){return t(n,e,e)}export{r as t};

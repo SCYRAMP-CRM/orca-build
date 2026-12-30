@@ -1,0 +1,1 @@
+import{_ as e,n as t,t as n,y as r}from"./useInstalledAgentSkills-DfzDLuic.js";function i(i,a){let o=t(i,r,{sourceKinds:n}),s=t(i,e,{sourceKinds:n});return{skillName:!a||o||!s?r:e}}export{i as t};

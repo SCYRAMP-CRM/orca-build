@@ -1,1 +1,0 @@
-import{$M as e,Vl as t}from"./web-index-DTrmkGs5.js";function n(n,r){let{activeView:i,closeSettingsPage:a}=e.getState();i===`settings`&&a(),t(n,{draft:r})}export{n as t};

@@ -1,1 +1,0 @@
-import{$M as e,tN as t}from"./web-index-DTrmkGs5.js";function n(n,r={}){t(n,e.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};
