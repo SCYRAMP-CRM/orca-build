@@ -1,1 +1,0 @@
-import{cTt as e,nTt as t,tN as n,vj as r}from"./web-index-GL7iCzM0.js";import{Fi as i,Ni as a}from"./agents-api-DpT2zwJz.js";function o(o,s){let c=n.getState(),l=e(c,{workspaceId:s});if(l.kind===`ambiguous`)return;let u=t(c,s),d=l.environmentId,f=u===`local`&&d?i(d):u;r(o,s,f,a(u)?.kind===`ssh`?d:void 0)}export{o as t};

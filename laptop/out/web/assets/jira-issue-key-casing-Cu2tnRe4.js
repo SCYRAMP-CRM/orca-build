@@ -1,1 +1,0 @@
-import{tN as e}from"./web-index-GL7iCzM0.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};

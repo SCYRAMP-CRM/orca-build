@@ -1,1 +1,0 @@
-import{Fi as e,Ii as t,ci as n}from"./agents-api-DpT2zwJz.js";import{gTt as r}from"./web-index-GL7iCzM0.js";function i(r,i){return i?t(i):r===void 0?void 0:r?e(r):n}function a(e,t){let n=i(e,t);return{requireAuthoritative:!0,...n?{executionHostId:n}:{}}}function o(e){return r(e??null)}export{a as n,o as t};
