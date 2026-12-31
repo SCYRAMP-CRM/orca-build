@@ -2,7 +2,7 @@
 // for the hold's judgement only: nothing here is ever run.
 import { describe, expect, it } from 'vitest'
 import { type AssistantHoldInput, assistantHold } from './assistant-hold'
-import { foldersMadeBy } from './assistant-hold/full-access-folders'
+import { madeBy } from './assistant-hold/full-access-folders'
 
 const OWN = 'C:\\Users\\me\\AppData\\Local\\Temp\\orca-worker-d1'
 const OUT = 'C:\\Users\\me\\Documents\\old'
@@ -112,14 +112,14 @@ describe('Full access: a recognised step still waits', () => {
 
 describe('folders a job makes', () => {
   const made = (command: string, present: string[]) =>
-    foldersMadeBy({
+    madeBy({
       tool: 'Bash',
       input: { command },
       cwd: 'C:\\work',
       livePlaces: [BUILD],
       exists: (path) => present.includes(path),
       readText: () => null
-    })
+    }).keep
   it('counts the topmost folder that was not there', () => {
     expect(made('mkdir -p "/c/cache/job 1/logs"', ['c:/cache'])).toEqual(['c:/cache/job 1'])
   })

@@ -6,7 +6,7 @@
 import type { HookCallback, Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
 import { promises as fsp } from 'node:fs'
 import type { AssistantHoldInput } from '../../shared/bots/assistant-hold'
-import { foldersMadeBy } from '../../shared/bots/assistant-hold/full-access-folders'
+import { type Made, madeBy } from '../../shared/bots/assistant-hold/full-access-folders'
 import { assistantHoldWithFiles, readTextForHold } from './claude-assistant-hold-files'
 import type { AssistantRole } from '../bots/assistant/assistant-tree'
 
@@ -24,7 +24,7 @@ export type AssistantHoldHost = {
   facts: (
     sessionId: string
   ) => Pick<AssistantHoldInput, 'ownFolders' | 'livePlaces' | 'ownBots'> &
-    Partial<Pick<AssistantHoldInput, 'readText' | 'realPath' | 'fullAccess'>>
+    Partial<Pick<AssistantHoldInput, 'readText' | 'realPath' | 'fullAccess' | 'tempDirs'>>
   /** Remembers folders a job is about to make, so it may tidy them up without asking. */
   madeFolders?: (sessionId: string, folders: readonly string[]) => void
   /** Claude's own scratch folders, its own to tidy in Full access. */
@@ -63,18 +63,19 @@ const output = (
 
 const MAX_PASSED = 500
 
-/** The folders this call makes, looked for before it runs. */
-async function foldersBeingMade(
+/** The files and folders this call makes, looked for before it runs. */
+async function beingMade(
   call: { tool: string; input: unknown; cwd: string },
-  livePlaces: readonly string[]
-): Promise<string[]> {
+  { livePlaces, tempDirs }: Pick<AssistantHoldInput, 'livePlaces' | 'tempDirs'>
+): Promise<Made> {
   const asked = new Set<string>()
   const texts = new Map<string, string | null>()
   const present = new Set<string>()
-  const ask = (): string[] =>
-    foldersMadeBy({
+  const ask = (): Made =>
+    madeBy({
       ...call,
       livePlaces,
+      tempDirs,
       exists: (path) => {
         asked.add(path)
         return present.has(path)
@@ -141,15 +142,15 @@ export function assistantHoldHook(
         input: input.tool_input,
         cwd: typeof input.cwd === 'string' ? input.cwd : ''
       }
-      const made = facts.fullAccess ? await foldersBeingMade(call, facts.livePlaces) : []
+      const made = facts.fullAccess ? await beingMade(call, facts) : { keep: [], once: [] }
       const scratch = facts.fullAccess ? await host.scratchFolders?.(input.session_id) : undefined
       const decision = await assistantHoldWithFiles({
         ...call,
         ...facts,
-        ownFolders: [...facts.ownFolders, ...(scratch ?? []), ...made]
+        ownFolders: [...facts.ownFolders, ...(scratch ?? []), ...made.keep, ...made.once]
       })
       if (decision.act === 'go') {
-        host.madeFolders?.(sessionId, made)
+        host.madeFolders?.(sessionId, made.keep)
         if (facts.fullAccess && typeof input.tool_use_id === 'string') {
           passed.add(input.tool_use_id)
           if (passed.size > MAX_PASSED) {

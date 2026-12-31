@@ -5,6 +5,7 @@
 // This is a strong stop, not a wall: a compiled program, or a script that builds its command in
 // pieces, is not seen.
 import { analyzeCommandLine } from './assistant-hold/analyze'
+import type { TempDirs } from './assistant-hold/full-access-temp'
 import { fullAccessToolHold } from './assistant-hold/full-access-tools'
 import { mcpHold, type McpFacts } from './assistant-hold/mcp'
 import { livePlaceOf, type PathFacts } from './assistant-hold/paths'
@@ -33,6 +34,8 @@ export type AssistantHoldInput = {
    *  recognised step (publish, live change, delete elsewhere, payment, message, secrets,
    *  permissions) waits. */
   fullAccess?: boolean | undefined
+  /** The temp variables the job's programs see; in Full access they are read in its commands. */
+  tempDirs?: TempDirs | undefined
 }
 
 const GO_TOOLS = new Set([
@@ -92,7 +95,9 @@ function decide(call: AssistantHoldInput): HoldDecision {
       depth: 0,
       inScript: false,
       startedHere: false,
-      fullAccess: true
+      fullAccess: true,
+      tempDirs: call.tempDirs,
+      shTemp: tool === 'PowerShell' ? undefined : (call.tempDirs?.tmp ?? call.tempDirs?.temp)
     }
     return asDecision(fullAccessToolHold(tool, input, context, { ownBots: call.ownBots }))
   }

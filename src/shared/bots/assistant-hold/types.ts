@@ -1,3 +1,4 @@
+import type { TempDirs } from './full-access-temp'
 import type { PathFacts } from './paths'
 
 export type HoldKind = 'live' | 'public' | 'paid' | 'delete' | 'person' | 'unknown'
@@ -19,6 +20,8 @@ export type HoldContext = PathFacts & {
   powershell?: boolean | undefined
   /** The folder of the script being read, for `$PSScriptRoot` and its like. */
   scriptDir?: string | undefined
+  /** The temp variables of the job's programs, for Full access. */
+  tempDirs?: TempDirs | undefined
 }
 
 export const MAX_COMMAND_CHARS = 20_000

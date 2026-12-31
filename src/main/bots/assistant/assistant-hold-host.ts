@@ -145,6 +145,14 @@ async function scratchFolders(claudeSessionId: string): Promise<string[]> {
   }
 }
 
+/** The temp variables a job's programs start with: Orca's own, which they inherit. Git Bash sets
+ *  TMPDIR to TMP when there is none. */
+function jobTempDirs(): { temp: string; tmp: string; tmpdir: string } {
+  const temp = process.env.TEMP || tmpdir()
+  const tmp = process.env.TMP || temp
+  return { temp, tmp, tmpdir: process.env.TMPDIR || tmp }
+}
+
 function holdHost(runtime: RuntimeForHold): AssistantHoldHost {
   const treeNow = (): ReturnType<typeof assistantTreeContext> => assistantTreeContext(runtime)
   return {
@@ -162,6 +170,7 @@ function holdHost(runtime: RuntimeForHold): AssistantHoldHost {
       const fullAccess = assistantFullAccess(runtime)
       return {
         fullAccess,
+        tempDirs: jobTempDirs(),
         ownFolders: [
           ...(dispatch ? [join(tmpdir(), `orca-worker-${dispatch.id}`)] : []),
           ...(fullAccess && dispatch ? readJobFolders(dispatch.id) : [])

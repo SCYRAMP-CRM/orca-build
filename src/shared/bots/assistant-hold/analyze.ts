@@ -58,14 +58,20 @@ function analyzeInFullAccess(text: string, context: HoldContext): Hold | null {
     return null
   }
   const powershell = context.powershell === true
-  const plain = plainCommand(text, context, powershell)
+  const fresh: string[] = []
+  const plain = plainCommand(text, { ...context, fresh }, powershell)
   const segments = parseShell(plain)
   const startedHere =
     context.startedHere ||
     segments.some(
       (s) => s.background || s.words.some((w) => /^(start-process|start-job|saps)$/i.test(w.text))
     )
-  let current: HoldContext = { ...context, startedHere }
+  let current: HoldContext = {
+    ...context,
+    startedHere,
+    ownFolders: [...context.ownFolders, ...fresh],
+    shTemp: powershell ? undefined : (context.tempDirs?.tmp ?? context.tempDirs?.temp)
+  }
   const act = actTextHold(plain, current, analyzeCommandLine, powershell, text)
   if (act) {
     return act

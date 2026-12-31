@@ -8,6 +8,8 @@ export type PathFacts = {
   livePlaces: readonly string[]
   /** Resolves links on the real disk; absent in tests. Never throws, returns the path if unsure. */
   realPath?: ((path: string) => string) | undefined
+  /** Where Git Bash's `/tmp` really is, when the line being read is a Bash line. */
+  shTemp?: string | undefined
 }
 
 /** One spelling for comparison: forward slashes, no trailing slash, `..` and `.` resolved,
@@ -56,8 +58,15 @@ export function isInside(path: string, folder: string): boolean {
   return p === f || p.startsWith(f.endsWith('/') ? f : `${f}/`)
 }
 
+/** `normalizePath`, with Git Bash's `/tmp` read as the folder it is. */
+export function placeOf(path: string, base: string, shTemp: string | undefined): string {
+  const lexical = normalizePath(path, base)
+  const inTmp = shTemp ? /^\/tmp(\/.*)?$/.exec(lexical) : null
+  return inTmp ? normalizePath(`${shTemp}${inTmp[1] ?? ''}`, base) : lexical
+}
+
 export function resolveForHold(path: string, facts: PathFacts): string {
-  const lexical = normalizePath(path, facts.cwd)
+  const lexical = placeOf(path, facts.cwd, facts.shTemp)
   if (!facts.realPath) {
     return lexical
   }

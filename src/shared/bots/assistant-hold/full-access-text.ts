@@ -1,6 +1,14 @@
 // Full access only: rewrites a command so that what it plainly does can be seen. Literal variables,
 // aliases and joined strings are put in place, and script blocks are cut into commands. It never runs
 // or expands anything, and what it cannot work out stays as it was written.
+import {
+  dropBodies,
+  liftBodies,
+  openLoops,
+  type TempDirs,
+  tempShapes,
+  tempVariables
+} from './full-access-temp'
 import { normalizePath } from './paths'
 
 export type TextFacts = {
@@ -8,6 +16,9 @@ export type TextFacts = {
   scriptDir?: string | undefined
   /** The text of a file a line sources, so its plain assignments are known. */
   readText: (path: string) => string | null
+  tempDirs?: TempDirs | undefined
+  /** Takes the files this text makes under new names (`mktemp`): they are the job's own. */
+  fresh?: string[] | undefined
 }
 
 type Values = Map<string, string[]>
@@ -83,6 +94,10 @@ function assignments(text: string, values: Values): void {
   for (const { name, raw, shell } of found.sort((a, b) => a.at - b.at)) {
     const key = name.toLowerCase()
     let value = joinLiterals(substitute(raw, values)).trim()
+    // `d=$x/y` is one word though the value was put in with quotes of its own.
+    if (shell && !/^['"]/.test(raw) && /['"]/.test(value)) {
+      value = value.replace(/['"]/g, '')
+    }
     // `"$W\inst\$Profile"` keeps what is known of it, so where it starts can still be told.
     if (/^"[^"`]*"$/.test(value) && !shell && /^"[a-zA-Z]:[\\/]/.test(value)) {
       value = `'${value.slice(1, -1).replaceAll("'", "''")}'`
@@ -211,7 +226,8 @@ function withoutComments(text: string): string {
 
 /** The command with what is written in it put in plain sight. */
 export function plainCommand(text: string, facts: TextFacts, powershell: boolean): string {
-  let out = text
+  const lifted = liftBodies(text)
+  let out = lifted.text
   if (powershell) {
     out = out
       .replace(/<#[\s\S]*?#>/g, ' ')
@@ -231,10 +247,14 @@ export function plainCommand(text: string, facts: TextFacts, powershell: boolean
       .replace(/"?\$\(dirname\s+"?\$0"?\)"?/g, dir)
       .replace(/\$\{?PSScriptRoot\}?/gi, facts.scriptDir)
   }
-  out = joinLiterals(withoutComments(out))
   const values: Values = new Map()
+  out = withoutComments(out)
+  out = tempVariables(out, facts.tempDirs, powershell, values, facts.fresh ?? [])
+  out = joinLiterals(tempShapes(out, powershell))
   sourcedValues(out, facts, values)
   assignments(out, values)
   out = joinPaths(joinLiterals(substitute(out, values)))
-  return cutBlocks(applyAliases(out))
+  out = openLoops(out, powershell, substitute)
+  out = cutBlocks(applyAliases(out))
+  return dropBodies(out, lifted.bodies, (body) => substitute(body, values))
 }

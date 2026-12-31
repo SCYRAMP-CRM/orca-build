@@ -13,7 +13,7 @@ type RuntimeForChoice = { bots: { list(): readonly Pick<Bot, 'assistantChat'>[] 
 const PICK_FILE = 'assistant-full-access.json'
 const FOLDERS_FILE = 'assistant-job-folders.json'
 const KEEP_JOBS = 200
-const KEEP_FOLDERS = 100
+const KEEP_FOLDERS = 500
 
 type Held = { pickedFor: string | null; folders: Map<string, string[]> }
 
