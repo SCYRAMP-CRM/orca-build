@@ -5,6 +5,7 @@
 // This is a strong stop, not a wall: a compiled program, or a script that builds its command in
 // pieces, is not seen.
 import { analyzeCommandLine } from './assistant-hold/analyze'
+import { fullAccessToolHold } from './assistant-hold/full-access-tools'
 import { mcpHold, type McpFacts } from './assistant-hold/mcp'
 import { livePlaceOf, type PathFacts } from './assistant-hold/paths'
 import { type HoldContext, type HoldDecision, type HoldKind, hold } from './assistant-hold/types'
@@ -28,6 +29,10 @@ export type AssistantHoldInput = {
   realPath?: ((path: string) => string) | undefined
   /** The owner's own bots, lower case, so a handoff to one of them is not "to another person". */
   ownBots?: readonly string[] | undefined
+  /** The owner chose Full access for the Assistant: ordinary and unreadable work runs, and only a
+   *  recognised step (publish, live change, delete elsewhere, payment, message, secrets,
+   *  permissions) waits. */
+  fullAccess?: boolean | undefined
 }
 
 const GO_TOOLS = new Set([
@@ -79,6 +84,17 @@ function decide(call: AssistantHoldInput): HoldDecision {
     ownFolders: call.ownFolders,
     livePlaces: call.livePlaces,
     realPath: call.realPath
+  }
+  if (call.fullAccess) {
+    const context: HoldContext = {
+      ...facts,
+      readText: call.readText ?? (() => null),
+      depth: 0,
+      inScript: false,
+      startedHere: false,
+      fullAccess: true
+    }
+    return asDecision(fullAccessToolHold(tool, input, context, { ownBots: call.ownBots }))
   }
   if (GO_TOOLS.has(tool)) {
     return GO

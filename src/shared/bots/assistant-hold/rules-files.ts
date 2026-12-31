@@ -1,4 +1,5 @@
 // Files: what deletes, and what writes into a live place.
+import { passesInFullAccess } from './full-access-targets'
 import { insideOwnFolder, isUnresolved, livePlaceOf, type PathFacts } from './paths'
 import type { Word } from './shell-parse'
 import { type Hold, hold } from './types'
@@ -69,10 +70,20 @@ function splitList(word: Word): Word[] {
 export function deleteHold(
   say: string,
   targets: readonly Word[],
-  facts: PathFacts,
+  facts: PathFacts & { fullAccess?: boolean | undefined },
   source: string
 ): Hold | null {
-  const open = targets.length === 0 || targets.some((t) => t.dynamic || isUnresolved(t.text))
+  if (facts.fullAccess && targets.length > 0) {
+    targets = targets.filter((t) => !passesInFullAccess(t.text, facts))
+    if (targets.length === 0) {
+      return null
+    }
+  }
+  const open =
+    targets.length === 0 ||
+    targets.some(
+      (t) => t.dynamic || isUnresolved(t.text) || (facts.fullAccess && t.text.startsWith('@'))
+    )
   if (!open && targets.every((t) => insideOwnFolder(t.text, facts))) {
     return null
   }

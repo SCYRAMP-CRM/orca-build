@@ -14,12 +14,17 @@ import { networkHold } from './rules-network'
 import { isDatabaseTool, migrationHold, sqlDeletes, toolHold } from './rules-tools'
 import { AGENT_PROGRAMS } from './tool-names'
 import { interpreterHold } from './rules-interpreters'
+import { actSegmentHold, actTextHold } from './full-access-acts'
+import { plainCommand } from './full-access-text'
 import { type Segment, type Word, commandName, parseShell } from './shell-parse'
 import { type Hold, type HoldContext, MAX_COMMAND_CHARS, MAX_DEPTH, hold, redact } from './types'
 
 const REDIRECT_NOWHERE = /^(\/dev\/null|nul|\$null|\/dev\/stderr|\/dev\/stdout)$/i
 
 export function analyzeCommandLine(text: string, context: HoldContext): Hold | null {
+  if (context.fullAccess) {
+    return analyzeInFullAccess(text, context)
+  }
   if (text.length > MAX_COMMAND_CHARS) {
     return hold('unknown', 'Run a command longer than 20,000 characters, which Orca will not read')
   }
@@ -46,15 +51,52 @@ export function analyzeCommandLine(text: string, context: HoldContext): Hold | n
   return null
 }
 
+/** Full access: the same rules over the command with its plain values put in, without the holds that
+ *  only say "Orca cannot read this", and with the steps those would have hidden. */
+function analyzeInFullAccess(text: string, context: HoldContext): Hold | null {
+  if (context.depth > MAX_DEPTH) {
+    return null
+  }
+  const powershell = context.powershell === true
+  const plain = plainCommand(text, context, powershell)
+  const segments = parseShell(plain)
+  const startedHere =
+    context.startedHere ||
+    segments.some(
+      (s) => s.background || s.words.some((w) => /^(start-process|start-job|saps)$/i.test(w.text))
+    )
+  let current: HoldContext = { ...context, startedHere }
+  const act = actTextHold(plain, current, analyzeCommandLine, powershell, text)
+  if (act) {
+    return act
+  }
+  for (const segment of segments) {
+    const known = actSegmentHold(segment, current, analyzeCommandLine)
+    if (known) {
+      return known
+    }
+    const found = segmentHold(segment, current)
+    if (found && found.kind !== 'unknown') {
+      return found
+    }
+    // A folder only known while it runs is not one of the job's own.
+    const moved = changedFolder(segment)
+    if (moved !== undefined) {
+      current = { ...current, cwd: normalizePath(moved ?? '/unknown-folder', current.cwd) }
+    }
+  }
+  return null
+}
+
 /** `cd x` changes the folder the next commands run in. */
-function changedFolder(segment: Segment): string | null {
+function changedFolder(segment: Segment): string | null | undefined {
   const { words } = stripPrefixes(segment.words)
   const name = commandName(words[0]?.text ?? '')
   if (!/^(cd|chdir|pushd|set-location|sl|push-location)$/.test(name)) {
-    return null
+    return undefined
   }
   const target = words.slice(1).find((w) => !w.text.startsWith('-') && !/^\/[a-z]$/i.test(w.text))
-  return target && !target.dynamic ? target.text : null
+  return target ? (target.dynamic ? null : target.text) : undefined
 }
 
 function say(segment: Segment, max = 140): string {

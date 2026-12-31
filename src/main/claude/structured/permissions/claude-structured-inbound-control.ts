@@ -31,7 +31,7 @@ export type ClaudePermissionCallbackDeps = {
   /** A read-only session has no chat to answer a prompt, so every request is refused at once. */
   readOnly?: ReadOnlySessionMode | null
   /** The Assistant's hold on this chat: while it is a tree worker, nothing answers its questions but a person. */
-  hold?: Pick<SessionHold, 'isTreeWorker'> | null
+  hold?: Pick<SessionHold, 'isTreeWorker' | 'passedInFullAccess'> | null
 }
 
 /** Questions and plan approval need the user's answer, not a permission; Full access never answers them. */
@@ -70,7 +70,16 @@ export function buildClaudePermissionCallbacks(deps: ClaudePermissionCallbackDep
     }
     // Full access approves Claude's own asks too (ask rules, ask-answering hooks, built-in safety checks).
     const treeWorker = deps.hold?.isTreeWorker() === true
-    if (fullAccess && !treeWorker && toolName && !needsUserAnswer(toolName, options)) {
+    // A tree worker's own asks are answered only for a call its hold let through in Full access.
+    const passed =
+      treeWorker &&
+      options.toolUseID !== undefined &&
+      deps.hold?.passedInFullAccess?.(options.toolUseID) === true
+    if (
+      ((fullAccess && !treeWorker) || passed) &&
+      toolName &&
+      !needsUserAnswer(toolName, options)
+    ) {
       return Promise.resolve({ behavior: 'allow', updatedInput: input, ...echoed })
     }
     return new Promise<PermissionResult | null>((resolve) => {

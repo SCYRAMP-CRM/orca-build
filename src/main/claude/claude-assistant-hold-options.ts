@@ -4,8 +4,10 @@
 // Assistant started, and there it refuses instead of asking: the instance starts a worker for the
 // step, and the worker's question reaches the owner. An error in the check refuses.
 import type { HookCallback, Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
+import { promises as fsp } from 'node:fs'
 import type { AssistantHoldInput } from '../../shared/bots/assistant-hold'
-import { assistantHoldWithFiles } from './claude-assistant-hold-files'
+import { foldersMadeBy } from '../../shared/bots/assistant-hold/full-access-folders'
+import { assistantHoldWithFiles, readTextForHold } from './claude-assistant-hold-files'
 import type { AssistantRole } from '../bots/assistant/assistant-tree'
 
 export const INSTANCE_HOLD_REASON =
@@ -22,7 +24,11 @@ export type AssistantHoldHost = {
   facts: (
     sessionId: string
   ) => Pick<AssistantHoldInput, 'ownFolders' | 'livePlaces' | 'ownBots'> &
-    Partial<Pick<AssistantHoldInput, 'readText' | 'realPath'>>
+    Partial<Pick<AssistantHoldInput, 'readText' | 'realPath' | 'fullAccess'>>
+  /** Remembers folders a job is about to make, so it may tidy them up without asking. */
+  madeFolders?: (sessionId: string, folders: readonly string[]) => void
+  /** Claude's own scratch folders, its own to tidy in Full access. */
+  scratchFolders?: (claudeSessionId: string) => Promise<string[]>
 }
 
 /** Where a launch asks for a chat's hold (null when the Assistant does not touch the chat); it may wait
@@ -37,6 +43,9 @@ export type SessionHoldSource = (
 export type SessionHold = {
   hook: HookCallback
   isTreeWorker: () => boolean
+  /** Whether this very call passed the check while the owner's Full access still stands: Claude's
+   *  own question about it is then answered too. */
+  passedInFullAccess?: (toolUseId: string) => boolean
   /** Known to be a tree worker at launch: its hook must not fail open. */
   atLaunchWorker: boolean
 }
@@ -52,8 +61,60 @@ const output = (
   }
 })
 
+const MAX_PASSED = 500
+
+/** The folders this call makes, looked for before it runs. */
+async function foldersBeingMade(
+  call: { tool: string; input: unknown; cwd: string },
+  livePlaces: readonly string[]
+): Promise<string[]> {
+  const asked = new Set<string>()
+  const texts = new Map<string, string | null>()
+  const present = new Set<string>()
+  const ask = (): string[] =>
+    foldersMadeBy({
+      ...call,
+      livePlaces,
+      exists: (path) => {
+        asked.add(path)
+        return present.has(path)
+      },
+      readText: (path) => {
+        if (!texts.has(path)) {
+          texts.set(path, null)
+        }
+        return texts.get(path) ?? null
+      }
+    })
+  ask()
+  await Promise.all([...texts.keys()].map(async (p) => texts.set(p, await readTextForHold(p))))
+  // Each round learns which of the folders asked about are there, and asks one level further.
+  for (let round = 0; round < 12; round += 1) {
+    const before = asked.size
+    ask()
+    await Promise.all(
+      [...asked].map(async (path) => {
+        try {
+          await fsp.stat(path)
+          present.add(path)
+        } catch {
+          // Not there yet.
+        }
+      })
+    )
+    if (asked.size === before && round > 0) {
+      break
+    }
+  }
+  return ask()
+}
+
 /** The hook. `deny` on any error; `{}` where the hold does not apply. */
-export function assistantHoldHook(sessionId: string, host: AssistantHoldHost): HookCallback {
+export function assistantHoldHook(
+  sessionId: string,
+  host: AssistantHoldHost,
+  passed = new Set<string>()
+): HookCallback {
   return async (input) => {
     try {
       if (input.hook_event_name !== 'PreToolUse') {
@@ -74,13 +135,27 @@ export function assistantHoldHook(sessionId: string, host: AssistantHoldHost): H
       if (tool === 'AskUserQuestion') {
         return output('deny', ASK_QUESTION_REASON)
       }
-      const decision = await assistantHoldWithFiles({
+      const facts = host.facts(sessionId)
+      const call = {
         tool,
         input: input.tool_input,
-        cwd: typeof input.cwd === 'string' ? input.cwd : '',
-        ...host.facts(sessionId)
+        cwd: typeof input.cwd === 'string' ? input.cwd : ''
+      }
+      const made = facts.fullAccess ? await foldersBeingMade(call, facts.livePlaces) : []
+      const scratch = facts.fullAccess ? await host.scratchFolders?.(input.session_id) : undefined
+      const decision = await assistantHoldWithFiles({
+        ...call,
+        ...facts,
+        ownFolders: [...facts.ownFolders, ...(scratch ?? []), ...made]
       })
       if (decision.act === 'go') {
+        host.madeFolders?.(sessionId, made)
+        if (facts.fullAccess && typeof input.tool_use_id === 'string') {
+          passed.add(input.tool_use_id)
+          if (passed.size > MAX_PASSED) {
+            passed.delete(passed.values().next().value!)
+          }
+        }
         return instance ? {} : output('allow')
       }
       return instance ? output('deny', INSTANCE_HOLD_REASON) : output('ask', decision.say)
@@ -109,9 +184,12 @@ export function sessionHold(
   host: AssistantHoldHost,
   atLaunchWorker: boolean
 ): SessionHold {
+  const passed = new Set<string>()
   return {
-    hook: assistantHoldHook(sessionId, host),
+    hook: assistantHoldHook(sessionId, host, passed),
     isTreeWorker: () => host.roleOf(sessionId) === 'worker',
+    passedInFullAccess: (toolUseId) =>
+      passed.has(toolUseId) && host.facts(sessionId).fullAccess === true,
     atLaunchWorker
   }
 }

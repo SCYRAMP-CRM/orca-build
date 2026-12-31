@@ -83,7 +83,7 @@
 1 src/main/bots/assistant/assistant-chats.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 3 src/main/bots/assistant/assistant-context.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 7 src/main/bots/assistant/assistant-decide.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
-10 src/main/bots/assistant/assistant-hold-host.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
+9 src/main/bots/assistant/assistant-hold-host.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 3 src/main/bots/assistant/assistant-holds.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 2 src/main/bots/assistant/assistant-in-use.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)
 4 src/main/bots/assistant/assistant-instance-watch.ts # read from memory: the Assistant book and settings are read from disk once, then held (assistant-book.ts, bot-assistant-settings.ts)

@@ -19,17 +19,19 @@ export type ScriptScan = {
 }
 
 /** Reads script text for calls that delete or send, and strings that are commands. */
-export function scanScriptText(text: string, name: string): ScriptScan {
-  if (DYNAMIC_CODE.test(text)) {
+export function scanScriptText(text: string, name: string, fullAccess = false): ScriptScan {
+  // Full access: the script's own deletes and sends are judged by what they name (`actScriptHold`),
+  // so only the command lines it holds are read here.
+  if (!fullAccess && DYNAMIC_CODE.test(text)) {
     return {
       commands: [],
       hold: hold('unknown', `Run ${name}: it builds code while it runs, which Orca cannot read`)
     }
   }
-  if (DELETE_CALLS.test(text)) {
+  if (!fullAccess && DELETE_CALLS.test(text)) {
     return { commands: [], hold: hold('delete', `Run ${name}: it deletes files`) }
   }
-  if (SEND_CALLS.test(text) || FETCH_WITH_METHOD.test(text)) {
+  if (!fullAccess && (SEND_CALLS.test(text) || FETCH_WITH_METHOD.test(text))) {
     return { commands: [], hold: hold('person', `Run ${name}: it sends data out`) }
   }
   const commands: string[] = []

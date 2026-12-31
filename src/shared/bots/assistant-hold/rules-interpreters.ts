@@ -1,6 +1,7 @@
 // Shells and interpreters: what they are told to run is read as well. `bash -c "..."`, a script file,
 // a here-document, `npm run name`: each is looked into, one level deep.
 import { normalizePath } from './paths'
+import { actScriptHold } from './full-access-acts'
 import { isCodeScript, isShellScript, scanScriptText } from './scripts'
 import type { Segment, Word } from './shell-parse'
 import { type Hold, type HoldContext, MAX_SCRIPT_BYTES, hold } from './types'
@@ -65,11 +66,27 @@ function scanText(
   context: HoldContext,
   analyze: Analyzer
 ): Hold | null {
-  const inner: HoldContext = { ...context, depth: context.depth + 1, inScript: true }
+  const inner: HoldContext = {
+    ...context,
+    depth: context.depth + 1,
+    inScript: true,
+    ...(context.fullAccess
+      ? {
+          scriptDir: normalizePath(path, context.cwd).replace(/\/[^/]*$/, ''),
+          powershell: /\.ps1$/i.test(path)
+        }
+      : {})
+  }
   if (isShellScript(path) || (!isCodeScript(path) && /^#!.*\b(ba|z|da|k)?sh\b/.test(text))) {
     return analyze(text, inner)
   }
-  const scan = scanScriptText(text, label)
+  const scan = scanScriptText(text, label, context.fullAccess)
+  if (context.fullAccess) {
+    const found = actScriptHold(text, label, context)
+    if (found) {
+      return found
+    }
+  }
   if (scan.hold) {
     return scan.hold
   }
@@ -123,7 +140,13 @@ export function interpreterHold(
     if (SHELLS.has(name)) {
       return code ? analyze(code, next) : null
     }
-    const scan = scanScriptText(code, `${name} -e`)
+    const scan = scanScriptText(code, `${name} -e`, context.fullAccess)
+    if (context.fullAccess) {
+      const found = actScriptHold(code, `${name} -e`, context)
+      if (found) {
+        return found
+      }
+    }
     if (scan.hold) {
       return scan.hold
     }
@@ -201,7 +224,8 @@ function runScript(
   context: HoldContext,
   analyze: Analyzer
 ): Hold | null {
-  if (context.inScript) {
+  // Full access follows a script into the scripts it starts, as deep as the reader goes.
+  if (context.inScript && !context.fullAccess) {
     return hold('unknown', `A script starts another script (${label}), which Orca does not follow`)
   }
   const read = readScript(path, context, label)

@@ -1,5 +1,6 @@
 // What the hold needs from this computer: the folders that are live, the folder Orca made for the
 // worker, the owner's bots, and plain reads of a script or a link. Built fresh for each call.
+import { promises as fsp } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -15,6 +16,12 @@ import { createChatOrcaSessionIdResolver } from '../../runtime/orchestration/add
 import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { readAssistantSettings } from '../bot-assistant-settings'
 import { assistantInUse, assistantTreeContext } from './assistant-context'
+import {
+  addJobFolders,
+  assistantFullAccess,
+  loadAssistantFullAccess,
+  readJobFolders
+} from './assistant-full-access'
 import { isAssistantTurn } from './assistant-instance-turn'
 import { isInside, normalizePath } from '../../../shared/bots/assistant-hold/paths'
 import { type AssistantRole, assistantRole } from './assistant-tree'
@@ -116,15 +123,49 @@ async function testHoldFor(
   return sessionHold(sessionId, host, true)
 }
 
+/** Claude's own scratch folders for this session, one under each project folder of its temp. */
+async function scratchFolders(claudeSessionId: string): Promise<string[]> {
+  if (!/^[\w-]+$/.test(claudeSessionId)) {
+    return []
+  }
+  try {
+    const root = join(tmpdir(), 'claude')
+    const folders = (await fsp.readdir(root)).map((project) => join(root, project, claudeSessionId))
+    const there = await Promise.all(
+      folders.map((folder) =>
+        fsp.stat(folder).then(
+          () => true,
+          () => false
+        )
+      )
+    )
+    return folders.filter((_, index) => there[index])
+  } catch {
+    return []
+  }
+}
+
 function holdHost(runtime: RuntimeForHold): AssistantHoldHost {
+  const treeNow = (): ReturnType<typeof assistantTreeContext> => assistantTreeContext(runtime)
   return {
-    roleOf: (sessionId) => assistantRole(assistantTreeContext(runtime), sessionId),
+    roleOf: (sessionId) => assistantRole(treeNow(), sessionId),
     isAssistantTurn,
+    madeFolders: (sessionId, folders) => {
+      const dispatch = treeNow().reader.dispatchOfSession(sessionId)
+      if (dispatch) {
+        void addJobFolders(dispatch.id, folders)
+      }
+    },
+    scratchFolders,
     facts: (sessionId) => {
-      const tree = assistantTreeContext(runtime)
-      const dispatch = tree.reader.dispatchOfSession(sessionId)
+      const dispatch = treeNow().reader.dispatchOfSession(sessionId)
+      const fullAccess = assistantFullAccess(runtime)
       return {
-        ownFolders: dispatch ? [join(tmpdir(), `orca-worker-${dispatch.id}`)] : [],
+        fullAccess,
+        ownFolders: [
+          ...(dispatch ? [join(tmpdir(), `orca-worker-${dispatch.id}`)] : []),
+          ...(fullAccess && dispatch ? readJobFolders(dispatch.id) : [])
+        ],
         livePlaces: [...builtInLivePlaces(), ...readAssistantSettings().livePlaces],
         ownBots: runtime.bots
           .list()
@@ -147,6 +188,7 @@ export async function assistantSessionHold(
   if (!assistantInUse(runtime)) {
     return null
   }
+  await loadAssistantFullAccess()
   // The real test: a chat started inside a folder named in the settings is held like a tree worker.
   const testFolders = readAssistantSettings().holdTestFolders
   if (testFolders.length > 0) {

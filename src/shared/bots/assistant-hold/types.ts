@@ -13,6 +13,12 @@ export type HoldContext = PathFacts & {
   inScript: boolean
   /** The call starts something in the background, so a process number in it may be its own. */
   startedHere: boolean
+  /** The owner chose Full access: what cannot be read passes, and only a recognised step waits. */
+  fullAccess?: boolean | undefined
+  /** The call is PowerShell, so its method calls are read in Full access. */
+  powershell?: boolean | undefined
+  /** The folder of the script being read, for `$PSScriptRoot` and its like. */
+  scriptDir?: string | undefined
 }
 
 export const MAX_COMMAND_CHARS = 20_000

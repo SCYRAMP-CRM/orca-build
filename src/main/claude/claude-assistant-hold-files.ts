@@ -8,6 +8,8 @@ import { MAX_SCRIPT_BYTES } from '../../shared/bots/assistant-hold/types'
 import type { HoldDecision } from '../../shared/bots/assistant-hold/types'
 
 const MAX_PASSES = 6
+/** Full access follows scripts into the scripts they start, so it may need more rounds. */
+const MAX_PASSES_FULL_ACCESS = 20
 
 /** A file's text for the hold: up to 256 KB; a bigger one answers with more than the limit, so the
  *  hold reads it as too large; one that cannot be read answers null. */
@@ -56,7 +58,8 @@ export async function assistantHoldWithFiles(call: HoldCall): Promise<HoldDecisi
   }
   const texts = new Map<string, string | null>()
   const reals = new Map<string, string>()
-  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+  const passes = call.fullAccess ? MAX_PASSES_FULL_ACCESS : MAX_PASSES
+  for (let pass = 0; pass < passes; pass += 1) {
     const askedText = new Set<string>()
     const askedReal = new Set<string>()
     const decision = assistantHold({
