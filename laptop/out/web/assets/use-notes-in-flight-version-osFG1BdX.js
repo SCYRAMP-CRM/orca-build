@@ -1,1 +1,0 @@
-import{BK as e,LK as t,Sw as n}from"./web-index-DM5QiQ2v.js";function r(){return n(e,t,t)}export{r as t};

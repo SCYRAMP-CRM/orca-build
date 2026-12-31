@@ -1,1 +1,0 @@
-import"./rolldown-runtime-9C0vUP4u.js";import{Xo as e}from"./agents-api-COgHJaTz.js";import"./web-index-DM5QiQ2v.js";e();function t(e){return e.replace(/^refs\/heads\//,``)}export{t};

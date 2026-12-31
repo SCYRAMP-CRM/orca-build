@@ -1,0 +1,1 @@
+import{n as e,t}from"./voice-layer-default-ports-A3Cj2X17.js";function n(n,r,i){return e({agent:n,settings:r,options:i,ports:t()}).brain}export{n as createSubscriptionVoiceBrain};
