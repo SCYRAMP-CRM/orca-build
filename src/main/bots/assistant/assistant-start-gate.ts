@@ -4,8 +4,8 @@
 // an instance in the owner's own turn is free of the hold, and is recorded so.
 import { randomUUID } from 'node:crypto'
 import {
-  ASSISTANT_WORKER_NOTE,
   type StartCaller,
+  assistantWorkerNote,
   decideAssistantStart
 } from '../../../shared/bots/assistant-start-rules'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
@@ -13,7 +13,7 @@ import { OrchestrationError } from '../../runtime/orchestration/orchestration-er
 import { BOT_ITEM_MAIL_SENDER } from '../../../shared/bots/bot-item-mail-sender'
 import { sessionCallerOf } from '../../runtime/orchestration/addressing/orchestration-caller-identity'
 import type { OrchestrationEntryCaller } from '../../runtime/orchestration/addressing/orchestration-caller-identity'
-import { readAssistantSettings } from '../bot-assistant-settings'
+import { assistantJobsHeld, readAssistantSettings } from '../bot-assistant-settings'
 import { resolveItem } from '../../runtime/rpc/methods/bots-items-write-support'
 import { enqueueAssistantStart, markWorkerFree, readAssistantQueue } from './assistant-book'
 import {
@@ -38,10 +38,13 @@ type StartLike = {
   origin?: string | undefined
 }
 
+export type TreePermission = { agent: string; mode: 'ask' | 'full-access' }
+
 export type AssistantGateResult<P extends StartLike> = {
   params: P
-  /** Replaces the permission the start would inherit: a tree worker always asks. */
-  parentPermission?: { agent: string; mode: 'ask' }
+  /** Replaces the permission the start would inherit: a tree worker is always Full access (or
+   *  always asks, while the extra check is on). */
+  parentPermission?: TreePermission
   /** Set when the start was put in line instead of started. */
   queued?: { queued: true; place: number; item: string | null }
   /** Called with the start's receipt (or undefined when it failed). */
@@ -49,14 +52,14 @@ export type AssistantGateResult<P extends StartLike> = {
 }
 
 /** Runs a start under the gate: refused, put in line (its answer is the line's), or started with the
- *  tree's note and ask mode, and noted free when the owner's own turn made it. */
+ *  tree's note and access mode, and noted free when the owner's own turn made it. */
 export async function runWithAssistantGate<P extends StartLike>(
   runtime: OrcaRuntimeService,
   params: P,
   caller: OrchestrationEntryCaller | undefined,
   inTerminal: () => boolean,
-  start: (params: P, permission: { agent: string; mode: 'ask' } | undefined) => Promise<unknown>,
-  /** A start the line itself takes out: it gets the note and ask mode like any tree start, never waits again. */
+  start: (params: P, permission: TreePermission | undefined) => Promise<unknown>,
+  /** A start the line itself takes out: it gets the note and mode like any tree start, never waits again. */
   options: { noQueue?: boolean } = {}
 ): Promise<unknown> {
   const gate = await assistantStartGate(
@@ -135,7 +138,8 @@ export async function assistantStartGate<P extends StartLike>(
     terminal: params.terminal,
     inTerminal: kind === 'instance-own-turn' ? false : inTerminal(),
     active,
-    maxWorkers: noQueue ? Number.POSITIVE_INFINITY : settings.maxWorkers
+    maxWorkers: noQueue ? Number.POSITIVE_INFINITY : settings.maxWorkers,
+    holdJobs: settings.holdJobs
   })
   switch (decision.act) {
     case 'pass':
@@ -202,9 +206,14 @@ export async function assistantStartGate<P extends StartLike>(
         params: {
           ...params,
           agent: params.agent ?? 'claude',
-          ...(params.spec !== undefined ? { spec: `${params.spec}${ASSISTANT_WORKER_NOTE}` } : {})
+          ...(params.spec !== undefined
+            ? { spec: `${params.spec}${assistantWorkerNote(settings.holdJobs)}` }
+            : {})
         },
-        parentPermission: { agent: 'claude', mode: 'ask' },
+        parentPermission: {
+          agent: params.agent ?? 'claude',
+          mode: settings.holdJobs ? 'ask' : 'full-access'
+        },
         // A start by task or retry has no spec of ours to add the note to: it goes as mail instead.
         finished: (receipt) => {
           const dispatchId = receiptDispatchId(receipt)
@@ -229,7 +238,9 @@ export function sendWorkerNoteMail(
       to,
       type: 'status',
       subject: 'How to report',
-      body: ASSISTANT_WORKER_NOTE.replace(/^\s*---\s*/, '').trim(),
+      body: assistantWorkerNote(assistantJobsHeld())
+        .replace(/^\s*---\s*/, '')
+        .trim(),
       orcaAuthored: 'item-mail'
     })
     runtime.notifyMessageArrived(to, 'status')

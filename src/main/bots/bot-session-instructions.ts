@@ -47,8 +47,8 @@ export async function botSessionInstructions(
   const assistant = bots.find((bot) => isBotAssistantWorkspace(bot, record.location.workspaceId))
   const home = assistant?.folder ? botHomeFolder({ folder: assistant.folder }) : null
   const directory = home ?? launchDirectory
-  const rules =
-    assistant && home ? botAssistantRules(home, readAssistantSettings().maxWorkers) : null
+  const { maxWorkers, holdJobs } = readAssistantSettings()
+  const rules = assistant && home ? botAssistantRules(home, maxWorkers, holdJobs) : null
   const preamble = await botSessionPreamble(
     bots,
     {

@@ -16,6 +16,7 @@ import { AGENT_PROGRAMS } from './tool-names'
 import { interpreterHold } from './rules-interpreters'
 import { actSegmentHold, actTextHold } from './full-access-acts'
 import { plainCommand } from './full-access-text'
+import { ownKillsOf, stopsOnlyOwn } from './full-access-processes'
 import { type Segment, type Word, commandName, parseShell } from './shell-parse'
 import { type Hold, type HoldContext, MAX_COMMAND_CHARS, MAX_DEPTH, hold, redact } from './types'
 
@@ -72,6 +73,7 @@ function analyzeInFullAccess(text: string, context: HoldContext): Hold | null {
     ownFolders: [...context.ownFolders, ...fresh],
     shTemp: powershell ? undefined : (context.tempDirs?.tmp ?? context.tempDirs?.temp)
   }
+  current = { ...current, ownKills: ownKillsOf(text, current) }
   const act = actTextHold(plain, current, analyzeCommandLine, powershell, text)
   if (act) {
     return act
@@ -247,11 +249,7 @@ function segmentHold(segment: Segment, context: HoldContext): Hold | null {
   ) {
     return null
   }
-  if (
-    /^(kill|pkill|killall|taskkill|stop-process|spps)$/.test(name) &&
-    context.startedHere &&
-    args.every((a) => a.dynamic || a.text.startsWith('-') || /^\/[a-z]$/i.test(a.text))
-  ) {
+  if (stopsOnlyOwn(name, args, context)) {
     return null
   }
   const network = networkHold(name, args)

@@ -19,6 +19,7 @@ import { installOnJournal } from '../runtime/agent-session/installation/structur
 import { recordStructuredAgentSessionHostInstallRefusal } from '../runtime/agent-session/installation/structured-agent-session-host-refusal'
 import { OrcaRuntimeWithGetStructuredAgentSessionCreateSupport } from '../runtime/session-tabs/chat/structured-session-create-support'
 import { journalOpenRefusalError } from '../native-chat/agent-session-journal/replay/journal-open-failure'
+import { automationRunPrompt } from './automation-event-prompt'
 
 vi.mock('electron', () => ({
   app: {
@@ -213,7 +214,7 @@ describe('a run that never launches', () => {
     // The overloaded host recovers after the run failed.
     opens[0]()
     await vi.advanceTimersByTimeAsync(1_000)
-    expect(withdrawn).toEqual(['Check'])
+    expect(withdrawn).toEqual([automationRunPrompt('Check', undefined)])
     expect(sent).toEqual([])
     expect(results.deliver).not.toHaveBeenCalled()
     expect(results.couldNotStart).not.toHaveBeenCalled()
@@ -250,7 +251,7 @@ describe('a run that never launches', () => {
     })
 
     const run = await service.runNow(automation.id)
-    await vi.waitFor(() => expect(sent).toEqual(['Check']))
+    await vi.waitFor(() => expect(sent).toEqual([automationRunPrompt('Check', undefined)]))
     // The limit resets hours later; only then does the queued turn run and end.
     await vi.advanceTimersByTimeAsync(5 * 60 * 60_000)
     expect(store.listAutomationRuns(automation.id)[0]).toMatchObject({

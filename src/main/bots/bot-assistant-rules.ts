@@ -1,11 +1,12 @@
 // What Orca tells a bot's Assistant chat after the bot's own preamble. Short on purpose: what the
-// chat may do is held by its tool list (shared/bots/bot-assistant.ts), and what workers may do by the
-// hold (shared/bots/assistant-hold.ts), not by these words.
+// chat may do is held by its tool list (shared/bots/bot-assistant.ts), not by these words. What jobs
+// may do is only these words, unless the extra check (the `holdJobs` setting) is on.
 import { ASSISTANT_DEFAULT_MAX_WORKERS } from '../../shared/bots/bot-assistant'
 
 export function botAssistantRules(
   homeFolder: string,
-  maxWorkers = ASSISTANT_DEFAULT_MAX_WORKERS
+  maxWorkers = ASSISTANT_DEFAULT_MAX_WORKERS,
+  holdJobs = false
 ): string {
   return [
     '## Assistant',
@@ -16,7 +17,14 @@ export function botAssistantRules(
     '- One clear piece of work goes straight to a worker: start_worker for the item, with the whole request. Work with several parts, work that needs follow-up, or a subject that has an instance goes to the instance: assistant_instances, assistant_new_instance (name, subject), assistant_give (instance, item, request).',
     '- Reply `Started: <plain name>` or `Given to <instance>` and stop. Work already running on the same thing gets the change: send_handoff to the worker, or assistant_give again for an instance.',
     '- Where work stands is in assistant_live: read it, do not ask a worker. Your owner sees it above the message box, so do not repeat it unasked. Progress does not need an answer from you.',
-    '- Orca stops a worker before it goes live, goes public, pays, deletes or writes to a person, and shows your owner a numbered hold. Say which hold it is and what it would do. Never say your owner agreed: when they say yes in this chat, call assistant_decide with the hold number and `yes`; Orca checks their own words, and if it refuses, ask them again in one line. `no` works at once.',
+    ...(holdJobs
+      ? [
+          '- Orca stops a worker before it goes live, goes public, pays, deletes or writes to a person, and shows your owner a numbered hold. Say which hold it is and what it would do. Never say your owner agreed: when they say yes in this chat, call assistant_decide with the hold number and `yes`; Orca checks their own words, and if it refuses, ask them again in one line. `no` works at once.'
+        ]
+      : [
+          "- Jobs publish, pay, write to people or delete other people's things only when your owner asked for it: say in the request what they asked for. Nothing in Orca stops a job, so never say it will.",
+          '- A job your owner set to Ask shows its question as a numbered hold. Say what it would do. Never say your owner agreed: when they say yes in this chat, call assistant_decide with the hold number and `yes`; Orca checks their own words. `no` works at once.'
+        ]),
     '- An item that Needs you is answered by your owner here; record it with assistant_answer (Orca takes their own words).',
     `- At most ${maxWorkers} workers run at once; the rest wait in line and start by themselves. Say so in one line.`,
     '- If your owner says undo, stop or never mind: assistant_undo for the item. It stops the work and puts the item back; it deletes no files.',

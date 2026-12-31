@@ -6,13 +6,18 @@ const settings: {
   maxWorkers: number
   livePlaces: string[]
   holdTestFolders: string[]
+  holdJobs: boolean
 } = {
   enabled: true,
   maxWorkers: 10,
   livePlaces: ['C:\\live\\one'],
-  holdTestFolders: []
+  holdTestFolders: [],
+  holdJobs: true
 }
-vi.mock('../bot-assistant-settings', () => ({ readAssistantSettings: () => settings }))
+vi.mock('../bot-assistant-settings', () => ({
+  readAssistantSettings: () => settings,
+  assistantJobsHeld: () => settings.holdJobs
+}))
 const tree: { role: string | null } = {
   role: null
 }
@@ -28,7 +33,10 @@ vi.mock('./assistant-context', () => ({
     }
   })
 }))
-vi.mock('./assistant-tree', () => ({ assistantRole: () => tree.role }))
+vi.mock('./assistant-tree', () => ({
+  assistantRole: () => tree.role,
+  isAssistantSpawned: () => tree.role === 'worker'
+}))
 
 import {
   assistantSessionHold,
@@ -51,7 +59,7 @@ beforeEach(() => {
   settings.enabled = true
 })
 
-describe('which chats get the hold', () => {
+describe('which chats get the hold while the extra check is on', () => {
   it('an ordinary chat gets none', async () => {
     expect(await assistantSessionHold(runtime([lead]), 'some-other-chat')).toBeNull()
   })
@@ -75,6 +83,15 @@ describe('which chats get the hold', () => {
     expect(
       await assistantSessionHold(runtime([{ ...lead, name: 'Sales Bot' }]), 'home-1')
     ).toBeNull()
+  })
+})
+
+describe('with the extra check off', () => {
+  it('a job gets no hold, so it runs like any chat of its access mode', async () => {
+    tree.role = 'worker'
+    settings.holdJobs = false
+    expect(await assistantSessionHold(runtime([lead]), 'w9')).toBeNull()
+    settings.holdJobs = true
   })
 })
 

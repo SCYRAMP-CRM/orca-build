@@ -49,6 +49,7 @@ import {
 } from './agent-session-record-forget'
 import {
   replaceAtRestAgentSessionOptionsBatch,
+  replaceSavedPermissionModes,
   type AtRestAgentSessionOptionsReplacement
 } from './agent-session-record-options'
 import type { AgentSessionStoreState } from './agent-session-store-state'
@@ -83,6 +84,7 @@ export type AgentSessionStoreCommand =
     }
   | { kind: 'tabs-background-backfill'; sessionIds: readonly string[] }
   | { kind: 'permission-backfill'; fullAccess: ReadonlyMap<string, boolean> }
+  | { kind: 'permission-replace'; modes: ReadonlyMap<string, string> }
   | ({
       kind: 'forget-idle'
       legacyTabIds: readonly string[]
@@ -180,6 +182,8 @@ export function agentSessionStoreCommandSelection(command: AgentSessionStoreComm
       return { recordIds: [...command.sessionIds], tabs: true }
     case 'permission-backfill':
       return { recordIds: [], missingPermission: true }
+    case 'permission-replace':
+      return { recordIds: [...command.modes.keys()] }
     case 'forget-idle':
       return {
         recordIds: [command.sessionId],
@@ -294,5 +298,7 @@ export function applyAgentSessionStoreCommand(
         }
       }
       return undefined
+    case 'permission-replace':
+      return replaceSavedPermissionModes(state.records, command.modes)
   }
 }

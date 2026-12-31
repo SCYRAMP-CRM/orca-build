@@ -124,20 +124,25 @@ describe('the Assistant chat', () => {
       enabled: false,
       maxWorkers: 10,
       livePlaces: [],
-      holdTestFolders: []
+      holdTestFolders: [],
+      holdJobs: false
     })
     expect(assistantChatSettings({ enabled: 'yes', maxWorkers: 0 })).toEqual({
       enabled: false,
       maxWorkers: 10,
       livePlaces: [],
-      holdTestFolders: []
+      holdTestFolders: [],
+      holdJobs: false
     })
     expect(assistantChatSettings({ enabled: true, maxWorkers: 14 })).toEqual({
       enabled: true,
       maxWorkers: 14,
       livePlaces: [],
-      holdTestFolders: []
+      holdTestFolders: [],
+      holdJobs: false
     })
+    expect(assistantChatSettings({ holdJobs: true }).holdJobs).toBe(true)
+    expect(assistantChatSettings({ holdJobs: 'yes' }).holdJobs).toBe(false)
     expect(
       assistantChatSettings({ livePlaces: [' C:\\live ', '', 4, 'G:\\My Drive'] }).livePlaces
     ).toEqual(['C:\\live', 'G:\\My Drive'])

@@ -1,6 +1,7 @@
 // Shells and interpreters: what they are told to run is read as well. `bash -c "..."`, a script file,
 // a here-document, `npm run name`: each is looked into, one level deep.
 import { normalizePath } from './paths'
+import { cmdLine } from './command-args'
 import { actScriptHold } from './full-access-acts'
 import { isCodeScript, isShellScript, scanScriptText } from './scripts'
 import type { Segment, Word } from './shell-parse'
@@ -136,7 +137,8 @@ export function interpreterHold(
   }
   const inline = texts.findIndex((t) => INLINE_FLAG.test(t))
   if (inline !== -1) {
-    const code = texts.slice(inline + 1).join(' ')
+    const rest = texts.slice(inline + 1)
+    const code = name === 'cmd' && context.fullAccess ? cmdLine(rest) : rest.join(' ')
     if (SHELLS.has(name)) {
       return code ? analyze(code, next) : null
     }

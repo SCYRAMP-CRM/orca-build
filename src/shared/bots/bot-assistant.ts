@@ -155,6 +155,9 @@ export type AssistantChatSettings = {
   /** For the real test only: a chat whose folder lies inside one of these is held like a tree worker, with the
    *  switch off for everyone else. Empty (the default) means unused. */
   holdTestFolders: string[]
+  /** The extra check on the chats the Assistant starts: they ask, and Orca holds risky steps. Off (the
+   *  default) means they start in Full access with no check. Set in the file; there is no button. */
+  holdJobs: boolean
 }
 
 function folderList(value: unknown): string[] {
@@ -168,7 +171,13 @@ function folderList(value: unknown): string[] {
 
 export function assistantChatSettings(
   stored:
-    | { enabled?: unknown; maxWorkers?: unknown; livePlaces?: unknown; holdTestFolders?: unknown }
+    | {
+        enabled?: unknown
+        maxWorkers?: unknown
+        livePlaces?: unknown
+        holdTestFolders?: unknown
+        holdJobs?: unknown
+      }
     | null
     | undefined
 ): AssistantChatSettings {
@@ -189,6 +198,7 @@ export function assistantChatSettings(
           .map((place) => place.trim())
           .slice(0, 100)
       : [],
-    holdTestFolders: folderList(stored?.holdTestFolders)
+    holdTestFolders: folderList(stored?.holdTestFolders),
+    holdJobs: stored?.holdJobs === true
   }
 }

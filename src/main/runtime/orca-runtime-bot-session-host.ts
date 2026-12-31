@@ -1,3 +1,5 @@
+import { moveAssistantJobsToFullAccess } from '../bots/assistant/assistant-job-permissions'
+import type { AgentSessionRecordStore } from './agent-session/records/agent-session-record-store'
 import { assistantSessionHold } from '../bots/assistant/assistant-hold-host'
 import { assistantTurnHook } from '../bots/assistant/assistant-turn-hook'
 import { botGroupSessionMembershipCurrent } from '../bots/bot-group-session-access'
@@ -95,6 +97,8 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
     })
     return {
       agentChats: agentChatAccess(runtime),
+      settleSavedPermissionModes: (records: AgentSessionRecordStore) =>
+        moveAssistantJobsToFullAccess(runtime, records),
       owedItemAttachmentUploads: (stateDirectory: string, root: string) =>
         this.botItems.owedCommentAttachmentUploads(stateDirectory, root),
       ...wiring,

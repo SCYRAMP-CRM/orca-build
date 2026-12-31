@@ -1,3 +1,4 @@
+import type { AgentSessionRecordStore } from '../records/agent-session-record-store'
 import type { SessionHoldSource } from '../../../claude/claude-assistant-hold-options'
 import type { TeammateHomeBots } from '../records/agent-session-record-home-names'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
@@ -25,6 +26,8 @@ import type { ClaudeStructuredSessionAdapterDeps } from '../../../claude/structu
 export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportOverrides & {
   /** Host state root. The record store and the journal database both hang off it. */
   stateDirectory: string
+  /** Run once the records are open and before the host is built. Handles its own failures. */
+  settleSavedPermissionModes?: (store: AgentSessionRecordStore) => Promise<void>
   owedItemAttachmentUploads?: (
     stateDirectory: string,
     root: string

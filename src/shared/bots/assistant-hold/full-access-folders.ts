@@ -1,5 +1,7 @@
 // The files and folders a job makes for itself: what it then changes or deletes there is its own
 // business. Something counts only when it was not there before the call that makes it.
+import { cmdLine } from './command-args'
+import { withoutLongPrefix } from './full-access-targets'
 import { NEW_PART, SOME_ITEM, type TempDirs } from './full-access-temp'
 import { plainCommand } from './full-access-text'
 import { isInside, isUnresolved, placeOf } from './paths'
@@ -79,7 +81,8 @@ function readLine(command: string, call: MadeCall, powershell: boolean, depth: n
   }
   let cwd = call.cwd
   const place = (path: string): string => placeOf(path, cwd, shTemp)
-  const push = (list: string[], path: string | undefined): void => {
+  const push = (list: string[], written: string | undefined): void => {
+    const path = written && withoutLongPrefix(written)
     if (path && known(path) && !/^(\/dev\/|nul$|\$null$)/i.test(path)) {
       list.push(place(path))
     }
@@ -181,7 +184,9 @@ function readLine(command: string, call: MadeCall, powershell: boolean, depth: n
     ) {
       const flag = texts.findIndex((t) => /^(\/c|\/k|-c|-lc|-command)$/i.test(t))
       if (flag !== -1) {
-        nested(texts.slice(flag + 1).join(' '), name === 'powershell' || name === 'pwsh')
+        const rest = texts.slice(flag + 1)
+        const line = name === 'cmd' ? cmdLine(rest) : rest.join(' ')
+        nested(line, name === 'powershell' || name === 'pwsh')
       }
     }
     // A script the line runs makes and removes its own files too.

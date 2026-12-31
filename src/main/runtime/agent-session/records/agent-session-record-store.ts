@@ -138,6 +138,10 @@ export class AgentSessionRecordStore extends AgentSessionRecordForgets {
   backfillChatPermissionModes = (ranWithFullAccess: (provider: string) => boolean): Promise<void> =>
     backfillAgentSessionPermissionModes(this.transactions, ranWithFullAccess)
 
+  /** Writes past the lease, so only the host's install may call it, while no agent is up. */
+  replaceSavedPermissionModes = (modes: ReadonlyMap<string, string>): Promise<void> =>
+    this.transactions.command({ kind: 'permission-replace', modes })
+
   // Reads hand out a teammate's Home titled (agent-session-record-home-names.ts); writes never see it.
   private readonly titles = recordHomeTitles(
     () => listAgentSessionConversations(this.state),

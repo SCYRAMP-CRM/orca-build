@@ -10,7 +10,10 @@ import { botChatAddress } from '../../runtime/rpc/methods/orchestration/messagin
 import { sendItemRequest } from '../../runtime/rpc/methods/bots-items-add'
 import { resolveItem } from '../../runtime/rpc/methods/bots-items-write-support'
 import { run } from '../../runtime/rpc/methods/agents/agents-method-support'
+import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { assistantJobsHeld } from '../bot-assistant-settings'
 import { readAssistantBook, updateAssistantBook } from './assistant-book'
+import { setChatPermissionMode } from './assistant-job-permissions'
 import { requireHoldBeforeJob } from './assistant-hold-host'
 import type { GiveEdges, HomeRow, InstanceEdges } from './assistant-instances'
 
@@ -88,6 +91,15 @@ export function instanceEdges(context: RpcContext): InstanceEdges {
           expectedOrganizationId: actor.orgId,
           requestKey: `assistant-instance:${randomUUID()}`
         })
+        // A chat the Assistant makes starts like its jobs do: in Full access.
+        const host = getStructuredAgentSessionHost()
+        if (host && !assistantJobsHeld()) {
+          try {
+            await setChatPermissionMode(host.deps.store, opened.chatId, 'full-access')
+          } catch (error) {
+            console.warn('[assistant] a new instance keeps its Home mode', opened.chatId, error)
+          }
+        }
         await service.setHomePrefix(actor, {
           instanceId: bot.id,
           chatId: opened.chatId,

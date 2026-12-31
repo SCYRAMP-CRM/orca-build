@@ -40,8 +40,11 @@ const rt = assistantFixture<Parameters<typeof runWithAssistantGate>[0]>({
 const caller = assistantFixture<Parameters<typeof runWithAssistantGate>[2]>({
   sessionId: 'assistant-chat'
 })
-const settings = (maxWorkers: number) => {
-  writeFileSync(join(dir, 'assistant-chat.json'), JSON.stringify({ enabled: true, maxWorkers }))
+const settings = (maxWorkers: number, holdJobs = false) => {
+  writeFileSync(
+    join(dir, 'assistant-chat.json'),
+    JSON.stringify({ enabled: true, maxWorkers, holdJobs })
+  )
   forgetHeldAssistantSettings()
 }
 
@@ -106,23 +109,40 @@ describe('the progress note for a start by task or retry', () => {
 })
 
 describe('the start gate', () => {
-  it('a tree start gets Claude, the note and ask mode', async () => {
+  it('a tree start gets Claude, the note and Full access', async () => {
     const { start, result } = run({ spec: 'Do the thing', origin: 'bot-item:u1' })
     await result
     const [params, permission] = start.mock.calls[0]
     expect(params.agent).toBe('claude')
     expect(params.spec).toContain('Do the thing')
     expect(params.spec).toContain('update_task_progress')
-    expect(permission).toEqual({ agent: 'claude', mode: 'ask' })
+    expect(params.spec).not.toContain('stopped by Orca')
+    expect(permission).toEqual({ agent: 'claude', mode: 'full-access' })
   })
-  it('refuses Codex, a paired computer and a terminal start in plain words, and starts nothing', async () => {
+  it('lets the job be Codex, in Full access too', async () => {
+    const { start, result } = run({ spec: 'x', agent: 'codex' })
+    await result
+    expect(start.mock.calls[0][0].agent).toBe('codex')
+    expect(start.mock.calls[0][1]).toEqual({ agent: 'codex', mode: 'full-access' })
+  })
+  it('with the extra check on, asks, says so in the note and refuses Codex', async () => {
+    settings(10, true)
+    const held = run({ spec: 'Do the thing' })
+    await held.result
+    expect(held.start.mock.calls[0][0].spec).toContain('stopped by Orca')
+    expect(held.start.mock.calls[0][1]).toEqual({ agent: 'claude', mode: 'ask' })
+    await expect(run({ spec: 'x', agent: 'codex' }).result).rejects.toThrow(
+      /run as Claude chats on this computer/
+    )
+  })
+  it('refuses another agent, a paired computer and a terminal start in plain words, and starts nothing', async () => {
     for (const [params, terminal] of [
-      [{ spec: 'x', agent: 'codex' }, false],
+      [{ spec: 'x', agent: 'opencode' }, false],
       [{ spec: 'x', on: 'laptop' }, false],
       [{ spec: 'x' }, true]
     ] as const) {
       const { start, result } = run({ ...params }, terminal)
-      await expect(result).rejects.toThrow(/Claude chats on this computer/)
+      await expect(result).rejects.toThrow(/chats on this computer/)
       expect(start).not.toHaveBeenCalled()
     }
   })
@@ -142,7 +162,7 @@ describe('the start gate', () => {
       callerSessionId: 'assistant-chat'
     })
   })
-  it('a start the line takes out gets the note and ask mode and is never put in line again', async () => {
+  it('a start the line takes out gets the note and Full access and is never put in line again', async () => {
     settings(1)
     state.active = 5
     const start = vi.fn(async (_params: Record<string, unknown>, _permission: unknown) => ({
@@ -154,15 +174,16 @@ describe('the start gate', () => {
     const [params, permission] = start.mock.calls[0]
     expect(params.spec).toContain('update_task_progress')
     expect(params.agent).toBe('claude')
-    expect(permission).toEqual({ agent: 'claude', mode: 'ask' })
+    expect(permission).toEqual({ agent: 'claude', mode: 'full-access' })
     expect(readAssistantQueue()).toEqual([])
   })
-  it('a worker’s helper is never put in line', async () => {
+  it('a worker’s helper is never put in line, and is Full access like its parent', async () => {
     state.role = 'worker'
     state.active = 50
     const { start, result } = run({ spec: 'helper' })
     await result
     expect(start).toHaveBeenCalledTimes(1)
+    expect(start.mock.calls[0][1]).toEqual({ agent: 'claude', mode: 'full-access' })
     expect(readAssistantQueue()).toEqual([])
   })
   it('a chat outside the tree is left alone', async () => {
@@ -179,10 +200,12 @@ describe('the start gate', () => {
     expect(start).toHaveBeenCalledWith({ spec: 'x', agent: 'codex' }, undefined)
     expect(readAssistantBook().free.map((f) => f.dispatchId)).toEqual(['dNew'])
   })
-  it('an instance in the Assistant’s turn is held like the Assistant', async () => {
+  it('an instance in the Assistant’s turn starts a job of the tree', async () => {
     state.role = 'instance'
     state.turn = true
-    const { result } = run({ spec: 'x', agent: 'codex' })
-    await expect(result).rejects.toThrow()
+    const { start, result } = run({ spec: 'x', agent: 'codex' })
+    await result
+    expect(start.mock.calls[0][1]).toEqual({ agent: 'codex', mode: 'full-access' })
+    expect(readAssistantBook().free).toEqual([])
   })
 })

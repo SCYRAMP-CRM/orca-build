@@ -297,6 +297,9 @@ async function install(
       error
     })
   }
+  // Before the host exists, so no chat starts or resumes on a mode this replaces.
+  attempt.stage = 'settling chat permission modes'
+  await deps.settleSavedPermissionModes?.(recordStore.store)
   // Before the host serves reads: a chat opened right after an update finds its visuals in place.
   attempt.stage = 'migrating legacy chat visuals'
   await migrateLegacyNativeChatVisualsFolders(deps.stateDirectory, logger)

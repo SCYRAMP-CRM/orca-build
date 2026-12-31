@@ -16,6 +16,8 @@ export type HoldContext = PathFacts & {
   startedHere: boolean
   /** The owner chose Full access: what cannot be read passes, and only a recognised step waits. */
   fullAccess?: boolean | undefined
+  /** Every process this text stops is shown to be the job's own. */
+  ownKills?: boolean | undefined
   /** The call is PowerShell, so its method calls are read in Full access. */
   powershell?: boolean | undefined
   /** The folder of the script being read, for `$PSScriptRoot` and its like. */

@@ -18,3 +18,7 @@ export function passesInFullAccess(target: string, facts: PathFacts): boolean {
     insideOwnFolder(fixed, facts)
   )
 }
+
+/** `\\?\C:\long\path` is the same folder as `C:\long\path`; with `..` it is left as written. */
+export const withoutLongPrefix = (path: string): string =>
+  /(^|[\\/])\.\.([\\/]|$)/.test(path) ? path : path.replace(/^\\{1,2}\?\\(?=[A-Za-z]:\\)/, '')

@@ -158,7 +158,7 @@ export function actTextHold(
         }
       }
       if (/\.Kill\s*\(|(foreach-object|%)\s+(-membername\s+)?Kill\b/i.test(bare)) {
-        if (!context.startedHere) {
+        if (!context.ownKills) {
           return hold('live', `Stop a process (${line.trim()})`)
         }
       }

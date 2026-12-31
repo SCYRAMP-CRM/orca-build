@@ -1,12 +1,26 @@
 // What the Assistant's tree may start, and when it waits in line (step 6 of the plan). Pure: the
 // gate reads the records and calls this.
 
-/** The note every tree worker is given, so the Assistant's list always has a plain line to show. */
-export const ASSISTANT_WORKER_NOTE = [
-  '',
-  '---',
-  'After each step, and at least every 5 minutes, write one plain line of progress with `update_task_progress`: what you just did and what comes next. Prepare everything you can yourself. Going live, making something public, paying, deleting and sending to a person are stopped by Orca until the owner says yes; do not look for a way around it. Use `<temp>\\orca-worker-<your dispatch id>` for temporary files. If your workspace is shared, make a folder `work\\<item number>` in it and stay inside.'
-].join('\n')
+const noteWith = (limits: string): string =>
+  [
+    '',
+    '---',
+    `After each step, and at least every 5 minutes, write one plain line of progress with \`update_task_progress\`: what you just did and what comes next. Prepare everything you can yourself. ${limits} Use \`<temp>\\orca-worker-<your dispatch id>\` for temporary files. If your workspace is shared, make a folder \`work\\<item number>\` in it and stay inside.`
+  ].join('\n')
+
+/** The note every tree worker is given, so the Assistant's list always has a plain line to show. An
+ *  instruction only: nothing stops the job. */
+export const ASSISTANT_WORKER_NOTE = noteWith(
+  "Go live, make something public, pay, write to a person or delete other people's things only when the owner asked for that."
+)
+
+/** The same note while the extra check is on. */
+export const ASSISTANT_HELD_WORKER_NOTE = noteWith(
+  'Going live, making something public, paying, deleting and sending to a person are stopped by Orca until the owner says yes; do not look for a way around it.'
+)
+
+export const assistantWorkerNote = (holdJobs: boolean): string =>
+  holdJobs ? ASSISTANT_HELD_WORKER_NOTE : ASSISTANT_WORKER_NOTE
 
 export type StartCaller =
   | 'assistant'
@@ -26,6 +40,8 @@ export type StartAsk = {
   /** The tree's own workers with status pending or dispatched, helpers included. */
   active: number
   maxWorkers: number
+  /** The extra check is on. It is Claude's alone, so then no other agent may be a worker. */
+  holdJobs?: boolean
 }
 
 export type StartDecision =
@@ -35,9 +51,10 @@ export type StartDecision =
   | { act: 'free' }
   | { act: 'refuse'; say: string }
 
-const only = 'Workers of the Assistant run as Claude chats on this computer. '
+const only = 'Workers of the Assistant run as Claude or Codex chats on this computer. '
+const heldOnly = 'Workers of the Assistant run as Claude chats on this computer. '
 
-/** The one decision for a start: untouched, a tree worker (note and ask mode), waiting in line, free
+/** The one decision for a start: untouched, a tree worker (note and access mode), waiting in line, free
  *  of the hold (the owner's own turn in a Home chat), or refused in plain words. */
 export function decideAssistantStart(ask: StartAsk): StartDecision {
   if (ask.caller === 'other') {
@@ -46,20 +63,22 @@ export function decideAssistantStart(ask: StartAsk): StartDecision {
   if (ask.caller === 'instance-own-turn') {
     return { act: 'free' }
   }
+  const agents = ask.holdJobs ? ['claude'] : ['claude', 'codex']
+  const say = ask.holdJobs ? heldOnly : only
   if (ask.on) {
-    return { act: 'refuse', say: `${only}A paired computer (on) is not allowed here.` }
+    return { act: 'refuse', say: `${say}A paired computer (on) is not allowed here.` }
   }
   if (ask.terminal) {
-    return { act: 'refuse', say: `${only}Reusing a terminal is not allowed here.` }
+    return { act: 'refuse', say: `${say}Reusing a terminal is not allowed here.` }
   }
-  if (ask.agent !== undefined && ask.agent !== 'claude') {
+  if (ask.agent !== undefined && !agents.includes(ask.agent)) {
     return {
       act: 'refuse',
-      say: `${only}${ask.agent} is not allowed here; leave the agent out or use claude.`
+      say: `${say}${ask.agent} is not allowed here; leave the agent out or use ${agents.join(' or ')}.`
     }
   }
   if (ask.inTerminal) {
-    return { act: 'refuse', say: `${only}This start would open a terminal, not a chat.` }
+    return { act: 'refuse', say: `${say}This start would open a terminal, not a chat.` }
   }
   // A worker's own helper counts but never waits: its parent would wait for a place its helper holds.
   if (ask.caller === 'worker') {

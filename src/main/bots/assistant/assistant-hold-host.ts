@@ -14,7 +14,7 @@ import {
 } from '../../claude/claude-assistant-hold-options'
 import { createChatOrcaSessionIdResolver } from '../../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
-import { readAssistantSettings } from '../bot-assistant-settings'
+import { assistantJobsHeld, readAssistantSettings } from '../bot-assistant-settings'
 import { assistantInUse, assistantTreeContext } from './assistant-context'
 import {
   addJobFolders,
@@ -24,7 +24,7 @@ import {
 } from './assistant-full-access'
 import { isAssistantTurn } from './assistant-instance-turn'
 import { isInside, normalizePath } from '../../../shared/bots/assistant-hold/paths'
-import { type AssistantRole, assistantRole } from './assistant-tree'
+import { type AssistantRole, assistantRole, isAssistantSpawned } from './assistant-tree'
 
 /** Chats whose running agent was launched with the hold, and chats that must be relaunched to get it
  *  before their first job (the agent is restarted before its next turn, its conversation kept). */
@@ -153,10 +153,21 @@ function jobTempDirs(): { temp: string; tmp: string; tmpdir: string } {
   return { temp, tmp, tmpdir: process.env.TMPDIR || tmp }
 }
 
+/** The chat's role as far as the check goes: with `holdJobs` off, what the Assistant started itself
+ *  has none, so it runs like any other chat of its own access mode. */
+function heldRole(
+  tree: ReturnType<typeof assistantTreeContext>,
+  sessionId: string
+): AssistantRole | null {
+  return !assistantJobsHeld() && isAssistantSpawned(tree, sessionId)
+    ? null
+    : assistantRole(tree, sessionId)
+}
+
 function holdHost(runtime: RuntimeForHold): AssistantHoldHost {
   const treeNow = (): ReturnType<typeof assistantTreeContext> => assistantTreeContext(runtime)
   return {
-    roleOf: (sessionId) => assistantRole(treeNow(), sessionId),
+    roleOf: (sessionId) => heldRole(treeNow(), sessionId),
     isAssistantTurn,
     madeFolders: (sessionId, folders) => {
       const dispatch = treeNow().reader.dispatchOfSession(sessionId)
@@ -208,7 +219,11 @@ export async function assistantSessionHold(
   }
   let role: AssistantRole | null = null
   try {
-    role = assistantRole(assistantTreeContext(runtime), sessionId)
+    const tree = assistantTreeContext(runtime)
+    if (!assistantJobsHeld() && isAssistantSpawned(tree, sessionId)) {
+      return null
+    }
+    role = assistantRole(tree, sessionId)
   } catch {
     // A tree that cannot be read: the chat gets no hold here; a worker's launch is refused by the start gate.
     return null

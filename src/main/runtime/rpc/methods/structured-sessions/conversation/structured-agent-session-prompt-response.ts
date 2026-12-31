@@ -1,5 +1,6 @@
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
 import { noteAssistantPermissionPick } from '../../../../../bots/assistant/assistant-full-access'
+import { noteChosenAccess } from '../../../../../bots/assistant/assistant-job-permissions'
 import { SHARE_BY_ENVELOPE_SESSION } from '../../../../../../shared/bots/bot-share-rpc-methods'
 import { defineMethod } from '../../../core'
 import { clientReadsOptionsWithoutModel } from '../structured-agent-session-policy'
@@ -52,6 +53,7 @@ export const STRUCTURED_AGENT_SESSION_PROMPT_RESPONSE_METHODS = [
       // The Assistant's jobs follow its Full access only once a person has picked it.
       if (result.ok && params.key === AGENT_CHAT_PERMISSION_MODE_OPTION_ID && ctx.runtime.bots) {
         await noteAssistantPermissionPick(ctx.runtime, params.envelope.sessionId, params.value)
+        await noteChosenAccess(ctx.runtime, params.envelope.sessionId, 'person')
       }
       return result
     }

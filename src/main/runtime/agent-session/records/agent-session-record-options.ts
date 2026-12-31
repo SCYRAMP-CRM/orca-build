@@ -18,6 +18,19 @@ export function replaceAgentSessionRecordOptions(
     : { ...record, permissionMode: replacement.permissionMode, updatedAt: replacement.now }
 }
 
+/** Saved modes written past the lease, for the host's install, while no agent is up. */
+export function replaceSavedPermissionModes(
+  records: Map<string, AgentSessionRecord>,
+  modes: ReadonlyMap<string, string>
+): undefined {
+  for (const [sessionId, permissionMode] of modes) {
+    const record = records.get(sessionId)
+    if (record) {
+      records.set(sessionId, { ...record, permissionMode })
+    }
+  }
+}
+
 export type AtRestAgentSessionOptionsReplacement = AgentSessionOptionsReplacement & {
   expectedUpdatedAt: number
   expectedOptions: Readonly<Record<string, string>>

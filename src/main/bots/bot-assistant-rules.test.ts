@@ -22,6 +22,12 @@ describe('the Assistant’s rules text', () => {
     }
     expect(text).toContain('At most 7 workers')
   })
+  it('claims no block on jobs, and keeps the owner’s word for going live or writing to people', () => {
+    expect(text).not.toContain('Orca stops a worker')
+    expect(text).toContain('only when your owner asked for it')
+    expect(text).toContain('Nothing in Orca stops a job')
+    expect(botAssistantRules('C:\\Home', 7, true)).toContain('Orca stops a worker')
+  })
   it('never lets the model claim the owner agreed, and keeps other people’s chats out', () => {
     expect(text).toContain('Never say your owner agreed')
     expect(text).toContain('Never read or repeat what other people said')

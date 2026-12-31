@@ -19,9 +19,13 @@ export type TextFacts = {
   tempDirs?: TempDirs | undefined
   /** Takes the files this text makes under new names (`mktemp`): they are the job's own. */
   fresh?: string[] | undefined
+  /** Leaves loops and blocks as written. */
+  keepBlocks?: boolean | undefined
 }
 
 type Values = Map<string, string[]>
+
+const QUOTE_INSIDE = '\uE000'
 
 const LITERAL = String.raw`(?:'[^'\n]*'|"[^"$\x60\n]*")`
 const START = String.raw`(?<=^|[;\n{(]|&&|\bthen\s|\bdo\s)[ \t]*`
@@ -234,6 +238,8 @@ export function plainCommand(text: string, facts: TextFacts, powershell: boolean
       .replace(/`\r?\n/g, ' ')
       .replace(/(?<=[A-Za-z])`(?=[A-Za-z])/g, '')
       .replace(/\$using:/gi, '$')
+      // A quote written inside a string (`"`) must not read as the end of it.
+      .replace(/"(?:`[\s\S]|""|[^"`])*"/g, (text) => text.replaceAll('`"', QUOTE_INSIDE))
       .replace(/\$\(\s*'([^'"$\n]*)'\s*\)/g, '$1')
   }
   if (facts.scriptDir) {
@@ -254,7 +260,9 @@ export function plainCommand(text: string, facts: TextFacts, powershell: boolean
   sourcedValues(out, facts, values)
   assignments(out, values)
   out = joinPaths(joinLiterals(substitute(out, values)))
-  out = openLoops(out, powershell, substitute)
-  out = cutBlocks(applyAliases(out))
+  if (!facts.keepBlocks) {
+    out = cutBlocks(applyAliases(openLoops(out, powershell, substitute)))
+  }
+  out = out.replaceAll(QUOTE_INSIDE, '\\"')
   return dropBodies(out, lifted.bodies, (body) => substitute(body, values))
 }

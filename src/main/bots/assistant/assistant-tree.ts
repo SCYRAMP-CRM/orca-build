@@ -103,6 +103,19 @@ export function assistantRole(
   return dispatch && isTreeDispatch(context, dispatch.id) ? 'worker' : null
 }
 
+/** Whether the Assistant started this chat: a job of its tree, or an instance it made itself. A Home
+ *  chat it only passes work to is not one. */
+export function isAssistantSpawned(context: AssistantTreeContext, sessionId: string): boolean {
+  const role = assistantRole(context, sessionId)
+  if (role !== 'instance') {
+    return role === 'worker'
+  }
+  const canonical = context.canonical(sessionId)
+  return context.book.instances.some(
+    (entry) => entry.madeByAssistant && context.canonical(entry.sessionId) === canonical
+  )
+}
+
 /** Whether a Dispatch belongs to the tree: the Assistant or an instance at the top of its chain, and
  *  no free worker on the way. */
 export function isTreeDispatch(context: AssistantTreeContext, dispatchId: string): boolean {

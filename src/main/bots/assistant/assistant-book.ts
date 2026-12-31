@@ -4,7 +4,7 @@
 // older Orca still opens them and switching the Assistant off leaves everything else as it was.
 // Reads never throw: a file that cannot be read is kept aside under another name and the book starts
 // empty.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { promises as fsp, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 
@@ -190,6 +190,29 @@ function heldBook(): AssistantBook {
 
 export function readAssistantBook(): AssistantBook {
   return structuredClone(heldBook())
+}
+
+/** The same book, read without blocking. Throws where the file is there and cannot be read. */
+export async function loadAssistantBook(): Promise<AssistantBook> {
+  const file = bookFile()
+  if (held?.file !== file) {
+    let book: AssistantBook | null = emptyAssistantBook()
+    try {
+      book = parseAssistantBook(JSON.parse(await fsp.readFile(file, 'utf8')))
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+        throw error
+      }
+    }
+    if (!book) {
+      throw new Error('assistant-book.json is not a book')
+    }
+    // A change made while the file was being read is newer than what was read.
+    if (held?.file !== file) {
+      held = { file, book }
+    }
+  }
+  return structuredClone(held.book)
 }
 
 function readBookFile(file: string): AssistantBook {

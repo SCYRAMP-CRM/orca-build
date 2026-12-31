@@ -8,7 +8,8 @@ const OFF: AssistantChatSettings = {
   enabled: false,
   maxWorkers: 10,
   livePlaces: [],
-  holdTestFolders: []
+  holdTestFolders: [],
+  holdJobs: false
 }
 
 /** The Assistant's switch and worker limit on this computer. */

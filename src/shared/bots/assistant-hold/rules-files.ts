@@ -1,5 +1,5 @@
 // Files: what deletes, and what writes into a live place.
-import { passesInFullAccess } from './full-access-targets'
+import { passesInFullAccess, withoutLongPrefix } from './full-access-targets'
 import { insideOwnFolder, isUnresolved, livePlaceOf, type PathFacts } from './paths'
 import type { Word } from './shell-parse'
 import { type Hold, hold } from './types'
@@ -74,7 +74,9 @@ export function deleteHold(
   source: string
 ): Hold | null {
   if (facts.fullAccess && targets.length > 0) {
-    targets = targets.filter((t) => !passesInFullAccess(t.text, facts))
+    targets = targets
+      .map((t) => ({ ...t, text: withoutLongPrefix(t.text) }))
+      .filter((t) => !passesInFullAccess(t.text, facts))
     if (targets.length === 0) {
       return null
     }
