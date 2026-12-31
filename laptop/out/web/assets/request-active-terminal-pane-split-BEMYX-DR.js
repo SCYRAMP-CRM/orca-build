@@ -1,0 +1,1 @@
+import{bd as e}from"./web-index-CydTog1S.js";function t(t){window.dispatchEvent(new CustomEvent(e,{detail:t}))}export{t};

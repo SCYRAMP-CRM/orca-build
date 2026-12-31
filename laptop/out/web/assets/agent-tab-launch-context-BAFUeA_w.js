@@ -1,0 +1,1 @@
+import{c0 as e,tN as t}from"./web-index-CydTog1S.js";function n(n){let r=t.getState();return{groupId:r.activeGroupIdByWorktree[n]??r.groupsByWorktree[n]?.[0]?.id,focusIntent:e()}}export{n as t};

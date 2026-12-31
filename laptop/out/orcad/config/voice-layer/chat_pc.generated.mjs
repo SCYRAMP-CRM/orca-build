@@ -16060,7 +16060,9 @@ var ASSISTANT_OWN_TOOLS = [
   "assistant_decide",
   "assistant_instances",
   "assistant_new_instance",
-  "assistant_give"
+  "assistant_give",
+  "assistant_chats",
+  "assistant_chat_access"
 ];
 var ASSISTANT_ORCA_TOOLS = [
   "list_bot_work",

@@ -1,0 +1,1 @@
+import{dwt as e}from"./web-index-CydTog1S.js";var t=e()(()=>({monaco:null,override:null}));export{t};
