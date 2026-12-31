@@ -45,6 +45,18 @@ export const AssistantToolCall = lazyZodSchema(() => {
       operation: z.literal('undo'),
       item: z.string().trim().min(1).max(200).describe('Item number or UID to take back'),
       dispatchId: z.string().trim().min(1).max(200).optional()
+    }),
+    z.strictObject({ ...caller, operation: z.literal('chats') }),
+    z.strictObject({
+      ...caller,
+      operation: z.literal('chat_access'),
+      /** The tool server's own key; without it the call is not the Assistant's. */
+      toolKey: z.string().max(200).optional(),
+      chats: z.union([
+        z.literal('all'),
+        z.array(z.string().trim().min(1).max(200)).min(1).max(100)
+      ]),
+      access: z.enum(['full', 'ask'])
     })
   ])
 })

@@ -2,7 +2,11 @@ import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { BotToolServer } from '../../shared/bot-tools'
-import { ASSISTANT_TOOL_SET, ASSISTANT_TOOL_SET_ENV } from '../../shared/bots/bot-assistant'
+import {
+  ASSISTANT_TOOL_KEY_ENV,
+  ASSISTANT_TOOL_SET,
+  ASSISTANT_TOOL_SET_ENV
+} from '../../shared/bots/bot-assistant'
 import { LOOK_AROUND_MCP_NAME } from '../../shared/bots/bot-look-around-mcp'
 import {
   BOT_TOOLS_TOKEN_ENV,
@@ -15,6 +19,7 @@ import { isBunCompiledExecutable } from '../../shared/runtime/bun-compiled-execu
 import { thisAppOrcaCliLauncher } from '../cli/launchers/this-app-orca-cli-launcher'
 import { issueOrcaControlToolCaller } from '../runtime/agent-session/environment/shared-tool-process-callers'
 import { issueLookAroundCaller } from './look-around-caller-grants'
+import { mintAssistantToolKey } from '../bots/assistant/assistant-tool-key'
 
 export const ORCA_CONTROL_NAME = 'orca-control'
 const ORCA_CONTROL_SERVER_FILE = 'orca-control-server.js'
@@ -142,8 +147,12 @@ export async function lookAroundControlServer(
 /** The Assistant's copy of Orca Control: the bot's own identity, but the server registers only the
  *  Assistant's tools (the host refuses what it names, too). */
 export async function assistantControlServer(sessionId: string): Promise<BotToolServer | null> {
+  // Without a key the chat still starts; only changing another chat's access is refused.
+  const key = hasAppEnvironment() ? await mintAssistantToolKey(sessionId).catch(() => '') : ''
   return controlServer(sessionId, 'bot', ORCA_CONTROL_NAME, {
-    [ASSISTANT_TOOL_SET_ENV]: ASSISTANT_TOOL_SET
+    [ASSISTANT_TOOL_SET_ENV]: ASSISTANT_TOOL_SET,
+    // Proof that a call for this chat comes from this tool server, not from a copied chat id.
+    [ASSISTANT_TOOL_KEY_ENV]: key
   })
 }
 

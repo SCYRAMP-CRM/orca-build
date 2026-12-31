@@ -20,6 +20,8 @@ export const ASSISTANT_MCP_SERVER = 'orca-control'
 /** Set in the MCP server's environment: it registers only the Assistant's tools. */
 export const ASSISTANT_TOOL_SET_ENV = 'ORCA_CONTROL_TOOL_SET'
 export const ASSISTANT_TOOL_SET = 'assistant'
+/** Set in the same environment: the key `assistant_chat_access` sends back to the host. */
+export const ASSISTANT_TOOL_KEY_ENV = 'ORCA_ASSISTANT_TOOL_KEY'
 
 /** The Assistant's own tools, answered by the host (`bots.assistant.tool`), never by a command. */
 export const ASSISTANT_OWN_TOOLS = [
@@ -29,7 +31,9 @@ export const ASSISTANT_OWN_TOOLS = [
   'assistant_decide',
   'assistant_instances',
   'assistant_new_instance',
-  'assistant_give'
+  'assistant_give',
+  'assistant_chats',
+  'assistant_chat_access'
 ] as const
 
 /**

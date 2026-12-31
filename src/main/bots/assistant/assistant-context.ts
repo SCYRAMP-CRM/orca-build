@@ -3,7 +3,7 @@ import type { Bot } from '../../../shared/bot-types'
 import { createChatOrcaSessionIdResolver } from '../../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { assistantInUse } from './assistant-in-use'
-import { readAssistantBook } from './assistant-book'
+import { type AssistantBook, loadAssistantBook, readAssistantBook } from './assistant-book'
 import {
   type AssistantRole,
   type AssistantTreeContext,
@@ -55,10 +55,21 @@ type RuntimeForTree = {
 export { assistantInUse }
 
 export function assistantTreeContext(runtime: RuntimeForTree): AssistantTreeContext {
+  return treeContextOf(runtime, readAssistantBook())
+}
+
+/** The same tree, with the book read without blocking. Throws where the book cannot be read. */
+export async function loadAssistantTreeContext(
+  runtime: RuntimeForTree
+): Promise<AssistantTreeContext> {
+  return treeContextOf(runtime, await loadAssistantBook())
+}
+
+function treeContextOf(runtime: RuntimeForTree, book: AssistantBook): AssistantTreeContext {
   const place = runtime.bots.list().find((bot) => bot.assistantChat)?.assistantChat
   return {
     reader: treeReaderOf(runtime.getOrchestrationDb()),
-    book: readAssistantBook(),
+    book,
     assistantSessionId: place?.sessionId ?? null,
     canonical: createChatOrcaSessionIdResolver(),
     pendingFree

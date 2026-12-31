@@ -10,6 +10,7 @@ import {
 } from './claude-full-access-policy'
 import type { SessionHold } from '../../claude-assistant-hold-options'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
+import { runningClaudePassAllows } from './claude-owner-access-pass'
 import { claudeReadOnlyAskRefusal } from '../../claude-structured-read-only-options'
 import { CLAUDE_AGENT_ENDED_ABORT } from '../../claude-agent-ended-abort'
 
@@ -32,6 +33,8 @@ export type ClaudePermissionCallbackDeps = {
   readOnly?: ReadOnlySessionMode | null
   /** The Assistant's hold on this chat: while it is a tree worker, nothing answers its questions but a person. */
   hold?: Pick<SessionHold, 'isTreeWorker' | 'passedInFullAccess'> | null
+  /** Whether the agent plans now; a pass for the running reply waits out planning. */
+  inPlan?: () => boolean
 }
 
 /** Questions and plan approval need the user's answer, not a permission; Full access never answers them. */
@@ -59,7 +62,9 @@ export function buildClaudePermissionCallbacks(deps: ClaudePermissionCallbackDep
   onUserDialog: OnUserDialog
 } {
   const canUseTool: CanUseTool = (toolName, input, options) => {
-    const fullAccess = deps.fullAccessAt(options.requestId)
+    // Read the stamp first: it is taken off the wire record by reading it.
+    const fullAccess =
+      deps.fullAccessAt(options.requestId) || runningClaudePassAllows(deps.sessionId, deps.inPlan)
     const echoed = options.toolUseID ? { toolUseID: options.toolUseID } : {}
     if (deps.readOnly) {
       return Promise.resolve({

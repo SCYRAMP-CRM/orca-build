@@ -73,6 +73,10 @@ export function personOnlyMessage(approvalId: string): string {
   return `The worker's agent lets only a person approve ${approvalId}, so it stays with the user. You can deny it with a reason, or leave it.`
 }
 
+export function askChosenMessage(approvalId: string): string {
+  return `Your owner set this job to ask, so only a person approves ${approvalId}, in the job's chat. You can deny it with a reason, or leave it.`
+}
+
 /** Answer as Orca with the one option the decision may pick; the chat checks the revision it read. */
 export async function answerChatWorkerApproval(input: {
   sessionId: string
@@ -81,6 +85,8 @@ export async function answerChatWorkerApproval(input: {
   decision: WorkerApprovalDecision
   /** An agent answers for the coordinator: the agent's person-only prompts stay with the person. */
   byAgent?: boolean
+  /** The owner chose for this chat to ask, so no agent may allow its cards. */
+  askChosen?: boolean
   beforeAnswer?: () => void
   readPrompt?: ChatWorkerPromptReader
 }): Promise<ChatWorkerApprovalAnswer> {
@@ -110,6 +116,9 @@ export async function answerChatWorkerApproval(input: {
     (chatApprovalRedactedAcrossLines(prompt.body) || (input.byAgent && prompt.body.personOnly))
   ) {
     return { ok: false, code: 'approval_requires_person', message: personOnlyMessage(approvalId) }
+  }
+  if (open && decision === 'allow' && input.byAgent && input.askChosen) {
+    return { ok: false, code: 'approval_requires_person', message: askChosenMessage(approvalId) }
   }
   const option = workerApprovalOption(prompt.body.options, decision)
   if (!option) {

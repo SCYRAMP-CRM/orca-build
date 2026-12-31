@@ -7,6 +7,7 @@ import { claudeSessionStateEndsTurn } from '../turns/claude-session-state-turn-o
 import { settleClaudeTurnEndWaiters } from '../turns/claude-request-end-wait'
 import * as proof from '../startup/claude-structured-init-proof'
 import { claudeProcessIdentity } from './claude-structured-owner-identity'
+import { claudeInPlan } from '../permissions/claude-full-access-refusal'
 import { ClaudePromptRegistry } from '../permissions/claude-prompt-registry'
 import { adoptClaudeStructuredSpawnOptions } from '../launch/claude-structured-spawn-options'
 import * as observations from '../turns/claude-structured-execution-observations'
@@ -183,7 +184,8 @@ export async function acquireClaudeSession({
       attempt
     })
     launched = withClaudeAcquisitionUsage(input, deps.bindAccountRateLimits, launch)
-    const permissions = claudeLaunchPermissions({ sessionId, prompts, emit }, launch)
+    const inPlan = () => !liveSession || claudeInPlan(liveSession)
+    const permissions = claudeLaunchPermissions({ sessionId, prompts, emit, inPlan }, launch)
     naming?.launch(launch)
     attempt.launch = launch
     observedLeafUuid = launch.resumeLeafUuid

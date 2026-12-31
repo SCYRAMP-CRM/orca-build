@@ -4,6 +4,7 @@ import {
   type WorkerApprovalAnswerReceipt
 } from '../../../../../../shared/rpc-contract/orchestration/orchestration-approval-answer-params'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
+import { assistantJobAsksByChoice } from '../../../../../bots/assistant/assistant-job-asks'
 import { structuredMailboxCustody } from '../../../../orchestration/mailbox/routing/structured-session-mail-target'
 import {
   answerChatWorkerApproval,
@@ -59,7 +60,8 @@ export const ORCHESTRATION_WORKER_APPROVAL_METHODS = [
 type ApprovalAnswerRuntime = Pick<
   RpcContext['runtime'],
   'getOrchestrationDb' | 'notifyMessageArrived' | 'terminalWorkerApprovals'
->
+> &
+  Parameters<typeof assistantJobAsksByChoice>[0]
 
 /** Answers a worker's open approval as Orca, and closes the card at once when the prompt is already
  *  gone; the access check decided who may answer and with what reason. */
@@ -146,7 +148,12 @@ export async function answerWorkerApproval(
       reasonMessageId: reasonMessage?.id ?? null
     }
   }
+  const askChosen =
+    access.answeredBy === 'coordinator' &&
+    params.decision === 'allow' &&
+    (await assistantJobAsksByChoice(runtime, custody.sessionId))
   const answered = await answerChatWorkerApproval({
+    askChosen,
     sessionId: custody.sessionId,
     approvalId: params.prompt,
     dispatchId: dispatch.id,

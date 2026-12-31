@@ -14,6 +14,8 @@ import { pendingFree, treeReaderOf } from './assistant-context'
 import { isAssistantSpawned } from './assistant-tree'
 
 const FILE = 'assistant-job-permissions.json'
+/** Choices that could not be written into the record, one to a line, until a later write takes them in. */
+const ASIDE_FILE = 'assistant-job-picks.jsonl'
 const KEEP_CHOSEN = 2000
 /** Modes a job may still hold from before: a mode someone had to pick (auto, accept-edits) stays. */
 const MOVED_FROM: readonly (string | undefined)[] = ['ask', 'own', undefined]
@@ -36,13 +38,47 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 }
 
 const file = (): string => join(getAppEnvironment().getPath('userData'), FILE)
+const asideFile = (): string => join(getAppEnvironment().getPath('userData'), ASIDE_FILE)
 
+const isMissing = (error: unknown): boolean =>
+  error instanceof Error && 'code' in error && error.code === 'ENOENT'
+
+/** The record with every choice set aside since it was last written. Throws when either cannot be
+ *  read: nothing may then be decided about what was chosen. */
 async function readHeld(): Promise<Held> {
+  const held = await readRecord()
+  let aside: string
+  try {
+    aside = await fsp.readFile(asideFile(), 'utf8')
+  } catch (error) {
+    if (isMissing(error)) {
+      return held
+    }
+    throw error
+  }
+  for (const line of aside.split('\n')) {
+    let pick: { sessionId?: unknown; by?: unknown }
+    try {
+      pick = JSON.parse(line)
+    } catch {
+      // The empty last line, or one cut short.
+      continue
+    }
+    const { sessionId, by } = pick
+    if (typeof sessionId === 'string' && (by === 'person' || by === 'owner-through-assistant')) {
+      delete held.chosen[sessionId]
+      held.chosen[sessionId] = by
+    }
+  }
+  return held
+}
+
+async function readRecord(): Promise<Held> {
   let text: string
   try {
     text = await fsp.readFile(file(), 'utf8')
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (isMissing(error)) {
       return { moved: false, changed: [], chosen: {} }
     }
     throw error
@@ -62,6 +98,8 @@ async function writeHeld(held: Held): Promise<void> {
   await fsp.mkdir(join(target, '..'), { recursive: true })
   await fsp.writeFile(temporary, `${JSON.stringify(held)}\n`, 'utf8')
   await fsp.rename(temporary, target)
+  // What was set aside is in the record now: every writer read it first.
+  await fsp.rm(asideFile(), { force: true })
 }
 
 /** Writes a chat's saved mode, as the next start of its agent reads it. False when there is no chat. */
@@ -87,7 +125,8 @@ const assistantChatOf = (runtime: RuntimeForJobs): string | null =>
   runtime.bots.list().find((bot) => bot.assistantChat)?.assistantChat?.sessionId ?? null
 
 /** Someone chose this chat's mode, so Orca's own rule leaves it alone from here on. A choice made
- *  through the Assistant never counts for the Assistant chat itself. */
+ *  through the Assistant never counts for the Assistant chat itself. While the record cannot be read
+ *  or written the choice is set aside on disk; it throws only when it could not be kept at all. */
 export async function noteChosenAccess(
   runtime: RuntimeForJobs,
   sessionId: string,
@@ -102,7 +141,12 @@ export async function noteChosenAccess(
     if (by === 'owner-through-assistant' && canonical(sessionId) === canonical(assistant)) {
       return
     }
-    await inTurn(async () => {
+  } catch (error) {
+    console.warn('[assistant] could not remember a chosen access mode', error)
+    return
+  }
+  await inTurn(async () => {
+    try {
       const held = await readHeld()
       delete held.chosen[sessionId]
       held.chosen[sessionId] = by
@@ -110,10 +154,19 @@ export async function noteChosenAccess(
         delete held.chosen[old]
       }
       await writeHeld(held)
-    })
-  } catch (error) {
-    console.warn('[assistant] could not remember a chosen access mode', error)
-  }
+    } catch (error) {
+      console.warn('[assistant] a chosen access mode is set aside, to be noted later', error)
+      const target = asideFile()
+      await fsp.mkdir(join(target, '..'), { recursive: true })
+      // A new line first, so a line cut short before never swallows this one.
+      await fsp.appendFile(target, `\n${JSON.stringify({ sessionId, by })}\n`, 'utf8')
+    }
+  })
+}
+
+/** Who chose the mode of each chat that had one chosen. Throws when the record cannot be read. */
+export function readChosenAccess(): Promise<Record<string, ChosenBy>> {
+  return inTurn(async () => (await readHeld()).chosen)
 }
 
 type JobStore = Pick<

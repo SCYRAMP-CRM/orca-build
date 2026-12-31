@@ -26,6 +26,8 @@ import {
 } from '../../../bots/assistant/assistant-queue-drain'
 import { giveEdges, instanceEdges } from '../../../bots/assistant/assistant-instances-host'
 import { giveJob, listInstances, newInstance } from '../../../bots/assistant/assistant-instances'
+import { changeChatAccessForOwner } from '../../../bots/assistant/assistant-chat-access-gate'
+import { listAssistantChats } from '../../../bots/assistant/assistant-chat-access'
 import { assistantUndo } from '../../../bots/assistant/assistant-undo'
 import { readAssistantLive } from '../../../bots/bot-assistant-live-read'
 import { readAssistantQueue } from '../../../bots/assistant/assistant-book'
@@ -218,6 +220,10 @@ export const BOT_ASSISTANT_METHODS = [
           )
         case 'undo':
           return undoWork(context.runtime, bot, params)
+        case 'chats':
+          return listAssistantChats(context.runtime)
+        case 'chat_access':
+          return changeChatAccessForOwner(context.runtime, params)
       }
     }
   })

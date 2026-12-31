@@ -1,14 +1,24 @@
-// The Assistant's three own tools. Each is one call to the host (`bots.assistant.tool`), which checks
+// The Assistant's own tools. Each is one call to the host (`bots.assistant.tool`), which checks
 // that the caller is an Assistant chat and does the work there; none runs a command or reads a file.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { ASSISTANT_TOOL_KEY_ENV } from '../../../shared/bots/bot-assistant'
 import { readInjectedAgentSessionId } from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import type { RuntimeClient } from '../../runtime/client'
 import { readOnly, toolResult, write } from './result'
 
 export function registerAssistantTools(server: McpServer, client: RuntimeClient): void {
   const call = async (
-    operation: 'live' | 'answer' | 'undo' | 'decide' | 'instances' | 'new_instance' | 'give',
+    operation:
+      | 'live'
+      | 'answer'
+      | 'undo'
+      | 'decide'
+      | 'instances'
+      | 'new_instance'
+      | 'give'
+      | 'chats'
+      | 'chat_access',
     input: Record<string, unknown> = {}
   ) => {
     const callerSessionId = readInjectedAgentSessionId(process.env)
@@ -103,5 +113,34 @@ export function registerAssistantTools(server: McpServer, client: RuntimeClient)
       annotations: write
     },
     (input) => toolResult(() => call('undo', input))
+  )
+  server.registerTool(
+    'assistant_chats',
+    {
+      description:
+        'The open chats of your owner and their workers on this computer, of any bot: id, name, bot, access, whether busy, and which have a card waiting. Chats with a waiting card come first.',
+      inputSchema: z.strictObject({}),
+      annotations: readOnly
+    },
+    () => toolResult(() => call('chats'))
+  )
+  server.registerTool(
+    'assistant_chat_access',
+    {
+      description:
+        'Set chats to Full access ("full") or back to asking ("ask"), only when your owner tells you to in this reply. `chats` is ids from assistant_chats, or "all" for every open one. A waiting Allow card goes through; questions and plan approvals are left for the owner. Tell the owner which chats changed and which could not.',
+      inputSchema: z.strictObject({
+        chats: z.union([
+          z.literal('all'),
+          z.array(z.string().trim().min(1).max(200)).min(1).max(100)
+        ]),
+        access: z.enum(['full', 'ask'])
+      }),
+      annotations: write
+    },
+    (input) =>
+      toolResult(() =>
+        call('chat_access', { ...input, toolKey: process.env[ASSISTANT_TOOL_KEY_ENV] })
+      )
   )
 }

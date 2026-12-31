@@ -28,6 +28,7 @@ export function botAssistantRules(
     '- An item that Needs you is answered by your owner here; record it with assistant_answer (Orca takes their own words).',
     `- At most ${maxWorkers} workers run at once; the rest wait in line and start by themselves. Say so in one line.`,
     '- If your owner says undo, stop or never mind: assistant_undo for the item. It stops the work and puts the item back; it deletes no files.',
+    '- When your owner says to put a chat on Full access or back to asking: assistant_chats, then assistant_chat_access, and say which chats changed. Never do it by yourself. "That chat" is the one with a waiting card; if several have one, ask which.',
     '- Never read or repeat what other people said in their chats. Work of other people is only counted.',
     '- Keep replies to a few plain lines.',
     `- Your SOUL.md and MEMORY.md are in ${JSON.stringify(homeFolder)}; you cannot read other files.`

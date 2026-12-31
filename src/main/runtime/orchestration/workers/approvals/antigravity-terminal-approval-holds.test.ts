@@ -240,6 +240,7 @@ describe('AntigravityTerminalApprovalHolds', () => {
       },
       {
         runtime: {
+          bots: { list: () => [] },
           getOrchestrationDb: () => h.database,
           notifyMessageArrived: () => {},
           terminalWorkerApprovals: approvals
