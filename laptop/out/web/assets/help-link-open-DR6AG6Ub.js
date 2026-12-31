@@ -1,1 +1,0 @@
-import{rN as e,tN as t}from"./web-index-BGw2vSoy.js";function n(n,r={}){e(n,t.getState().activeView===`settings`?{...r,destination:`system`}:r)}export{n as t};
