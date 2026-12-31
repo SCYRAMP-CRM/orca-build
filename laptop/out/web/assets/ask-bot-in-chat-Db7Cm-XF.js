@@ -1,0 +1,1 @@
+import{Vl as e,tN as t}from"./web-index-BGw2vSoy.js";function n(n,r){let{activeView:i,closeSettingsPage:a}=t.getState();i===`settings`&&a(),e(n,{draft:r})}export{n as t};
