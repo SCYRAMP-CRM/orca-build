@@ -20,8 +20,10 @@ import {
   sameSiteWrite,
   upgradeAllowed
 } from './local-entry-hosts'
-import { createCrmScreenAccess, type OwnerCrmCredential } from './local-entry-screen'
+import { createCrmScreenAccess } from './local-entry-screen'
 import { createSignIn } from './local-entry-sign-in'
+import { createSessionCheck } from './local-entry-session-check'
+import { createSessionEnding } from './local-entry-session-end'
 import { createUpdateRelay, UPDATE_PATH } from './local-entry-update'
 import { OwnerLane } from './local-entry-lane'
 import { CrmCallGate, SignInLimiter } from './local-entry-limiter'
@@ -55,7 +57,7 @@ export function createLocalEntry(args: {
   bodyLimits?: BodyLimits
   /** Tests give a limiter with a small table. */
   limiter?: SignInLimiter
-  /** Where the one line about a claimed computer goes; the server log by default. */
+  /** Where the lines about a claimed computer and about sign-ins go; the server log by default. */
   log?: (line: string) => void
 }) {
   const now = args.now ?? Date.now
@@ -81,7 +83,6 @@ export function createLocalEntry(args: {
     return crmFor.client
   }
 
-  const endListeners = new Set<(ended: OwnerCrmCredential) => void>()
   /** When this process began: a restart is not time the CRM was out of reach (see checkSessions). */
   const startedAt = now()
 
@@ -91,36 +92,6 @@ export function createLocalEntry(args: {
       .all()
       .find((row) => row.hash === hash)?.cookie ?? null
 
-  async function endSession(hash: string, ending?: 'signing-in-again'): Promise<void> {
-    const cookie =
-      store()
-        .all()
-        .find((row) => row.hash === hash)?.cookie ?? null
-    const ended = await store().remove(hash)
-    for (const deviceId of ended?.deviceIds ?? []) {
-      args.runtime()?.revoke(deviceId)
-    }
-    const cfg = await config()
-    const crmUrl = cfg?.crmUrl
-    if (ended && cookie?.startsWith('crm_token=') && crmUrl) {
-      for (const listener of endListeners) {
-        try {
-          listener({
-            id: hash,
-            cookie,
-            crmUrl,
-            serviceUrl: cfg?.subscriptionServiceUrl ?? null,
-            displayName: ended.displayName,
-            ...(ended.userId ? { userId: ended.userId } : {}),
-            ...(ending ? { ending } : {})
-          })
-        } catch {
-          // A listener's fault never stops a sign-out.
-        }
-      }
-    }
-  }
-
   const isOwner = async (identity: CrmIdentity): Promise<boolean> => {
     const owner = await owners.owner()
     return (
@@ -128,6 +99,24 @@ export function createLocalEntry(args: {
       owner.userId === identity.userId &&
       owner.organizationId === identity.organizationId
     )
+  }
+
+  const log = args.log ?? ((line: string) => console.warn(line))
+
+  const ending = createSessionEnding({
+    config,
+    store,
+    isOwner,
+    runtime: args.runtime,
+    now,
+    log
+  })
+  const { endSession, holdSession, noteUsableAgain } = ending
+
+  /** The person's own sign-out: no other saved sign-in is used after a restart until its browser is seen again. */
+  async function signOutSession(hash: string): Promise<void> {
+    await store().forgetRestartUse()
+    await endSession(hash, 'signed out')
   }
 
   const signIn = createSignIn({
@@ -142,7 +131,7 @@ export function createLocalEntry(args: {
     isOwner,
     endSession,
     now,
-    log: args.log ?? ((line) => console.warn(line))
+    log
   })
 
   const updateRelay = createUpdateRelay({
@@ -150,7 +139,13 @@ export function createLocalEntry(args: {
     block: async () => (await config())?.update
   })
 
-  const crmScreenAccess = createCrmScreenAccess({ config, store, isOwner, endSession, now })
+  const crmScreenAccess = createCrmScreenAccess({
+    config,
+    store,
+    isOwner,
+    endSession: signOutSession,
+    now
+  })
 
   const { connect, profile, signOut, sessionOf } = createEntryActions({
     runtime: args.runtime,
@@ -158,8 +153,21 @@ export function createLocalEntry(args: {
     isOwner,
     now,
     endSession,
+    signOutSession,
     credentialOf,
     crm
+  })
+
+  const checkSessions = createSessionCheck({
+    config,
+    store,
+    isOwner,
+    endSession,
+    holdSession,
+    noteUsableAgain,
+    crm,
+    now,
+    startedAt
   })
 
   return {
@@ -240,6 +248,7 @@ export function createLocalEntry(args: {
       const found = sessionOf(request)
       if (
         !found ||
+        found.session.held ||
         !(await isOwner(found.session)) ||
         !store().has(found.hash) ||
         !bindMatches(found.session, request)
@@ -256,11 +265,9 @@ export function createLocalEntry(args: {
     verifyOrgMember: (username: string, password: string) =>
       verifyOrgMember({ config, owner: () => owners.owner(), crm }, username, password),
 
-    /** Told, in this process only, when a sign-in ends for any reason, with the credential it held (to give leases back). */
-    onSessionEnded(listener: (ended: OwnerCrmCredential) => void): () => void {
-      endListeners.add(listener)
-      return () => endListeners.delete(listener)
-    },
+    onSessionEnded: ending.onSessionEnded,
+
+    answersHeld: ending.answersHeld,
 
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
       const cfg = await config()
@@ -310,32 +317,7 @@ export function createLocalEntry(args: {
       return cfg === null || upgradeAllowed(request.headers, cfg)
     },
 
-    /** Ends sessions the CRM, the owner record or the clock no longer stands behind, and removes their devices. */
-    async checkSessions(): Promise<void> {
-      const cfg = await config()
-      if (!cfg) {
-        return
-      }
-      await store().ready
-      for (const { hash, session, cookie } of store().all()) {
-        if (session.expiresAt <= now() || !(await isOwner(session))) {
-          await endSession(hash)
-        } else if (cookie) {
-          const check = await crm(cfg.crmUrl).verify(cookie)
-          if (
-            check.status === 'rejected' ||
-            (check.status === 'ok' && !(await isOwner(check.identity)))
-          ) {
-            await endSession(hash)
-          } else if (check.status === 'ok') {
-            await store().update(hash, { okAt: now() })
-          } else if (now() - Math.max(session.okAt, startedAt) > cfg.graceMs) {
-            // The CRM could not be asked for longer than the grace time. Time this server was not running does not count.
-            await endSession(hash)
-          }
-        }
-      }
-    },
+    checkSessions,
 
     cleanup,
     owners

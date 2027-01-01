@@ -315,10 +315,14 @@ describe('local entry sessions', () => {
     await fixture.entry.checkSessions()
     // Still held (kept from before the start, waiting for a browser to show it).
     expect(await fixture.entry.ownerCrmState()).toEqual({ credential: null, waiting: true })
-    // Past the grace time of unreachable CRM since the start, it ends as before.
+    // Past the grace time of unreachable CRM since the start it is held: kept, and still not used.
     fixture.clock += 60_000
     await fixture.entry.checkSessions()
-    expect(await fixture.entry.ownerCrmState()).toEqual({ credential: null, waiting: false })
+    expect(await fixture.entry.ownerCrmState()).toEqual({ credential: null, waiting: true })
+    // The CRM is back and says yes: it is used again.
+    fixture.crm.state.down = false
+    await fixture.entry.checkSessions()
+    expect((await fixture.entry.ownerCrmState()).credential).not.toBeNull()
   })
 
   it('clears the cookies of an older Notes-only sign-in when it signs out', async () => {

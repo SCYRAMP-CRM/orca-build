@@ -53,6 +53,7 @@ export function createCrmScreenAccess(args: {
   const live = async (row: { hash: string; session: StoredSession }): Promise<boolean> =>
     (await args.isOwner(row.session)) &&
     row.session.expiresAt > args.now() &&
+    !row.session.held &&
     args.store().has(row.hash)
   return {
     async crmSession(request: IncomingMessage): Promise<CrmScreenSession | null> {
@@ -101,7 +102,8 @@ export function createCrmScreenAccess(args: {
 
     /**
      * The owner's live sign-in that was made, or shown by a browser, since this server started (the newest if there are
-     * several). One kept from before a restart is not used until a browser shows it: `waiting` then says so.
+     * several). Without one, the newest sign-in kept from before the restart that the CRM has said yes to since, so chats go
+     * on with no page open. Until either, `waiting` says one is kept.
      */
     async ownerCrmState(): Promise<OwnerCrmState> {
       const cfg = await args.config()
@@ -109,19 +111,34 @@ export function createCrmScreenAccess(args: {
         return { credential: null, waiting: false }
       }
       await args.store().ready
-      let best: { hash: string; session: StoredSession; cookie: string | null } | null = null
+      type Row = { hash: string; session: StoredSession; cookie: string | null }
+      let best: Row | null = null
+      let confirmed: Row | null = null
       let waiting = false
+      // Among those only the CRM vouches for, the sign-in's end decides, not its last check: the choice does not move.
       for (const row of args.store().all()) {
-        if (!(await live(row)) || !row.cookie?.startsWith('crm_token=')) {
+        const held = row.session.held === true
+        // A held one is not usable, but what asks may wait for it.
+        const kept = held ? { ...row, session: { ...row.session, held: false } } : row
+        if (!(await live(kept)) || !row.cookie?.startsWith('crm_token=')) {
           // No credential is held for it (a host that cannot seal one keeps none across a restart): it cannot be used.
           continue
         }
-        if (!args.store().usedSinceStart(row.hash)) {
+        if (held) {
           waiting = true
-        } else if (!best || row.session.okAt > best.session.okAt) {
-          best = row
+          continue
+        }
+        if (args.store().usedSinceStart(row.hash)) {
+          if (!best || row.session.okAt > best.session.okAt) {
+            best = row
+          }
+        } else if (!row.session.restartUse || !args.store().confirmedSinceStart(row.hash)) {
+          waiting = true
+        } else if (!confirmed || row.session.expiresAt > confirmed.session.expiresAt) {
+          confirmed = row
         }
       }
+      best ??= confirmed
       return {
         credential: best?.cookie
           ? {

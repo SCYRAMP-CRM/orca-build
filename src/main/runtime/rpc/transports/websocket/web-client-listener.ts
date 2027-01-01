@@ -56,6 +56,16 @@ export function createWebClientListener(
       void entry.handle(request, response)
       return
     }
+    // A sign-in held while the CRM cannot be reached: every screen's call says that, never "signed out".
+    const screenCall = async (): Promise<boolean> =>
+      (await crmScreen.handles(request)) ||
+      (await filesScreen.handles(request)) ||
+      (await accountsScreen.handles(request)) ||
+      (await voiceScreen.handles(request)) ||
+      notesRelay.handles(request.url)
+    if (await entry?.answersHeld(request, response, screenCall)) {
+      return
+    }
     if (await crmScreen.handles(request)) {
       void crmScreen.handle(request, response)
       return

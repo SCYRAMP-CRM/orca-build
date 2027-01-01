@@ -50,7 +50,8 @@ export async function claudeSubscriptionNoLoginCause(
   const willComeBack =
     cause === 'subscriptionUnreachable' ||
     cause === 'subscriptionBlocked' ||
-    (cause === 'subscriptionSignedOut' && owner.waiting)
+    // A sign-in that came after the chat gave up waiting counts too, or its message would stay unsent.
+    (cause === 'subscriptionSignedOut' && (owner.waiting || owner.credential !== null))
   if (willComeBack) {
     // Never holds up the start it is asked from.
     const pending = host?.pendingSends?.(sessionId).catch(() => []) ?? Promise.resolve([])

@@ -7,6 +7,7 @@ import { bindMatches, entryCookie, cookieOf, send, type LocalEntryConfig } from 
 import { entryAddressOf, isLoopbackHostHeader } from './local-entry-hosts'
 import { legacyNotesCookiesCleared } from '../crm-notes-relay-legacy'
 import { profileOf } from './local-entry-profile'
+import type { SignInEndReason } from './local-entry-session-end'
 import type { SessionStore } from './local-entry-store'
 
 import type { LocalEntryRuntime } from './local-entry'
@@ -18,11 +19,12 @@ export function createEntryActions(args: {
   store: () => SessionStore
   isOwner: (identity: CrmIdentity) => Promise<boolean>
   now: () => number
-  endSession: (hash: string) => Promise<void>
+  endSession: (hash: string, why: SignInEndReason) => Promise<void>
+  signOutSession: (hash: string) => Promise<void>
   credentialOf: (hash: string) => string | null
   crm: (url: string) => CrmClient
 }) {
-  const { store, isOwner, now, endSession, credentialOf, crm } = args
+  const { store, isOwner, now, endSession, signOutSession, credentialOf, crm } = args
   /** The sign-in this request carries, only when it was made on this very name (a session is good on one name only). */
   function sessionOf(request: IncomingMessage) {
     const found = store().get(cookieOf(request), now())
@@ -36,6 +38,10 @@ export function createEntryActions(args: {
     }
     return found
   }
+
+  /** Not "signed out": the page keeps what it needs to come back with this same sign-in. */
+  const sendHeld = (response: ServerResponse): void =>
+    send(response, 503, { code: 'crm_unavailable' }, { 'Retry-After': 30 })
 
   async function connect(
     request: IncomingMessage,
@@ -52,7 +58,7 @@ export function createEntryActions(args: {
       )
     }
     if (!(await isOwner(found.session)) || !store().has(found.hash)) {
-      await endSession(found.hash)
+      await endSession(found.hash, 'another owner')
       return send(
         response,
         403,
@@ -62,6 +68,10 @@ export function createEntryActions(args: {
     }
     if (!bindMatches(found.session, request)) {
       return send(response, 401, { code: 'sign_in_required' })
+    }
+    if (found.session.held) {
+      // The minute-by-minute look asks the CRM about it; a page that keeps trying costs nothing there.
+      return sendHeld(response)
     }
     // A new device is only made while the CRM still stands behind this sign-in.
     if (now() - found.session.okAt > RECHECK_MS) {
@@ -73,7 +83,7 @@ export function createEntryActions(args: {
         ? await crm(cfg.crmUrl).verify(cookie)
         : { status: 'unavailable' as const }
       if (check.status === 'rejected') {
-        await endSession(found.hash)
+        await endSession(found.hash, 'refused by the CRM')
         return send(
           response,
           401,
@@ -105,6 +115,11 @@ export function createEntryActions(args: {
       return send(response, 503, { code: 'server_not_ready' })
     }
     const deviceIds = [...found.session.deviceIds, offer.deviceId]
+    const heldNow = (): boolean => sessionOf(request)?.session.held === true
+    if (heldNow()) {
+      runtime?.revoke(offer.deviceId)
+      return sendHeld(response)
+    }
     for (const old of deviceIds.splice(
       0,
       Math.max(0, deviceIds.length - MAX_DEVICES_PER_SESSION)
@@ -121,6 +136,10 @@ export function createEntryActions(args: {
       runtime?.revoke(offer.deviceId)
       return send(response, 401, { code: 'sign_in_required' })
     }
+    if (heldNow()) {
+      runtime?.revoke(offer.deviceId)
+      return sendHeld(response)
+    }
     send(response, 200, { access: offer.pairing })
   }
 
@@ -135,10 +154,13 @@ export function createEntryActions(args: {
     ) {
       return send(response, 401, { code: 'sign_in_required' })
     }
+    if (found.session.held) {
+      return sendHeld(response)
+    }
     // A sign-in whose CRM credential was not kept (a restart on a host that cannot seal it) cannot open any page. It ends
     // here, so the person gets the one sign-in at once and not a half signed-in page that asks again later in Notes.
     if (credentialOf(found.hash) === null) {
-      await endSession(found.hash)
+      await endSession(found.hash, 'its CRM credential was not kept')
       return send(
         response,
         401,
@@ -155,7 +177,7 @@ export function createEntryActions(args: {
       if (!bindMatches(found.session, request)) {
         return send(response, 401, { code: 'sign_in_required' })
       }
-      await endSession(found.hash)
+      await signOutSession(found.hash)
     }
     send(
       response,

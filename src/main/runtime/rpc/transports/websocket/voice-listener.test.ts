@@ -18,10 +18,11 @@ afterAll(() => rmSync(profile, { recursive: true, force: true }))
 import { createWebClientListener } from './web-client-listener'
 import { findReleaseFile } from './crm-screen/voice-screen'
 
-entry.value = {
+const fakeEntry = {
   enabled: () => true,
   guard: () => false,
   handles: () => false,
+  answersHeld: () => false,
   crmSession: () => (entry.signedIn ? { hash: 'h', bound: true } : null),
   crmOrigin: () => 'http://127.0.0.1',
   onSessionEnded: () => () => {},
@@ -29,6 +30,7 @@ entry.value = {
   endCrmSession: () => {},
   crmToken: () => null
 }
+entry.value = fakeEntry
 
 function ask(port: number, path: string): Promise<{ status: number; body: string }> {
   return new Promise((done, fail) => {
@@ -71,5 +73,36 @@ describe('the server’s web listener answers /orca-voice', () => {
       listener.close()
       await new Promise((done) => server.close(done))
     }
+  })
+
+  it('asks about a held sign-in for a screen’s call, and answers nothing else when it says so', async () => {
+    const asked: [string, boolean][] = []
+    entry.value = {
+      ...fakeEntry,
+      answersHeld: async (
+        request: { url?: string },
+        response: { writeHead: (status: number) => { end: () => void } },
+        isScreenCall: () => Promise<boolean>
+      ) => {
+        const screen = await isScreenCall()
+        asked.push([request.url ?? '', screen])
+        if (screen) {
+          response.writeHead(503).end()
+        }
+        return screen
+      }
+    }
+    const server = createServer(createWebClientListener(undefined))
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const { port } = server.address() as { port: number }
+    expect((await ask(port, '/orca-voice/status')).status).toBe(503)
+    expect((await ask(port, '/web-index.html')).status).not.toBe(503)
+    expect(asked).toEqual([
+      ['/orca-voice/status', true],
+      ['/web-index.html', false]
+    ])
+    server.closeAllConnections()
+    await new Promise((done) => server.close(done))
+    entry.value = fakeEntry
   })
 })

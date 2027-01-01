@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
-import { leaveLocalEntry, localEntryExpected } from '../direct-entry/local-entry-profile'
+import {
+  leaveLocalEntry,
+  leaveRemovedDevice,
+  localEntryExpected
+} from '../direct-entry/local-entry-profile'
 import { Button } from '@/components/ui/button'
 import { accessRefusalText } from '@/components/agents/AgentsUi'
 import { useTranslate } from '@/i18n/use-translate'
@@ -36,7 +40,7 @@ export function WebAccessPending({ access }: { access: WebAccessState }): React.
   const leave = access === 'revoked' && localEntryExpected()
   useEffect(() => {
     if (leave) {
-      leaveLocalEntry()
+      void leaveRemovedDevice()
     }
   }, [leave])
   if (access === 'error') {

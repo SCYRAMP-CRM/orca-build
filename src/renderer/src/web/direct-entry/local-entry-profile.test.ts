@@ -7,6 +7,7 @@ beforeEach(() => {
   window.localStorage.clear()
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -42,6 +43,9 @@ it('shows the account right after the sign-in card worked, without a reload', as
 })
 
 it('goes back to the one sign-in when a screen is told to sign in, and remembers that Notes was open (once, for 30 minutes)', async () => {
+  const now = Date.UTC(2026, 0, 1)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(now)
   const reload = vi.fn()
   vi.stubGlobal('location', { ...window.location, reload })
   const calls: string[] = []
@@ -73,7 +77,7 @@ it('goes back to the one sign-in when a screen is told to sign in, and remembers
   // Too old to count.
   window.localStorage.setItem(
     'orca-return-to',
-    JSON.stringify({ at: Date.now() - 31 * 60_000, notes: true })
+    JSON.stringify({ at: now - 31 * 60_000, notes: true })
   )
   expect(profile.takeReturnTo()).toBeNull()
 })
@@ -107,4 +111,46 @@ it('does not cut a sign-out short while it is being made', async () => {
   await going
   expect(calls.filter((url) => url.includes('/orca-crm/sign-out'))).toHaveLength(1)
   expect(reload).toHaveBeenCalledTimes(1)
+})
+
+const HELD = (): Response => new Response('{"code":"crm_unavailable"}', { status: 503 })
+
+it('keeps a sign-in the host holds while it cannot reach the CRM, and drops only the connection', async () => {
+  const reload = vi.fn()
+  vi.stubGlobal('location', { ...window.location, reload })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => HELD())
+  )
+  const clear = vi.fn()
+  vi.doMock('../pairing/web-runtime-environment', () => ({
+    clearStoredWebRuntimeEnvironment: clear,
+    readStoredWebRuntimeEnvironment: () => (clear.mock.calls.length > 0 ? null : { id: 'one' })
+  }))
+  const profile = await import('./local-entry-profile')
+  window.localStorage.setItem('orca-local-entry', '1')
+  window.localStorage.setItem('orca-local-entry-bind', 'kept')
+  renderHook(() => profile.useLocalEntryProfile())
+  await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+  expect(clear).toHaveBeenCalledTimes(1)
+  // The same answer for a removed device keeps the sign-in too.
+  await profile.leaveRemovedDevice()
+  expect(window.localStorage.getItem('orca-local-entry')).toBe('1')
+  expect(window.localStorage.getItem('orca-local-entry-bind')).toBe('kept')
+})
+
+it('still goes to the sign-in card when the removed device’s sign-in has ended', async () => {
+  const reload = vi.fn()
+  vi.stubGlobal('location', { ...window.location, reload })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{"code":"sign_in_required"}', { status: 401 }))
+  )
+  const profile = await import('./local-entry-profile')
+  window.localStorage.setItem('orca-local-entry', '1')
+  window.localStorage.setItem('orca-local-entry-bind', 'gone')
+  await profile.leaveRemovedDevice()
+  expect(reload).toHaveBeenCalledTimes(1)
+  expect(window.localStorage.getItem('orca-local-entry')).toBeNull()
+  expect(window.localStorage.getItem('orca-local-entry-bind')).toBeNull()
 })

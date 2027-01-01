@@ -29,8 +29,9 @@ function fakeCrm() {
     ['other', OTHER]
   ])
   const live = new Map<string, Account>()
-  const state = { down: false, rejectAll: false, logins: 0 }
+  const state = { down: false, rejectAll: false, logins: 0, maxAgeSeconds: 600, calls: 0 }
   const server = createServer((req, res) => {
+    state.calls += 1
     if (state.down) {
       res.writeHead(503).end()
       return undefined
@@ -57,7 +58,7 @@ function fakeCrm() {
         return json(
           200,
           { user: { id: account.id } },
-          { 'Set-Cookie': `crm_token=${token}; Max-Age=600; HttpOnly` }
+          { 'Set-Cookie': `crm_token=${token}; Max-Age=${state.maxAgeSeconds}; HttpOnly` }
         )
       })
       return undefined
@@ -88,6 +89,8 @@ export function installEntryFixture() {
   let runtime: LocalEntryRuntime
   let clock: number
   let logged: string[]
+  /** The lines about saved sign-ins changing, kept apart from the rest. */
+  let changes: string[]
 
   const sealer = {
     seal: (text: string) => Buffer.from(text).toString('base64'),
@@ -99,7 +102,7 @@ export function installEntryFixture() {
       runtime: () => runtime,
       now: () => clock,
       sealer: withSealer ? sealer : null,
-      log: (line) => logged.push(line)
+      log: (line) => (line.includes(' a saved sign-in ') ? changes : logged).push(line)
     })
 
   function serve(target: LocalEntry, listenPort = 0): Promise<Server> {
@@ -128,6 +131,9 @@ export function installEntryFixture() {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              // A kept socket outlives a restart done within one test; Bun reuses it before reading
+              // the old server's close, and the request after a restart then fails with ECONNRESET.
+              Connection: 'close',
               Host: `localhost:${port}`,
               Origin: `http://localhost:${port}`,
               'Sec-Fetch-Site': 'same-origin',
@@ -193,6 +199,7 @@ export function installEntryFixture() {
     minted = []
     revoked = []
     logged = []
+    changes = []
     runtime = {
       mint: (endpoint, name) => {
         minted.push(`${endpoint}|${name}`)
@@ -263,6 +270,9 @@ export function installEntryFixture() {
     },
     get logged() {
       return logged
+    },
+    get changes() {
+      return changes
     }
   }
 }

@@ -90,6 +90,10 @@ export type StoredSession = CrmIdentity & {
   bindHash?: string
   /** The name (Host) this sign-in was made on, when it was a name from the list: the session is good on that name only. */
   host?: string
+  /** A browser has shown it since the last sign-out here: after a restart the CRM's own yes is then enough to use it. */
+  restartUse?: boolean
+  /** The CRM was not reached for longer than the grace time: kept, but not usable until the CRM says yes again. */
+  held?: boolean
 }
 
 type SessionFileRow = StoredSession & { handleHash: string; sealedCookie?: string }
@@ -106,6 +110,8 @@ export class SessionStore {
   private readonly unopened = new Map<string, string>()
   /** Sign-ins a request or a sign-in has used since this process started. Never saved: a restart empties it. */
   private readonly usedThisRun = new Set<string>()
+  /** Sign-ins the CRM has said yes to since this process started. Never saved either. */
+  private readonly confirmedThisRun = new Set<string>()
 
   constructor(
     profile: string,
@@ -135,7 +141,9 @@ export class SessionStore {
           ? row.deviceIds.filter((id) => isText(id, 128))
           : [],
         ...(isText(row.bindHash, 64) ? { bindHash: row.bindHash } : {}),
-        ...(isText(row.host, 270) ? { host: row.host } : {})
+        ...(isText(row.host, 270) ? { host: row.host } : {}),
+        ...(row.restartUse === true ? { restartUse: true } : {}),
+        ...(row.held === true ? { held: true } : {})
       })
       const cookie = row.sealedCookie && this.sealer?.unseal(row.sealedCookie)
       if (cookie) {
@@ -177,7 +185,8 @@ export class SessionStore {
       okAt: Date.now(),
       deviceIds: [],
       bindHash,
-      host
+      host,
+      restartUse: true
     })
     this.cookies.set(hash, cookie)
     this.usedThisRun.add(hash)
@@ -202,7 +211,19 @@ export class SessionStore {
       return null
     }
     this.usedThisRun.add(hash)
-    return { hash, session }
+    if (session.restartUse) {
+      return { hash, session }
+    }
+    const shown = { ...session, restartUse: true }
+    this.sessions.set(hash, shown)
+    void this.save().catch(() => {})
+    return { hash, session: shown }
+  }
+
+  /** The sign-in of this cookie if it is held. Looking here does not count as a browser showing it. */
+  heldSession(handle: string | null, now = Date.now()): StoredSession | null {
+    const session = handle && handle.length <= 64 ? this.sessions.get(handleHash(handle)) : null
+    return session?.held && session.expiresAt > now ? session : null
   }
 
   /** Whether this sign-in was made, or shown by a browser, since this process started. */
@@ -212,6 +233,24 @@ export class SessionStore {
 
   usedSinceStart(hash: string): boolean {
     return this.usedThisRun.has(hash)
+  }
+
+  confirm(hash: string): void {
+    if (this.sessions.has(hash)) {
+      this.confirmedThisRun.add(hash)
+    }
+  }
+
+  confirmedSinceStart(hash: string): boolean {
+    return this.confirmedThisRun.has(hash)
+  }
+
+  /** After a sign-out: none is used after a restart until its own browser shows it again. */
+  async forgetRestartUse(): Promise<void> {
+    for (const [hash, session] of this.sessions) {
+      this.sessions.set(hash, { ...session, restartUse: false })
+    }
+    await this.save()
   }
 
   all(): { hash: string; session: StoredSession; cookie: string | null }[] {
@@ -246,6 +285,7 @@ export class SessionStore {
     this.cookies.delete(hash)
     this.unopened.delete(hash)
     this.usedThisRun.delete(hash)
+    this.confirmedThisRun.delete(hash)
     if (session) {
       await this.save()
     }

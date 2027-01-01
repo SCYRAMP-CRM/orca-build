@@ -105,6 +105,8 @@ beforeEach(async () => {
 const stops: ClaudeChatSubscriptions[] = []
 
 afterEach(async () => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   for (const each of stops.splice(0)) {
     await each.signInEnded(person('a'))
   }
@@ -175,8 +177,6 @@ function setup() {
   }
 }
 
-const pause = (ms = 150) => new Promise((done) => setTimeout(done, ms))
-
 describe('a subscription service that cannot be had', () => {
   it('lets the same chat start again on what it holds, for one idle hour and no longer', async () => {
     const test = setup()
@@ -221,6 +221,7 @@ describe('a subscription service that cannot be had', () => {
     expect(await refused.launch()).toBeNull()
   })
 
+  // Real servers: the silent one is left unanswered until the client's own limit ends each request.
   it('tells a wrong certificate and a block page from a silent service', async () => {
     const certificate = setup()
     certificate.owner({ credential: { ...person('a'), serviceUrl: untrustedUrl }, waiting: false })
@@ -243,19 +244,21 @@ describe('a subscription service that cannot be had', () => {
     mode = 'blockpage'
     await test.launch()
     await test.chats.noLoginCause('chat')
-    await pause()
+    asked.length = 0
+    // It has looked for the service twice and found it still blocked: nothing was sent.
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThanOrEqual(2))
     expect(test.host.resend).not.toHaveBeenCalled()
     mode = 'up'
-    await pause(300)
-    expect(test.host.resend.mock.calls).toEqual([['chat', ['message-1']]])
+    await vi.waitFor(() => expect(test.host.resend.mock.calls).toEqual([['chat', ['message-1']]]))
 
     // The message sent again fails too: it stays where it is.
     mode = 'blockpage'
     test.host.pendingSends.mockResolvedValue(['message-2'])
     await test.launch()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await test.chats.noLoginCause('chat')
-    mode = 'up'
-    await pause(300)
+    // Nothing is waiting to be sent, so no look for the service is due: it is never sent again.
+    expect(vi.getTimerCount()).toBe(0)
     expect(test.host.resend).toHaveBeenCalledTimes(1)
   })
 
@@ -263,11 +266,15 @@ describe('a subscription service that cannot be had', () => {
     const test = setup()
     mode = 'blockpage'
     await test.launch()
+    const timers = vi.spyOn(globalThis, 'setTimeout')
+    // The recovery's own pauses: 20 then 40 ms here (30 s doubling to 5 min in the app).
+    const pauses = () => timers.mock.calls.flatMap(([, ms]) => (ms === 20 || ms === 40 ? [ms] : []))
     await test.chats.noLoginCause('chat')
     asked.length = 0
-    await pause(400)
-    // Pauses of 20 then 40 ms here (30 s doubling to 5 min in the app): one request a pause.
-    expect(asked.length).toBeLessThanOrEqual(12)
+    await vi.waitFor(() => expect(pauses().length).toBeGreaterThanOrEqual(4))
+    expect(pauses().slice(0, 4)).toEqual([20, 40, 40, 40])
+    // One request a pause.
+    expect(asked.length).toBeLessThanOrEqual(pauses().length)
   })
 
   it('waits after a restart for the sign-in, and only so long', async () => {
@@ -280,6 +287,21 @@ describe('a subscription service that cannot be had', () => {
     never.owner({ credential: null, waiting: true })
     expect(await never.launch()).toBeNull()
     expect(await never.chats.noLoginCause('chat')).toBe('subscriptionSignedOut')
+  })
+
+  it('sends a message refused during a restart once, and never twice', async () => {
+    const test = setup()
+    // An automation's message: the wait runs out, and the sign-in comes just before the chat says why it failed.
+    test.owner({ credential: null, waiting: true })
+    expect(await test.launch()).toBeNull()
+    test.owner({ credential: person('a'), waiting: false })
+    expect(await test.chats.noLoginCause('chat')).toBe('subscriptionSignedOut')
+    await vi.waitFor(() => expect(test.host.resend.mock.calls).toEqual([['chat', ['message-1']]]))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await test.chats.noLoginCause('chat')
+    // Sent once already: nothing is due that could send it twice.
+    expect(vi.getTimerCount()).toBe(0)
+    expect(test.host.resend).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a pass that is still valid while the CRM does not answer', async () => {

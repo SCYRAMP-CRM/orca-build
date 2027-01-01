@@ -15,6 +15,7 @@ import {
   type SignInLimiter
 } from './local-entry-limiter'
 import type { LocalEntryRuntime } from './local-entry'
+import type { SignInEndReason } from './local-entry-session-end'
 import type { OwnerLane } from './local-entry-lane'
 import type { OwnerStore, SessionStore } from './local-entry-store'
 import type { CrmIdentity } from './local-entry-crm'
@@ -33,7 +34,7 @@ export type SignInDeps = {
   crm: (url: string) => CrmClient
   runtime: () => LocalEntryRuntime | null
   isOwner: (identity: CrmIdentity) => Promise<boolean>
-  endSession: (hash: string, ending?: 'signing-in-again') => Promise<void>
+  endSession: (hash: string, why: SignInEndReason, ending?: 'signing-in-again') => Promise<void>
   now: () => number
   readBody: BodyReader
   /** One line into the server log when a computer is claimed. */
@@ -167,9 +168,15 @@ export function createSignIn(deps: SignInDeps) {
         await new Promise((resolve) => setTimeout(resolve, verdict.delayMs))
       }
       const prior = deps.store().get(cookieOf(request))
-      if (prior) {
-        // This browser is signing in again: whoever holds the old sign-in (a voice talk) may wait for the new one.
-        await deps.endSession(prior.hash, 'signing-in-again')
+      // This browser is signing in again: whoever holds the old sign-in (a voice talk) may wait for the new one.
+      const endPrior = async (): Promise<void> => {
+        if (prior) {
+          await deps.endSession(prior.hash, 'signed in again', 'signing-in-again')
+        }
+      }
+      // A held one is kept until the new sign-in has worked: with the CRM out of reach it would be lost for nothing.
+      if (!prior?.session.held) {
+        await endPrior()
       }
       const release = await deps.gate.acquire(inLane)
       if (!release) {
@@ -195,6 +202,9 @@ export function createSignIn(deps: SignInDeps) {
       if (result.status !== 'ok') {
         attempt.release()
         return send(response, 503, { code: 'crm_unavailable' })
+      }
+      if (prior?.session.held) {
+        await endPrior()
       }
       const next = admitting.then(() =>
         admit(request, response, result, attempt, username, password, bindHash, cfg)

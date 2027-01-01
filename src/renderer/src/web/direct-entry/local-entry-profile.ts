@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { clearEntryBind } from './local-entry-bind'
-import { clearStoredWebRuntimeEnvironment } from '../pairing/web-runtime-environment'
+import {
+  clearStoredWebRuntimeEnvironment,
+  readStoredWebRuntimeEnvironment
+} from '../pairing/web-runtime-environment'
 
 // Why: the page never holds a CRM credential. It only remembers that this browser signed in through the host's
 // own CRM entry, so it asks who that is; the host answers with a name and initials.
@@ -212,6 +215,40 @@ function forgetLocalEntry(): void {
   clearStoredWebRuntimeEnvironment()
 }
 
+/** The host keeps this sign-in but does not use it while it cannot reach the CRM (only a held sign-in answers so). */
+async function isHeld(response: Response): Promise<boolean> {
+  if (response.status !== 503) {
+    return false
+  }
+  const body: unknown = await response.json().catch(() => null)
+  return !!body && typeof body === 'object' && 'code' in body && body.code === 'crm_unavailable'
+}
+
+/** Drops only the connection the host stopped: the sign-in stays, and the page waits for the CRM with it. */
+function reconnectWithSameSignIn(): void {
+  clearStoredWebRuntimeEnvironment()
+  window.location.reload()
+}
+
+/** The host removed this browser's device: a held sign-in is kept, an ended one leads to the one sign-in card. */
+export async function leaveRemovedDevice(): Promise<void> {
+  try {
+    const response = await fetch('/orca-auth/profile', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(5000)
+    })
+    if (await isHeld(response)) {
+      reconnectWithSameSignIn()
+      return
+    }
+  } catch {
+    // No answer: as before, back to the sign-in card.
+  }
+  leaveLocalEntry()
+}
+
 async function check(): Promise<void> {
   timer = null
   if (listeners.size === 0) {
@@ -236,6 +273,11 @@ async function check(): Promise<void> {
       rememberReturn()
       forgetLocalEntry()
       window.location.reload()
+      return
+    }
+    // Only while a connection is still stored, so a page already waiting does not reload again.
+    if (known && readStoredWebRuntimeEnvironment() && (await isHeld(response))) {
+      reconnectWithSameSignIn()
       return
     }
     const body: unknown = response.ok ? await response.json() : null
