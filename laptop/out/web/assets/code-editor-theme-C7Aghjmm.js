@@ -1,0 +1,1 @@
+import{dwt as e}from"./web-index-BLcxSr-a.js";var t=e()(()=>({monaco:null,override:null}));export{t};

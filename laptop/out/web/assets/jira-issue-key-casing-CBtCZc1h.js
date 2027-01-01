@@ -1,1 +1,0 @@
-import{tN as e}from"./web-index-CydTog1S.js";function t(){return{jiraIssueKeyCasing:e.getState().settings?.jiraIssueKeyCasing}}export{t};

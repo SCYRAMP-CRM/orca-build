@@ -1,1 +1,0 @@
-import{Ny as e,dwt as t}from"./web-index-CydTog1S.js";import{i as n}from"./wsl-move-orchestrator-answer-Bx4G-cpE.js";var r=t(()=>({opened:new Set,openedAt:0}));function i(t){let i=e(t);if(!i)return;let a=n(i),{opened:o}=r.getState();r.setState({opened:o.has(a)?o:new Set([...o,a]),openedAt:Date.now()})}export{r as n,i as t};
