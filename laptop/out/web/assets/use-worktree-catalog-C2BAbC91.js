@@ -1,1 +1,0 @@
-import{Yo as e}from"./agents-api-COgHJaTz.js";import{LTt as t,tN as n,xht as r,yht as i}from"./web-index-BLcxSr-a.js";var a=e(),o=[],s=e=>{let r=(0,a.c)(2),i;return r[0]===e?i=r[1]:(i=n=>e?t(n)[e]??o:o,r[0]=e,r[1]=i),n(i)},c=()=>n(u),l=()=>n(d);function u(e){return i(t(e))}function d(e){return r(t(e))}export{l as n,s as r,c as t};

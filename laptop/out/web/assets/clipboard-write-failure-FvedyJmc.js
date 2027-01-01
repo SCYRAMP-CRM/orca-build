@@ -1,0 +1,1 @@
+import{Jzt as e}from"./web-index-CP3lwoLl.js";import{no as t}from"./agents-api-DOtdE_cx.js";function n(n){if(e(n))return t(`auto.lib.clipboardWriteFailure.tooLarge`,`The text is too large to copy.`)}export{n as t};

@@ -1,1 +1,0 @@
-import{fV as e,pV as t,tN as n}from"./web-index-BLcxSr-a.js";import{_a as r}from"./App-DK4nR8OA.js";function i(i,a,o){let s=e(n.getState().settings);Promise.resolve(o(t(i))).then(()=>{let t=n.getState();e(t.settings)===i&&(t.setWorktreeCardsIntroChoice(null),i!==s&&r(i,a))})}export{i as t};

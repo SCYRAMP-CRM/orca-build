@@ -1,0 +1,1 @@
+import{tN as e}from"./web-index-CP3lwoLl.js";function t(t){e.getState().openModal(`bot-templates`,t?{templateId:t}:{})}export{t};
