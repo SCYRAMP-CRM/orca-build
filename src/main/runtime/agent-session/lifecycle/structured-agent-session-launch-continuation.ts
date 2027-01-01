@@ -14,6 +14,10 @@ import {
 } from '../../../provider-relay/app-provider-relays'
 import { mapWithConcurrency } from '../../../../shared/concurrency/map-with-concurrency'
 import { isUnplannedAgentSessionOrcaStop } from '../../../../shared/agent-session/lifecycle/stopping/agent-session-orca-stop'
+import {
+  heldRestartContinuationsOfHost,
+  isSignedOutRefusal
+} from './structured-agent-session-held-continuation'
 import type { KeptAgentRebind } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-kept-agent'
 
 export const STRUCTURED_AGENT_SESSION_LAUNCH_CONTINUATION_OWNER =
@@ -60,6 +64,8 @@ export type StructuredAgentSessionLaunchContinuationDeps = {
   /** Chats whose detached agent the terminal host idle-stopped after its work ended: not cut. */
   finishedWhileDetached?: () => ReadonlySet<string>
   rebindKeptAgent?: (sessionId: string) => Promise<KeptAgentRebind>
+  /** Chats refused for want of a sign-in: asked again once one can be used. */
+  holdForSignIn?: (sessionIds: string[]) => void
 }
 
 function isExplicitlyClosedSession(
@@ -197,6 +203,12 @@ async function continueColdChats(
         outcome.outcome === 'refused' ? [] : [outcome.sessionId]
       )
     )
+    const signedOut = answer.continued.filter(isSignedOutRefusal).map((o) => o.sessionId)
+    if (signedOut.length > 0 && deps.holdForSignIn) {
+      deps.holdForSignIn(signedOut)
+      // Held for later, so not reported to a coordinator as left cut.
+      signedOut.forEach((sessionId) => handedOff.add(sessionId))
+    }
     const cut = await cutByLastRun(handedOff)
     return { continued, answer, automatic: true, cutByLastRun: cut, ...unknownCut() }
   } finally {
@@ -213,8 +225,18 @@ export function structuredAgentSessionLaunchContinuationDeps(
   host: StructuredAgentSessionHost | null,
   resumeWorkOnRestart: () => boolean
 ): StructuredAgentSessionLaunchContinuationDeps | undefined {
+  // Made with the deps: chats an earlier run held are looked for even when this run cut nothing.
+  // With the setting off too: what an earlier run held is then told, not forgotten.
+  const held = host
+    ? heldRestartContinuationsOfHost(
+        host,
+        STRUCTURED_AGENT_SESSION_LAUNCH_CONTINUATION_OWNER,
+        resumeWorkOnRestart
+      )
+    : null
   return host
     ? {
+        holdForSignIn: (sessionIds) => void held?.hold(sessionIds),
         restartResume: host.restartResume,
         store: host.deps.store,
         startedAt: Math.trunc(performance.timeOrigin),

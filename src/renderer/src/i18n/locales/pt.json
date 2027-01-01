@@ -2789,7 +2789,10 @@
         "description": "Pré-selecionado em “Executar em” ao criar um worktree, se o floor estiver configurado lá."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "O Orca foi recuperado pela última vez em {{when}} ({{cause}})."
+      }
     },
     "openInApp": {
       "preset": {

@@ -2,6 +2,7 @@ import { spawnProcess } from '@orca/process-host'
 import type { ChildProcess } from 'node:child_process'
 import { dirname } from 'node:path'
 import type { PipedProcessSpec, ProcessSpec } from '@orca/process-host/process-spec'
+import { watchChatProgram } from '../agent-memory-guard/agent-memory-guard-spawn'
 import type { ProviderChild } from './provider-child'
 import { supervisedPosixLaunch, type ProviderSpawnSpec } from './provider-process-supervisor'
 import { DirectProviderChild } from './direct-provider-child'
@@ -77,6 +78,10 @@ export function spawnProviderProcess(
           stdio: ['pipe', 'pipe', 'pipe']
         }
   )
+  // A chat's program on Windows is named to the memory guard, which only records.
+  if (!spec.supervised) {
+    void watchChatProgram(spec.env, raw.pid)
+  }
   if (spec.supervised) {
     return new LegacyProviderChild(raw, spec)
   }

@@ -832,7 +832,10 @@
         "description": "そのホストにフロアが設定されている場合、ワークツリー作成時の「実行先」で初期選択されます。"
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca の最後の復旧: {{when}}（{{cause}}）。"
+      }
     },
     "openInApp": {
       "preset": {

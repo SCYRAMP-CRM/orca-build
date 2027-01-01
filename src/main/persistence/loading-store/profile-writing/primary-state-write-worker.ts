@@ -10,7 +10,10 @@ import type {
   CapturedAutomationRunsWrite
 } from '../automation-state/automation-runs-change-tracker'
 import { isAutomationRunsPatchFallbackError } from '../../profile-state/automation-runs/profile-state-automation-runs-patch-codec'
-import { profileStateWriterFailureOutcome } from '../../profile-state/writer/profile-state-writer-errors'
+import {
+  isProfileStateWriteNotSentError,
+  profileStateWriterFailureOutcome
+} from '../../profile-state/writer/profile-state-writer-errors'
 
 // Capture intent now; edits made while this operation waits belong to the next write.
 export async function writeProfileStateInWorker(
@@ -88,8 +91,11 @@ export async function writeProfileStateInWorker(
       return false
     }
     restoreIntent(profileStateWriterFailureOutcome(error) === 'indeterminate')
-    // A failed or indeterminate write leaves the writer's session copy unknown.
-    serialization.sessionSaveBaseline.clear()
+    // A failed or indeterminate write leaves the writer's session copy unknown. One that never left
+    // this thread did not, and resending whole sessions would cost memory just when it is short.
+    if (!isProfileStateWriteNotSentError(error)) {
+      serialization.sessionSaveBaseline.clear()
+    }
     throw error
   }
   try {

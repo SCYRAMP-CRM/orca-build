@@ -1481,7 +1481,10 @@
         "description": "플로어가 해당 호스트에 설정되어 있으면 워크트리 생성 시 실행 위치에 기본으로 선택됩니다."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca가 마지막으로 복구된 시각: {{when}} ({{cause}})."
+      }
     },
     "openInApp": {
       "preset": {

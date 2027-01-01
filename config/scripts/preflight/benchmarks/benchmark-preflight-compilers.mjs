@@ -10,10 +10,13 @@ import { summarizeBenchmarkSamples } from '../../performance/measurement/benchma
 import {
   TYPECHECK_PROJECTS,
   admissibleHeapGib,
+  assertNativeTypecheckAllowed,
   planTypecheckBatches,
   resolveProjectCompiler
 } from '../../typecheck/project-execution/run-typecheck-projects-in-parallel.mjs'
 
+// This benchmark compares against the native compiler, so it cannot run where that is refused.
+assertNativeTypecheckAllowed()
 const parityOnly = process.argv.slice(2).includes('--parity-only')
 if (process.argv.slice(2).some((argument) => argument !== '--parity-only')) {
   throw new Error('Use --parity-only or no arguments')

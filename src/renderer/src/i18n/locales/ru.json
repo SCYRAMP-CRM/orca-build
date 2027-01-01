@@ -2256,7 +2256,10 @@
         "description": "Предварительно выбирается в поле «Запустить на» при создании рабочего дерева, если этаж там настроен."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Последнее восстановление Orca: {{when}} ({{cause}})."
+      }
     },
     "openInApp": {
       "preset": {

@@ -23,6 +23,15 @@ export class ProfileStateWriterError extends Error {
   }
 }
 
+/** The command could not be copied to the writer thread, so the writer never saw it. */
+export const PROFILE_STATE_WRITE_NOT_SENT_CODE = 'profile-state-writer-message'
+
+export function isProfileStateWriteNotSentError(error: unknown): boolean {
+  return (
+    error instanceof ProfileStateWriterError && error.code === PROFILE_STATE_WRITE_NOT_SENT_CODE
+  )
+}
+
 export function closedProfileStateWriterError(): ProfileStateWriterError {
   return new ProfileStateWriterError(
     'profile-state-writer-closed',

@@ -1643,7 +1643,10 @@
         "description": "Beim Erstellen eines Worktrees unter „Ausführen auf“ vorausgewählt, sofern das Floor dort eingerichtet ist."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca wurde zuletzt am {{when}} wiederhergestellt ({{cause}})."
+      }
     },
     "openInApp": {
       "preset": {

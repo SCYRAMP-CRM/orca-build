@@ -4,7 +4,12 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { resolveProjectCompilerInfo } from '../../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs'
+import {
+  resolveProjectCompilerInfo,
+  resolveTypecheckBunExecutable,
+  resolveTypecheckCommand,
+  selectTypecheckCompiler
+} from '../../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs'
 
 // Phone tests that drive real desktop sources cannot join the RN test program: RN's global timers
 // and Expo's process.env augmentation break the desktop graph. Each source graph emits genuine
@@ -72,22 +77,27 @@ export function checkNodeTestProgram(files, { realRoot, expected }) {
   return problems
 }
 
-function compile(project, args, root, run) {
+function nativeCommand(project, root) {
   const { program } = resolveProjectCompilerInfo(project, root)
-  const result = run({
+  return {
     program: process.execPath,
-    args: [
-      program,
-      '-p',
-      path.join(root, project),
-      '--pretty',
-      'false',
-      '--listFiles',
-      '--checkers',
-      CHECKERS,
-      ...args
-    ],
-    cwd: root,
+    args: [program, '-p', path.join(root, project), '--pretty', 'false', '--checkers', CHECKERS],
+    cwd: root
+  }
+}
+
+function compile(project, args, root, run, bunExecutable = null) {
+  const command = bunExecutable
+    ? resolveTypecheckCommand(path.join(root, project), {
+        compiler: 'bun',
+        bunExecutable,
+        bunThreads: 2,
+        root
+      })
+    : nativeCommand(project, root)
+  const result = run({
+    ...command,
+    args: [...command.args, '--listFiles', ...args],
     timeoutMs: null,
     maxOutputBytes: 64 * 1024 * 1024
   })
@@ -135,12 +145,24 @@ function mirrorDeclarationInputs(passes, root, output) {
 }
 
 // Sequential: two declaration producers, then the strict check of the test bodies.
-export function runNodeTestsTypecheck({ root = repoRoot, run = runProcessSync } = {}) {
+// On Windows the check runs on Bun, because the native type check is refused there. The producers
+// stay native everywhere: they check nothing (noCheck) and only write declarations, which Bun cannot.
+export function runNodeTestsTypecheck({
+  root = repoRoot,
+  run = runProcessSync,
+  platform = process.platform,
+  env = process.env,
+  resolveBunExecutable = resolveTypecheckBunExecutable
+} = {}) {
   const expected = readNodeTestRoots(root)
   // No test bodies, nothing to check: the declaration producers alone take gigabytes.
   if (expected.length === 0) {
     return { ok: true, expected, programTestFiles: [], failures: [], problems: [] }
   }
+  const checkBunExecutable =
+    platform === 'win32' && env.ORCA_ALLOW_NATIVE_TYPECHECK !== '1'
+      ? selectTypecheckCompiler('bun', { root, resolveBunExecutable, platform, env }).bunExecutable
+      : null
   const output = ownOutputDirectory(root)
   try {
     const producers = []
@@ -152,7 +174,7 @@ export function runNodeTestsTypecheck({ root = repoRoot, run = runProcessSync } 
       }
     }
     mirrorDeclarationInputs(producers, root, output)
-    const check = compile(NODE_TEST_PROJECT, ['--noEmit'], root, run)
+    const check = compile(NODE_TEST_PROJECT, ['--noEmit'], root, run, checkBunExecutable)
     const problems = checkNodeTestProgram(check.files, {
       realRoot: fs.realpathSync(root),
       expected

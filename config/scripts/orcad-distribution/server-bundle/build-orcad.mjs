@@ -34,6 +34,7 @@ import { smokeSessionScannerService } from './session-scanner-service-smoke.mjs'
 import { materializeWatcherPackage } from './orcad-watcher-package.mjs'
 import { stageOrcadWindowsProcessTree } from './orcad-windows-process-tree.mjs'
 import { stageOrcadWindowsCliLauncher } from './orcad-windows-cli-launcher.mjs'
+import { stageOrcadAgentMemoryHelper } from './orcad-agent-memory-helper.mjs'
 import { stageOrcadWindowsSecurity } from './orcad-windows-security.mjs'
 import { stageOrcadWindowsRegistry } from './orcad-windows-registry.mjs'
 import { stageVoiceRuntime } from './orcad-voice-runtime.mjs'
@@ -201,6 +202,8 @@ stageOrcadWindowsSecurity(ROOT, OUT_DIR, BUILD_TARGET, undefined, undefined, {
   runtimePath: nodeRuntimePath
 })
 stageOrcadWindowsRegistry(ROOT, OUT_DIR, BUILD_TARGET)
+// Outside the artifact list: only this computer's own server runs it, and it checks the file's hash.
+stageOrcadAgentMemoryHelper(ROOT, OUT_DIR, BUILD_TARGET)
 const emojiDatasetOutput = join(OUT_DIR, ORCAD_EMOJI_SHORTCODE_DATASET)
 mkdirSync(dirname(emojiDatasetOutput), { recursive: true })
 copyFileSync(join(ROOT, 'src/shared/text/emojibase-en-shortcodes.json'), emojiDatasetOutput)

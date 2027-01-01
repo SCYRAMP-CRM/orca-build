@@ -9,6 +9,8 @@ import { botShareScopedView } from '../../../../bots/team-share/bot-share-scoped
 import { workspaceTeammateOf } from '../../../../bots/team-share/agent-workspace-tracker'
 import { ensureBundledMobileWebBundleCheckedAsync } from '../mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../../../../pty/shell-startup/git-bash'
+import { watchdogDataDirFromEnv } from '../../../../../shared/orca-watchdog/watchdog-state-files'
+import { lastWatchdogRecovery } from '../../../../../shared/orca-watchdog/watchdog-state-reads'
 import { sessionTabsHideAllAgentSessions } from '../session-tabs/session-tab-agent-status-projection'
 
 export const STATUS_METHODS = [
@@ -41,9 +43,12 @@ export const STATUS_METHODS = [
       ])
       const snapshot = await getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())
       const hostDescriptor = getPublishedHostDescriptor(runtime.getRuntimeId())
+      const watchdogDir = teammate ? null : watchdogDataDirFromEnv(process.env)
+      const lastRecovery = watchdogDir ? await lastWatchdogRecovery(watchdogDir) : null
       return {
         ...runtime.getStatus(),
         ...(hostDescriptor ? { hostDescriptor } : {}),
+        ...(lastRecovery ? { lastRecovery } : {}),
         ...(hostMachine ? { hostMachine } : {}),
         ...(pairedDeviceId ? { pairedDeviceId } : {}),
         // A phone holding a desktop pairing link sees no chats; this tells it why.

@@ -1998,7 +1998,10 @@
         "description": "Présélectionné dans « Exécuter sur » lors de la création d’un worktree, si le floor y est configuré."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca a été rétabli pour la dernière fois le {{when}} ({{cause}})."
+      }
     },
     "openInApp": {
       "preset": {

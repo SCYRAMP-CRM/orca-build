@@ -2556,7 +2556,10 @@
         "description": "建立工作樹時在「執行於」中預先選取（前提是該樓層已在該主機上設定）。"
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca 上次復原時間：{{when}}（{{cause}}）。"
+      }
     },
     "openInApp": {
       "preset": {

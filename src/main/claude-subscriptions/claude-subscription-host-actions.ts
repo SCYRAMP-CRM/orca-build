@@ -7,6 +7,7 @@ import { createStructuredAgentSessionOperationId } from '../../shared/agent-sess
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { structuredAgentSessionConversationFence } from '../native-chat/agent-session-wire/host/structured-agent-session-provider-child'
 import { usageLimitContinueMutation } from '../native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-continue-message'
+import { isHeldRestartCarryOn } from '../runtime/agent-session/lifecycle/structured-agent-session-held-continuation'
 import type { ClaudeSubscriptionHost } from './claude-chat-subscriptions'
 
 const CALLER = { callerKey: 'trusted-local:claude-subscription' }
@@ -45,6 +46,15 @@ export function claudeSubscriptionHostActions(
         const body = await reads.submissionBody(messageId)
         // Another agent's message (a worker's brief, mail) is its sender's to send again, not ours.
         if (sent?.dispatchState !== 'rejected' || !body || body.from) {
+          continue
+        }
+        if (
+          await isHeldRestartCarryOn(
+            () => current.deps.journalDatabase.stateDirectory,
+            sessionId,
+            body
+          )
+        ) {
           continue
         }
         const operationId = createStructuredAgentSessionOperationId(randomUUID)

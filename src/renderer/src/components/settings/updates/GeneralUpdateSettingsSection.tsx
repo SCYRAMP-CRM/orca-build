@@ -7,6 +7,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { GeneralRemoteServerUpdates } from './GeneralRemoteServerUpdates'
 import { ReleaseChannelSection } from './ReleaseChannelSection'
+import { ServerLastRecoveryRow } from './ServerLastRecoveryRow'
 import { UpdateDelaySetting } from './UpdateDelaySetting'
 import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -162,6 +163,7 @@ export function GeneralUpdateSettingsSection({
           onRestart={handleRestartToUpdate}
         />
       </SearchableSetting>
+      <ServerLastRecoveryRow />
       {isWebClientLocation() ? null : (
         <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
       )}

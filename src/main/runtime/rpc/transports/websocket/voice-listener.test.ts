@@ -94,6 +94,7 @@ describe('the server’s web listener answers /orca-voice', () => {
     }
     const server = createServer(createWebClientListener(undefined))
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a server listening on a TCP port answers with an address object.
     const { port } = server.address() as { port: number }
     expect((await ask(port, '/orca-voice/status')).status).toBe(503)
     expect((await ask(port, '/web-index.html')).status).not.toBe(503)

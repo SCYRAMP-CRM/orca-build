@@ -125,6 +125,19 @@ export function parseTypecheckOptions(args) {
 
 const NATIVE_COMPILER_HINT = 'pass --compiler=native'
 
+// On Windows the native compiler needs more than 25 GB for the node project: enough to run a busy
+// PC out of memory and take Orca down with it. Bun checks the same project in a few GB.
+export function assertNativeTypecheckAllowed({
+  platform = process.platform,
+  env = process.env
+} = {}) {
+  if (platform === 'win32' && env.ORCA_ALLOW_NATIVE_TYPECHECK !== '1') {
+    throw new Error(
+      'The native type check is refused on Windows: it can use up all memory. Type-check with Bun (the default); a check that only has a native form runs on Linux or macOS.'
+    )
+  }
+}
+
 const recoveryAdvice = (action, fallbackHint) =>
   fallbackHint ? `${action}, or ${fallbackHint}.` : `${action}.`
 
@@ -149,16 +162,24 @@ export function selectTypecheckCompiler(
   {
     root,
     resolveBunExecutable,
-    fallbackHint = NATIVE_COMPILER_HINT,
     platform = process.platform,
-    arch = process.arch
+    arch = process.arch,
+    env = process.env,
+    fallbackHint = NATIVE_COMPILER_HINT
   }
 ) {
+  // A job whose error message names the native compiler will try it.
+  if (platform === 'win32') {
+    fallbackHint = null
+  }
   if (compiler === 'auto') {
     compiler = supportsTsrs(platform, arch) ? 'tsrs' : 'bun'
   }
   if (compiler === 'tsrs' && !supportsTsrs(platform, arch)) {
     throw new Error(`tsrs is unavailable on ${platform}/${arch}; use --compiler=bun.`)
+  }
+  if (compiler === 'native') {
+    assertNativeTypecheckAllowed({ platform, env })
   }
   if (compiler === 'native' || compiler === 'tsrs') {
     return { compiler }

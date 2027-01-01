@@ -1,0 +1,145 @@
+diff --git a/support/orca-win.ps1 b/support/orca-win.ps1
+index 9c76d16..66a3ff4 100644
+--- a/support/orca-win.ps1
++++ b/support/orca-win.ps1
+@@ -162,6 +162,7 @@ $script:PfDir = $(if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:Progr
+ $script:TailscaleExe = Join-Path $script:PfDir 'Tailscale\tailscale.exe'
+ $script:TailscaledExe = Join-Path $script:PfDir 'Tailscale\tailscaled.exe'
+ $script:TailscaleServiceName = 'Tailscale'
++$script:GracefulStopSec = 30
+ # Seams for the unit tests (dot-sourced): $null = use the real implementation below.
+ $script:ServeJsonProvider = $null    # scriptblock -> text of `tailscale serve status --json` (may throw)
+ $script:ServiceProvider = $null      # scriptblock -> object with State / ProcessId / PathName of the Tailscale service
+@@ -2067,6 +2068,8 @@ function Invoke-StopServer($Plan) {
+         if ($kd.AlreadyKept) { Say ('keep-daemon: the PTY daemon pid {0} was kept by an earlier stop and is not below this server; it stays running (its record is left unchanged)' -f $kd.Daemons[0].Pid) }
+         else { Say ('keep-daemon: sparing the PTY daemon pid {0} and {1} process(es) below it (terminals keep running)' -f $kd.Daemons[0].Pid, ($spare.Count - @($kd.Daemons).Count)) }
+     }
++    # Not for a script below the server: the server would take it down on leaving. The stop below refuses it.
++    if ($Plan.Mode -eq 'backend' -and -not (Test-BelowServer $Plan.StatePath)) { Request-GracefulStop $Plan $s.Info }
+     $res = @(Stop-OwnedTree $s.Info $spare)
+     foreach ($x in $res) { Say ('terminated: pid={0} {1} -> {2}' -f $x.Pid, $x.Name, $x.Result) }
+     $bad = @($res | Where-Object { @('killed', 'gone', 'mismatch') -notcontains $_.Result })
+@@ -2088,6 +2091,62 @@ function Invoke-StopServer($Plan) {
+     return 0
+ }
+ 
++function Test-BelowServer([string]$StatePath) {
++    # True for a script the server's own chats started: a stop of the server's tree would reach it.
++    try {
++        $server = [int]([IO.File]::ReadAllText($StatePath) | ConvertFrom-Json).pid
++        $child = Get-CimInstance Win32_Process -Filter "ProcessId=$PID"
++        for ($i = 0; $i -lt 32 -and $null -ne $child; $i++) {
++            $parent = Get-CimInstance Win32_Process -Filter ('ProcessId={0}' -f $child.ParentProcessId)
++            # A parent younger than its child is a stranger under a reused id.
++            if ($null -eq $parent -or $parent.CreationDate -gt $child.CreationDate) { return $false }
++            if ([int]$parent.ProcessId -eq $server) { return $true }
++            $child = $parent
++        }
++    }
++    catch { }
++    return $false
++}
++
++function Invoke-WatchdogHandover([string]$ConfigPath, [string[]]$Ask) {
++    # A stop of the server's tree would end a script of its own chat, so the watchdog does it from outside.
++    # No watchdog, or no answer from it: the caller goes on by itself, as before.
++    try {
++        if ([string]::IsNullOrEmpty($ConfigPath) -or -not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)) { return $false }
++        $c = [IO.File]::ReadAllText($ConfigPath) | ConvertFrom-Json
++        $bin = Join-Path $c.dataDir ('bin\' + $c.version)
++        & (Join-Path $bin 'node.exe') (Join-Path $bin 'orca-watchdog.js') hand-over @Ask --config $ConfigPath | ForEach-Object { Say ([string]$_) }
++        return ($LASTEXITCODE -eq 0)
++    }
++    catch { Say ('note: could not hand over to the watchdog: ' + $_.Exception.Message); return $false }
++}
++
++function Get-WatchdogConfigPath($Plan) {
++    if ($Plan.Testing) { return (Join-Path $script:SupportDir 'test\watchdog\config.json') }
++    $ud = [string]$Plan.Env['ORCA_USER_DATA']
++    if ([string]::IsNullOrWhiteSpace($ud)) { return $null }
++    return (Join-Path $ud 'watchdog\config.json')
++}
++
++# Asks the server to stop by itself, so that it records why. After the limit it is ended as before.
++function Request-GracefulStop($Plan, $Info) {
++    $dir = $(if ($Plan.Testing) { Split-Path -Parent ([IO.Path]::GetFullPath($TestScript)) } else { Join-Path $Plan.StagePath 'out\orcad' })
++    $file = Join-Path $dir '.orcad-stop-request'
++    $p = $null
++    try {
++        $p = [Diagnostics.Process]::GetProcessById($Info.Pid)
++        [IO.File]::WriteAllText($file, '')
++        if ($p.WaitForExit($script:GracefulStopSec * 1000)) { Say 'the server stopped when asked.' }
++        else { Say ('the server did not stop within {0} s; ending it.' -f $script:GracefulStopSec) }
++    }
++    catch { Say ('note: could not ask the server to stop: ' + $_.Exception.Message) }
++    finally {
++        if ($null -ne $p) { $p.Dispose() }
++        # A request left behind would stop the next server as it starts.
++        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
++    }
++}
++
+ # Server first, then (Dev) the generation publisher; a refused/failed server stop leaves the publisher untouched.
+ function Invoke-Stop($Plan) {
+     $rc = Invoke-StopServer $Plan
+@@ -2164,6 +2223,11 @@ function Invoke-Main {
+         return 2
+     }
+ 
++    if ($plan.Mode -eq 'backend' -and @('start', 'stop') -contains $Action -and -not $DryRun -and (Test-BelowServer $plan.StatePath)) {
++        # A stop that spares the terminals is the first half of a restart, and the asker ends with it.
++        $ask = $(if ($Action -eq 'start') { 'start' } elseif ($KeepDaemon) { 'restart' } else { 'stop' })
++        if (Invoke-WatchdogHandover (Get-WatchdogConfigPath $plan) @($ask)) { Say 'RESULT=handed-over'; return 0 }
++    }
+     $created = $false
+     $mutex = New-Object System.Threading.Mutex($false, ('Local\OrcaWinLauncher-' + $plan.Key), [ref]$created)
+     $held = $false
+diff --git a/support/release/update-build.ps1 b/support/release/update-build.ps1
+index ce71511..dbe46a8 100644
+--- a/support/release/update-build.ps1
++++ b/support/release/update-build.ps1
+@@ -1161,6 +1161,44 @@ function Invoke-Status {
+ if ($Help -or [string]::IsNullOrEmpty($Action)) { Show-Usage; exit 0 }
+ $exitCode = 0
+ Save-Env
++function Test-BelowServer([string]$StatePath) {
++    # True for a script the server's own chats started: a stop of the server's tree would reach it.
++    try {
++        $server = [int]([IO.File]::ReadAllText($StatePath) | ConvertFrom-Json).pid
++        $child = Get-CimInstance Win32_Process -Filter "ProcessId=$PID"
++        for ($i = 0; $i -lt 32 -and $null -ne $child; $i++) {
++            $parent = Get-CimInstance Win32_Process -Filter ('ProcessId={0}' -f $child.ParentProcessId)
++            # A parent younger than its child is a stranger under a reused id.
++            if ($null -eq $parent -or $parent.CreationDate -gt $child.CreationDate) { return $false }
++            if ([int]$parent.ProcessId -eq $server) { return $true }
++            $child = $parent
++        }
++    }
++    catch { }
++    return $false
++}
++
++function Invoke-WatchdogHandover([string]$ConfigPath, [string[]]$Ask) {
++    # A stop of the server's tree would end a script of its own chat, so the watchdog does it from outside.
++    # No watchdog, or no answer from it: the caller goes on by itself, as before.
++    try {
++        if ([string]::IsNullOrEmpty($ConfigPath) -or -not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)) { return $false }
++        $c = [IO.File]::ReadAllText($ConfigPath) | ConvertFrom-Json
++        $bin = Join-Path $c.dataDir ('bin\' + $c.version)
++        & (Join-Path $bin 'node.exe') (Join-Path $bin 'orca-watchdog.js') hand-over @Ask --config $ConfigPath | ForEach-Object { Say ([string]$_) }
++        return ($LASTEXITCODE -eq 0)
++    }
++    catch { Say ('note: could not hand over to the watchdog: ' + $_.Exception.Message); return $false }
++}
++
++# Asked by a chat of the running server, the update is run by the watchdog: its stop would end this script.
++if ($env:ORCA_USER_DATA -and $script:Live -and @('publish', 'rollback') -contains $Action -and (Test-BelowServer (Join-Path $script:SupportDir 'run\build.json'))) {
++    $ask = @('update', $Action, '--mode', $Mode)
++    if ($Commit) { $ask += @('--commit', $Commit) }
++    if ($PreserveDaemon) { $ask += '--preserve-daemon' }
++    if (Invoke-WatchdogHandover (Join-Path $env:ORCA_USER_DATA 'watchdog\config.json') $ask) { Say 'RESULT=handed-over'; exit 0 }
++}
++
+ try {
+     Resolve-RootPaths
+     $modeText = if ($Action -eq 'status') { 'READ-ONLY' } elseif ($script:Live) { 'EXECUTE (real changes)' } else { 'DRY-RUN (nothing will be changed; add -Execute to run)' }

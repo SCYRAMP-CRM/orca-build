@@ -7,8 +7,13 @@ import {
 } from './profile-state-writer-request'
 import {
   decodeProfileStateWriterError,
+  PROFILE_STATE_WRITE_NOT_SENT_CODE,
   ProfileStateWriterError
 } from './profile-state-writer-errors'
+import {
+  recordProfileStateWriteFailed,
+  recordProfileStateWriteSent
+} from './profile-state-write-stats'
 import {
   isProfileStateWriterResponse,
   type ProfileStateWriterCommand,
@@ -188,6 +193,7 @@ export class ProfileStateWriterConnection {
     }
     const pending = this.createPending(this.nextId++, command.command)
     this.active = pending
+    recordProfileStateWriteSent(command)
     try {
       this.thread?.post({ ...command, id: pending.id })
     } catch (cause) {
@@ -195,7 +201,7 @@ export class ProfileStateWriterConnection {
       this.settle(
         undefined,
         new ProfileStateWriterError(
-          'profile-state-writer-message',
+          PROFILE_STATE_WRITE_NOT_SENT_CODE,
           'Profile state command could not be transferred',
           'known-failure',
           { cause }
@@ -279,6 +285,7 @@ export class ProfileStateWriterConnection {
     if (response) {
       pending.resolve(response)
     } else {
+      recordProfileStateWriteFailed(pending.command)
       pending.reject(error ?? new Error('Profile state request failed'))
     }
   }

@@ -1856,6 +1856,9 @@
         "keywordRunOn": "run on",
         "keywordSsh": "ssh",
         "keywordServer": "server"
+      },
+      "watchdog": {
+        "lastRecovery": "Orca last recovered on {{when}} ({{cause}})."
       }
     },
     "openInApp": {

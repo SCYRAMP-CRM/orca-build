@@ -67,6 +67,9 @@ export async function attachOrcadRuntimeServices(args: {
   // Agents here set Google up through a paired desktop's browser; their key and secret stay here.
   const { installGoogleSetupHostWatch } = await import('../../google/google-setup-host-watch')
   registerCleanup(installGoogleSetupHostWatch(runtime))
+  // Warns the owner before Windows runs out of memory, and leaves figures for after.
+  const { watchOrcadMemory } = await import('../diagnostics/orcad-memory-watch')
+  registerCleanup(watchOrcadMemory(runtime))
   return relay
 }
 

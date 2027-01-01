@@ -8,6 +8,7 @@ import {
   journalDomainDatabasePath
 } from '../../../native-chat/agent-session-journal/database/journal-host-database'
 import { journalDatabaseHoldsAgentSessions } from '../../../native-chat/agent-session-journal/database/journal-database'
+import { countRunReplacedByThisRelease } from './agent-session-replaced-release-end'
 import { AgentSessionRecordStore } from './agent-session-record-store'
 import { readDeletedChats } from './agent-session-record-forgets'
 import type { JournalSqlDatabase } from '../../../native-chat/agent-session-journal/database/journal-sql-database'
@@ -156,6 +157,7 @@ async function openRecordStore(
     closeFailedOpen: closeAgentSessionRecordStoreDatabase
   })
   try {
+    await countRunReplacedByThisRelease(journalDatabase.stateDirectory)
     setStage('reading deleted chats')
     return {
       journalDatabase,

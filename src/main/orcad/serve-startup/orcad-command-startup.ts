@@ -13,6 +13,11 @@ import { ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS } from '../host-lifecycle/manage
 import { stopOrcadAfterStartup } from '../host-lifecycle/orcad-stop-after-startup'
 import { takeOrcadSupervisorChannel } from '../host-lifecycle/orcad-supervisor-channel'
 import { bindOrcadIdleShutdown } from '../host-lifecycle/idle-exit/orcad-managed-idle-exit-host'
+import {
+  endJobLeftovers,
+  noteStopAsked,
+  startOrcadWatchdogSide
+} from '../watchdog/orcad-watchdog-side'
 
 export type OrcadLaunch = {
   /** A supervisor that performs cutovers holds this server's IPC channel. */
@@ -58,29 +63,38 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   })
   // Fire-and-forget startup work can reject before its first await completes.
   installOrcadProcessErrorGuards(() => shutdownTrigger)
+  // Before the runtime continues any chat: a step must not run beside its own leftover.
+  await endJobLeftovers()
   const startup = startOrcad(options)
   const requestShutdown = installOrcadShutdownSignals(() => stopOrcadAfterStartup(startup))
   shutdownTrigger = requestShutdown
   const handle = await startup
   // Stop requests must name the runtime/instance established by startup.
   installOrcadStopRequestListeners(
-    (managedStop) =>
-      requestShutdown(
-        'stop request',
-        undefined,
-        0,
-        managedStop
-          ? {
-              run: (signal) =>
-                prepareOrcadManagedStop(managedStop, undefined, undefined, undefined, signal),
-              deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
-            }
-          : undefined
-      ),
+    (managedStop) => {
+      // Said first, so the chats' endings name the update when one is under way.
+      void noteStopAsked()
+        .catch((error: unknown) => console.warn('[orcad] could not note the stop', error))
+        .finally(() =>
+          requestShutdown(
+            'stop request',
+            undefined,
+            0,
+            managedStop
+              ? {
+                  run: (signal) =>
+                    prepareOrcadManagedStop(managedStop, undefined, undefined, undefined, signal),
+                  deadlineMs: ORCAD_MANAGED_STOP_PREPARE_DEADLINE_MS
+                }
+              : undefined
+          )
+        )
+    },
     {
       installRoot,
       managedStop: handle.managedStop
     }
   )
   bindOrcadIdleShutdown(requestShutdown)
+  startOrcadWatchdogSide()
 }

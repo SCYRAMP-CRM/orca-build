@@ -92,6 +92,8 @@ export type RuntimeStatus = {
   degradations?: RuntimeDegradation[]
   appVersion?: string
   remoteUpdateSupport?: RemoteServerUpdateSupport
+  /** When this server's watchdog last brought it back, and from what. */
+  lastRecovery?: { at: string; cause: string }
   remoteControl?: RemoteRuntimeSharedConnectionDiagnostics | null
   hostPlatform?: NodeJS.Platform
   /** Optional display name reported by the answering runtime. */

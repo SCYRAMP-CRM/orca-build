@@ -1942,7 +1942,10 @@
         "description": "Floor orada kuruluysa, worktree oluştururken Şurada çalıştır alanında önceden seçilir."
       },
       "diffEncodingKeywordGbk": "GBK",
-      "diffEncodingKeywordGb18030": "GB18030"
+      "diffEncodingKeywordGb18030": "GB18030",
+      "watchdog": {
+        "lastRecovery": "Orca en son {{when}} tarihinde kurtarıldı ({{cause}})."
+      }
     },
     "updateDelay": {
       "keywordDelay": "gecikme",

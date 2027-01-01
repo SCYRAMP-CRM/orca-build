@@ -4,6 +4,8 @@ import type { StateSerializationSecretHandlingOperations } from './state-seriali
 export type PrimaryStateWriteOperationsContext = {
   runtime: PrimaryStateWriteOperationsRuntime
   serialization: StateSerializationSecretHandlingOperations
+  /** Saves that failed since the last one that worked; spaces out the retries. */
+  failedWrites?: number
   queuedSnapshot?: {
     completion: Promise<void>
     capture: {

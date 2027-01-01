@@ -12,6 +12,7 @@ import type { StateSerializationSecretHandlingOperations } from './state-seriali
 import type { PrimaryStateWriteOperationsContext } from './primary-state-write-context'
 import { writeToDiskSync } from './primary-state-write-sync'
 import { writeProfileStateInWorker } from './primary-state-write-worker'
+import { retryFailedProfileWrite } from './profile-state-failed-write-retry'
 import type { DurableProfileStateMutation } from '../store-runtime-state'
 import { profileStateWriterFailureOutcome } from '../../profile-state/writer/profile-state-writer-errors'
 import { notifyWorkspaceSessionOperationEnded } from '../workspace-sessions/workspace-session-write-listeners'
@@ -267,11 +268,18 @@ export async function writeToDiskAsync(
       if (!(await sealProtectedSecretsBeforeCapture(owner))) {
         return false
       }
-      return await writeProfileStateInWorker(
+      const written = await writeProfileStateInWorker(
         owner[primaryStateWriteOperationsContext],
         runtime.profileStateAuthority,
         wholeSessions
       )
+      owner[primaryStateWriteOperationsContext].failedWrites = 0
+      return written
+    } catch (error) {
+      retryFailedProfileWrite(owner[primaryStateWriteOperationsContext], error, () => {
+        void enqueueWrite(owner, { skipIfClean: true }).catch(() => {})
+      })
+      throw error
     } finally {
       // A failure belongs to this save only; exports and later saves seal it afresh.
       runtime.protectedSecrets.forgetFailedSeals()
